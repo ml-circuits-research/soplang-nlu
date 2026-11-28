@@ -184,7 +184,14 @@ messages, where it does worse.
   83.8% / 84.4%). Rule "spaCy and rVSS disagree OR score < 0.5": flags 39.1%, catches 94.0% / 94.3% of the bad circuits.
   Final model trained on everything: `.local-data/verifier/models/final/`. Next: use the rule to choose which circuits of
   the next fresh sample go to a judge (judge the rest on a small random share to keep measuring the misses).
-- brainVSS (`strategies/brainvss/DESIGN.md`, owner decisions in section 7): B0 and B1 being built by an agent.
+- brainVSS (`strategies/brainvss/DESIGN.md`, owner decisions in section 7): B1 (route book, grouping given) beats the
+  logistic control by +1.5 to +1.7 points of keys right on fresh f (held out), repeated over seeds; then the quick reader
+  r0 (rVSS grouping + B1 keys, an experiment only). B3c, the constellation critic (owner's proposal: P(real) for any
+  candidate group, search with backtracking or a chart over spans), built in parallel by a second agent. Note: keys-right
+  percentages are not GOAL (share of messages with an accepted circuit); brainVSS has no GOAL number until it writes.
+- Overnight 2026-11-28/29 (owner asleep): calibration of the ModernBERT verifier against ~3,000 Codex verdicts on the
+  unverified webmeet messages (`eval-results/2026-11-28-calibration/`, no labels written: decide with the owner);
+  brainVSS B1 report, r0, B3c. At most 4 CPU processes in total, one GPU job at a time.
 
 1. Commit the next VSS round once checked; judge only the benchmark circuits that changed; update the table
    and the status page (docs/STATUS.md).
