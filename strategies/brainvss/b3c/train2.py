@@ -2,7 +2,8 @@
 decoding in the loop, as Stern, Andreas and Klein 2017 and Kitaev and Klein 2018), exact chart decoding.
 
   python train2.py <data prefix> <out dir> --runs name:opts[;name:opts...]
-    opts (comma-separated): loss=hinge|bce, aux=<weight of the per-span BCE beside the hinge>, epochs=N,
+    opts (comma-separated): loss=hinge|bce, aux=<weight of the per-span BCE beside the hinge>, epochs=N, jw=<weight of
+    a message whose label a judge accepted (needs data from prep2.py with accepted-by.json)>,
     init=<run dir with model.pt> | init=v1:<v1 critic run dir>, feat=vsa|vsa2|bow, seed=N, lr=x, hidden=N
 
 Span stars (every contiguous span [i, j] of a message; B1's word stars f(w), T_word, exact positions Z^d, D = 1024).
@@ -253,7 +254,9 @@ def train_run(data, name, o, out_dir):
         if init.startswith('v1:'): init_from_v1(model, init[3:])
         else: model.load_state_dict(torch.load(os.path.join(init, 'model.pt'), map_location=dev)['state'])
     opt = torch.optim.Adam(model.parameters(), lr=float(o.get('lr', 1e-3)))
-    bce = nn.BCEWithLogitsLoss(reduction='sum')
+    bce = nn.BCEWithLogitsLoss(reduction='none')
+    jw = float(o.get('jw', 1))       # weight of a message whose label a judge accepted (DESIGN 6: judged circuits weigh 3)
+    wmsg = lambda k: jw if data.msgs.shape[1] > 10 and data.msgs[k, 10] else 1.0
     od = os.path.join(out_dir, name); os.makedirs(od, exist_ok=True)
     log, best, best_state = [], -1, None
     def dev_score():
@@ -268,15 +271,17 @@ def train_run(data, name, o, out_dir):
         for ks in data.batches(data.train_ix, shuffle=rs):
             X, info = data.features(np.array(ks), feat)
             s = model(X)
-            y = torch.zeros(len(s), device=dev); gidx = []
+            y = torch.zeros(len(s), device=dev); gidx = []; wspan = np.ones(len(s), np.float32)
             for k, n, off in info:
                 for i, j in data.gold(k): gidx.append(off + i * n - i * (i - 1) // 2 + (j - i))
+                wspan[off:off + n * (n + 1) // 2] = wmsg(k)
+            wspan = torch.as_tensor(wspan, device=dev)
             y[torch.as_tensor(gidx, device=dev)] = 1
             loss = 0
             if loss_kind == 'hinge':
                 # per violating message: score(pred) + Hamming(pred, gold) - score(gold) (>= 0, since gold is a
                 # candidate of the loss-augmented decoding); messages decoded right add nothing
-                sn = s.detach().double().cpu().numpy(); yn = y.cpu().numpy(); pidx, vg, delta = [], [], 0.0
+                sn = s.detach().double().cpu().numpy(); yn = y.cpu().numpy(); pidx, vg, pw, gw, delta = [], [], [], [], 0.0
                 for k, n, off in info:
                     m = n * (n + 1) // 2
                     pred, _ = decode(span_matrix(sn[off:off + m] + 1 - 2 * yn[off:off + m], n))
@@ -285,13 +290,14 @@ def train_run(data, name, o, out_dir):
                         tot['violations'] += 1
                         pidx += [off + i * n - i * (i - 1) // 2 + (j - i) for i, j in pred]
                         vg += [off + i * n - i * (i - 1) // 2 + (j - i) for i, j in g]
-                        delta += len(pred - g) + len(g - pred)
-                L = lambda ix: s[torch.as_tensor(ix, device=dev, dtype=torch.long)].sum() if ix else s.sum() * 0
-                hinge = L(pidx) + delta - L(vg)
+                        pw += [wmsg(k)] * len(pred); gw += [wmsg(k)] * len(g)
+                        delta += wmsg(k) * (len(pred - g) + len(g - pred))
+                L = lambda ix, w: (s[torch.as_tensor(ix, device=dev, dtype=torch.long)] * torch.as_tensor(w, device=dev)).sum() if ix else s.sum() * 0
+                hinge = L(pidx, pw) + delta - L(vg, gw)
                 tot['hinge'] += float(hinge.detach())
                 loss = hinge / len(info)
             if aux or loss_kind == 'bce':
-                b = bce(s, y) / len(info); loss = loss + (b if loss_kind == 'bce' else aux * b); tot['bce'] += float(b) * len(info)
+                b = (bce(s, y) * wspan).sum() / len(info); loss = loss + (b if loss_kind == 'bce' else aux * b); tot['bce'] += float(b) * len(info)
             opt.zero_grad(); loss.backward(); opt.step()
             tot['msgs'] += len(info)
         r = dev_score()
