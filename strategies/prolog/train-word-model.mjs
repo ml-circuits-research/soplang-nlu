@@ -50,7 +50,8 @@ export function readMessages(dataset) {
       }
     }
   }
-  visit(existsSync(join(dataset, 'legacy/semantic')) ? join(dataset, 'legacy/semantic') : dataset)
+  // the messages of syntactic/, the dataset proper (webmeet and the general corpora)
+  visit(existsSync(join(dataset, 'syntactic')) ? join(dataset, 'syntactic') : dataset)
   return [...texts]
 }
 

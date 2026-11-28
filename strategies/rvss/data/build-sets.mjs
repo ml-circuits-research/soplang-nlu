@@ -49,8 +49,9 @@ const codeCommit = git(repo, 'rev-parse', '--short', 'HEAD')
 const gz = (file, lines) => writeFileSync(join(out, file), gzipSync(lines.map(line => JSON.stringify(line)).join('\n') + (lines.length ? '\n' : '')))
 
 // ---- the messages and their labels
-const messages = messagesOf(join(dataset, 'legacy/semantic'))
-const syntactic = messagesOf(join(dataset, 'syntactic'), true)
+// the webmeet messages, read from syntactic/ outside general/ (the general corpora are added by add-general.mjs)
+const messages = messagesOf(join(dataset, 'syntactic')).filter(m => !m.file.startsWith('general/'))
+const syntactic = messagesOf(join(dataset, 'syntactic'), true).filter(m => !m.file.startsWith('general/'))
 if (syntactic.length !== messages.length) throw Error('semantic and syntactic differ in their number of rows')
 const key = m => m.file + '#' + m.row
 const labelOf = new Map()
@@ -136,7 +137,7 @@ for (const e of excludedLines) whyCount[e.why] = (whyCount[e.why] ?? 0) + 1
 console.error('excluded', JSON.stringify(whyCount), JSON.stringify(benchFound), ((performance.now() - t0) / 1000).toFixed(0) + ' s')
 
 // ---- the split by file
-const files = csvFilesOf(join(dataset, 'legacy/semantic'))
+const files = csvFilesOf(join(dataset, 'syntactic')).filter(file => !file.startsWith('general/'))
 const hashOf = file => createHash('sha1').update(file).digest('hex')
 const devFiles = [...files].sort((a, b) => hashOf(a) < hashOf(b) ? -1 : 1).slice(0, Math.round(files.length / 10)).sort()
 const devSet = new Set(devFiles)
@@ -177,7 +178,7 @@ for (const d of distill) { const k = d.split + ' ' + (d.judged ?? 'unjudged'); j
 const filesBySplit = {train: files.filter(f => !devSet.has(f)).length, 'dev-B': devFiles.length}
 const messagesBySplit = {}
 for (const m of messages) if (!excluded.has(key(m))) messagesBySplit[splitOf(m.file)] = (messagesBySplit[splitOf(m.file)] ?? 0) + 1
-writeFileSync(join(out, 'splits.json'), JSON.stringify({rule: 'dev-B = the round(files/10) files of legacy/semantic/ with the smallest sha1(path), path as "folder/name.csv"', devB: devFiles, filesBySplit, messagesBySplit}, null, 1) + '\n')
+writeFileSync(join(out, 'splits.json'), JSON.stringify({rule: 'dev-B = the round(files/10) webmeet files of syntactic/ (the same paths as the former semantic/) with the smallest sha1(path), path as "folder/name.csv"', devB: devFiles, filesBySplit, messagesBySplit}, null, 1) + '\n')
 const build = {built: new Date().toISOString(), parses: keepParses ? {from: parsesSource, lines: parses.length} : null, seconds: Math.round((performance.now() - t0) / 1000), datasetCommit, datasetDirty, codeCommit, spacyCommit: commit, runFile,
   messages: messages.length, textMismatch, labels: labelOf.size, silver: silverStats, benchmark: {messages: bench.length, ...benchFound}, excluded: whyCount,
   registry: {files: registry.files.length, lines: registry.rows}, filesBySplit, messagesBySplit, sets: Object.fromEntries(Object.entries(count).sort()),
