@@ -179,9 +179,12 @@ messages, where it does worse.
   Published (registry `2026-11-28-fresh-f.jsonl`, 1,920 labels) and the judges' corrections with the new
   `publish-corrections.mjs` (143 registry lines, 75 labels for messages with no accepted circuit). `current` = a19b.
   Next for rVSS: the general corpora (10 points behind spaCy there) and webmeet's remaining 8%.
-- Verifier (system 1): ModernBERT-base cross-encoder on the registry's judged circuits, measured on fresh e (held out
-  only for this measurement) against the baseline "spaCy and rVSS disagree": flags 42.9% of circuits, catches 83.8% of
-  the bad ones. Code in `tests/benchmark/syntax/verifier/`. Then the jepa strategy (see the idea below).
+- Verifier (system 1) done (c55185c, `tests/benchmark/syntax/verifier/README.md`): ModernBERT-base cross-encoder, fresh e
+  held out: AUC 0.880 (spaCy) / 0.866 (rVSS); alone at the baseline's flag rate it catches 87.2% / 86.1% (baseline
+  83.8% / 84.4%). Rule "spaCy and rVSS disagree OR score < 0.5": flags 39.1%, catches 94.0% / 94.3% of the bad circuits.
+  Final model trained on everything: `.local-data/verifier/models/final/`. Next: use the rule to choose which circuits of
+  the next fresh sample go to a judge (judge the rest on a small random share to keep measuring the misses).
+- brainVSS (`strategies/brainvss/DESIGN.md`, owner decisions in section 7): B0 and B1 being built by an agent.
 
 1. Commit the next VSS round once checked; judge only the benchmark circuits that changed; update the table
    and the status page (docs/STATUS.md).
