@@ -21,8 +21,8 @@ function* csvRows(text) {
 /** Distinct message texts of every `<folder>/*.csv` whose first column is `text`. */
 export function readMessages(dataset, folders = ['drawing', 'diagram', 'document', 'calendar']) {
   const texts = new Set()
-  // the messages live in `legacy/semantic/` since the dataset was split into a semantic and a syntactic layer
-  const root = existsSync(join(dataset, 'legacy/semantic')) ? join(dataset, 'legacy/semantic') : dataset
+  // the messages are read from `syntactic/`, the dataset proper (the semantic layer is kept in `legacy/semantic/`)
+  const root = existsSync(join(dataset, 'syntactic')) ? join(dataset, 'syntactic') : dataset
   for (const folder of folders) {
     const directory = join(root, folder)
     for (const name of readdirSync(directory).sort()) {

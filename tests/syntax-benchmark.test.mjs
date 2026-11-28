@@ -662,9 +662,9 @@ test('a round takes the next source files that have no syntactic file', () => {
   // only the files under semantic/ hold the messages; a syntactic file is never a source
   assert.deepEqual(messageFiles(['README.md', 'semantic/drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'semantic/NAMES.md', 'semantic/calendar/meetings-01.csv', 'annotations/x.csv']),
     [['semantic/calendar/meetings-01.csv', 'calendar/meetings-01.csv'], ['semantic/drawing/style-01.csv', 'drawing/style-01.csv']])
-  // since 2026-11-28 the semantic layer is kept under legacy/
-  assert.deepEqual(messageFiles(['legacy/semantic/drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'legacy/semantic/LEGEND.md']),
-    [['legacy/semantic/drawing/style-01.csv', 'drawing/style-01.csv']])
+  // since 2026-11-28 the semantic layer is kept under legacy/ and the messages are read from syntactic/
+  assert.deepEqual(messageFiles(['legacy/semantic/drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'syntactic/general/sgd/0001.csv', 'legacy/semantic/LEGEND.md']),
+    [['syntactic/drawing/style-01.csv', 'drawing/style-01.csv'], ['syntactic/general/sgd/0001.csv', 'general/sgd/0001.csv']])
   assert.deepEqual(messageFiles(['drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'tools/fixture.csv', 'README.md']), [['drawing/style-01.csv', 'drawing/style-01.csv']])
 })
 

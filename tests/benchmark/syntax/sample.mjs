@@ -1,7 +1,7 @@
 // Draws a random sample of the messages of the dataset.
 //   node tests/benchmark/syntax/sample.mjs <out-file> [--share 0.01] [--seed <text>] [--exclude <sample files…>]
 //        [--dataset <folder>] [--revision HEAD]
-// It reads the `text` column of every CSV file under `legacy/semantic/` of the dataset, as committed at the
+// It reads the `text` column of every CSV file under `syntactic/` of the dataset, as committed at the
 // revision, and keeps each distinct text once, under the id of its first record
 // (`<tab>/<file>#<record>`, the id the earlier samples use). The files under `syntactic/` hold the
 // same messages with other circuits and are never read as a source. The distinct texts are put in a
@@ -61,16 +61,19 @@ export function drawSample(messages, {seed, share, excluded = new Set()}) {
 
 /**
  * The message files among the files of a commit, as [path in the commit, name used in ids].
- * The messages are the CSV files under `legacy/semantic/` (`semantic/` before 2026-11-28), and under `syntactic/general/` (area "general", no semantic file); an id names a file without the first folder. A commit
+ * The messages are the CSV files under `syntactic/` (before 2026-11-28: under `semantic/`, plus `syntactic/general/`), and under `syntactic/general/` (area "general", no semantic file); an id names a file without the first folder. A commit
  * from before the dataset had the folder holds the message files at its root.
  */
 export function messageFiles(paths) {
   const csv = paths.filter(path => path.endsWith('.csv')).sort()
-  // the webmeet messages: legacy/semantic/ since 2026-11-28 (the semantic layer kept as legacy), semantic/ before
-  const semantic = csv.filter(path => /^(legacy\/)?semantic\//u.test(path))
+  // since 2026-11-28 the messages are read from syntactic/ (the dataset proper; the semantic layer moved to legacy/semantic/):
+  // syntactic/<area>/<name>.csv and syntactic/general/<name>/NNNN.csv; a commit from before still holds semantic/
+  const semantic = csv.filter(path => path.startsWith('semantic/'))
   // the general messages (since 2026-11-28) stand in the syntactic layer only: syntactic/general/<name>/NNNN.csv is the area "general"
   const general = csv.filter(path => path.startsWith('syntactic/general/')).map(path => [path, path.slice('syntactic/'.length)])
-  if (semantic.length) return [...semantic.map(path => [path, path.replace(/^(legacy\/)?semantic\//u, '')]), ...general]
+  if (semantic.length) return [...semantic.map(path => [path, path.slice('semantic/'.length)]), ...general]
+  // from 2026-11-28 (the commit holds legacy/semantic/): every message file of syntactic/
+  if (csv.some(path => path.startsWith('legacy/semantic/'))) return csv.filter(path => path.startsWith('syntactic/')).map(path => [path, path.slice('syntactic/'.length)])
   return csv.filter(path => !/^(syntactic|annotations|tools)\//u.test(path)).map(path => [path, path])
 }
 /** The message files of the dataset as committed at a revision: {commit, files: [{file, content}]}. */
