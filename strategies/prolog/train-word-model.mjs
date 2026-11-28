@@ -50,7 +50,7 @@ export function readMessages(dataset) {
       }
     }
   }
-  visit(existsSync(join(dataset, 'semantic')) ? join(dataset, 'semantic') : dataset)
+  visit(existsSync(join(dataset, 'legacy/semantic')) ? join(dataset, 'legacy/semantic') : dataset)
   return [...texts]
 }
 

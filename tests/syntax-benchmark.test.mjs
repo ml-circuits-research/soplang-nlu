@@ -662,6 +662,9 @@ test('a round takes the next source files that have no syntactic file', () => {
   // only the files under semantic/ hold the messages; a syntactic file is never a source
   assert.deepEqual(messageFiles(['README.md', 'semantic/drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'semantic/NAMES.md', 'semantic/calendar/meetings-01.csv', 'annotations/x.csv']),
     [['semantic/calendar/meetings-01.csv', 'calendar/meetings-01.csv'], ['semantic/drawing/style-01.csv', 'drawing/style-01.csv']])
+  // since 2026-11-28 the semantic layer is kept under legacy/
+  assert.deepEqual(messageFiles(['legacy/semantic/drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'legacy/semantic/LEGEND.md']),
+    [['legacy/semantic/drawing/style-01.csv', 'drawing/style-01.csv']])
   assert.deepEqual(messageFiles(['drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'tools/fixture.csv', 'README.md']), [['drawing/style-01.csv', 'drawing/style-01.csv']])
 })
 
@@ -943,7 +946,7 @@ test('a conversion round from the source files to the syntactic files, with a da
   const dataset = join(folder, 'dataset'), rounds = join(folder, 'rounds'), strategies = join(folder, 'strategies.mjs')
   const registry = join(dataset, 'annotations/syntax/v1/judged'), syntactic = join(dataset, 'syntactic')
   const full = verb => `@c1 syntax.clause form=imperative verb="${verb}" complement=$n1\n@n1 syntax.nominal head="it"`
-  const source = (name, texts, newline = '\n') => { mkdirSync(join(dataset, 'semantic/things'), {recursive: true}); writeFileSync(join(dataset, 'semantic/things', name), ['text,sop', ...texts.map(message => `${csvCell(message)},"@r1 w.request.request act=make\n@r2 w.request.target request=$r1"`)].join(newline) + newline) }
+  const source = (name, texts, newline = '\n') => { mkdirSync(join(dataset, 'legacy/semantic/things'), {recursive: true}); writeFileSync(join(dataset, 'legacy/semantic/things', name), ['text,sop', ...texts.map(message => `${csvCell(message)},"@r1 w.request.request act=make\n@r2 w.request.target request=$r1"`)].join(newline) + newline) }
   source('tiny.csv', ['push it'])
   source('small.csv', ['move it', 'drop it', 'lift it', 'show it', 'hide it, please', 'turn it', 'move it'], '\r\n')
   source('other.csv', ['bend it', 'fold it', 'tear it', 'wrap it', 'tilt it', 'spin it', 'flip it', 'lock it'])
