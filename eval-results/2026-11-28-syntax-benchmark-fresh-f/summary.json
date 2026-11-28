@@ -1,17 +1,30 @@
 {
-  "run": "2026-11-28-syntax-benchmark-fresh-f",
-  "sample": "eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz",
-  "messages": 2592,
-  "strategies": {
-    "spacy": {
-      "status": "ran",
-      "startupMs": 1928,
-      "restarts": 0,
-      "file": "spacy.jsonl",
-      "messages": 2592,
-      "valid": 2592,
-      "errors": {},
-      "medianMs": 44.807
-    }
+ "run": "2026-11-28-syntax-benchmark-fresh-f",
+ "sample": "eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz",
+ "messages": 2592,
+ "strategies": {
+  "spacy": {
+   "status": "ran",
+   "startupMs": 1928,
+   "restarts": 0,
+   "file": "spacy.jsonl",
+   "messages": 2592,
+   "valid": 2592,
+   "errors": {},
+   "medianMs": 44.807
+  },
+  "rvss": {
+   "status": "reused",
+   "file": "rvss.jsonl",
+   "reusedFrom": ".local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/outputs.jsonl",
+   "model": ".local-data/rvss/model/vsa2k2hmm-a19b (beam 4, CPU, reading rules off; from a17, 2 epochs on all annotated data d19s, spaCy first, judged targets x3, no weak-spot weights)",
+   "targets": "all annotated data at dataset aef1526 (nothing held out; with the hard-half level-4 labels); spaCy writer 3f13f69 where no judged target exists",
+   "messages": 2592,
+   "valid": 2580,
+   "errors": {
+    "invalid circuit: invalid": 12
+   },
+   "medianMs": 42.322
   }
+ }
 }
