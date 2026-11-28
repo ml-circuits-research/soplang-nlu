@@ -1,5 +1,7 @@
 // Publishes the verdicts of a judged packet folder (packet-NN.csv + .verdicts.jsonl) into the dataset.
-//   node tests/benchmark/syntax/vibe/publish-opus.mjs <folder> --tag <name> --judge <model> [--dry]
+//   node tests/benchmark/syntax/vibe/publish-opus.mjs <folder> --tag <name> --judge <model> [--keep-judged] [--dry]
+// --keep-judged: a message whose label a judge already accepted or wrote (accepted_by "judge" or "written") keeps it;
+// used for a cheaper first-pass judge (Codex), whose verdicts go into the registry but do not overrule a stronger one.
 // Registry: one new file <tag>.jsonl, one line per judged circuit (accepted or rejected) and, for each rejection,
 // the judge's corrected circuit as an accepted line (source "judge"). Labels: the accepted circuit of every message,
 // the spaCy one when L8 (accepted_by "judge", source "spacy"), the corrected one otherwise (accepted_by "written", source "judge").
@@ -38,6 +40,7 @@ for (const name of readdirSync(dir).filter(n => /^packet-\d+\.csv$/u.test(n) && 
       label = fix.sop; source = 'judge'; by = 'written'; stat.corrected++
     }
     const old = labels.get(text)
+    if (old && named['keep-judged'] && ['judge', 'written'].includes(old.accepted_by)) { stat.keptJudged = (stat.keptJudged ?? 0) + 1; continue }
     if (old) stat.replaced++; else stat.newLabels++
     changes.set(text, labelLine({text, label, source, accepted_by: by}))
   }
