@@ -244,6 +244,10 @@ same point in space as the text. The current rVSS learns the moves of that path 
    faulty wire). The distance is the error score. Same family as JEPA (predict the target's representation, compare in
    space), but with the circuit side fixed and decodable instead of learned. Compare with the ModernBERT cross-encoder
    verifier (`tests/benchmark/syntax/verifier/`) on fresh e.
-2. **A parallel strategy.** Candidates from spaCy, the rVSS beam and small local edits; the one whose vector is closest to
-   the text's predicted vector wins (scoring by energy, choosing among candidates). It can beat both writers where they
-   disagree, and needs no decoder of its own.
+2. **A strategy of its own, `strategies/jepa/`, beside spaCy and rVSS** (owner, 2026-11-28: a candidate strategy, not only a
+   verifier). It writes a circuit by choosing: candidates from spaCy, the rVSS beam and small local edits of them; the
+   one whose vector is closest to the vector predicted from the text wins (scoring by energy). Two variants, measured on
+   the same fresh samples as the other strategies: (a) JEPA proper, both sides learned (a text encoder and a circuit
+   encoder, trained so that a text and its correct circuit land close, wrong circuits far); (b) the circuit side fixed by
+   VSA binding (decodable, wire by wire). It can beat both writers where they disagree, and needs no decoder of its own.
+   Order: after the ModernBERT verifier gives the reference numbers; the verifier's data and measurement are reused.
