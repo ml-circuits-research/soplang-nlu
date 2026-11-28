@@ -5,7 +5,7 @@
 // Default --mode verdict --rows 400: one call per 400 rows, the rules first and identical in every call (cacheable),
 // a few words per row in the answer. A part has the columns n, text, sop[, alt, label_state] (the -simple/-advanced parts and the Opus packets). The
 // verdicts file is <part>.verdicts.jsonl beside it unless --out is given: {n, grade, note[, sop]}; a rejection carries
-// "sop", a corrected circuit, which must pass validateSyntax for the text. The rules are the judges' rules.md.
+// "sop", a corrected circuit, which must pass validateSyntax for the text (checked: an invalid one counts as no verdict and is asked again). The rules are the judges' rules.md.
 // Cost is written to <verdicts>.log (prompt and answer sizes, seconds) so the first batch can be measured.
 import {readFileSync, writeFileSync, appendFileSync, existsSync, mkdtempSync, rmSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
@@ -84,7 +84,7 @@ function accept(batch, answer) {
     let v; try { v = JSON.parse(s) } catch { continue }
     const row = byN.get(Number(v.n))
     if (!row || !/^L[1-68]$/u.test(v.grade ?? '') || typeof v.note !== 'string') continue
-    if (v.grade !== 'L8') { if (typeof v.sop !== 'string' || validateSyntax(row.text, v.sop).length) continue }
+    if (v.grade !== 'L8') { if (typeof v.sop !== 'string' || !validateSyntax(row.text, v.sop).valid) continue }
     good.set(row.n, {n: row.n, grade: v.grade, note: v.note, ...(v.grade !== 'L8' ? {sop: v.sop} : {})})
   }
   return good
