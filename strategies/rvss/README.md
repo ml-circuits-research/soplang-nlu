@@ -742,3 +742,8 @@ chosen** for the fresh-f decode; `current` stays a17 until fresh f is judged.
 aef1526 after the runs were set up): a19b decoded every message (decode.py exit 0, beam 4, CPU, 4 workers, 58 s), 2,580
 valid (12 invalid circuits), 42.3 ms per message; `rvss.jsonl` and the `rvss` entry of `summary.json` written as for fresh e
 (`.local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/`). Judging is the coordinator's.
+
+**Fresh f judged** (17 packets, 2,723 circuits, 4 Opus judges): GOAL spaCy 93.1% (webmeet 92.2%, general 95.3%), rVSS
+a19b 91.5% (webmeet 92.0%, general 90.0%). On webmeet the two are level; rVSS is still behind on the general corpora
+(CLINC150, SGD, SNIPS). Recomputed with today's registry, fresh e gives webmeet spaCy 88.6%, rVSS a17 90.9%. `current`
+now points to a19b.
