@@ -170,6 +170,13 @@ All training on everything annotated (as rVSS d19s: judged circuits weigh 3, the
 
 ## 7. Open questions for the owner
 
+**Decided by the owner (2026-11-28):** questions 1, 3, 4 and 8 as proposed: kinds keep the station-HMM posteriors (a
+clean comparison with a19b); brainVSS starts as verifier and embedder and becomes a writer only if B3 passes; negatives
+are the judges' rejections plus circuits corrupted by one edit; D = 1024 with blocks for long texts. **Questions 9 and 10
+are deferred:** the focus now is verifying the formalization (is a circuit right for its text); word stars with
+similarity of meaning and the normalisation of structure variants need dictionaries or transformers and come later.
+Start with B0 and B1.
+
 1. **Kinds.** Keep the station-HMM posteriors in the kinds, as rVSS a19b does (its legend names only function words), or kinds from letters and neighbours only, closer to the book? Keeping them makes B3 a clean comparison with a19b.
 2. **Block boundaries for long texts.** Fixed blocks by count (a storage structure, no claim about the language), blocks closed by learned gates over top-wire stars, or paragraph breaks taken as evidence in those gates?
 3. **Writer or not.** Should brainVSS start as verifier and embedder only and become a writer only if B3 passes, given the cap of four strategies?
