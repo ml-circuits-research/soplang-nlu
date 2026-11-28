@@ -14,6 +14,10 @@ changed: code from it is imported (`core.State`, `oracle2.mjs`) or copied into t
 | `b1/eval-set.mjs` | B1 measurement set: fresh-f texts with their current labels, as moves |
 | `b1/prep.py` | B1: every star of every message with the grouping given (rows), wires, kinds' inputs |
 | `b1/train.py` | B1: the route book (five drawings, vote, cleanup, per-wire cosine) and the M2a logistic control; training and measurement |
+| `b1/run-all.sh`, `b1/summarize.py` | every B1 run, one GPU job at a time; the tables |
+| `b1/inspect_beacon.py` | what trained runs read for the stars of one key, the vote's weights, each drawing alone |
+| `b1/r0.py`, `b1/r0-write.mjs` | r0, the quick reader: a19b's grouping, the route book's keys; circuits and measures |
+| `b1/results/<run>.json`, `b1/r0-fresh-f.json` | every B1 run's measures (copies of `.local-data/brainvss/b1/runs/<run>/result.json`), the beacon inspection, r0's measures |
 
 Large files are in `.local-data/brainvss/` (git-ignored): `b0/` (trees, results), `b1/` (sets), `b1/runs/<run>/`
 (`model.pt`, `result.json`, log).
@@ -78,6 +82,240 @@ What it says:
   setting; k_b = 16 is usable where an embedding, not exact decoding, is wanted.
 - Decoding stays fast: median 42 ms for a whole file (k_b = 8, one CPU process).
 
+## B1: the route book, grouping given (rVSS M2a again, at full scale)
+
+**Data.** Training: rVSS's set d19s (`.local-data/rvss/model/distill19s.jsonl`, the moves of
+`.local-data/rvss/at-labels19s/`: judged circuits, then spaCy's, webmeet and general), with the texts of fresh sample f
+left out (2,578 by text, 12 more equal up to case and spaces): 241,898 messages, 4,634,579 stars (words and closed
+child wires placed in a wire), 1,965,344 wires; judged circuits (15,767 messages) weigh 3. Measurement: the 2,592
+texts of fresh f (`eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz`, all of them in rVSS's training
+sets, none in B1's) with their **current labels** (the circuits the judges accepted, `webmeet-dataset/syntactic`,
+`readLabels`), turned into moves by the same oracle: 2,581 texts (2 have no label, 9 labels cannot be derived), 42,852
+stars (webmeet 1,883 texts, general 698). The 11 texts left out: 2 have no label in `webmeet-dataset/syntactic`, and
+9 labels have no derivation by the oracle (re-entry into a held or unplaced wire 6, a wire not placed 1, a holding
+cycle 1, a pointer to a later wire 1), so they cannot be turned into moves and stars. Pointers (point moves) are not stars of a wire and are left out, as in M2a.
+
+**Model** (`b1/train.py`). Every star s placed in its wire X gets its key from five drawings inside X, each with its
+own memory and its distance term:
+
+| Drawing | Address it proposes |
+| --- | --- |
+| opener | `A(T_X ⊗ κ_o ⊗ ρ(κ_s) ⊗ Z_s^(p − a_X))` |
+| pair (previous member of X) | `B(T_X ⊗ κ_prev ⊗ ρ(κ_s) ⊗ Z_s^(p − p_prev)) ⊗ R_key(prev)` |
+| path | `exp(i (θ_T[X] + Σ_{members j of X up to s} π_j · θ_P))`: X's own members only; a closed child is one step with its constellation kind |
+| backward at a claim | `L(T_X ⊗ κ_o ⊗ ρ(κ_s) ⊗ Z_s^(a_Y − a_X))`, only for a child held aside and claimed by X (the oracle's claim moves: 186,033 training stars, 1,932 on fresh f) |
+| beacon | `phase(Σ_{keys of X's type still empty} w_key(T_X, Z_s^(p − a_X)) R_key)`; erased when the key is filled (`--beacon-raw`: the sum without `phase`) |
+
+A, B, L are key-value memories with M = 256 slots (attention over learned key stars, values phase-normalised).
+The distance enters each query by the smooth position code (`sim ≈ exp(−(d−e)²/8)`), so near and far differ and
+nearby distances share what they learn; the address's own position factor cancels at the cleanup, as in M2a. Vote:
+`addr = phase(Σ_d g_d d_d)`, g a softmax over the five drawings from the star's kind, X's type and the star's type.
+Cleanup against the named key stars of X's domain (the schema's keys per wire type), margin = best − second.
+Kinds as rVSS a19b (`--k2 64 --hmm`): window ±3 of word stars and station-HMM posteriors
+(`.local-data/rvss/model/stations.jsonl`), 64 learned kind stars, a second level of 64 over the window of kinds;
+trained from scratch (not from a19b, which had seen the fresh-f texts). A closed child's kind: its kind-track
+constellation `ρ(phase(Σ R_key ⊗ Z_s^(p − a_Y) ⊗ κ_member))` cleaned up softly against 64 learned
+constellation-kind stars. Loss: key cross-entropy plus per-wire `1 − cos(C̃_X, C*_X)`, with
+`C̃_X = Σ_s addr_s ⊗ T(s) ⊗ Z^(p − a_X) ⊗ star*(s)` and `C*_X` the circuit compiled bottom-up (the label's key in place of
+addr; `star*` of a child = its compiled `c*(Y)`). Adam, lr 0.01 (one-cycle), 256 messages per batch, 2 epochs.
+
+**Control**: rVSS M2a's logistic regression (`LogRegA`, copied): hashed features of the same rows (wire type and
+star type, lowercased word, opener's word, previous member's word and key, distance from the origin, index in the
+wire), trained in the same process on the same batches and weights.
+
+**Two readings.** *In order* (the honest one): keys are read deepest wires first, then each wire's members left to
+right; the pair drawing, the beacon and the kind track of closed children use the keys already read. *Previous keys
+given* is how M2a measured (the label's earlier keys are fed in); it is shown for comparison only. A message whose
+keys are all right reads the same way in both, so "messages all keys right" is the same in both readings.
+
+**Roll-in variant** (`--rollin 0.5`, added because the route book loses more than the control between the two
+readings): in half of the batches the keys the pair drawing, the beacon and the kind track read are the model's own
+(one pass without gradient), for both models; the cosine target stays the label.
+
+```sh
+B=.local-data/brainvss/b1; PY=/home/salboaie/nlp-venv/bin/python; R=.local-data/rvss/model
+node strategies/brainvss/b1/eval-set.mjs                                              # $B/fresh-f.jsonl, 10 s
+$PY strategies/brainvss/b1/prep.py eval $B/fresh-f.jsonl $R/stations.jsonl,$R/stations-fresh-f.jsonl $B/fresh-f
+$PY strategies/brainvss/b1/prep.py train $R/distill19s.jsonl $R/stations.jsonl,$R/stations-fresh-f.jsonl $B/train \
+  --exclude $B/fresh-f.jsonl                                                          # 4 min, one process
+strategies/brainvss/b1/run-all.sh          # every run below, one GPU job at a time through tools/gpu-run.sh
+$PY strategies/brainvss/b1/summarize.py    # the tables
+```
+
+A full run takes 8 min of training (1,890 steps, 0.25 s each) and 4 min of measurement (13 ms per message for the
+in-order reading on the GPU, batch of all 2,581 texts).
+
+### B1 results
+
+**Main result: three seeds, full data, the design as written** (`full-s1..s3`; keys right on the 42,852 stars of
+the 2,581 fresh-f texts):
+
+| Model | Reading | Keys right (mean ± sd) | Messages with every key right | Route book − control |
+| --- | --- | ---: | ---: | ---: |
+| route book | in order | 97.09% ± 0.12 (97.26, 97.05, 96.97) | 73.94% | **+1.29 points** (1.46, 1.27, 1.14) |
+| logistic control | in order | 95.80% ± 0.02 | 57.11% | |
+| route book | previous keys given | 97.88% ± 0.02 | 73.94% | **+1.64 points** (1.66, 1.68, 1.59) |
+| logistic control | previous keys given | 96.24% ± 0.04 | 57.11% | |
+
+**With the beacon's pull kept at its learned size** (`--beacon-raw`, see "The beacon" below):
+
+| Model | Reading | Keys right (mean ± sd) | Messages with every key right | Route book − control |
+| --- | --- | ---: | ---: | ---: |
+| route book, `--beacon-raw` | in order | 97.31% ± 0.18 (97.54, 97.09, 97.30) | 75.44% | **+1.51 points** (1.74, 1.31, 1.47) |
+| route book, `--beacon-raw` | previous keys given | 98.07% ± 0.13 (98.24, 97.92, 98.04) | 75.44% | **+1.83 points** (1.99, 1.73, 1.76) |
+| route book, beacon removed (one seed) | in order / previous keys given | 97.59% / 98.14% | 77.06% | +1.79 / +1.89 |
+
+Mean per-wire cosine on fresh f: 0.63 with `--beacon-raw` (0.53 as designed, 0.57 without the beacon).
+
+**Honest reading against the expected +1.5 to +2 points.** With the design as written, measured the way M2a measured
+(previous keys given), the route book is +1.64 points over the control, inside the expected range (M2a: +1.67 on
+dev-B, 60,000 messages). Read in order, which is what a reader can do, the margin is +1.29: below the range, because
+the route book leans on the previous key (pair drawing, beacon) more than the control does, so one wrong key costs it
+more. With the beacon fixed (`--beacon-raw`, three seeds) the margin is **+1.51 in order and +1.83 with previous keys
+given**: just inside the range in order, by a margin about the size of one seed's spread (0.18). Roll-in
+(`full-rollin-s1`, one seed) brings both up (route book 97.62%, control 96.17%) and leaves the margin at +1.45 (its seeds 2 and 3 were not run: the GPU time went to the beacon-raw seeds). The
+gap in whole messages is large and stable: 74% of messages with every key right against 57%.
+
+**By area** (keys right; the area of a text is `general` when its fresh-f id starts with `general/`: 1,883
+webmeet texts, 698 general):
+
+| Run | Model | Reading | webmeet | general |
+| --- | --- | --- | ---: | ---: |
+| full-s1 | route book | in order | 97.59% | 96.17% |
+| full-s1 | control | in order | 95.84% | 95.67% |
+| full-s1 | route book | previous keys given | 98.08% | 97.36% |
+| full-s1 | control | previous keys given | 96.27% | 96.16% |
+| full-s1..s3 (mean) | route book | in order | 97.46% | 95.90% |
+| full-s1..s3 (mean) | control | in order | 95.81% | 95.77% |
+| full-s1..s3 (mean) | route book | previous keys given | 98.07% | 97.27% |
+| full-s1..s3 (mean) | control | previous keys given | 96.24% | 96.22% |
+| full-beacon-raw-s1..s3 (mean) | route book | in order | 97.57% | 96.43% |
+| full-beacon-raw-s1..s3 (mean) | route book | previous keys given | 98.22% | 97.54% |
+
+Messages with every key right (measured from the later runs on; `full-beacon-raw-s2`, `-s3`): webmeet route book
+73.8 / 77.0% against the control's 56.0 / 56.7%; general 71.8 / 70.3% against 58.5 / 60.0%.
+
+The route book's gain is mostly on webmeet (+1.65 in order, three seeds; +1.76 with `--beacon-raw`); on the general
+corpora it is +0.13 in order and +1.05 with previous keys given (+0.66 and +1.32 with `--beacon-raw`): the general
+corpora's messages are where reading in order costs the route book most.
+
+**Depth read beyond the trained depth.** `depth2-s1`: the losses count only stars in wires of depth ≤ 2 (top wire =
+1); everything else is read but not trained. Selecting whole messages of depth ≤ 2 would keep 16.6% of the training
+messages (most messages have a relation under a clause, depth 3), so the selection is by star (45.5% of the training
+stars). Keys right in order, by the depth of the wire:
+
+| Run | Model | 1 | 2 | 3 | 4 | 5+ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| trained on all depths (full-s1) | route book | 97.53% | 96.88% | 97.65% | 96.68% | 97.52% |
+| | control | 98.05% | 95.80% | 95.94% | 93.38% | 94.53% |
+| trained on depth ≤ 2 (depth2-s1) | route book | 97.67% | 96.62% | **96.79%** | **94.92%** | **95.42%** |
+| | control | 98.28% | 96.22% | 94.49% | 92.19% | 90.51% |
+| stars | | 10,031 | 11,627 | 7,964 | 5,967 | 7,263 |
+
+Trained on depth ≤ 2, the route book loses 0.9 to 2.1 points at depths it never trained on; the control loses 1.2 to
+4.0 and falls to 90.5% at depth 5+, where the route book keeps 95.4%. The relative drawings carry to deeper levels
+better than the control's features do (the repository's "trained on two levels, reads three", here read to 5+).
+
+**Ablations** (60,000 training messages, 2 epochs; the logistic control of the same run beside; seed noise at this
+size: three seeds of the base give 95.29, 94.82, 95.29 in order and 96.50, 96.13, 96.48 with previous keys given):
+
+| Run | Route book, in order | Route book, previous keys given | Messages all right | mean per-wire cos |
+| --- | ---: | ---: | ---: | ---: |
+| base (seeds 1, 2, 3) | 95.29 / 94.82 / 95.29% | 96.50 / 96.13 / 96.48% | 61.4 / 58.1 / 60.0% | 0.24 |
+| opener removed | 94.60% | 96.01% | 56.6% | 0.20 |
+| pair removed | 95.42% | 96.28% | 59.6% | 0.21 |
+| path removed | 94.46% | 96.01% | 57.4% | 0.22 |
+| backward removed | 95.25% | 96.37% | 60.0% | 0.23 |
+| beacon removed (seeds 1, 2) | 96.07 / 95.43% | 96.94 / 96.37% | 65.1 / 59.6% | 0.24 |
+| no distance terms (Z_s = 1 in every query) | 95.35% | 96.56% | 60.4% | 0.25 |
+| M = 64 slots | 94.75% | 96.26% | 58.4% | 0.21 |
+| no per-wire cosine (key cross-entropy only) | 95.44% | 96.61% | 62.2% | 0.08 |
+| beacon with expected kind (`--beacon-kind`) | 94.57% | 95.90% | 55.6% | 0.30 |
+| beacon with learned weight when filled (`--beacon-filled`) | 95.12% | 96.53% | 61.3% | 0.27 |
+| both | 95.06% | 96.10% | 57.4% | 0.32 |
+| beacon pull kept at its learned size (`--beacon-raw`) | 95.82% | 96.99% | 64.5% | 0.40 |
+| logistic control (seeds 1, 2, 3) | 95.30 / 95.09 / 95.23% | | | |
+
+What the ablations say, honestly:
+
+- **Retrained without one drawing, the others make up for most of it.** Removing the opener or the path costs about
+  0.5–0.8 points; removing the pair or the backward drawing is within the seed noise. M2a's large drops (without the
+  beacon 61.5%, without the opener 83.9%, ...) were drawings removed **at reading** from a model trained with them;
+  the same here gives the same picture (full-s1, in order: without the opener 56.4%, pair 56.3%, path 75.8%, backward
+  94.4%, beacon 63.6%). A drawing removed at reading shows what the trained vote relies on, not what the drawing adds.
+- **The distance terms add nothing measurable at this size** (95.35 against 95.29). The smooth position code in the
+  queries is the change from the `--rb` trial; it is not what makes the route book work here.
+- **M = 64 is worse than 256** (−0.5).
+- **The per-wire cosine does not raise keys right** (95.44 without it, within noise), but it is what makes the
+  built constellations close to the compiled ones (mean per-wire cos 0.24 against 0.08; 0.53 at full scale), which
+  the verifier (B2) needs.
+- Each drawing alone (full-s1, previous keys given): pair 66.5%, path 51.6%, opener 50.5%, beacon 22.6%; the backward
+  drawing alone is right on 78.4% of the claimed stars it acts on. Margins are calibrated: 99.4% right where the
+  log-probability margin is ≥ 5 (36,187 stars), 55.6% where it is < 0.5 (441 stars).
+
+**The beacon** (removing it raised keys right at 60,000 messages; the owner asked to keep it and find out why).
+Per key, the difference is in negation: 19.7% right with the beacon, 89.4% without (142 stars), and 101 of the 104
+negations that open a relation ("not in the box") were read as marker. `inspect_beacon.py` shows why:
+
+1. The beacon depends only on the wire's type and the distance from its origin, not on the star. The first star of
+   a relation is a marker almost always (3,441 markers against 104 negations on fresh f), so the beacon votes
+   "marker" for every relation-initial star, and with 60,000 messages the drawings that see the star's kind do not yet
+   outvote it. At full scale they do: negation 94.4% with the beacon (full-s1).
+2. As built (as in M2a), the beacon's sum is phase-normalised like the other drawings: its learned weights stayed
+   at about ±0.01, but `phase()` turns even that small sum into a full-strength vote, so its strength cannot be
+   learned. Keeping the pull at its learned size (`--beacon-raw`) raises keys right at 60,000 messages to 95.82% /
+   96.99% (from 95.29 / 96.50) and at full scale (below), though the relation-initial negations stay wrong at 60,000
+   (21%): that part is point 1, which only more data fixed.
+3. Not the cause: the erasure when a key is filled (the schema's dependent, modifier, discourse take several stars;
+   a learned weight for a filled key, `--beacon-filled`, gives 95.12%) and the missing expected kind (the book's
+   beacon is "a star *of this kind* will come"; matching the star against a learned expected kind per type and key,
+   `--beacon-kind`, gives 94.57%).
+
+The beacon is kept; `--beacon-raw` is the fix that keeps it in the vote at the strength it learns. 
+
+At full scale the beacon removed gives 97.59% / 98.14% (one seed), and `--beacon-raw` 97.31% / 98.07% (three
+seeds; 97.54% / 98.24% on seed 1): with its pull at the learned size the beacon no longer costs anything, and it does
+not add anything measurable either. The phase-normalised beacon of the design (and of M2a) costs about 0.2 points (three seeds against three).
+
+### r0: the quick reader (decoding only, nothing retrained)
+
+The owner asked for a quick reader built from what exists: the grouping (open, close, claim, coord, reopen, point,
+and the clause forms and attachment marks) from the rVSS a19b pilot's own decoding of fresh f
+(`.local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/decoded.jsonl`, beam 4), and every star's key (each word's place key,
+each child wire's key in its holder) from the B1 route book (`full-rollin-s1`, read in order). `b1/r0.py` maps every
+star to the move that holds its key (checked: writing the pilot's own keys back gives the pilot's moves for 2,581 of
+2,581 texts), re-keys, and `b1/r0-write.mjs` writes the circuits with oracle2's replay and measures them against the
+labels. 575 conjuncts gathered by a coord move are conjuncts by the move and are not re-keyed.
+
+```sh
+tools/gpu-run.sh $PY strategies/brainvss/b1/r0.py $B/runs/full-rollin-s1 .local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/decoded.jsonl \
+  $B/fresh-f.jsonl $R/stations.jsonl,$R/stations-fresh-f.jsonl $B/r0-fresh-f.jsonl
+node strategies/brainvss/b1/r0-write.mjs $B/r0-fresh-f.jsonl .local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/outputs.jsonl $B/r0-fresh-f
+```
+
+| Reader | Area | Valid | Exact (= label, normal-form core) | Word keys right |
+| --- | --- | ---: | ---: | ---: |
+| a19b alone (its moves written by replay = its published outputs) | all | 99.57% | **81.33%** | 98.45% |
+| r0 (a19b grouping, route-book keys) | all | 87.52% | 64.24% | 84.28% (invalid counted wrong) |
+| r0, a19b's circuit where r0's is invalid | all | 99.77% | 72.41% | 97.27% |
+| a19b alone | webmeet / general | 99.63 / 99.43% | 81.78 / 80.09% | 98.66 / 97.79% |
+| r0 | webmeet / general | 86.62 / 89.97% | 65.43 / 61.03% | 83.93 / 85.39% |
+| r0, invalid → a19b | webmeet / general | 99.79 / 99.71% | 74.40 / 67.05% | 97.75 / 95.71% |
+
+**r0 is worse than a19b, so no strategy entry was written.** The route book changed 946 of 42,727 keys and 630 of
+2,581 circuits. Two reasons:
+
+- **The comparison favours a19b**: every fresh-f text was in a19b's training set (its keys on them are seen-data
+  keys), while B1 held them out. A fair comparison needs a19b retrained without fresh f, which this decoding-only
+  reader does not do.
+- **r0 reads each star alone**, so the schema's wire-level rules are not applied: 324 invalid circuits break them
+  (a key that must be present is missing 162, a one-value key repeated 123, a fragment with a verb or a clause
+  without one 58, and a few others). A reader needs the keys of a wire chosen together under the schema's
+  constraints, and the grouping chosen with the keys (B3/B6); r0 is not that reader.
+
+r0 is the quick reader; the full reader (B3: the vote decides the receiver; B6: free running as a strategy) needs
+training.
+
 ## Design parts: built, simplified, missing
 
 | Design part | State |
@@ -88,3 +326,19 @@ What it says:
 | the long texts' circuits (long-texts plan step 4) | **missing** (none exist): B0 uses concatenations of consecutive messages of one file |
 | kind-track stars of long texts, structure-only stars | **missing** in B0 (not needed for read-back; B5/B7) |
 | D = 2048 | not run (the owner decided D = 1024 with blocks) |
+| five drawings with distance terms (DESIGN 2, 3.1-3.2) | built (B1). Simplified: the distance enters the memory's query (the address's own position factor cancels at the cleanup, as in M2a); the path's distance is its own integration over X's members (no Z_s term); the type of X is bound into every query and the path has a learned phase per type (added) |
+| pair drawing `⊗ addr(prev | X)` | simplified: `⊗ R_key(prev)`, the cleaned-up key of the previous member (the label's in training, the key already read at reading), not its soft voted address |
+| backward drawing at a claim | built: active only for children the oracle's moves claim (M2a used it for every held wire) |
+| beacon, erased when filled | built as designed (and as M2a: phase-normalised); `--beacon-raw` (the pull at its learned size), `--beacon-kind` (expected kind), `--beacon-filled` (learned weight when filled) added to find why it lowered keys right (see "The beacon") |
+| weighted vote `g_d(κ_s, t_X)` | built (the star's type added to the gate's input) |
+| each drawing votes alone; agreement `A(s|X)` | each drawing alone: measured (accuracy); the agreement score: **missing** (it serves the receiver choice, B3) |
+| cleanup against the named key stars of X's domain, margin | built; margins reported (calibration). `R_aside` in the cleanup: **missing** (grouping given: no star is held aside when it is placed) |
+| kinds as a19b (window, station HMM, second level) | built, trained from scratch (a19b had seen fresh f) |
+| constellation kind of a closed child from its condensed kind star | built: kind-track constellation with the members' keys, soft cleanup against 64 learned constellation-kind stars |
+| per-wire `1 − cos(C̃_X, C*_X)` + key cross-entropy | built; S* compiled bottom-up in the batch. The message-star cosine: **missing** (top wires all sit at `R_top`, nothing to learn there with grouping given). Word stars keep their case in B1 (B0 lowercases, as M1) |
+| margin against negatives, gate cross-entropy, soft receivers | not part of B1 (B2, B3) |
+| judged circuits weigh 3; three seeds | built; three seeds for the main configuration and for `--beacon-raw`; ablations one seed (base and no-beacon with more) at 60,000 messages |
+| depth: train on ≤ 2, read deeper | built, by star (whole messages of depth ≤ 2 are 16.6% of the data) |
+| ablations: each drawing removed, Z_s, M | built, retrained at 60,000 messages; Z_s tested as on/off (σ not varied); M = 64 against 256 |
+| pointers (point moves) | left out of B1, as in M2a (they are references, not stars of a wire) |
+| r0 quick reader (owner's request): a19b grouping, route-book keys | built (decoding only); worse than a19b on fresh f, no strategy entry; wire-level constraints and grouping from the vote need B3/B6 |

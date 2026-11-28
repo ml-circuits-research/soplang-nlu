@@ -1,0 +1,719 @@
+{
+ "args": {
+  "train": ".local-data/brainvss/b1/train",
+  "eval": ".local-data/brainvss/b1/fresh-f",
+  "out": ".local-data/brainvss/b1/runs/full-beacon-raw-s3",
+  "epochs": 2.0,
+  "limit": 0,
+  "seed": 3,
+  "D": 1024,
+  "M": 256,
+  "bs": 256,
+  "drop": "",
+  "no_dist": false,
+  "max_depth": 0,
+  "cos": 1.0,
+  "lr": 0.01,
+  "no_logreg": false,
+  "beacon_kind": false,
+  "beacon_filled": false,
+  "beacon_raw": true,
+  "rollin": 0
+ },
+ "train messages": 241898,
+ "train stars": 4634579,
+ "steps": 1890,
+ "train seconds": 477,
+ "eval messages": 2581,
+ "eval stars": 42852,
+ "routebook tf": {
+  "all": {
+   "right": 42011,
+   "of": 42852,
+   "%": 98.04
+  },
+  "words": {
+   "right": 26447,
+   "of": 27232,
+   "%": 97.12
+  },
+  "held wires": {
+   "right": 15564,
+   "of": 15620,
+   "%": 99.64
+  },
+  "messages all keys right": {
+   "right": 1941,
+   "of": 2581,
+   "%": 75.2
+  },
+  "by depth": {
+   "1": {
+    "right": 9884,
+    "of": 10031,
+    "%": 98.53
+   },
+   "2": {
+    "right": 11346,
+    "of": 11627,
+    "%": 97.58
+   },
+   "3": {
+    "right": 7836,
+    "of": 7964,
+    "%": 98.39
+   },
+   "4": {
+    "right": 5821,
+    "of": 5967,
+    "%": 97.55
+   },
+   "5+": {
+    "right": 7124,
+    "of": 7263,
+    "%": 98.09
+   }
+  },
+  "by area": {
+   "webmeet": {
+    "right": 32292,
+    "of": 32883,
+    "%": 98.2
+   },
+   "general": {
+    "right": 9719,
+    "of": 9969,
+    "%": 97.49
+   }
+  },
+  "messages by area": {
+   "webmeet": {
+    "right": 1450,
+    "of": 1883,
+    "%": 77.0
+   },
+   "general": {
+    "right": 491,
+    "of": 698,
+    "%": 70.34
+   }
+  },
+  "per key": {
+   "head": {
+    "right": 8703,
+    "of": 8936,
+    "%": 97.39
+   },
+   "dependent": {
+    "right": 6672,
+    "of": 7039,
+    "%": 94.79
+   },
+   "marker": {
+    "right": 3441,
+    "of": 3441,
+    "%": 100.0
+   },
+   "negation": {
+    "right": 136,
+    "of": 142,
+    "%": 95.77
+   },
+   "conjunction": {
+    "right": 501,
+    "of": 501,
+    "%": 100.0
+   },
+   "verb": {
+    "right": 4190,
+    "of": 4238,
+    "%": 98.87
+   },
+   "auxiliary": {
+    "right": 761,
+    "of": 822,
+    "%": 92.58
+   },
+   "modifier": {
+    "right": 1354,
+    "of": 1386,
+    "%": 97.69
+   },
+   "discourse": {
+    "right": 689,
+    "of": 727,
+    "%": 94.77
+   },
+   "rel": {
+    "right": 4511,
+    "of": 4517,
+    "%": 99.87
+   },
+   "to": {
+    "right": 4511,
+    "of": 4511,
+    "%": 100.0
+   },
+   "conjunct": {
+    "right": 1226,
+    "of": 1227,
+    "%": 99.92
+   },
+   "subject": {
+    "right": 1933,
+    "of": 1958,
+    "%": 98.72
+   },
+   "complement": {
+    "right": 3383,
+    "of": 3407,
+    "%": 99.3
+   }
+  },
+  "by margin (log-prob best - second)": {
+   "<0.5": {
+    "right": 185,
+    "of": 375,
+    "%": 49.33
+   },
+   "0.5-2": {
+    "right": 1030,
+    "of": 1372,
+    "%": 75.07
+   },
+   "2-5": {
+    "right": 4080,
+    "of": 4321,
+    "%": 94.42
+   },
+   ">=5": {
+    "right": 36716,
+    "of": 36784,
+    "%": 99.82
+   }
+  },
+  "mean per-wire cos": 0.6293,
+  "drawing alone": {
+   "opener": {
+    "right": 18187,
+    "of": 42852,
+    "%": 42.44
+   },
+   "pair": {
+    "right": 21442,
+    "of": 42852,
+    "%": 50.04
+   },
+   "path": {
+    "right": 17769,
+    "of": 42852,
+    "%": 41.47
+   },
+   "backward": {
+    "right": 14783,
+    "of": 42852,
+    "%": 34.5
+   },
+   "beacon": {
+    "right": 14940,
+    "of": 42852,
+    "%": 34.86
+   },
+   "backward, claimed stars only": {
+    "right": 1867,
+    "of": 1932,
+    "%": 96.64
+   }
+  }
+ },
+ "routebook free": {
+  "all": {
+   "right": 41694,
+   "of": 42852,
+   "%": 97.3
+  },
+  "words": {
+   "right": 26168,
+   "of": 27232,
+   "%": 96.09
+  },
+  "held wires": {
+   "right": 15526,
+   "of": 15620,
+   "%": 99.4
+  },
+  "messages all keys right": {
+   "right": 1941,
+   "of": 2581,
+   "%": 75.2
+  },
+  "by depth": {
+   "1": {
+    "right": 9808,
+    "of": 10031,
+    "%": 97.78
+   },
+   "2": {
+    "right": 11240,
+    "of": 11627,
+    "%": 96.67
+   },
+   "3": {
+    "right": 7795,
+    "of": 7964,
+    "%": 97.88
+   },
+   "4": {
+    "right": 5762,
+    "of": 5967,
+    "%": 96.56
+   },
+   "5+": {
+    "right": 7089,
+    "of": 7263,
+    "%": 97.6
+   }
+  },
+  "by area": {
+   "webmeet": {
+    "right": 32084,
+    "of": 32883,
+    "%": 97.57
+   },
+   "general": {
+    "right": 9610,
+    "of": 9969,
+    "%": 96.4
+   }
+  },
+  "messages by area": {
+   "webmeet": {
+    "right": 1450,
+    "of": 1883,
+    "%": 77.0
+   },
+   "general": {
+    "right": 491,
+    "of": 698,
+    "%": 70.34
+   }
+  },
+  "per key": {
+   "head": {
+    "right": 8539,
+    "of": 8936,
+    "%": 95.56
+   },
+   "dependent": {
+    "right": 6656,
+    "of": 7039,
+    "%": 94.56
+   },
+   "marker": {
+    "right": 3441,
+    "of": 3441,
+    "%": 100.0
+   },
+   "negation": {
+    "right": 136,
+    "of": 142,
+    "%": 95.77
+   },
+   "conjunction": {
+    "right": 501,
+    "of": 501,
+    "%": 100.0
+   },
+   "verb": {
+    "right": 4119,
+    "of": 4238,
+    "%": 97.19
+   },
+   "auxiliary": {
+    "right": 761,
+    "of": 822,
+    "%": 92.58
+   },
+   "modifier": {
+    "right": 1326,
+    "of": 1386,
+    "%": 95.67
+   },
+   "discourse": {
+    "right": 689,
+    "of": 727,
+    "%": 94.77
+   },
+   "rel": {
+    "right": 4508,
+    "of": 4517,
+    "%": 99.8
+   },
+   "to": {
+    "right": 4511,
+    "of": 4511,
+    "%": 100.0
+   },
+   "conjunct": {
+    "right": 1226,
+    "of": 1227,
+    "%": 99.92
+   },
+   "subject": {
+    "right": 1912,
+    "of": 1958,
+    "%": 97.65
+   },
+   "complement": {
+    "right": 3369,
+    "of": 3407,
+    "%": 98.88
+   }
+  },
+  "by margin (log-prob best - second)": {
+   "<0.5": {
+    "right": 178,
+    "of": 370,
+    "%": 48.11
+   },
+   "0.5-2": {
+    "right": 1030,
+    "of": 1419,
+    "%": 72.59
+   },
+   "2-5": {
+    "right": 4029,
+    "of": 4351,
+    "%": 92.6
+   },
+   ">=5": {
+    "right": 36457,
+    "of": 36712,
+    "%": 99.31
+   }
+  },
+  "ms per message (GPU, batch)": 13.368
+ },
+ "routebook free, opener removed at reading": {
+  "right": 12098,
+  "of": 42852,
+  "%": 28.23
+ },
+ "routebook free, pair removed at reading": {
+  "right": 33839,
+  "of": 42852,
+  "%": 78.97
+ },
+ "routebook free, path removed at reading": {
+  "right": 35575,
+  "of": 42852,
+  "%": 83.02
+ },
+ "routebook free, backward removed at reading": {
+  "right": 41347,
+  "of": 42852,
+  "%": 96.49
+ },
+ "routebook free, beacon removed at reading": {
+  "right": 27656,
+  "of": 42852,
+  "%": 64.54
+ },
+ "logreg tf": {
+  "all": {
+   "right": 41257,
+   "of": 42852,
+   "%": 96.28
+  },
+  "words": {
+   "right": 25737,
+   "of": 27232,
+   "%": 94.51
+  },
+  "held wires": {
+   "right": 15520,
+   "of": 15620,
+   "%": 99.36
+  },
+  "messages all keys right": {
+   "right": 1487,
+   "of": 2581,
+   "%": 57.61
+  },
+  "by depth": {
+   "1": {
+    "right": 9893,
+    "of": 10031,
+    "%": 98.62
+   },
+   "2": {
+    "right": 11194,
+    "of": 11627,
+    "%": 96.28
+   },
+   "3": {
+    "right": 7662,
+    "of": 7964,
+    "%": 96.21
+   },
+   "4": {
+    "right": 5616,
+    "of": 5967,
+    "%": 94.12
+   },
+   "5+": {
+    "right": 6892,
+    "of": 7263,
+    "%": 94.89
+   }
+  },
+  "by area": {
+   "webmeet": {
+    "right": 31654,
+    "of": 32883,
+    "%": 96.26
+   },
+   "general": {
+    "right": 9603,
+    "of": 9969,
+    "%": 96.33
+   }
+  },
+  "messages by area": {
+   "webmeet": {
+    "right": 1068,
+    "of": 1883,
+    "%": 56.72
+   },
+   "general": {
+    "right": 419,
+    "of": 698,
+    "%": 60.03
+   }
+  },
+  "per key": {
+   "head": {
+    "right": 8485,
+    "of": 8936,
+    "%": 94.95
+   },
+   "dependent": {
+    "right": 6190,
+    "of": 7039,
+    "%": 87.94
+   },
+   "marker": {
+    "right": 3441,
+    "of": 3441,
+    "%": 100.0
+   },
+   "negation": {
+    "right": 139,
+    "of": 142,
+    "%": 97.89
+   },
+   "conjunction": {
+    "right": 501,
+    "of": 501,
+    "%": 100.0
+   },
+   "verb": {
+    "right": 4174,
+    "of": 4238,
+    "%": 98.49
+   },
+   "auxiliary": {
+    "right": 729,
+    "of": 822,
+    "%": 88.69
+   },
+   "modifier": {
+    "right": 1367,
+    "of": 1386,
+    "%": 98.63
+   },
+   "discourse": {
+    "right": 711,
+    "of": 727,
+    "%": 97.8
+   },
+   "rel": {
+    "right": 4516,
+    "of": 4517,
+    "%": 99.98
+   },
+   "to": {
+    "right": 4511,
+    "of": 4511,
+    "%": 100.0
+   },
+   "conjunct": {
+    "right": 1227,
+    "of": 1227,
+    "%": 100.0
+   },
+   "subject": {
+    "right": 1908,
+    "of": 1958,
+    "%": 97.45
+   },
+   "complement": {
+    "right": 3358,
+    "of": 3407,
+    "%": 98.56
+   }
+  }
+ },
+ "logreg free": {
+  "all": {
+   "right": 41063,
+   "of": 42852,
+   "%": 95.83
+  },
+  "words": {
+   "right": 25581,
+   "of": 27232,
+   "%": 93.94
+  },
+  "held wires": {
+   "right": 15482,
+   "of": 15620,
+   "%": 99.12
+  },
+  "messages all keys right": {
+   "right": 1487,
+   "of": 2581,
+   "%": 57.61
+  },
+  "by depth": {
+   "1": {
+    "right": 9854,
+    "of": 10031,
+    "%": 98.24
+   },
+   "2": {
+    "right": 11141,
+    "of": 11627,
+    "%": 95.82
+   },
+   "3": {
+    "right": 7625,
+    "of": 7964,
+    "%": 95.74
+   },
+   "4": {
+    "right": 5575,
+    "of": 5967,
+    "%": 93.43
+   },
+   "5+": {
+    "right": 6868,
+    "of": 7263,
+    "%": 94.56
+   }
+  },
+  "by area": {
+   "webmeet": {
+    "right": 31498,
+    "of": 32883,
+    "%": 95.79
+   },
+   "general": {
+    "right": 9565,
+    "of": 9969,
+    "%": 95.95
+   }
+  },
+  "messages by area": {
+   "webmeet": {
+    "right": 1068,
+    "of": 1883,
+    "%": 56.72
+   },
+   "general": {
+    "right": 419,
+    "of": 698,
+    "%": 60.03
+   }
+  },
+  "per key": {
+   "head": {
+    "right": 8446,
+    "of": 8936,
+    "%": 94.52
+   },
+   "dependent": {
+    "right": 6159,
+    "of": 7039,
+    "%": 87.5
+   },
+   "marker": {
+    "right": 3441,
+    "of": 3441,
+    "%": 100.0
+   },
+   "negation": {
+    "right": 139,
+    "of": 142,
+    "%": 97.89
+   },
+   "conjunction": {
+    "right": 501,
+    "of": 501,
+    "%": 100.0
+   },
+   "verb": {
+    "right": 4098,
+    "of": 4238,
+    "%": 96.7
+   },
+   "auxiliary": {
+    "right": 725,
+    "of": 822,
+    "%": 88.2
+   },
+   "modifier": {
+    "right": 1361,
+    "of": 1386,
+    "%": 98.2
+   },
+   "discourse": {
+    "right": 711,
+    "of": 727,
+    "%": 97.8
+   },
+   "rel": {
+    "right": 4512,
+    "of": 4517,
+    "%": 99.89
+   },
+   "to": {
+    "right": 4511,
+    "of": 4511,
+    "%": 100.0
+   },
+   "conjunct": {
+    "right": 1227,
+    "of": 1227,
+    "%": 100.0
+   },
+   "subject": {
+    "right": 1902,
+    "of": 1958,
+    "%": 97.14
+   },
+   "complement": {
+    "right": 3330,
+    "of": 3407,
+    "%": 97.74
+   }
+  }
+ },
+ "log": [
+  "step 1400/1890 ce 0.1151 1-cos 0.3713 acc 0.9795 lr 0.1064 354s",
+  "step 1500/1890 ce 0.0557 1-cos 0.3735 acc 0.9800 lr 0.1016 379s",
+  "step 1600/1890 ce 0.0653 1-cos 0.3684 acc 0.9792 lr 0.0877 405s",
+  "step 1700/1890 ce 0.0469 1-cos 0.3625 acc 0.9839 lr 0.0924 430s",
+  "step 1800/1890 ce 0.0555 1-cos 0.3618 acc 0.9824 lr 0.0955 455s"
+ ]
+}
