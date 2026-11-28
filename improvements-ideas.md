@@ -175,9 +175,10 @@ messages, where it does worse.
   the pass-1 acceptances and the pass-2 verdicts with `vibe/publish-opus.mjs --keep-judged --judge gpt-6.2-sol`
   (pass-1 acceptances through `codex/split.mjs`; pass-2 verdicts carry `sop`, so they can be published as packets in the
   same way). Then one Opus spot check of ~200 Codex corrections, to measure whether Codex adds errors.
-- Fresh f (seed 2026-11-28-f): spaCy and rVSS a19b decoded; 17 packets judged by 4 Opus agents (`judging/verdicts-*.jsonl`;
-  the corrected circuits of rejections in `judging/corrections-*.jsonl`, {n, grade, sop}). Then `table.mjs` split webmeet/general, publish the verdicts as labels, commit;
-  switch `.local-data/rvss/model/current` to a19b if fresh f confirms it.
+- Fresh f done: GOAL spaCy 93.1% (webmeet 92.2%, general 95.3%), rVSS a19b 91.5% (webmeet 92.0%, general 90.0%).
+  Published (registry `2026-11-28-fresh-f.jsonl`, 1,920 labels) and the judges' corrections with the new
+  `publish-corrections.mjs` (143 registry lines, 75 labels for messages with no accepted circuit). `current` = a19b.
+  Next for rVSS: the general corpora (10 points behind spaCy there) and webmeet's remaining 8%.
 - Verifier (system 1): ModernBERT-base cross-encoder on the registry's judged circuits, measured on fresh e (held out
   only for this measurement) against the baseline "spaCy and rVSS disagree": flags 42.9% of circuits, catches 83.8% of
   the bad ones. Code in `tests/benchmark/syntax/verifier/`. Then the jepa strategy (see the idea below).
