@@ -702,3 +702,43 @@ drawing aimed at long messages). Judged acceptance on seen data (unjudged circui
 No measurable difference: another epoch and the path drawing do not move rVSS; `current` stays a17. The next gains have to
 come from data aimed at the weak kinds (names and nominal boundaries, question form, non-verbs as verbs) and from
 architecture changes beyond the pilot's view.
+
+### a19 and a19b (2026-11-28, evening): the hard-half level-4 labels
+
+**Set `d19s`** (`build-labels.mjs --all --spacy-first` at dataset aef1526, the same three spaCy files as d18s): 245,713
+messages, nothing held out. Targets: judge 13,722, written 2,430 (16,152 judged, weight 3), spaCy 165,133 (webmeet) +
+64,412 (general), agreement 16; 6,518 targets (2.7%) differ from spaCy's circuit (judge 4,149, written 2,353, agreement 16),
+against 4,192 in d18s. The level-4 rows (3,697 texts still in the dataset): 2,399 judge-written corrections, 1,292 accepted
+spaCy circuits, 6 left to spaCy. moves/prep: 244,486 messages derive (7,178,119 decisions); one new move label
+(`open:nominal:top`, a nominal at the top, from the corrections), its parameters start fresh, the others are copied from a17.
+
+**Station posteriors filled in.** 1,305 training texts (spelling corrections and other texts new since `stations.jsonl` was
+made; 0.5%) had no HMM posteriors and trained with an empty HMM kind, while at reading time `index.mjs` computes them; they
+were computed (`data/stations.mjs`) and appended before a19 (the 9 fresh-f texts that lacked them are among them).
+
+**Runs.** From a17, `--lr 0.005 --lr-scalar 0.002 --k2 64 --hmm`, no `--focus`, no route book: a19 one epoch, a19b two
+epochs (one GPU job at a time, about 10 minutes per epoch). Seen-data diagnostics (beam 4; registry at aef1526, a17's
+outputs rescored on it; level-4 = the level-4 rows decoded, equal to their d19s target by normal-form core):
+
+| Measure | a17 | a19 | a19b |
+| --- | ---: | ---: | ---: |
+| level-4 rows = target (3,697) | 16.9% | 23.0% | **26.0%** |
+| of them judge-written corrections (2,399) | 9.2% | 17.2% | **20.0%** |
+| of them accepted spaCy circuits (1,292) | 31.3% | 34.0% | **37.2%** |
+| h2h dev-G accepted (1,000; rejected, unjudged) | 82.5% (71, 98) | 83.0% (73, 91) | **84.1%** (54, 100) |
+| old benchmark accepted, `accepted.mjs` (rejected, unjudged) | 85.3% (98, 167) | 85.3% (85, 181) | 85.4% (85, 181) |
+| old benchmark known accepted, `evaluate-benchmark.mjs` | 86.3% | 86.3% | 86.5% |
+| dev-B = spaCy exact / valid | 65.3% / 99.57% | 65.7% / 99.66% | 66.3% / 99.70% |
+| dev-G = spaCy exact | 64.3% | 65.8% | 66.8% |
+| TF act (dev-B, label targets of d16l) | 0.9690 | 0.9695 | 0.9706 |
+
+Every measure moves the same way, small on the old benchmark and dev-B, larger on h2h (17 fewer rejected) and on the
+level-4 rows. The fit to the corrections stays low: after two epochs a19b writes the judges' circuit for one written
+correction in five, and reproduces spaCy's accepted circuit for only 37% of the accepted ones (these are the hardest
+messages, many over 25 words); the pilot does not take in hard long messages from a few thousand examples. **a19b is
+chosen** for the fresh-f decode; `current` stays a17 until fresh f is judged.
+
+**Fresh sample f** (`eval-results/2026-11-28-syntax-benchmark-fresh-f/`, seed 2026-11-28-f, 2,592 messages, drawn at
+aef1526 after the runs were set up): a19b decoded every message (decode.py exit 0, beam 4, CPU, 4 workers, 58 s), 2,580
+valid (12 invalid circuits), 42.3 ms per message; `rvss.jsonl` and the `rvss` entry of `summary.json` written as for fresh e
+(`.local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/`). Judging is the coordinator's.
