@@ -233,3 +233,17 @@ Goal: see how spaCy and rvss handle simple texts of thousands of words, not only
 | 6. Decide | With the owner: whether long texts join the training of rvss and the 1% benchmark, and at which unit. | decision recorded here |
 
 Constraints: spelling is a separate step (texts spelled correctly); messages found by text; every GPU job through `tools/gpu-run.sh`.
+
+## Idea: compare text and circuit in one space (owner, 2026-11-28)
+
+The book's first intuition for rVSS: the circuit is a path through the stars of the syntactic legend that ends at the
+same point in space as the text. The current rVSS learns the moves of that path from the labels (imitation); the
+"same point" is not its training target (path drawing, `--path`, brought nothing measurable). Two uses of the idea:
+1. **Verifier.** A text encoder learns to predict the VSA vector of the correct circuit (the circuit vector is fixed and
+   compositional: role bound to filler, one vector per wire, so the comparison can be done wire by wire and names the
+   faulty wire). The distance is the error score. Same family as JEPA (predict the target's representation, compare in
+   space), but with the circuit side fixed and decodable instead of learned. Compare with the ModernBERT cross-encoder
+   verifier (`tests/benchmark/syntax/verifier/`) on fresh e.
+2. **A parallel strategy.** Candidates from spaCy, the rVSS beam and small local edits; the one whose vector is closest to
+   the text's predicted vector wins (scoring by energy, choosing among candidates). It can beat both writers where they
+   disagree, and needs no decoder of its own.
