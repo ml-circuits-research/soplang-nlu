@@ -5,7 +5,7 @@
 Per message: its words (lowercased, as ids of a vocabulary whose word stars f(w) are stored), capitals, the marks of
 its n + 1 gaps (ids, -1 for none), and the label's groups as spans [i, j] (the label = the first accepted circuit,
 export.mjs). A label group that is not contiguous cannot be a span: such messages are flagged (`contiguous` = 0) and
-their contiguous groups kept. Also: the line index (the critic's development split is line % 100 < 3), held out
+their contiguous groups kept. Also: whether the label was accepted by a judge (accepted-by.mjs; judged circuits weigh 3 in training), the line index (the critic's development split is line % 100 < 3), held out
 (fresh f), area, whether the text is exactly a fresh-f sample text, and, for fresh-f messages, the word sets of rVSS
 a19b's and spaCy's circuits (a side file) for the comparison.
 """
@@ -29,16 +29,17 @@ def main():
     out = sys.argv[2] if len(sys.argv) > 2 else ROOT + '.local-data/brainvss/b3c/v2/data'
     os.makedirs(os.path.dirname(out), exist_ok=True)
     sample = {s['text'] for s in json.load(gzip.open(ROOT + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz'))}
+    acc_by = json.load(open(os.path.join(os.path.dirname(out), 'accepted-by.json')))   # accepted-by.mjs
     vocab, marks = {}, {}
     toks, caps, gaps, spans = [], [], [], []
-    msgs = []       # tok0, n, gap0, span0, nspan, line, heldout, general, contiguous, in sample
+    msgs = []       # tok0, n, gap0, span0, nspan, line, heldout, general, contiguous, in sample, label accepted by a judge
     side = {}
     for line, raw in enumerate(open(src)):
         m = json.loads(raw); n = len(m['words'])
         groups = word_sets(m['acc'][0])
         cont = [g for g in groups if g[-1] - g[0] + 1 == len(g)]
         msgs.append((len(toks), n, len(gaps), len(spans), len(cont), line, int(m['heldout']), int(m['area'] == 'general'),
-                     int(len(cont) == len(groups)), int(m['text'] in sample)))
+                     int(len(cont) == len(groups)), int(m['text'] in sample), int(acc_by.get(m['text']) == 'judge')))
         for w in m['words']:
             toks.append(vocab.setdefault(w.lower(), len(vocab))); caps.append(int(w[:1].isupper()))
         for g in m['gaps']: gaps.append(marks.setdefault(g, len(marks)) if g else -1)
