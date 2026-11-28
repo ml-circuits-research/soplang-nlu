@@ -139,7 +139,7 @@ def run(variant, seed, data, out, epochs, dev):
     fm = res['fresh f']
     print(variant, seed, 'fresh f auc', round(fm['auc all'], 4), {k: round(v['auc'], 4) for k, v in fm['auc by kind'].items()}, flush=True)
     del stars, size, y, model
-    torch.cuda.empty_cache()
+    if dev == 'cuda': torch.cuda.empty_cache()
 
 
 def main():
