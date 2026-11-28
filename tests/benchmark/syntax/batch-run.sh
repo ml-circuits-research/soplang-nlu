@@ -37,7 +37,7 @@ export -f one
 # (after the strategies improved): their earlier outputs must have been moved aside first, since --reuse keeps them.
 held="$(cat eval-results/*-round-*/files.json 2>/dev/null)"
 mode="${3:-new}"
-(cd "$dataset/semantic" && find . -name '*.csv' | sed 's#^\./##' | sort) | while read -r file; do
+(cd "$dataset/legacy/semantic" && find . -name '*.csv' | sed 's#^\./##' | sort) | while read -r file; do
   case "$held" in *"\"$file\""*) continue ;; esac
   if [ "$mode" = "open" ]; then
     [ -f "$dataset/syntactic/$file" ] || continue

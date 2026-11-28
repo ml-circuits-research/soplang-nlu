@@ -44,12 +44,12 @@ mkdirSync(out, {recursive: true})
 const t0 = performance.now()
 const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...a], {encoding: 'utf8'}).trim()
 const datasetCommit = git(dataset, 'rev-parse', '--short', 'HEAD')
-const datasetDirty = git(dataset, 'status', '--porcelain', '--', 'semantic', 'syntactic', 'annotations/syntax').length > 0
+const datasetDirty = git(dataset, 'status', '--porcelain', '--', 'legacy/semantic', 'syntactic', 'annotations/syntax').length > 0
 const codeCommit = git(repo, 'rev-parse', '--short', 'HEAD')
 const gz = (file, lines) => writeFileSync(join(out, file), gzipSync(lines.map(line => JSON.stringify(line)).join('\n') + (lines.length ? '\n' : '')))
 
 // ---- the messages and their labels
-const messages = messagesOf(join(dataset, 'semantic'))
+const messages = messagesOf(join(dataset, 'legacy/semantic'))
 const syntactic = messagesOf(join(dataset, 'syntactic'), true)
 if (syntactic.length !== messages.length) throw Error('semantic and syntactic differ in their number of rows')
 const key = m => m.file + '#' + m.row
@@ -136,7 +136,7 @@ for (const e of excludedLines) whyCount[e.why] = (whyCount[e.why] ?? 0) + 1
 console.error('excluded', JSON.stringify(whyCount), JSON.stringify(benchFound), ((performance.now() - t0) / 1000).toFixed(0) + ' s')
 
 // ---- the split by file
-const files = csvFilesOf(join(dataset, 'semantic'))
+const files = csvFilesOf(join(dataset, 'legacy/semantic'))
 const hashOf = file => createHash('sha1').update(file).digest('hex')
 const devFiles = [...files].sort((a, b) => hashOf(a) < hashOf(b) ? -1 : 1).slice(0, Math.round(files.length / 10)).sort()
 const devSet = new Set(devFiles)
@@ -177,7 +177,7 @@ for (const d of distill) { const k = d.split + ' ' + (d.judged ?? 'unjudged'); j
 const filesBySplit = {train: files.filter(f => !devSet.has(f)).length, 'dev-B': devFiles.length}
 const messagesBySplit = {}
 for (const m of messages) if (!excluded.has(key(m))) messagesBySplit[splitOf(m.file)] = (messagesBySplit[splitOf(m.file)] ?? 0) + 1
-writeFileSync(join(out, 'splits.json'), JSON.stringify({rule: 'dev-B = the round(files/10) files of semantic/ with the smallest sha1(path), path as "folder/name.csv"', devB: devFiles, filesBySplit, messagesBySplit}, null, 1) + '\n')
+writeFileSync(join(out, 'splits.json'), JSON.stringify({rule: 'dev-B = the round(files/10) files of legacy/semantic/ with the smallest sha1(path), path as "folder/name.csv"', devB: devFiles, filesBySplit, messagesBySplit}, null, 1) + '\n')
 const build = {built: new Date().toISOString(), parses: keepParses ? {from: parsesSource, lines: parses.length} : null, seconds: Math.round((performance.now() - t0) / 1000), datasetCommit, datasetDirty, codeCommit, spacyCommit: commit, runFile,
   messages: messages.length, textMismatch, labels: labelOf.size, silver: silverStats, benchmark: {messages: bench.length, ...benchFound}, excluded: whyCount,
   registry: {files: registry.files.length, lines: registry.rows}, filesBySplit, messagesBySplit, sets: Object.fromEntries(Object.entries(count).sort()),

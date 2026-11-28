@@ -1,4 +1,4 @@
-// A conversion round: the next file of the dataset's `semantic/` folder gets its file in `syntactic/`.
+// A conversion round: the next file of the dataset's `legacy/semantic/` folder gets its file in `syntactic/`.
 // Testing the formalizers and converting the dataset are one activity.
 //   node tests/benchmark/syntax/round.mjs plan [--rounds 3] [--min-messages 500] [--order size|name]
 //   node tests/benchmark/syntax/round.mjs start <round> [--min-messages 500] [--order size|name] [--files <tab/name.csv,…>]
@@ -156,7 +156,7 @@ export function syntacticRows(messages, state, labels) {
 function places(named, recorded = {}) {
   const dataset = resolve(typeof named.dataset === 'string' ? named.dataset : recorded.dataset ?? join(packageRoot, '../webmeet-dataset'))
   const registryDir = resolve(typeof named.registry === 'string' ? named.registry : join(dataset, 'annotations/syntax/v1/judged'))
-  return {dataset, semantic: join(dataset, 'semantic'), syntactic: join(dataset, 'syntactic'), registryDir}
+  return {dataset, semantic: join(dataset, 'legacy/semantic'), syntactic: join(dataset, 'syntactic'), registryDir}
 }
 /** The source files of the dataset as they are on disk: [{file: "<tab>/<name>.csv", content}]. */
 function readSources(semantic) {
