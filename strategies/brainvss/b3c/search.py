@@ -16,6 +16,9 @@ critic's decisions were independent; a span's score depends on its inside, which
 (Viterbi-like: exact for scores that do not depend on the inside, an approximation here).
 Only contiguous groups can be produced; the share of label groups that are not contiguous is reported.
 
+--penalty lambda: a span is chosen only when its log-odds exceed lambda (lambda is chosen on the critic's development
+messages with --dev, never on fresh f).
+
 Measured against the label (the circuit accepted for the message), rVSS a19b's and spaCy's circuits on the same
 messages: exact grouping (the set of the wires' word sets equal to the label's), and group precision, recall, F1.
 """
@@ -58,7 +61,7 @@ class Scorer:
             return self.model(torch.from_numpy(np.stack(rows))).numpy().astype(np.float64)
 
 
-def chart(M, scorer):
+def chart(M, scorer, penalty=0.0):
     n = M.n
     V = {}; node = {}; Pv = {}; Gback = {}
     def Pget(i, t):
@@ -89,7 +92,7 @@ def chart(M, scorer):
             nd = kids_nodes[0] if (not own and len(kids_nodes) == 1) else (tuple(sorted(own)), kids_nodes)
             node[(i, j)] = nd
             cands.append(((i, j), nd, set(range(i, j + 1)), best))
-        lg = scorer.logits(M, [(nd, Y) for _, nd, Y, _ in cands])
+        lg = scorer.logits(M, [(nd, Y) for _, nd, Y, _ in cands]) - penalty
         for ((i, j), nd, Y, g), l in zip(cands, lg):
             V[(i, j)] = l + g
             Pv[(i, j)] = max(g, V[(i, j)])
@@ -125,21 +128,31 @@ def prf(pred, gold):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('messages'); ap.add_argument('run'); ap.add_argument('out')
     ap.add_argument('--max-words', type=int, default=80); ap.add_argument('--threads', type=int, default=2)
+    ap.add_argument('--penalty', type=float, default=0.0, help='a span is worth choosing only if its log-odds exceed this')
+    ap.add_argument('--dev', type=int, default=0, help='instead of fresh f: the first N messages of the critic\'s development split (not trained on)')
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     sample = {s['text'] for s in json.load(gzip.open(ROOT + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz'))}
     st = Stars(D); scorer = Scorer(a.run)
     agg = {}; t0 = time.time(); per = []
-    for line in open(a.messages):
-        m = json.loads(line)
-        if not m['heldout'] or m['text'] not in sample: continue
+    ndev = 0
+    for mi, line in enumerate(open(a.messages)):
+        if a.dev:
+            if mi % 100 >= 3: continue
+            m = json.loads(line)
+            if m['heldout']: continue
+            ndev += 1
+            if ndev > a.dev: break
+        else:
+            m = json.loads(line)
+            if not m['heldout'] or m['text'] not in sample: continue
         gold = groups_of(m['acc'][0])
         M = Message(st, m['words'], m['gaps'])
         res = {}
         if M.n <= a.max_words:
-            t1 = time.time(); res['critic'] = chart(M, scorer); ms = (time.time() - t1) * 1000
+            t1 = time.time(); res['critic'] = chart(M, scorer, a.penalty); ms = (time.time() - t1) * 1000
         else: res['critic'] = None; ms = 0
-        res['rvss'] = groups_of(m.get('rvss')); res['spacy'] = groups_of(m.get('spacy'))
+        if not a.dev: res['rvss'] = groups_of(m.get('rvss')); res['spacy'] = groups_of(m.get('spacy'))
         contiguous = all(max(g) - min(g) + 1 == len(g) for g in gold)
         for area in (m['area'], 'all'):
             A = agg.setdefault(area, {'messages': 0, 'label all contiguous': 0, 'critic ms': 0.0})
@@ -150,11 +163,12 @@ def main():
                 e['exact'] += int(pred == gold); h, p, g = prf(pred, gold); e['hit'] += h; e['pred'] += p; e['gold'] += g
         per.append({'text': m['text'], 'area': m['area'], 'exact': {k: int(v == gold) for k, v in res.items()},
                     'critic': sorted(sorted(g) for g in (res['critic'] or [])), 'label': sorted(sorted(g) for g in gold)})
-    out = {'run': a.run, 'seconds': round(time.time() - t0)}
+    out = {'run': a.run, 'penalty': a.penalty, 'set': 'dev %d' % a.dev if a.dev else 'fresh f', 'seconds': round(time.time() - t0)}
     for area, A in agg.items():
         r = {'messages': A['messages'], 'label groups all contiguous': A['label all contiguous'],
              'critic ms per message': round(A['critic ms'] / A['messages'], 1)}
         for name in ('critic', 'rvss', 'spacy'):
+            if name not in A: continue
             e = A[name]; P = e['hit'] / max(e['pred'], 1); R = e['hit'] / max(e['gold'], 1)
             r[name] = {'exact': e['exact'], 'exact %': round(100 * e['exact'] / A['messages'], 2), 'precision': round(P, 4),
                        'recall': round(R, 4), 'F1': round(2 * P * R / max(P + R, 1e-9), 4), 'no circuit': e['missing']}
