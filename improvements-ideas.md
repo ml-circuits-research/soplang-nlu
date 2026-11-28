@@ -166,6 +166,22 @@ messages, where it does worse.
 
 ## Next steps, in order
 
+**Running on 2026-11-28 evening (pick up here):**
+- Codex (gpt-6.2-sol) on level 3 of the hard half, `eval-results/2026-11-28-hard-half/codex-l3/`. Owner decision: one
+  judge, no Opus second layer. Pass 1 `half-a/b.csv` gives verdicts only (cheap filter); pass 2 `full-1a/b.csv`
+  (`judge-batch.mjs --mode full --rows 150`) re-judges the rejections and writes a corrected circuit, kept when it passes
+  validateSyntax (trial: 150 rows in one call, 46 accepted on second look, 104 corrected, all valid). When pass 1
+  ends: run pass 2 on the remaining rejections (rows rejected in pass 1 and absent from full-1*.verdicts), then publish
+  the pass-1 acceptances and the pass-2 verdicts with `vibe/publish-opus.mjs --keep-judged --judge gpt-6.2-sol`
+  (pass-1 acceptances through `codex/split.mjs`; pass-2 verdicts carry `sop`, so they can be published as packets in the
+  same way). Then one Opus spot check of ~200 Codex corrections, to measure whether Codex adds errors.
+- Fresh f (seed 2026-11-28-f): spaCy and rVSS a19b decoded; 17 packets judged by 4 Opus agents (`judging/verdicts-*.jsonl`,
+  rejections with a corrected `sop`). Then `table.mjs` split webmeet/general, publish the verdicts as labels, commit;
+  switch `.local-data/rvss/model/current` to a19b if fresh f confirms it.
+- Verifier (system 1): ModernBERT-base cross-encoder on the registry's judged circuits, measured on fresh e (held out
+  only for this measurement) against the baseline "spaCy and rVSS disagree": flags 42.9% of circuits, catches 83.8% of
+  the bad ones. Code in `tests/benchmark/syntax/verifier/`. Then the jepa strategy (see the idea below).
+
 1. Commit the next VSS round once checked; judge only the benchmark circuits that changed; update the table
    and the status page (docs/STATUS.md).
 2. After each round of rules, rerun VSS over the conversion, settle with the wider key, audit 2%, fill cells.
