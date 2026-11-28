@@ -3,7 +3,7 @@ decoding in the loop, as Stern, Andreas and Klein 2017 and Kitaev and Klein 2018
 
   python train2.py <data prefix> <out dir> --runs name:opts[;name:opts...]
     opts (comma-separated): loss=hinge|bce, aux=<weight of the per-span BCE beside the hinge>, epochs=N,
-    init=<run dir with model.pt> | init=v1:<v1 critic run dir>, feat=vsa|bow, seed=N, lr=x
+    init=<run dir with model.pt> | init=v1:<v1 critic run dir>, feat=vsa|vsa2|bow, seed=N, lr=x, hidden=N
 
 Span stars (every contiguous span [i, j] of a message; B1's word stars f(w), T_word, exact positions Z^d, D = 1024).
 Unlike v1, a span's star does not depend on the groups chosen inside it, so the chart is exact:
@@ -12,6 +12,8 @@ Unlike v1, a span's star does not depend on the groups chosen inside it, so the 
                   + T_bos Z^(-1-i) + T_eos Z^(n-j) )   (the message's two edges, so a context is never empty and the
                   distance to each edge is in it: the remedy for whole-message spans scored with an empty context)
   control (feat=bow): the same sums with no position and no binding (the edges as two fixed terms)
+  feat=vsa2: also the group read from its right edge, phase(sum ... Z^(p - j) ...), so the last word sits at a fixed
+           place as the first does (span parsers read both fenceposts)
   sizes    log(1 + x) of span words, words left, words right, message words
 All of it from prefix sums over the message (a span's sum is a difference of two prefix sums, rotated by Z^-i).
 Critic: MLP 4,100 -> 256 ReLU -> 1 logit s(i, j) (1,050,113 weights).
@@ -80,13 +82,14 @@ class Data:
         T = torch.as_tensor; f32 = lambda x: T(np.asarray(x, np.float32)).to(dev)
         words = T(self.toks[tid]).to(dev); cap = f32(self.caps[tid])[:, None]
         marks = self.gaps[gid]; mk = f32(marks >= 0)[:, None]; mids = T(np.maximum(marks, 0)).to(dev)
-        if feat == 'vsa':
+        pos_on = feat in ('vsa', 'vsa2')
+        if pos_on:
             pw = f32(pos)[:, None] * phi[None]; pg = f32(gpos)[:, None] * phi[None]
         else:
             pw = torch.zeros(len(pos), 1, device=dev); pg = torch.zeros(len(gpos), 1, device=dev)
-        aw = c['type:word'][None] * (feat == 'vsa') + self.W[words] + pw
-        ac = (c['value:capital'] + c['type:word'] * (feat == 'vsa'))[None] + pw
-        am = c['type:mark'][None] * (feat == 'vsa') + self.M[mids] + pg
+        aw = c['type:word'][None] * pos_on + self.W[words] + pw
+        ac = (c['value:capital'] + c['type:word'] * pos_on)[None] + pw
+        am = c['type:mark'][None] * pos_on + self.M[mids] + pg
         Wr = torch.cos(aw) + cap * torch.cos(ac); Wi = torch.sin(aw) + cap * torch.sin(ac)
         Mr = mk * torch.cos(am); Mi = mk * torch.sin(am)
         z = torch.zeros(1, D, device=dev)
@@ -106,11 +109,12 @@ class Data:
         lr, li = rng(PWr, PWi, tb, tb + I); hr, hi = rng(PMr, PMi, gb, gb + I + 1); lr, li = lr + hr, li + hi
         rr, ri = rng(PWr, PWi, tb + J + 1, tb + nb); hr, hi = rng(PMr, PMi, gb + J + 1, gb + nb + 1); rr, ri = rr + hr, ri + hi
         def rot(xr, xi, d):     # multiply by exp(-i d phi)
-            if feat != 'vsa': return xr, xi
+            if not pos_on: return xr, xi
             a = f32(d)[:, None] * phi[None]; ca, sa = torch.cos(a), torch.sin(a)
             return xr * ca + xi * sa, xi * ca - xr * sa
+        if feat == 'vsa2': g2r, g2i = rot(gr, gi, J)        # the group read from its right edge: Z^(p - j)
         gr, gi = rot(gr, gi, I); lr, li = rot(lr, li, I); rr, ri = rot(rr, ri, J)
-        if feat == 'vsa':
+        if pos_on:
             ab = c['type:bos'][None] + f32(-1 - I)[:, None] * phi[None]; ae = c['type:eos'][None] + f32(nb - J)[:, None] * phi[None]
         else:
             ab = c['type:bos'][None].expand(len(I), D); ae = c['type:eos'][None].expand(len(I), D)
@@ -120,6 +124,9 @@ class Data:
             return torch.where(ok, xr / a.clamp_min(1e-6), torch.ones_like(xr)), torch.where(ok, xi / a.clamp_min(1e-6), torch.zeros_like(xi))
         gr, gi = unit(gr, gi); cr, ci = unit(cr, ci)
         size = torch.log1p(f32(np.stack([J - I + 1, I, nb - 1 - J, nb], 1)))
+        if feat == 'vsa2':
+            g2r, g2i = unit(g2r, g2i)
+            return torch.cat([gr, gi, g2r, g2i, cr, ci, size], 1), info
         return torch.cat([gr, gi, cr, ci, size], 1), info
 
 
@@ -209,7 +216,8 @@ def metrics(data, res, fresh):
         if pred is not None: a[2] += len(pred & gold); a[3] += len(pred)
         a[4] += len(gold)
     search_err = 0
-    for k, pred, sc, S in res:
+    for item in res:          # (k, pred, score of pred, span score matrix or None, score of the label or None)
+        k, pred, sc, S = item[:4]
         m = data.msgs[k]; line = int(m[5])
         if fresh:
             f = data.fresh[str(line)]; gold = {tuple(g) for g in f['label']}
@@ -220,7 +228,7 @@ def metrics(data, res, fresh):
         area = 'general' if m[7] else 'webmeet'
         P = word_sets(pred)
         if m[8]:
-            g = data.gold(k); gs = sum(S[i, j] for i, j in g)
+            gs = sum(S[i, j] for i, j in data.gold(k)) if S is not None else item[4]
             if gs > sc + 1e-6: search_err += 1
         for key in (area, 'all', cont, area + ', ' + cont):
             add(key, 'critic', P, gold)
@@ -239,7 +247,7 @@ def train_run(data, name, o, out_dir):
     dev = data.dev
     seed = int(o.get('seed', 1)); torch.manual_seed(seed); rs = np.random.default_rng(seed)
     feat = o.get('feat', 'vsa'); loss_kind = o.get('loss', 'hinge'); aux = float(o.get('aux', 0)); epochs = int(o.get('epochs', 3))
-    model = Critic().to(dev)
+    model = Critic(nin=(6 if feat == 'vsa2' else 4) * D + 4, hidden=int(o.get('hidden', 256))).to(dev)
     init = o.get('init')
     if init:
         if init.startswith('v1:'): init_from_v1(model, init[3:])
