@@ -286,6 +286,18 @@ P(accepted) = sigmoid(0.057 + 0.317 logit(score) + 1.122 agree + 1.607 agreement
 | disagree, score >= 0.995 | 8,846 | 5.8% | 214 | 90.6% (86.2%-94.3%) | 87.0% |
 | disagree, score >= 0.998 | 3,123 | 2.0% | 97 | 93.5% (87.9%-97.4%) | 88.9% |
 
+## Named rules
+
+| Rule | Labels without a judge (95%) | Judged | Estimated right (95%) | One-sided 95% lower bound |
+| --- | --- | --- | --- | --- |
+| A: agree, label = spaCy, score >= 0.9 | 36,014 (35,645-36,309) | 556 | 99.0% (98.0%-99.6%) | 98.2% |
+| B: A, or agree, other label, score >= 0.99 | 51,283 (50,696-51,793) | 763 | 98.9% (98.0%-99.5%) | 98.2% |
+| C: B, or disagree, any agreement label, score >= 0.995 | 56,124 (55,754-56,447) | 892 | 98.7% (97.9%-99.3%) | 98.0% |
+| D: agree, label = spaCy, score >= 0.97 | 30,894 (30,552-31,173) | 455 | 99.1% (98.1%-99.8%) | 98.3% |
+| E: agree, label = spaCy (any score) | 38,631 (38,258-38,931) | 640 | 98.1% (97.0%-98.8%) | 97.2% |
+| F: agree, unlabelled, score >= 0.99 | 11,442 (11,001-11,868) | 178 | 96.0% (92.7%-98.3%) | 93.4% |
+| G: agree, score >= 0.99 (any state) | 48,824 (48,119-49,466) | 636 | 98.2% (97.1%-99.1%) | 97.3% |
+
 ## Best rules
 
 | Target | Criterion | Rule | Labels without a judge | Estimated right (95%) | Lower bound |

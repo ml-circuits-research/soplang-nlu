@@ -279,6 +279,24 @@ for target in (0.98, 0.99):
         u = union(keys)
         if u['lower5'] >= target: found = {**u, 'thresholds': th}; break
     best[f'{target} lower5 per-group'] = found
+# named rules: the candidates the README discusses (simple to state, few cells chosen by their own estimates)
+NAMED = {
+    'A: agree, label = spaCy, score >= 0.9': [((0.9, 'agree', 'agreement-same'))],
+    'B: A, or agree, other label, score >= 0.99': [(0.9, 'agree', 'agreement-same'), (0.99, 'agree', 'agreement-other')],
+    'C: B, or disagree, any agreement label, score >= 0.995': [(0.9, 'agree', 'agreement-same'), (0.99, 'agree', 'agreement-other'), (0.995, 'disagree', 'agreement-same'), (0.995, 'disagree', 'agreement-other')],
+    'D: agree, label = spaCy, score >= 0.97': [(0.97, 'agree', 'agreement-same')],
+    'E: agree, label = spaCy (any score)': [(0, 'agree', 'agreement-same')],
+    'F: agree, unlabelled, score >= 0.99': [(0.99, 'agree', 'unlabelled')],
+    'G: agree, score >= 0.99 (any state)': [(0.99, 'agree', st) for st in STATES],
+}
+out['named'] = {}
+md.append('\n## Named rules\n')
+md.append('| Rule | Labels without a judge (95%) | Judged | Estimated right (95%) | One-sided 95% lower bound |')
+md.append('| --- | --- | --- | --- | --- |')
+for name, parts in NAMED.items():
+    keys = [k for k in pop for t, ag, st in parts if k[1] == ag and k[2] == st and EDGES[k[0]] >= t - 1e-12]
+    u = union(keys); out['named'][name] = u
+    md.append(f"| {name} | {u['N']:,.0f} ({u['N95'][0]:,.0f}-{u['N95'][1]:,.0f}) | {u['n']} | {fmt_iv(u)} | {pct(u['lower5'])} |")
 out['best'] = best
 md.append('\n## Best rules\n')
 md.append('| Target | Criterion | Rule | Labels without a judge | Estimated right (95%) | Lower bound |')
