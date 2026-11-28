@@ -81,7 +81,9 @@ for f in sorted(glob.glob(os.path.join(res, 'parts', '*.verdicts.jsonl'))):
 rows = []
 for r in sample:
     v = verdict.get(r['n'])
-    if v is None: continue
+    # a row Codex judged twice without giving a valid verdict (a rejection whose correction failed validateSyntax) is
+    # counted as rejected: the cautious choice
+    if v is None: v = {'grade': 'none'}
     key = (r['bin'], 'agree' if r['agree'] else 'disagree', r['state'])
     rows.append({**r, 'key': key, 'acc': 1 if v['grade'] == 'L8' else 0, 'grade': v['grade']})
 judged = {}
@@ -111,7 +113,7 @@ def union(keys):
 
 pct = lambda x: f"{100 * x:.1f}%"
 fmt_iv = lambda u: f"{pct(u['share'])} ({pct(u['lo95'])}-{pct(u['hi95'])})"
-out = {'kind': 'spacy', 'population': N_ALL, 'decodedByRvss': DECODED, 'judged': len(rows), 'accepted': sum(r['acc'] for r in rows)}
+out = {'kind': 'spacy', 'population': N_ALL, 'decodedByRvss': DECODED, 'judged': len(rows), 'accepted': sum(r['acc'] for r in rows), 'noVerdict': sum(1 for r in rows if r['grade'] == 'none')}
 md = []
 
 # ---- cells
@@ -294,6 +296,7 @@ for f in sorted(glob.glob(os.path.join(res, 'parts-rvss', '*.verdicts.jsonl'))):
     for l in open(f):
         if l.strip():
             v = json.loads(l); rv_verdict[v['n']] = v
+sample_rvss = {json.loads(l)['n'] for l in open(os.path.join(res, 'sample-rvss.jsonl')) if l.strip()} if os.path.exists(os.path.join(res, 'sample-rvss.jsonl')) else set()
 rv_score = {}
 p_rv = os.path.join(root, '.local-data/calibrate/scored-rvss.jsonl')
 if os.path.exists(p_rv):
@@ -303,7 +306,7 @@ if rv_verdict and rv_score:
     rv = []
     for r in rows:
         if r['agree']: rv.append({**r, 'rv_acc': r['acc'], 'rv_score': rv_score.get(r['text'], 0.0)})
-        elif r['n'] in rv_verdict: rv.append({**r, 'rv_acc': 1 if rv_verdict[r['n']]['grade'] == 'L8' else 0, 'rv_score': rv_score.get(r['text'], 0.0)})
+        elif r['n'] in sample_rvss: rv.append({**r, 'rv_acc': 1 if rv_verdict.get(r['n'], {}).get('grade') == 'L8' else 0, 'rv_score': rv_score.get(r['text'], 0.0)})
     cnt = {}
     for r in rv: cnt[r['key']] = cnt.get(r['key'], 0) + 1
     cells_rv = {}
@@ -340,6 +343,19 @@ if rv_verdict and rv_score:
         for r, a in saved: r['rv_acc'] = a
         out['rvss'][name] = {'rvss': u, 'spacy': sp}
         md.append(f"| {name} | {u['N']:,.0f} | {u['n']} | {fmt_iv(u)} | {fmt_iv(sp)} |")
+    # when they disagree: take the circuit the verifier scores higher; at least one of the two right
+    for r in rv:
+        r['_sp'], r['_rv'] = r['acc'], r['rv_acc']
+    def est_field(f, sel):
+        for r in rv: r['rv_acc'] = f(r)
+        u = est(sel)
+        for r in rv: r['rv_acc'] = r['_rv']
+        return u
+    dis = lambda r: not r['agree']
+    hi = est_field(lambda r: r['_rv'] if r['rv_score'] > r['score'] else r['_sp'], dis)
+    either = est_field(lambda r: max(r['_rv'], r['_sp']), dis)
+    out['rvss']['disagree, higher score'] = hi; out['rvss']['disagree, either right'] = either
+    md.append(f"\nWhere they disagree, the circuit the verifier scores higher is right in {fmt_iv(hi)}; at least one of the two is right in {fmt_iv(either)}.\n")
     md.append('\n| rVSS rule: agree, or disagree and rVSS score >= t | Population (est.) | rVSS right among the disagreeing ones (95%) |')
     md.append('| --- | --- | --- |')
     for t in [0.9, 0.95, 0.98, 0.99, 0.995]:
