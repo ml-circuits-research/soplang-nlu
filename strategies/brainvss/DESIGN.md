@@ -160,6 +160,23 @@ All training on everything annotated (as rVSS d19s: judged circuits weigh 3, the
 
 **B3. The vote decides the receiver** (teacher forcing). Section 3's receiver score, soft receivers, all losses. Controls: rVSS a19b's decisions under teacher forcing on the same messages, and the logistic control. Measured: open and close by distance (rVSS: open at 8+ words 0.89). **Stop rule**, stated now: if open at 8+ words does not rise by at least 2 points over a19b, and close at 2-3 by at least 1, in three seeds, the drawings do not carry the grouping; brainVSS then stays a verifier and an embedder and does not become a writer.
 
+**B3c. The constellation critic: which groups are real (owner's proposal, 2026-11-28).** Grouping, not keys, is where
+spaCy and rVSS fail most, so brainVSS must learn it organically, recursively, and not borrow rVSS's pilot (the quick
+reader r0, rVSS grouping plus B1 keys, is only an experiment). A classifier reads the condensed star of any candidate
+constellation, a temporary group of stars at any depth, together with the star of its context, and gives the
+probability that the group is real (a wire of an acceptable circuit). Positives: every wire, at every depth, of the
+accepted circuits. Negatives: wires of rejected circuits that no accepted circuit has, and groups with a shifted boundary
+(one word added or removed at either end, two neighbouring groups merged, one split), all compiled with the same
+stars. Decoding uses it as a search, not greedily: candidate groups are scored bottom-up and kept or dropped, with
+backtracking (a beam over partial constellations, or a chart over spans as in span-based constituency parsers that score
+every span and let dynamic programming pick the best tree: Stern, Andreas and Klein 2017; Kitaev and Klein 2018). The
+same critic gives every group of a long text a certainty, which is how long texts are decoded block by block. Honest
+risk: rVSS's beam fit (prototypes of closed constellations, then learned against the beam's own wrong ones) lowered
+accuracy at every weight; the differences here are many more and harder negatives (judged rejections and boundary
+shifts), a context star, and calibration of its probability on judged circuits. Measured: AUC of real versus not on the
+wires of a fresh sample; then exact grouping when the critic picks the groups, against a19b's grouping. Control: the
+same classifier over bag-of-word stars without binding.
+
 **B4. Gates from the cosine alone.** B3's setting without the gate cross-entropy. Control: B3 with it. Measured: agreement of the emergent openers with the oracle's conventions; open and close decisions under teacher forcing. Expected: openers at markers and conjunctions emerge; clause openings at verbs are less likely to.
 
 **B5. Embeddings on messages.** Section 5's measures, with the controls listed there. Can run beside B3.
