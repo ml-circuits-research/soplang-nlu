@@ -226,6 +226,11 @@ messages, where it does worse.
   message are allowed (already decided). L0-L10 tables for spaCy, a19b, held-out rVSS and brainVSS r0 on fresh f being
   made (`eval-results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
   message 0:695, 1:65,771, 2:4,702, 3:711, 4+:499.
+- Owner decisions 2026-11-29 (afternoon): rVSS stays without any neural model for now; train it on more and more varied
+  data. Backup idea only (do not spend time on it now): a reader on a small pretrained encoder. brainVSS plan in
+  `strategies/brainvss/PLAN.md` (works: B0, B1, B2; not tried yet: the book's own reader with gates, held-aside stars
+  and beacons; E1 coded by Codex gpt-6.2-astra, verified and trained by the coordinator). Import the parts of the
+  already-used corpora that were left out (the cheap Codex labelling makes it worth it).
 - Held-out rVSS curve (a19b recipe on d19nf, 8 epochs, fresh f never seen): rVSS-alone exact flattens from epoch 4 at
   about 67.5% webmeet / 72% general (a19b on seen texts: 81.4% / 79.9%); the two-reading rule about 87.4% / 92.3%
   (a19b 96.2% / 96.6%), single readings wrong 4-5%. More epochs of the same recipe do not close the gap: about 9 points

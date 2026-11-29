@@ -1,0 +1,46 @@
+# brainVSS: state of every part and the experiment plan (2026-11-29)
+
+Read with [DESIGN.md](DESIGN.md) and [README.md](README.md). Measurements are on fresh sample f, whose texts every
+brainVSS model held out of training. rVSS a19b trained on every dataset text; the fair rVSS reference is the held-out
+rVSS (same recipe without the fresh-f texts): 67.5% exact on webmeet, 72% on general.
+
+## What works and is kept
+
+| Part | Result | Use |
+| --- | --- | --- |
+| B0, blocks of 8 terms for long texts | 99.5% exact read-back on whole files of up to 180 top wires (no blocks: fails past 32) | the representation for long texts; measure again on real long-text circuits when the long-texts plan has them |
+| B1, the book's route book with the grouping given (five drawings with distance, vote, cleanup, per-wire cosine) | keys right 97.31% vs 95.80% for the logistic control (+1.5), 74-75% of messages with every key right vs 57%; reads deeper than trained (depth 4: 94.9% vs 92.2%) | the placement part of the reader; the base of B2 |
+| B2, brainVSS as verifier | AUC 0.778 alone (ModernBERT 0.829); mean of both 0.856; 9-17 ms per circuit on CPU, 10-20x faster than ModernBERT | a fast first check; with ModernBERT a better one |
+
+## What did not work as tried, and why
+
+| Experiment | Result | Cause |
+| --- | --- | --- |
+| r0: a19b's grouping with B1's keys | 72% exact (a19b 81% on texts it saw) | keys chosen without the schema's per-wire constraints; a19b's grouping on seen texts |
+| B3: the vote chooses the receiving constellation (our addition, not the book's) | level with its control after a leak fix | the book does not group by vote; it groups by gates, held-aside stars and beacons |
+| B3c: a span critic plus a chart (our addition) | 36.5% exact grouping | spans without type or keys; no learned encoder; the schema is not a plain span tree; labels of mixed conventions |
+| B3r: choosing among about 10 candidates | verifiers 15-31% exact; between spaCy and a19b only, 84.6% | verifiers trained to flag a suspect circuit, not to choose among near misses |
+| beacon as a confidence signal | AUC 0.778 -> 0.781 | no information beyond the guided score |
+
+## Not tried yet
+
+- **The book's reader** (`Meaning as a Path`, ch. on the pilot; `vsa-semantic-space/tool/sop/infer.py`): a probe walks the
+  words; a learned gate per kind says whether a word opens a frame; words with no beacon yet are held aside and placed
+  when a beacon for their kind appears; frames close and condense into their parent; the whole chart is trained by
+  cos(S, S*) against the world's constellation. brainVSS has the placement (B1) but not this grouping.
+- **B2c**, the learned cleanup of constellation stars, trained with a contrastive margin.
+- **A typed span critic** with B1's keys.
+
+## Plan, in order
+
+| # | Experiment | Who | Measured against |
+| --- | --- | --- | --- |
+| E1 | The book's reader made recursive: gates per kind, held-aside stars, beacons, condensing, B1 placement, trained by per-wire cos(S, S*) plus key cross-entropy | code by Codex (gpt-6.2-astra) in a worktree, CPU smoke tests; trainings by the coordinator through tools/gpu-run.sh | exact circuit and GOAL on fresh f vs the held-out rVSS |
+| E2 | B2c learned cleanup (contrastive), then B2 again | Codex, then measured by the coordinator | B2's AUC 0.778; margin right vs near miss |
+| E3 | B1 and B2 retrained on the larger, more varied data (new general imports once labelled) | coordinator | the same fresh-f numbers |
+| E4 | a chooser trained listwise on registry messages with several judged circuits (B3r v2) | coordinator | spaCy/a19b choice 84.6% |
+| E5 | typed span critic with B1 keys (B3c v3), only if E1's grouping stays weak | later | E1 |
+| E6 | B0 on real long-text circuits | when the long-texts plan has circuits | B0 on concatenations |
+
+Experiments to repeat when better data exist: B1, B2, B3c (after the old agreement labels are re-judged, since their
+conventions differ from the judges'), B3r's reranker, and the held-out rVSS.
