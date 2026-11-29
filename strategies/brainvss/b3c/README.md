@@ -263,7 +263,8 @@ V2_TABLES
 - **The search must be the one trained with.** A critic trained with the 1-best chart loses when decoded with a wider
   chart (v2s-hinge-lr3: development 55.4% at K = 1, 53.0% at K = 2, 50.7% at K = 4) although the label outscores the
   decoded grouping less often (fresh-f search errors 591, 230, 146): its 1-best search errors were hiding groupings it
-  had never been trained against. Trained with K = 4, the same search gives the best results.
+  had never been trained against. Trained with K = 4, the same search gives the best results; decoding that critic
+  with K = 8 changes nothing (development 58.7% against 58.9%, fresh f 36.3% both; search errors 40 against 55).
 - **Critic against search errors.** v1: 76% critic errors, 24% search errors. Flat stars (exact chart): 100% critic
   errors by construction. v2s at K = 1: 514 of 1,534 wrong groupings are search errors (34%); at K = 4: 55 of 1,483
   (4%). With structured training and a 4-best chart the remaining failures are almost all the critic's.

@@ -112,3 +112,18 @@ if COMPACT:
     any_r = next(iter(runs.values()))['fresh f']
     for ref, label in (('rvss', 'rVSS a19b'), ('spacy', 'spaCy')):
         row(label, '-', {k: any_r[k][ref] for k in ('webmeet', 'general', 'all', 'label contiguous')})
+
+# three seeds of the two final settings: mean ± sd
+SEEDS = {'flat vsa2, hinge + aux, judged x3, 14 epochs': ['vsa2-jw3', 'vsa2-jw3-s2', 'vsa2-jw3-s3'],
+         'structured v2s, hinge, K = 4, judged x3, from v1': ['v2s-K4-jw3-s1', 'v2s-K4-jw3-s2', 'v2s-K4-jw3-s3']}
+print('\n| Setting (seeds) | Dev exact | webmeet exact | webmeet F1 | general exact | general F1 | all exact | all F1 |')
+print('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+for label, names in SEEDS.items():
+    have = [n for n in names if n in runs]
+    if not have: continue
+    ms = lambda xs: '%.1f ± %.1f' % (np.mean(xs), np.std(xs)) if len(xs) > 1 else '%.1f' % xs[0]
+    mf = lambda xs: '%.3f ± %.3f' % (np.mean(xs), np.std(xs)) if len(xs) > 1 else '%.3f' % xs[0]
+    cells = [ms([runs[n]['dev']['all']['critic']['exact %'] for n in have])]
+    for key in ('webmeet', 'general', 'all'):
+        cells += [ms([runs[n]['fresh f'][key]['critic']['exact %'] for n in have]), mf([runs[n]['fresh f'][key]['critic']['F1'] for n in have])]
+    print('| %s (%d) | %s |' % (label, len(have), ' | '.join(cells)))
