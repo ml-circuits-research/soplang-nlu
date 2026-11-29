@@ -1,8 +1,8 @@
 {
- "name": "option b (owner 2026-11-29): spaCy and rVSS a19b write the same core and the verifier score reaches the corpus threshold (the 32 agreeing cells of the greedy path, calibration.md)",
+ "name": "option b (owner 2026-11-29), sgd raised from 0.9 to 0.995 after the fresh check: spaCy and rVSS a19b write the same core and the verifier score reaches the corpus threshold",
  "thresholds": {
   "topv2": 0.995,
-  "sgd": 0.9,
+  "sgd": 0.995,
   "treedst": 0.998,
   "smcalflow": 0.995,
   "taskmaster": 0.99,
@@ -20,5 +20,17 @@
   "lower5": 0.9711751448107676,
   "estimator": "empirical-Bayes prior per agree x score bin, strength 20 judged rows"
  },
- "calibration": "eval-results/2026-11-29-bulk-general/calibration/calibration.md"
+ "calibration": "eval-results/2026-11-29-bulk-general/calibration/calibration.md",
+ "freshCheck": {
+  "judged": 400,
+  "accepted": 383,
+  "share": 0.9575,
+  "lower5": 0.938,
+  "withSgdAt0995": {
+   "judged": 243,
+   "accepted": 237,
+   "share": 0.9753
+  },
+  "summary": "eval-results/2026-11-29-bulk-general/fresh-check/summary.md"
+ }
 }

@@ -1,0 +1,221 @@
+{
+ "all": {
+  "n": 400,
+  "accepted": 383,
+  "share": 0.9575,
+  "lo95": 0.9343366703149798,
+  "hi95": 0.9740851277201934,
+  "lower5": 0.9384031099478942
+ },
+ "byCorpus": {
+  "sgd": {
+   "n": 195,
+   "accepted": 182,
+   "share": 0.9333333333333333,
+   "lo95": 0.8918271163978952,
+   "hi95": 0.9621188504399005,
+   "lower5": 0.8991422273884584
+  },
+  "taskmaster": {
+   "n": 79,
+   "accepted": 78,
+   "share": 0.9873417721518988,
+   "lo95": 0.9423708728219609,
+   "hi95": 0.9986307974321853,
+   "lower5": 0.9515924943204803
+  },
+  "topv2": {
+   "n": 39,
+   "accepted": 38,
+   "share": 0.9743589743589743,
+   "lo95": 0.8863560303668452,
+   "hi95": 0.9972193172687509,
+   "lower5": 0.9040739102915487
+  },
+  "generated-mistral-2026-11-28": {
+   "n": 18,
+   "accepted": 18,
+   "share": 1,
+   "lo95": 0.8714417881782139,
+   "hi95": 0.9999730968826992,
+   "lower5": 0.900123820363391
+  },
+  "clinc150": {
+   "n": 18,
+   "accepted": 18,
+   "share": 1,
+   "lo95": 0.8714417881782139,
+   "hi95": 0.9999730968826992,
+   "lower5": 0.900123820363391
+  },
+  "snips-nlu-benchmark": {
+   "n": 17,
+   "accepted": 16,
+   "share": 0.9411764705882353,
+   "lo95": 0.7563844828550061,
+   "hi95": 0.9935778132050332,
+   "lower5": 0.7918475113518637
+  },
+  "smcalflow": {
+   "n": 12,
+   "accepted": 11,
+   "share": 0.9166666666666666,
+   "lo95": 0.671504273599353,
+   "hi95": 0.9908556737658574,
+   "lower5": 0.7168683293530234
+  },
+  "multiwoz": {
+   "n": 11,
+   "accepted": 11,
+   "share": 1,
+   "lo95": 0.8000054309737785,
+   "hi95": 0.9999563642018579,
+   "lower5": 0.8431287694950023
+  },
+  "treedst": {
+   "n": 6,
+   "accepted": 6,
+   "share": 1,
+   "lo95": 0.6696110908484538,
+   "hi95": 0.9999215001516337,
+   "lower5": 0.7358271456778194
+  },
+  "magicbrush": {
+   "n": 3,
+   "accepted": 3,
+   "share": 1,
+   "lo95": 0.4644167569570562,
+   "hi95": 0.9998493639745634,
+   "lower5": 0.5559328905389913
+  },
+  "fb-multilingual-2019": {
+   "n": 2,
+   "accepted": 2,
+   "share": 1,
+   "lo95": 0.33317824559879883,
+   "hi95": 0.999783091529969,
+   "lower5": 0.4307414681381102
+  }
+ },
+ "rejected": [
+  {
+   "text": "Perfect. Thanks a lot for your help. That will be all for now.",
+   "corpus": "sgd",
+   "score": 0.984094,
+   "grade": "L3",
+   "note": "'for your help' gives the reason for 'Thanks', so the relation starts at the fragment rather than at 'a lot'."
+  },
+  {
+   "text": "Thanks a bunch for your help.",
+   "corpus": "sgd",
+   "score": 0.984575,
+   "grade": "L3",
+   "note": "'for your help' gives the reason for 'Thanks', so the relation starts at the fragment rather than at 'a bunch'."
+  },
+  {
+   "text": "I'd prefer March 14th at 5 PM.",
+   "corpus": "sgd",
+   "score": 0.996727,
+   "grade": "L3",
+   "note": "In '5 PM', 'PM' qualifies the hour '5', which is the head of the time nominal."
+  },
+  {
+   "text": "Tell me the weather for Sewickley at twelve am",
+   "corpus": "snips-nlu-benchmark",
+   "score": 0.99539,
+   "grade": "L3",
+   "note": "In 'twelve am', 'am' qualifies the hour 'twelve', which is the head of the time nominal."
+  },
+  {
+   "text": "I'll do 8:00 PM.",
+   "corpus": "taskmaster",
+   "score": 0.990874,
+   "grade": "L3",
+   "note": "In '8:00 PM', 'PM' qualifies the time '8:00', which is the head of the nominal."
+  },
+  {
+   "text": "That is correct. Can you tell me what the address is and if they serve Burger dishes?",
+   "corpus": "sgd",
+   "score": 0.952574,
+   "grade": "L3",
+   "note": "In 'and if they serve Burger dishes', 'and' joins the two embedded clauses and 'if' introduces the second, a distinction lost in the combined conjunction."
+  },
+  {
+   "text": "I am planning to leave on the 3rd at around 8 o\"clock in the morning.",
+   "corpus": "sgd",
+   "score": 0.984575,
+   "grade": "L3",
+   "note": "In 'around 8 o\"clock', 'o\"clock' qualifies the hour '8', which is the head of the time nominal."
+  },
+  {
+   "text": "Can you find something different than that one?",
+   "corpus": "sgd",
+   "score": 0.981736,
+   "grade": "L3",
+   "note": "'different' belongs to the nominal 'something different', which the circuit splits by putting the adjective on 'find'."
+  },
+  {
+   "text": "At 2 o\"clock in the afternoon.",
+   "corpus": "sgd",
+   "score": 0.917303,
+   "grade": "L3",
+   "note": "In '2 o\"clock', the circuit makes 'o\"clock' the head even though '2' supplies the hour and 'o\"clock' qualifies it."
+  },
+  {
+   "text": "Hi, could you recommend me some nice attractions which I can visit?",
+   "corpus": "sgd",
+   "score": 0.990874,
+   "grade": "L3",
+   "note": "In 'which I can visit', 'which' is the complement of 'visit', and using it solely as a marker loses that position."
+  },
+  {
+   "text": "Please set an alarm for 6:30 am on Monday",
+   "corpus": "topv2",
+   "score": 0.997527,
+   "grade": "L3",
+   "note": "In '6:30 am', the head is '6:30', which the circuit makes dependent on its qualifier 'am'."
+  },
+  {
+   "text": "Get me at 3:30 pm",
+   "corpus": "sgd",
+   "score": 0.994089,
+   "grade": "L3",
+   "note": "In '3:30 pm', the head is '3:30', which the circuit makes dependent on its qualifier 'pm'."
+  },
+  {
+   "text": "No not right now. Can you help me find a rental car?",
+   "corpus": "sgd",
+   "score": 0.953275,
+   "grade": "L1",
+   "note": "In 'not right now', 'not' supplies the fragment's negation and is held as an ordinary modifier."
+  },
+  {
+   "text": "Please move my 2 o'clock to 4:30 pm.",
+   "corpus": "smcalflow",
+   "score": 0.995095,
+   "grade": "L3",
+   "note": "In '2 o'clock' and '4:30 pm', the circuit gives head position to the clock qualifiers, although '2' and '4:30' are the heads."
+  },
+  {
+   "text": "sure, play this song",
+   "corpus": "sgd",
+   "score": 0.998866,
+   "grade": "L3",
+   "note": "'sure' expresses assent to the listener, but the circuit makes it a modifier of 'play'."
+  },
+  {
+   "text": "I want to fly back Friday next week.",
+   "corpus": "sgd",
+   "score": 0.984575,
+   "grade": "L6",
+   "note": "'Friday next week' specifies which Friday, but the circuit leaves 'next week' unpaired with 'Friday'."
+  },
+  {
+   "text": "I heard that the Diamondbacks vs Mets game is really good. I would like to look for events in Phoenix, AZ.",
+   "corpus": "sgd",
+   "score": 0.978385,
+   "grade": "L3",
+   "note": "'Diamondbacks vs Mets' names the two sides in the matchup, but the circuit starts the 'vs' relation at 'game'."
+  }
+ ]
+}
