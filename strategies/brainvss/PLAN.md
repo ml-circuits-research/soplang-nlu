@@ -24,6 +24,9 @@ rVSS (same recipe without the fresh-f texts): 67.5% exact on webmeet, 72% on gen
 
 ## Owner decisions
 
+- 2026-11-29: brainVSS must become a reader too (the owner trusts it more, conceptually, than rVSS); E1 is that path.
+  Its decoder returns 1-3 circuits from its own VSA margins: one path where a decision is clear, a branch only where
+  the top options (place into which open level, close how many levels, hold aside) are within a margin delta.
 - 2026-11-29: the beacon stays, in its repaired form (`--beacon-raw`: it votes with its learned strength). It is a
   mechanism of the book, it does not harm keys (3 seeds: 97.31% vs 97.41% without it, within noise) and it raises the
   per-wire cosine the verifier uses (0.63 vs 0.55).
