@@ -226,6 +226,12 @@ messages, where it does worse.
   message are allowed (already decided). L0-L10 tables for spaCy, a19b, held-out rVSS and brainVSS r0 on fresh f being
   made (`eval-results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
   message 0:695, 1:65,771, 2:4,702, 3:711, 4+:499.
+- Owner decision 2026-11-29 (evening): keep all ~870,000 new general messages (no criterion to drop some); label them
+  mostly with the current readers (spaCy and rVSS agree + verifier score, calibrated on these corpora with ~1,500 Codex
+  verdicts), Codex only where there is justified doubt; train the readers on many cases for a strong validation. The
+  CSV standard may carry one or more SOP columns (acceptable variants); today one `sop` column plus accepted
+  alternatives in the registry; extra columns (sop2, sop3) need every tool that rewrites CSVs to keep them: planned.
+  nlu/: 15,983 Codex labels; an independent gpt-6.2-astra check of 300 random ones accepted all 300.
 - Judged two-reading rule with the held-out rVSS (fresh f, GOAL = judge-accepted, eval-results/2026-11-29-fresh-f-four-readers):
   one reading when spaCy and the held-out rVSS write the same core, both otherwise: webmeet an acceptable circuit among
   the readings for 96.3% of messages, single readings acceptable 99.4% (1,157 messages), 1.39 readings; general 96.7%,
