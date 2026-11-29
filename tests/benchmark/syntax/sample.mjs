@@ -74,7 +74,7 @@ export function messageFiles(paths) {
   if (semantic.length) return [...semantic.map(path => [path, path.slice('semantic/'.length)]), ...general]
   // from 2026-11-28 (the commit holds legacy/semantic/): every message file of syntactic/
   if (csv.some(path => path.startsWith('legacy/semantic/'))) return csv.filter(path => path.startsWith('syntactic/')).map(path => [path, path.slice('syntactic/'.length)])
-  return csv.filter(path => !/^(syntactic|annotations|tools)\//u.test(path)).map(path => [path, path])
+  return csv.filter(path => !/^(syntactic|annotations|tools|nlu)\//u.test(path)).map(path => [path, path])   // nlu/: held out, never read
 }
 /** The message files of the dataset as committed at a revision: {commit, files: [{file, content}]}. */
 export function readDataset(dataset, revision = 'HEAD') {
