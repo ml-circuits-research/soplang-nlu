@@ -64,3 +64,15 @@ destination; E1c inputs vs adding rVSS's evidence) plus an oracle replay of that
 (3) B1 keys on the held-out rVSS grouping vs intact rVSS, and on gold grouping; (4) E1c's unique judged rescues when both
 spaCy and rVSS fail (does it earn a third-reading slot). Defer coordination machinery, deep jumps, reopen/point.
 Stopping rule: one attachment experiment and, if it succeeds, one decoder integration.
+
+## E7: the text's star by soft reading (owner's direction, 2026-11-29; the priority)
+
+Goal: brainVSS gives a text a star with meaning, built from the text alone, without first having to write a correct
+circuit. The book's training target is cos(S, S*): the star built from the text must land near the star of the correct
+circuit; the reader does not have to commit to one grouping. E7: (1) soft reading: at each word the route book places it
+in every open constellation, weighted by the probability of that choice (and opens/closes as soft weights), so the text's
+star is a weighted superposition; (2) trained on the star: near S* of the accepted circuit(s) of the message, far (by a
+margin) from S* of near misses (judged rejections, corrections' originals, one-edit variants); (3) measured as a chooser
+(rank spaCy, rVSS and their variants by distance to the text's star; pick the closest) against ModernBERT and B2, and
+as a verifier (distance as a score, AUC), on held-out texts; later as an embedding for long texts. Astra advises on the
+how; the direction does not change without the owner.
