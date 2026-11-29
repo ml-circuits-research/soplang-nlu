@@ -1,14 +1,16 @@
 #!/bin/bash
 # Bulk labelling: carries the Codex pass and the auto-labels through to the end, every 5 minutes.
 #   tests/benchmark/syntax/bulk/supervise.sh
-# Two lanes of Codex processes (10 in all): lane A (6) runs judge steps; lane B (4) runs write steps while messages the
-# readers have not reached remain, then judge steps. When a lane's step ends, the step is published (judge:
+# Two lanes of Codex processes (10 in all), both running judge steps (owner 2026-11-30: Codex only verifies circuits the
+# readers wrote; no more write steps). Budget (owner 2026-11-30): judge steps after step 02 hold at most BUDGET rows in
+# all (default 170,000, the Codex window minus a 10% reserve); then no step starts and the in-flight ones are finished. When a lane's step ends, the step is published (judge:
 # publish-opus.mjs --keep-judged, write: publish-written.mjs), committed in webmeet-dataset, recorded in
 # .local-data/bulk-general/codex/steps.log, and the lane starts the next step of at most 50,000 rows. Every hour the
 # auto-labels of newly routed chunks are written (route.mjs apply) and committed. One label tool runs at a time.
 # When a step folder has STOP (Codex usage limit), the step is published and committed, no step starts any more and
 # the supervisor ends once both lanes are idle. It also ends when there is nothing left to give Codex.
 # Never push (the coordinator pushes).
+BUDGET=${BUDGET:-170000}
 R=/home/salboaie/work/sopworlds/soplang-nlu; W=$R/../webmeet-dataset; D=$R/.local-data/bulk-general; C=$D/codex; B=$R/tests/benchmark/syntax/bulk
 LOG=$C/supervise.log; NODE="node --max-old-space-size=24000"
 TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01VCvMG5zonkWHcttafDP2X7'
@@ -39,13 +41,16 @@ publish() { # step folder
   say "STEP-DONE $name $(cat $F/run.log | tr '\n' ' ')"
 }
 next() { ls -d $C/$1-* 2>/dev/null | sed "s/.*$1-//" | sort -n | tail -1 | awk '{printf "%02d", $1 + 1}'; }
+used() { local u=0 f k; for f in $C/step-*/rows.jsonl; do k=$(basename $(dirname $f)); k=${k#step-}; [ $((10#$k)) -gt 2 ] && u=$((u + $(wc -l < $f))); done; echo $u; }
 start() { # kind (step|write), parallel
-  local kind=$1 j=$2 n out F rows
-  [ -n "$(ls $C/*/STOP 2>/dev/null)" ] && return 1
+  local kind=$1 j=$2 n out F rows size
+  [ -n "$(usage_stop)" ] && return 1
+  size=$((BUDGET - $(used))); [ $size -gt 50000 ] && size=50000
+  [ $size -lt 1000 ] && return 1
   n=$(next $kind); [ -z "$n" ] && n=01
   # a small step only once every chunk is read (otherwise wait for the readers)
   local min=5000; [ $(ls $D/routed/codex-*.jsonl 2>/dev/null | wc -l) -ge $(ls $D/rvss/inputs-*.jsonl | wc -l) ] && min=1
-  if [ $kind = write ]; then out=$($NODE $B/write-step.mjs $n --size 50000 --packet 200 --min $min 2>&1); else out=$($NODE $B/codex-step.mjs $n --size 50000 --packet 200 --min $min 2>&1); fi
+  if [ $kind = write ]; then out=$($NODE $B/write-step.mjs $n --size $size --packet 200 --min $min 2>&1); else out=$($NODE $B/codex-step.mjs $n --size $size --packet 200 --min $((min < size ? min : size)) 2>&1); fi
   F=$C/$kind-$n; rows=$(echo "$out" | grep -o '"rows":[0-9]*' | cut -d: -f2)
   say "built $kind-$n: $out"
   if [ -z "$rows" ] || [ "$rows" = 0 ]; then return 1; fi
@@ -53,17 +58,19 @@ start() { # kind (step|write), parallel
   echo $! > $F/pid
   echo $F
 }
+# a STOP that reports the usage limit stops everything; other STOP files (a lane stopped on purpose) do not
+usage_stop() { grep -h -i "usage limit" $C/*/STOP 2>/dev/null | grep -v -i "not a usage limit" | head -1; }
 lastApply=0
 say "supervisor started (pid $$)"
 while true; do
   for F in $(ls -d $C/step-* $C/write-* 2>/dev/null); do
     [ -e $F/published ] || alive $F || { [ -s $F/rows.jsonl ] && publish $F; }
   done
-  stop=$(cat $C/*/STOP 2>/dev/null | head -1)
+  stop=$(usage_stop)
   laneA=$(cat $C/laneA 2>/dev/null); laneB=$(cat $C/laneB 2>/dev/null)
   if [ -z "$stop" ]; then
     if [ -z "$laneA" ] || ! alive $laneA; then laneA=$(start step 6) || laneA=; echo "$laneA" > $C/laneA; fi
-    if [ -z "$laneB" ] || ! alive $laneB; then laneB=$(start write 4) || laneB=$(start step 4) || laneB=; echo "$laneB" > $C/laneB; fi
+    if [ -z "$laneB" ] || ! alive $laneB; then laneB=$(start step 4) || laneB=; echo "$laneB" > $C/laneB; fi
   fi
   if [ $(( $(date +%s) - lastApply )) -ge 3600 ]; then
     a=$($NODE $B/route.mjs apply 2>&1 | tr '\n' ' '); say "apply: $a"
@@ -71,9 +78,15 @@ while true; do
     lastApply=$(date +%s)
   fi
   busy=0; { [ -n "$laneA" ] && alive $laneA; } && busy=1; { [ -n "$laneB" ] && alive $laneB; } && busy=1
+  if [ $(( BUDGET - $(used) )) -lt 1000 ] && [ ! -e $C/budget-reached ]; then touch $C/budget-reached; say "BUDGET-DONE $(used) rows in judge steps after step 02; no more steps start"; fi
   if [ $busy = 0 ]; then
     if [ -n "$stop" ]; then say "USAGE-LIMIT stop: $stop"; break; fi
-    if [ $(ls $D/routed/codex-*.jsonl 2>/dev/null | wc -l) -ge $(ls $D/rvss/inputs-*.jsonl | wc -l) ]; then say "ALL-DONE nothing left for Codex"; break; fi
+    # idle with no usage limit: the budget is used or the queue is empty; once every chunk is read, label and end
+    if [ $(ls $D/routed/codex-*.jsonl 2>/dev/null | wc -l) -ge $(ls $D/rvss/inputs-*.jsonl | wc -l) ]; then
+      a=$($NODE $B/route.mjs apply 2>&1 | tr '\n' ' '); say "apply: $a"
+      echo "$a" | grep -q '"labelled":0' || commit "syntactic/general: more labels by rule b of the bulk calibration (last chunks): $(echo "$a" | grep -o '"labelled":[0-9]*' | cut -d: -f2)" $(cd $W && ls annotations/syntax/v1/verified/2026-11-29-bulk-general-*.jsonl)
+      say "ALL-DONE every chunk read and routed, auto-labels applied, $(used) rows in judge steps after step 02"; break
+    fi
   fi
   sleep 300
 done

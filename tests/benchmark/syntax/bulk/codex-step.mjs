@@ -3,7 +3,7 @@
 // verifier score first, as packets for codex/judge-batch.mjs --mode full and vibe/publish-opus.mjs.
 //   node tests/benchmark/syntax/bulk/codex-step.mjs <NN> [--size 50000] [--packet 150] [--hold 0.9]
 // --hold t: rows where spaCy and rVSS agree with a score >= t are held back (a later rule may label them without a judge).
-// Rows already given to an earlier step (judge or write) and messages that have a label now are left out. Writes
+// Rows already given to an earlier judge step and messages that have a label now are left out. Writes
 // .local-data/bulk-general/codex/step-NN/rows.jsonl and packet-NNNN.csv (n, text, sop, alt: rVSS's circuit where it
 // differs from spaCy's); the rows whose sop is rVSS's circuit (no valid spaCy circuit) go to step-NN/rvss/ (published
 // with --source rvss).
@@ -19,7 +19,8 @@ if (existsSync(out + '/rows.jsonl')) { console.error(out + ' exists'); process.e
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 mkdirSync(base, {recursive: true})
 const given = new Set()
-for (const s of readdirSync(base).filter(n => /^(step|write)-\d+$/u.test(n))) if (existsSync(`${base}/${s}/rows.jsonl`)) for (const r of read(`${base}/${s}/rows.jsonl`)) given.add(r.text)
+// rows of write steps count only once published (their written circuits are labels then; the rest stays for the judge)
+for (const s of readdirSync(base).filter(n => /^step-\d+$/u.test(n))) if (existsSync(`${base}/${s}/rows.jsonl`)) for (const r of read(`${base}/${s}/rows.jsonl`)) given.add(r.text)
 const labels = readLabels(defaultSyntacticDir)
 const queue = []
 for (const f of readdirSync(dir + '/routed').filter(f => /^codex-\d+\.jsonl$/u.test(f)).sort())
