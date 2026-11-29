@@ -354,6 +354,14 @@ agreed by the whole beam, and a lookahead that sees no reopen/point/gather acros
 as read-only context; cross-cut references as optional ties) is being built around rVSS
 (`tests/benchmark/syntax/longtext/`); brainVSS needs reopen, point and the atlas first.
 
+Official benchmark (owner decision, 2026-11-29): NLU (`webmeet-dataset/nlu/`, never trained on) becomes the official
+benchmark for every formalization strategy, and the 98% target moves to it (no longer webmeet). Each run: a fresh random
+10% of nlu's messages (new seed) for short messages; 10% of those joined into long texts (about 8 texts of 20 messages)
+for the cutting/stability test; and a fixed set of 100 very diverse real long texts held out in nlu/long-texts/ (the
+other long texts go to syntactic/ for training). Scored by GOAL (judge-accepted; a plausible different circuit is L10 and
+is added as a variant), since nlu's labels are Codex's alone. Webmeet coverage is not required as long as nlu is diverse
+(it already has calendar, drawing/image editing and chart requests; document editing is the gap).
+
 Long-text benchmark by concatenation (owner, 2026-11-29): every benchmark run also takes its fresh random 1% sample,
 joins its messages into long texts (e.g. 40-60 messages each, in random order), reads each long text with the streaming
 reader and checks that the result equals the concatenation of the circuits the same reader writes for the messages one
