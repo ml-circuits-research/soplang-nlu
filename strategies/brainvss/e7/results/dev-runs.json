@@ -1,0 +1,1802 @@
+{
+ "step0": {
+  "args": {
+   "init": ".local-data/brainvss/e1/runs/e1b-cont-s1",
+   "epochs": 1,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 1.0,
+   "w_gate_end": 0.0,
+   "alpha": 1.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3602,
+    "per-text pair ordering": 0.7641,
+    "pooled AUC": 0.6026,
+    "lowest accepted above the highest near miss": 0.3439,
+    "mean margin (lowest accepted - highest near miss)": -0.0466,
+    "mean cos to accepted / near misses": [
+     0.5574,
+     0.4713
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3527,
+      1242
+     ],
+     "2": [
+      0.5238,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.5718,
+    "per-text pair ordering": 0.572,
+    "pooled AUC": 0.5587,
+    "lowest accepted above the highest near miss": 0.563,
+    "mean margin (lowest accepted - highest near miss)": 0.0498,
+    "mean cos to accepted / near misses": [
+     0.5329,
+     0.4573
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.5657,
+      327
+     ],
+     "2": [
+      0.6667,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8399,
+   "mean histories per message": 7.02
+  },
+  "train seconds": null,
+  "log": null
+ },
+ "e7a": {
+  "args": {
+   "init": ".local-data/brainvss/e1/runs/e1b-cont-s1",
+   "epochs": 1.0,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 1.0,
+   "w_gate_end": 0.1,
+   "alpha": 1.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3602,
+    "per-text pair ordering": 0.7641,
+    "pooled AUC": 0.6026,
+    "lowest accepted above the highest near miss": 0.3439,
+    "mean margin (lowest accepted - highest near miss)": -0.0466,
+    "mean cos to accepted / near misses": [
+     0.5574,
+     0.4713
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3527,
+      1242
+     ],
+     "2": [
+      0.5238,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.5718,
+    "per-text pair ordering": 0.572,
+    "pooled AUC": 0.5587,
+    "lowest accepted above the highest near miss": 0.563,
+    "mean margin (lowest accepted - highest near miss)": 0.0498,
+    "mean cos to accepted / near misses": [
+     0.5329,
+     0.4573
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.5657,
+      327
+     ],
+     "2": [
+      0.6667,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8399,
+   "mean histories per message": 7.02
+  },
+  "dev, step 200": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3757,
+    "per-text pair ordering": 0.7635,
+    "pooled AUC": 0.604,
+    "lowest accepted above the highest near miss": 0.3602,
+    "mean margin (lowest accepted - highest near miss)": -0.0415,
+    "mean cos to accepted / near misses": [
+     0.5564,
+     0.4685
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3696,
+      1242
+     ],
+     "2": [
+      0.5476,
+      42
+     ],
+     "3": [
+      0.4286,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6628,
+    "per-text pair ordering": 0.6632,
+    "pooled AUC": 0.6078,
+    "lowest accepted above the highest near miss": 0.6569,
+    "mean margin (lowest accepted - highest near miss)": 0.1004,
+    "mean cos to accepted / near misses": [
+     0.5376,
+     0.4185
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6606,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.6,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8741,
+   "mean histories per message": 7.02
+  },
+  "dev, step 400": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3695,
+    "per-text pair ordering": 0.7627,
+    "pooled AUC": 0.6037,
+    "lowest accepted above the highest near miss": 0.3524,
+    "mean margin (lowest accepted - highest near miss)": -0.0411,
+    "mean cos to accepted / near misses": [
+     0.5515,
+     0.4638
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3615,
+      1242
+     ],
+     "2": [
+      0.5714,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6422,
+    "per-text pair ordering": 0.6419,
+    "pooled AUC": 0.6114,
+    "lowest accepted above the highest near miss": 0.6305,
+    "mean margin (lowest accepted - highest near miss)": 0.1005,
+    "mean cos to accepted / near misses": [
+     0.5344,
+     0.4107
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6361,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8711,
+   "mean histories per message": 7.02
+  },
+  "dev, step 600": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3679,
+    "per-text pair ordering": 0.7636,
+    "pooled AUC": 0.6065,
+    "lowest accepted above the highest near miss": 0.3517,
+    "mean margin (lowest accepted - highest near miss)": -0.0409,
+    "mean cos to accepted / near misses": [
+     0.5622,
+     0.4725
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3583,
+      1242
+     ],
+     "2": [
+      0.5952,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6628,
+    "per-text pair ordering": 0.6651,
+    "pooled AUC": 0.6125,
+    "lowest accepted above the highest near miss": 0.654,
+    "mean margin (lowest accepted - highest near miss)": 0.1014,
+    "mean cos to accepted / near misses": [
+     0.5398,
+     0.4146
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6575,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8706,
+   "mean histories per message": 7.02
+  },
+  "dev, after training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3687,
+    "per-text pair ordering": 0.7651,
+    "pooled AUC": 0.6065,
+    "lowest accepted above the highest near miss": 0.3524,
+    "mean margin (lowest accepted - highest near miss)": -0.0409,
+    "mean cos to accepted / near misses": [
+     0.5622,
+     0.4724
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3591,
+      1242
+     ],
+     "2": [
+      0.5952,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6598,
+    "per-text pair ordering": 0.6622,
+    "pooled AUC": 0.612,
+    "lowest accepted above the highest near miss": 0.651,
+    "mean margin (lowest accepted - highest near miss)": 0.1013,
+    "mean cos to accepted / near misses": [
+     0.5397,
+     0.4147
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6544,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8704,
+   "mean histories per message": 7.02
+  },
+  "train seconds": 631,
+  "log": [
+   "step 500/667 attraction 0.2345 margin 0.0146 gates (aux) 0.1820 | gold weight 0.304 norm 0.905 | 469s",
+   "step 525/667 attraction 0.3516 margin 0.0464 gates (aux) 0.1477 | gold weight 0.306 norm 0.875 | 493s",
+   "step 550/667 attraction 0.3147 margin 0.0388 gates (aux) 0.1741 | gold weight 0.247 norm 0.889 | 514s",
+   "step 575/667 attraction 0.4171 margin 0.0234 gates (aux) 0.1221 | gold weight 0.257 norm 0.866 | 537s",
+   "step 600/667 attraction 0.2440 margin 0.0243 gates (aux) 0.0992 | gold weight 0.263 norm 0.894 | 557s",
+   "step 625/667 attraction 0.3499 margin 0.0375 gates (aux) 0.0879 | gold weight 0.189 norm 0.927 | 593s",
+   "step 650/667 attraction 0.3366 margin 0.0201 gates (aux) 0.0699 | gold weight 0.313 norm 0.896 | 615s",
+   "step 667/667 attraction 0.3411 margin 0.0550 gates (aux) 0.0488 | gold weight 0.288 norm 0.852 | 631s"
+  ]
+ },
+ "e7a2-gate": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 2.0,
+   "lr": 0.001,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 0.1,
+   "w_gate_end": 0.0,
+   "alpha": 1.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3687,
+    "per-text pair ordering": 0.7651,
+    "pooled AUC": 0.6065,
+    "lowest accepted above the highest near miss": 0.3524,
+    "mean margin (lowest accepted - highest near miss)": -0.0409,
+    "mean cos to accepted / near misses": [
+     0.5622,
+     0.4724
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3591,
+      1242
+     ],
+     "2": [
+      0.5952,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6598,
+    "per-text pair ordering": 0.6622,
+    "pooled AUC": 0.612,
+    "lowest accepted above the highest near miss": 0.651,
+    "mean margin (lowest accepted - highest near miss)": 0.1013,
+    "mean cos to accepted / near misses": [
+     0.5397,
+     0.4147
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6544,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8704,
+   "mean histories per message": 7.02
+  },
+  "dev, step 400": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3532,
+    "per-text pair ordering": 0.7575,
+    "pooled AUC": 0.6034,
+    "lowest accepted above the highest near miss": 0.3385,
+    "mean margin (lowest accepted - highest near miss)": -0.0431,
+    "mean cos to accepted / near misses": [
+     0.5554,
+     0.4671
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3478,
+      1242
+     ],
+     "2": [
+      0.4762,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6598,
+    "per-text pair ordering": 0.6563,
+    "pooled AUC": 0.6138,
+    "lowest accepted above the highest near miss": 0.6452,
+    "mean margin (lowest accepted - highest near miss)": 0.1011,
+    "mean cos to accepted / near misses": [
+     0.5294,
+     0.4033
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6544,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.879,
+   "mean histories per message": 7.02
+  },
+  "dev, step 800": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3617,
+    "per-text pair ordering": 0.7618,
+    "pooled AUC": 0.6045,
+    "lowest accepted above the highest near miss": 0.3462,
+    "mean margin (lowest accepted - highest near miss)": -0.0406,
+    "mean cos to accepted / near misses": [
+     0.557,
+     0.4679
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3543,
+      1242
+     ],
+     "2": [
+      0.5238,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6774,
+    "per-text pair ordering": 0.6754,
+    "pooled AUC": 0.6171,
+    "lowest accepted above the highest near miss": 0.6657,
+    "mean margin (lowest accepted - highest near miss)": 0.106,
+    "mean cos to accepted / near misses": [
+     0.5362,
+     0.4077
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6728,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.877,
+   "mean histories per message": 7.02
+  },
+  "dev, step 1200": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3625,
+    "per-text pair ordering": 0.7612,
+    "pooled AUC": 0.6047,
+    "lowest accepted above the highest near miss": 0.3447,
+    "mean margin (lowest accepted - highest near miss)": -0.0407,
+    "mean cos to accepted / near misses": [
+     0.557,
+     0.4677
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3543,
+      1242
+     ],
+     "2": [
+      0.5476,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6804,
+    "per-text pair ordering": 0.6776,
+    "pooled AUC": 0.6163,
+    "lowest accepted above the highest near miss": 0.6686,
+    "mean margin (lowest accepted - highest near miss)": 0.1051,
+    "mean cos to accepted / near misses": [
+     0.5337,
+     0.405
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6728,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8792,
+   "mean histories per message": 7.02
+  },
+  "dev, after training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3617,
+    "per-text pair ordering": 0.7612,
+    "pooled AUC": 0.6048,
+    "lowest accepted above the highest near miss": 0.3447,
+    "mean margin (lowest accepted - highest near miss)": -0.0407,
+    "mean cos to accepted / near misses": [
+     0.557,
+     0.4677
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3535,
+      1242
+     ],
+     "2": [
+      0.5476,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6774,
+    "per-text pair ordering": 0.6746,
+    "pooled AUC": 0.6161,
+    "lowest accepted above the highest near miss": 0.6657,
+    "mean margin (lowest accepted - highest near miss)": 0.1049,
+    "mean cos to accepted / near misses": [
+     0.5336,
+     0.405
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6697,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8792,
+   "mean histories per message": 7.02
+  },
+  "train seconds": 1266,
+  "log": [
+   "step 1175/1334 attraction 0.3004 margin 0.0282 gates (aux) 0.0075 | gold weight 0.284 norm 0.889 | 1103s",
+   "step 1200/1334 attraction 0.2214 margin 0.0243 gates (aux) 0.0076 | gold weight 0.306 norm 0.892 | 1127s",
+   "step 1225/1334 attraction 0.2239 margin 0.0250 gates (aux) 0.0087 | gold weight 0.416 norm 0.908 | 1163s",
+   "step 1250/1334 attraction 0.2397 margin 0.0199 gates (aux) 0.0055 | gold weight 0.378 norm 0.881 | 1186s",
+   "step 1275/1334 attraction 0.3000 margin 0.0242 gates (aux) 0.0027 | gold weight 0.319 norm 0.887 | 1211s",
+   "step 1300/1334 attraction 0.2320 margin 0.0257 gates (aux) 0.0021 | gold weight 0.439 norm 0.897 | 1234s",
+   "step 1325/1334 attraction 0.2049 margin 0.0159 gates (aux) 0.0005 | gold weight 0.421 norm 0.913 | 1258s",
+   "step 1334/1334 attraction 0.3055 margin 0.0218 | gold weight 0.236 norm 0.911 | 1266s"
+  ]
+ },
+ "e7a2-nogate": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 2.0,
+   "lr": 0.001,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 0.0,
+   "w_gate_end": 0.0,
+   "alpha": 1.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3687,
+    "per-text pair ordering": 0.7651,
+    "pooled AUC": 0.6065,
+    "lowest accepted above the highest near miss": 0.3524,
+    "mean margin (lowest accepted - highest near miss)": -0.0409,
+    "mean cos to accepted / near misses": [
+     0.5622,
+     0.4724
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3591,
+      1242
+     ],
+     "2": [
+      0.5952,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6598,
+    "per-text pair ordering": 0.6622,
+    "pooled AUC": 0.612,
+    "lowest accepted above the highest near miss": 0.651,
+    "mean margin (lowest accepted - highest near miss)": 0.1013,
+    "mean cos to accepted / near misses": [
+     0.5397,
+     0.4147
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6544,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8704,
+   "mean histories per message": 7.02
+  },
+  "dev, step 400": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3555,
+    "per-text pair ordering": 0.7568,
+    "pooled AUC": 0.6025,
+    "lowest accepted above the highest near miss": 0.3416,
+    "mean margin (lowest accepted - highest near miss)": -0.0426,
+    "mean cos to accepted / near misses": [
+     0.5529,
+     0.4659
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3494,
+      1242
+     ],
+     "2": [
+      0.5,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6833,
+    "per-text pair ordering": 0.682,
+    "pooled AUC": 0.6166,
+    "lowest accepted above the highest near miss": 0.6745,
+    "mean margin (lowest accepted - highest near miss)": 0.1058,
+    "mean cos to accepted / near misses": [
+     0.5287,
+     0.4017
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6789,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.885,
+   "mean histories per message": 7.02
+  },
+  "dev, step 800": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3625,
+    "per-text pair ordering": 0.7612,
+    "pooled AUC": 0.6037,
+    "lowest accepted above the highest near miss": 0.3439,
+    "mean margin (lowest accepted - highest near miss)": -0.0397,
+    "mean cos to accepted / near misses": [
+     0.5536,
+     0.4641
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3551,
+      1242
+     ],
+     "2": [
+      0.5476,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6833,
+    "per-text pair ordering": 0.682,
+    "pooled AUC": 0.6267,
+    "lowest accepted above the highest near miss": 0.6745,
+    "mean margin (lowest accepted - highest near miss)": 0.1145,
+    "mean cos to accepted / near misses": [
+     0.5328,
+     0.3965
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6789,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8832,
+   "mean histories per message": 7.02
+  },
+  "dev, step 1200": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3656,
+    "per-text pair ordering": 0.762,
+    "pooled AUC": 0.6033,
+    "lowest accepted above the highest near miss": 0.3478,
+    "mean margin (lowest accepted - highest near miss)": -0.0407,
+    "mean cos to accepted / near misses": [
+     0.554,
+     0.465
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3591,
+      1242
+     ],
+     "2": [
+      0.5238,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6804,
+    "per-text pair ordering": 0.6786,
+    "pooled AUC": 0.6251,
+    "lowest accepted above the highest near miss": 0.6716,
+    "mean margin (lowest accepted - highest near miss)": 0.1127,
+    "mean cos to accepted / near misses": [
+     0.5296,
+     0.3943
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6758,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8848,
+   "mean histories per message": 7.02
+  },
+  "dev, after training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3679,
+    "per-text pair ordering": 0.7635,
+    "pooled AUC": 0.6036,
+    "lowest accepted above the highest near miss": 0.3501,
+    "mean margin (lowest accepted - highest near miss)": -0.0406,
+    "mean cos to accepted / near misses": [
+     0.5544,
+     0.4651
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3615,
+      1242
+     ],
+     "2": [
+      0.5238,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6745,
+    "per-text pair ordering": 0.6727,
+    "pooled AUC": 0.6254,
+    "lowest accepted above the highest near miss": 0.6657,
+    "mean margin (lowest accepted - highest near miss)": 0.1129,
+    "mean cos to accepted / near misses": [
+     0.5301,
+     0.3945
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6697,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8846,
+   "mean histories per message": 7.02
+  },
+  "train seconds": 1219,
+  "log": [
+   "step 1175/1334 attraction 0.3122 margin 0.0303 | gold weight 0.295 norm 0.891 | 1067s",
+   "step 1200/1334 attraction 0.2462 margin 0.0253 | gold weight 0.289 norm 0.896 | 1089s",
+   "step 1225/1334 attraction 0.2057 margin 0.0227 | gold weight 0.470 norm 0.923 | 1124s",
+   "step 1250/1334 attraction 0.2457 margin 0.0228 | gold weight 0.437 norm 0.895 | 1145s",
+   "step 1275/1334 attraction 0.3137 margin 0.0264 | gold weight 0.316 norm 0.918 | 1168s",
+   "step 1300/1334 attraction 0.2431 margin 0.0247 | gold weight 0.422 norm 0.905 | 1189s",
+   "step 1325/1334 attraction 0.2194 margin 0.0166 | gold weight 0.417 norm 0.911 | 1212s",
+   "step 1334/1334 attraction 0.2698 margin 0.0187 | gold weight 0.273 norm 0.901 | 1219s"
+  ]
+ },
+ "e7a2-var1": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 2.0,
+   "lr": 0.001,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 1.0,
+   "w_gate": 0.1,
+   "w_gate_end": 0.0,
+   "alpha": 1.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3687,
+    "per-text pair ordering": 0.7651,
+    "pooled AUC": 0.6065,
+    "lowest accepted above the highest near miss": 0.3524,
+    "mean margin (lowest accepted - highest near miss)": -0.0409,
+    "mean cos to accepted / near misses": [
+     0.5622,
+     0.4724
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3591,
+      1242
+     ],
+     "2": [
+      0.5952,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6598,
+    "per-text pair ordering": 0.6622,
+    "pooled AUC": 0.612,
+    "lowest accepted above the highest near miss": 0.651,
+    "mean margin (lowest accepted - highest near miss)": 0.1013,
+    "mean cos to accepted / near misses": [
+     0.5397,
+     0.4147
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6544,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8704,
+   "mean histories per message": 7.02
+  },
+  "dev, step 400": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3532,
+    "per-text pair ordering": 0.7582,
+    "pooled AUC": 0.6043,
+    "lowest accepted above the highest near miss": 0.3369,
+    "mean margin (lowest accepted - highest near miss)": -0.043,
+    "mean cos to accepted / near misses": [
+     0.5584,
+     0.47
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3446,
+      1242
+     ],
+     "2": [
+      0.5714,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.651,
+    "per-text pair ordering": 0.65,
+    "pooled AUC": 0.6147,
+    "lowest accepted above the highest near miss": 0.6393,
+    "mean margin (lowest accepted - highest near miss)": 0.1055,
+    "mean cos to accepted / near misses": [
+     0.5339,
+     0.4066
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6422,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8772,
+   "mean histories per message": 7.02
+  },
+  "dev, step 800": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3579,
+    "per-text pair ordering": 0.7599,
+    "pooled AUC": 0.6038,
+    "lowest accepted above the highest near miss": 0.34,
+    "mean margin (lowest accepted - highest near miss)": -0.0403,
+    "mean cos to accepted / near misses": [
+     0.5563,
+     0.4682
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3486,
+      1242
+     ],
+     "2": [
+      0.5714,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6686,
+    "per-text pair ordering": 0.6654,
+    "pooled AUC": 0.616,
+    "lowest accepted above the highest near miss": 0.6569,
+    "mean margin (lowest accepted - highest near miss)": 0.1076,
+    "mean cos to accepted / near misses": [
+     0.5352,
+     0.4087
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6606,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8789,
+   "mean histories per message": 7.02
+  },
+  "dev, step 1200": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3664,
+    "per-text pair ordering": 0.7632,
+    "pooled AUC": 0.6058,
+    "lowest accepted above the highest near miss": 0.3493,
+    "mean margin (lowest accepted - highest near miss)": -0.0412,
+    "mean cos to accepted / near misses": [
+     0.5603,
+     0.4708
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3567,
+      1242
+     ],
+     "2": [
+      0.619,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6686,
+    "per-text pair ordering": 0.6654,
+    "pooled AUC": 0.6169,
+    "lowest accepted above the highest near miss": 0.6569,
+    "mean margin (lowest accepted - highest near miss)": 0.1053,
+    "mean cos to accepted / near misses": [
+     0.5384,
+     0.4112
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6606,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8781,
+   "mean histories per message": 7.02
+  },
+  "dev, after training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3664,
+    "per-text pair ordering": 0.763,
+    "pooled AUC": 0.606,
+    "lowest accepted above the highest near miss": 0.3493,
+    "mean margin (lowest accepted - highest near miss)": -0.0412,
+    "mean cos to accepted / near misses": [
+     0.5604,
+     0.4708
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3567,
+      1242
+     ],
+     "2": [
+      0.619,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6716,
+    "per-text pair ordering": 0.6683,
+    "pooled AUC": 0.6163,
+    "lowest accepted above the highest near miss": 0.6598,
+    "mean margin (lowest accepted - highest near miss)": 0.1048,
+    "mean cos to accepted / near misses": [
+     0.5385,
+     0.4116
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6636,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8779,
+   "mean histories per message": 7.02
+  },
+  "train seconds": 1268,
+  "log": [
+   "step 1175/1334 attraction 0.2948 margin 0.0299 gates (aux) 0.0073 | gold weight 0.287 norm 0.882 | 1108s",
+   "step 1200/1334 attraction 0.2532 margin 0.0245 gates (aux) 0.0075 | gold weight 0.274 norm 0.904 | 1132s",
+   "step 1225/1334 attraction 0.2341 margin 0.0211 gates (aux) 0.0087 | gold weight 0.398 norm 0.898 | 1167s",
+   "step 1250/1334 attraction 0.2467 margin 0.0179 gates (aux) 0.0052 | gold weight 0.378 norm 0.892 | 1189s",
+   "step 1275/1334 attraction 0.3000 margin 0.0232 gates (aux) 0.0026 | gold weight 0.325 norm 0.904 | 1214s",
+   "step 1300/1334 attraction 0.2393 margin 0.0242 gates (aux) 0.0020 | gold weight 0.427 norm 0.898 | 1236s",
+   "step 1325/1334 attraction 0.2252 margin 0.0158 gates (aux) 0.0004 | gold weight 0.362 norm 0.910 | 1260s",
+   "step 1334/1334 attraction 0.2892 margin 0.0197 | gold weight 0.259 norm 0.902 | 1268s"
+  ]
+ },
+ "e7c-judged": {
+  "args": {
+   "init": ".local-data/brainvss/e1/runs/e1b-cont-s1",
+   "epochs": 1.0,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.0,
+   "w_gate": 1.0,
+   "w_gate_end": 0.1,
+   "alpha": 1.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3602,
+    "per-text pair ordering": 0.7641,
+    "pooled AUC": 0.6026,
+    "lowest accepted above the highest near miss": 0.3439,
+    "mean margin (lowest accepted - highest near miss)": -0.0466,
+    "mean cos to accepted / near misses": [
+     0.5574,
+     0.4713
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3527,
+      1242
+     ],
+     "2": [
+      0.5238,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.5718,
+    "per-text pair ordering": 0.572,
+    "pooled AUC": 0.5587,
+    "lowest accepted above the highest near miss": 0.563,
+    "mean margin (lowest accepted - highest near miss)": 0.0498,
+    "mean cos to accepted / near misses": [
+     0.5329,
+     0.4573
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.5657,
+      327
+     ],
+     "2": [
+      0.6667,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8399,
+   "mean histories per message": 7.02
+  },
+  "dev, after training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3811,
+    "per-text pair ordering": 0.7659,
+    "pooled AUC": 0.6044,
+    "lowest accepted above the highest near miss": 0.3648,
+    "mean margin (lowest accepted - highest near miss)": -0.0405,
+    "mean cos to accepted / near misses": [
+     0.5574,
+     0.4687
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3736,
+      1242
+     ],
+     "2": [
+      0.5714,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6657,
+    "per-text pair ordering": 0.6637,
+    "pooled AUC": 0.6126,
+    "lowest accepted above the highest near miss": 0.654,
+    "mean margin (lowest accepted - highest near miss)": 0.1012,
+    "mean cos to accepted / near misses": [
+     0.5377,
+     0.4149
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6606,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.871,
+   "mean histories per message": 7.02
+  },
+  "train seconds": 589,
+  "log": [
+   "step 500/667 attraction 0.2512 margin 0.0094 gates (aux) 0.1836 | gold weight 0.293 norm 0.900 | 442s",
+   "step 525/667 attraction 0.3459 margin 0.0744 gates (aux) 0.1528 | gold weight 0.323 norm 0.885 | 465s",
+   "step 550/667 attraction 0.3214 margin 0.0618 gates (aux) 0.1684 | gold weight 0.252 norm 0.893 | 486s",
+   "step 575/667 attraction 0.4180 margin 0.0242 gates (aux) 0.1245 | gold weight 0.262 norm 0.869 | 508s",
+   "step 600/667 attraction 0.2358 margin 0.0344 gates (aux) 0.0970 | gold weight 0.269 norm 0.895 | 529s",
+   "step 625/667 attraction 0.3427 margin 0.0634 gates (aux) 0.0904 | gold weight 0.210 norm 0.920 | 551s",
+   "step 650/667 attraction 0.3792 margin 0.0267 gates (aux) 0.0719 | gold weight 0.261 norm 0.902 | 573s",
+   "step 667/667 attraction 0.3722 margin 0.0634 gates (aux) 0.0518 | gold weight 0.240 norm 0.849 | 589s"
+  ]
+ },
+ "e7a-alpha0.5": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 1,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 1.0,
+   "w_gate_end": 0.0,
+   "alpha": 0.5,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3834,
+    "per-text pair ordering": 0.7736,
+    "pooled AUC": 0.6096,
+    "lowest accepted above the highest near miss": 0.3672,
+    "mean margin (lowest accepted - highest near miss)": -0.0376,
+    "mean cos to accepted / near misses": [
+     0.5735,
+     0.4838
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3736,
+      1242
+     ],
+     "2": [
+      0.619,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.6657,
+    "per-text pair ordering": 0.6644,
+    "pooled AUC": 0.6109,
+    "lowest accepted above the highest near miss": 0.654,
+    "mean margin (lowest accepted - highest near miss)": 0.0997,
+    "mean cos to accepted / near misses": [
+     0.5513,
+     0.4287
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6606,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8174,
+   "mean histories per message": 7.02
+  },
+  "train seconds": null,
+  "log": null
+ },
+ "e7a-alpha0.25": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 1,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 1.0,
+   "w_gate_end": 0.0,
+   "alpha": 0.25,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.378,
+    "per-text pair ordering": 0.7751,
+    "pooled AUC": 0.609,
+    "lowest accepted above the highest near miss": 0.361,
+    "mean margin (lowest accepted - highest near miss)": -0.0353,
+    "mean cos to accepted / near misses": [
+     0.5739,
+     0.4859
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3688,
+      1242
+     ],
+     "2": [
+      0.5714,
+      42
+     ],
+     "3": [
+      0.8571,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.654,
+    "per-text pair ordering": 0.6487,
+    "pooled AUC": 0.6014,
+    "lowest accepted above the highest near miss": 0.6393,
+    "mean margin (lowest accepted - highest near miss)": 0.0919,
+    "mean cos to accepted / near misses": [
+     0.5535,
+     0.4391
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6453,
+      327
+     ],
+     "2": [
+      0.7778,
+      9
+     ],
+     "3": [
+      1.0,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.7794,
+   "mean histories per message": 7.02
+  },
+  "train seconds": null,
+  "log": null
+ },
+ "e7a-alpha0": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 1,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 1.0,
+   "w_gate_end": 0.0,
+   "alpha": 0.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3718,
+    "per-text pair ordering": 0.7727,
+    "pooled AUC": 0.5983,
+    "lowest accepted above the highest near miss": 0.354,
+    "mean margin (lowest accepted - highest near miss)": -0.0344,
+    "mean cos to accepted / near misses": [
+     0.5529,
+     0.4711
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3623,
+      1242
+     ],
+     "2": [
+      0.5952,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.61,
+    "per-text pair ordering": 0.6043,
+    "pooled AUC": 0.5821,
+    "lowest accepted above the highest near miss": 0.5924,
+    "mean margin (lowest accepted - highest near miss)": 0.0757,
+    "mean cos to accepted / near misses": [
+     0.5345,
+     0.4388
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.5963,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      1.0,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.7513,
+   "mean histories per message": 7.02
+  },
+  "train seconds": null,
+  "log": null
+ },
+ "e7a-hard": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 1,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 1.0,
+   "w_gate_end": 0.0,
+   "alpha": 1.0,
+   "hard_keys": true,
+   "dev": ".local-data/brainvss/e7/inst-r1-dev"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.371,
+    "per-text pair ordering": 0.7633,
+    "pooled AUC": 0.6019,
+    "lowest accepted above the highest near miss": 0.3555,
+    "mean margin (lowest accepted - highest near miss)": -0.0456,
+    "mean cos to accepted / near misses": [
+     0.5592,
+     0.4726
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.3623,
+      1242
+     ],
+     "2": [
+      0.5714,
+      42
+     ],
+     "3": [
+      0.7143,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.651,
+    "per-text pair ordering": 0.6485,
+    "pooled AUC": 0.6064,
+    "lowest accepted above the highest near miss": 0.6393,
+    "mean margin (lowest accepted - highest near miss)": 0.0942,
+    "mean cos to accepted / near misses": [
+     0.5413,
+     0.422
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.6422,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      0.8,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8657,
+   "mean histories per message": 7.02
+  },
+  "train seconds": null,
+  "log": null
+ },
+ "e7a-on-own-beam": {
+  "args": {
+   "init": ".local-data/brainvss/e7/runs/e7a",
+   "epochs": 1,
+   "lr": 0.002,
+   "margin": 0.05,
+   "tau": 0.02,
+   "w_var": 0.3,
+   "w_gate": 1.0,
+   "w_gate_end": 0.0,
+   "alpha": 1.0,
+   "hard_keys": false,
+   "dev": ".local-data/brainvss/e7/inst-dev-e7a"
+  },
+  "dev, before training": {
+   "challenge (accepted + rejections + variants)": {
+    "messages": 1291,
+    "top-1 accepted": 0.3857,
+    "per-text pair ordering": 0.7768,
+    "pooled AUC": 0.6114,
+    "lowest accepted above the highest near miss": 0.3672,
+    "mean margin (lowest accepted - highest near miss)": -0.0347,
+    "mean cos to accepted / near misses": [
+     0.5743,
+     0.4816
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.376,
+      1242
+     ],
+     "2": [
+      0.6429,
+      42
+     ],
+     "3": [
+      0.5714,
+      7
+     ]
+    }
+   },
+   "judged (accepted + rejections)": {
+    "messages": 341,
+    "top-1 accepted": 0.695,
+    "per-text pair ordering": 0.6979,
+    "pooled AUC": 0.6432,
+    "lowest accepted above the highest near miss": 0.6833,
+    "mean margin (lowest accepted - highest near miss)": 0.1439,
+    "mean cos to accepted / near misses": [
+     0.5637,
+     0.4012
+    ],
+    "top-1 by accepted readings (1, 2, 3+)": {
+     "1": [
+      0.685,
+      327
+     ],
+     "2": [
+      0.8889,
+      9
+     ],
+     "3": [
+      1.0,
+      5
+     ]
+    }
+   },
+   "mean retained norm of the mixture": 0.8543,
+   "mean histories per message": 7.23
+  },
+  "train seconds": null,
+  "log": null
+ }
+}

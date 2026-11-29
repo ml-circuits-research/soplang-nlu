@@ -142,8 +142,8 @@ def main():
                     c = cosine(S[j][None], TT.stars(idx, dev))
                     pc, nc = c[lab == 1], c[lab == 0]
                     att.append((1 - pc).mean())
-                    if len(nc):
-                        nw = torch.where(kind[lab == 0] == 1, 1.0, a.w_var)
+                    nw = torch.where(kind[lab == 0] == 1, 1.0, a.w_var)
+                    if len(nc) and float(nw.sum()) > 0:
                         sp = a.tau * torch.nn.functional.softplus((a.margin + nc[None, :] - pc[:, None]) / a.tau)
                         mar.append((sp * nw[None, :]).sum() / (nw.sum() * len(pc)))
                 L = {'attraction': torch.stack(att).mean(), 'margin': a.w_margin * (torch.stack(mar).mean() if mar else torch.zeros((), device=dev))}
