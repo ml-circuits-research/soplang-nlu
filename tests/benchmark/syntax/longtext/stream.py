@@ -115,7 +115,13 @@ class Streamer:
                     if m['op'] == 'close' and len(S2.stack) == 1 and not S2.stack[0].held and off < S2.p < S2.n and S2.p not in tops:
                         tops = dict(tops); tops[S2.p] = (len(b.moves) + 1, margin, h2)
                     nxt.append(Hyp(b.score + lp, S2, b.moves + [m], h2, tops, bad))
-            if not nxt: raise RuntimeError('no legal move')
+            if not nxt:
+                # the pilot is stuck (rvss's own "no legal move"): cut at the best hypothesis' latest candidate, even one
+                # not accepted (a forced cut, counted apart), so that the rest of the text is still read
+                best = max(hyps, key=lambda b: b.score)
+                cs = [c for c in best.tops if c > off and all(c not in b.bad for b in [best])]
+                if cut and cs: return 'forced', max(cs), best, {'rejected': rejected, 'forced': forced[0]}
+                raise RuntimeError('no legal move')
             if self.sync:
                 buckets = {}
                 for x in sorted(nxt, key=lambda x: -x.score): buckets.setdefault(('done' if x.S.done() else x.S.p), []).append(x)
@@ -190,7 +196,8 @@ class Streamer:
                     stats['rejected'][why] = stats['rejected'].get(why, 0) + 1; stats['rejected_at'][str(base + x)] = why
                 if what != 'extend': break
                 stats['extends'] += 1; W *= 2
-            if what == 'cut':
+            if what == 'forced': stats['forced_cuts'] = stats.get('forced_cuts', 0) + 1; stats.setdefault('forced_at', []).append(base + c)
+            if what in ('cut', 'forced'):
                 idx = best.tops[c][0]; moves = best.moves[:idx]; b = base + c
                 stats['reread_words'] += best.S.p - c
             else:
@@ -209,7 +216,7 @@ class Streamer:
                 except Exception as e:
                     stats['alone_failed'] = stats.get('alone_failed', 0) + 1
             parts.append({'a': start, 'b': b, 'nodes': nodes, 'readback': rb, 'ties': ties,
-                          'margin': None if what != 'cut' else round(min(x for x in [best.tops[c][1]]), 3)})
+                          'margin': None if what == 'end' else round(best.tops[c][1], 3), 'forced': what == 'forced'})
             prev = {'a': start, 'moves': [m for m in moves if not (m['op'] == 'point' and m['target'] not in keep)],
                     'h': max([h0] + [m['h'] + 1 for m in moves if m['op'] in ('open', 'coord')])}
             start = b

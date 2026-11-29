@@ -169,7 +169,7 @@ for (const [k, rows] of groups) {
     eqSep: sum(ok, x => x.eqSep), nSep: sum(ok, x => x.nSep), eqSepCut: sum(ok, x => x.eqSepCut), nSepCut: sum(ok, x => x.nSepCut), junctionUnknown: sum(ok, x => x.junctionUnknown), eqLab: sum(ok, x => x.eqLab), sepLab: sum(ok, x => x.sepLab), nLab: sum(ok, x => x.nLab),
     unsafeKinds: kinds, ties: sum(ok, x => x.ties), readbackDiffers: sum(ok, x => x.readbackDiffers), parts: sum(ok, x => x.parts),
     msPer1000: words ? Math.round(1000 * ms / words) : null, rssMax: Math.max(0, ...rows.map(x => x.rss_mb ?? 0)),
-    maxPart: Math.max(0, ...ok.flatMap(x => x.partWords ?? [])), extends: sum(ok, x => x.stats?.extends), rereadWords: sum(ok, x => x.stats?.reread_words),
+    maxPart: Math.max(0, ...ok.flatMap(x => x.partWords ?? [])), extends: sum(ok, x => x.stats?.extends), forcedCuts: sum(ok, x => x.stats?.forced_cuts), rereadWords: sum(ok, x => x.stats?.reread_words),
     junctionOutcome: ok.reduce((acc, x) => { for (const [kk, v] of Object.entries(x.junctionOutcome ?? {})) acc[kk] = (acc[kk] ?? 0) + v; return acc }, {}),
     rejected: ok.reduce((acc, x) => { for (const [kk, v] of Object.entries(x.stats?.rejected ?? {})) acc[kk] = (acc[kk] ?? 0) + v; return acc }, {})})
 }
