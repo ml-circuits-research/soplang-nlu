@@ -184,7 +184,7 @@ The one exception: the six DistilBERT runs of the batch conversion (calendar fil
 | Decision | When a reader writes a circuit that differs from the label and a judge finds it acceptable, it is level L10 and is added as another variant on the same row, not in place of the label. A reader is validated when it outputs at least one acceptable circuit, so that later layers learn to choose among options of which at least one is right. |
 | Reason | Many messages have more than one plausible syntactic reading; replacing the label threw away readings a judge had accepted. |
 | Consequence | Syntactic files get the optional columns `sop2`, `source2`, `accepted_by2`, `sop3`, `source3`, `accepted_by3` (up to three variants per row; `sop` stays the primary). A circuit equal to any variant is L9. Publication appends instead of replacing a judged label ([Where everything is stored](../reference/storage.md#syntactic-files)); `backfill-variants.mjs` fills the variants once from the registry. |
-| Landed | soplang-nlu, this commit. |
+| Landed | `42328e5`; dataset `8f7f135e` (README, `tools/spelling/apply.mjs`). The backfill itself is not run yet. |
 
 ---
 
