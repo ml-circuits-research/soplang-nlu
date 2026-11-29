@@ -234,7 +234,69 @@ tree by its Hamming loss over spans (structured hinge). Files: `prep2.py` (array
 exact chart), `train3.py` (v1's structured stars, approximate chart), `accepted-by.mjs` (judged labels),
 `summarize2.py` (tables). Data and runs: `.local-data/brainvss/b3c/v2/`.
 
-V2_BODY
+**What was built.**
+
+| Piece | What |
+| --- | --- |
+| structured hinge in the loop | per message `max(0, max_T [score(T) + Hamming(T, T*)] − score(T*))`; the max found by decoding with `s + 1 − 2·[span ∈ T*]` (Hamming loss over spans decomposes over spans); score(T) = sum of the critic's logits of T's spans; per-span BCE kept as an auxiliary term where the development split said it helps |
+| v2 flat (`train2.py`) | a span's star does not depend on the groups chosen inside it, so the chart is **exact** (no search errors by construction; checked: the label never outscores the decoded grouping). Group star of [i, j] from prefix sums (words at `Z^(p − i)`, marks, capitals); `vsa2` adds the same group read from its right edge (`Z^(p − j)`), so the last word has a fixed place like the first; context star with the message's two edges (`T_bos ⊗ Z^(−1−i)`, `T_eos ⊗ Z^(n−j)`); sizes. MLP 4,100 or 6,148 inputs → 256 or 512 ReLU → 1 |
+| v2s structured (`train3.py`) | v1's own stars (child groups bound as `T_group ⊗ Z^(a−i) ⊗ c(child)`, condensed with ρ), checked equal to v1's (cosine 1.0); started from v1's critic (1,051,137 weights); chart computed width by width for a whole batch on the GPU; a span's inside depends on what was chosen, so the chart is approximate; **K-best**: the K best covers of each span's inside are kept and the span is scored with each (a beam over partial constellations), in training and in decoding |
+| judged labels weigh 3 | DESIGN 6 (as rVSS d19s): a message whose label a judge accepted (`accepted-by.mjs`, 16,979 of the 95,871 training messages) weighs 3 in the loss (`jw=3`) |
+| whole-message spans | the context star now carries the two edges of the message, so it is never empty |
+| non-contiguous labels | a label group that is not contiguous cannot be a span: those messages (8.4% of training, 167 of 2,590 on fresh f) are left out of training and every result is also given apart for them |
+
+All choices (epoch, auxiliary term, learning rate, K) were made on the development split (3,244 messages, line % 100 < 3,
+never trained on); fresh f was measured once per run.
+
+**Results on the development split and fresh f** (seed 1 unless said; exact = the set of the wires' word sets equal
+to the label's; F1 over groups; fresh f: 2,590 messages, webmeet 1,891, general 699):
+
+V2_TABLES
+
+**What it says.**
+
+- **Structured training helps, and helps most where the critic sees structure.** On flat span stars, the hinge beats
+  the per-span loss on the same features (v2 `hinge` 23.4% against `bce` 21.5% exact on fresh f; `vsa2-hinge-aux`
+  30.2% against `vsa2-bce` 29.4%), a small gain. On v1's structured stars, fine-tuning v1's critic with the hinge
+  raises exact grouping from 29.8% to 34.3% (K = 1), and to 36.3% when the chart keeps the 4 best insides of every span
+  in training and decoding (`v2s-K4-jw3`; webmeet 37.6%, general 32.8%; development split 58.9% against v1's 46.9%).
+- **The search must be the one trained with.** A critic trained with the 1-best chart loses when decoded with a wider
+  chart (v2s-hinge-lr3: development 55.4% at K = 1, 53.0% at K = 2, 50.7% at K = 4) although the label outscores the
+  decoded grouping less often (fresh-f search errors 591, 230, 146): its 1-best search errors were hiding groupings it
+  had never been trained against. Trained with K = 4, the same search gives the best results.
+- **Critic against search errors.** v1: 76% critic errors, 24% search errors. Flat stars (exact chart): 100% critic
+  errors by construction. v2s at K = 1: 514 of 1,534 wrong groupings are search errors (34%); at K = 4: 55 of 1,483
+  (4%). With structured training and a 4-best chart the remaining failures are almost all the critic's.
+- **The right edge matters for flat stars**: reading the group from its last word as well (`vsa2`, with 512 hidden
+  units and 8 epochs) lifts the flat critic from 21.8-23.4% to 30.2% exact; the runs differ in more than the right edge
+  (hidden 256 and 4 epochs before), but after one epoch, on development, `vsa2-hinge-aux` is at 35.7% against 26.4% for
+  `hinge-aux`.
+- **Judged labels weighing 3** lower the development score (mostly agreement labels: 55.4% → 53.7%, flat, 14 epochs)
+  and raise fresh f (mostly judged labels: 30.8% → 32.4%): the weight moves the critic toward the judges' conventions.
+  It is the design's setting (DESIGN 6), not chosen on fresh f; both are reported.
+- **The bag-of-words control** stays far below (bow-jw3: 14.6% exact, F1 0.648, against 32.4% and 0.815 for the same
+  flat critic with binding).
+- **Still far from rVSS and spaCy** (84.4% and 83.4% exact). Group F1 0.81-0.82 against 0.95.
+- **Non-contiguous labels**: 167 fresh-f messages; no chart reader can be exact on them (0%), their group F1 is
+  0.74-0.75 for v2 against 0.73 for v1.
+
+**A label-convention drift behind the whole-message spans.** The edge markers did not remove the extra whole-message
+groups (v1 308, v2 flat 274-311, v2s 148-163 on the wrong fresh-f messages). Most of them are not a model failure:
+among messages with a sentence-ending mark inside (counted only for this analysis, never used by any reader), the
+training labels have one group covering the whole message in 37.3% of the labels settled by agreement and 26.0% of the
+judged ones, but the fresh-f labels in only 6.3% (judged) and 1.9% (others). The judges of fresh f split
+multi-sentence messages into separate top wires far more often than the labels the critic learned from. This is a
+question for the data session (are the older labels to be re-judged under the newer convention?), not something a
+reader can learn from these labels.
+
+**Keys from B1's route book (asked, not done).** The route book keys the stars of a wire given the wire's type, its
+opener and the station-HMM posteriors of the message (B1 `train.py`: `wt`, `wo`, `post`); a candidate span has no type
+yet, and the posteriors exist only for the messages of rVSS's sets (`stations.jsonl`), not for all 110,557 messages
+here. Keying every candidate would mean scoring each span under each of the four wire types with the route book in the
+chart's inner loop, after computing the posteriors for every message: not feasible in this run. The group stars stay
+unkeyed (v1's simplification, still listed below).
+
+
 
 ## Design parts: built, simplified, missing
 
