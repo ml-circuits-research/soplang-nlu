@@ -83,7 +83,7 @@ candidates (spaCy, a19b's n-best, one-edit variants) and the verifiers choose (p
 | --- | --- |
 | Label in candidates | Top 2: 96.7%; top 10: 97.5% |
 | Chooser among ~10 | ModernBERT 29.5%, B2 14.7%, mean 31.3% |
-| spaCy or a19b only | Mean of the two verifiers 84.6% |
+| spaCy or a19b only | Mean of the two verifiers 84.6% | (inflated: a19b had seen the texts; with held-out rVSS no net gain, see E1d)
 | Reranker | 82.9% |
 
 **Causes.** The verifiers were trained to flag a suspect circuit, not to rank near misses: deep n-best hypotheses

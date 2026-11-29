@@ -96,7 +96,7 @@ that rule.
 - **Choose which circuits go to a judge:** disagree, or ModernBERT below 0.5.
 - **Estimate how many unjudged circuits are right:** the score bins of the [calibration](calibration.md), never the
   raw score.
-- **Choose between spaCy's and rVSS's circuit:** the mean of ModernBERT and B2 picks the label in 84.6% of fresh-f
+- **Choose between spaCy's and rVSS's circuit:** the mean of ModernBERT and B2 picks the label in 84.6% of fresh-f (that figure was on rVSS a19b, which had trained on the texts; with the held-out rVSS on fresh f no chooser gains net: B2 rescues 68 and displaces 130, ModernBERT +6, both -3; see [E1d](../../strategies/brainvss/e1d/README.md))
   messages (spaCy alone 80.7%, rVSS a19b 81.3%), but the dev split did not favour it; giving both readings is
   simpler and better ([The two-reading rule](two-readings.md)).
 
