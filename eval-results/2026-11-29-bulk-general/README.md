@@ -15,6 +15,7 @@ label them. Most labels come from the current readers. Where the readers are dou
 | Calibration | 1,587 spaCy circuits of a stratified sample, and 475 rVSS circuits where the two differ, judged by Codex (full mode) |
 | spaCy circuits right | all 79.2% (77.3%-81.1%); agree 91.6% (90.1%-93.0%); disagree 67.0% (63.5%-70.3%) |
 | Rule (owner: option b) | spaCy and rVSS agree and the score reaches the corpus threshold (`rule.json`): ~149k messages, estimated right 98.2%, one-sided 95% lower bound 97.1% |
+| Fresh check | 400 random auto-labels judged by Codex: 383 accepted, 95.8% (93.4%-97.4%), lower bound 93.8%; sgd 182/195 failed, so its threshold was raised from 0.9 to 0.995 (237/243 = 97.5% of the sample then pass) and 17,281 sgd auto-labels under it were taken back for Codex (`fresh-check/`) |
 | The rest | Codex, one pass, no self-check: `judge-batch --mode full` (accept or correct) where spaCy's circuit is ready; `write-batch` (Codex writes the circuit, only valid ones kept) for messages the readers have not reached; steps of at most 50,000 rows |
 
 ## Pipeline
@@ -53,3 +54,14 @@ the results move by at most 0.2 points.
 
 Where the two readers differ, Codex accepted rVSS's circuit for 222 of 475 messages and spaCy's for 336. Only rVSS was
 right for 40 messages, only spaCy for 154, and neither for 99.
+
+## Fresh check and the clock-time convention
+
+Of the 17 rejected auto-labels of the fresh check, 8 are clock times: in '5 PM', '6:30 am' and '2 o'clock' both readers
+make 'PM', 'am' or "o'clock" the head of the nominal, while the judges' rules make the hour the head. These circuits
+score high, so no threshold removes them. They are left for the second phase of cleaning (owner 2026-11-29: noise is
+accepted now). A routing rule naming those words would break the rule that word lists name only function words.
+
+## Codex steps
+
+`steps.md` and `.local-data/bulk-general/codex/steps.log` / `supervise.log`; `supervise.sh` runs them from step 02 on.
