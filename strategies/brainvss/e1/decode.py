@@ -51,10 +51,10 @@ class FastMem(torch.nn.Module):
 
 
 class Hyp:
-    __slots__ = ('S', 'moves', 'openidx', 'kind', 'logp', 'nopen', 'done')
+    __slots__ = ('S', 'moves', 'openidx', 'kind', 'logp', 'nopen', 'done', 'raw')
     def clone(self):
         h = Hyp(); h.S = self.S.clone(); h.moves = list(self.moves); h.openidx = dict(self.openidx); h.kind = dict(self.kind)
-        h.logp, h.nopen, h.done = self.logp, self.nopen, self.done
+        h.logp, h.nopen, h.done, h.raw = self.logp, self.nopen, self.done, self.raw
         return h
 
 
@@ -66,7 +66,7 @@ class Reader:
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False))
-        self.m.load_state_dict(st); self.m.eval()
+        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False))
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
         m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
@@ -313,11 +313,16 @@ class Reader:
                 if self.closable(S) and self.can_close(S, h):
                     lp, gates = self.run([self.ctx(H, h, ('w', S.p), 'PLACE')])
                     g = float(gates[0, 0]); lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
+                    J = self.joint
                     if lc > ls - branch_lim:
-                        G = H.clone(); G.logp += lc
+                        G = H.clone()
+                        if J: G.raw += g
+                        else: G.logp += lc
                         todo += [(K, 'C') for K in self.do_close(G, branch=True)]
                     if ls > lc - branch_lim:
-                        G = H.clone(); G.logp += ls; todo.append((G, 'O'))
+                        G = H.clone()
+                        if not J: G.logp += ls
+                        todo.append((G, 'O'))
                     continue
                 todo.append((H, 'O')); continue
             # phase O: the open gate of the word (or of the end) in the constellation on top, then place
@@ -347,20 +352,27 @@ class Reader:
                     kb = torch.argsort(l, descending=True)[:2].tolist()
                     for j, ki in enumerate(kb):
                         if l[ki] < -1e8 or (j > 0 and l[ki] < l[kb[0]] - branch_lim): continue
-                        G = H.clone(); G.logp += float(lo[0]) + float(l[ki])
+                        G = H.clone()
+                        if self.joint: G.raw += float(ol[0]) + float(l[ki])
+                        else: G.logp += float(lo[0]) + float(l[ki])
                         mv = {'op': 'place', 'key': KEYS[ki]}; G.S.apply(mv); G.moves.append(mv); G.nopen = 0
                         out.append(G)
                 else:
-                    G = H.clone(); G.logp += float(lo[i])
+                    G = H.clone()
+                    if self.joint and not at_end: G.raw += float(ol[i])
+                    else: G.logp += float(lo[i])
                     G = self.do_open(G, OPEN_LAB[i], force_claim=at_end)
                     todo.append((G, 'C'))
             if len(todo) > 4 * beam:
-                todo.sort(key=lambda x: x[0].logp); todo = todo[-4 * beam:]
+                todo.sort(key=lambda x: x[0].logp + x[0].raw); todo = todo[-4 * beam:]
+        if self.joint and out and H0.S.p < self.n:          # the word's local softmax over the alternatives reached (E1c step 2, --joint)
+            mx = max(G.raw for G in out); lse = mx + math.log(sum(math.exp(G.raw - mx) for G in out))
+            for G in out: G.logp += G.raw - lse; G.raw = 0.0
         return out
 
     def read(self, words, gaps, post, beam=4):
         self.prepare(words, gaps, post)
-        H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False
+        H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False; H.raw = 0.0
         beamset = [H]
         for _ in range(self.n + 1):
             nxt = []

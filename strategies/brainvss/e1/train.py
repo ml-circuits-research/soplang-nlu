@@ -102,7 +102,46 @@ def forward(model, b, want_cos=True):
     return out
 
 
-def losses(out, b, no_gate_loss=False):
+def joint_loss(out, b):
+    """E1c step 2: a local softmax, at every word, over the structural alternatives the gold decisions compete with: the
+    gold path (its gates, then the word's key), staying in a constellation the gold path closed, placing directly where
+    the gold path opened, closing one more level, and opening a constellation of another type (or opening at all where
+    the gold path places). An alternative's score is the sum of its raw gate scores (close: the close logit, stay: 0;
+    open: the open option's logit) plus the word's key log-probability where it lands (the gold key for the gold path,
+    the best key for the others). -> mean of -log p(gold) over words, the records the softmax covers"""
+    rec = b['rec']; kind = rec[:, C_KIND]; dev = rec.device
+    cl = out['gates'][:, 0]; ol = out['open']; lsm = torch.log_softmax(out['logits'], -1)
+    fo, frec, ft = b['f_out'], b['f_rec'], b['f_term']
+    isclose = (kind[frec] == K['CLOSE']) | (kind[frec] == K['ALTCLOSE'])
+    raw = torch.where(isclose, torch.where(fo == 1, cl[frec], torch.zeros_like(cl[frec])), ol[frec].gather(1, fo.clamp(0, 4)[:, None])[:, 0])
+    raw = raw.masked_fill(raw < -1e8, -1e4)
+    T = b['term_rec']; NT = len(T)
+    tscore = torch.zeros(NT, device=dev).index_add(0, ft, raw)
+    tk = kind[T]; gold = tk == K['PLACE']
+    key = torch.where(gold, lsm[T].gather(1, rec[T, C_LAB].clamp(0, NK - 1)[:, None])[:, 0], lsm[T].max(1).values)
+    tscore = tscore + key
+    grp = torch.cumsum(gold.long(), 0) - 1                       # a word's terms: its gold term, then its alternatives
+    # virtual alternatives: at every open decision of a gold path, the other open options (prefix score + their logit)
+    cs = torch.cumsum(raw, 0); fstart = torch.zeros(NT, dtype=torch.long, device=dev).index_reduce_(0, ft, torch.arange(len(ft), device=dev), 'amin', include_self=False)
+    prefix = cs - raw - torch.where(fstart[ft] > 0, cs[(fstart[ft] - 1).clamp_min(0)], torch.zeros_like(cs))
+    isopen = ~isclose & gold[ft]
+    vi = torch.nonzero(isopen)[:, 0]
+    vs = prefix[vi][:, None] + ol[frec[vi]]                      # (V, 5)
+    vm = (ol[frec[vi]] > -1e8) & (torch.arange(5, device=dev)[None] != fo[vi][:, None]) & (torch.arange(5, device=dev)[None] > 0)
+    vgrp = grp[ft[vi]][:, None].expand(-1, 5)
+    NG_ = int(grp.max().item()) + 1 if NT else 0
+    if NG_ == 0: return torch.zeros((), device=dev), torch.zeros(len(rec), dtype=torch.bool, device=dev)
+    allsc = torch.cat([tscore, vs[vm]]); allg = torch.cat([grp, vgrp[vm]])
+    mx = torch.full((NG_,), -1e9, device=dev).index_reduce_(0, allg, allsc, 'amax', include_self=True)
+    lse = mx + torch.zeros(NG_, device=dev).index_add(0, allg, (allsc - mx[allg]).exp()).log()
+    gsc = tscore[gold]
+    w = b['rweight'][T[gold]]
+    loss = ((lse - gsc) * w).sum() / w.sum()
+    covered = torch.zeros(len(rec), dtype=torch.bool, device=dev); covered[frec[gold[ft]]] = True
+    return loss, covered
+
+
+def losses(out, b, no_gate_loss=False, joint=False):
     rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; w = b['rweight']
     def wmean(v, m):
         m = m.float() * w; return (v * m).sum() / m.sum().clamp_min(1e-6)
@@ -114,6 +153,9 @@ def losses(out, b, no_gate_loss=False):
     cm = kind == K['CLOSE']
     om = kind == K['OPEN']
     gm = kind == K['GATHER']
+    if joint:
+        L['joint'], covered = joint_loss(out, b)
+        cm = cm & ~covered; om = om & ~covered          # the gate decisions no word's softmax covers (after the last word)
     if not no_gate_loss:
         L['close'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 0], lab.float().clamp(0, 1), reduction='none'), cm)
         L['open'] = wmean(nn.functional.cross_entropy(out['open'], lab.clamp(0, 4), reduction='none'), om)
@@ -195,6 +237,7 @@ def main():
     ap.add_argument('--cpu', action='store_true'); ap.add_argument('--threads', type=int, default=4); ap.add_argument('--max-steps', type=int, default=0)
     ap.add_argument('--eval-limit', type=int, default=0)
     ap.add_argument('--holder', action='store_true', help='close atoms also see the holder (its type, its last member\'s type): chosen on dev, where relation ambiguity was the main form error')
+    ap.add_argument('--joint', action='store_true', help='E1c step 2: a local softmax over the structural alternatives at every word in place of the per-gate cross-entropies')
     ap.add_argument('--stack', action='store_true', help='E1c: the gates see the holder and next ancestor, the route book votes in top and holder, the next two words')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
@@ -232,7 +275,7 @@ def main():
             if step >= steps_total: break
             b = TR.batch(order[s:s + a.bs], dev)
             out = forward(model, b)
-            L = losses(out, b, a.no_gate_loss)
+            L = losses(out, b, a.no_gate_loss, a.joint)
             loss = sum(L.values())
             opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             step += 1
