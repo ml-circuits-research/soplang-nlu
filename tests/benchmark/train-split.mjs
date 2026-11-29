@@ -18,6 +18,7 @@ export async function* readCommittedRows(dataset, revision) {
   const {readRecords} = await import('data:text/javascript;base64,' + Buffer.from(parser).toString('base64'))
   for (const file of git(dataset, 'ls-tree', '-r', '--name-only', revision).split('\n')) {
     if (!/\.csv$/.test(file)) continue
+    if (/^nlu\//.test(file)) continue // nlu/ is the held-out set (since 2026-11-29): never trained on, never read as training rows
     const parsed = readRecords(git(dataset, 'show', revision + ':' + file))
     if (!parsed.ok) throw Error(file + ': ' + parsed.why)
     for (const row of parsed.records) {
