@@ -22,6 +22,12 @@ rVSS (same recipe without the fresh-f texts): 67.5% exact on webmeet, 72% on gen
 | B3r: choosing among about 10 candidates | verifiers 15-31% exact; between spaCy and a19b only, 84.6% | verifiers trained to flag a suspect circuit, not to choose among near misses |
 | beacon as a confidence signal | AUC 0.778 -> 0.781 | no information beyond the guided score |
 
+## Owner decisions
+
+- 2026-11-29: the beacon stays, in its repaired form (`--beacon-raw`: it votes with its learned strength). It is a
+  mechanism of the book, it does not harm keys (3 seeds: 97.31% vs 97.41% without it, within noise) and it raises the
+  per-wire cosine the verifier uses (0.63 vs 0.55).
+
 ## Not tried yet
 
 - **The book's reader** (`Meaning as a Path`, ch. on the pilot; `vsa-semantic-space/tool/sop/infer.py`): a probe walks the
