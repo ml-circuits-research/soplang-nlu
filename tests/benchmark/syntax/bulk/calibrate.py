@@ -11,8 +11,9 @@ Cell sizes: a cell is corpus x agree x score bin. The messages of a corpus read 
 rank (population.mjs), so the share of the corpus in a cell is estimated from them (exact once all are read) and the
 cell size is the corpus size times that share. Messages without a valid spaCy circuit are outside every cell (they go
 to Codex).
-Estimates: a judged cell is a simple random sample of the cell, its share accepted (grade L8) has the Jeffreys
-posterior Beta(a + 1/2, n - a + 1/2); a union of cells (a rule) has the share sum(N_c p_c) / sum(N_c), interval from
+Estimates: a judged cell is a simple random sample of the cell; its share accepted (grade L8) has the posterior
+Beta(a + k m, n - a + k (1 - m)), an empirical-Bayes prior: m is the pooled share of the cell's agree x score bin over
+all corpora, k = --strength (default 20 judged rows); a union of cells (a rule) has the share sum(N_c p_c) / sum(N_c), interval from
 draws (2.5%-97.5%), one-sided 95% lower bound = the 5% quantile. A row without a valid verdict counts as rejected.
 Rules: unions of whole agreeing cells; (A) one threshold for all corpora; (B) one threshold per corpus, chosen greedily:
 cells are added top bin first in each corpus, always the cell with the highest posterior mean among the next ones,
@@ -27,6 +28,7 @@ root = os.path.normpath(os.path.join(here, '../../../..'))
 parser = argparse.ArgumentParser()
 parser.add_argument('--draws', type=int, default=20000)
 parser.add_argument('--target', type=float, default=0.98)
+parser.add_argument('--strength', type=float, default=20, help='weight of the empirical-Bayes prior, in judged rows')
 parser.add_argument('--final', action='store_true', help='judging is over: a sample row without a valid verdict counts as rejected (otherwise it is left out)')
 args = parser.parse_args()
 res = os.path.join(root, 'eval-results/2026-11-29-bulk-general/calibration')
@@ -82,7 +84,14 @@ for r in sample:
     a, n = judged.get(k, (0, 0)); judged[k] = (a + acc, n + 1)
     grades[v['grade']] = grades.get(v['grade'], 0) + 1
     rows.append({**r, 'key': k, 'acc': acc, 'grade': v['grade']})
-DRAWS = {k: rng.beta(a + 0.5, n - a + 0.5, args.draws) for k, (a, n) in judged.items()}
+# empirical-Bayes prior: a cell's share starts from the pooled share of its agree x score bin over all corpora, with the
+# weight of --strength judged rows (cells are small: 4-30 rows; independent Jeffreys priors would pull every small cell
+# towards 50% and make any union of many cells look worse than its rows say)
+pooled = {}
+for (c, ag, b), (a, n) in judged.items():
+    pa, pn = pooled.get((ag, b), (0, 0)); pooled[(ag, b)] = (pa + a, pn + n)
+prior = {g: (a + 0.5) / (n + 1) for g, (a, n) in pooled.items()}
+DRAWS = {k: rng.beta(a + args.strength * prior[(k[1], k[2])], n - a + args.strength * (1 - prior[(k[1], k[2])]), args.draws) for k, (a, n) in judged.items()}
 
 
 def union(keys):
@@ -101,7 +110,7 @@ def union(keys):
 
 pct = lambda x: f"{100 * x:.1f}%"
 iv = lambda u: f"{pct(u['share'])} ({pct(u['lo95'])}-{pct(u['hi95'])})" if u and u.get('n') else '-'
-out = {'population': N_ALL, 'read': READ, 'withoutSpacyCircuit': sum(noc.values()), 'judged': len(rows), 'accepted': sum(r['acc'] for r in rows), 'grades': grades}
+out = {'prior': {'strength': args.strength, 'binShares': {f'{g[0]} {binname(g[0], g[1])}': v for g, v in prior.items()}}, 'population': N_ALL, 'read': READ, 'withoutSpacyCircuit': sum(noc.values()), 'judged': len(rows), 'accepted': sum(r['acc'] for r in rows), 'grades': grades}
 md = [f"Population {N_ALL:,}; read and scored so far {READ:,} (cell sizes estimated from them); judged {len(rows):,}, accepted {out['accepted']:,}.\n"]
 
 # ---- groups
