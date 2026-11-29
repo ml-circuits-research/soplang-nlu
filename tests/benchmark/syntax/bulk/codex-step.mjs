@@ -3,7 +3,7 @@
 // verifier score first, as packets for codex/judge-batch.mjs --mode full and vibe/publish-opus.mjs.
 //   node tests/benchmark/syntax/bulk/codex-step.mjs <NN> [--size 50000] [--packet 150] [--hold 0.9]
 // --hold t: rows where spaCy and rVSS agree with a score >= t are held back (a later rule may label them without a judge).
-// Rows already given to an earlier judge step and messages that have a label now are left out. Writes
+// Rows already given to an earlier judge step and messages that have a label now (other than a provisional pick) are left out. Writes
 // .local-data/bulk-general/codex/step-NN/rows.jsonl and packet-NNNN.csv (n, text, sop, alt: rVSS's circuit where it
 // differs from spaCy's); the rows whose sop is rVSS's circuit (no valid spaCy circuit) go to step-NN/rvss/ (published
 // with --source rvss).
@@ -24,7 +24,7 @@ for (const s of readdirSync(base).filter(n => /^step-\d+$/u.test(n))) if (exists
 const labels = readLabels(defaultSyntacticDir)
 const queue = []
 for (const f of readdirSync(dir + '/routed').filter(f => /^codex-\d+\.jsonl$/u.test(f)).sort())
-  for (const r of read(`${dir}/routed/${f}`)) if (!given.has(r.text) && !labels.get(r.text) && labels.files.has(r.text) && !(r.agree && r.score >= hold)) queue.push(r)
+  for (const r of read(`${dir}/routed/${f}`)) if (!given.has(r.text) && !(labels.get(r.text) && labels.get(r.text).accepted_by !== 'pick') && labels.files.has(r.text) && !(r.agree && r.score >= hold)) queue.push(r)
 queue.sort((a, b) => a.score - b.score || (a.text < b.text ? -1 : 1))
 const rows = queue.slice(0, size).map((r, i) => ({n: i + 1, ...r}))
 // --min m: fewer rows than m -> nothing is written (the caller waits for more)
