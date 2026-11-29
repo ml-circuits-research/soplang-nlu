@@ -68,6 +68,12 @@ The route book used was trained without the texts it scores.
 B2 takes 9-17 ms per circuit on the CPU, 10-20 times faster than ModernBERT (170 ms). It is a fast first check and,
 with ModernBERT, a better one. It is a poor **chooser** among close candidates: picking among about ten candidates
 it found the label in 14.7% of messages (ModernBERT 29.5%) ([B3r](../brainvss/experiments-failed.md#b3r-few-candidates-chosen-by-verification)).
+Flagging (is this one circuit suspect, scores compared across many messages) and choosing (which of several close
+candidates for the same message is right) are different tasks. B2 as built is a guided score: it replays each
+candidate's own grouping and rates how sure the route book is of that candidate's keys, so it prefers candidates whose
+keys it would pick itself. The book's own comparison, building the text's star independently and measuring each
+candidate's distance to it (the free score), would be a real chooser; it needs brainVSS to read the text by itself and is
+not built yet ([insights](../project/insights-2026-11-29.md)).
 Adding the beacon's own reading as seven more features gave no gain (AUC 0.778 to 0.781).
 
 ## Combined rules, fresh f

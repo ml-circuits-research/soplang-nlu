@@ -36,6 +36,7 @@ this is on [The current model and what is next](current-model.md); every run is 
 
 Read them in this order; each ends with a link to the next.
 
+0. [The book in brief: "Meaning as a Path"](book-digest.md): a digest of the original reader's book, its terms and limits. *Reference.*
 1. [The story: stars, keys and constellations](story.md): how rvss reads, in the book's words, with "move the blue box next to the red circle" built step by step. *Explanation.*
 2. [Legend, values and kinds](legend-and-kinds.md): what rvss declares, what it reads and what it learns; three different things called "legend". *Explanation.*
 3. [Mechanics: the formulas of rvss](mechanics.md): the atoms, the constellations, condensing, the route book, the gates, the beam, the losses, the readout. *Reference.*
