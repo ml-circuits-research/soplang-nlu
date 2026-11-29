@@ -16,6 +16,7 @@
 // accepted or wrote is never dropped (a cheaper first-pass judge, Codex, whose verdicts do not overrule a stronger one);
 // its rows only gain variants.
 // Rows are matched to dataset messages by text only; texts that are gone are skipped and counted.
+// The registry file is split into <tag>-01.jsonl, -02, ... when it would pass ~35 MB.
 // --source <name>: the strategy that wrote the packets' circuits (default spacy).
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {join, resolve} from 'node:path'
@@ -24,7 +25,7 @@ import {readArguments, readCsv, readJsonl, writeJsonl, readLabels, writeLabels, 
 const {words, named} = readArguments(process.argv.slice(2))
 if (!words[0] || typeof named.tag !== 'string' || typeof named.judge !== 'string') { console.error('Usage: publish-opus.mjs <folder> --tag <name> --judge <model> [--dry]'); process.exit(2) }
 const dir = resolve(words[0]), file = join(defaultRegistryDir, named.tag + '.jsonl')
-if (existsSync(file)) { console.error(`${file} exists: choose another --tag.`); process.exit(1) }
+if (existsSync(file) || existsSync(file.replace(/\.jsonl$/u, '-01.jsonl'))) { console.error(`${file} exists: choose another --tag.`); process.exit(1) }
 const labels = readLabels(defaultSyntacticDir), registry = readRegistry(defaultRegistryDir)
 const lines = [], changes = new Map(), stat = {rows: 0, accepted: 0, corrected: 0, gone: 0, newLabels: 0, replaced: 0, addedAsVariant: 0, confirmed: 0, same: 0, full: 0, duplicateLines: 0, bad: 0}
 const seen = new Set()
@@ -62,6 +63,10 @@ for (const name of readdirSync(dir).filter(n => /^packet-\d+\.csv$/u.test(n) && 
 }
 console.log(stat)
 if (named.dry) process.exit(0)
-writeJsonl(file, lines)
+// files stay under ~35 MB (GitHub refuses files over 100 MB): a large registry part is written as <tag>-01.jsonl, -02, ...
+const parts = [[]]; let bytes = 0
+for (const line of lines) { const size = Buffer.byteLength(JSON.stringify(line)) + 1; if (bytes + size > 35e6 && parts.at(-1).length) { parts.push([]); bytes = 0 } parts.at(-1).push(line); bytes += size }
+const written = parts.length === 1 ? [file] : parts.map((_, k) => file.replace(/\.jsonl$/u, `-${String(k + 1).padStart(2, '0')}.jsonl`))
+parts.forEach((part, k) => writeJsonl(written[k], part))
 const w = writeLabels(labels, new Map([...changes].map(([text, line]) => [text, {...line, extra: line.extra ?? []}])))
-console.log(`registry ${lines.length} lines -> ${file}; labels rows written ${w.rows} in ${w.files.length} files; missing ${w.missing.length}`)
+console.log(`registry ${lines.length} lines -> ${written.join(', ')}; labels rows written ${w.rows} in ${w.files.length} files; missing ${w.missing.length}`)
