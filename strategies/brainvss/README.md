@@ -18,6 +18,9 @@ changed: code from it is imported (`core.State`, `oracle2.mjs`) or copied into t
 | `b1/inspect_beacon.py` | what trained runs read for the stars of one key, the vote's weights, each drawing alone |
 | `b1/r0.py`, `b1/r0-write.mjs` | r0, the quick reader: a19b's grouping, the route book's keys; circuits and measures |
 | `b1/results/<run>.json`, `b1/r0-fresh-f.json` | every B1 run's measures (copies of `.local-data/brainvss/b1/runs/<run>/result.json`), the beacon inspection, r0's measures |
+| `b2/export.mjs`, `b2/fresh-judged.mjs`, `b2/to-moves.mjs` | B2 data: registry circuits with one-edit corruptions and sets A / A-dev / B; fresh f's judged circuits with the baseline flag; every circuit's moves |
+| `b2/features.py`, `b2/calibrate.py`, `b2/run.sh` | B2: the guided score's features (CPU), the calibration and the measures; the whole pipeline |
+| `b2/results/` | B2's measures (`calibrate.json`), feature timing, the B2 route book's own result |
 
 Large files are in `.local-data/brainvss/` (git-ignored): `b0/` (trees, results), `b1/` (sets), `b1/runs/<run>/`
 (`model.pt`, `result.json`, log).
@@ -316,6 +319,91 @@ node strategies/brainvss/b1/r0-write.mjs $B/r0-fresh-f.jsonl .local-data/rvss/ru
 r0 is the quick reader; the full reader (B3: the vote decides the receiver; B6: free running as a strategy) needs
 training.
 
+## B2: the verifier (guided score, learned calibration)
+
+**What it does.** For a candidate circuit of a message: its grouping is replayed (its moves derived by the same oracle,
+`b2/to-moves.mjs`; 2,715 of the 2,723 fresh-f circuits derive), the B1 route book (`--beacon-raw`) places every star
+with its drawings, keys read as the candidate has them, and what it builds is compared with the candidate's compiled
+S* (`b2/features.py`). Twelve features per circuit:
+
+| Feature | What |
+| --- | --- |
+| derivable | the oracle derives the circuit's moves (else the others are 0) |
+| cos_min, cos_mean | per-wire cosine between C̃_X (the route book's voted addresses) and C*_X (the candidate's keys) |
+| lp_min, lp_mean | log-probability the route book gives each key of the candidate |
+| n_diff, sh_diff | stars whose key the route book would choose differently (number, share) |
+| gap_max | largest log-probability gap between the route book's choice and the candidate's key |
+| agree_min | lowest agreement of the drawings on the candidate's key (mean of each drawing's own log-probability) |
+| resid_max | largest residual, 1 − cos(C̃_X, Ĉ_X), Ĉ_X compiled from the keys the route book reads itself |
+| n_wires, log_words | size |
+
+One logistic regression over them (`b2/calibrate.py`, L2, standardised inputs) gives P(a judge accepts).
+
+**Data, and what is kept apart.** The registry's judged circuits (the line that counts per message and circuit:
+accepted 34,411, rejected 14,813) plus one-edit corrupted copies of a quarter of the accepted ones (8,535; the
+ModernBERT verifier's corruption code, copied into `b2/export.mjs`), the fresh-f texts left out (2,184 messages).
+The B1 route book had trained on almost every text of the dataset, the registry's included, so its features on
+circuits of those texts would be seen-data features. Therefore the texts are split by sha1 into **set A** (half: the
+calibration's data, 26,156 circuits, and A-dev, 2,863, where thresholds are chosen) and **set B**; a new route book
+(`b2/runs/rb-noA`, `--beacon-raw`, seed 1) is trained on d19s without set A and without fresh f (227,692 messages;
+on fresh f it keys 97.42% in order, 98.16% with previous keys given, as B1). Nothing is chosen on fresh f.
+
+**Measured** on the 2,723 judged circuits of fresh f (`judging/packet-k` + `verdicts-k`; bad = a grade other than L8:
+340; 2,011 messages; every circuit is spaCy's and/or rVSS's). Baseline "spaCy and rVSS disagree" (different
+normal-form cores) flags 56.2% of these circuits and catches 94.4% of the bad ones: higher than fresh e's 42.9% / 83.8%,
+because only circuits that went to a judge are in the set (circuits equal to the earlier label were not judged). The
+ModernBERT holdout model (`.local-data/verifier/models/holdout-e5`, trained without the fresh-e texts; its data was
+exported at 19:30, before the fresh-f verdicts were published at 19:35) was scored on the same circuits on the CPU.
+Its training data holds older judgements of 60 fresh-f texts; without those texts (2,646 circuits) every number below
+moves by at most 0.6 points.
+
+| Scorer | AUC | webmeet / general | spaCy's / rVSS's circuits | where spaCy and rVSS agree | caught at the baseline's flag share (56.2%) |
+| --- | ---: | --- | --- | ---: | ---: |
+| disagree (baseline) | | | | | 321 of 340 (94.4%) |
+| brainVSS guided score, calibrated | **0.778** | 0.785 / 0.754 | 0.837 / 0.761 | 0.826 | 295 (86.8%) |
+| symbolic features only (derivable, wires, length) | 0.657 | 0.648 / 0.651 | 0.683 / 0.686 | 0.699 | 255 (75.0%) |
+| ModernBERT holdout-e5 | **0.829** | 0.832 / 0.824 | 0.887 / 0.811 | 0.915 | 305 (89.7%) |
+| ModernBERT + brainVSS (mean of the two probabilities) | **0.856** | 0.857 / 0.852 | 0.907 / 0.846 | 0.937 | 316 (92.9%) |
+| ModernBERT + brainVSS (mean of ranks) | 0.845 | 0.847 / 0.837 | 0.906 / 0.834 | 0.938 | 317 (93.2%) |
+
+Next to disagreement (19 bad circuits are written alike by spaCy and rVSS; disagreement cannot see them):
+
+| Rule | Flagged | Caught |
+| --- | ---: | ---: |
+| disagree | 56.2% | 321 (94.4%) |
+| disagree OR brainVSS below the A-dev 5% quantile (0.220) | 56.4% | 323 (95.0%) |
+| disagree OR brainVSS below the A-dev 20% quantile (0.455) | 57.3% | 326 (95.9%) |
+| disagree OR the lowest 15% of brainVSS | 59.6% | 328 (96.5%) |
+| disagree OR ModernBERT below 0.5 (its threshold) | 58.9% | 332 (97.6%) |
+| disagree OR the lowest 15% of ModernBERT | 58.4% | 332 (97.6%) |
+| disagree OR ModernBERT < 0.5 OR brainVSS below the A-dev 5% quantile | 58.9% | 332 (97.6%) |
+| brainVSS below the A-dev 20% quantile alone | 7.4% | 107 (31.5%) |
+| ModernBERT below 0.5 alone | 17.3% | 203 (59.7%) |
+
+**Speed (CPU).** brainVSS guided score: 17 ms per circuit one at a time (median, 300 circuits, 2 threads; p90 25 ms),
+9 ms per circuit in batches; the oracle's derivation of the moves (Node) adds about 0.7 ms. ModernBERT holdout-e5 on
+the same CPU: 5.9 circuits per second (170 ms per circuit, batched, 2 threads). The guided score is about 10 to 20
+times faster.
+
+What it says, honestly:
+
+- **The route book carries real signal about a circuit's correctness**: AUC 0.778 against 0.657 for the same
+  calibration on size alone. The strongest single features are the lowest key log-probability (AUC 0.761 alone) and
+  its mean (0.732); the per-wire cosine alone is weak (min 0.631, mean 0.487): it measures how close the voted
+  addresses come to the named key stars, which depends on the message as much as on the circuit.
+- **ModernBERT is better alone** (0.829 against 0.778, and 89.7% against 86.8% caught at the baseline's share), and
+  neither beats disagreement at its own flag share on this set (94.4%).
+- **The two are complementary**: their plain mean gives AUC 0.856, above either, without any tuning; on the
+  circuits where spaCy and rVSS agree it reaches 0.937. Beside disagreement, brainVSS adds little at a small extra
+  flag share (2 more of the 19 at +0.2%); ModernBERT below 0.5 adds 11 at +2.7%, and brainVSS adds nothing on top of
+  that rule.
+- With the B1 route book (which had seen the set A texts) the calibration gives AUC 0.787 on fresh f: the seen-data
+  bias the split avoids is small here.
+
+```sh
+strategies/brainvss/b2/run.sh      # every step above; the route book's training through tools/gpu-run.sh
+```
+
 ## Design parts: built, simplified, missing
 
 | Design part | State |
@@ -342,3 +430,10 @@ training.
 | ablations: each drawing removed, Z_s, M | built, retrained at 60,000 messages; Z_s tested as on/off (σ not varied); M = 64 against 256 |
 | pointers (point moves) | left out of B1, as in M2a (they are references, not stars of a wire) |
 | r0 quick reader (owner's request): a19b grouping, route-book keys | built (decoding only); worse than a19b on fresh f, no strategy entry; wire-level constraints and grouping from the vote need B3/B6 |
+| B2 guided score: replayed grouping, per-wire cosine, margins, drawing agreement, residual | built (`b2/features.py`); 12 features; on the CPU |
+| B2 move log-probability under the gates | **missing**: B1 has no gates (they come with B3) |
+| B2 free score (the pilot reads alone; message-star cosine, soft and exact subtree match) | **missing**: there is no brainVSS pilot yet (B3/B6); r0 is not a pilot |
+| B2 learned calibration over about 12 features, trained on every judged circuit of the registry | built, trained on set A only (half the registry's texts), so that its features come from a route book that never saw them; negatives: the judges' rejections plus one-edit corruptions (the ModernBERT verifier's) |
+| B2 margin against negatives in the route book's own training (DESIGN 5) | **missing**: the route book is B1's; negatives enter only the calibration |
+| B2 per-wire localisation (the lowest-scoring wire against the judge's note) | **missing** (notes are free text; not measured) |
+| B2 measures: AUC, caught at the baseline's flag share, combined rules, ModernBERT and symbolic references | built; the verifier/evaluate.py population (circuits equal to the earlier label) is not used: the measure is the 2,723 judged circuits of fresh f, as asked |
