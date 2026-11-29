@@ -9,6 +9,7 @@ Sets: fresh-f (test), fresh-e (dev split for the operating points: spaCy back-of
 (registry set A and A-dev: the reranker's training groups and the dev split of its own choices).
 
 Candidate lists of a message (order = the reader's order; ties in a choice go to the earlier candidate):
+  S2   spaCy's and a19b's circuits only (one when they agree)
   S    spaCy, a19b (beam 4), then a19b's beam-10 n-best in rank order, deduplicated, at most 10
   SV   the first 8 of S, then up to 2 one-edit variants of spaCy's or a19b's circuit, those B2 scores highest
   pool every candidate (S plus every variant)
@@ -60,6 +61,10 @@ def load(name, b2, mb_files):
     pool = jl(f'{O}/pool-{name}.jsonl')
     feat = {o['cid']: o['features'] for o in jl(f'{O}/feat/{name}.jsonl')}
     mbs = {k: scores_by_cid(p) for k, p in mb_files.items() if p and os.path.exists(p)}
+    if 'mb_e5' in mb_files and 'mb_e5' not in mbs and name in ('fresh-f', 'fresh-e'):
+        # fallback: holdout-e5 scored on the CPU for the candidates of lists S and SV only (cpu-e5-out*.jsonl)
+        mbs['mb_e5'] = {o['cid']: float(o['score']) for i in range(3) if os.path.exists(f'{O}/cpu-e5-out{i}.jsonl')
+                        for o in jl(f'{O}/cpu-e5-out{i}.jsonl') if o.get('set') == name}
     for m in pool:
         for c in m['cands']:
             cid = f"{m['n']}:{c['c']}"
@@ -67,6 +72,13 @@ def load(name, b2, mb_files):
             for k, s in mbs.items(): c[k] = s.get(cid, 0.0)
         F = np.array([c['f'] for c in m['cands']])
         for c, p in zip(m['cands'], b2(F)): c['b2'] = float(p)
+        if 'src' in m['cands'][0]:
+            top = max([c['lp'] for c in m['cands'] if c.get('lp') is not None], default=0.0)
+            for c in m['cands']:
+                nbr = min([int(x[2:]) for x in c['src'] if x.startswith('nb')], default=0)
+                c['srcf'] = [float('spacy' in c['src']), float('a19b' in c['src']), float(nbr == 1), float(nbr == 2), float(3 <= nbr <= 4),
+                             float(nbr >= 5), float(len([x for x in c['src'] if not x.startswith('var')])),
+                             max(c['lp'] - top, -30.0) if c.get('lp') is not None else -30.0, float(not is_src(c))]
     return pool
 
 
@@ -87,7 +99,8 @@ def src_rank(c):
 def lists_of(m):
     srcs = sorted([c for c in m['cands'] if is_src(c)], key=src_rank)
     var = sorted([c for c in m['cands'] if not is_src(c)], key=lambda c: -c['b2'])
-    return {'S': srcs[:10], 'SV': srcs[:8] + var[:2], 'pool': srcs + var}
+    two = [c for c in srcs if 'spacy' in c['src'] or 'a19b' in c['src']]
+    return {'S2': two, 'S': srcs[:10], 'SV': srcs[:8] + var[:2], 'pool': srcs + var}
 
 
 # ---- the reranker: listwise logistic (softmax over a message's candidates; positives share the probability)
@@ -95,6 +108,9 @@ def phi(c, mb, kind):
     base = [logit(c[mb]), logit(c['b2'])]
     if kind == 'scores': return base
     if kind == 'scores+inter': return base + [logit(c[mb]) * logit(c['b2'])]
+    if kind.endswith('+sources'):
+        inner = kind[:-len('+sources')]
+        return phi(c, mb, inner) + list(c['srcf'])
     f = c['f']
     raw = [f[0], f[1], f[2], max(f[3], -30), max(f[4], -30), math.log1p(f[5]), f[6], min(f[7], 30), max(f[8], -30), f[9]]
     return base + raw
@@ -226,13 +242,19 @@ def readings(L, s, conf, t_ask, t_one, t_set):
     return []
 
 
+_CACHE = {}
+
+
 def selective_stats(pool, lname, fn, confn, th, area='all'):
     M = [m for m in pool if m['label'] and (area == 'all' or m['area'] == area)]
     n = len(M); ans = one = one_wrong = multi = multi_wrong = right = nread = 0
     for m in M:
-        L = lists_of(m)[lname]
+        key = (id(fn), id(m), lname)
+        if key not in _CACHE:
+            L = lists_of(m)[lname]; _CACHE[key] = (L, fn(L) if L else None, confn(L) if L else None)
+        L, s, cf = _CACHE[key]
         if not L: continue
-        s = fn(L); idx = readings(L, s, confn(L), *th)
+        idx = readings(L, s, cf, *th)
         if not idx: continue
         ans += 1; nread += len(idx)
         hit = any(L[i]['core'] == m['label'] for i in idx); right += hit
@@ -259,69 +281,95 @@ def choose_selective(dev, lname, fn, confn, max_one_wrong=2.0, max_multi_wrong=5
     return best
 
 
+def half_of(text):
+    import hashlib
+    return 'train' if hashlib.sha1(text.encode()).digest()[0] % 2 == 0 else 'dev'
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default=ROOT + '/strategies/brainvss/b3r/results/b3r.json')
     a = ap.parse_args()
     b2 = b2_model()
     mbf = lambda s: {'mb_e5': f'{O}/mb-e5-{s}.jsonl', 'mb_noA': f'{O}/mb-noA/scores-{s}.jsonl' if os.path.exists(f'{O}/mb-noA/scores-{s}.jsonl') else f'{O}/mb-noA-{s}.jsonl'}
     test = load('fresh-f', b2, mbf('fresh'))
-    dev = load('fresh-e', b2, mbf('fresh-e')) if os.path.exists(f'{O}/pool-fresh-e.jsonl') else None
-    res = {'note': 'fresh f: every text was in rVSS a19b\'s training set (and a19b\'s n-best is read on seen texts); '
-                   'B2 (rb-noA) and mb-noA never saw them; ModernBERT holdout-e5 saw older judgements of 60 of them'}
+    fe = load('fresh-e', b2, mbf('fresh-e'))
+    fe_train = [m for m in fe if half_of(m['text']) == 'train']
+    dev = [m for m in fe if half_of(m['text']) == 'dev']
+    res = {'note': "fresh f: every text was in rVSS a19b's training set (its n-best is read on seen texts); B2 (rb-noA) and "
+                   "mb-noA never saw them; ModernBERT holdout-e5 saw older judgements of 60 of them. Fresh e (dev): a19b saw "
+                   "its texts too; holdout-e5 never did; rb-noA and mb-noA saw the half of them in set B"}
     res['oracle@k (reader order)'] = {l: oracle_at_k(test, l) for l in ('S', 'SV', 'pool')}
+    res['oracle@k on fresh e (reader order)'] = {'S': oracle_at_k(fe, 'S')}
     res['pool size'] = {'mean candidates': round(float(np.mean([len(m['cands']) for m in test])), 2),
-                        'mean S': round(float(np.mean([len(lists_of(m)['S']) for m in test])), 2)}
-    # the reranker: trained on regA set A (fresh-e texts left out: fresh e is the dev split of the operating points)
-    reg = load('regA', b2, {'mb_e5': f'{O}/mb-e5-regA.jsonl', 'mb_noA': f'{O}/mb-noA/scores-regA.jsonl'})
-    fe_texts = {json.loads(l)['text'] for l in open(f'{O}/fresh-e-texts.jsonl')} if os.path.exists(f'{O}/fresh-e-texts.jsonl') else set()
-    for g in reg:
-        for c in g['cands']: c['label'] = 1 if c['kind'] == 'accepted' else 0
+                        'mean S': round(float(np.mean([len(lists_of(m)['S']) for m in test])), 2),
+                        'mean SV': round(float(np.mean([len(lists_of(m)['SV']) for m in test])), 2)}
+    # 1. the reranker over the verifiers' features: registry set A (fresh-e texts left out), choices on A-dev
+    have_reg = os.path.exists(f'{O}/mb-noA/scores-regA.jsonl')
+    full = os.path.exists(f'{O}/mb-e5-fresh.jsonl')          # holdout-e5 on every candidate (GPU); else lists S, SV only
+    LISTS = ('S2', 'S', 'SV', 'pool') if full else ('S2', 'S', 'SV')
+    res['ModernBERT scores'] = 'every candidate (GPU)' if full else 'lists S and SV only (holdout-e5 on the CPU); the pool waits for the GPU'
+    rr = None
+    if not have_reg: res['reranker (registry)'] = 'waiting for mb-noA (GPU queue)'
+    reg = load('regA', b2, {'mb_e5': f'{O}/mb-e5-regA.jsonl', 'mb_noA': f'{O}/mb-noA/scores-regA.jsonl'}) if have_reg else []
+    fe_texts = {m['text'] for m in fe}
     trn = [g for g in reg if g['set'] == 'A' and g['text'] not in fe_texts]
     dv = [g for g in reg if g['set'] == 'A-dev' and g['text'] not in fe_texts]
     sel = {}
-    for kind in ('scores', 'scores+inter', 'scores+features'):
+    for kind in (('scores', 'scores+inter', 'scores+features') if have_reg else ()):
         for l2 in (1e-4, 1e-3, 1e-2):
             rr = Reranker(kind, l2).fit(trn)
-            acc = np.mean([g['cands'][pick(rr.score(g['cands']))]['label'] for g in dv])
-            sel[f'{kind}, l2={l2}'] = (round(100 * float(acc), 2), rr)
-    best = max(sel, key=lambda k: sel[k][0]); rr = sel[best][1]
-    res['reranker'] = {'training groups (set A)': len(trn), 'A-dev groups': len(dv), 'fresh-e texts left out': len(fe_texts),
-                       'A-dev top-1 (an accepted circuit chosen) %': {k: v[0] for k, v in sel.items()}, 'chosen': best,
-                       'weights (standardised)': [round(float(x), 3) for x in rr.w]}
-    ref = {name: round(100 * float(np.mean([g['cands'][pick(fn(g['cands']))]['label'] for g in dv])), 2)
-           for name, fn in choosers(None).items() if 'alone' not in name}
-    res['reranker']['A-dev top-1 of the plain verifiers %'] = ref
+            sel[f'{kind}, l2={l2}'] = (round(100 * float(np.mean([g['cands'][pick(rr.score(g['cands']))]['label'] for g in dv])), 2), rr)
+    if have_reg:
+        best = max(sel, key=lambda k: sel[k][0]); rr = sel[best][1]
+        ref = {name: round(100 * float(np.mean([g['cands'][pick(fn(g['cands']))]['label'] for g in dv])), 2)
+               for name, fn in choosers(None).items() if 'alone' not in name}
+        res['reranker (registry)'] = {'training groups (set A)': len(trn), 'A-dev groups': len(dv), 'fresh-e texts left out': len(fe_texts),
+                                      'A-dev top-1 (an accepted circuit chosen) %': {k: v[0] for k, v in sel.items()}, 'chosen': best,
+                                      'weights (standardised)': [round(float(x), 3) for x in rr.w], 'A-dev top-1 of the plain verifiers %': ref}
+    # 2. the reranker with the reader's own evidence (source, n-best rank, beam score): trained on the training half
+    #    of fresh e's candidate lists S (registry messages; label = the current label), l2 and features on the dev half
+    groups = lambda M: [{'cands': [dict(c, label=int(c['core'] == m['label'])) for c in lists_of(m)['S']]} for m in M
+                        if m['label'] and any(c['core'] == m['label'] for c in lists_of(m)['S'])]
+    gtr, gdv = groups(fe_train), groups(dev)
+    sel2 = {}
+    for kind in ('scores+sources', 'scores+features+sources'):
+        for l2 in (1e-3, 1e-2, 1e-1):
+            r2 = Reranker(kind, l2, mb='mb_e5').fit(gtr)
+            sel2[f'{kind}, l2={l2}'] = (round(100 * float(np.mean([g['cands'][pick(r2.score(g['cands']))]['label'] for g in gdv])), 2), r2)
+    best2 = max(sel2, key=lambda k: sel2[k][0]); r2 = sel2[best2][1]
+    res['reranker with the reader\'s evidence (fresh e)'] = {'training lists': len(gtr), 'dev lists': len(gdv),
+        'dev top-1 %': {k: v[0] for k, v in sel2.items()}, 'chosen': best2, 'weights (standardised)': [round(float(x), 3) for x in r2.w]}
     fns = choosers(rr)
-    # spaCy back-off margins chosen on fresh e (exact against its labels), never on fresh f
+    fns['reranker with the reader\'s evidence'] = lambda L: list(r2.score(L))
+    # 3. spaCy back-off margins, chosen on the dev half of fresh e (exact against its labels), never on fresh f
     margins = {}
-    if dev:
-        for base in ('ModernBERT holdout-e5', 'mean of ModernBERT and B2', 'reranker (mb-noA features)'):
-            f = fns[base]; grid = np.linspace(0, 0.9, 19) if 'reranker' not in base else np.linspace(0, 6, 25)
-            accs = [(np.mean([lists_of(m)['S'][pick(backoff(lists_of(m)['S'], f(lists_of(m)['S']), mg))]['core'] == m['label']
-                              for m in dev if m['label'] and lists_of(m)['S']]), mg) for mg in grid]
-            margins[base] = max(accs)[1]
-        res['spaCy back-off margins (chosen on fresh e)'] = {k: round(float(v), 3) for k, v in margins.items()}
-        fns = choosers(rr, margins)
-        res['fresh e (dev split): choice'] = evaluate(dev, ('S',), fns)
-    res['fresh f: choice'] = evaluate(test, ('S', 'SV', 'pool'), fns)
+    for base in ('ModernBERT holdout-e5', 'mean of ModernBERT and B2') + (('reranker (mb-noA features)',) if rr else ()):
+        f = fns[base]; grid = np.linspace(0, 0.9, 19) if 'reranker' not in base else np.linspace(0, 6, 25)
+        accs = [(np.mean([lists_of(m)['S'][pick(backoff(lists_of(m)['S'], f(lists_of(m)['S']), mg))]['core'] == m['label']
+                          for m in dev if m['label'] and lists_of(m)['S']]), mg) for mg in grid]
+        margins[base] = max(accs)[1]
+    res['spaCy back-off margins (chosen on the dev half of fresh e)'] = {k: round(float(v), 3) for k, v in margins.items()}
+    extra = fns['reranker with the reader\'s evidence']
+    fns = choosers(rr, margins); fns['reranker with the reader\'s evidence'] = extra
+    res['fresh e dev half: choice'] = evaluate(dev, ('S2', 'S'), fns)
+    res['fresh f: choice'] = evaluate(test, LISTS, fns)
     res['oracle@k (order of the chooser)'] = {name: oracle_at_k(test, 'S', order=fns[name]) for name in
-                                              ('mean of ModernBERT and B2', 'reranker (mb-noA features)')}
-    # the selective rule (owner, 2026-11-29): thresholds on fresh e, measured on fresh f
-    if dev:
-        sres = {}
-        conf_mean = lambda L: [(c['mb_e5'] + c['b2']) / 2 for c in L]
-        for name, fn in (('reranker (mb-noA features)', fns['reranker (mb-noA features)']),
-                         ('mean of ModernBERT and B2', lambda L: list(logit(conf_mean(L))))):
-            for lname in ('S',):
-                b = choose_selective(dev, lname, fn, conf_mean)
-                if not b: sres[name] = 'no thresholds meet the constraints on fresh e'; continue
-                th = b[1]
-                sres[name] = {'thresholds (ask below confidence, one reading at softmax >=, smallest set of 2-3 reaching)': th,
-                              'fresh e (dev)': b[2], 'fresh f': {ar: selective_stats(test, lname, fn, conf_mean, th, ar) for ar in ('all', 'webmeet', 'general')}}
-        res['selective rule'] = sres
+                                              ('ModernBERT holdout-e5', 'mean of ModernBERT and B2', 'reranker (mb-noA features)', 'reranker with the reader\'s evidence') if name in fns}
+    # 4. the selective rule (owner, 2026-11-29): thresholds on the dev half of fresh e, measured on fresh f
+    sres = {}
+    conf_mean = lambda L: [(c['mb_e5'] + c['b2']) / 2 for c in L]
+    cands_sel = [('reranker with the reader\'s evidence', fns['reranker with the reader\'s evidence'])]
+    if rr: cands_sel.append(('reranker (mb-noA features)', fns['reranker (mb-noA features)']))
+    cands_sel.append(('mean of ModernBERT and B2', lambda L: list(logit(conf_mean(L)))))
+    for name, fn in cands_sel:
+        b = choose_selective(dev, 'S', fn, conf_mean)
+        if not b: sres[name] = 'no thresholds meet the constraints on the dev half of fresh e'; continue
+        sres[name] = {'thresholds: ask below mean-verifier confidence, one reading at softmax >=, smallest set of 2-3 reaching': b[1],
+                      'fresh e dev half': b[2], 'fresh f': {ar: selective_stats(test, 'S', fn, conf_mean, b[1], ar) for ar in ('all', 'webmeet', 'general')}}
+    res['selective rule'] = sres
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     json.dump(res, open(a.out, 'w'), indent=1, default=lambda x: x.tolist() if hasattr(x, 'tolist') else str(x))
-    print(json.dumps(res, indent=1, default=str)[:20000])
+    print(json.dumps(res, indent=1, default=str)[:30000])
 
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-// brainVSS B3r step 1: the candidate pool of every message of fresh sample f.
+// brainVSS B3r step 1: the candidate pool of every message of a sample (fresh f: test; fresh e: dev split).
 //   spacy        spaCy's circuit (eval-results/2026-11-28-syntax-benchmark-fresh-f/spacy.jsonl)
 //   a19b         rVSS a19b's circuit at its own reading (beam 4): rvss.jsonl of the run when a19b wrote it (fresh f),
 //                else the best of b3r/nbest.py --beam 4 (the same search: decode.py with reading.json's beam 4, no fit)

@@ -1,0 +1,1503 @@
+{
+ "note": "fresh f: every text was in rVSS a19b's training set (its n-best is read on seen texts); B2 (rb-noA) and mb-noA never saw them; ModernBERT holdout-e5 saw older judgements of 60 of them. Fresh e (dev): a19b saw its texts too; holdout-e5 never did; rb-noA and mb-noA saw the half of them in set B",
+ "oracle@k (reader order)": {
+  "S": {
+   "all": {
+    "messages": 2591,
+    "1": 80.66,
+    "2": 96.68,
+    "3": 97.11,
+    "4": 97.22,
+    "5": 97.45,
+    "6": 97.45,
+    "7": 97.49,
+    "8": 97.49,
+    "9": 97.49,
+    "10": 97.53
+   },
+   "webmeet": {
+    "messages": 1891,
+    "1": 78.11,
+    "2": 96.62,
+    "3": 97.04,
+    "4": 97.2,
+    "5": 97.46,
+    "6": 97.46,
+    "7": 97.46,
+    "8": 97.46,
+    "9": 97.46,
+    "10": 97.51
+   },
+   "general": {
+    "messages": 700,
+    "1": 87.57,
+    "2": 96.86,
+    "3": 97.29,
+    "4": 97.29,
+    "5": 97.43,
+    "6": 97.43,
+    "7": 97.57,
+    "8": 97.57,
+    "9": 97.57,
+    "10": 97.57
+   }
+  },
+  "SV": {
+   "all": {
+    "messages": 2591,
+    "1": 80.66,
+    "2": 96.68,
+    "3": 97.11,
+    "4": 97.22,
+    "5": 97.45,
+    "6": 97.45,
+    "7": 97.49,
+    "8": 97.49,
+    "9": 97.49,
+    "10": 97.49
+   },
+   "webmeet": {
+    "messages": 1891,
+    "1": 78.11,
+    "2": 96.62,
+    "3": 97.04,
+    "4": 97.2,
+    "5": 97.46,
+    "6": 97.46,
+    "7": 97.46,
+    "8": 97.46,
+    "9": 97.46,
+    "10": 97.46
+   },
+   "general": {
+    "messages": 700,
+    "1": 87.57,
+    "2": 96.86,
+    "3": 97.29,
+    "4": 97.29,
+    "5": 97.43,
+    "6": 97.43,
+    "7": 97.57,
+    "8": 97.57,
+    "9": 97.57,
+    "10": 97.57
+   }
+  },
+  "pool": {
+   "all": {
+    "messages": 2591,
+    "1": 80.66,
+    "2": 96.68,
+    "3": 97.11,
+    "4": 97.22,
+    "5": 97.45,
+    "6": 97.45,
+    "7": 97.49,
+    "8": 97.49,
+    "9": 97.49,
+    "10": 97.53
+   },
+   "webmeet": {
+    "messages": 1891,
+    "1": 78.11,
+    "2": 96.62,
+    "3": 97.04,
+    "4": 97.2,
+    "5": 97.46,
+    "6": 97.46,
+    "7": 97.46,
+    "8": 97.46,
+    "9": 97.46,
+    "10": 97.51
+   },
+   "general": {
+    "messages": 700,
+    "1": 87.57,
+    "2": 96.86,
+    "3": 97.29,
+    "4": 97.29,
+    "5": 97.43,
+    "6": 97.43,
+    "7": 97.57,
+    "8": 97.57,
+    "9": 97.57,
+    "10": 97.57
+   }
+  }
+ },
+ "oracle@k on fresh e (reader order)": {
+  "S": {
+   "all": {
+    "messages": 2473,
+    "1": 86.86,
+    "2": 97.86,
+    "3": 98.75,
+    "4": 98.91,
+    "5": 98.91,
+    "6": 98.91,
+    "7": 98.95,
+    "8": 98.95,
+    "9": 98.99,
+    "10": 98.99
+   },
+   "webmeet": {
+    "messages": 1786,
+    "1": 82.47,
+    "2": 97.14,
+    "3": 98.26,
+    "4": 98.49,
+    "5": 98.49,
+    "6": 98.49,
+    "7": 98.54,
+    "8": 98.54,
+    "9": 98.6,
+    "10": 98.6
+   },
+   "general": {
+    "messages": 687,
+    "1": 98.25,
+    "2": 99.71,
+    "3": 100.0,
+    "4": 100.0,
+    "5": 100.0,
+    "6": 100.0,
+    "7": 100.0,
+    "8": 100.0,
+    "9": 100.0,
+    "10": 100.0
+   }
+  }
+ },
+ "pool size": {
+  "mean candidates": 47.55,
+  "mean S": 9.43,
+  "mean SV": 9.85
+ },
+ "ModernBERT scores": "lists S and SV only (holdout-e5 on the CPU); the pool waits for the GPU",
+ "reranker (registry)": "waiting for mb-noA (GPU queue)",
+ "reranker with the reader's evidence (fresh e)": {
+  "training lists": 1186,
+  "dev lists": 1262,
+  "dev top-1 %": {
+   "scores+sources, l2=0.001": 90.49,
+   "scores+sources, l2=0.01": 90.1,
+   "scores+sources, l2=0.1": 89.54,
+   "scores+features+sources, l2=0.001": 90.17,
+   "scores+features+sources, l2=0.01": 90.49,
+   "scores+features+sources, l2=0.1": 89.7
+  },
+  "chosen": "scores+sources, l2=0.001",
+  "weights (standardised)": [
+   0.686,
+   0.354,
+   1.315,
+   0.267,
+   0.267,
+   -0.337,
+   -0.716,
+   -1.023,
+   -0.087,
+   0.273,
+   0.0
+  ]
+ },
+ "spaCy back-off margins (chosen on the dev half of fresh e)": {
+  "ModernBERT holdout-e5": 0.9,
+  "mean of ModernBERT and B2": 0.9
+ },
+ "fresh e dev half: choice": {
+  "S2": {
+   "spaCy alone": {
+    "all": {
+     "messages": 1279,
+     "exact %": 87.26,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 81,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 82.53,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 81,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 98.92,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 0,
+     "label in list %": 99.73
+    }
+   },
+   "a19b alone": {
+    "all": {
+     "messages": 1279,
+     "exact %": 78.26,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 148,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 80.44,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 82,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 72.9,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 66,
+     "label in list %": 99.73
+    }
+   },
+   "ModernBERT holdout-e5": {
+    "all": {
+     "messages": 1279,
+     "exact %": 84.91,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 110,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 84.51,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 80,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 85.91,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 30,
+     "label in list %": 99.73
+    }
+   },
+   "brainVSS B2": {
+    "all": {
+     "messages": 1279,
+     "exact %": 83.74,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 119,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 82.97,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 82,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 85.64,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 37,
+     "label in list %": 99.73
+    }
+   },
+   "mean of ModernBERT and B2": {
+    "all": {
+     "messages": 1279,
+     "exact %": 84.99,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 112,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 84.95,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 79,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 85.09,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 33,
+     "label in list %": 99.73
+    }
+   },
+   "spaCy back-off: ModernBERT holdout-e5 (margin 0.900)": {
+    "all": {
+     "messages": 1279,
+     "exact %": 88.04,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 80,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 83.63,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 80,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 98.92,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 0,
+     "label in list %": 99.73
+    }
+   },
+   "spaCy back-off: mean of ModernBERT and B2 (margin 0.900)": {
+    "all": {
+     "messages": 1279,
+     "exact %": 87.26,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 81,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 82.53,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 81,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 98.92,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 0,
+     "label in list %": 99.73
+    }
+   },
+   "reranker with the reader's evidence": {
+    "all": {
+     "messages": 1279,
+     "exact %": 89.29,
+     "top-2 %": 97.34,
+     "top-3 %": 97.34,
+     "wrong but accepted in registry": 84,
+     "label in list %": 97.34
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 86.04,
+     "top-2 %": 96.37,
+     "top-3 %": 96.37,
+     "wrong but accepted in registry": 81,
+     "label in list %": 96.37
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 97.29,
+     "top-2 %": 99.73,
+     "top-3 %": 99.73,
+     "wrong but accepted in registry": 3,
+     "label in list %": 99.73
+    }
+   }
+  },
+  "S": {
+   "spaCy alone": {
+    "all": {
+     "messages": 1279,
+     "exact %": 87.26,
+     "top-2 %": 97.58,
+     "top-3 %": 98.59,
+     "wrong but accepted in registry": 81,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 82.53,
+     "top-2 %": 96.7,
+     "top-3 %": 98.02,
+     "wrong but accepted in registry": 81,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 98.92,
+     "top-2 %": 99.73,
+     "top-3 %": 100.0,
+     "wrong but accepted in registry": 0,
+     "label in list %": 100.0
+    }
+   },
+   "a19b alone": {
+    "all": {
+     "messages": 1279,
+     "exact %": 78.26,
+     "top-2 %": 97.58,
+     "top-3 %": 98.59,
+     "wrong but accepted in registry": 148,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 80.44,
+     "top-2 %": 96.7,
+     "top-3 %": 98.02,
+     "wrong but accepted in registry": 82,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 72.9,
+     "top-2 %": 99.73,
+     "top-3 %": 100.0,
+     "wrong but accepted in registry": 66,
+     "label in list %": 100.0
+    }
+   },
+   "ModernBERT holdout-e5": {
+    "all": {
+     "messages": 1279,
+     "exact %": 24.94,
+     "top-2 %": 48.87,
+     "top-3 %": 65.91,
+     "wrong but accepted in registry": 119,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 24.07,
+     "top-2 %": 48.46,
+     "top-3 %": 64.62,
+     "wrong but accepted in registry": 103,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 27.1,
+     "top-2 %": 49.86,
+     "top-3 %": 69.11,
+     "wrong but accepted in registry": 16,
+     "label in list %": 100.0
+    }
+   },
+   "brainVSS B2": {
+    "all": {
+     "messages": 1279,
+     "exact %": 16.11,
+     "top-2 %": 35.18,
+     "top-3 %": 52.38,
+     "wrong but accepted in registry": 83,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 13.08,
+     "top-2 %": 32.42,
+     "top-3 %": 48.9,
+     "wrong but accepted in registry": 69,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 23.58,
+     "top-2 %": 42.01,
+     "top-3 %": 60.98,
+     "wrong but accepted in registry": 14,
+     "label in list %": 100.0
+    }
+   },
+   "mean of ModernBERT and B2": {
+    "all": {
+     "messages": 1279,
+     "exact %": 27.91,
+     "top-2 %": 53.71,
+     "top-3 %": 68.26,
+     "wrong but accepted in registry": 110,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 27.03,
+     "top-2 %": 52.64,
+     "top-3 %": 67.03,
+     "wrong but accepted in registry": 93,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 30.08,
+     "top-2 %": 56.37,
+     "top-3 %": 71.27,
+     "wrong but accepted in registry": 17,
+     "label in list %": 100.0
+    }
+   },
+   "spaCy back-off: ModernBERT holdout-e5 (margin 0.900)": {
+    "all": {
+     "messages": 1279,
+     "exact %": 87.02,
+     "top-2 %": 96.56,
+     "top-3 %": 98.44,
+     "wrong but accepted in registry": 80,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 82.31,
+     "top-2 %": 95.27,
+     "top-3 %": 97.8,
+     "wrong but accepted in registry": 79,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 98.64,
+     "top-2 %": 99.73,
+     "top-3 %": 100.0,
+     "wrong but accepted in registry": 1,
+     "label in list %": 100.0
+    }
+   },
+   "spaCy back-off: mean of ModernBERT and B2 (margin 0.900)": {
+    "all": {
+     "messages": 1279,
+     "exact %": 87.26,
+     "top-2 %": 97.58,
+     "top-3 %": 98.59,
+     "wrong but accepted in registry": 81,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 82.53,
+     "top-2 %": 96.7,
+     "top-3 %": 98.02,
+     "wrong but accepted in registry": 81,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 98.92,
+     "top-2 %": 99.73,
+     "top-3 %": 100.0,
+     "wrong but accepted in registry": 0,
+     "label in list %": 100.0
+    }
+   },
+   "reranker with the reader's evidence": {
+    "all": {
+     "messages": 1279,
+     "exact %": 89.29,
+     "top-2 %": 97.58,
+     "top-3 %": 98.59,
+     "wrong but accepted in registry": 84,
+     "label in list %": 98.67
+    },
+    "webmeet": {
+     "messages": 910,
+     "exact %": 86.04,
+     "top-2 %": 96.7,
+     "top-3 %": 98.02,
+     "wrong but accepted in registry": 81,
+     "label in list %": 98.13
+    },
+    "general": {
+     "messages": 369,
+     "exact %": 97.29,
+     "top-2 %": 99.73,
+     "top-3 %": 100.0,
+     "wrong but accepted in registry": 3,
+     "label in list %": 100.0
+    }
+   }
+  }
+ },
+ "fresh f: choice": {
+  "S2": {
+   "spaCy alone": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.66,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 321,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 78.11,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 267,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.57,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 54,
+     "label in list %": 96.57
+    }
+   },
+   "a19b alone": {
+    "all": {
+     "messages": 2591,
+     "exact %": 81.32,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 273,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 81.76,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 202,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 80.14,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 71,
+     "label in list %": 96.57
+    }
+   },
+   "ModernBERT holdout-e5": {
+    "all": {
+     "messages": 2591,
+     "exact %": 84.25,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 270,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 83.55,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 213,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 86.14,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 57,
+     "label in list %": 96.57
+    }
+   },
+   "brainVSS B2": {
+    "all": {
+     "messages": 2591,
+     "exact %": 82.55,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 272,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 81.7,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 218,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 84.86,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 54,
+     "label in list %": 96.57
+    }
+   },
+   "mean of ModernBERT and B2": {
+    "all": {
+     "messages": 2591,
+     "exact %": 84.6,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 260,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 83.71,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 209,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.0,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 51,
+     "label in list %": 96.57
+    }
+   },
+   "spaCy back-off: ModernBERT holdout-e5 (margin 0.900)": {
+    "all": {
+     "messages": 2591,
+     "exact %": 81.28,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 321,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 79.11,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 266,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.14,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 55,
+     "label in list %": 96.57
+    }
+   },
+   "spaCy back-off: mean of ModernBERT and B2 (margin 0.900)": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.66,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 321,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 78.11,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 267,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.57,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 54,
+     "label in list %": 96.57
+    }
+   },
+   "reranker with the reader's evidence": {
+    "all": {
+     "messages": 2591,
+     "exact %": 82.9,
+     "top-2 %": 96.29,
+     "top-3 %": 96.29,
+     "wrong but accepted in registry": 310,
+     "label in list %": 96.29
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 81.33,
+     "top-2 %": 96.19,
+     "top-3 %": 96.19,
+     "wrong but accepted in registry": 258,
+     "label in list %": 96.19
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.14,
+     "top-2 %": 96.57,
+     "top-3 %": 96.57,
+     "wrong but accepted in registry": 52,
+     "label in list %": 96.57
+    }
+   }
+  },
+  "S": {
+   "spaCy alone": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.66,
+     "top-2 %": 96.68,
+     "top-3 %": 97.11,
+     "wrong but accepted in registry": 321,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 78.11,
+     "top-2 %": 96.62,
+     "top-3 %": 97.04,
+     "wrong but accepted in registry": 267,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.57,
+     "top-2 %": 96.86,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 54,
+     "label in list %": 97.57
+    }
+   },
+   "a19b alone": {
+    "all": {
+     "messages": 2591,
+     "exact %": 81.32,
+     "top-2 %": 96.68,
+     "top-3 %": 97.11,
+     "wrong but accepted in registry": 273,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 81.76,
+     "top-2 %": 96.62,
+     "top-3 %": 97.04,
+     "wrong but accepted in registry": 202,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 80.14,
+     "top-2 %": 96.86,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 71,
+     "label in list %": 97.57
+    }
+   },
+   "ModernBERT holdout-e5": {
+    "all": {
+     "messages": 2591,
+     "exact %": 29.53,
+     "top-2 %": 50.41,
+     "top-3 %": 65.73,
+     "wrong but accepted in registry": 224,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 30.78,
+     "top-2 %": 50.98,
+     "top-3 %": 65.47,
+     "wrong but accepted in registry": 205,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 26.14,
+     "top-2 %": 48.86,
+     "top-3 %": 66.43,
+     "wrong but accepted in registry": 19,
+     "label in list %": 97.57
+    }
+   },
+   "brainVSS B2": {
+    "all": {
+     "messages": 2591,
+     "exact %": 14.74,
+     "top-2 %": 34.47,
+     "top-3 %": 51.52,
+     "wrong but accepted in registry": 174,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 14.01,
+     "top-2 %": 32.52,
+     "top-3 %": 49.34,
+     "wrong but accepted in registry": 160,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 16.71,
+     "top-2 %": 39.71,
+     "top-3 %": 57.43,
+     "wrong but accepted in registry": 14,
+     "label in list %": 97.57
+    }
+   },
+   "mean of ModernBERT and B2": {
+    "all": {
+     "messages": 2591,
+     "exact %": 31.26,
+     "top-2 %": 55.27,
+     "top-3 %": 69.01,
+     "wrong but accepted in registry": 224,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 31.89,
+     "top-2 %": 55.68,
+     "top-3 %": 68.59,
+     "wrong but accepted in registry": 209,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 29.57,
+     "top-2 %": 54.14,
+     "top-3 %": 70.14,
+     "wrong but accepted in registry": 15,
+     "label in list %": 97.57
+    }
+   },
+   "spaCy back-off: ModernBERT holdout-e5 (margin 0.900)": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.2,
+     "top-2 %": 95.52,
+     "top-3 %": 97.03,
+     "wrong but accepted in registry": 317,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 77.79,
+     "top-2 %": 95.08,
+     "top-3 %": 96.93,
+     "wrong but accepted in registry": 263,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 86.71,
+     "top-2 %": 96.71,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 54,
+     "label in list %": 97.57
+    }
+   },
+   "spaCy back-off: mean of ModernBERT and B2 (margin 0.900)": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.66,
+     "top-2 %": 96.68,
+     "top-3 %": 97.11,
+     "wrong but accepted in registry": 321,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 78.11,
+     "top-2 %": 96.62,
+     "top-3 %": 97.04,
+     "wrong but accepted in registry": 267,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.57,
+     "top-2 %": 96.86,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 54,
+     "label in list %": 97.57
+    }
+   },
+   "reranker with the reader's evidence": {
+    "all": {
+     "messages": 2591,
+     "exact %": 82.9,
+     "top-2 %": 96.6,
+     "top-3 %": 96.99,
+     "wrong but accepted in registry": 310,
+     "label in list %": 97.53
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 81.33,
+     "top-2 %": 96.46,
+     "top-3 %": 96.93,
+     "wrong but accepted in registry": 258,
+     "label in list %": 97.51
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.14,
+     "top-2 %": 97.0,
+     "top-3 %": 97.14,
+     "wrong but accepted in registry": 52,
+     "label in list %": 97.57
+    }
+   }
+  },
+  "SV": {
+   "spaCy alone": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.66,
+     "top-2 %": 96.68,
+     "top-3 %": 97.11,
+     "wrong but accepted in registry": 321,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 78.11,
+     "top-2 %": 96.62,
+     "top-3 %": 97.04,
+     "wrong but accepted in registry": 267,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.57,
+     "top-2 %": 96.86,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 54,
+     "label in list %": 97.57
+    }
+   },
+   "a19b alone": {
+    "all": {
+     "messages": 2591,
+     "exact %": 81.32,
+     "top-2 %": 96.68,
+     "top-3 %": 97.11,
+     "wrong but accepted in registry": 273,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 81.76,
+     "top-2 %": 96.62,
+     "top-3 %": 97.04,
+     "wrong but accepted in registry": 202,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 80.14,
+     "top-2 %": 96.86,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 71,
+     "label in list %": 97.57
+    }
+   },
+   "ModernBERT holdout-e5": {
+    "all": {
+     "messages": 2591,
+     "exact %": 26.44,
+     "top-2 %": 47.82,
+     "top-3 %": 64.76,
+     "wrong but accepted in registry": 217,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 27.6,
+     "top-2 %": 48.23,
+     "top-3 %": 64.67,
+     "wrong but accepted in registry": 197,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 23.29,
+     "top-2 %": 46.71,
+     "top-3 %": 65.0,
+     "wrong but accepted in registry": 20,
+     "label in list %": 97.57
+    }
+   },
+   "brainVSS B2": {
+    "all": {
+     "messages": 2591,
+     "exact %": 5.67,
+     "top-2 %": 14.82,
+     "top-3 %": 31.84,
+     "wrong but accepted in registry": 53,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 5.08,
+     "top-2 %": 13.75,
+     "top-3 %": 30.99,
+     "wrong but accepted in registry": 50,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 7.29,
+     "top-2 %": 17.71,
+     "top-3 %": 34.14,
+     "wrong but accepted in registry": 3,
+     "label in list %": 97.57
+    }
+   },
+   "mean of ModernBERT and B2": {
+    "all": {
+     "messages": 2591,
+     "exact %": 26.01,
+     "top-2 %": 49.48,
+     "top-3 %": 65.5,
+     "wrong but accepted in registry": 178,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 26.6,
+     "top-2 %": 49.29,
+     "top-3 %": 65.47,
+     "wrong but accepted in registry": 165,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 24.43,
+     "top-2 %": 50.0,
+     "top-3 %": 65.57,
+     "wrong but accepted in registry": 13,
+     "label in list %": 97.57
+    }
+   },
+   "spaCy back-off: ModernBERT holdout-e5 (margin 0.900)": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.24,
+     "top-2 %": 95.56,
+     "top-3 %": 97.03,
+     "wrong but accepted in registry": 318,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 77.84,
+     "top-2 %": 95.13,
+     "top-3 %": 96.93,
+     "wrong but accepted in registry": 264,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 86.71,
+     "top-2 %": 96.71,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 54,
+     "label in list %": 97.57
+    }
+   },
+   "spaCy back-off: mean of ModernBERT and B2 (margin 0.900)": {
+    "all": {
+     "messages": 2591,
+     "exact %": 80.66,
+     "top-2 %": 96.68,
+     "top-3 %": 97.11,
+     "wrong but accepted in registry": 321,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 78.11,
+     "top-2 %": 96.62,
+     "top-3 %": 97.04,
+     "wrong but accepted in registry": 267,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.57,
+     "top-2 %": 96.86,
+     "top-3 %": 97.29,
+     "wrong but accepted in registry": 54,
+     "label in list %": 97.57
+    }
+   },
+   "reranker with the reader's evidence": {
+    "all": {
+     "messages": 2591,
+     "exact %": 82.9,
+     "top-2 %": 96.6,
+     "top-3 %": 96.99,
+     "wrong but accepted in registry": 310,
+     "label in list %": 97.49
+    },
+    "webmeet": {
+     "messages": 1891,
+     "exact %": 81.33,
+     "top-2 %": 96.46,
+     "top-3 %": 96.93,
+     "wrong but accepted in registry": 258,
+     "label in list %": 97.46
+    },
+    "general": {
+     "messages": 700,
+     "exact %": 87.14,
+     "top-2 %": 97.0,
+     "top-3 %": 97.14,
+     "wrong but accepted in registry": 52,
+     "label in list %": 97.57
+    }
+   }
+  }
+ },
+ "oracle@k (order of the chooser)": {
+  "ModernBERT holdout-e5": {
+   "all": {
+    "messages": 2591,
+    "1": 29.53,
+    "2": 50.41,
+    "3": 65.73,
+    "4": 76.53,
+    "5": 83.37,
+    "6": 88.54,
+    "7": 92.51,
+    "8": 94.87,
+    "9": 96.64,
+    "10": 97.53
+   },
+   "webmeet": {
+    "messages": 1891,
+    "1": 30.78,
+    "2": 50.98,
+    "3": 65.47,
+    "4": 76.73,
+    "5": 82.92,
+    "6": 88.1,
+    "7": 92.33,
+    "8": 94.82,
+    "9": 96.67,
+    "10": 97.51
+   },
+   "general": {
+    "messages": 700,
+    "1": 26.14,
+    "2": 48.86,
+    "3": 66.43,
+    "4": 76.0,
+    "5": 84.57,
+    "6": 89.71,
+    "7": 93.0,
+    "8": 95.0,
+    "9": 96.57,
+    "10": 97.57
+   }
+  },
+  "mean of ModernBERT and B2": {
+   "all": {
+    "messages": 2591,
+    "1": 31.26,
+    "2": 55.27,
+    "3": 69.01,
+    "4": 78.46,
+    "5": 84.79,
+    "6": 89.23,
+    "7": 92.71,
+    "8": 94.87,
+    "9": 96.41,
+    "10": 97.53
+   },
+   "webmeet": {
+    "messages": 1891,
+    "1": 31.89,
+    "2": 55.68,
+    "3": 68.59,
+    "4": 77.31,
+    "5": 83.71,
+    "6": 88.42,
+    "7": 92.23,
+    "8": 94.61,
+    "9": 96.35,
+    "10": 97.51
+   },
+   "general": {
+    "messages": 700,
+    "1": 29.57,
+    "2": 54.14,
+    "3": 70.14,
+    "4": 81.57,
+    "5": 87.71,
+    "6": 91.43,
+    "7": 94.0,
+    "8": 95.57,
+    "9": 96.57,
+    "10": 97.57
+   }
+  },
+  "reranker with the reader's evidence": {
+   "all": {
+    "messages": 2591,
+    "1": 82.9,
+    "2": 96.6,
+    "3": 96.99,
+    "4": 97.18,
+    "5": 97.38,
+    "6": 97.45,
+    "7": 97.45,
+    "8": 97.49,
+    "9": 97.49,
+    "10": 97.53
+   },
+   "webmeet": {
+    "messages": 1891,
+    "1": 81.33,
+    "2": 96.46,
+    "3": 96.93,
+    "4": 97.2,
+    "5": 97.36,
+    "6": 97.46,
+    "7": 97.46,
+    "8": 97.46,
+    "9": 97.46,
+    "10": 97.51
+   },
+   "general": {
+    "messages": 700,
+    "1": 87.14,
+    "2": 97.0,
+    "3": 97.14,
+    "4": 97.14,
+    "5": 97.43,
+    "6": 97.43,
+    "7": 97.43,
+    "8": 97.57,
+    "9": 97.57,
+    "10": 97.57
+   }
+  }
+ },
+ "selective rule": {
+  "reranker with the reader's evidence": {
+   "thresholds: ask below mean-verifier confidence, one reading at softmax >=, smallest set of 2-3 reaching": [
+    0.0,
+    0.8,
+    0.9
+   ],
+   "fresh e dev half": {
+    "messages": 1279,
+    "coverage %": 98.98,
+    "ask %": 1.02,
+    "accuracy of answered %": 97.63,
+    "read (label among the readings) % of all": 96.64,
+    "mean readings when answered": 1.293,
+    "single-reading answers": 935,
+    "single-reading wrong %": 1.5,
+    "multi-reading answers": 331,
+    "multi-reading wrong %": 4.83
+   },
+   "fresh f": {
+    "all": {
+     "messages": 2591,
+     "coverage %": 98.03,
+     "ask %": 1.97,
+     "accuracy of answered %": 95.24,
+     "read (label among the readings) % of all": 93.36,
+     "mean readings when answered": 1.298,
+     "single-reading answers": 1858,
+     "single-reading wrong %": 4.41,
+     "multi-reading answers": 682,
+     "multi-reading wrong %": 5.72
+    },
+    "webmeet": {
+     "messages": 1891,
+     "coverage %": 97.51,
+     "ask %": 2.49,
+     "accuracy of answered %": 94.9,
+     "read (label among the readings) % of all": 92.54,
+     "mean readings when answered": 1.32,
+     "single-reading answers": 1318,
+     "single-reading wrong %": 4.63,
+     "multi-reading answers": 526,
+     "multi-reading wrong %": 6.27
+    },
+    "general": {
+     "messages": 700,
+     "coverage %": 99.43,
+     "ask %": 0.57,
+     "accuracy of answered %": 96.12,
+     "read (label among the readings) % of all": 95.57,
+     "mean readings when answered": 1.239,
+     "single-reading answers": 540,
+     "single-reading wrong %": 3.89,
+     "multi-reading answers": 156,
+     "multi-reading wrong %": 3.85
+    }
+   }
+  },
+  "mean of ModernBERT and B2": {
+   "thresholds: ask below mean-verifier confidence, one reading at softmax >=, smallest set of 2-3 reaching": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "fresh e dev half": {
+    "messages": 1279,
+    "coverage %": 16.58,
+    "ask %": 83.42,
+    "accuracy of answered %": 95.28,
+    "read (label among the readings) % of all": 15.79,
+    "mean readings when answered": 2.844,
+    "single-reading answers": 2,
+    "single-reading wrong %": 0.0,
+    "multi-reading answers": 210,
+    "multi-reading wrong %": 4.76
+   },
+   "fresh f": {
+    "all": {
+     "messages": 2591,
+     "coverage %": 17.33,
+     "ask %": 82.67,
+     "accuracy of answered %": 91.31,
+     "read (label among the readings) % of all": 15.82,
+     "mean readings when answered": 2.795,
+     "single-reading answers": 6,
+     "single-reading wrong %": 33.33,
+     "multi-reading answers": 443,
+     "multi-reading wrong %": 8.35
+    },
+    "webmeet": {
+     "messages": 1891,
+     "coverage %": 17.08,
+     "ask %": 82.92,
+     "accuracy of answered %": 91.64,
+     "read (label among the readings) % of all": 15.65,
+     "mean readings when answered": 2.789,
+     "single-reading answers": 5,
+     "single-reading wrong %": 40.0,
+     "multi-reading answers": 318,
+     "multi-reading wrong %": 7.86
+    },
+    "general": {
+     "messages": 700,
+     "coverage %": 18.0,
+     "ask %": 82.0,
+     "accuracy of answered %": 90.48,
+     "read (label among the readings) % of all": 16.29,
+     "mean readings when answered": 2.81,
+     "single-reading answers": 1,
+     "single-reading wrong %": 0.0,
+     "multi-reading answers": 125,
+     "multi-reading wrong %": 9.6
+    }
+   }
+  }
+ }
+}
