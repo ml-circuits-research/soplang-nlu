@@ -189,6 +189,12 @@ messages, where it does worse.
   r0 (rVSS grouping + B1 keys, an experiment only). B3c, the constellation critic (owner's proposal: P(real) for any
   candidate group, search with backtracking or a chart over spans), built in parallel by a second agent. Note: keys-right
   percentages are not GOAL (share of messages with an accepted circuit); brainVSS has no GOAL number until it writes.
+- Calibration done (`eval-results/2026-11-28-calibration/README.md`): the 152,503 unverified webmeet messages are about
+  85% right with spaCy's circuit (unlabelled 73.7%, agreement label = spaCy 97.1%). Rule B (spaCy = rVSS, and agreement
+  label = spaCy with score >= 0.9, or another agreement label with score >= 0.99) covers 51,231 messages at an estimated
+  98.9% (lower bound 98.2%). Running (`eval-results/2026-11-29-codex-remaining/`): Codex on a fresh random 300 of rule B
+  (the check before writing those labels) and Codex full mode (verdict + correction, rVSS circuit as alt where it differs)
+  on the other 101,118, lowest score first. Nothing published until the owner agrees.
 - Overnight 2026-11-28/29 (owner asleep): calibration of the ModernBERT verifier against ~3,000 Codex verdicts on the
   unverified webmeet messages (`eval-results/2026-11-28-calibration/`, no labels written: decide with the owner);
   brainVSS B1 report, r0, B3c. At most 4 CPU processes in total, one GPU job at a time.
