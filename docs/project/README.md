@@ -6,6 +6,8 @@ This page: the index of the Project section (the goal and the decisions, the his
 
 The other sections explain how the system works now. This section explains why it is the way it is: what the project aims at, who decided what and for which reason, what was tried and dropped, and how the work went on the day the current design was made (2026-11-27). On that day the project moved from a detailed schema, `nlu`, to a small syntactic one, the [syntax schema](../schema/overview.md).
 
+- [Insights and decisions of 2026-11-28/29](insights-2026-11-29.md): what the experiments taught, with the reasons.
+
 ## Who decides, and where it is written down
 
 The owner of the project takes the decisions of direction: the goal, the schema, which [formalizers](../formalizers/README.md) are worked on, how labels are made. Each decision is recorded with its reason, its consequence and the commits where it landed, in the manner of an [architectural decision record](https://en.wikipedia.org/wiki/Architectural_decision). Choices that are written only in the code are recorded apart, with a note where no reason is known.
