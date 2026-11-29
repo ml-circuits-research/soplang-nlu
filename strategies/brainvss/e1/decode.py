@@ -355,7 +355,9 @@ class Reader:
             if phase == 'C':
                 if at_end:
                     if self.closable(S): todo += [(G, 'C') for G in self.do_close(H, branch=False)]; continue
-                    if h == 'M' and not E.held: H.done = True; out.append(H); continue
+                    # --end-open (ROOT-CAUSE.md, cause 2): the message level may still open a coordination over its closed
+                    # wires (the open gate is asked there, as in the training records); else the message ends here
+                    if h == 'M' and not E.held and not (getattr(self, 'end_open', False) and H.nopen < 3 and S.node(h).children): H.done = True; out.append(H); continue
                     todo.append((H, 'O')); continue
                 if self.closable(S) and self.can_close(S, h):
                     lp, gates = self.run([self.ctx(H, h, ('w', S.p), 'PLACE')])
@@ -391,6 +393,7 @@ class Reader:
             if h == 'M' and not at_end: ol[0] = -1e9
             if at_end and E.held: ol[0] = -1e9
             if at_end and h != 'M' and not E.held: ol[1:] = -1e9
+            if at_end and h == 'M' and not E.held: ol[1:4] = -1e9          # --end-open: nothing held, so only "end" or a coordination
             X = S.node(h)
             cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')] + list(E.held)
             if not cands: ol[4] = -1e9
@@ -468,12 +471,14 @@ def main():
     ap.add_argument('--nbest', type=int, default=1, help='also write up to this many distinct finished readings with their scores')
     ap.add_argument('--branch-atoms', action='store_true', help='E7b: close atoms (clause form, relation ambiguity) branch like the keys')
     ap.add_argument('--relax-head', action='store_true', help='rootcause-opus: a nominal with no head may close when the close gate wants it, its most head-like word becoming the head at the cost of that key change')
+    ap.add_argument('--end-open', action='store_true', help='ROOT-CAUSE.md cause 2: after the last word the open gate is asked at the message level even when '
+                    'nothing is held aside, so a coordination can open over the closed top wires (the training records hold this decision)')
     a = ap.parse_args()
     post = {}
     for f in a.stations.split(','):
         for l in open(f):
             o = json.loads(l); post[o['key']] = o['post']
-    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head
+    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head; R.end_open = a.end_open
     si, sk = map(int, a.shard.split('/'))
     rows = [json.loads(l) for l in open(a.inputs)]
     if a.limit: rows = rows[:a.limit]
