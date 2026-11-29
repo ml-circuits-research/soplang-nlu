@@ -77,8 +77,11 @@ The two layers are explained in [Syntax and semantics](../concepts/syntax-and-se
 
 Each row of a syntactic file is one message. It holds the text, its circuit in
 [normal form](normal-form.md) (empty while no circuit is settled), its source (the formalizers that
-wrote it, or `judge`), and how it was accepted (`agreement`, `judge` or `written`). The exact
-columns are in [Where everything is stored](../reference/storage.md).
+wrote it, or `judge`), and how it was accepted (`agreement`, `judge`, `written` or `plausible`). A
+message may have several acceptable circuits: up to two more, with their source and acceptance, in
+the optional columns `sop2` and `sop3` ([decision D15](../project/decisions.md#d15)). A reader is
+right on a message when it writes any of them. The exact columns are in
+[Where everything is stored](../reference/storage.md).
 
 These files are the only store of labels (owner's decision [D12](../project/decisions.md#d12)): no
 other file repeats them. A row holds only the present label. What it held before is in the git

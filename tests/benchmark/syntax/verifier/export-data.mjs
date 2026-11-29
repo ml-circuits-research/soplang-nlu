@@ -8,7 +8,7 @@
 // Usage: node export-data.mjs [--holdout eval-results/<run>] [--out .local-data/verifier/<name>] [--synthetic 0.25] [--seed 7]
 import {existsSync, mkdirSync} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {readRegistry, lookup, readJsonl, writeJsonl, packageRoot, normalForm, readLabelsBefore} from '../lib.mjs'
+import {readRegistry, lookup, readJsonl, writeJsonl, packageRoot, normalForm, readLabelsBefore, isVariant} from '../lib.mjs'
 import {parseCircuit, validateSyntax} from '../../../../lib/syntax.mjs'
 import {modelInput} from './represent.mjs'
 
@@ -26,7 +26,7 @@ const heldTexts = new Set()
 const evalSets = []
 if (holdout) {
   const dir = resolve(holdout)
-  // a circuit equal to the label the message had before the run needed no judge (level L9): it counts as accepted
+  // a circuit equal to a variant the message had before the run needed no judge (level L9): it counts as accepted
   const labelsBefore = readLabelsBefore(dir)
   for (const strategy of ['spacy', 'rvss']) {
     const file = join(dir, strategy + '.jsonl')
@@ -34,7 +34,7 @@ if (holdout) {
     const rows = readJsonl(file).map(row => {
       heldTexts.add(row.text)
       const model = modelInput(row.text, row.sop)
-      const isLabel = Boolean(model) && labelsBefore.get(row.text)?.core === model.core
+      const isLabel = Boolean(model) && isVariant(labelsBefore, row.text, model.core)
       const verdict = !model ? undefined : isLabel ? 'accepted' : lookup(registry, row.text, model.core)?.verdict
       return {id: row.id, text: row.text, input: model?.input ?? null, core: model?.core ?? null, valid: Boolean(model), isLabel,
         label: verdict === 'accepted' ? 1 : verdict === 'rejected' ? 0 : null}

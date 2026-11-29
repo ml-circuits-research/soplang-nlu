@@ -15,7 +15,7 @@
 // Calling it again keeps the numbers already given and adds new packets for circuits that are new.
 import {join, resolve, relative} from 'node:path'
 import {readArguments, readOutputs, readRegistry, collectItems, lookup, readItems, writeJudging, judgingDir,
-  readLabels, keepLabelsBefore, defaultRegistryDir, syntacticDirOf} from './lib.mjs'
+  readLabels, keepLabelsBefore, defaultRegistryDir, syntacticDirOf, isVariant} from './lib.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
 if (!words[0]) { console.error('Usage: node tests/benchmark/syntax/judge-prepare.mjs <run-folder> [--size 200]'); process.exit(2) }
@@ -33,10 +33,10 @@ const {items, added} = collectItems(outputs, registry, {earlier, labels})
 const packets = writeJudging(runDir, items, added, size)
 
 console.log(`Registry: ${registry.rows} judged circuits of ${registry.byText.size} messages, in ${registry.files.length} files` + (registry.ignored ? `; ${registry.ignored} lines ignored (no valid circuit or no verdict)` : '') + `. ${[...texts].filter(text => labels.has(text)).length} of the ${texts.size} messages of this run have a label.`)
-console.log('| Strategy | Messages | No valid circuit | Equal to the label | Already accepted | Already rejected | Needs a judge |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
+console.log('| Strategy | Messages | No valid circuit | Equal to a variant | Already accepted | Already rejected | Needs a judge |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
 for (const {strategy, rows} of outputs) {
   const count = {none: 0, label: 0, accepted: 0, rejected: 0, judge: 0}
-  for (const row of rows) count[!row.core ? 'none' : labels.get(row.text)?.core === row.core ? 'label' : lookup(registry, row.text, row.core)?.verdict ?? 'judge']++
+  for (const row of rows) count[!row.core ? 'none' : isVariant(labels, row.text, row.core) ? 'label' : lookup(registry, row.text, row.core)?.verdict ?? 'judge']++
   console.log(`| ${strategy} | ${rows.length} | ${count.none} | ${count.label} | ${count.accepted} | ${count.rejected} | ${count.judge} |`)
 }
 console.log(`${items.length} distinct circuits need a judge in this run: ${earlier.length} were prepared before, ${added.length} are new.`)

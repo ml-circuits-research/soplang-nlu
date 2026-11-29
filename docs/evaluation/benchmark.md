@@ -47,14 +47,20 @@ Ordering by a [hash](https://en.wikipedia.org/wiki/SHA-2) of a seed and the text
 - **Registry.** It writes one new file `<tag>.jsonl` into the registry, with one line per circuit
   judged in the run. It never overwrites a file, and never adds a second line for a circuit the
   registry already holds.
-- **Labels.** Every circuit accepted in the run becomes the label of its message, whatever the row
-  held before, also a label settled by agreement: a judge's word counts before agreement
-  ([decision D6](../project/decisions.md#d6)). When several circuits of one message were accepted,
-  the label is the one most formalizers wrote, then the one with the lowest item number.
+- **Labels.** Every circuit accepted in the run is added to the variants of its message (up to
+  three acceptable circuits per message, [decision D15](../project/decisions.md#d15)). A message
+  with no label gets it as its label; when several circuits of one message were accepted, the label
+  is the one most formalizers wrote, then the one with the lowest item number, and the others are
+  further variants. A label a judge accepted stays, and a different accepted circuit is appended as
+  a further variant (`sop2`, `sop3`). A label settled by agreement is replaced: a judge's word counts
+  before agreement ([decision D6](../project/decisions.md#d6)); it stays as a further variant unless
+  it is rejected now. Until 2026-11-29 every accepted circuit replaced the label.
 - **Replaced agreement labels.** Since 17:45 on 2026-11-27, an agreement label that a publication
   replaces, and that the registry does not hold yet, is kept in the registry as an accepted reading,
   in `<tag>-replaced-agreement.jsonl`. Before that, such a circuit no longer appeared accepted
-  anywhere: no registry line held it, and it was no longer the label.
+  anywhere: no registry line held it, and it was no longer the label. Since 2026-11-29 such a
+  label stays in its row as a further variant, and goes to that registry file only when the row has
+  three variants already.
 
 Nothing is committed: committing the dataset is a separate step.
 

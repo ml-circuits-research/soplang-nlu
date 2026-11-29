@@ -69,8 +69,8 @@ Every circuit of a formalizer on a message gets a **level**. In short (the exact
 | L1–L6 | Rejected by a judge. The number names the kind of fault: the first of L1 to L6 that applies. |
 | L7 | Not used. |
 | L8 | Accepted, but neither L9 nor L10: for example accepted in an earlier run, or accepted in this run for a message that had no label. |
-| L9 | Equal to the label the message had before the run, so no judge was needed. |
-| L10 | Accepted in this run, by a judge or by agreement, for a message that had another label; a benchmark publication then replaces that label (a conversion round does not). |
+| L9 | Equal to any variant the message had before the run (a message may have up to three acceptable circuits), so no judge was needed. |
+| L10 | Accepted in this run, by a judge or by agreement, and different from every variant the message had; a publication appends it as a further variant, and replaces the label only when no judge had accepted that label. |
 
 **GOAL** is the share of messages whose circuit is at L8, L9 or L10. The aim is over 99%. More:
 [Levels L0–L10 and GOAL](../evaluation/levels.md).

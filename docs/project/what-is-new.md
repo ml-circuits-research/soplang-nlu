@@ -57,7 +57,7 @@ A reviewer who asks "would this carry over to other English?" should look first 
 
 ## How novelty is checked
 
-The schema page [Related work, weak points, open questions](../schema/related-work.md) relates the schema to the literature. The method of judging and its limits are in [Judges and the judging rule](../evaluation/judging.md) and [Limits of the measurements](../evaluation/validity.md). The reasons behind each choice are in [Decisions D1–D14](decisions.md).
+The schema page [Related work, weak points, open questions](../schema/related-work.md) relates the schema to the literature. The method of judging and its limits are in [Judges and the judging rule](../evaluation/judging.md) and [Limits of the measurements](../evaluation/validity.md). The reasons behind each choice are in [Decisions D1–D15](decisions.md).
 
 ---
 

@@ -232,6 +232,14 @@ messages, where it does worse.
   CSV standard may carry one or more SOP columns (acceptable variants); today one `sop` column plus accepted
   alternatives in the registry; extra columns (sop2, sop3) need every tool that rewrites CSVs to keep them: planned.
   nlu/: 15,983 Codex labels; an independent gpt-6.2-astra check of 300 random ones accepted all 300.
+- Done 2026-11-29 (owner decision D15, docs/project/decisions.md): variants in the syntactic CSVs. Optional columns
+  `sop2,source2,accepted_by2,sop3,source3,accepted_by3` (up to 3 per row, `sop` primary, the six columns only in files
+  that need them); `labels.variants(text)`; L9 = equal to any variant before the run, L10 = judged acceptable and
+  different from every variant, published as a further variant (a judged label is no longer replaced; an agreement
+  label is, and stays as a variant). `writeLabels`, `round.mjs`, the three publishers and `spelling/apply.mjs` keep
+  the columns. `backfill-variants.mjs --dry` on the registry: 6,287 messages would get 7,861 variants (4,713 one,
+  1,574 two; 4,990 judge-accepted, 519 judge-written, 2,352 agreement; 900 more candidates left out for room; 1,106
+  files). The real backfill is the coordinator's step, when no other session writes labels.
 - Judged two-reading rule with the held-out rVSS (fresh f, GOAL = judge-accepted, eval-results/2026-11-29-fresh-f-four-readers):
   one reading when spaCy and the held-out rVSS write the same core, both otherwise: webmeet an acceptable circuit among
   the readings for 96.3% of messages, single readings acceptable 99.4% (1,157 messages), 1.39 readings; general 96.7%,

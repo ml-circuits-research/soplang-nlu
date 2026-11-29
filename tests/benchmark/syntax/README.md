@@ -5,9 +5,9 @@ A formalization strategy reads one English message and writes one circuit in the
 A circuit is acceptable when a judge, a language model that follows `rules.md`, says so. A judge is slow and costs money, so every decision is kept in the dataset, each in one place:
 
 - the **registry** `webmeet-dataset/annotations/syntax/v1/judged/` holds what a judge decided: every circuit a judge read, accepted or rejected, and every circuit a judge wrote;
-- the **labels** are the circuits in the syntactic files `webmeet-dataset/syntactic/**/*.csv`: the row of a message holds its circuit (`sop`), who wrote it (`source`) and how it was accepted (`accepted_by`: `judge`, `written` or `agreement`). No other file holds labels.
+- the **labels** are the circuits in the syntactic files `webmeet-dataset/syntactic/**/*.csv`: the row of a message holds its circuit (`sop`), who wrote it (`source`) and how it was accepted (`accepted_by`: `judge`, `written`, `agreement` or `plausible`). A message may have up to three acceptable circuits, its **variants**: the primary label in `sop` and up to two more in `sop2`, `sop3` (see "The labels"). No other file holds labels.
 
-A circuit that the registry already holds needs no judge again. Neither does a circuit that is the label of its message, also when formalizers agreed on it and no registry line records it. When the judges' rules change, circuits whose verdict the new rules contradict are judged again, and the newest verdict counts: see "Judging again when the rules change".
+A circuit that the registry already holds needs no judge again. Neither does a circuit that is a variant of its message, also when formalizers agreed on it and no registry line records it. When the judges' rules change, circuits whose verdict the new rules contradict are judged again, and the newest verdict counts: see "Judging again when the rules change".
 
 All commands are run from the folder `soplang-nlu`. No tool here reads the knowledge repository or the `nlu` schema, except `convert-nlu.mjs`.
 
@@ -75,7 +75,7 @@ It reports format problems and how many lines are judged. A line with a format p
 node tests/benchmark/syntax/judge-publish.mjs eval-results/2026-11-27-syntax-benchmark-a --tag 2026-11-27-syntax-benchmark-a --judge <model>
 ```
 
-This writes one new file `<tag>.jsonl` into the registry; an existing file is never overwritten. When a circuit was judged again in the run, only its newest verdict is published, once it is written (see "Judging again when the rules change"). It also sets the labels, in the syntactic files: every circuit accepted in this run becomes the label of its message, whatever the row held before, also a circuit settled by agreement. The cells `sop`, `source` and `accepted_by` ("judge") of the message's row are set. Only the files that change are written, and in them only the rows of these messages, so `node tools/layers.mjs check` in the dataset still passes. Nothing is committed: committing the dataset is a separate decision.
+This writes one new file `<tag>.jsonl` into the registry; an existing file is never overwritten. When a circuit was judged again in the run, only its newest verdict is published, once it is written (see "Judging again when the rules change"). It also sets the labels, in the syntactic files: every circuit accepted in this run is added to the variants of its message, with `accepted_by` "judge" (the rules are in "The labels"). A message with no label gets it as its label; a label a judge accepted or wrote stays, and a different accepted circuit is appended as a further variant (`sop2`, then `sop3`) while the message has fewer than three; a label settled by agreement is replaced, and stays as a further variant unless this run's judge rejected it. Only the files that change are written, and in them only the rows of these messages, so `node tools/layers.mjs check` in the dataset still passes. Nothing is committed: committing the dataset is a separate decision.
 
 **5. Print the table.**
 
@@ -121,7 +121,7 @@ node tests/benchmark/syntax/round.mjs settle <round> [--audit 0.05]
 For every message the circuits of the formalizers are grouped by their core.
 
 - A circuit that the registry already holds keeps its verdict, accepted or rejected.
-- A circuit that is the label of its message is accepted already, by a judge or by agreement, and is not settled or judged again.
+- A circuit that is a variant of its message (its label or a further variant) is accepted already, by a judge or by agreement, and is not settled or judged again.
 - A circuit that formalizers of at least three different families wrote alike is settled by agreement: it counts as accepted, and no judge reads it (`settle --families <n>` changes the number). A family is the source of the analysis, declared in `strategies.mjs`: hmm-rules; parser (spacy-direct, spacy-beam, neural-dependencies, and also neuro-prolog, neuro-z3, neuro-selector and selector-distilbert, which read the same dependency parse or choose among circuits written from it); prolog (prolog, prolog-example-transfer); z3; distilbert. Formalizers of one family read a message from the same source, so their agreement settles nothing. Three families, not two: on the first judged sample a judge rejected 14 of 39 circuits that only hmm-rules (then named vss) and Prolog wrote alike, and 3 of 427 that three or four of the earlier families wrote alike.
 - Every other circuit goes into `judging/packet-<k>.jsonl`, as in a benchmark.
 - A random share of the agreed circuits, 5% unless `--audit` says otherwise, goes to the judge as well. The judge does not see which they are. Their verdicts show how often agreement is right. When the judge rejects such a circuit, the judge's word counts.
@@ -153,7 +153,7 @@ It publishes into the registry file `<tag>.jsonl` what the judge decided, and no
 
 A circuit settled by agreement that no judge read gets no registry line. It is written into the syntactic file, with `accepted_by` "agreement", and that is its only record. A round in which no judge decided anything writes no registry file.
 
-Then each syntactic file of the round is written: every message of the source file once, in order, with the columns `text`, `sop`, `source` and `accepted_by` (`agreement`, `judge` or `written`). The circuit of a message is the one accepted in this round, most formalizers first; a message for which the round accepted nothing new keeps its label.
+Then each syntactic file of the round is written: every message of the source file once, in order, with the columns `text`, `sop`, `source` and `accepted_by` (`agreement`, `judge` or `written`), and the columns of the further variants when the label of a message has some (see "The labels"). The circuit of a message is the one accepted in this round, most formalizers first; a message for which the round accepted nothing new keeps its label.
 
 The command writes nothing at all, and lists the messages, while a message of the round has no circuit. `--allow-open` writes the files with empty cells for those messages. A file that exists already is completed: its empty cells are filled, and it is left as it is when the round would change a circuit that is already there.
 
@@ -203,17 +203,35 @@ Rules 1 and 2 depend on no file name: a file that supersedes another counts also
 - the label is the circuit the judge now rejects: another accepted circuit of the message takes its place, first one the judge accepted in the same judging again, then one the judge accepted in the run, then one settled by agreement in the run, then one the registry holds as accepted (in each, the one most strategies wrote, then the first). When there is none, the cells `sop`, `source` and `accepted_by` are emptied: the message has no label and is open again, like any message for which no circuit was accepted (`round.mjs rewrite-prepare` of its file's round sends it to be written, and `write` fills the empty cell);
 - the label is the circuit the judge now accepts: it stays, and a label settled by agreement becomes `accepted_by` "judge";
 - a message with no label gets the circuit the judge now accepts;
-- every other label stays, also when the judge now accepts another circuit of the message.
+- a circuit the judge now accepts that is no variant of the message is appended as a further variant while the message has fewer than three; the label stays;
+- a further variant the judge now rejects is dropped; when the label is rejected, a further variant comes before the circuits of the run and of the registry as the one that takes its place.
 
 This keeps to the rules of the labels above. A judge's word counts before agreement, so a label that a judge rejects never stays as accepted. A benchmark publication makes an accepted circuit the label, so when an accepted reading of the message is known it takes the place of the rejected one rather than an empty cell. But a label that is still accepted is not replaced, as a round fills only empty cells: judging a few circuits again is a correction, not a new benchmark.
 
 ## The labels
 
-A label is the accepted circuit of a message. The labels are the syntactic files of the dataset, and only they: `webmeet-dataset/syntactic/<tab>/<file>.csv` has one row per message with the columns `text`, `sop`, `source` and `accepted_by`. A message whose `sop` cell is empty has no label.
+A label is an accepted circuit of a message. The labels are the syntactic files of the dataset, and only they: `webmeet-dataset/syntactic/<tab>/<file>.csv` has one row per message with the columns `text`, `sop`, `source` and `accepted_by`. A message whose `sop` cell is empty has no label.
 
-`readLabels` in `lib.mjs` reads them. It gives, for a message, its circuit, its `source` and its `accepted_by`. The core of the circuit, by which circuits are compared, is computed the first time it is asked for, so a tool that looks up the messages of one run computes the cores of those messages only.
+**Variants.** A message may have several acceptable syntactic circuits (owner's decision of 2026-11-29). A row holds up to three, its variants: the primary label in `sop`, `source`, `accepted_by`, and up to two further variants in the optional columns `sop2`, `source2`, `accepted_by2`, `sop3`, `source3`, `accepted_by3`. The full header is then `text,sop,source,accepted_by,sop2,source2,accepted_by2,sop3,source3,accepted_by3`. A file has these six columns only when one of its rows holds a further variant; a file with none keeps its four columns. A row never has a further variant without a primary label, and two variants of a row never have the same core. A reader is right on a message when its circuit is equal to any variant (L9), so that later layers can learn to choose among options of which at least one is right.
 
-`judge-publish.mjs` writes the labels of a benchmark run and `round.mjs write` those of a conversion round; circuits judged again change labels as "Judging again when the rules change" says. A message has one label. When several circuits of one message were accepted in one run, the label is the one most strategies wrote, and among equals the first by its number in the packets. The other circuits a judge accepted stay accepted in the registry.
+`readLabels` in `lib.mjs` reads them. It gives, for a message, its primary label (`labels.get(text)`: its circuit, its `source` and its `accepted_by`) and every variant, the primary first (`labels.variants(text)`; `variantsOf(map, text)` for any Map of label lines; a label line keeps its further variants in `extra`). The core of the circuit, by which circuits are compared, is computed the first time it is asked for, so a tool that looks up the messages of one run computes the cores of those messages only. `writeLabels` keeps the further variants that a change does not name, writes the six columns only where a row needs them, and removes them again from a file whose rows no longer hold any.
+
+**How a circuit becomes a variant** (`addVariant` in `lib.mjs`, used by `judge-publish.mjs`, `publish-corrections.mjs`, `vibe/publish-opus.mjs` and, for a conversion round, `round.mjs write`). `accepted_by` says how strongly a circuit is accepted: `judge` or `written` (a judge accepted or wrote it), then `agreement` (formalizers of several families wrote it alike), then `plausible` (one strategy wrote it and nobody checked it).
+
+| Case | What happens |
+| --- | --- |
+| The message has no label | The circuit becomes its label. Several circuits accepted in one run: the one most strategies wrote, then the first by its number, is the label; the others are further variants. |
+| The circuit equals a variant | The variant stays where it is; when the circuit is accepted more strongly (a judge's word over agreement), the variant takes its `accepted_by` and `source`. |
+| The label was accepted by a judge (`judge`, `written`) | The label stays. The circuit is appended as a further variant while the message has fewer than three; else it stays in the registry only. |
+| The label was settled by agreement, the circuit accepted by a judge | The circuit becomes the label. The old label stays as a further variant unless it is rejected now (by this run's judge or in the registry); when the row has no room for it, `judge-publish.mjs` keeps it in the registry instead (`<tag>-replaced-agreement.jsonl`). |
+| The label is `plausible` | Any accepted circuit replaces it, and the plausible one is dropped. |
+| The circuit and the label are both settled by agreement | The circuit is appended as a further variant. |
+
+A further variant that the publishing judge rejects is dropped when it was accepted by agreement or less. One a judge accepted stays, unless the publishing judge overrules: `vibe/publish-opus.mjs` without `--keep-judged`, where a label a judge accepted before and this judge rejects gives its place to this judge's corrected circuit. With `--keep-judged` (a cheaper first-pass judge) no label a judge accepted or wrote is ever dropped or replaced; its row only gains variants.
+
+`backfill-variants.mjs` filled the further variants once from the registry, after the columns were introduced: for every labelled message, the accepted circuits of the registry that are no variant yet are appended, at most up to three variants, judge-accepted first, then the one most strategies wrote, then the newest registry file. `--dry` prints the counts and writes nothing.
+
+`judge-publish.mjs` writes the labels of a benchmark run and `round.mjs write` those of a conversion round; circuits judged again change labels as "Judging again when the rules change" says. Every circuit a judge accepted stays accepted in the registry, also when the message has three variants already.
 
 Nothing repeats the labels. Until 2026-11-27 a file `labels.jsonl` did, and so did registry lines with the judge "agreement". `drop-duplicates.mjs` removed them, after checking each against the syntactic files; it reports before it changes anything, and changes nothing without `--apply`.
 
@@ -226,12 +244,12 @@ One row per strategy. Each message is at one level.
 | L0 | The strategy returned no valid circuit. |
 | L1 to L6 | The circuit is rejected, by a judge of this run or already in the registry. The level is the judge's grade: L1 a wrong clause, L2 a word with content held as a discourse word, L3 words in the wrong wire or a wrong tie, L4 a statement the message does not make, L5 a missing clause, L6 something left untied. `rules.md` defines them. |
 | L7 | Unused. In the earlier legend it meant one good and one bad circuit; a strategy now returns one circuit. |
-| L8 | The circuit is accepted and is not the label the message had. Either a judge accepted it in this run and the message had no label, or the registry already held it as accepted, so no judge was needed. |
-| L9 | The circuit is equal to the label the message had before the run. No judge was needed. |
-| L10 | A judge accepted the circuit in this run and the message had another label before. The label is replaced. |
+| L8 | The circuit is accepted and is no variant the message had. Either a judge accepted it in this run and the message had no label, or the registry already held it as accepted, so no judge was needed. |
+| L9 | The circuit is equal (same core) to any variant the message had before the run: its label or a further variant (`sop2`, `sop3`). No judge was needed. |
+| L10 | A judge accepted the circuit in this run and it differs from every variant the message had before: another acceptable circuit. Published, it is appended as a further variant while the message has fewer than three (else it stays in the registry only); it takes the place of the label only when that label was not accepted by a judge. |
 | waiting | No judge has read the circuit yet. |
 
-"Before the run" means the labels that the messages of the run had when `judge-prepare.mjs` (or `round.mjs settle`) was first called for the run. They are kept in `key/labels-before.jsonl`, one line `{"text", "label", "source", "accepted_by"}` for each message of the run that had a label, so the table of a run does not change when later runs replace labels. The file is written once and not changed after that.
+"Before the run" means the labels that the messages of the run had when `judge-prepare.mjs` (or `round.mjs settle`) was first called for the run. They are kept in `key/labels-before.jsonl`, one line `{"text", "label", "source", "accepted_by"}` for each message of the run that had a label, with `"extra": [{"label", "source", "accepted_by"}]` when it had further variants, so the table of a run does not change when later runs replace labels. The file is written once and not changed after that.
 
 **GOAL** is the share of all messages at L8, L9 or L10. A waiting message is not counted in GOAL, so GOAL can only rise while circuits wait. Below the table stands, per strategy, how many accepted circuits leave an attachment open with `attachment=ambiguous`.
 

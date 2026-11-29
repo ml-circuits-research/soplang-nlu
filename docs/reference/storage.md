@@ -17,19 +17,24 @@ How the labels are made: [The WebMeet dataset and its labels](../evaluation/data
 | `text` | the message, exactly as typed |
 | `sop` | its circuit in normal form, one wire per line; empty when no circuit is settled |
 | `source` | who wrote the circuit: formalizer names joined by `+`, or `judge` when a judge wrote it |
-| `accepted_by` | how it was accepted: `agreement`, `judge`, `written`, or empty when there is no circuit |
+| `accepted_by` | how it was accepted: `agreement`, `judge`, `written`, `plausible`, or empty when there is no circuit |
+| `sop2`, `source2`, `accepted_by2` | optional: a second acceptable circuit of the message (a further variant), its source, how it was accepted |
+| `sop3`, `source3`, `accepted_by3` | optional: a third acceptable circuit |
 
 The values of `accepted_by`:
 
 - `agreement`: formalizers that read the message from different sources wrote it alike; no judge read it.
 - `judge`: a judge read and accepted it.
 - `written`: a judge wrote it, because no formalizer's circuit was acceptable.
+- `plausible`: one formalizer wrote it and nobody checked it; any accepted circuit replaces it.
+
+**Variants.** A message may have several acceptable syntactic circuits (owner's decision [D15](../project/decisions.md#d15)). `sop` is the primary label; `sop2` and `sop3` hold up to two more. The header of a file with them is `text,sop,source,accepted_by,sop2,source2,accepted_by2,sop3,source3,accepted_by3`. A file has the six optional columns only when one of its rows holds a further variant; every other file keeps the four columns. A row never has `sop2` without `sop`, and no two variants of a row have the same core. A circuit equal to any variant counts as right (level L9). The numbering differs from the semantic layer on purpose: there `sop1` is the second reading; here the number is the variant's place, and `sop` is variant 1.
 
 Rules:
 
 - A file has the path of its file in `semantic/` and holds the same messages in the same order, each once, at most 1,000 per file. `tools/layers.mjs check` checks this mirror ([Batch and dataset tools](batch-tools.md#layersmjs)).
 - A file holds only the present label. What a row held before is in the git history of webmeet-dataset, and, for the messages of a run, in that run's `key/labels-before.jsonl`.
-- Two tools write labels. `round.mjs write` fills empty cells. `judge-publish.mjs` makes every circuit accepted in a benchmark run the label of its message, also over an agreement label. Both change only the cells of the rows concerned, and keep row order, line ends and message cells, so the mirror check still passes.
+- The tools that write labels go through `writeLabels` in `tests/benchmark/syntax/lib.mjs`: `round.mjs write` fills empty cells; `judge-publish.mjs`, `publish-corrections.mjs` and `vibe/publish-opus.mjs` add every accepted circuit to the variants of its message (`addVariant`: a label a judge accepted stays and the circuit is appended as a further variant while there are fewer than three; an agreement or plausible label is replaced by a judged circuit, and an agreement label stays as a further variant unless it is rejected). They change only the cells of the rows concerned (and add or remove the six optional columns of a file when needed), and keep row order, line ends and message cells, so the mirror check still passes. `tools/spelling/apply.mjs` in webmeet-dataset corrects or empties every variant of a row.
 - A message that stands in several files gets its label from the first file, in name order, with a non-empty cell. The evaluation report found no such message on 2026-11-27.
 - The core of a circuit is not stored here. The tools compute it when they look a message up.
 

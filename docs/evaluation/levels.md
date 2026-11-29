@@ -18,9 +18,9 @@ one level. `table.mjs` writes it for a [benchmark](benchmark.md) and `round.mjs 
 | L0 | The formalizer returned no valid circuit. |
 | L1–L6 | Rejected, by a judge of this run or already in the registry. The level is the judge's grade (below). |
 | L7 | Unused. In the earlier scale it meant one good and one bad reading; a formalizer now returns one circuit. |
-| L8 | Accepted, but neither L9 nor L10. This covers: accepted earlier, in the registry; accepted in this run (by a judge, or by agreement in a round) for a message with no label before the run; equal to a label set after the run started. |
-| L9 | Equal to the label the message had before the run. No judge was needed. Since every accepted circuit becomes a label, a formalizer that writes the same circuit again is at L9 ([The benchmark: publication](benchmark.md#publication-accepted-circuits-become-labels)). |
-| L10 | Accepted in this run (by a judge, or by agreement in a round) for a message that had another label before the run. |
+| L8 | Accepted, but neither L9 nor L10. This covers: accepted earlier, in the registry; accepted in this run (by a judge, or by agreement in a round) for a message with no label before the run; equal to a variant set after the run started. |
+| L9 | Equal (same core) to any variant the message had before the run: its label (`sop`) or a further variant (`sop2`, `sop3`). No judge was needed. Since every accepted circuit becomes a variant, a formalizer that writes the same circuit again is at L9 ([The benchmark: publication](benchmark.md#publication-accepted-circuits-become-labels)). |
+| L10 | Accepted in this run (by a judge, or by agreement in a round) and different from every variant the message had before the run: another acceptable circuit. Published, it is appended as a further variant while the message has fewer than three (else it stays in the registry only); it replaces the label only when that label was not accepted by a judge. |
 | waiting | No judge has read the circuit yet. |
 
 ## Grades

@@ -6,7 +6,7 @@ This page: the choices written in the code rather than made by the owner, and th
 
 ## How to read this page
 
-These choices are written in the code and its comments, mostly in `tests/benchmark/syntax/` (the benchmark and conversion tools). The session notes do not attribute them to the owner, except where a record says so. Each has a heading (`T1` to `T4`) and the same table as the owner's decisions in [Decisions D1–D14](decisions.md). The source is the report [syntax-work-2026-11-27.html](../syntax-work-2026-11-27.html), section "Decisions recorded in the tools", and the later commits named in the tables.
+These choices are written in the code and its comments, mostly in `tests/benchmark/syntax/` (the benchmark and conversion tools). The session notes do not attribute them to the owner, except where a record says so. Each has a heading (`T1` to `T4`) and the same table as the owner's decisions in [Decisions D1–D15](decisions.md). The source is the report [syntax-work-2026-11-27.html](../syntax-work-2026-11-27.html), section "Decisions recorded in the tools", and the later commits named in the tables.
 
 Terms: *agreement* means that strategies of different *families* (sources of analysis, such as the spaCy parse) wrote the same circuit for a message, which is then accepted without a judge; the *audit* is the random share of agreed circuits a judge reads all the same; *settle* is the step that does both. Definitions: [Glossary](../reference/glossary.md#project-terms).
 
