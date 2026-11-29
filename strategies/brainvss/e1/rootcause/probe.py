@@ -1,0 +1,147 @@
+"""brainVSS root cause: is the close gate short of information, or of a scorer that can use it?
+
+A plain two-layer network (not part of any design: a measuring instrument) is trained to take the close decision
+(close the wire on top before this word, or stay) from the SAME information E1c's close gate gets, read from the same
+training records and the same trained E1c kinds, and is compared with E1c's own gate on the fresh-f records:
+  A  what the gate sees: the kinds (posteriors) of the incoming word, of the opener, previous member and last child of
+     the wire X on top, of its holder H and of the next ancestor; their keys; the empty keys of X, H, ancestor; the types;
+     the distances; the next two words' kinds; the count of stars held aside
+  B  A plus what rVSS's view has and the gate has not: the kinds of the words -3..+4 around the incoming word, the last
+     three members of X before the previous one (kind and key), how many wires were already closed at this word, whether
+     the wire asked just received a closed wire, and the number of open wires above the message level (1, 2, 3+)
+If A reads much better than the gate, the information is there and the gate's scorer loses it; if only B does, the
+view is short; if neither, the kinds (or the task) are the limit.
+
+  python probe.py <run dir> <out.json> [--train-messages 15000] [--epochs 4]
+"""
+import sys, json, argparse, time
+import numpy as np, torch, torch.nn as nn
+sys.path.insert(0, 'strategies/rvss/model'); sys.path.insert(0, 'strategies/brainvss/e1')
+import train as T
+from model import E1, Data, word_stars, gap_stars, polar, NK
+from prep import K, C_KIND, C_LAB, C_X, C_NB, C_STOK, C_CUR, C_XT, C_OPEN, C_DPOS, C_PS, C_NHELD, C_H, C_HNB, C_HDPOS, C_HXT, C_HOPEN, C_A, C_ANB, C_AXT, C_AOPEN, C_MSG
+
+
+def feats(m, b, extra):
+    """features of the CLOSE records of a batch -> (A, B extras, label, E1c gate right, mask info)"""
+    with torch.no_grad():
+        out = T.forward(m, b, want_cos=False)
+    pi, piY = out['pi'], out['piY']; rec = b['rec']; kind = rec[:, C_KIND]
+    sel = torch.nonzero(kind == K['CLOSE'])[:, 0]
+    r = rec[sel]; lab = r[:, C_LAB]
+    y = b['y']; oh = nn.functional.one_hot(y.clamp_min(0), NK).float() * (y >= 0)[:, None]; co = torch.cumsum(oh, 0)
+    rch = b['cw'] >= 0; rtok = b['tok0'][b['wire']] + b['p']; lc = b['lastchild']
+    C = pi.shape[1]; CK = piY.shape[1]
+    def member(row, ok):
+        """a member row as [word kind, child kind, key], zero where not ok"""
+        rw = row.clamp_min(0); isc = rch[rw]
+        wk = pi[rtok[rw]] * (~isc & ok)[:, None]; ckd = piY[b['cw'][rw].clamp_min(0)] * (isc & ok)[:, None]
+        return torch.cat([wk, ckd, oh[rw] * ok[:, None]], 1)
+    def wire(W, nb, xt, op, full):
+        isw = (W >= 0) & (nb > 0); Wc = W.clamp_min(0); wf = b['wfirst'][Wc]; pr = (wf + nb - 1).clamp_min(0)
+        prev = member(pr, isw)
+        l = torch.where(isw, lc[pr], torch.full_like(pr, -1)); lastc = member(l, l >= 0)[:, C:]
+        fil = ((co[pr] - co[wf] + oh[wf]) > 0.5) & isw[:, None]
+        ko = pi[op.clamp_min(0)] * (op >= 0)[:, None]
+        x = [ko, prev, lastc, fil.float(), nn.functional.one_hot(xt.clamp(0, 5), 6).float(), (nb.clamp(0, 6) / 6.0)[:, None].float()]
+        ex = []
+        if full:
+            for j in (1, 2, 3): ex.append(member(pr - j, isw & (nb > j)))
+        return torch.cat(x, 1), (torch.cat(ex, 1) if ex else None), isw, pr
+    X = r[:, C_X]
+    fx, ex_x, isw, pr = wire(X, r[:, C_NB], r[:, C_XT], r[:, C_OPEN], True)
+    fh, _, _, _ = wire(r[:, C_H], r[:, C_HNB], r[:, C_HXT], r[:, C_HOPEN], False)
+    fa, _, _, _ = wire(r[:, C_A], r[:, C_ANB], r[:, C_AXT], r[:, C_AOPEN], False)
+    cur = r[:, C_CUR]; right_ = b['right']; left_ = b['left']
+    n1 = torch.where(right_[cur] >= 1, cur + 1, cur); n2 = torch.where(right_[n1] >= 1, n1 + 1, n1)
+    sc = torch.stack([r[:, C_DPOS].float().clamp(-12, 12) / 12, (r[:, C_PS] - b['p'][pr]).float().clamp(-12, 12) / 12 * isw, r[:, C_HDPOS].float().clamp(-12, 12) / 12], 1)
+    A = torch.cat([pi[cur], fx, fh, fa, pi[n1] * (right_[cur] >= 1)[:, None], pi[n2] * (right_[cur] >= 2)[:, None], sc,
+                   nn.functional.one_hot(r[:, C_NHELD].clamp(0, 3), 4).float()], 1)
+    # extras (rVSS's view): window, earlier members, cascade index, just received a closed wire, depth
+    win = []
+    for d in (-3, -2, -1, 1, 2, 3, 4):
+        ok = (left_[cur] >= -d) if d < 0 else (right_[cur] >= d)
+        win.append(pi[(cur + d).clamp(0, len(pi) - 1)] * ok[:, None])
+    # cascade index: CLOSE records with label 1 just before this one, at the same word of the same message
+    kk = kind.cpu().numpy(); cu = rec[:, C_CUR].cpu().numpy(); la = rec[:, C_LAB].cpu().numpy(); ms = b['rmsg'].cpu().numpy()
+    casc = np.zeros(len(kk), np.int64); run = 0; prevkey = None
+    for i in range(len(kk)):
+        key = (ms[i], cu[i])
+        if key != prevkey: run = 0; prevkey = key
+        if kk[i] == K['CLOSE']:
+            casc[i] = run
+            if la[i] == 1: run += 1
+        elif kk[i] == K['OPEN'] and la[i] > 0: run = 0
+    casc = torch.as_tensor(casc)[sel]
+    depth = (r[:, C_HXT] != 5).long() + ((r[:, C_AXT] != 5) & (r[:, C_AXT] != 4)).long() + (r[:, C_HXT] != 4).long() * 0
+    B = torch.cat(win + [ex_x, nn.functional.one_hot(casc.clamp(0, 4), 5).float(), nn.functional.one_hot(depth.clamp(0, 2), 3).float()], 1)
+    gate_right = ((out['gates'][sel, 0] > 0).long() == lab)
+    return A.half(), B.half(), lab.float(), gate_right, casc, r[:, C_XT]
+
+
+class MLP(nn.Module):
+    def __init__(self, d):
+        super().__init__(); self.net = nn.Sequential(nn.Linear(d, 512), nn.ReLU(), nn.Linear(512, 256), nn.ReLU(), nn.Linear(256, 1))
+    def forward(self, x): return self.net(x)[:, 0]
+
+
+def fit(Xtr, ytr, Xte, epochs, seed=1):
+    torch.manual_seed(seed)
+    net = MLP(Xtr.shape[1]); opt = torch.optim.Adam(net.parameters(), 1e-3)
+    n = len(Xtr); bs = 512; steps = epochs * (n // bs); sched = torch.optim.lr_scheduler.OneCycleLR(opt, 2e-3, total_steps=steps)
+    for e in range(epochs):
+        perm = torch.randperm(n)
+        for i in range(0, n - bs + 1, bs):
+            idx = perm[i:i + bs]
+            loss = nn.functional.binary_cross_entropy_with_logits(net(Xtr[idx].float()), ytr[idx])
+            opt.zero_grad(); loss.backward(); opt.step(); sched.step()
+    with torch.no_grad():
+        return torch.cat([net(Xte[i:i + 8192].float()) for i in range(0, len(Xte), 8192)])
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('run'); ap.add_argument('out'); ap.add_argument('--train-messages', type=int, default=15000)
+    ap.add_argument('--epochs', type=int, default=4); ap.add_argument('--threads', type=int, default=2)
+    a_ = ap.parse_args(); torch.set_num_threads(a_.threads)
+    E = '.local-data/brainvss/e1'
+    ck = torch.load(a_.run + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
+    def load(prefix):
+        D = Data(prefix); W = torch.as_tensor(word_stars(D.vocab, 1024)); G = torch.as_tensor(gap_stars(D.gvocab, 1024))
+        m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
+        m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
+        return D, m
+    def collect(D, m, ids):
+        P = [[] for _ in range(6)]
+        for s in range(0, len(ids), 128):
+            f = feats(m, D.batch(ids[s:s + 128], 'cpu'), True)
+            for i, x in enumerate(f): P[i].append(x)
+            if (s // 128) % 20 == 0: print('   ', s, len(ids), flush=True)
+        return [torch.cat(x) for x in P]
+    t0 = time.time()
+    EV, m = load(E + '/v3/fresh-f')
+    te = collect(EV, m, np.arange(EV.n)); print('fresh f records', len(te[2]), round(time.time() - t0), 's', flush=True)
+    del EV, m
+    TR, m = load(E + '/v3/train')
+    rng = np.random.default_rng(7)
+    cand = np.nonzero(TR.msgs[:, 8] == 0)[0]                  # not the dev split
+    ids = np.sort(rng.choice(cand, a_.train_messages, replace=False))
+    tr = collect(TR, m, ids); print('train records', len(tr[2]), round(time.time() - t0), 's', flush=True)
+    del TR
+    res = {'train messages': a_.train_messages, 'train close records': len(tr[2]), 'fresh-f close records': len(te[2])}
+    lab = te[2] > 0.5; gate = te[3]; casc = te[4]; xt = te[5]
+    def report(name, right):
+        r = {'all': [int(right.sum()), len(right)], 'label close': [int(right[lab].sum()), int(lab.sum())], 'label stay': [int(right[~lab].sum()), int((~lab).sum())]}
+        for nm, mk in (('first decision at the word', casc == 0), ('later decisions at the word', casc >= 1), ('wire asked is a nominal', xt == 0), ('wire asked is a clause', xt == 3)):
+            r[nm] = [int(right[mk].sum()), int(mk.sum())]
+            r[nm + ', label close'] = [int(right[mk & lab].sum()), int((mk & lab).sum())]; r[nm + ', label stay'] = [int(right[mk & ~lab].sum()), int((mk & ~lab).sum())]
+        res[name] = {k: dict(right=v[0], n=v[1], wrong_pct=round(100 * (1 - v[0] / max(1, v[1])), 2)) for k, v in r.items()}
+        print('%-44s wrong %.2f%% (label close %.2f%%, label stay %.2f%%; first %.2f%%, later %.2f%%)' % (name, res[name]['all']['wrong_pct'], res[name]['label close']['wrong_pct'],
+              res[name]['label stay']['wrong_pct'], res[name]['first decision at the word']['wrong_pct'], res[name]['later decisions at the word']['wrong_pct']), flush=True)
+    report("E1c's own close gate", gate)
+    lgA = fit(tr[0], tr[2], te[0], a_.epochs); report('plain network on what the gate sees (A)', (lgA > 0) == lab)
+    lgB = fit(torch.cat([tr[0], tr[1]], 1), tr[2], torch.cat([te[0], te[1]], 1), a_.epochs); report("plain network on A + rVSS's view extras (B)", (lgB > 0) == lab)
+    json.dump(res, open(a_.out, 'w'), indent=1)
+
+
+if __name__ == '__main__':
+    main()
