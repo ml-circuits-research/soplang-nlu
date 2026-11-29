@@ -60,7 +60,7 @@ def main():
     res = {}; unknown = {}
     for lname in ('S2', 'pool'):
         R = {c: {'accepted': 0, 'rejected': 0, 'unknown': 0, 'exact': 0, 'judged now acc': 0, 'judged now rej': 0} for c in choosers}; covx = 0
-        n = cov = 0; byarea = {}
+        n = cov = 0; byarea = {}; byna = {}
         P, N, pairs = {c: [] for c in choosers}, {c: [] for c in choosers}, {c: [] for c in choosers}
         margins = []
         for m in pool:
@@ -88,6 +88,7 @@ def main():
                 if now[pick[c]]: R[c]['judged now acc' if l == 1 else 'judged now rej'] += 1
                 R[c]['accepted' if l == 1 else 'rejected' if l == 0 else 'unknown'] += 1; R[c]['exact'] += int(exact[pick[c]])
                 ar = byarea.setdefault(m['area'], {}).setdefault(c, [0, 0]); ar[0] += int(l == 1); ar[1] += 1
+                na = byna.setdefault(str(min(m.get('nacc', 1), 3)), {}).setdefault(c, [0, 0]); na[0] += int(l == 1); na[1] += 1
                 if l == -1: unknown.setdefault((mid, C[idx[pick[c]]]['core']), (m['text'], idx[pick[c]], set()))[2].add(f'{lname}:{c}')
                 if c in sc:
                     s = sc[c]; pos, neg = s[labs == 1], s[labs == 0]
@@ -100,7 +101,8 @@ def main():
             r = R[c]
             out[c] = {'pick is the label (exact)': round(r['exact'] / n, 4), 'pick accepted': round(r['accepted'] / n, 4), 'pick rejected': round(r['rejected'] / n, 4), 'pick unknown': round(r['unknown'] / n, 4),
                       'accepted given coverage': round(r['accepted'] / max(1, cov), 4),
-                      'by area': {k: round(v[c][0] / v[c][1], 4) for k, v in sorted(byarea.items()) if c in v}}
+                      'by area': {k: round(v[c][0] / v[c][1], 4) for k, v in sorted(byarea.items()) if c in v},
+                      'pick accepted by accepted readings of the message (0, 1, 2, 3+)': {k: [round(v[c][0] / v[c][1], 4), v[c][1]] for k, v in sorted(byna.items()) if c in v}}
             jn = r['judged now acc'] + r['judged now rej']
             if jn:      # picks no judge had seen, judged now (all, or a random sample): the acceptance rate of the sample
                 rate = r['judged now acc'] / jn         # extends to the picks still unknown
