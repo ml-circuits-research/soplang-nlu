@@ -76,3 +76,27 @@ the histories in the mixture does not. On e7a's dev beam (9,910 histories): medi
 histories differ by more than 1 nat; the two agree on the top history in 90% of messages; within-message rank
 correlation 0.91; mean total variation between the two mixtures' weights 0.09; 54 of 623,659 decisions are below the
 −30 clamp. Parity is imperfect but not the main loss; it was left as is.
+
+## Training pilots on a fixed dev beam (`results/pilots-fixed-beam.md`)
+
+Astra's experiment 2 and the loss variants, all fine-tuned for one epoch from e7a (E7's held-out model) unless noted,
+on identical training messages, and measured on e7a's own dev beam (1,296 messages; the beam is fixed, so coverage is
+the same 43.4% for every row; what changes is how the histories are weighed). Names: `old` = training histories read
+by E1b-cont (E7's), `new` = read again by e7a (round 2); `decay` = gate loss 1 → 0.1 as in E7, `const` = gate loss
+kept at 1; `p` = 4,000 training messages, `p2` = the first 2,262 of them (the ones e7a re-read before the decode was
+stopped to free the CPU).
+
+| Run | Coverage (any accepted) | Challenge top-1 | Judged top-1 | Pair ordering | Mass on accepted histories | Reader's top circuit accepted | Challenge top-1 covered / not |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fix-e7a-own | 43.4 | 54.1 | 73.9 | 0.825 | 0.201 | 27.1 | 87.1 / 29.1 |
+| p-old-decay | 43.4 | 54.4 | 74.8 | 0.825 | 0.206 | 26.5 | 86.6 / 30.0 |
+| p-old-const | 43.4 | 54.4 | 74.8 | 0.824 | 0.206 | 26.6 | 86.6 / 30.0 |
+| p2-old-decay | 43.4 | 53.8 | 77.1 | 0.821 | 0.193 | 25.0 | 85.3 / 29.7 |
+| p2-old-const | 43.4 | 54.9 | 75.4 | 0.824 | 0.205 | 26.9 | 87.1 / 30.4 |
+| p2-new-decay | 43.4 | 54.8 | 73.3 | 0.822 | 0.209 | 27.9 | 87.3 / 30.1 |
+| p2-new-const | 43.4 | 54.7 | 74.2 | 0.822 | 0.212 | 27.7 | 87.6 / 29.6 |
+| p-old-natural | 43.4 | 55.1 | 75.4 | 0.822 | 0.215 | 27.6 | 87.5 / 30.4 |
+| p-old-prefix | 43.4 | 50.0 | 75.4 | 0.808 | 0.160 | 19.7 | 80.5 / 26.9 |
+| p-old-hist | 43.4 | 53.4 | 76.5 | 0.822 | 0.169 | 22.2 | 84.4 / 29.7 |
+| e1cc-on-e7a-devbeam | 43.4 | 53.0 | 70.1 | 0.819 | 0.265 | 30.5 | 88.3 / 26.1 |
+| p-e1cc-old | 43.4 | 55.5 | 76.2 | 0.825 | 0.239 | 29.0 | 90.0 / 29.3 |

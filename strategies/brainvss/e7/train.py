@@ -103,6 +103,10 @@ def coverage(hists, res, T, label, thr=0.999):
         lab = T.lab[idx]; acc = [i for i, l in zip(idx, lab) if l == 1]
         if not acc: continue
         n += 1; same += int(bool(((g == 1) & (rk >= 0)).any()))
+        if len(w) == 0:                 # the reader wrote no reading (a decoding error): uncovered, no circuit
+            mass.append(0.0); top.append(False)
+            for t in TAU: rd[t].append((0, False))
+            continue
         c = cosine(H[:, None, :], T.stars(acc, 'cpu')[None]).numpy()      # histories x accepted readings
         hit = (c > thr).any(1)
         # the reader's circuits: histories with the same hard-key star are one circuit (weights summed)
