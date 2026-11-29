@@ -4,19 +4,26 @@
 //                                                       (chunks routed already are skipped)
 //   node tests/benchmark/syntax/bulk/route.mjs apply [--dry]   writes the labels of every auto row whose message has no
 //        label yet (accepted_by "agreement", source "spacy+rvss") and appends it to the provenance file
-//        webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general.jsonl {text, sop, score, rule, calibration}
+//        webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general-NN.jsonl (parts of <= ~35 MB) {text, sop, score, rule, calibration}
 //        (calibration: the rule's estimated share right and its one-sided 95% lower bound, rule.json)
 // The rule is eval-results/2026-11-29-bulk-general/rule.json {name, thresholds: {corpus: minimum score}}: spaCy and rVSS
 // write the same core and the verifier's score of that circuit reaches the corpus's threshold (a corpus without a
 // threshold is never auto-labelled). Codex rows: {text, sop, alt, score, kind}: sop is spaCy's circuit (kind "spacy"),
 // alt rVSS's where it differs; a message without a valid spaCy circuit gets rVSS's as sop (kind "rvss"); a message
 // with neither is kind "none" (sop empty). Messages are found by text.
-import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs'
 import {packageRoot, readArguments, readLabels, writeLabels, labelLine, defaultSyntacticDir} from '../lib.mjs'
 
 const dir = packageRoot + '/.local-data/bulk-general', routed = dir + '/routed'
 const ruleFile = packageRoot + '/eval-results/2026-11-29-bulk-general/rule.json'
-export const provenanceFile = packageRoot + '/../webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general.jsonl'
+const verifiedDir = packageRoot + '/../webmeet-dataset/annotations/syntax/v1/verified'
+// the provenance file is written in parts of at most ~35 MB: 2026-11-29-bulk-general-01.jsonl, -02, ...
+const provenancePart = extra => {
+  const parts = readdirSync(verifiedDir).filter(f => /^2026-11-29-bulk-general-\d+\.jsonl$/u.test(f)).sort()
+  const last = parts.at(-1)
+  if (last && statSync(verifiedDir + '/' + last).size + extra < 35e6) return verifiedDir + '/' + last
+  return `${verifiedDir}/2026-11-29-bulk-general-${String(parts.length + 1).padStart(2, '0')}.jsonl`
+}
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const write = (file, rows) => writeFileSync(file, rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''))
 const {words, named} = readArguments(process.argv.slice(2))
@@ -54,6 +61,10 @@ if (words[0] === 'route') {
   console.log(JSON.stringify(stat))
   if (named.dry) process.exit(0)
   const result = writeLabels(labels, changes)
-  if (lines.length) appendFileSync(provenanceFile, lines.map(l => JSON.stringify(l)).join('\n') + '\n')
+  for (let i = 0; i < lines.length;) {
+    let chunk = '', k = i
+    while (k < lines.length && chunk.length < 5e6) chunk += JSON.stringify(lines[k++]) + '\n'
+    appendFileSync(provenancePart(Buffer.byteLength(chunk)), chunk); i = k
+  }
   console.log(JSON.stringify({rows: result.rows, files: result.files.length, missing: result.missing.length}))
 } else { console.error('Usage: node route.mjs route | apply [--dry]'); process.exit(2) }
