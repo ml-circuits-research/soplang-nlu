@@ -66,7 +66,7 @@ class Reader:
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
-        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False))
+        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
         m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
@@ -238,9 +238,14 @@ class Reader:
                 opts = [i for i in range(2, 7) if (FORMS[i] == 'fragment') != verb]
                 best = max(opts, key=lambda i: lf[i])
                 atoms_opts = [([['form', FORMS[best]]], float(lf[best]))]
+                if self.branch_atoms:      # E7b: the second clause form too (also in the closes after the last word), within the branching limit
+                    sec = sorted(opts, key=lambda i: -float(lf[i]))[1:2]
+                    atoms_opts += [([['form', FORMS[i]]], float(lf[i])) for i in sec if float(lf[i]) > float(lf[best]) - self.branch_lim]
             else:
                 best = int(lf[:2].argmax())
                 atoms_opts = [([['attachment', 'ambiguous']] if best == 1 else [], float(lf[best]))]
+                if self.branch_atoms and float(lf[1 - best]) > float(lf[best]) - self.branch_lim:   # E7b: both ambiguity marks
+                    atoms_opts.append(([['attachment', 'ambiguous']] if best == 0 else [], float(lf[1 - best])))
         H.kind[h] = (piY, ksY, stepY)
         below = S.stack[-2].h
         lp, _ = self.run([self.ctx(H, below, ('c', h), 'CHILD')])
@@ -251,23 +256,27 @@ class Reader:
         out = []
         for j, ki in enumerate(opts):
             if lp[ki] < -1e8 or (j > 0 and lp[ki] < lp[opts[0]] - self.branch_lim): continue
-            G = H.clone() if j < len(opts) - 1 or True else H
-            at = 'held' if ki == ASIDE else KEYS[ki]
-            G.S.top().at = at
-            oi = G.openidx[h]; mv = dict(G.moves[oi]); mv['at'] = at; G.moves[oi] = mv
-            mv2 = {'op': 'close', 'atoms': atoms_opts[0][0]}
-            G.S.apply(mv2); G.moves.append(mv2)
-            G.logp += float(lp[ki]) + atoms_opts[0][1]
-            out.append(G)
+            for atoms, alp in atoms_opts:
+                G = H.clone()
+                at = 'held' if ki == ASIDE else KEYS[ki]
+                G.S.top().at = at
+                oi = G.openidx[h]; mv = dict(G.moves[oi]); mv['at'] = at; G.moves[oi] = mv
+                mv2 = {'op': 'close', 'atoms': atoms}
+                G.S.apply(mv2); G.moves.append(mv2)
+                G.logp += float(lp[ki]) + alp
+                out.append(G)
         if not out:                      # no allowed place: hold it aside
             G = H.clone(); G.S.top().at = 'held'; oi = G.openidx[h]; mv = dict(G.moves[oi]); mv['at'] = 'held'; G.moves[oi] = mv
             mv2 = {'op': 'close', 'atoms': atoms_opts[0][0]}; G.S.apply(mv2); G.moves.append(mv2); out.append(G)
         return out
 
-    def do_open(self, H, t, force_claim):
-        """open a constellation of type t (or a coordination) on top; claims; returns one hyp (greedy inside)"""
+    def do_open(self, H, t, force_claim, alt=None):
+        """open a constellation of type t (or a coordination) on top; claims; returns a list of hyps: one (greedy inside),
+        or with branch_atoms (E7b) also the hyp where the most uncertain gather or claim decision takes its second
+        option, when that is within the branching limit"""
         G = H.clone(); S = G.S; h0 = S.top().h
         nh = (max([hh for hh in S.nodes] + [-1]) + 1)
+        second = []          # (cost in nats, kind, index, option)
         if t == 'coordination':
             X = S.node(h0); E = S.top()
             cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')] + list(E.held)
@@ -276,6 +285,11 @@ class Reader:
             gl = gates[:, 6]
             pick = [c for c, v in zip(cands, gl.tolist()) if v > 0]
             if not pick: pick = [cands[int(gl.argmax())]]
+            if alt is not None and alt[0] == 'gather':
+                c = cands[alt[1]]; pick = [x for x in pick if x != c] if c in pick else pick + [c]
+                if not pick: return []
+            elif alt is None and self.branch_atoms and len(cands) > 1:
+                i = int(gl.abs().argmin()); second.append((float(gl[i].abs()), 'gather', i))
             G.logp += float(torch.nn.functional.logsigmoid(torch.where(torch.tensor([c in pick for c in cands]), gl, -gl)).sum())
             mv = {'op': 'coord', 'h': nh, 'at': 'top', 'gather': sorted(pick, key=lambda c: self.sub_min(S, c))}
         else:
@@ -290,7 +304,12 @@ class Reader:
             for i in order:
                 l = lp[i].clone()
                 for k in used & SINGLE_REF: l[KI[k]] = -1e9
-                ki = int(l.argmax()); choice[i] = ki; G.logp += float(l[ki])
+                top2 = torch.argsort(l, descending=True)[:2].tolist()
+                ki = top2[0]
+                if alt is not None and alt[0] == 'claim' and alt[1] == i: ki = alt[2]
+                elif alt is None and self.branch_atoms and len(top2) > 1 and float(l[top2[1]]) > -1e8:
+                    second.append((float(l[top2[0]] - l[top2[1]]), 'claim', i, top2[1]))
+                choice[i] = ki; G.logp += float(l[ki])
                 if ki != ASIDE: used.add(KEYS[ki])
             if force_claim and all(choice[i] == ASIDE for i in choice):
                 i = max(range(len(held)), key=lambda i: self.sub_min(S, held[i][0]))
@@ -300,7 +319,13 @@ class Reader:
                 if choice[i] != ASIDE:
                     cm = {'op': 'claim', 'item': held[i][0], 'key': KEYS[choice[i]]}; S.apply(cm); G.moves.append(cm)
         G.nopen += 1
-        return G
+        out = [G]
+        if second:
+            best = min(second, key=lambda x: x[0])
+            if best[0] < self.branch_lim:
+                try: out += self.do_open(H, t, force_claim, alt=best[1:])
+                except Exception: pass
+        return out
 
     def step_word(self, H0, beam):
         branch_lim = self.branch_lim
@@ -368,8 +393,7 @@ class Reader:
                     G = H.clone()
                     if self.joint and not at_end: G.raw += float(lo[i]) if self.jnorm else float(ol[i])
                     else: G.logp += float(lo[i])
-                    G = self.do_open(G, OPEN_LAB[i], force_claim=at_end)
-                    todo.append((G, 'C'))
+                    todo += [(K, 'C') for K in self.do_open(G, OPEN_LAB[i], force_claim=at_end)]
             if len(todo) > 4 * beam:
                 todo.sort(key=lambda x: x[0].logp + x[0].raw); todo = todo[-4 * beam:]
         if self.joint and out and H0.S.p < self.n:          # the word's local softmax over the alternatives reached (E1c step 2, --joint)
@@ -414,12 +438,13 @@ def main():
     ap.add_argument('--threads', type=int, default=1)
     ap.add_argument('--branch', type=float, default=3.0, help='a decision branches when its second option is within this many nats of the best')
     ap.add_argument('--nbest', type=int, default=1, help='also write up to this many distinct finished readings with their scores')
+    ap.add_argument('--branch-atoms', action='store_true', help='E7b: close atoms (clause form, relation ambiguity) branch like the keys')
     a = ap.parse_args()
     post = {}
     for f in a.stations.split(','):
         for l in open(f):
             o = json.loads(l); post[o['key']] = o['post']
-    R = Reader(a.model, a.threads); R.branch_lim = a.branch
+    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms
     si, sk = map(int, a.shard.split('/'))
     rows = [json.loads(l) for l in open(a.inputs)]
     if a.limit: rows = rows[:a.limit]
