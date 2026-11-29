@@ -348,6 +348,12 @@ Goal: see how spaCy and rvss handle simple texts of thousands of words, not only
 
 Constraints: spelling is a separate step (texts spelled correctly); messages found by text; every GPU job through `tools/gpu-run.sh`.
 
+Splitting long texts (owner, 2026-11-29): very long texts are formalized in parts, never cut arbitrarily: cut only where
+no wire crosses (a top-level boundary found from the reader's own structure, punctuation only as evidence); the parts'
+circuits are concatenated in text order with wire ids renamed (wire order is kept and matters); ties across a cut are
+recommended, not required, and a later pass reads neighbouring parts together to add them. Same idea as B0's blocks
+and the book's "structures of states".
+
 ## Idea: compare text and circuit in one space (owner, 2026-11-28)
 
 The book's first intuition for rVSS: the circuit is a path through the stars of the syntactic legend that ends at the
