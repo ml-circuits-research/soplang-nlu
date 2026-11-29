@@ -269,7 +269,7 @@ def main():
     steps_total = int(math.ceil(len(order) / a.bs) * a.epochs)
     if a.max_steps: steps_total = min(steps_total, a.max_steps)
     if a.eval_only: steps_total = 0
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=max(1, steps_total), pct_start=max(0.05, 3 / max(1, steps_total)))
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps_total, pct_start=max(0.05, 3 / steps_total)) if steps_total else None
     step = 0; t1 = time.time(); log = []
     while step < steps_total:
         np.random.shuffle(order)
