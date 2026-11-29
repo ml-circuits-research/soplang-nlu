@@ -189,6 +189,14 @@ are the levers.
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- Night updates: streaming cuts done (agent 3; eval-results/2026-11-29-longtext-cuts/): cuts are 97-98% safe but find
+  only 54-68% of safe positions; with more text in view rVSS merges the next message at 13-18% of junctions; fix =
+  train rVSS on joined messages (junctions safe by construction). Bulk general: Codex judge step 01 published (23,103
+  judged, 73.1% accepted); fresh check of rule (b) 383/400 = 95.8% (below ~97%), sgd failed (93.3%), its threshold
+  raised 0.9 -> 0.995 (17,281 auto-labels taken back to Codex). Second-phase item: clock times ("5 PM", "6:30 am",
+  "2 o'clock") get 'PM'/'am'/"o'clock" as head in both readers while Codex wants the hour as head; high-score, so no
+  threshold removes them; re-judge auto-labels whose text has a digit followed by a time marker (decide the
+  convention once, then relabel; not a word-list rule in the readers).
 
 **Running on 2026-11-29 evening (pick up here, after compaction):**
 - Background agents (each commits only; subagents may not push, the coordinator pushes both repos periodically with
