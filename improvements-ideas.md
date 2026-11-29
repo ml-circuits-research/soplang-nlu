@@ -210,6 +210,13 @@ messages, where it does worse.
   and rVSS write the same core, both otherwise: fresh f webmeet 96.2% (single readings wrong 1.5%, 1.36 readings),
   general 96.6% (2.4%, 1.27). Caveat: a19b trained on every dataset text (dev-B and dev-G too: no held-out text exists
   for it); the honest number needs an rVSS trained without the sample (B3's control on d19nf, asked).
+- Honest held-out check (2026-11-29 morning): an a19b-like rVSS trained 2 epochs from scratch without the fresh-f texts
+  writes the label for 65.7% of fresh f (a19b, which saw them: 81%); the two-reading rule with it gives 88.2% (single
+  readings wrong 3.9%, 1.39 readings), not 96%. So rVSS's fresh-sample numbers are inflated by memorisation (it trains
+  on every dataset text); a longer held-out training is running to find the real figure. The measurement protocol for
+  learned readers must hold the fresh sample out of training (decision to put to the owner). B3 (vote decides the
+  receiver): after a leak fix, seed 1 is level with its control; stop rule fails so far. Beacon as a confidence signal:
+  no gain (AUC 0.778 -> 0.781).
 - Owner decision 2026-11-29: readers may return 2-3 circuits when a message is ambiguous (natural language is); a
   message counts as read when one of them is the annotated circuit; asking the user or another heuristic is better than
   being confidently wrong. To do: the strategy contract (today one circuit per message, ambiguity only as
