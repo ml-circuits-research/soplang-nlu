@@ -1,0 +1,172 @@
+"""brainVSS E7: training the reader on the text's star (e7lib.py), and its measures on the dev split.
+
+Loss, per message (averaged within the message first, then over messages; Astra's advice):
+  attraction  mean over the accepted readings p of 1 - cos(S, S*_p)
+  margin      mean over (accepted p, near miss n) pairs of tau * softplus((m + cos(S, S*_n) - cos(S, S*_p)) / tau);
+              judged rejections weigh 1, one-edit variants --w-var (generated, not judged)
+  gates       auxiliary: E1's own losses (key and gate cross-entropies, close atoms, per-wire cosine) on the forced
+              accepted history, weight --w-gate, decaying linearly to --w-gate-end over training
+In training the forced accepted history is one of the message's histories (beam plus gold), so the loss can move
+probability onto it; at measurement only the reader's own beam is used (the text alone).
+
+Measured on the dev split (messages E1 never trained on, beam histories only), on each message's challenge pool
+(accepted readings, judged rejections, one-edit variants): top-1 accepted, per-text pair ordering, pooled AUC, the
+margin between the lowest accepted reading and the highest near miss; the same on the judged-only pool.
+
+  python train.py --train <prefix> --train-targets <npz> --dev <prefix> --dev-targets <npz> --init <E1 run dir>
+                  --out <dir> [--epochs 1] [--bs 24] [--lr 0.002] [--margin 0.05] [--tau 0.02] [--w-var 0.3]
+                  [--w-gate 1.0] [--w-gate-end 0.0] [--eval-only] [--hard-keys] [--alpha 1]
+"""
+import argparse, json, math, os, sys, time
+import numpy as np
+import torch
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from e7lib import Data7, Targets, history_logp, soft_stars, mix, cosine, load_model, word_stars, gap_stars, e1train
+
+
+def auc(pos, neg):
+    if not len(pos) or not len(neg): return None
+    s = np.concatenate([pos, neg]); r = np.argsort(np.argsort(s)) + 1
+    return float((r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+def text_stars(model, D, ids_by_mid, mids, dev, Wl, use_gold, alpha, hard=False, grad=False, bs=24):
+    """S(text) for messages -> dict mid -> (S (D,) complex, retained norm, n histories, weight of gold)"""
+    res = {}
+    ctx = torch.enable_grad() if grad else torch.no_grad()
+    with ctx:
+        for s in range(0, len(mids), bs):
+            ms = mids[s:s + bs]
+            ids = [i for m in ms for i in ids_by_mid[m]]
+            b = D.batch(ids, dev)
+            out = e1train.forward(model, b, want_cos=False)
+            lp = history_logp(out, b); Sh = soft_stars(model, b, out, Wl, hard=hard)
+            use = torch.ones_like(lp, dtype=torch.bool) if use_gold else b['igold'] == 0
+            um, S, w, norm = mix(Sh, lp, b['imid'], use, alpha)
+            gw = torch.zeros(len(um), device=dev).index_add(0, torch.unique(b['imid'], return_inverse=True)[1], w * (b['igold'] == 1))
+            for j, m in enumerate(um.tolist()):
+                res[m] = (S[j].cpu(), float(norm[j]), int(((b['imid'] == m) & use).sum()), float(gw[j]))
+    return res
+
+
+def measure(res, T, label):
+    """chooser and verifier measures of the text stars on each message's candidate pool"""
+    out = {}
+    for pool, kinds in (('challenge (accepted + rejections + variants)', (0, 1, 2)), ('judged (accepted + rejections)', (0, 1))):
+        top1, cov, pairs, margins, P, N, low_beats_hard = [], [], [], [], [], [], []
+        by_na = {}
+        for m, (S, norm, nh, gw) in res.items():
+            idx = [i for i in T.by_mid.get(m, []) if T.kind[i] in kinds]
+            if not idx: continue
+            lab = T.lab[idx]
+            if not (lab == 1).any() or not (lab == 0).any(): continue
+            c = cosine(S[None].to(torch.complex64), T.stars(idx, 'cpu')).numpy()
+            pc, nc = c[lab == 1], c[lab == 0]
+            P += list(pc); N += list(nc)
+            t = bool(pc.max() > nc.max()); top1.append(t)
+            pairs.append(float((pc[:, None] > nc[None, :]).mean()))
+            margins.append(float(pc.min() - nc.max())); low_beats_hard.append(bool(pc.min() > nc.max()))
+            na = min(int((lab == 1).sum()), 3); by_na.setdefault(na, []).append(t)
+        if not top1: continue
+        out[pool] = {'messages': len(top1), 'top-1 accepted': round(float(np.mean(top1)), 4),
+                     'per-text pair ordering': round(float(np.mean(pairs)), 4), 'pooled AUC': round(auc(np.array(P), np.array(N)), 4),
+                     'lowest accepted above the highest near miss': round(float(np.mean(low_beats_hard)), 4),
+                     'mean margin (lowest accepted - highest near miss)': round(float(np.mean(margins)), 4),
+                     'mean cos to accepted / near misses': [round(float(np.mean(P)), 4), round(float(np.mean(N)), 4)],
+                     'top-1 by accepted readings (1, 2, 3+)': {str(k): [round(float(np.mean(v)), 4), len(v)] for k, v in sorted(by_na.items())}}
+    out['mean retained norm of the mixture'] = round(float(np.mean([r[1] for r in res.values()])), 4)
+    out['mean histories per message'] = round(float(np.mean([r[2] for r in res.values()])), 2)
+    return {label: out}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--train'); ap.add_argument('--train-targets'); ap.add_argument('--dev', required=True); ap.add_argument('--dev-targets', required=True)
+    ap.add_argument('--init', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--epochs', type=float, default=1); ap.add_argument('--bs', type=int, default=24); ap.add_argument('--lr', type=float, default=0.002)
+    ap.add_argument('--margin', type=float, default=0.05); ap.add_argument('--tau', type=float, default=0.02); ap.add_argument('--w-var', type=float, default=0.3)
+    ap.add_argument('--w-margin', type=float, default=1.0)
+    ap.add_argument('--w-gate', type=float, default=1.0); ap.add_argument('--w-gate-end', type=float, default=0.0)
+    ap.add_argument('--alpha', type=float, default=1.0); ap.add_argument('--hard-keys', action='store_true')
+    ap.add_argument('--no-gold-in-mix', action='store_true'); ap.add_argument('--eval-only', action='store_true')
+    ap.add_argument('--eval-every', type=int, default=0); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--cpu', action='store_true')
+    ap.add_argument('--threads', type=int, default=4); ap.add_argument('--dev-limit', type=int, default=0)
+    a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
+    torch.manual_seed(a.seed); np.random.seed(a.seed); t0 = time.time()
+    sets = ([a.train] if a.train else []) + [a.dev]
+    vocab, gvoc = {}, {}
+    for p in sets:
+        for w in json.load(open(p + '.vocab.json')): vocab.setdefault(w, len(vocab))
+        for g in json.load(open(p + '.gaps.json')): gvoc.setdefault(g, len(gvoc))
+    TR = Data7(a.train, vocab, gvoc) if a.train else None
+    DV = Data7(a.dev, vocab, gvoc)
+    words, gaps = list(vocab), list(gvoc)
+    W = torch.as_tensor(word_stars(words, 1024)).to(dev); Wl = torch.as_tensor(word_stars([w.lower() for w in words], 1024)).to(dev)
+    G = torch.as_tensor(gap_stars(gaps, 1024)).to(dev)
+    model, iargs, ck = load_model(a.init, dev, W, G)
+    TT = Targets(a.train_targets) if a.train_targets else None
+    DT = Targets(a.dev_targets)
+    dmids = [int(m) for m in DV.mids if int(m) in DT.by_mid]
+    if a.dev_limit: dmids = dmids[:a.dev_limit]
+    print(f'data: train {0 if TR is None else len(TR.mids)} messages / {0 if TR is None else TR.n} histories; dev {len(dmids)} messages / {DV.n} histories; {time.time()-t0:.0f}s', flush=True)
+    res = {'args': vars(a), 'init args': iargs, 'learned parameters': int(sum(p.numel() for p in model.parameters()))}
+    def dev_eval(tag):
+        model.eval()
+        r = text_stars(model, DV, DV.by_mid, dmids, dev, Wl, use_gold=False, alpha=a.alpha, hard=a.hard_keys)
+        model.train()
+        return measure(r, DT, tag)
+    res.update(dev_eval('dev, before training'))
+    print(json.dumps(res, indent=1)[-3000:], flush=True)
+    if not a.eval_only:
+        tmids = np.array([int(m) for m in TR.mids if int(m) in TT.by_mid])
+        steps = int(math.ceil(len(tmids) / a.bs) * a.epochs)
+        opt = torch.optim.Adam(model.parameters(), lr=a.lr)
+        sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.1)
+        step = 0; t1 = time.time(); log = []
+        while step < steps:
+            np.random.shuffle(tmids)
+            for s in range(0, len(tmids), a.bs):
+                if step >= steps: break
+                ms = tmids[s:s + a.bs].tolist()
+                ids = [i for m in ms for i in TR.by_mid[m]]
+                b = TR.batch(ids, dev)
+                wg = a.w_gate + (a.w_gate_end - a.w_gate) * step / max(1, steps - 1)
+                out = e1train.forward(model, b, want_cos=wg > 0)
+                lp = history_logp(out, b); Sh = soft_stars(model, b, out, Wl, hard=a.hard_keys)
+                use = (b['igold'] == 0) if a.no_gold_in_mix else torch.ones_like(lp, dtype=torch.bool)
+                um, S, w, norm = mix(Sh, lp, b['imid'], use, a.alpha)
+                att, mar, ncos = [], [], []
+                for j, m in enumerate(um.tolist()):
+                    idx = TT.by_mid[m]; lab = torch.as_tensor(TT.lab[idx], device=dev); kind = torch.as_tensor(TT.kind[idx], device=dev)
+                    c = cosine(S[j][None], TT.stars(idx, dev))
+                    pc, nc = c[lab == 1], c[lab == 0]
+                    att.append((1 - pc).mean())
+                    if len(nc):
+                        nw = torch.where(kind[lab == 0] == 1, 1.0, a.w_var)
+                        sp = a.tau * torch.nn.functional.softplus((a.margin + nc[None, :] - pc[:, None]) / a.tau)
+                        mar.append((sp * nw[None, :]).sum() / (nw.sum() * len(pc)))
+                L = {'attraction': torch.stack(att).mean(), 'margin': a.w_margin * (torch.stack(mar).mean() if mar else torch.zeros((), device=dev))}
+                if wg > 0:
+                    gold = b['igold'] == 1
+                    b2 = dict(b); b2['rweight'] = b['rweight'] * gold[b['rmsg']].float(); b2['wweight'] = b['wweight'] * gold[b['wloc']].float()
+                    LG = e1train.losses(out, b2)
+                    L['gates (aux)'] = wg * sum(LG.values())
+                loss = sum(L.values())
+                opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0); opt.step(); sched.step()
+                step += 1
+                if step % 25 == 0 or step == steps:
+                    gwt = float((w * (b['igold'] == 1)).sum() / len(um))
+                    line = f'step {step}/{steps} ' + ' '.join(f'{k} {v.item():.4f}' for k, v in L.items()) + f' | gold weight {gwt:.3f} norm {float(norm.mean()):.3f} | {time.time()-t1:.0f}s'
+                    print(line, flush=True); log.append(line)
+                if a.eval_every and step % a.eval_every == 0 and step < steps:
+                    r = dev_eval(f'dev, step {step}'); print(json.dumps(r), flush=True); res.update(r)
+        res['train seconds'] = round(time.time() - t1); res['log'] = log[-8:]; res['steps'] = steps
+        torch.save({'state': model.state_dict(), 'args': iargs, 'e7 args': vars(a), 'words': ck.get('words'), 'gaps': ck.get('gaps')}, a.out + '/model.pt')
+        res.update(dev_eval('dev, after training'))
+    print(json.dumps({k: v for k, v in res.items() if k.startswith('dev')}, indent=1), flush=True)
+    json.dump(res, open(a.out + '/result.json', 'w'), indent=1)
+
+
+if __name__ == '__main__':
+    main()
