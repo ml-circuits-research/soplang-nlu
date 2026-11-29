@@ -16,7 +16,8 @@
 //   node tests/benchmark/syntax/codex/long-label.mjs publish <work-dir> [--dataset ../webmeet-dataset]
 //       the circuits into the dataset files, found by text (source "codex", accepted_by "codex"); a judged circuit that
 //       the judge rejected is replaced by its valid correction; the cuts go to cuts.jsonl beside the files
-//       ({text, cuts}; only texts that were cut). Rows without a valid circuit stay empty.
+//       ({text, cuts}; only texts that were cut). Rows without a valid circuit stay empty, and so do held-out rows (nlu/)
+//       without a verdict.
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSync, appendFileSync} from 'node:fs'
 import {join, resolve, dirname, relative} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -152,7 +153,7 @@ if (command === 'prepare') {
       let changed = false
       const rowsOut = b.filter(r => r.length > 1 || r[0]).map(r => {
         const o = label.get(r[h.indexOf('text')])
-        if (!o || o.reject || (r[h.indexOf('sop')] ?? '').trim()) return r
+        if (!o || o.reject || (o.dir.startsWith('nlu/') && !o.judged) || (r[h.indexOf('sop')] ?? '').trim()) return r   // held out: judged rows only
         changed = true; summary.labelled++; summary.byDir[d] = (summary.byDir[d] ?? 0) + 1
         if (o.cuts) cutLines.push({text: o.text, cuts: o.cuts})
         const x = [...r]; x[h.indexOf('sop')] = o.sop; x[h.indexOf('source')] = 'codex'; x[h.indexOf('accepted_by')] = 'codex'; return x
