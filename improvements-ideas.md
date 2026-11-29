@@ -166,6 +166,32 @@ messages, where it does worse.
 
 ## Next steps, in order
 
+**Running on 2026-11-29 evening (pick up here, after compaction):**
+- Background agents (each commits only; subagents may not push, the coordinator pushes both repos periodically with
+  `git push origin main`; replace agents with fresh ones when a task ends instead of resuming them, owner's wish):
+  1. Bulk general labelling (~937k messages of syntactic/general/): rule (b) per-corpus cells auto-label (~98% est.,
+     provenance `annotations/syntax/v1/verified/2026-11-29-bulk-general-NN.jsonl`); Codex one pass in 50k steps (judge
+     full mode where spaCy's circuit exists, write-batch where readers have not run); spaCy/rVSS reading on CPU (~20 h);
+     a fresh 400-message check once ~30k are auto-labelled; registry files split under ~35 MB. Records:
+     eval-results/2026-11-29-bulk-general/, .local-data/bulk-general/.
+  2. Long texts import: ~4,000 texts of 40-400 words + ~50 documents (oasst, dolly, AMI, wiki, docci...), exactly 100
+     very diverse ones held out in nlu/long-texts/, the rest in syntactic/general/long-texts/; Codex labels; split only
+     where no wire crosses.
+  3. NLU benchmark (eval-results/2026-11-29-nlu-benchmark/): spaCy, rVSS a19b, brainVSS r0b (chunked, ≤10 GB per
+     process) on all 16,000 nlu messages; Codex Sol judges differing circuits, Astra re-judges 300; two-reading rule.
+  4. Streaming long-text reading with safe cuts around rVSS (tests/benchmark/syntax/longtext/): gold-cuts, stream,
+     concatenation benchmark on a run's random sample (first on the fresh-f run).
+  5. brainVSS E1c (strategies/brainvss/e1/): step 1 (holder + lookahead in the gates) helped (dev TF all 96.0% vs 95.5%;
+     rVSS 98.0%); step 2 (local structural softmax) no gain; coordination drawing running; then fresh-f measure.
+  6. Documentation gap (docs/): validating circuits section, rVSS, brainVSS, datasets, Codex how-to.
+- Waiting for the coordinator: the variants backfill (`node --max-old-space-size=24000
+  tests/benchmark/syntax/backfill-variants.mjs`, dry run: 7,861 variants for 6,287 messages) once no agent is writing
+  labels; 174 hard webmeet messages without a valid Codex verdict for an Opus judge; the official benchmark script
+  (fresh 10% of nlu + concatenated long texts + 100 fixed long texts, GOAL) after agents 3 and 4 report; push both repos
+  periodically; re-arm the memory/orphan-GPU monitor every 30 min.
+- Webmeet labels: 179,410 of 179,584 validated (judge 97,007, written 31,471, rule B 50,932). nlu: 15,983 Codex labels,
+  Astra 300/300. Node tools on the 1.1M-message dataset need --max-old-space-size=24000.
+
 **Running on 2026-11-28 evening (pick up here):**
 - Codex (gpt-6.2-sol) on level 3 of the hard half, `eval-results/2026-11-28-hard-half/codex-l3/`. Owner decision: one
   judge, no Opus second layer. Pass 1 `half-a/b.csv` gives verdicts only (cheap filter); pass 2 `full-1a/b.csv`
