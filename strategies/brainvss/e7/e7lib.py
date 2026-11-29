@@ -41,6 +41,7 @@ class Data7(Data):
         M = self.msgs[ms]
         b['wloc'] = torch.as_tensor(np.repeat(np.arange(len(ms)), M[:, 3])).to(dev)
         b['imid'] = torch.as_tensor(self.inst[ms, 0]).to(dev); b['igold'] = torch.as_tensor(self.inst[ms, 1]).to(dev)
+        b['irank'] = torch.as_tensor(self.inst[ms, 3]).to(dev)     # -1: a forced history the beam did not hold
         b['inst_ids'] = ms
         return b
 

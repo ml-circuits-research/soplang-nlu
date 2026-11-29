@@ -1,0 +1,120 @@
+{
+ "args": {
+  "train": null,
+  "train_targets": null,
+  "dev": ".local-data/brainvss/e7/inst-dev-e7a",
+  "dev_targets": ".local-data/brainvss/e7/targets-r1.npz",
+  "init": ".local-data/brainvss/e7/runs/e7a",
+  "out": ".local-data/brainvss/e7b/runs/fix-e7a-own",
+  "epochs": 1,
+  "bs": 24,
+  "lr": 0.002,
+  "margin": 0.05,
+  "tau": 0.02,
+  "w_var": 0.3,
+  "w_margin": 1.0,
+  "w_gate": 1.0,
+  "w_gate_end": 0.0,
+  "alpha": 1.0,
+  "hard_keys": false,
+  "no_gold_in_mix": false,
+  "eval_only": true,
+  "eval_every": 0,
+  "seed": 1,
+  "cpu": false,
+  "threads": 4,
+  "dev_limit": 0
+ },
+ "init args": {
+  "train": ".local-data/brainvss/e1/v3/train",
+  "eval": ".local-data/brainvss/e1/v3/fresh-f",
+  "out": ".local-data/brainvss/e1/runs/e1b-cont-s1",
+  "epochs": 1.0,
+  "limit": 0,
+  "seed": 1,
+  "D": 1024,
+  "M": 256,
+  "bs": 256,
+  "lr": 0.005,
+  "no_gate_loss": false,
+  "beacon_phase": false,
+  "cpu": false,
+  "threads": 4,
+  "max_steps": 0,
+  "eval_limit": 0,
+  "holder": true,
+  "joint": false,
+  "stack": false,
+  "init": ".local-data/brainvss/e1/runs/e1b-s1"
+ },
+ "learned parameters": 2504327,
+ "dev, before training": {
+  "challenge (accepted + rejections + variants)": {
+   "messages": 1291,
+   "top-1 accepted": 0.5414,
+   "per-text pair ordering": 0.8249,
+   "pooled AUC": 0.6581,
+   "lowest accepted above the highest near miss": 0.5221,
+   "mean margin (lowest accepted - highest near miss)": 0.0045,
+   "mean cos to accepted / near misses": [
+    0.6449,
+    0.5122
+   ],
+   "top-1 by accepted readings (1, 2, 3+)": {
+    "1": [
+     0.5346,
+     1242
+    ],
+    "2": [
+     0.7381,
+     42
+    ],
+    "3": [
+     0.5714,
+     7
+    ]
+   }
+  },
+  "judged (accepted + rejections)": {
+   "messages": 341,
+   "top-1 accepted": 0.739,
+   "per-text pair ordering": 0.7411,
+   "pooled AUC": 0.6863,
+   "lowest accepted above the highest near miss": 0.7243,
+   "mean margin (lowest accepted - highest near miss)": 0.1932,
+   "mean cos to accepted / near misses": [
+    0.613,
+    0.4024
+   ],
+   "top-1 by accepted readings (1, 2, 3+)": {
+    "1": [
+     0.7309,
+     327
+    ],
+    "2": [
+     0.8889,
+     9
+    ],
+    "3": [
+     1.0,
+     5
+    ]
+   }
+  },
+  "mean retained norm of the mixture": 0.8671,
+  "mean histories per message": 7.65,
+  "beam coverage": {
+   "messages with an accepted reading": 1296,
+   "coverage, same moves as the forced accepted history": 0.4198,
+   "coverage, any accepted circuit (hard-key star = S*)": 0.4336,
+   "beam mass on accepted histories": 0.2006,
+   "top history accepted (reader top-1)": 0.2708,
+   "challenge top-1 where covered / not covered": [
+    0.871,
+    558,
+    0.2906,
+    733
+   ]
+  }
+ }
+}

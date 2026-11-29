@@ -30,8 +30,9 @@ def auc(pos, neg):
     return float((r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
 
 
-def text_stars(model, D, ids_by_mid, mids, dev, Wl, use_gold, alpha, hard=False, grad=False, bs=24):
-    """S(text) for messages -> dict mid -> (S (D,) complex, retained norm, n histories, weight of gold)"""
+def text_stars(model, D, ids_by_mid, mids, dev, Wl, use_gold, alpha, hard=False, grad=False, bs=24, hists=None):
+    """S(text) for messages -> dict mid -> (S (D,) complex, retained norm, n histories, weight of gold); with a dict
+    `hists`, also mid -> (each used history's hard-key star, its weight, gold flag, beam rank) for the coverage measures"""
     res = {}
     ctx = torch.enable_grad() if grad else torch.no_grad()
     with ctx:
@@ -41,11 +42,19 @@ def text_stars(model, D, ids_by_mid, mids, dev, Wl, use_gold, alpha, hard=False,
             b = D.batch(ids, dev)
             out = e1train.forward(model, b, want_cos=False)
             lp = history_logp(out, b); Sh = soft_stars(model, b, out, Wl, hard=hard)
-            use = torch.ones_like(lp, dtype=torch.bool) if use_gold else b['igold'] == 0
+            # the reader's own beam: every history it read, including the one equal to the forced accepted history
+            # (prep_inst.py keeps that one once, as the gold instance with its beam rank >= 0). E7 (before 2026-11-29
+            # late) used igold == 0 here, which dropped the beam's own accepted history from dev mixtures.
+            use = torch.ones_like(lp, dtype=torch.bool) if use_gold else (b['igold'] == 0) | (b['irank'] >= 0)
             um, S, w, norm = mix(Sh, lp, b['imid'], use, alpha)
             gw = torch.zeros(len(um), device=dev).index_add(0, torch.unique(b['imid'], return_inverse=True)[1], w * (b['igold'] == 1))
+            Hh = soft_stars(model, b, out, Wl, hard=True) if hists is not None else None
             for j, m in enumerate(um.tolist()):
-                res[m] = (S[j].cpu(), float(norm[j]), int(((b['imid'] == m) & use).sum()), float(gw[j]))
+                sel = (b['imid'] == m) & use
+                res[m] = (S[j].cpu(), float(norm[j]), int(sel.sum()), float(gw[j]))
+                if Hh is not None:
+                    k = torch.nonzero(sel)[:, 0]
+                    hists[m] = (Hh[k].cpu(), w[k].cpu().numpy(), b['igold'][k].cpu().numpy(), b['irank'][k].cpu().numpy())
     return res
 
 
@@ -77,6 +86,32 @@ def measure(res, T, label):
     out['mean retained norm of the mixture'] = round(float(np.mean([r[1] for r in res.values()])), 4)
     out['mean histories per message'] = round(float(np.mean([r[2] for r in res.values()])), 2)
     return {label: out}
+
+
+def coverage(hists, res, T, label, thr=0.999):
+    """beam coverage on the dev split: does the reader's beam hold an accepted circuit? Two definitions:
+    `same moves` (the forced history of the first accepted circuit is among the beam's histories, as prep_inst.py
+    finds it) and `any accepted` (some beam history's hard-key star is the S* of an accepted reading, cos > thr: the same
+    structure and keys; E1 never points, so circuits with pointers are never matched). Also the beam's probability mass
+    on accepted histories, whether the top history is accepted (the reader's own top-1), and the challenge chooser's
+    top-1 split by coverage."""
+    n = same = anyacc = 0; mass, top, ch_cov, ch_unc = [], [], [], []
+    for m, (H, w, g, rk) in hists.items():
+        idx = T.by_mid.get(m, [])
+        if not idx: continue
+        lab = T.lab[idx]; acc = [i for i, l in zip(idx, lab) if l == 1]
+        if not acc: continue
+        n += 1; same += int(bool(((g == 1) & (rk >= 0)).any()))
+        c = cosine(H[:, None, :], T.stars(acc, 'cpu')[None]).numpy()      # histories x accepted readings
+        hit = (c > thr).any(1)
+        anyacc += int(hit.any()); mass.append(float(w[hit].sum())); top.append(bool(hit[int(np.argmax(w))]))
+        S = res[m][0]; cc = cosine(S[None].to(torch.complex64), T.stars(idx, 'cpu')).numpy()
+        if (lab == 0).any(): (ch_cov if hit.any() else ch_unc).append(bool(cc[lab == 1].max() > cc[lab == 0].max()))
+    r4 = lambda x: round(float(x), 4)
+    return {label: {'messages with an accepted reading': n, 'coverage, same moves as the forced accepted history': r4(same / max(1, n)),
+                    'coverage, any accepted circuit (hard-key star = S*)': r4(anyacc / max(1, n)),
+                    'beam mass on accepted histories': r4(np.mean(mass)), 'top history accepted (reader top-1)': r4(np.mean(top)),
+                    'challenge top-1 where covered / not covered': [r4(np.mean(ch_cov)) if ch_cov else None, len(ch_cov), r4(np.mean(ch_unc)) if ch_unc else None, len(ch_unc)]}}
 
 
 def main():
@@ -113,9 +148,10 @@ def main():
     res = {'args': vars(a), 'init args': iargs, 'learned parameters': int(sum(p.numel() for p in model.parameters()))}
     def dev_eval(tag):
         model.eval()
-        r = text_stars(model, DV, DV.by_mid, dmids, dev, Wl, use_gold=False, alpha=a.alpha, hard=a.hard_keys)
+        hs = {}
+        r = text_stars(model, DV, DV.by_mid, dmids, dev, Wl, use_gold=False, alpha=a.alpha, hard=a.hard_keys, hists=hs)
         model.train()
-        return measure(r, DT, tag)
+        out = measure(r, DT, tag); out[tag].update(coverage(hs, r, DT, 'beam coverage')); return out
     res.update(dev_eval('dev, before training'))
     print(json.dumps(res, indent=1)[-3000:], flush=True)
     if not a.eval_only:
@@ -134,7 +170,7 @@ def main():
                 wg = a.w_gate + (a.w_gate_end - a.w_gate) * step / max(1, steps - 1)
                 out = e1train.forward(model, b, want_cos=wg > 0)
                 lp = history_logp(out, b); Sh = soft_stars(model, b, out, Wl, hard=a.hard_keys)
-                use = (b['igold'] == 0) if a.no_gold_in_mix else torch.ones_like(lp, dtype=torch.bool)
+                use = ((b['igold'] == 0) | (b['irank'] >= 0)) if a.no_gold_in_mix else torch.ones_like(lp, dtype=torch.bool)     # natural beam: the forced history only when the beam read it
                 um, S, w, norm = mix(Sh, lp, b['imid'], use, a.alpha)
                 att, mar, ncos = [], [], []
                 for j, m in enumerate(um.tolist()):
