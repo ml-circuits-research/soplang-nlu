@@ -93,9 +93,9 @@ def main():
     variants = ['base', 'hard-kinds', 'hard-ckinds', 'unit-kinds', 'unit-queries', 'clean-address'] + ['no-' + d for d in DRAW] + ['no-G1', 'no-G2', 'no-G3', 'no-G4', 'no-G5', 'no-gs']
     if a_.only: variants = [v for v in variants if v in a_.only.split(',')]
     res = {}
-    # ---- how sharp the signals are (first 400 messages)
+    # ---- how sharp the signals are (first 160 messages)
     with torch.no_grad():
-        b = EV.batch(np.arange(0, min(400, EV.n)), 'cpu')
+        b = EV.batch(np.arange(0, min(160, EV.n)), "cpu")
         out = T.forward(m, b, want_cos=True)
         pi = out['pi']; kap = out['kap']; c = out['c']; rec = b['rec']; kind = rec[:, C_KIND]
         gate = (kind == K['CLOSE']) | (kind == K['OPEN'])
@@ -123,6 +123,20 @@ def main():
         sharp['voted address: share with similarity over 0.5'] = float((sim > 0.5).float().mean())
         res['signals'] = sharp
         print(json.dumps(sharp, indent=1), flush=True)
+    # ---- teacher forcing, every move of a message right, by class of message (message-class.json of this folder's data)
+    mc = json.load(open('.local-data/brainvss/rootcause/message-class.json')); texts = json.load(open(E + '/v3/fresh-f.texts.json'))
+    cls = {}
+    with torch.no_grad():
+        for s0 in range(0, EV.n, 64):
+            ms = np.arange(s0, min(EV.n, s0 + 64)); b = EV.batch(ms, 'cpu', evals=True)
+            out = T.forward(m, b); right = T.record_right(out, b)
+            qr = b['q_rec']; ok = torch.where(qr >= 0, right[qr.clamp_min(0)], torch.zeros_like(qr, dtype=torch.bool))
+            bad = torch.zeros(b['nev']).index_add(0, b['q_ev'], (~ok).float())
+            wrong = torch.zeros(b['nmsg']).index_add(0, b['ev_msg'], (bad > 0).float())
+            for i, mi in enumerate(ms):
+                c_ = cls.setdefault(mc[texts[mi]], [0, 0]); c_[0] += int(wrong[i] == 0); c_[1] += 1
+    res['teacher forcing: messages with every move right, by class'] = {k: dict(right=v[0], n=v[1]) for k, v in sorted(cls.items())}
+    print(json.dumps(res['teacher forcing: messages with every move right, by class'], indent=1), flush=True)
     for v in variants:
         restore()
         if v == 'hard-kinds': m.kinds = kinds_v(hard=True)

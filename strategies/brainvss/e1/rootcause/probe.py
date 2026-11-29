@@ -25,8 +25,18 @@ from prep import K, C_KIND, C_LAB, C_X, C_NB, C_STOK, C_CUR, C_XT, C_OPEN, C_DPO
 def feats(m, b, extra):
     """features of the CLOSE records of a batch -> (A, B extras, label, E1c gate right, mask info)"""
     with torch.no_grad():
-        out = T.forward(m, b, want_cos=False)
-    pi, piY = out['pi'], out['piY']; rec = b['rec']; kind = rec[:, C_KIND]
+        if extra: out = T.forward(m, b, want_cos=False)                 # fresh f: E1c's own gate is needed too
+        else:
+            kap_, pi_ = m.kinds(b['wid'], b['left'], b['right'], b['post'], b['gb'], b['ga'])
+            out = dict(pi=pi_, piY=m.child_kinds(b, kap_), gates=torch.zeros(len(b['rec']), 7))
+        # the kind star of a word is pi @ K + g2 * (pi2 @ K2): both posteriors together are all it carries
+        kap1 = out['pi'].to(torch.complex64) @ polar(m.K); n = len(kap1); ar = torch.arange(n); x2 = 0
+        for j, d in enumerate(range(-3, 4)):
+            ok = ((b['left'] >= -d) if d < 0 else (b['right'] >= d) if d > 0 else torch.ones_like(b['left'], dtype=torch.bool))[:, None]
+            x2 = x2 + m.lam2[j] * kap1[(ar + d).clamp(0, n - 1)][:, m.rho[j]] * ok
+        x2 = x2 / x2.abs().clamp_min(1e-6)
+        pi2 = torch.softmax(m.beta_k2 * (x2 @ polar(m.K2).conj().T).real / m.D, -1)
+    pi = torch.cat([out['pi'], pi2], 1); piY = out['piY']; rec = b['rec']; kind = rec[:, C_KIND]
     sel = torch.nonzero(kind == K['CLOSE'])[:, 0]
     r = rec[sel]; lab = r[:, C_LAB]
     y = b['y']; oh = nn.functional.one_hot(y.clamp_min(0), NK).float() * (y >= 0)[:, None]; co = torch.cumsum(oh, 0)
@@ -73,7 +83,8 @@ def feats(m, b, extra):
             if la[i] == 1: run += 1
         elif kk[i] == K['OPEN'] and la[i] > 0: run = 0
     casc = torch.as_tensor(casc)[sel]
-    depth = (r[:, C_HXT] != 5).long() + ((r[:, C_AXT] != 5) & (r[:, C_AXT] != 4)).long() + (r[:, C_HXT] != 4).long() * 0
+    hreal = (r[:, C_HXT] != 5) & (r[:, C_HXT] != 4); areal = (r[:, C_AXT] != 5) & (r[:, C_AXT] != 4)
+    depth = hreal.long() + (hreal & areal).long()               # 0: X alone above the message level, 1: X and its holder, 2: three wires or more
     B = torch.cat(win + [ex_x, nn.functional.one_hot(casc.clamp(0, 4), 5).float(), nn.functional.one_hot(depth.clamp(0, 2), 3).float()], 1)
     gate_right = ((out['gates'][sel, 0] > 0).long() == lab)
     return A.half(), B.half(), lab.float(), gate_right, casc, r[:, C_XT]
@@ -110,22 +121,22 @@ def main():
         m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
         m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
         return D, m
-    def collect(D, m, ids):
+    def collect(D, m, ids, gate):
         P = [[] for _ in range(6)]
         for s in range(0, len(ids), 128):
-            f = feats(m, D.batch(ids[s:s + 128], 'cpu'), True)
+            f = feats(m, D.batch(ids[s:s + 128], 'cpu'), gate)
             for i, x in enumerate(f): P[i].append(x)
             if (s // 128) % 20 == 0: print('   ', s, len(ids), flush=True)
         return [torch.cat(x) for x in P]
     t0 = time.time()
     EV, m = load(E + '/v3/fresh-f')
-    te = collect(EV, m, np.arange(EV.n)); print('fresh f records', len(te[2]), round(time.time() - t0), 's', flush=True)
+    te = collect(EV, m, np.arange(EV.n), True); print('fresh f records', len(te[2]), round(time.time() - t0), 's', flush=True)
     del EV, m
     TR, m = load(E + '/v3/train')
     rng = np.random.default_rng(7)
     cand = np.nonzero(TR.msgs[:, 8] == 0)[0]                  # not the dev split
     ids = np.sort(rng.choice(cand, a_.train_messages, replace=False))
-    tr = collect(TR, m, ids); print('train records', len(tr[2]), round(time.time() - t0), 's', flush=True)
+    tr = collect(TR, m, ids, False); print('train records', len(tr[2]), round(time.time() - t0), 's', flush=True)
     del TR
     res = {'train messages': a_.train_messages, 'train close records': len(tr[2]), 'fresh-f close records': len(te[2])}
     lab = te[2] > 0.5; gate = te[3]; casc = te[4]; xt = te[5]
