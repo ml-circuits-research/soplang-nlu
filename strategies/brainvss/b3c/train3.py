@@ -1,7 +1,8 @@
 """brainVSS B3c v2s: v1's structured constellation stars, trained over whole groupings with the chart in the loop.
 
   python train3.py <data prefix (prep2.py)> <out dir> --runs name:opts[;...]
-    opts: init=v1:<v1 critic run dir> | init=<run dir>, epochs=N, lr=x, seed=N, limit=N (training messages per epoch)
+    opts: init=v1:<v1 critic run dir> | init=<run dir>, epochs=N, lr=x, seed=N, limit=N (training messages per epoch),
+          jw=<weight of a message whose label a judge accepted; needs prep2 data with accepted-by.json>
 
 The group star of a span is v1's (stars3c.Message.star): own words T_word Z^(p-i) f(w) (+ capitals), marks between
 its words that are not inside a child, and each child group (a chosen sub-span) as T_group Z^(a-i) c(child), condensed
@@ -233,6 +234,8 @@ def train_run(data, name, o, out_dir):
     opt = torch.optim.Adam(model.parameters(), lr=float(o.get('lr', 1e-4)))
     od = os.path.join(out_dir, name); os.makedirs(od, exist_ok=True)
     limit = int(o.get('limit', 0)); epochs = int(o.get('epochs', 3))
+    jw = float(o.get('jw', 1))       # weight of a message whose label a judge accepted (DESIGN 6: judged circuits weigh 3)
+    wmsg = lambda k: jw if data.msgs.shape[1] > 10 and data.msgs[k, 10] else 1.0
     r = T2.metrics(data, evaluate(data, model, perm, data.dev_ix), False)['all']['critic']
     log = [{'epoch': 0, 'dev': r}]; print(name, log[-1], flush=True)
     best, best_state = r['exact'], {k: v.detach().clone() for k, v in model.state_dict().items()}
@@ -251,9 +254,9 @@ def train_run(data, name, o, out_dir):
             preds = [out[b][0] for b in vio]; gs = [golds[b] for b in vio]
             sp = score_trees(ctx2, model, perm, preds); sg = score_trees(ctx2, model, perm, gs)
             loss = 0; nv = 0
-            for p, g, a, c in zip(preds, gs, sp, sg):
+            for p, g, a, c, k in zip(preds, gs, sp, sg, sub):
                 h = a + (len(p - g) + len(g - p)) - c
-                if float(h) > 0: loss = loss + h; nv += 1
+                if float(h.detach()) > 0: loss = loss + wmsg(k) * h; nv += 1
                 else: tot['search misses'] += 1
             tot['violations'] += nv
             if nv:

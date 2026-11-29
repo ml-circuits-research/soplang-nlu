@@ -224,6 +224,18 @@ labels are circuits settled by agreement of spaCy and rVSS, so both references a
 fresh-f text. The label of a message is one accepted circuit; a grouping equal to another accepted circuit of the
 message counts as wrong here. 167 of 2,590 labels have a group that is not contiguous, which the chart cannot produce.
 
+## B3c v2: span scores trained over whole groupings
+
+Why: v1's diagnosis (three quarters of the wrong groupings are critic errors) points at how the critic was trained:
+one group at a time against near misses, while the chart adds up the log-odds of every span. The established remedy
+for span-based parsers (Stern, Andreas and Klein 2017; Kitaev and Klein 2018) is to train the span scores over whole
+trees: decode with the chart in the training loop, loss-augmented, and require the label's tree to beat the best wrong
+tree by its Hamming loss over spans (structured hinge). Files: `prep2.py` (arrays), `train2.py` (flat span stars,
+exact chart), `train3.py` (v1's structured stars, approximate chart), `accepted-by.mjs` (judged labels),
+`summarize2.py` (tables). Data and runs: `.local-data/brainvss/b3c/v2/`.
+
+V2_BODY
+
 ## Design parts: built, simplified, missing
 
 | Design part (DESIGN B3c) | State |
