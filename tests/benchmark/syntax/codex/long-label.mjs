@@ -15,7 +15,7 @@
 //       (n, text, sop) for judge-batch.mjs --mode full (all held-out rows; --sample N training rows per --train-prefix).
 //   node tests/benchmark/syntax/codex/long-label.mjs publish <work-dir> [--dataset ../webmeet-dataset]
 //       the circuits into the dataset files, found by text (source "codex", accepted_by "codex"); a judged circuit that
-//       the judge rejected is replaced by its valid correction; the cuts go to cuts.jsonl beside the files
+//       the judge rejected is replaced by its valid correction, also when it was published before the verdict; the cuts go to cuts.jsonl beside the files
 //       ({text, cuts}; only texts that were cut). Rows without a valid circuit stay empty, and so do held-out rows (nlu/)
 //       without a verdict.
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSync, appendFileSync} from 'node:fs'
@@ -141,26 +141,31 @@ if (command === 'prepare') {
       summary.judged++
       o.judged = v.grade
       if (v.grade === 'L8') summary.accepted++
-      else if (typeof v.sop === 'string' && validateSyntax(o.text, v.sop).valid) { summary.corrected++; o.sop = v.sop; o.corrected = true; delete o.cuts }
+      else if (typeof v.sop === 'string' && validateSyntax(o.text, v.sop).valid) { summary.corrected++; o.written = o.sop; o.sop = v.sop; o.corrected = true; delete o.cuts }
       else { summary.rejectedNoCorrection++; o.reject = true }
     }
   }
   const dirs = new Set(combined.map(o => o.dir))
   for (const d of dirs) {
-    const cutLines = []
+    const cutLines = [], uncut = new Set()
     for (const file of csvFiles(join(dataset, d))) {
       const [h, ...b] = readCsv(readFileSync(file, 'utf8'))
       let changed = false
       const rowsOut = b.filter(r => r.length > 1 || r[0]).map(r => {
         const o = label.get(r[h.indexOf('text')])
-        if (!o || o.reject || (o.dir.startsWith('nlu/') && !o.judged) || (r[h.indexOf('sop')] ?? '').trim()) return r   // held out: judged rows only
+        const current = (r[h.indexOf('sop')] ?? '').trim()
+        const replace = o?.corrected && current === o.written                     // published earlier, corrected by the judge since
+        if (!o || o.reject || (o.dir.startsWith('nlu/') && !o.judged) || (current && !replace)) return r   // held out: judged rows only
+        if (replace) { summary.replaced = (summary.replaced ?? 0) + 1; uncut.add(o.text) }
         changed = true; summary.labelled++; summary.byDir[d] = (summary.byDir[d] ?? 0) + 1
         if (o.cuts) cutLines.push({text: o.text, cuts: o.cuts})
         const x = [...r]; x[h.indexOf('sop')] = o.sop; x[h.indexOf('source')] = 'codex'; x[h.indexOf('accepted_by')] = 'codex'; return x
       })
       if (changed) writeFileSync(file, csv([h, ...rowsOut]))
     }
-    if (cutLines.length) appendFileSync(join(dataset, d, 'cuts.jsonl'), cutLines.map(c => JSON.stringify(c)).join('\n') + '\n')
+    const cutsFile = join(dataset, d, 'cuts.jsonl')
+    if (uncut.size && existsSync(cutsFile)) writeFileSync(cutsFile, jsonl(cutsFile).filter(c => !uncut.has(c.text)).map(c => JSON.stringify(c) + '\n').join(''))   // a corrected circuit has no cuts
+    if (cutLines.length) appendFileSync(cutsFile, cutLines.map(c => JSON.stringify(c)).join('\n') + '\n')
   }
   writeFileSync(join(work, 'publish-summary.json'), JSON.stringify(summary, null, 1) + '\n')
   console.log(JSON.stringify(summary, null, 1))
