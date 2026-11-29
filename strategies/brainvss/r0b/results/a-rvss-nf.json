@@ -1,0 +1,132 @@
+{
+ "measures": {
+  "all": {
+   "grouping reader": {
+    "texts": 2592,
+    "valid": 2581,
+    "exact": 1776,
+    "valid %": 99.58,
+    "exact %": 68.52
+   },
+   "independent": {
+    "texts": 2592,
+    "valid": 2364,
+    "exact": 1506,
+    "valid %": 91.2,
+    "exact %": 58.1
+   },
+   "joint": {
+    "texts": 2592,
+    "valid": 2580,
+    "exact": 1576,
+    "valid %": 99.54,
+    "exact %": 60.8
+   },
+   "joint, invalid -> grouping reader": {
+    "texts": 2592,
+    "valid": 2581,
+    "exact": 1577,
+    "valid %": 99.58,
+    "exact %": 60.84
+   }
+  },
+  "webmeet": {
+   "grouping reader": {
+    "texts": 1892,
+    "valid": 1882,
+    "exact": 1270,
+    "valid %": 99.47,
+    "exact %": 67.12
+   },
+   "independent": {
+    "texts": 1892,
+    "valid": 1727,
+    "exact": 1094,
+    "valid %": 91.28,
+    "exact %": 57.82
+   },
+   "joint": {
+    "texts": 1892,
+    "valid": 1881,
+    "exact": 1144,
+    "valid %": 99.42,
+    "exact %": 60.47
+   },
+   "joint, invalid -> grouping reader": {
+    "texts": 1892,
+    "valid": 1882,
+    "exact": 1145,
+    "valid %": 99.47,
+    "exact %": 60.52
+   }
+  },
+  "general": {
+   "grouping reader": {
+    "texts": 700,
+    "valid": 699,
+    "exact": 506,
+    "valid %": 99.86,
+    "exact %": 72.29
+   },
+   "independent": {
+    "texts": 700,
+    "valid": 637,
+    "exact": 412,
+    "valid %": 91,
+    "exact %": 58.86
+   },
+   "joint": {
+    "texts": 700,
+    "valid": 699,
+    "exact": 432,
+    "valid %": 99.86,
+    "exact %": 61.71
+   },
+   "joint, invalid -> grouping reader": {
+    "texts": 700,
+    "valid": 699,
+    "exact": 432,
+    "valid %": 99.86,
+    "exact %": 61.71
+   }
+  }
+ },
+ "transitions": {
+  "all": {
+   "exact -> exact": 1506,
+   "valid, not exact -> valid, not exact": 858,
+   "invalid -> valid, not exact": 146,
+   "invalid -> exact": 70,
+   "invalid -> invalid": 12
+  },
+  "webmeet": {
+   "exact -> exact": 1094,
+   "valid, not exact -> valid, not exact": 633,
+   "invalid -> valid, not exact": 104,
+   "invalid -> exact": 50,
+   "invalid -> invalid": 11
+  },
+  "general": {
+   "valid, not exact -> valid, not exact": 225,
+   "exact -> exact": 412,
+   "invalid -> valid, not exact": 42,
+   "invalid -> invalid": 1,
+   "invalid -> exact": 20
+  }
+ },
+ "findings of invalid circuits (messages)": {
+  "independent": {
+   "missing-key": 163,
+   "clause-without-verb": 36,
+   "expected-quoted-words": 9,
+   "fragment-with-verb": 21,
+   "repeated-key": 14,
+   "wrong-wire-type": 2,
+   "missing-wire": 1,
+   "uncovered-words": 2,
+   "coordination-needs-two-conjuncts": 1,
+   "unknown-key": 1
+  },
+  "joint": {}
+ }
+}
