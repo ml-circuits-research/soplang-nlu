@@ -18,7 +18,7 @@ import torch, torch.nn as nn
 HERE = os.path.dirname(os.path.abspath(__file__)); BV = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(BV, 'e1')); sys.path.insert(0, BV)
 from model import E1, Data, word_stars, gap_stars, polar, NK
-from prep import K, KEYS, ASIDE, TOP, OPEN_LAB, C_KIND, C_X, C_ROW, C_LAB, C_MSG
+from prep import K, KEYS, ASIDE, TOP, OPEN_LAB, C_KIND, C_X, C_ROW, C_LAB, C_MSG, C_CUR
 import importlib.util
 _spec = importlib.util.spec_from_file_location('e1train', os.path.join(BV, 'e1', 'train.py'))
 e1train = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(e1train)     # e1/train.py: forward(), losses()
@@ -42,11 +42,13 @@ class Data7(Data):
         b['wloc'] = torch.as_tensor(np.repeat(np.arange(len(ms)), M[:, 3])).to(dev)
         b['imid'] = torch.as_tensor(self.inst[ms, 0]).to(dev); b['igold'] = torch.as_tensor(self.inst[ms, 1]).to(dev)
         b['irank'] = torch.as_tensor(self.inst[ms, 3]).to(dev)     # -1: a forced history the beam did not hold
+        b['ilen'] = torch.as_tensor(M[:, 1]).to(dev)                 # tokens per instance (words + the end)
+        b['itb'] = torch.as_tensor(np.concatenate([[0], np.cumsum(M[:, 1])[:-1]])).to(dev)   # each instance's first token in the batch
         b['inst_ids'] = ms
         return b
 
 
-def history_logp(out, b):
+def history_logp(out, b, per_record=False):
     """per instance: the sum of the log-probabilities of its decisions (the history's own labels)"""
     rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; dev = rec.device
     lsm = torch.log_softmax(out['logits'], -1)
@@ -66,8 +68,10 @@ def history_logp(out, b):
     if len(fr):
         lf = torch.log_softmax(out['form'], -1).gather(1, lab[fr].clamp_min(0)[:, None])[:, 0]
         lp = lp.index_put((fr,), lf)
+    raw = lp
     lp = lp.clamp_min(-30.0)          # a masked option the history took anyway (a constraint the records do not see)
-    return torch.zeros(b['nmsg'], device=dev).index_add(0, b['rmsg'], lp)
+    tot = torch.zeros(b['nmsg'], device=dev).index_add(0, b['rmsg'], lp)
+    return (tot, raw) if per_record else tot
 
 
 def soft_stars(model, b, out, Wl, hard=False):
@@ -147,3 +151,15 @@ class Targets:
 
     def stars(self, idx, dev):
         return torch.polar(torch.ones(len(idx), self.ph.shape[1], device=dev), torch.as_tensor(self.ph[idx].astype(np.float32)).to(dev))
+
+
+def prefix_scores(raw, b):
+    """per instance and word position s: the sum of its decisions' log-probabilities up to word s (records whose
+    current word is <= s; the decoder prunes its beam after each word). raw: per-record log-probabilities
+    (history_logp(..., per_record=True)). -> (ninst, L) with L the longest instance; positions past an instance's end
+    repeat its total"""
+    rec = b['rec']; dev = rec.device
+    pos = (rec[:, C_CUR] - b['itb'][b['rmsg']]).clamp_min(0)
+    L = int(b['ilen'].max())
+    P = torch.zeros(b['nmsg'] * L, device=dev).index_add(0, b['rmsg'] * L + pos.clamp_max(L - 1), raw.clamp_min(-30.0))
+    return P.view(b['nmsg'], L).cumsum(1)

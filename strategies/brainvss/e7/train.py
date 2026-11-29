@@ -21,7 +21,7 @@ import argparse, json, math, os, sys, time
 import numpy as np
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from e7lib import Data7, Targets, history_logp, soft_stars, mix, cosine, load_model, word_stars, gap_stars, e1train
+from e7lib import Data7, Targets, history_logp, soft_stars, mix, cosine, load_model, word_stars, gap_stars, e1train, prefix_scores
 
 
 def auc(pos, neg):
@@ -96,6 +96,7 @@ def coverage(hists, res, T, label, thr=0.999):
     on accepted histories, whether the top history is accepted (the reader's own top-1), and the challenge chooser's
     top-1 split by coverage."""
     n = same = anyacc = 0; mass, top, ch_cov, ch_unc = [], [], [], []
+    TAU = (0.5, 0.6, 0.7, 0.8, 0.9, 0.95); rd = {t: [] for t in TAU}      # 1-3 readings: (count, an accepted one among them)
     for m, (H, w, g, rk) in hists.items():
         idx = T.by_mid.get(m, [])
         if not idx: continue
@@ -104,14 +105,32 @@ def coverage(hists, res, T, label, thr=0.999):
         n += 1; same += int(bool(((g == 1) & (rk >= 0)).any()))
         c = cosine(H[:, None, :], T.stars(acc, 'cpu')[None]).numpy()      # histories x accepted readings
         hit = (c > thr).any(1)
-        anyacc += int(hit.any()); mass.append(float(w[hit].sum())); top.append(bool(hit[int(np.argmax(w))]))
+        # the reader's circuits: histories with the same hard-key star are one circuit (weights summed)
+        grp = []
+        for i in np.argsort(-w):
+            for gi in grp:
+                if float(cosine(H[i][None], H[gi[0]][None])) > thr: gi.append(int(i)); break
+            else: grp.append([int(i)])
+        gw = [(float(w[g].sum()), bool(hit[g].any())) for g in grp]; gw.sort(key=lambda x: -x[0])
+        for t in TAU:
+            cum, k = 0.0, 0
+            while k < min(3, len(gw)):
+                cum += gw[k][0]; k += 1
+                if cum >= t: break
+            rd[t].append((k, any(x[1] for x in gw[:k])))
+        anyacc += int(hit.any()); mass.append(float(w[hit].sum())); top.append(bool(gw[0][1]))
         S = res[m][0]; cc = cosine(S[None].to(torch.complex64), T.stars(idx, 'cpu')).numpy()
         if (lab == 0).any(): (ch_cov if hit.any() else ch_unc).append(bool(cc[lab == 1].max() > cc[lab == 0].max()))
     r4 = lambda x: round(float(x), 4)
     return {label: {'messages with an accepted reading': n, 'coverage, same moves as the forced accepted history': r4(same / max(1, n)),
                     'coverage, any accepted circuit (hard-key star = S*)': r4(anyacc / max(1, n)),
-                    'beam mass on accepted histories': r4(np.mean(mass)), 'top history accepted (reader top-1)': r4(np.mean(top)),
-                    'challenge top-1 where covered / not covered': [r4(np.mean(ch_cov)) if ch_cov else None, len(ch_cov), r4(np.mean(ch_unc)) if ch_unc else None, len(ch_unc)]}}
+                    'beam mass on accepted histories': r4(np.mean(mass)), 'top circuit accepted (reader top-1; histories of one circuit summed)': r4(np.mean(top)),
+                    'challenge top-1 where covered / not covered': [r4(np.mean(ch_cov)) if ch_cov else None, len(ch_cov), r4(np.mean(ch_unc)) if ch_unc else None, len(ch_unc)],
+                    '1-3 readings (add circuits by weight until their mass reaches tau)': {str(t): {
+                        'accepted among the readings': r4(np.mean([x[1] for x in v])), 'mean readings': r4(np.mean([x[0] for x in v])),
+                        'single readings': r4(np.mean([x[0] == 1 for x in v])),
+                        'single readings wrong (of singles)': r4(np.mean([not x[1] for x in v if x[0] == 1])) if any(x[0] == 1 for x in v) else None}
+                        for t, v in rd.items()}}}
 
 
 def main():
@@ -126,6 +145,10 @@ def main():
     ap.add_argument('--no-gold-in-mix', action='store_true'); ap.add_argument('--eval-only', action='store_true')
     ap.add_argument('--eval-every', type=int, default=0); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--cpu', action='store_true')
     ap.add_argument('--threads', type=int, default=4); ap.add_argument('--dev-limit', type=int, default=0)
+    ap.add_argument('--w-hist', type=float, default=0.0, help='E7b: -log of the mixture weight on accepted histories (beam + forced)')
+    ap.add_argument('--w-prefix', type=float, default=0.0, help='E7b: prefix survival hinge of the forced accepted history')
+    ap.add_argument('--prefix-margin', type=float, default=1.0); ap.add_argument('--prefix-tau', type=float, default=0.5)
+    ap.add_argument('--train-limit', type=int, default=0, help='E7b: only the first N training messages (by message id)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed); np.random.seed(a.seed); t0 = time.time()
@@ -156,6 +179,7 @@ def main():
     print(json.dumps(res, indent=1)[-3000:], flush=True)
     if not a.eval_only:
         tmids = np.array([int(m) for m in TR.mids if int(m) in TT.by_mid])
+        if a.train_limit: tmids = np.sort(tmids)[:a.train_limit]
         steps = int(math.ceil(len(tmids) / a.bs) * a.epochs)
         opt = torch.optim.Adam(model.parameters(), lr=a.lr)
         sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.1)
@@ -169,7 +193,7 @@ def main():
                 b = TR.batch(ids, dev)
                 wg = a.w_gate + (a.w_gate_end - a.w_gate) * step / max(1, steps - 1)
                 out = e1train.forward(model, b, want_cos=wg > 0)
-                lp = history_logp(out, b); Sh = soft_stars(model, b, out, Wl, hard=a.hard_keys)
+                lp, raw = history_logp(out, b, per_record=True); Sh = soft_stars(model, b, out, Wl, hard=a.hard_keys)
                 use = ((b['igold'] == 0) | (b['irank'] >= 0)) if a.no_gold_in_mix else torch.ones_like(lp, dtype=torch.bool)     # natural beam: the forced history only when the beam read it
                 um, S, w, norm = mix(Sh, lp, b['imid'], use, a.alpha)
                 att, mar, ncos = [], [], []
@@ -183,6 +207,34 @@ def main():
                         sp = a.tau * torch.nn.functional.softplus((a.margin + nc[None, :] - pc[:, None]) / a.tau)
                         mar.append((sp * nw[None, :]).sum() / (nw.sum() * len(pc)))
                 L = {'attraction': torch.stack(att).mean(), 'margin': a.w_margin * (torch.stack(mar).mean() if mar else torch.zeros((), device=dev))}
+                inv = torch.unique(b['imid'], return_inverse=True)[1]
+                if a.w_hist > 0:
+                    # the accepted histories of the mixture: the forced one, and any beam history whose hard-key star is an
+                    # accepted reading's S* (another accepted reading the beam found)
+                    with torch.no_grad():
+                        Hh = soft_stars(model, b, out, Wl, hard=True); acc = (b['igold'] == 1).clone()
+                        for j, m in enumerate(um.tolist()):
+                            k = torch.nonzero((inv == j) & (b['igold'] == 0))[:, 0]
+                            ia = [i for i, l in zip(TT.by_mid[m], TT.lab[TT.by_mid[m]]) if l == 1]
+                            if len(k) and ia: acc[k] = (cosine(Hh[k][:, None], TT.stars(ia, dev)[None]) > 0.999).any(1)
+                    wa = torch.zeros(len(um), device=dev).index_add(0, inv, w * acc * use)
+                    has = torch.zeros(len(um), device=dev).index_add(0, inv, (acc & use).float()) > 0
+                    if bool(has.any()): L['history'] = a.w_hist * (-torch.log(wa[has].clamp_min(1e-8))).mean()
+                if a.w_prefix > 0:
+                    # prefix survival: at every word, the forced accepted history's prefix score should beat the weakest
+                    # prefix of the beam's own histories (all of which survived every pruning) by a margin; a word where a
+                    # beam history shares the forced prefix (equal score) costs nothing
+                    P = prefix_scores(raw, b); Lm = P.shape[1]
+                    gl, nb = [], 0
+                    for j in range(len(um)):
+                        g = torch.nonzero((inv == j) & (b['igold'] == 1))[:, 0]; k = torch.nonzero((inv == j) & (b['igold'] == 0))[:, 0]
+                        if not len(g) or not len(k): continue
+                        n = int(b['ilen'][g[0]]); Pg = P[g[0], :n]; Pk = P[k, :n]
+                        shared = ((Pk - Pg[None]).abs() < 1e-4).any(0)
+                        c = Pk.min(0).values
+                        h = a.prefix_tau * torch.nn.functional.softplus((a.prefix_margin + c - Pg) / a.prefix_tau)
+                        gl.append((h * (~shared)).mean())
+                    if gl: L['prefix'] = a.w_prefix * torch.stack(gl).mean()
                 if wg > 0:
                     gold = b['igold'] == 1
                     b2 = dict(b); b2['rweight'] = b['rweight'] * gold[b['rmsg']].float(); b2['wweight'] = b['wweight'] * gold[b['wloc']].float()
