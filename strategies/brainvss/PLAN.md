@@ -53,3 +53,14 @@ rVSS (same recipe without the fresh-f texts): 67.5% exact on webmeet, 72% on gen
 
 Experiments to repeat when better data exist: B1, B2, B3c (after the old agreement labels are re-judged, since their
 conventions differ from the judges'), B3r's reranker, and the held-out rVSS.
+
+## After E1c (2026-11-29, Astra's review in e1/ASTRA-REVIEW-E1C.md)
+
+Keep the holder/lookahead gate inputs; retire the local structural softmax (no common score scale); keep explicit gate
+supervision (cosine-only cannot charge a spurious wire). Next, in order: (1) measure B2's value on the real spaCy/rVSS
+decision with blind judgments (rescued vs displaced, when one reading suffices, unacceptable singles over emitted
+singles); (2) a matched attachment test on frozen gold-prefix states (nominal vs its holder as the relation's
+destination; E1c inputs vs adding rVSS's evidence) plus an oracle replay of that choice to size the recoverable gain;
+(3) B1 keys on the held-out rVSS grouping vs intact rVSS, and on gold grouping; (4) E1c's unique judged rescues when both
+spaCy and rVSS fail (does it earn a third-reading slot). Defer coordination machinery, deep jumps, reopen/point.
+Stopping rule: one attachment experiment and, if it succeeds, one decoder integration.
