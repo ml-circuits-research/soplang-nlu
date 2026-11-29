@@ -228,9 +228,9 @@ def metrics(data, res, fresh):
         cont = 'label contiguous' if m[8] else 'label not contiguous'
         area = 'general' if m[7] else 'webmeet'
         P = word_sets(pred)
-        if m[8]:
+        if m[8] and pred != data.gold(k):     # a wrong grouping the label outscores (tolerance: TF32 on the GPU)
             gs = sum(S[i, j] for i, j in data.gold(k)) if S is not None else item[4]
-            if gs > sc + 1e-6: search_err += 1
+            if gs > sc + 1e-3: search_err += 1
         for key in (area, 'all', cont, area + ', ' + cont):
             add(key, 'critic', P, gold)
             for r, o in others.items(): add(key, r, None if o is None else {tuple(x) for x in o}, gold)
