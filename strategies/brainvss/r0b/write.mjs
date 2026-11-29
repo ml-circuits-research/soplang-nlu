@@ -12,8 +12,9 @@ const {readLabels, readSample, normalForm} = await import(root + 'tests/benchmar
 const {replay} = await import(join(root, 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs'))
 const {validateSyntax} = await import(root + 'lib/syntax.mjs')
 const [inFile, readerFile, outPrefix] = process.argv.slice(2)
-const labels = readLabels()
-const sample = readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
+const labels = process.env.R0B_LABELS ? readLabels(process.env.R0B_LABELS) : readLabels()
+// R0B_SAMPLE: another sample file (default: fresh f); exact is then measured against the labels of R0B_LABELS (a folder of syntactic files)
+const sample = readSample(process.env.R0B_SAMPLE ?? root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
 const reader = readerFile === 'gold' ? null : new Map(readFileSync(readerFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(o => [o.text, o.sop]))
 const decoded = new Map(readFileSync(inFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(o => [o.text, o]))
 const write = (text, moves) => { try { return replay(text, moves) } catch { return null } }
@@ -35,7 +36,7 @@ for (const {id, text} of sample) {
   const label = labels.get(text)?.label, gold = label ? normalForm(text, label)?.core : null
   if (!gold) continue
   const own = reader ? reader.get(text) ?? null : label
-  const area = id.startsWith('general/') ? 'general' : 'webmeet'
+  const area = id.startsWith('general/') || id.startsWith('nlu/') ? 'general' : 'webmeet'
   const cands = {'grouping reader': own, independent: iv, joint: jv, 'joint, invalid -> grouping reader': jv ?? own}
   for (const a of ['all', area]) {
     for (const [s, sop] of Object.entries(cands)) {

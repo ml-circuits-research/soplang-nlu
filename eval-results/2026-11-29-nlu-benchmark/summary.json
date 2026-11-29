@@ -1,0 +1,53 @@
+{
+  "run": "2026-11-29-nlu-benchmark",
+  "sample": "eval-results/2026-11-29-nlu-benchmark/sample.json.gz",
+  "messages": 16000,
+  "strategies": {
+    "rvss": {
+      "status": "ran",
+      "startupMs": 1587,
+      "restarts": 0,
+      "file": "rvss.jsonl",
+      "messages": 16000,
+      "valid": 15902,
+      "errors": {
+        "invalid circuit (coordination-needs-two-conjuncts)": 19,
+        "invalid circuit (clause-without-verb)": 37,
+        "invalid circuit (missing-key)": 24,
+        "invalid circuit (mixed-conjuncts)": 3,
+        "invalid circuit (repeated-key)": 9,
+        "no circuit": 4,
+        "invalid circuit (ellipsis-of-a-clause-without-verb)": 1,
+        "invalid circuit (expected-quoted-words)": 1
+      },
+      "medianMs": 89.043,
+      "model": ".local-data/rvss/model/current = vsa2k2hmm-a19b (beam 4 from reading.json, CPU, one thread); never trained on nlu"
+    },
+    "spacy": {
+      "status": "ran",
+      "startupMs": 4937,
+      "restarts": 0,
+      "file": "spacy.jsonl",
+      "messages": 16000,
+      "valid": 15998,
+      "errors": {
+        "no circuit": 1,
+        "invalid circuit (missing-key)": 1
+      },
+      "medianMs": 166.019,
+      "model": "strategies/spacy (en_core_web_trf 3.8.0, CPU, one thread)"
+    },
+    "brainvss-r0b": {
+      "status": "ran",
+      "file": "brainvss-r0b.jsonl",
+      "model": "brainVSS r0b (strategies/brainvss/r0b/README.md): the grouping of this run's rVSS a19b circuits, keys from the B1 route book full-beacon-raw-s1 chosen jointly per wire (legal assignment); never trained on nlu",
+      "note": "rVSS's own circuit where the joint circuit is invalid or there is no grouping (109 messages, rows with \"from\": \"rvss\")",
+      "fallbackToRvss": 109,
+      "messages": 16000,
+      "valid": 15902,
+      "errors": {
+        "no circuit": 98
+      }
+    }
+  }
+}
