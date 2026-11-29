@@ -26,6 +26,8 @@ for (let i = population.length - 1; i >= 0 && rows.length < size; i--) {
   if (routed.has(m.chunk) || given.has(m.text) || labels.get(m.text) || !labels.files.has(m.text)) continue
   rows.push({n: rows.length + 1, text: m.text, corpus: m.corpus, chunk: m.chunk})
 }
+// --min m: fewer rows than m -> nothing is written (the caller waits for more)
+if (rows.length < Number(named.min ?? 1)) { console.log(JSON.stringify({step: 'write-' + step, rows: 0, available: rows.length})); process.exit(0) }
 mkdirSync(out, {recursive: true})
 writeFileSync(out + '/rows.jsonl', rows.map(r => JSON.stringify(r)).join('\n') + '\n')
 for (let p = 0; p * per < rows.length; p++) writeFileSync(`${out}/packet-${String(p + 1).padStart(4, '0')}.csv`, writeCsv(['n', 'text'], rows.slice(p * per, (p + 1) * per).map(r => [r.n, r.text])))
