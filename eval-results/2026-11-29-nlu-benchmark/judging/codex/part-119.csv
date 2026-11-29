@@ -1,0 +1,928 @@
+n,text,sop
+17643,pay my trash bill due this month using apple pay,"@c1 syntax.clause form=imperative verb=""pay"" modifier=""due"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""my"" head=""trash bill""
+@n2 syntax.nominal dependent=""this"" head=""month""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n3
+@n3 syntax.nominal dependent=""apple"" head=""pay""
+@r1 syntax.relation from=$c1 to=$c2"
+17644,Can you update my phone book with this new number?,"@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""update"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""my"" head=""phone"" dependent=""book""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""this"" dependent=""new"" head=""number"""
+17645,Cancel Lyft ride.,"@c1 syntax.clause form=imperative verb=""Cancel"" complement=$n1
+@n1 syntax.nominal head=""Lyft ride"""
+17646,Hey USPS show me the status of my order for chips from Amazon.,"@c1 syntax.clause form=imperative discourse=""Hey"" verb=""show"" subject=$n2 complement=$n1 complement=$n3
+@n1 syntax.nominal head=""USPS""
+@n2 syntax.nominal head=""me""
+@n3 syntax.nominal dependent=""the"" head=""status""
+@r1 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""my"" head=""order""
+@r2 syntax.relation marker=""for"" from=$n4 to=$c2
+@c2 syntax.clause form=nonfinite verb=""chips""
+@r3 syntax.relation marker=""from"" from=$c2 to=$n5
+@n5 syntax.nominal head=""Amazon"""
+17647,Please use GasBuddy to find gas stations with cheap prices which are local to me.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""use"" complement=$n1
+@n1 syntax.nominal head=""GasBuddy""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""find"" complement=$n2
+@n2 syntax.nominal dependent=""gas"" head=""stations""
+@r2 syntax.relation marker=""with"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""cheap"" head=""prices""
+@r3 syntax.relation marker=""which"" from=$n2 to=$c3
+@c3 syntax.clause form=declarative auxiliary=""are"" verb=""local""
+@r4 syntax.relation marker=""to"" from=$c3 to=$n4
+@n4 syntax.nominal head=""me"""
+17648,Please show me yesterday's stock price for Ford.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""show"" complement=$n1 complement=$n3
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal head=""yesterday""
+@r1 syntax.relation marker=""'s"" from=$n3 to=$n2
+@n3 syntax.nominal head=""stock price""
+@r2 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n4
+@n4 syntax.nominal head=""Ford"""
+17649,"Actually, remove Harry Potter series and add The Fantastic Beasts series","@c1 syntax.clause form=imperative modifier=""Actually"" verb=""remove"" complement=$n1
+@n1 syntax.nominal dependent=""Harry"" head=""Potter series""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""add"" complement=$n2
+@n2 syntax.nominal dependent=""The"" dependent=""Fantastic"" dependent=""Beasts"" head=""series"""
+17650,Purchase 3 tickets for the Giants concert in San francisco on ScoreBig,"@n1 syntax.nominal head=""Purchase"" dependent=""3"" dependent=""tickets""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""Giants"" head=""concert""
+@r2 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""San"" head=""francisco""
+@r3 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n4
+@n4 syntax.nominal head=""ScoreBig""
+@c1 syntax.clause form=fragment complement=$n1"
+17651,"Use Fliptix for baseball tickets, no, use Seatgeek.","@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal head=""Fliptix""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""baseball tickets""
+@c2 syntax.clause form=imperative discourse=""no"" verb=""use"" complement=$n3
+@n3 syntax.nominal head=""Seatgeek"""
+17652,Order 4 burgers.,"@n1 syntax.nominal head=""Order"" dependent=""4"" dependent=""burgers""
+@c1 syntax.clause form=fragment complement=$n1"
+17653,Add soap to the first no the second list.,"@c1 syntax.clause form=imperative verb=""Add"" complement=$n1
+@n1 syntax.nominal head=""soap""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""first"" dependent=""no"" dependent=""the"" dependent=""second"" dependent=""list"""
+17654,Make a note for Mom on my iPad wait no make it for Uncle Mark,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""no"" modifier=""make"" complement=$n1 complement=$n4
+@n1 syntax.nominal dependent=""a"" head=""note""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Mom""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""iPad"" dependent=""wait""
+@n4 syntax.nominal head=""it""
+@r3 syntax.relation marker=""for"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""Uncle"" head=""Mark"""
+17655,"Pay all past due on my student loan, no I meant my car loan.","@c1 syntax.clause form=imperative verb=""Pay"" subject=$n1
+@n1 syntax.nominal head=""all""
+@r1 syntax.relation marker=""past"" from=$c1 to=$n2
+@n2 syntax.nominal head=""due""
+@r2 syntax.relation marker=""on"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""student"" dependent=""loan""
+@c2 syntax.clause form=declarative negation=""no"" verb=""meant"" modifier=""loan"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""I""
+@n5 syntax.nominal dependent=""my"" head=""car"""
+17656,Let's check Hulu's Bond prices on Google finance,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""check"" complement=$n3
+@n2 syntax.nominal head=""Hulu""
+@r1 syntax.relation marker=""'s"" from=$n3 to=$n2
+@n3 syntax.nominal head=""Bond"" dependent=""prices""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c2 to=$n4
+@n4 syntax.nominal head=""Google"" dependent=""finance""
+@r3 syntax.relation from=$c1 to=$c2"
+17657,Make a Facebook status update.,"@c1 syntax.clause form=imperative verb=""Make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""Facebook"" head=""status"" dependent=""update"""
+17658,Via Facebook let's post a Welcome to the Weekend message.,"@r1 syntax.relation marker=""Via"" from=$c2 to=$c1
+@n1 syntax.nominal head=""Facebook""
+@c1 syntax.clause form=declarative verb=""let"" modifier=""'s"" modifier=""post"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""Welcome""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""Weekend"" head=""message""
+@c2 syntax.clause form=fragment"
+17659,Note can you make a finance post-it note with a reminder.,"@n1 syntax.nominal head=""Note""
+@c1 syntax.clause form=interrogative auxiliary=""can"" verb=""make"" subject=$n1 complement=$n2 complement=$n3
+@n2 syntax.nominal head=""you""
+@n3 syntax.nominal dependent=""a"" dependent=""finance"" dependent=""post"" dependent=""it"" head=""note""
+@r1 syntax.relation marker=""with"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""a"" head=""reminder"""
+17660,Go ahead and order a burger from Wendy's.,"@c1 syntax.clause form=imperative verb=""Go"" modifier=""ahead""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""order"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""burger""
+@r1 syntax.relation marker=""from"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Wendy's"""
+17661,Please add the following number 469-454-8900 to Paula Smith's contact info as her mobile.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""following"" head=""number""
+@n2 syntax.nominal dependent=""469"" dependent=""454"" head=""8900""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n4
+@n3 syntax.nominal head=""Paula Smith""
+@r2 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal dependent=""contact"" head=""info""
+@r3 syntax.relation marker=""as"" from=$c1 to=$n5
+@n5 syntax.nominal head=""her"" dependent=""mobile""
+@r4 syntax.relation from=$n1 to=$n2"
+17662,Let's see if we can find some um Walmart deals.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""see""
+@r1 syntax.relation marker=""if"" from=$c2 to=$c3
+@n2 syntax.nominal head=""we""
+@c3 syntax.clause form=declarative auxiliary=""can"" verb=""find"" subject=$n2 complement=$n3
+@n3 syntax.nominal head=""some um"" dependent=""Walmart"" dependent=""deals""
+@r2 syntax.relation from=$c1 to=$c2"
+17663,I need to get picked up at The Hard Rock Cafe at 2am please.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" modifier=""picked"" modifier=""up"" discourse=""please""
+@r2 syntax.relation marker=""at"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""The"" dependent=""Hard"" dependent=""Rock"" head=""Cafe""
+@r3 syntax.relation marker=""at"" from=$n2 to=$n3
+@n3 syntax.nominal head=""2am"""
+17664,Order a Lyft ride to Ontario,"@c1 syntax.clause form=imperative verb=""Order"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""Lyft"" dependent=""ride""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""Ontario"""
+17665,Log that I I did uh 12 pushups 4 times this morning.,"@c1 syntax.clause form=imperative verb=""Log""
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n1 syntax.nominal head=""I""
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative auxiliary=""did"" verb=""uh"" subject=$n1 complement=$n2 complement=$n3 complement=$n4 complement=$n5
+@n3 syntax.nominal dependent=""12"" head=""pushups""
+@n4 syntax.nominal dependent=""4"" head=""times""
+@n5 syntax.nominal dependent=""this"" head=""morning"""
+17666,"call Dairy Queen on W Fifth Ave in Columbus,OH","@c1 syntax.clause form=imperative verb=""call"" discourse=""OH"" complement=$n1
+@n1 syntax.nominal dependent=""Dairy"" head=""Queen""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal head=""W"" dependent=""Fifth"" dependent=""Ave""
+@r2 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Columbus"""
+17667,I'd like to record record that I ate I ate a small orange and a string cheese for snacks,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'d"" verb=""like"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""record"" complement=$n2
+@n2 syntax.nominal head=""record""
+@r2 syntax.relation marker=""that"" from=$c2 to=$c3
+@n3 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""ate"" subject=$n3 complement=$n4
+@n4 syntax.nominal head=""I""
+@c4 syntax.clause form=nonfinite verb=""ate"" complement=$k1
+@n5 syntax.nominal dependent=""a"" dependent=""small"" head=""orange""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal dependent=""a"" head=""string"" dependent=""cheese""
+@r3 syntax.relation marker=""for"" from=$n6 to=$n7
+@n7 syntax.nominal head=""snacks""
+@r4 syntax.relation from=$c3 to=$c4"
+17668,Record my morning run.,"@c1 syntax.clause form=imperative verb=""Record"" complement=$n1
+@n1 syntax.nominal dependent=""my"" head=""morning"" dependent=""run"""
+17669,make a phone call to toby,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""phone"" dependent=""call""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""toby"""
+17670,Pay the max amount for my August credit card payment.,"@c1 syntax.clause form=imperative verb=""Pay"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""max"" head=""amount""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""my"" dependent=""August"" dependent=""credit"" head=""card payment"""
+17671,Exit my workout,"@c1 syntax.clause form=imperative verb=""Exit"" subject=$n1
+@n1 syntax.nominal dependent=""my"" head=""workout"""
+17672,Can I get some school supplies?,"@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""get"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""I""
+@n2 syntax.nominal dependent=""some"" head=""school"" dependent=""supplies"""
+17673,I want to see unread messages.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""see"" complement=$n2
+@n2 syntax.nominal head=""unread"" dependent=""messages"""
+17674,Order a Lyft ride.,"@c1 syntax.clause form=imperative verb=""Order"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""Lyft"" dependent=""ride"""
+17675,"Show me my running stats using Runtastic, uhh actually Nike Run Club.","@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""my"" dependent=""running"" head=""stats""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n3
+@n3 syntax.nominal head=""Runtastic""
+@c3 syntax.clause form=imperative verb=""uhh"" complement=$n4
+@n4 syntax.nominal dependent=""actually"" head=""Nike Run Club""
+@r1 syntax.relation from=$c1 to=$c2"
+17676,Have Uber nevermind have Lyft give me a ride to work.,"@c1 syntax.clause form=interrogative verb=""Have"" modifier=""have"" complement=$n1
+@n1 syntax.nominal dependent=""Uber"" head=""nevermind""
+@n2 syntax.nominal head=""Lyft""
+@c2 syntax.clause form=declarative verb=""give"" subject=$n2 complement=$n3 complement=$n4
+@n3 syntax.nominal head=""me""
+@n4 syntax.nominal dependent=""a"" head=""ride""
+@r1 syntax.relation marker=""to"" from=$n4 to=$n5
+@n5 syntax.nominal head=""work""
+@r2 syntax.relation from=$c1 to=$c2"
+17677,Get um a air fryer.,"@c1 syntax.clause form=imperative verb=""Get"" modifier=""um"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""air"" dependent=""fryer"""
+17678,I would like to cancel my ride to work Tuesday I mean today.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""would"" verb=""like"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""cancel"" complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""ride""
+@r2 syntax.relation marker=""to"" from=$n2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""work""
+@c4 syntax.clause form=declarative verb=""Tuesday"" modifier=""mean"" modifier=""today"" complement=$n3
+@n3 syntax.nominal head=""I""
+@r3 syntax.relation from=$c3 to=$c4"
+17679,Deliver a 16 inch taco pizza.,"@c1 syntax.clause form=imperative verb=""Deliver"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""16"" head=""inch"" dependent=""taco"" dependent=""pizza"""
+17680,View my bank statement for january,"@n1 syntax.nominal head=""View"" dependent=""my"" dependent=""bank"" dependent=""statement""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""january""
+@c1 syntax.clause form=fragment complement=$n1"
+17681,I have to get a new outfit at Wal-Mart.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""have"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""new"" head=""outfit""
+@r2 syntax.relation marker=""at"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""Wal"" head=""Mart"""
+17682,Pull up gas stations in Metro Atlanta for me now.,"@c1 syntax.clause form=imperative verb=""Pull"" modifier=""up"" modifier=""now"" complement=$n1
+@n1 syntax.nominal head=""gas stations""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""Metro"" head=""Atlanta""
+@r2 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal head=""me"""
+17683,Have Lyft disregard my request for pick-up.,"@c1 syntax.clause form=imperative verb=""Have"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""Lyft disregard""
+@n2 syntax.nominal dependent=""my"" head=""request""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""pick"" head=""up"""
+17684,Add cornstarch to the first no the second list.,"@c1 syntax.clause form=imperative verb=""Add"" complement=$n1
+@n1 syntax.nominal head=""cornstarch""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""first"" dependent=""no"" dependent=""the"" dependent=""second"" dependent=""list"""
+17685,"Please get me a large, no small McDonald's french fries?","@c1 syntax.clause form=imperative discourse=""Please"" verb=""get"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""a"" head=""large""
+@n3 syntax.nominal dependent=""no"" head=""small"" dependent=""McDonald""
+@c2 syntax.clause form=interrogative auxiliary=""'s"" verb=""french"" modifier=""fries"" complement=$n3"
+17686,I'm done with my morning jog.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'m"" verb=""done"" subject=$n1
+@r1 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" head=""morning"" dependent=""jog"""
+17687,Add home number 777-2345 to Chelsie's contact.,"@c1 syntax.clause form=imperative verb=""Add"" complement=$n1
+@n1 syntax.nominal head=""home"" dependent=""number""
+@n2 syntax.nominal dependent=""777"" head=""2345""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n4
+@n3 syntax.nominal head=""Chelsie""
+@r2 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal head=""contact""
+@r3 syntax.relation from=$n1 to=$n2"
+17688,"Write an email to John Smith, no I mean to Jonh Jones and attach the flight schedule.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""an"" head=""email""
+@r1 syntax.relation marker=""to"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""John"" head=""Smith""
+@c2 syntax.clause form=fragment negation=""no"" ellipsis=$c1
+@n3 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""mean"" subject=$n3
+@r2 syntax.relation marker=""to"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""Jonh"" head=""Jones""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""attach"" complement=$n5
+@n5 syntax.nominal dependent=""the"" head=""flight"" dependent=""schedule"""
+17689,Tell Fitness that I did a 30 minute cardio workout this morning.,"@c1 syntax.clause form=imperative verb=""Tell"" complement=$n1
+@n1 syntax.nominal head=""Fitness""
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""did"" subject=$n2 complement=$n3 complement=$n4
+@n3 syntax.nominal dependent=""a"" dependent=""30"" head=""minute"" dependent=""cardio"" dependent=""workout""
+@n4 syntax.nominal dependent=""this"" head=""morning"""
+17690,Add 500 calorie breakfast.,"@c1 syntax.clause form=imperative verb=""Add"" modifier=""breakfast"" complement=$n1
+@n1 syntax.nominal head=""500 calorie"""
+17691,"Make a purchase for 3 tickets, make that 4, to see Korn and Evanescense this weekend.","@c1 syntax.clause form=imperative verb=""Make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""purchase""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""3 tickets""
+@c2 syntax.clause form=imperative verb=""make"" complement=$n3
+@n3 syntax.nominal head=""that 4""
+@r2 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""see"" complement=$k1 complement=$n6
+@n4 syntax.nominal head=""Korn""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal head=""Evanescense""
+@n6 syntax.nominal dependent=""this"" head=""weekend"""
+17692,With Postmates order Publix subs.,"@r1 syntax.relation marker=""With"" from=$c1 to=$n1
+@n1 syntax.nominal head=""Postmates order"" dependent=""Publix"" dependent=""subs""
+@c1 syntax.clause form=fragment"
+17693,"are there any free parking spots in Charleston, WV?","@c1 syntax.clause form=interrogative verb=""are"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""there""
+@n2 syntax.nominal dependent=""any"" head=""free"" dependent=""parking"" dependent=""spots""
+@r1 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Charleston""
+@n4 syntax.nominal head=""WV""
+@r2 syntax.relation from=$n3 to=$n4"
+17694,actually never mind,"@c1 syntax.clause form=fragment modifier=""actually"" discourse=""never"" discourse=""mind"""
+17695,"Resume tracking my jog, er, swim, on Strava, on my smartphone, I mean, my smartwatch.","@c1 syntax.clause form=imperative verb=""Resume"" auxiliary=""er""
+@c2 syntax.clause form=nonfinite verb=""tracking"" complement=$n1
+@n1 syntax.nominal dependent=""my"" head=""jog""
+@c3 syntax.clause form=imperative verb=""swim""
+@r1 syntax.relation marker=""on"" from=$c3 to=$n2
+@n2 syntax.nominal head=""Strava""
+@r2 syntax.relation marker=""on"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""smartphone""
+@n4 syntax.nominal head=""I""
+@c4 syntax.clause form=declarative verb=""mean"" subject=$n4 complement=$n5
+@n5 syntax.nominal dependent=""my"" head=""smartwatch""
+@r3 syntax.relation from=$c1 to=$c2"
+17696,show me the status of my ball cards order on amazon,"@c1 syntax.clause form=imperative verb=""show"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""the"" head=""status""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""my"" dependent=""ball"" head=""cards"" dependent=""order""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n4
+@n4 syntax.nominal head=""amazon"""
+17697,I want to get mom some some more flowers from Penny & Irenes Flower Shop using my visa.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2 complement=$n3
+@n2 syntax.nominal head=""mom"" dependent=""some""
+@n3 syntax.nominal dependent=""some"" dependent=""more"" head=""flowers""
+@r2 syntax.relation marker=""from"" from=$n3 to=$n4
+@n4 syntax.nominal head=""Penny & Irenes Flower Shop""
+@c3 syntax.clause form=nonfinite verb=""using"" complement=$n5
+@n5 syntax.nominal dependent=""my"" head=""visa""
+@r3 syntax.relation from=$n3 to=$c3"
+17698,What's the status of my shoes order from DSW?,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""'s"" subject=$n2 complement=$n1
+@n2 syntax.nominal dependent=""the"" head=""status""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""shoes"" dependent=""order""
+@r2 syntax.relation marker=""from"" from=$n2 to=$n4
+@n4 syntax.nominal head=""DSW"""
+17699,What are health details,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""are"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""health"" head=""details"""
+17700,Tell me how much umm how much my gas bill is.,"@c1 syntax.clause form=imperative verb=""Tell"" complement=$n1
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""how"" dependent=""much"" head=""umm""
+@n3 syntax.nominal dependent=""how"" dependent=""much"" dependent=""my"" dependent=""gas"" head=""bill""
+@c2 syntax.clause form=declarative verb=""is"" subject=$n2 complement=$n3
+@r1 syntax.relation from=$c1 to=$c2"
+17701,I don't need my Lyft ride.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""do"" negation=""n't"" verb=""need"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""Lyft"" dependent=""ride"""
+17702,I need to track my exercise for the next 20 minutes.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""track"" complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""exercise""
+@r2 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""next"" dependent=""20"" dependent=""minutes"""
+17703,Log that I did 40 actually 39 sit-ups.,"@c1 syntax.clause form=imperative verb=""Log""
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n1 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""did"" subject=$n1 complement=$n2 complement=$n3
+@n2 syntax.nominal head=""40""
+@n3 syntax.nominal dependent=""actually"" dependent=""39"" dependent=""sit"" head=""ups"""
+17704,read my packing list to me,"@c1 syntax.clause form=imperative verb=""read"" complement=$n1
+@n1 syntax.nominal dependent=""my"" head=""packing list""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""me"""
+17705,I need to know the stock price of AMD.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""know"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""stock"" dependent=""price""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""AMD"""
+17706,Hey Uber cancel my trip to Pizza Hut,"@c1 syntax.clause form=imperative discourse=""Hey"" verb=""Uber"" modifier=""cancel"" subject=$n1
+@n1 syntax.nominal dependent=""my"" head=""trip""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""Pizza"" head=""Hut"""
+17707,What's my blood sugar sugar stats on FitBit?,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""'s"" subject=$n2 complement=$n1
+@n2 syntax.nominal dependent=""my"" dependent=""blood"" dependent=""sugar"" head=""sugar stats""
+@r1 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal head=""FitBit"""
+17708,How did Apple do on Nasdaq last year?,"@c1 syntax.clause form=interrogative modifier=""How"" modifier=""did"" verb=""do"" subject=$n1
+@n1 syntax.nominal head=""Apple""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""Nasdaq"" dependent=""last"" head=""year"""
+17709,Find $40 Paint and Pour classes in Mishawaka.,"@c1 syntax.clause form=imperative verb=""Find"" complement=$n1
+@n1 syntax.nominal dependent=""$"" dependent=""40"" head=""Paint"" dependent=""and"" dependent=""Pour"" dependent=""classes""
+@r1 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal head=""Mishawaka"""
+17710,I need to order a burger from Chili's using Doordash.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""order"" complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""burger""
+@r2 syntax.relation marker=""from"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Chili's""
+@c3 syntax.clause form=nonfinite verb=""using"" complement=$n4
+@n4 syntax.nominal head=""Doordash""
+@r3 syntax.relation from=$n2 to=$c3"
+17711,Add to my add to my list cat food.,"@c1 syntax.clause form=imperative verb=""Add""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""my"" head=""add""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" dependent=""list"" head=""cat"" dependent=""food"""
+17712,Food order can you order my regular coffee from Dunkin.,"@n1 syntax.nominal dependent=""Food"" head=""order""
+@c1 syntax.clause form=interrogative auxiliary=""can"" verb=""order"" subject=$n1 complement=$n2 complement=$n3
+@n2 syntax.nominal head=""you""
+@n3 syntax.nominal dependent=""my"" dependent=""regular"" head=""coffee""
+@r1 syntax.relation marker=""from"" from=$c1 to=$n4
+@n4 syntax.nominal head=""Dunkin"""
+17713,starting shooting video,"@n1 syntax.nominal head=""starting"" dependent=""shooting"" dependent=""video""
+@c1 syntax.clause form=fragment complement=$n1"
+17714,Cancel that Uber ride set to arrive in 10 minutes.,"@c1 syntax.clause form=imperative verb=""Cancel"" complement=$n1
+@n1 syntax.nominal dependent=""that"" head=""Uber ride set""
+@r1 syntax.relation marker=""to"" from=$n1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""arrive""
+@r2 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""10"" head=""minutes"""
+17715,Let's add 615-6565 as Alex's home number.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""add"" complement=$n2
+@n2 syntax.nominal dependent=""615"" head=""6565""
+@r1 syntax.relation marker=""as"" from=$c2 to=$n4
+@n3 syntax.nominal head=""Alex""
+@r2 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal head=""home number""
+@r3 syntax.relation from=$c1 to=$c2"
+17716,"Bring up local shoe stores, no grocery stores that are open on Google Maps.","@c1 syntax.clause form=imperative verb=""Bring"" modifier=""up"" complement=$n1
+@n1 syntax.nominal dependent=""local"" head=""shoe stores""
+@n2 syntax.nominal dependent=""no"" dependent=""grocery"" head=""stores""
+@r1 syntax.relation marker=""that"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative auxiliary=""are"" verb=""open""
+@r2 syntax.relation marker=""on"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""Google"" head=""Maps""
+@r3 syntax.relation from=$n1 to=$n2"
+17717,Make a note for Dad on my main device wait no make it for Mom.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""no"" modifier=""make"" complement=$n1 complement=$n4
+@n1 syntax.nominal dependent=""a"" head=""note""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Dad""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""my"" dependent=""main"" head=""device wait""
+@n4 syntax.nominal head=""it""
+@r3 syntax.relation marker=""for"" from=$c1 to=$n5
+@n5 syntax.nominal head=""Mom"""
+17718,Log rice and vegetables for lunch today.,"@n1 syntax.nominal head=""Log"" dependent=""rice""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n2
+@n2 syntax.nominal head=""vegetables""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""lunch""
+@c1 syntax.clause form=fragment modifier=""today"" complement=$k1"
+17719,Could you help me with tracking exercise?,"@c1 syntax.clause form=interrogative auxiliary=""Could"" verb=""help"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""me""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n3
+@n3 syntax.nominal head=""tracking"" dependent=""exercise"""
+17720,"I want to order breakfast from iHop , no wait make that Waffle House.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""order"" complement=$n2
+@n2 syntax.nominal head=""breakfast""
+@r2 syntax.relation marker=""from"" from=$c2 to=$n3
+@n3 syntax.nominal head=""iHop""
+@n4 syntax.nominal dependent=""no"" head=""wait"" dependent=""make""
+@r3 syntax.relation marker=""that"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""Waffle"" head=""House""
+@c3 syntax.clause form=fragment complement=$n4"
+17721,Can you bring up the email Bob sent me?,"@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""bring"" modifier=""up"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" head=""email"" dependent=""Bob"" dependent=""sent""
+@n3 syntax.nominal head=""me""
+@r1 syntax.relation from=$n2 to=$n3"
+17722,On my Iphone I mean Samsung lets record a video.,"@r1 syntax.relation marker=""On"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""my"" head=""Iphone""
+@n2 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""mean"" subject=$n2
+@n3 syntax.nominal head=""Samsung"" dependent=""lets""
+@c2 syntax.clause form=nonfinite verb=""record"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""a"" head=""video""
+@r2 syntax.relation from=$c1 to=$c2"
+17723,Display my previous Outlook note.,"@c1 syntax.clause form=imperative verb=""Display"" complement=$n1
+@n1 syntax.nominal dependent=""my"" head=""previous"" dependent=""Outlook"" dependent=""note"""
+17724,Log with MyFitnessPal to calculate how many calories were in my lunch.,"@n1 syntax.nominal head=""Log""
+@r1 syntax.relation marker=""with"" from=$n1 to=$n2
+@n2 syntax.nominal head=""MyFitnessPal""
+@r2 syntax.relation marker=""to"" from=$n2 to=$c1
+@c1 syntax.clause form=nonfinite verb=""calculate""
+@n3 syntax.nominal dependent=""how"" dependent=""many"" head=""calories""
+@c2 syntax.clause form=declarative verb=""were"" complement=$n3
+@r3 syntax.relation marker=""in"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""my"" head=""lunch""
+@c3 syntax.clause form=fragment complement=$n1
+@r4 syntax.relation from=$c1 to=$c2"
+17725,Order a ride order a ride in 30 minutes to oak City,"@c1 syntax.clause form=imperative verb=""Order"" subject=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""ride"" dependent=""order""
+@n2 syntax.nominal dependent=""a"" head=""ride""
+@r1 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""30"" head=""minutes""
+@r2 syntax.relation marker=""to"" from=$n2 to=$n4
+@n4 syntax.nominal dependent=""oak"" head=""City"""
+17726,Reply via Gmail that I will be late,"@n1 syntax.nominal head=""Reply via"" dependent=""Gmail""
+@r1 syntax.relation marker=""that"" from=$n1 to=$c1
+@n2 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""will"" verb=""be"" modifier=""late"" subject=$n2
+@c2 syntax.clause form=fragment complement=$n1"
+17727,Shoot a video using a black and white filter.,"@c1 syntax.clause form=imperative verb=""Shoot"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""video""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""black"" dependent=""and"" dependent=""white"" dependent=""filter""
+@r1 syntax.relation from=$n1 to=$c2"
+17728,"Pay the minimum amount for this month, no pay $50.","@c1 syntax.clause form=imperative verb=""Pay"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""minimum"" head=""amount""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""this"" head=""month""
+@n3 syntax.nominal dependent=""no"" dependent=""pay"" head=""$50""
+@r2 syntax.relation from=$n1 to=$n3"
+17729,"Hey TripAdvisor, pull up top-rated car parks under $10","@c1 syntax.clause form=declarative discourse=""Hey"" verb=""pull"" modifier=""up"" modifier=""top"" subject=$n1
+@n1 syntax.nominal head=""TripAdvisor""
+@c2 syntax.clause form=nonfinite verb=""rated"" complement=$n2
+@n2 syntax.nominal head=""car"" dependent=""parks""
+@r1 syntax.relation attachment=ambiguous marker=""under"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""$"" head=""10""
+@r2 syntax.relation from=$c1 to=$c2"
+17730,See stock exchange prices from yesterday.,"@c1 syntax.clause form=imperative verb=""See"" complement=$n1
+@n1 syntax.nominal head=""stock"" dependent=""exchange"" dependent=""prices""
+@r1 syntax.relation attachment=ambiguous marker=""from"" from=$c1 to=$n2
+@n2 syntax.nominal head=""yesterday"""
+17731,Will you now check the status of my Barnes and Noble order?,"@c1 syntax.clause form=interrogative auxiliary=""Will"" modifier=""now"" verb=""check"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" head=""status""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""Barnes and Noble order"""
+17732,Get my get my credit card bill paid.,"@c1 syntax.clause form=imperative verb=""Get"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""my"" head=""get""
+@n2 syntax.nominal dependent=""my"" dependent=""credit"" dependent=""card"" head=""bill paid"""
+17733,Put Heidi's work number 999-5555 in my contacts.,"@c1 syntax.clause form=imperative verb=""Put"" complement=$n2
+@n1 syntax.nominal head=""Heidi""
+@r1 syntax.relation marker=""'s"" from=$n2 to=$n1
+@n2 syntax.nominal head=""work"" dependent=""number""
+@n3 syntax.nominal dependent=""999"" head=""5555""
+@r2 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""my"" head=""contacts""
+@r3 syntax.relation from=$n2 to=$n3"
+17734,Initiate myfitnesspal running,"@c1 syntax.clause form=imperative verb=""Initiate"" complement=$n1
+@n1 syntax.nominal head=""myfitnesspal"" dependent=""running"""
+17735,Stop the exercise on my phone for a 5 minute break,"@c1 syntax.clause form=imperative verb=""Stop"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""exercise""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""my"" head=""phone""
+@r2 syntax.relation marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""5"" head=""minute"" dependent=""break"""
+17736,Order a ride arriving at Jefferson County Courthouse at 8am.,"@c1 syntax.clause form=imperative verb=""Order"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""ride""
+@c2 syntax.clause form=nonfinite verb=""arriving""
+@r1 syntax.relation marker=""at"" from=$c2 to=$n2
+@n2 syntax.nominal head=""Jefferson County Courthouse""
+@r2 syntax.relation attachment=ambiguous marker=""at"" from=$c2 to=$n3
+@n3 syntax.nominal head=""8am""
+@r3 syntax.relation from=$n1 to=$c2"
+17737,End my boxing workout.,"@c1 syntax.clause form=imperative verb=""End"" modifier=""workout"" subject=$n1
+@n1 syntax.nominal dependent=""my"" head=""boxing"""
+17738,"actually what is in Gallipolis, OH","@c1 syntax.clause form=declarative modifier=""actually"" verb=""is"" modifier=""OH"" complement=$n1
+@n1 syntax.nominal head=""what""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal head=""Gallipolis"""
+17739,Please start tracking exercise.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""start"" complement=$n1
+@n1 syntax.nominal head=""tracking"" dependent=""exercise"""
+17740,I have to get new Brooks running shoes.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""have"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal dependent=""new"" head=""Brooks"" dependent=""running"" dependent=""shoes"""
+17741,"I want to post on Instagram, no I mean Facebook.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""post""
+@r2 syntax.relation marker=""on"" from=$c2 to=$n2
+@n2 syntax.nominal head=""Instagram""
+@n3 syntax.nominal head=""no I""
+@c3 syntax.clause form=declarative verb=""mean"" subject=$n3 complement=$n4
+@n4 syntax.nominal head=""Facebook"""
+17742,Please check if the post office has delivered my Thymes order yet.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""check""
+@r1 syntax.relation marker=""if"" from=$c1 to=$c2
+@n1 syntax.nominal dependent=""the"" dependent=""post"" head=""office""
+@c2 syntax.clause form=declarative verb=""has"" modifier=""delivered"" modifier=""yet"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""Thymes order"""
+17743,Are any of the parking garages wheelchair accessible?,"@c1 syntax.clause form=interrogative verb=""Are"" modifier=""wheelchair"" modifier=""accessible"" complement=$n1
+@n1 syntax.nominal head=""any""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""parking"" head=""garages"""
+17744,Retrieve all my work messages from Slack.,"@c1 syntax.clause form=imperative verb=""Retrieve"" complement=$n1
+@n1 syntax.nominal dependent=""all"" dependent=""my"" head=""work messages""
+@r1 syntax.relation marker=""from"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Slack"""
+17745,Tell MyFitnessPal that I ran 3 miles this morning.,"@c1 syntax.clause form=imperative verb=""Tell"" complement=$n1
+@n1 syntax.nominal head=""MyFitnessPal""
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""ran"" subject=$n2 complement=$n3 complement=$n4
+@n3 syntax.nominal head=""3 miles""
+@n4 syntax.nominal dependent=""this"" head=""morning"""
+17746,What was the close price of Cisco?,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""was"" subject=$n2 complement=$n1
+@n2 syntax.nominal dependent=""the"" head=""close"" dependent=""price""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Cisco"""
+17747,Post on Twitter that I am single yeah single.,"@n1 syntax.nominal head=""Post""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Twitter""
+@r2 syntax.relation attachment=ambiguous marker=""that"" from=$c2 to=$c1
+@n3 syntax.nominal head=""I""
+@n4 syntax.nominal head=""single yeah""
+@c1 syntax.clause form=declarative auxiliary=""am"" verb=""single"" subject=$n3 complement=$n4
+@c2 syntax.clause form=fragment complement=$n1"
+17748,How is Apple performing today?,"@c1 syntax.clause form=interrogative modifier=""How"" verb=""is"" modifier=""performing"" modifier=""today"" complement=$n1
+@n1 syntax.nominal head=""Apple"""
+17749,Please check Fed Ex number 9999 9999 9999 and tell me where my headphones are that I ordered from Walmart.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""check"" complement=$n1
+@n1 syntax.nominal dependent=""Fed"" dependent=""Ex"" head=""number""
+@n2 syntax.nominal head=""9999 9999 9999""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""tell"" complement=$n3
+@n3 syntax.nominal head=""me""
+@c3 syntax.clause form=declarative modifier=""where"" verb=""are"" subject=$n4
+@n4 syntax.nominal dependent=""my"" head=""headphones""
+@r1 syntax.relation marker=""that"" from=$n4 to=$c4
+@n5 syntax.nominal head=""I""
+@c4 syntax.clause form=declarative verb=""ordered"" subject=$n5
+@r2 syntax.relation marker=""from"" from=$c4 to=$n6
+@n6 syntax.nominal head=""Walmart""
+@r3 syntax.relation from=$n1 to=$n2
+@r4 syntax.relation from=$c2 to=$c3"
+17750,What does Susan's message say?,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""does"" modifier=""say"" complement=$n3
+@n2 syntax.nominal head=""Susan""
+@r1 syntax.relation marker=""'s"" from=$n3 to=$n2
+@n3 syntax.nominal head=""message""
+@c2 syntax.clause form=fragment complement=$n1"
+17751,Let um Strava know that I did a 2 hour jog today.,"@c1 syntax.clause form=imperative verb=""Let"" discourse=""um"" complement=$n1
+@n1 syntax.nominal head=""Strava know""
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""did"" modifier=""today"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""2"" dependent=""hour"" head=""jog"""
+17752,"Let's log the 30 minute yoga workout, I mean cycling workout.","@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""log"" complement=$n2 complement=$n3
+@n2 syntax.nominal dependent=""the"" dependent=""30"" head=""minute""
+@n3 syntax.nominal head=""yoga"" dependent=""workout""
+@n4 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""mean"" modifier=""cycling"" modifier=""workout"" subject=$n4
+@r1 syntax.relation from=$c1 to=$c2"
+17753,Enter a small 200 cal sandwich for lunch.,"@c1 syntax.clause form=imperative verb=""Enter"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""small"" head=""200 cal sandwich""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""lunch"""
+17754,Put um $20 towards my Paypal account.,"@c1 syntax.clause form=imperative verb=""Put"" modifier=""um"" complement=$n1
+@n1 syntax.nominal dependent=""$"" head=""20""
+@r1 syntax.relation marker=""towards"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" dependent=""Paypal"" head=""account"""
+17755,Let's play a driving game umm on the PS4.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""play"" complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""driving"" head=""game"" dependent=""umm""
+@r1 syntax.relation marker=""on"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""PS4""
+@r2 syntax.relation from=$c1 to=$c2"
+17756,"Buy 2, no make that 4, tickets on Ticketmaster, to see Adele's concert in Las Vegas.","@c1 syntax.clause form=imperative verb=""Buy"" complement=$n1
+@n1 syntax.nominal head=""2""
+@c2 syntax.clause form=imperative modifier=""no"" verb=""make"" complement=$n2 complement=$n3
+@n2 syntax.nominal dependent=""that"" head=""4""
+@n3 syntax.nominal head=""tickets""
+@r1 syntax.relation marker=""on"" from=$n3 to=$n4
+@n4 syntax.nominal head=""Ticketmaster""
+@r2 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""see"" complement=$n6
+@n5 syntax.nominal head=""Adele""
+@r3 syntax.relation marker=""'s"" from=$n6 to=$n5
+@n6 syntax.nominal head=""concert""
+@r4 syntax.relation attachment=ambiguous marker=""in"" from=$c3 to=$n7
+@n7 syntax.nominal dependent=""Las"" head=""Vegas"""
+17757,What is the status of my order number ABC-123 from FedEx?,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""is"" subject=$n2 complement=$n1
+@n2 syntax.nominal dependent=""the"" head=""status""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""my"" dependent=""order"" head=""number""
+@n4 syntax.nominal dependent=""ABC"" head=""123""
+@r2 syntax.relation marker=""from"" from=$n2 to=$n5
+@n5 syntax.nominal head=""FedEx""
+@r3 syntax.relation from=$n3 to=$n4"
+17758,Pull up the list with Iron Man and Thor on it.,"@c1 syntax.clause form=imperative verb=""Pull"" modifier=""up"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""list""
+@r1 syntax.relation marker=""with"" from=$n1 to=$k1
+@n2 syntax.nominal head=""Iron Man""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal head=""Thor""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n4
+@n4 syntax.nominal head=""it"""
+17759,"Please show me any discounts T-Mobile, er actually AT&T has currently.","@c1 syntax.clause form=imperative discourse=""Please"" verb=""show"" modifier=""er"" modifier=""actually"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""any"" head=""discounts""
+@n3 syntax.nominal dependent=""T"" head=""Mobile""
+@r1 syntax.relation attachment=ambiguous marker=""AT"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""&"" head=""T""
+@c2 syntax.clause form=declarative verb=""has"" modifier=""currently""
+@r2 syntax.relation from=$n2 to=$c2
+@r3 syntax.relation from=$n2 to=$n3"
+17760,Play Word Farm Adventure on level 10 on my cell phone.,"@c1 syntax.clause form=imperative verb=""Play"" complement=$n1
+@n1 syntax.nominal dependent=""Word"" head=""Farm Adventure""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""level""
+@n3 syntax.nominal head=""10""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""my"" dependent=""cell"" head=""phone""
+@r3 syntax.relation from=$n2 to=$n3"
+17761,Please stop my run workout now.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""stop"" complement=$n1
+@n1 syntax.nominal dependent=""my"" head=""run"" dependent=""workout"" dependent=""now"""
+17762,Per my Polar what was my heart rate yesterday morning?,"@r1 syntax.relation marker=""Per"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""my"" head=""Polar""
+@n2 syntax.nominal head=""what""
+@c1 syntax.clause form=interrogative verb=""was"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""my"" dependent=""heart"" head=""rate"" dependent=""yesterday"" dependent=""morning"""
+17763,"I want pasta, sorry no just the chicken.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""pasta""
+@c2 syntax.clause form=fragment discourse=""sorry"" modifier=""no"" complement=$n3
+@n3 syntax.nominal dependent=""just"" dependent=""the"" head=""chicken"""
+17764,Open my uhh installed apps.,"@c1 syntax.clause form=interrogative verb=""Open"" modifier=""installed"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""my"" head=""uhh""
+@n2 syntax.nominal head=""apps"""
+17765,Retrieve starred messages.,"@c1 syntax.clause form=imperative verb=""Retrieve"" complement=$n1
+@n1 syntax.nominal head=""starred"" dependent=""messages"""
+17766,I need to get flowers for my mom for her birthday,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal head=""flowers""
+@r2 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""mom""
+@r3 syntax.relation attachment=ambiguous marker=""for"" from=$c2 to=$n4
+@n4 syntax.nominal head=""her"" dependent=""birthday"""
+17767,initiate 2-hour workout on my phone,"@c1 syntax.clause form=imperative verb=""initiate"" complement=$n1
+@n1 syntax.nominal dependent=""2"" head=""hour workout""
+@r1 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" head=""phone"""
+17768,Purchase 2 tickets for the Luke Bryan show in Jacksonville Florida.,"@c1 syntax.clause form=fragment discourse=""Purchase"" complement=$n1
+@n1 syntax.nominal dependent=""2"" head=""tickets""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""Luke"" dependent=""Bryan"" head=""show""
+@r2 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""Jacksonville"" head=""Florida"""
+17769,Show me the stock prices for Wal Mart.,"@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""the"" dependent=""stock"" head=""prices""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Wal Mart"""
+17770,Add grapes at the top spot of the list called To Do wait no Shopping,"@c1 syntax.clause form=imperative verb=""Add"" complement=$n1
+@n1 syntax.nominal head=""grapes""
+@r1 syntax.relation marker=""at"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""top"" head=""spot""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""list""
+@c2 syntax.clause form=nonfinite verb=""called""
+@r3 syntax.relation marker=""To"" from=$c2 to=$n4
+@n4 syntax.nominal head=""Do"" dependent=""wait"" dependent=""no"" dependent=""Shopping""
+@r4 syntax.relation from=$n3 to=$c2"
+17771,Let's see the average no make that the high price of AT&T stock.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""see"" modifier=""no"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""average""
+@c3 syntax.clause form=nonfinite verb=""make"" complement=$n3 complement=$n4
+@n3 syntax.nominal head=""that""
+@n4 syntax.nominal dependent=""the"" head=""high"" dependent=""price""
+@r1 syntax.relation marker=""of"" from=$n4 to=$k1
+@n5 syntax.nominal head=""AT""
+@k1 syntax.coordination conjunction=""&"" conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal dependent=""T"" head=""stock""
+@r2 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$c2 to=$c3"
+17772,I have to get some groceries.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""have"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal head=""some"" dependent=""groceries"""
+17773,Cancel that Uber ride from the store.,"@c1 syntax.clause form=imperative verb=""Cancel"" complement=$n1
+@n1 syntax.nominal dependent=""that"" head=""Uber"" dependent=""ride""
+@r1 syntax.relation marker=""from"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""store"""
+17774,"Add contact to my Skype scratch that, my Zoom list.","@c1 syntax.clause form=imperative verb=""Add"" complement=$n1
+@n1 syntax.nominal head=""contact""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" head=""Skype"" dependent=""scratch""
+@r2 syntax.relation marker=""that"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""my"" dependent=""Zoom"" head=""list"""
+17775,"Tell me what Katie, I mean Kathryn sent me.","@c1 syntax.clause form=imperative verb=""Tell"" complement=$n1
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""what"" head=""Katie""
+@n3 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""mean"" subject=$n3 complement=$n2 complement=$n4
+@n4 syntax.nominal head=""Kathryn"" dependent=""sent""
+@n5 syntax.nominal head=""me""
+@r1 syntax.relation from=$c1 to=$c2
+@r2 syntax.relation from=$n4 to=$n5"
+17776,Order a ride arriving at the theater of dreams at 1:30pm.,"@c1 syntax.clause form=imperative verb=""Order"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""ride""
+@c2 syntax.clause form=nonfinite verb=""arriving""
+@r1 syntax.relation marker=""at"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""theater""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""dreams""
+@r3 syntax.relation marker=""at"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""1"" head=""30pm""
+@r4 syntax.relation from=$n1 to=$c2"
+17777,Get a um a witch's costume from Target.,"@c1 syntax.clause form=imperative verb=""Get"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""um""
+@n2 syntax.nominal dependent=""a"" head=""witch""
+@n3 syntax.nominal head=""'s costume""
+@r1 syntax.relation marker=""from"" from=$n3 to=$n4
+@n4 syntax.nominal head=""Target""
+@r2 syntax.relation from=$n2 to=$n3"
+17778,End yoga on tablet,"@n1 syntax.nominal head=""End"" dependent=""yoga""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""tablet""
+@c1 syntax.clause form=fragment complement=$n1"
+17779,I'm ready to resume my daily routine on Nike Run Club.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'m"" verb=""ready"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""resume"" modifier=""routine"" complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""daily""
+@r2 syntax.relation marker=""on"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""Nike"" dependent=""Run"" head=""Club"""
+17780,Please check on um order order number CUS3459.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""check"" modifier=""on"" modifier=""um"" modifier=""CUS3459"" complement=$n1
+@n1 syntax.nominal dependent=""order"" dependent=""order"" head=""number"""
+17781,"That 20 lap swim I did at 9 am, log it in Google Fit, please.","@n1 syntax.nominal head=""That""
+@n2 syntax.nominal head=""20""
+@c1 syntax.clause form=declarative verb=""lap"" subject=$n1
+@c2 syntax.clause form=nonfinite verb=""swim""
+@n3 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""did"" subject=$n3
+@r1 syntax.relation marker=""at"" from=$c3 to=$n4
+@n4 syntax.nominal head=""9"" dependent=""am""
+@c4 syntax.clause form=imperative verb=""log"" discourse=""please"" complement=$n5
+@n5 syntax.nominal head=""it""
+@r2 syntax.relation marker=""in"" from=$c4 to=$n6
+@n6 syntax.nominal head=""Google"" dependent=""Fit""
+@r3 syntax.relation from=$n1 to=$n2
+@r4 syntax.relation from=$c1 to=$c2
+@r5 syntax.relation from=$c2 to=$c3"
+17782,Look for cheap hair salons around here.,"@c1 syntax.clause form=imperative verb=""Look""
+@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""cheap"" head=""hair"" dependent=""salons"" dependent=""around"" dependent=""here"""
+17783,"Oops, is the Parking Wilson open on the weekends in Locmariaquer?","@c1 syntax.clause form=interrogative discourse=""Oops"" verb=""is"" auxiliary=""open"" subject=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Parking"" head=""Wilson""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""weekends""
+@r2 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Locmariaquer"""
+17784,"Pull up a note named, Today's emails.","@c1 syntax.clause form=imperative verb=""Pull"" modifier=""up"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""note""
+@c2 syntax.clause form=nonfinite verb=""named""
+@n2 syntax.nominal head=""Today""
+@c3 syntax.clause form=declarative verb=""'s"" complement=$n2 complement=$n3
+@n3 syntax.nominal head=""emails""
+@r1 syntax.relation from=$n1 to=$c2"
+17785,"Launch Netflix on my tablet, no make that my phone.","@n1 syntax.nominal dependent=""Launch"" head=""Netflix""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""my"" head=""tablet""
+@c1 syntax.clause form=imperative negation=""no"" verb=""make"" complement=$n3 complement=$n4
+@n3 syntax.nominal head=""that""
+@n4 syntax.nominal dependent=""my"" head=""phone""
+@c2 syntax.clause form=fragment complement=$n1"
+17786,or just stop,"@c1 syntax.clause form=nonfinite modifier=""or"" modifier=""just"" verb=""stop"""
+17787,Let's add the the ETA and send off that text message to Lauren.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""add"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""the"" dependent=""ETA"" dependent=""and"" head=""send""
+@r1 syntax.relation marker=""off"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""that"" head=""text"" dependent=""message""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n4
+@n4 syntax.nominal head=""Lauren""
+@r3 syntax.relation from=$c1 to=$c2"
+17788,"Find the nearest book, uh yes book store to me.","@c1 syntax.clause form=imperative verb=""Find"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""nearest"" head=""book""
+@c2 syntax.clause form=imperative discourse=""uh"" verb=""yes"" modifier=""book"" complement=$n2
+@n2 syntax.nominal head=""store""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""me"""
+17789,I want to check if my Target order has shipped.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""check""
+@r2 syntax.relation marker=""if"" from=$c2 to=$c3
+@n2 syntax.nominal dependent=""my"" dependent=""Target"" head=""order""
+@c3 syntax.clause form=declarative verb=""has"" modifier=""shipped"" subject=$n2"
+17790,Go ahead and take a uh 8 minute break from the workout.,"@c1 syntax.clause form=imperative verb=""Go"" modifier=""ahead""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""take"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""uh"" dependent=""8"" head=""minute"" dependent=""break""
+@r1 syntax.relation marker=""from"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""workout"""
+17791,Let's use UberEats to order pizza.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""use"" complement=$n2
+@n2 syntax.nominal head=""UberEats""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""order"" dependent=""pizza""
+@r2 syntax.relation from=$c1 to=$c2"
+17792,I want to get cake mix from Grocery Outlet.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal head=""cake"" dependent=""mix""
+@r2 syntax.relation marker=""from"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""Grocery"" head=""Outlet"""

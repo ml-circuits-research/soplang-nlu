@@ -1,0 +1,150 @@
+{"n":12601,"grade":"L3","note":"'to 4:30' gives the new time for 'Change' and is wrongly attached to 'go'.","sop":"@c1 syntax.clause form=imperative verb=\"Change\" complement=$n1\n@n1 syntax.nominal head=\"time\"\n@r1 syntax.relation marker=\"to\" from=$n1 to=$c2\n@c2 syntax.clause form=nonfinite verb=\"go\" modifier=\"home\"\n@r2 syntax.relation marker=\"to\" from=$c1 to=$n2\n@n2 syntax.nominal head=\"4:30\""}
+{"n":12602,"grade":"L8","note":""}
+{"n":12603,"grade":"L8","note":""}
+{"n":12604,"grade":"L3","note":"'ASAP' modifies 'schedule' and is wrongly made the head of 'Karl Boon'.","sop":"@c1 syntax.clause form=interrogative auxiliary=\"Can\" verb=\"schedule\" modifier=\"ASAP\" subject=$n1 complement=$n2\n@n1 syntax.nominal head=\"you\"\n@n2 syntax.nominal dependent=\"an\" head=\"appointment\"\n@r1 syntax.relation marker=\"with\" from=$n2 to=$n3\n@n3 syntax.nominal dependent=\"Karl\" head=\"Boon\""}
+{"n":12605,"grade":"L8","note":""}
+{"n":12606,"grade":"L3","note":"'tomorrow' gives the day of 'Add lunch' and is wrongly held as a dependent of '12:00'.","sop":"@c1 syntax.clause form=imperative verb=\"Add\" modifier=\"tomorrow\" complement=$n1\n@n1 syntax.nominal head=\"lunch\"\n@r1 syntax.relation marker=\"with\" from=$n1 to=$n2\n@n2 syntax.nominal head=\"Lauren\"\n@r2 syntax.relation marker=\"for\" from=$n1 to=$n3\n@n3 syntax.nominal head=\"12:00\""}
+{"n":12607,"grade":"L8","note":""}
+{"n":12608,"grade":"L8","note":""}
+{"n":12609,"grade":"L8","note":""}
+{"n":12610,"grade":"L8","note":""}
+{"n":12611,"grade":"L8","note":""}
+{"n":12612,"grade":"L8","note":""}
+{"n":12613,"grade":"L8","note":""}
+{"n":12614,"grade":"L8","note":""}
+{"n":12615,"grade":"L3","note":"'11:00 AM to 11:30 AM' is one range, and the circuit attaches its ending time directly to 'change'.","sop":"@c1 syntax.clause form=imperative verb=\"change\" complement=$n1\n@n1 syntax.nominal dependent=\"the\" dependent=\"presentation\" head=\"time\"\n@r1 syntax.relation marker=\"into\" from=$c1 to=$n2\n@n2 syntax.nominal dependent=\"11:00\" head=\"AM\"\n@r2 syntax.relation marker=\"to\" from=$n2 to=$n3\n@n3 syntax.nominal dependent=\"11:30\" head=\"AM\""}
+{"n":12616,"grade":"L8","note":""}
+{"n":12617,"grade":"L8","note":""}
+{"n":12618,"grade":"L8","note":""}
+{"n":12619,"grade":"L8","note":""}
+{"n":12620,"grade":"L8","note":""}
+{"n":12621,"grade":"L8","note":""}
+{"n":12622,"grade":"L8","note":""}
+{"n":12623,"grade":"L3","note":"'Dan, David Crim, David Lax' are three parallel conjuncts of the phrase introduced by 'with', which the circuit ends at 'Dan' alone.","sop":"@n1 syntax.nominal head=\"I\"\n@c1 syntax.clause form=declarative verb=\"prefer\" subject=$n1 complement=$n2\n@n2 syntax.nominal head=\"Wednesday\"\n@k1 syntax.coordination conjunction=\"so\" conjunct=$c1 conjunct=$c2\n@c2 syntax.clause form=imperative verb=\"Schedule\" complement=$n3\n@n3 syntax.nominal dependent=\"holiday\" head=\"party\"\n@r1 syntax.relation marker=\"with\" from=$n3 to=$k2\n@k2 syntax.coordination conjunct=$n4 conjunct=$n5 conjunct=$n6\n@n4 syntax.nominal head=\"Dan\"\n@n5 syntax.nominal dependent=\"David\" head=\"Crim\"\n@n6 syntax.nominal dependent=\"David\" head=\"Lax\"\n@r2 syntax.relation marker=\"for\" from=$n3 to=$n7\n@n7 syntax.nominal dependent=\"Dec\" head=\"4\""}
+{"n":12624,"grade":"L1","note":"'Schedule holiday party' is an imperative with the verb 'Schedule', which the circuit replaces with 'holiday'.","sop":"@n1 syntax.nominal head=\"I\"\n@c1 syntax.clause form=declarative verb=\"prefer\" subject=$n1 complement=$n2\n@n2 syntax.nominal head=\"Wednesday\"\n@k1 syntax.coordination conjunction=\"so\" conjunct=$c1 conjunct=$c2\n@c2 syntax.clause form=imperative verb=\"Schedule\" complement=$n3\n@n3 syntax.nominal dependent=\"holiday\" head=\"party\"\n@r1 syntax.relation marker=\"with\" from=$n3 to=$k2\n@k2 syntax.coordination conjunct=$n4 conjunct=$n5 conjunct=$n6\n@n4 syntax.nominal head=\"Dan\"\n@n5 syntax.nominal dependent=\"David\" head=\"Crim\"\n@n6 syntax.nominal dependent=\"David\" head=\"Lax\"\n@r2 syntax.relation marker=\"for\" from=$n3 to=$n7\n@n7 syntax.nominal dependent=\"Dec\" head=\"4\""}
+{"n":12625,"grade":"L3","note":"'basketball game' is the thing to create and 'friday' gives its day, which is wrongly made the head of the object.","sop":"@c1 syntax.clause form=imperative verb=\"create\" complement=$n1\n@n1 syntax.nominal dependent=\"basketball\" head=\"game\"\n@n2 syntax.nominal head=\"friday\"\n@r1 syntax.relation marker=\"at\" from=$n2 to=$n3\n@n3 syntax.nominal head=\"7\"\n@r2 syntax.relation from=$c1 to=$n2"}
+{"n":12626,"grade":"L8","note":""}
+{"n":12627,"grade":"L8","note":""}
+{"n":12628,"grade":"L8","note":""}
+{"n":12629,"grade":"L8","note":""}
+{"n":12630,"grade":"L8","note":""}
+{"n":12631,"grade":"L8","note":""}
+{"n":12632,"grade":"L8","note":""}
+{"n":12633,"grade":"L3","note":"'@ Los Angeles' gives the location of 'the Haines China Mall', and the circuit loses that tie by making both places one nominal.","sop":"@c1 syntax.clause form=imperative discourse=\"Please\" verb=\"create\" complement=$n1\n@n1 syntax.nominal dependent=\"a\" dependent=\"shopping\" head=\"event\"\n@r1 syntax.relation marker=\"with\" from=$n1 to=$n2\n@n2 syntax.nominal dependent=\"Scot\" head=\"Hanson\"\n@r2 syntax.relation marker=\"at\" from=$n1 to=$n3\n@n3 syntax.nominal dependent=\"the\" dependent=\"Haines\" dependent=\"China\" head=\"Mall\"\n@r3 syntax.relation marker=\"@\" from=$n3 to=$n4\n@n4 syntax.nominal dependent=\"Los\" head=\"Angeles\"\n@r4 syntax.relation marker=\"on\" from=$n1 to=$n5\n@n5 syntax.nominal dependent=\"July\" head=\"21st\"\n@r5 syntax.relation marker=\"from\" from=$n1 to=$n6\n@n6 syntax.nominal head=\"3:00 PM - 5:00 PM\""}
+{"n":12634,"grade":"L3","note":"'@' links 'Mall' to 'Los Angeles', and '5:00 PM' is the end of the time range rather than another object of 'create'.","sop":"@c1 syntax.clause form=imperative discourse=\"Please\" verb=\"create\" complement=$n1\n@n1 syntax.nominal dependent=\"a\" dependent=\"shopping\" head=\"event\"\n@r1 syntax.relation marker=\"with\" from=$n1 to=$n2\n@n2 syntax.nominal dependent=\"Scot\" head=\"Hanson\"\n@r2 syntax.relation marker=\"at\" from=$n1 to=$n3\n@n3 syntax.nominal dependent=\"the\" dependent=\"Haines\" dependent=\"China\" head=\"Mall\"\n@r3 syntax.relation marker=\"@\" from=$n3 to=$n4\n@n4 syntax.nominal dependent=\"Los\" head=\"Angeles\"\n@r4 syntax.relation marker=\"on\" from=$n1 to=$n5\n@n5 syntax.nominal dependent=\"July\" head=\"21st\"\n@r5 syntax.relation marker=\"from\" from=$n1 to=$n6\n@n6 syntax.nominal head=\"3:00 PM - 5:00 PM\""}
+{"n":12635,"grade":"L8","note":""}
+{"n":12636,"grade":"L3","note":"'Thanksgiving' is the subject of 'Is Thanksgiving this weekend', but the circuit makes it a complement.","sop":"@c1 syntax.clause form=interrogative verb=\"Is\" subject=$n1 complement=$n2\n@n1 syntax.nominal head=\"Thanksgiving\"\n@n2 syntax.nominal dependent=\"this\" head=\"weekend\""}
+{"n":12637,"grade":"L1","note":"'not' negates the second part of 'see Crim's team but not Abby' and is wrongly held as a dependent of 'Abby'.","sop":"@n1 syntax.nominal head=\"I\"\n@c1 syntax.clause form=declarative verb=\"need\" subject=$n1\n@r1 syntax.relation marker=\"to\" from=$c1 to=$k1\n@c2 syntax.clause form=nonfinite verb=\"see\" complement=$n3\n@n2 syntax.nominal head=\"Crim\"\n@r2 syntax.relation marker=\"'s\" from=$n3 to=$n2\n@n3 syntax.nominal head=\"team\"\n@k1 syntax.coordination conjunction=\"but\" conjunct=$c2 conjunct=$c3\n@c3 syntax.clause form=fragment ellipsis=$c2 negation=\"not\" complement=$n4\n@n4 syntax.nominal head=\"Abby\""}
+{"n":12638,"grade":"L1","note":"'Abby' is the object of the shared verb 'see' in 'but not Abby', and the circuit makes it a verb.","sop":"@n1 syntax.nominal head=\"I\"\n@c1 syntax.clause form=declarative verb=\"need\" subject=$n1\n@r1 syntax.relation marker=\"to\" from=$c1 to=$k1\n@c2 syntax.clause form=nonfinite verb=\"see\" complement=$n3\n@n2 syntax.nominal head=\"Crim\"\n@r2 syntax.relation marker=\"'s\" from=$n3 to=$n2\n@n3 syntax.nominal head=\"team\"\n@k1 syntax.coordination conjunction=\"but\" conjunct=$c2 conjunct=$c3\n@c3 syntax.clause form=fragment ellipsis=$c2 negation=\"not\" complement=$n4\n@n4 syntax.nominal head=\"Abby\""}
+{"n":12639,"grade":"L8","note":""}
+{"n":12640,"grade":"L3","note":"'with Jennifer Watts' team' makes 'team' the end of 'with', and the circuit instead ends it at 'Jennifer Watts'.","sop":"@c1 syntax.clause form=imperative verb=\"Schedule\" complement=$n1\n@n1 syntax.nominal head=\"lunch\"\n@r1 syntax.relation marker=\"with\" from=$n1 to=$n3\n@n2 syntax.nominal dependent=\"Jennifer\" head=\"Watts\"\n@n3 syntax.nominal head=\"team\"\n@r2 syntax.relation attachment=ambiguous marker=\"on\" from=$c1 to=$n4\n@n4 syntax.nominal dependent=\"the\" head=\"11th\"\n@r3 syntax.relation from=$n3 to=$n2"}
+{"n":12641,"grade":"L8","note":""}
+{"n":12642,"grade":"L3","note":"'today' gives the time in 'can't make it to the hike today' and is wrongly held as a dependent of 'hike'.","sop":"@n1 syntax.nominal head=\"I\"\n@c1 syntax.clause form=declarative verb=\"'m\" modifier=\"sick\" subject=$n1\n@k1 syntax.coordination conjunction=\"and\" conjunct=$c1 conjunct=$c2\n@c2 syntax.clause form=declarative auxiliary=\"ca\" negation=\"n't\" verb=\"make\" modifier=\"today\" complement=$n2\n@n2 syntax.nominal head=\"it\"\n@r1 syntax.relation marker=\"to\" from=$c2 to=$n3\n@n3 syntax.nominal dependent=\"the\" head=\"hike\"\n@r2 syntax.relation marker=\"at\" from=$c2 to=$n4\n@n4 syntax.nominal dependent=\"21\" head=\"30\""}
+{"n":12643,"grade":"L8","note":""}
+{"n":12644,"grade":"L8","note":""}
+{"n":12645,"grade":"L3","note":"'Jim M, Jim S, and Jane M' are three conjuncts, but the circuit leaves 'Jim S' out of the coordination.","sop":"@c1 syntax.clause form=imperative verb=\"Make\" complement=$n1\n@n1 syntax.nominal dependent=\"a\" head=\"meeting\"\n@r1 syntax.relation marker=\"on\" from=$n1 to=$n2\n@n2 syntax.nominal head=\"Tuesday\"\n@r2 syntax.relation marker=\"with\" from=$n1 to=$k1\n@n3 syntax.nominal dependent=\"Jim\" head=\"M\"\n@n4 syntax.nominal dependent=\"Jim\" head=\"S\"\n@k1 syntax.coordination conjunction=\"and\" conjunct=$n3 conjunct=$n4 conjunct=$n5\n@n5 syntax.nominal dependent=\"Jane\" head=\"M\""}
+{"n":12646,"grade":"L8","note":""}
+{"n":12647,"grade":"L8","note":""}
+{"n":12648,"grade":"L8","note":""}
+{"n":12649,"grade":"L8","note":""}
+{"n":12650,"grade":"L8","note":""}
+{"n":12651,"grade":"L8","note":""}
+{"n":12652,"grade":"L8","note":""}
+{"n":12653,"grade":"L8","note":""}
+{"n":12654,"grade":"L8","note":""}
+{"n":12655,"grade":"L1","note":"'not' negates the relation 'on the weekend', which the circuit collapses into the nominal headed by 'weekend'.","sop":"@c1 syntax.clause form=imperative verb=\"change\" complement=$n1\n@n1 syntax.nominal head=\"it\"\n@r1 syntax.relation marker=\"for\" from=$c1 to=$c2\n@c2 syntax.clause form=fragment\n@r2 syntax.relation negation=\"not\" marker=\"on\" from=$c2 to=$n2\n@n2 syntax.nominal dependent=\"the\" head=\"weekend\""}
+{"n":12656,"grade":"L1","note":"'not' negates the relation 'on the weekend' and is wrongly made a nominal after 'for'.","sop":"@c1 syntax.clause form=imperative verb=\"change\" complement=$n1\n@n1 syntax.nominal head=\"it\"\n@r1 syntax.relation marker=\"for\" from=$c1 to=$c2\n@c2 syntax.clause form=fragment\n@r2 syntax.relation negation=\"not\" marker=\"on\" from=$c2 to=$n2\n@n2 syntax.nominal dependent=\"the\" head=\"weekend\""}
+{"n":12657,"grade":"L8","note":""}
+{"n":12658,"grade":"L8","note":""}
+{"n":12659,"grade":"L1","note":"'that meeting' is the subject nominal in 'When is that meeting with Penny', and the circuit wrongly makes 'meeting' the verb and 'is' an auxiliary.","sop":"@c1 syntax.clause form=interrogative modifier=\"When\" verb=\"is\" subject=$n1\n@n1 syntax.nominal dependent=\"that\" head=\"meeting\"\n@r1 syntax.relation marker=\"with\" from=$n1 to=$n2\n@n2 syntax.nominal head=\"Penny\""}
+{"n":12660,"grade":"L8","note":""}
+{"n":12661,"grade":"L5","note":"'last' is the verb of the clause that carries 'from Friday through Sunday', which the circuit leaves unwritten.","sop":"@c1 syntax.clause form=interrogative auxiliary=\"Can\" verb=\"make\" modifier=\"actually\" subject=$n1 complement=$n2\n@n1 syntax.nominal head=\"you\"\n@n2 syntax.nominal head=\"it\"\n@c2 syntax.clause form=nonfinite verb=\"last\" subject=$n2\n@r1 syntax.relation marker=\"from\" from=$c2 to=$n3\n@n3 syntax.nominal head=\"Friday\"\n@r2 syntax.relation marker=\"through\" from=$n3 to=$n4\n@n4 syntax.nominal head=\"Sunday\"\n@r3 syntax.relation from=$c1 to=$c2"}
+{"n":12662,"grade":"L8","note":""}
+{"n":12663,"grade":"L3","note":"'sometime' gives the time of 'add' and is wrongly made the head of 'my calendar'.","sop":"@c1 syntax.clause form=imperative verb=\"Let\" complement=$n1\n@n1 syntax.nominal head=\"'s\"\n@c2 syntax.clause form=nonfinite verb=\"add\" modifier=\"sometime\" complement=$n2\n@n2 syntax.nominal head=\"shopping\"\n@r1 syntax.relation marker=\"to\" from=$c2 to=$n3\n@n3 syntax.nominal dependent=\"my\" head=\"calendar\"\n@r2 syntax.relation marker=\"on\" from=$c2 to=$n4\n@n4 syntax.nominal head=\"Saturday\"\n@r3 syntax.relation marker=\"in\" from=$c2 to=$n5\n@n5 syntax.nominal dependent=\"the\" dependent=\"late\" head=\"afternoon\"\n@r4 syntax.relation from=$c1 to=$c2"}
+{"n":12664,"grade":"L8","note":""}
+{"n":12665,"grade":"L8","note":""}
+{"n":12666,"grade":"L8","note":""}
+{"n":12667,"grade":"L8","note":""}
+{"n":12668,"grade":"L8","note":""}
+{"n":12669,"grade":"L8","note":""}
+{"n":12670,"grade":"L8","note":""}
+{"n":12671,"grade":"L5","note":"'last' is the verb of the clause taking 'for at least 50 minutes', which the circuit leaves unwritten.","sop":"@c1 syntax.clause form=imperative verb=\"Make\" complement=$n1\n@n1 syntax.nominal head=\"it\"\n@c2 syntax.clause form=nonfinite verb=\"last\" subject=$n1\n@r1 syntax.relation marker=\"for\" from=$c2 to=$n2\n@n2 syntax.nominal dependent=\"at\" dependent=\"least\" dependent=\"50\" head=\"minutes\"\n@r2 syntax.relation from=$c1 to=$c2"}
+{"n":12672,"grade":"L8","note":""}
+{"n":12673,"grade":"L3","note":"'first' specifies the order of 'Add' and is wrongly made the head of the nominal after 'to'.","sop":"@c1 syntax.clause form=imperative verb=\"Add\" modifier=\"first\" complement=$k1\n@n1 syntax.nominal head=\"Josh\"\n@n2 syntax.nominal head=\"Kyle\"\n@n3 syntax.nominal head=\"Kevin\"\n@k1 syntax.coordination conjunction=\"and\" conjunct=$n1 conjunct=$n2 conjunct=$n3 conjunct=$n4\n@n4 syntax.nominal head=\"Scott\"\n@r1 syntax.relation marker=\"to\" from=$c1 to=$n5\n@n5 syntax.nominal head=\"that\""}
+{"n":12674,"grade":"L8","note":""}
+{"n":12675,"grade":"L8","note":""}
+{"n":12676,"grade":"L1","note":"'See if' opens an imperative and the circuit marks 'See' as interrogative.","sop":"@c1 syntax.clause form=imperative verb=\"See\"\n@r1 syntax.relation marker=\"if\" from=$c1 to=$c2\n@n1 syntax.nominal head=\"it\"\n@c2 syntax.clause form=declarative auxiliary=\"'s\" verb=\"going\" subject=$n1\n@r2 syntax.relation marker=\"to\" from=$c2 to=$c3\n@c3 syntax.clause form=nonfinite verb=\"snow\" modifier=\"tomorrow\"\n@r3 syntax.relation marker=\"for\" from=$c3 to=$n2\n@n2 syntax.nominal dependent=\"our\" head=\"trip\"\n@r4 syntax.relation marker=\"to\" from=$n2 to=$n3\n@n3 syntax.nominal head=\"Truckee\""}
+{"n":12677,"grade":"L1","note":"'See if' opens an imperative, and 'to snow' introduces a nonfinite clause whose verb is wrongly held as a nominal.","sop":"@c1 syntax.clause form=imperative verb=\"See\"\n@r1 syntax.relation marker=\"if\" from=$c1 to=$c2\n@n1 syntax.nominal head=\"it\"\n@c2 syntax.clause form=declarative auxiliary=\"'s\" verb=\"going\" subject=$n1\n@r2 syntax.relation marker=\"to\" from=$c2 to=$c3\n@c3 syntax.clause form=nonfinite verb=\"snow\" modifier=\"tomorrow\"\n@r3 syntax.relation marker=\"for\" from=$c3 to=$n2\n@n2 syntax.nominal dependent=\"our\" head=\"trip\"\n@r4 syntax.relation marker=\"to\" from=$n2 to=$n3\n@n3 syntax.nominal head=\"Truckee\""}
+{"n":12678,"grade":"L8","note":""}
+{"n":12679,"grade":"L8","note":""}
+{"n":12680,"grade":"L8","note":""}
+{"n":12681,"grade":"L8","note":""}
+{"n":12682,"grade":"L8","note":""}
+{"n":12683,"grade":"L1","note":"'have' is the main verb in 'what I have going' and is wrongly marked as an auxiliary of 'going'.","sop":"@c1 syntax.clause form=imperative verb=\"Let\" complement=$n1\n@n1 syntax.nominal head=\"me\"\n@c2 syntax.clause form=nonfinite verb=\"know\" subject=$n1\n@n2 syntax.nominal head=\"what\"\n@n3 syntax.nominal head=\"I\"\n@c3 syntax.clause form=declarative verb=\"have\" subject=$n3 complement=$n2\n@c4 syntax.clause form=nonfinite verb=\"going\"\n@r1 syntax.relation marker=\"on\" from=$c4 to=$n4\n@n4 syntax.nominal dependent=\"friday\" head=\"morning\"\n@r2 syntax.relation from=$c1 to=$c2\n@r3 syntax.relation from=$c2 to=$c3\n@r4 syntax.relation from=$c3 to=$c4"}
+{"n":12684,"grade":"L8","note":""}
+{"n":12685,"grade":"L8","note":""}
+{"n":12686,"grade":"L8","note":""}
+{"n":12687,"grade":"L8","note":""}
+{"n":12688,"grade":"L8","note":""}
+{"n":12689,"grade":"L8","note":""}
+{"n":12690,"grade":"L8","note":""}
+{"n":12691,"grade":"L8","note":""}
+{"n":12692,"grade":"L8","note":""}
+{"n":12693,"grade":"L8","note":""}
+{"n":12694,"grade":"L8","note":""}
+{"n":12695,"grade":"L8","note":""}
+{"n":12696,"grade":"L3","note":"'Pope Francis' is the possessor in 'Pope Francis' phone number', and the circuit flattens the possessor into separate dependents of 'number'.","sop":"@c1 syntax.clause form=imperative discourse=\"Please\" verb=\"give\" complement=$n1 complement=$n3\n@n1 syntax.nominal head=\"me\"\n@n2 syntax.nominal dependent=\"Pope\" head=\"Francis\"\n@n3 syntax.nominal dependent=\"phone\" head=\"number\"\n@r1 syntax.relation from=$n3 to=$n2"}
+{"n":12697,"grade":"L8","note":""}
+{"n":12698,"grade":"L8","note":""}
+{"n":12699,"grade":"L8","note":""}
+{"n":12700,"grade":"L8","note":""}
+{"n":12701,"grade":"L8","note":""}
+{"n":12702,"grade":"L8","note":""}
+{"n":12703,"grade":"L3","note":"'with' links 'the deal' to 'tomorrow night', but the circuit makes 'What' its end.","sop":"@n1 syntax.nominal head=\"What\"\n@c1 syntax.clause form=interrogative verb=\"'s\" subject=$n2 complement=$n1\n@n2 syntax.nominal dependent=\"the\" head=\"deal\"\n@r1 syntax.relation marker=\"with\" from=$n2 to=$n3\n@n3 syntax.nominal dependent=\"tomorrow\" head=\"night\""}
+{"n":12704,"grade":"L8","note":""}
+{"n":12705,"grade":"L8","note":""}
+{"n":12706,"grade":"L8","note":""}
+{"n":12707,"grade":"L8","note":""}
+{"n":12708,"grade":"L1","note":"'Something literally just came up' is a declarative clause with 'Something' as subject, but the circuit moves its subject and modifiers into the command 'cancel it'.","sop":"@n1 syntax.nominal head=\"Something\"\n@c1 syntax.clause form=declarative modifier=\"literally\" modifier=\"just\" verb=\"came\" modifier=\"up\" subject=$n1\n@c2 syntax.clause form=imperative verb=\"cancel\" complement=$n2\n@n2 syntax.nominal head=\"it\""}
+{"n":12709,"grade":"L3","note":"'the hottest' is the subject in 'What's the hottest it's going to get', but the circuit makes it a complement.","sop":"@n1 syntax.nominal head=\"What\"\n@c1 syntax.clause form=interrogative verb=\"'s\" subject=$n2 complement=$n1\n@n2 syntax.nominal dependent=\"the\" head=\"hottest\"\n@n3 syntax.nominal head=\"it\"\n@c2 syntax.clause form=declarative auxiliary=\"'s\" verb=\"going\" subject=$n3\n@r1 syntax.relation marker=\"to\" from=$c2 to=$c3\n@c3 syntax.clause form=nonfinite verb=\"get\"\n@r2 syntax.relation marker=\"in\" from=$c3 to=$n4\n@n4 syntax.nominal head=\"Sacramento\"\n@r3 syntax.relation marker=\"on\" from=$c3 to=$n5\n@n5 syntax.nominal head=\"Tuesday\"\n@r4 syntax.relation marker=\"In\" from=$c4 to=$n6\n@n6 syntax.nominal head=\"Farenheight\"\n@c4 syntax.clause form=fragment discourse=\"please\"\n@r5 syntax.relation from=$n2 to=$c2"}
+{"n":12710,"grade":"L8","note":""}
+{"n":12711,"grade":"L8","note":""}
+{"n":12712,"grade":"L3","note":"'tomorrow morning' times the 'coffee date', and the circuit wrongly ties the time directly to 'Sarah'.","sop":"@c1 syntax.clause form=imperative verb=\"Create\" complement=$n1\n@n1 syntax.nominal dependent=\"a\" dependent=\"coffee\" head=\"date\"\n@r1 syntax.relation marker=\"with\" from=$n1 to=$n2\n@n2 syntax.nominal head=\"Sarah\"\n@n3 syntax.nominal dependent=\"tomorrow\" head=\"morning\"\n@r2 syntax.relation from=$n1 to=$n3"}
+{"n":12713,"grade":"L1","note":"'Was Aslaug included' is one interrogative clause with 'Was' as auxiliary, but the circuit makes 'Was' a dependent of 'Aslaug'.","sop":"@c1 syntax.clause form=interrogative auxiliary=\"Was\" verb=\"included\" subject=$n1\n@n1 syntax.nominal head=\"Aslaug\"\n@r1 syntax.relation marker=\"in\" from=$c1 to=$n2\n@n2 syntax.nominal head=\"it\""}
+{"n":12714,"grade":"L8","note":""}
+{"n":12715,"grade":"L8","note":""}
+{"n":12716,"grade":"L8","note":""}
+{"n":12717,"grade":"L8","note":""}
+{"n":12718,"grade":"L3","note":"'the high' is the subject and 'today' gives the time, but the circuit makes 'today' the head of the subject.","sop":"@n1 syntax.nominal head=\"What\"\n@c1 syntax.clause form=interrogative verb=\"was\" modifier=\"today\" subject=$n2 complement=$n1\n@n2 syntax.nominal dependent=\"the\" head=\"high\""}
+{"n":12719,"grade":"L8","note":""}
+{"n":12720,"grade":"L8","note":""}
+{"n":12721,"grade":"L8","note":""}
+{"n":12722,"grade":"L8","note":""}
+{"n":12723,"grade":"L8","note":""}
+{"n":12724,"grade":"L8","note":""}
+{"n":12725,"grade":"L8","note":""}
+{"n":12726,"grade":"L1","note":"'Update' opens an imperative, and 'Dr. Tomas' is one name that the circuit wrongly splits across clauses.","sop":"@c1 syntax.clause form=imperative verb=\"Update\" complement=$n1\n@n1 syntax.nominal dependent=\"my\" dependent=\"annual\" head=\"exam\"\n@r1 syntax.relation marker=\"with\" from=$n1 to=$n2\n@n2 syntax.nominal dependent=\"Dr\" head=\"Tomas\"\n@r2 syntax.relation marker=\"to\" from=$c1 to=$c2\n@c2 syntax.clause form=nonfinite verb=\"be\" complement=$n3\n@n3 syntax.nominal dependent=\"October\" head=\"11th\"\n@n4 syntax.nominal dependent=\"the\" dependent=\"same\" head=\"year\"\n@r3 syntax.relation marker=\"as\" from=$n4 to=$n5\n@n5 syntax.nominal dependent=\"my\" dependent=\"next\" head=\"physical\"\n@r4 syntax.relation from=$n3 to=$n4"}
+{"n":12727,"grade":"L8","note":""}
+{"n":12728,"grade":"L8","note":""}
+{"n":12729,"grade":"L8","note":""}
+{"n":12730,"grade":"L3","note":"'jose, sandra, frankie, and joe' are four conjuncts of the same 'with' phrase, and the circuit leaves 'jose' out of the coordination.","sop":"@c1 syntax.clause form=interrogative modifier=\"when\" auxiliary=\"am\" verb=\"going\" subject=$n1\n@n1 syntax.nominal head=\"i\"\n@r1 syntax.relation marker=\"to\" from=$c1 to=$n2\n@n2 syntax.nominal head=\"lunch\"\n@r2 syntax.relation marker=\"with\" from=$c1 to=$k1\n@n3 syntax.nominal head=\"jose\"\n@n4 syntax.nominal head=\"sandra\"\n@n5 syntax.nominal head=\"frankie\"\n@k1 syntax.coordination conjunction=\"and\" conjunct=$n3 conjunct=$n4 conjunct=$n5 conjunct=$n6\n@n6 syntax.nominal head=\"joe\""}
+{"n":12731,"grade":"L1","note":"'have' is the main verb in 'What do I have scheduled', and the circuit wrongly makes it an auxiliary of 'scheduled'.","sop":"@n1 syntax.nominal head=\"What\"\n@c1 syntax.clause form=interrogative auxiliary=\"do\" verb=\"have\" subject=$n2 complement=$n1\n@n2 syntax.nominal head=\"I\"\n@c2 syntax.clause form=nonfinite verb=\"scheduled\" complement=$n3\n@n3 syntax.nominal dependent=\"this\" head=\"week\"\n@r1 syntax.relation from=$c1 to=$c2"}
+{"n":12732,"grade":"L8","note":""}
+{"n":12733,"grade":"L1","note":"'Gourmini's' names what to 'Find', and the circuit wrongly makes its ending the verb of a declarative clause.","sop":"@c1 syntax.clause form=imperative verb=\"Find\" complement=$n1\n@n1 syntax.nominal head=\"Gourmini\" dependent=\"'s\"\n@r1 syntax.relation attachment=ambiguous marker=\"in\" from=$c1 to=$n2\n@n2 syntax.nominal head=\"Bellevue\""}
+{"n":12734,"grade":"L8","note":""}
+{"n":12735,"grade":"L3","note":"'on April 10th' can date the 'Trip' or the 'thinking', but the circuit attaches the date to 'the Camera Store'.","sop":"@n1 syntax.nominal head=\"I\"\n@c1 syntax.clause form=declarative modifier=\"actually\" auxiliary=\"was\" verb=\"thinking\" subject=$n1\n@r1 syntax.relation marker=\"of\" from=$c1 to=$n2\n@n2 syntax.nominal dependent=\"my\" head=\"Trip\"\n@r2 syntax.relation marker=\"to\" from=$n2 to=$n3\n@n3 syntax.nominal dependent=\"the\" dependent=\"Camera\" head=\"Store\"\n@r3 syntax.relation marker=\"on\" from=$n2 to=$n4\n@n4 syntax.nominal dependent=\"April\" head=\"10th\"\n@c2 syntax.clause form=fragment discourse=\"Thanks\""}
+{"n":12736,"grade":"L8","note":""}
+{"n":12737,"grade":"L8","note":""}
+{"n":12738,"grade":"L8","note":""}
+{"n":12739,"grade":"L8","note":""}
+{"n":12740,"grade":"L8","note":""}
+{"n":12741,"grade":"L8","note":""}
+{"n":12742,"grade":"L1","note":"'move' in 'Help me move' heads a nonfinite clause, which the circuit wrongly makes a separate imperative.","sop":"@c1 syntax.clause form=imperative verb=\"Help\" complement=$n1\n@n1 syntax.nominal head=\"me\"\n@c2 syntax.clause form=nonfinite verb=\"move\" subject=$n1 complement=$n2\n@n2 syntax.nominal dependent=\"all\" dependent=\"morning\" dependent=\"gym\" head=\"times\"\n@r1 syntax.relation marker=\"to\" from=$c2 to=$n3\n@n3 syntax.nominal dependent=\"evening\" head=\"times\"\n@r2 syntax.relation from=$c1 to=$c2"}
+{"n":12743,"grade":"L8","note":""}
+{"n":12744,"grade":"L8","note":""}
+{"n":12745,"grade":"L8","note":""}
+{"n":12746,"grade":"L8","note":""}
+{"n":12747,"grade":"L8","note":""}
+{"n":12748,"grade":"L8","note":""}
+{"n":12749,"grade":"L8","note":""}
+{"n":12750,"grade":"L8","note":""}
