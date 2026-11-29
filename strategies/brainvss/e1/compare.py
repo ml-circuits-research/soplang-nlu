@@ -17,12 +17,14 @@ for arg in sys.argv[1:]:
             if k in rc: out[sp + ' ' + k.split(' (')[0] + ' nominal'] = '%d/%d' % (rc[k]['right'], rc[k]['n'])
         pre = sum(v['right'] for k, v in rc.items() if k.startswith('premature')); mis = sum(v['right'] for k, v in rc.items() if k.startswith('missed'))
         if any(k.startswith('premature') for k in rc): out[sp + ' premature / missed (all types)'] = '%d / %d' % (pre, mis)
-    for sp in ('dev-b1', 'dev-b8n', 'fresh-f-b8n'):
+    for sp in ('dev-b1', 'fresh-f-b1', 'dev-b8n', 'fresh-f-b8n'):
         f = os.path.join(E, 'decode', '%s-%s-measure.json' % (run, sp))
         if os.path.exists(f):
             m = json.load(open(f))
             for a in ('all', 'webmeet', 'general'):
                 out['%s %s exact / grouping' % (sp, a)] = '%.1f / %.1f' % (m[a]['exact % (of decoded messages)'], m[a]['grouping exact %'])
+            k = 'label coordinations found exactly (conjuncts and holder) %'
+            if k in m['all']: out['%s coordinations exact' % sp] = m['all'][k]
     rows.append(out)
 keys = []
 for o in rows:

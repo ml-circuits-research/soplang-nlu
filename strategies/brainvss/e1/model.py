@@ -60,7 +60,7 @@ class GateMem(nn.Module):
 
 
 class E1(nn.Module):
-    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False):
         super().__init__()
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
         self.register_buffer('W', W); self.register_buffer('G', G)
@@ -126,6 +126,10 @@ class E1(nn.Module):
             dom6 = torch.cat([dom, torch.zeros(1, NK, dtype=torch.bool)]); self.register_buffer('dom6', dom6)
             self.G3, self.G4, self.G5 = GateMem(D, M, NG), GateMem(D, M, NG), GateMem(D, M, NG)
             self.gs = nn.Linear(8 * 7, NG); nn.init.zeros_(self.gs.weight); nn.init.zeros_(self.gs.bias)
+        # E1c rank 3 (--coord): a drawing that compares candidate conjuncts: the latest closed child of the top (or, for a
+        # gather decision, the candidate itself) bound with the incoming (or coordinating) word and the next word
+        self.coord = coord
+        if coord: self.G6 = GateMem(D, M, NG)
 
     # ---- helpers
     def _pol(self, name):
@@ -190,6 +194,7 @@ class E1(nn.Module):
                          (c['dprev'].float().clamp(-12, 12) / 12)[:, None]], 1)
         gates = self.G1(q1) + self.G2(q2) + self.gl(gin)
         if self.stack and 'gate' in c: gates = gates + self.stack_gates(c, tX, qs)
+        if self.coord and 'coordrec' in c: gates = gates + self.coord_gates(c)
         return logits, addr, gates, Dr, g
 
     def route(self, c):
@@ -226,6 +231,15 @@ class E1(nn.Module):
         s = self.ROLE[0] * self.TX6[xt] + self.ROLE[1] * ko + self.ROLE[2] * last + self.ROLE[3] * child + self.ROLE[4] * bv
         s = s / s.abs().clamp_min(1e-6) * self.DEPTH[j]
         return s * (xt != XNONE)[:, None]
+
+    def coord_gates(self, c):
+        ci = torch.nonzero(c['coordrec'])[:, 0]
+        out = torch.zeros(len(c['xt']), NG, device=c['ks'].device)
+        if not len(ci): return out
+        ig = c['isgather'][ci][:, None]
+        A = torch.where(ig, c['ks'][ci], c['lcks_X'][ci])
+        Bk = torch.where(ig, c['kcur'][ci], c['ks'][ci] * self.T[4].conj())
+        return out.index_copy(0, ci, self.G6(A * Bk[:, self.qperm] * c['kn1'][ci][:, self.rho[5]]))
 
     def stack_gates(self, c, tX, qs):
         D = self.D; gi = torch.nonzero(c['gate'])[:, 0]
@@ -350,6 +364,10 @@ class E1(nn.Module):
                        dpos_H=rec[:, C_HDPOS], pathpre_H=vH['pathpre'], empty_H=vH['empty'], child_H=vH['child'],
                        xt_A=rec[:, C_AXT], ko_A=vA['ko'], last_A=vA['last'], empty_A=vA['empty'], child_A=vA['child'],
                        kn1=kap[n1], kn2=kap[n2], gate=gate)
+            if self.coord:
+                lcr = torch.where(has, lc[prow], torch.full_like(prow, -1))
+                isg = kind == K['GATHER']
+                out.update(lcks_X=torch.where((lcr >= 0)[:, None], ks_row[lcr.clamp_min(0)], ones), kcur=kap[cur], isgather=isg, coordrec=gate | isg)
         return out
 
 
