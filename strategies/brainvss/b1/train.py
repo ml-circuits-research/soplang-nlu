@@ -156,7 +156,7 @@ class RouteBook(nn.Module):
         pi2 = torch.softmax(self.beta_k2 * (x2 @ K2c.conj().T).real / self.D, -1)
         return kap + self.g2 * (pi2.to(torch.complex64) @ K2c), pi
 
-    def forward(self, b, keys_in, drop=None, want_cos=False, alone=False, target=None, want_addr=False):
+    def forward(self, b, keys_in, drop=None, want_cos=False, alone=False, target=None, want_addr=False, want_internals=False):
         """b: a batch (see batch()); keys_in: (NR,) the keys the pair, beacon and kind track read (gold in training)
         -> logits (NR, nK) [, per-wire cosines, wire weights] [, logits of each drawing alone]"""
         dev = keys_in.device; D = self.D
@@ -242,6 +242,7 @@ class RouteBook(nn.Module):
             sa = (Dr @ self.R.conj().T).real / D * math.sqrt(D)
             out.append((self.beta * sa).masked_fill(~self.dom[wt][:, None, :], -1e9))
         if want_addr: out.append(addr)
+        if want_internals: out.append(dict(kap=kap, pi=pi, ks=ks, step=step, cs=cs, oh=oh, co=co, Rin=Rin))
         return out
 
     def wire_cos(self, b, addr, y):

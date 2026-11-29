@@ -21,6 +21,9 @@ changed: code from it is imported (`core.State`, `oracle2.mjs`) or copied into t
 | `b2/export.mjs`, `b2/fresh-judged.mjs`, `b2/to-moves.mjs` | B2 data: registry circuits with one-edit corruptions and sets A / A-dev / B; fresh f's judged circuits with the baseline flag; every circuit's moves |
 | `b2/features.py`, `b2/calibrate.py`, `b2/run.sh` | B2: the guided score's features (CPU), the calibration and the measures; the whole pipeline |
 | `b2/results/` | B2's measures (`calibrate.json`), feature timing, the B2 route book's own result |
+| `b3/train.py`, `b3/prep_vote.py`, `b3/run-all.sh`, `b3/summarize.py` | B3: rVSS's pilot trainer copied, with the vote at every decision; the receiver candidates per decision; the runs; decisions by kind and distance with the stop rule |
+| `b3/heldout.sh`, `b3/heldout_curve.py`, `b3/two-readings.mjs` | the honest a19b (rVSS without the fresh-f texts, epoch by epoch), decoded on fresh f; the two-reading rule |
+| `b3/results/` | decisions by kind and distance per run, the two-reading measures per decoded model |
 
 Large files are in `.local-data/brainvss/` (git-ignored): `b0/` (trees, results), `b1/` (sets), `b1/runs/<run>/`
 (`model.pt`, `result.json`, log).
@@ -403,6 +406,122 @@ What it says, honestly:
 ```sh
 strategies/brainvss/b2/run.sh      # every step above; the route book's training through tools/gpu-run.sh
 ```
+
+**The owner's hypothesis: the beacon signals confidence** (`features.py --beacon`, `beacon_test.py`). Seven more
+features from the beacon drawing's own reading of each star: stars where its own key differs from the voted key
+(number, share, any), where it differs from the candidate's key (number), its own margin (min, mean) and its own
+log-probability of the candidate's key (min). The same calibration, trained on set A, measured on fresh f:
+
+| Features | A-dev AUC | Fresh-f AUC | where spaCy and rVSS agree | caught at 56.2% flagged | with ModernBERT (mean) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 12 guided features | 0.713 | 0.778 | 0.826 | 86.8% | 0.856 |
+| 12 guided + 7 beacon features | 0.714 | 0.781 | 0.803 | 86.8% | 0.857 |
+| 7 beacon features alone | 0.577 | 0.682 | 0.724 | 81.8% | 0.840 |
+
+Each beacon feature alone (fresh f, AUC; below 0.5 means a higher value goes with a bad circuit): disagreements with
+the vote, number 0.338 (that is 0.662 the other way), share 0.541, any 0.503; disagreements with the candidate's key
+0.336; its own margin, min 0.607, mean 0.476; its log-probability of the candidate's key 0.502. The beacon features add
+0.003 AUC to the guided score; alone they give about what the circuit's size gives (0.657), and the count of
+disagreements behaves like a size feature. No measurable confidence signal beyond the guided score.
+
+## B3: the vote decides the receiver (teacher forcing)
+
+**What is built** (`b3/train.py`, a copy of rVSS's pilot trainer `strategies/rvss/model/train.py`, rVSS unchanged).
+The pilot is rVSS's VSA pilot as a19b reads (`--k2 64 --hmm`, view 2): its prototype scores are the gates. With
+`--vote`, at every decision the incoming word is placed by B1's route book (`--beacon-raw`: five drawings, vote,
+cleanup) in each candidate receiver:
+
+| Candidate receiver | Move it stands for | Its members so far |
+| --- | --- | --- |
+| the open wire the pilot fills | place (the key from the vote) | its members before the word, in the gold tree |
+| the open wire below it | close, then place there | the same |
+| a fresh wire of each of the four types, the word as its opener | open | none |
+
+For each candidate, three numbers are the receiver evidence: the vote's margin (best − second key
+log-probability), the agreement of the drawings (log of the product of experts over the opener, pair, path and
+beacon drawings' own key distributions) and the best key log-probability. The decision's score is the pilot's own
+score plus a learned linear map of the 6 × 4 evidence numbers per move label (η), plus γ × the vote's log-probability
+of the key for every place move. η and γ start at 0, so the vote starts with no say and earns it in training. Losses:
+the pilot's move and group cross-entropy (the gate cross-entropy) and the route book's key cross-entropy and per-wire
+`1 − cos` on the gold grouping (B1's losses), summed.
+
+**Data.** rVSS's own preparation (`strategies/rvss/model/prep.py`, view 2, run unchanged) of d19s without the
+fresh-f texts (241,896 messages, 7,111,014 decisions) and of the fresh-f texts with their current labels (2,581
+messages, 66,844 decisions); `b3/prep_vote.py` gives each decision its receiver candidates, aligned with rVSS's
+decisions message by message (checked: same number of decisions in every message).
+
+**Controls.** (1) rVSS a19b itself, its teacher-forced decisions on the same fresh-f decisions (`--eval-from`): it
+**saw the fresh-f texts in training**, so this comparison favours it. (2) The a19b-like control: the same pilot trained
+the same way from scratch without the fresh-f texts and without the vote (`control-s<seed>`), the fair comparison.
+Each model trains 2 epochs from scratch (lr 0.02 / 0.005, batch 96, rVSS's defaults); a19b was fine-tuned over many
+more epochs in its chain (a12 → a17 → a19b).
+
+**Measure and stop rule** (stated in DESIGN before B3 was built): decisions right under teacher forcing, by kind and
+by the distance from the incoming word to the opener of the wire the decision acts on (rVSS's measure). The vote
+carries the grouping only if open at 8+ words rises by at least 2 points over a19b and close at 2–3 words by at least
+1 point, in three seeds.
+
+```sh
+B3=.local-data/brainvss/b3; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+A=$PWD/$B3; (cd strategies/rvss/model && $PY prep.py $A/d19nf.jsonl $A/d19nf --workers 1 --view 2)   # 4 min
+$PY strategies/brainvss/b3/prep_vote.py $B3/d19nf.jsonl $B3/d19nf $R/stations.jsonl,$R/stations-fresh-f.jsonl $B3/vote-train --split train
+$PY strategies/brainvss/b3/prep_vote.py $B3/d19nf.jsonl $B3/d19nf $R/stations.jsonl,$R/stations-fresh-f.jsonl $B3/vote-fresh-f --split fresh-f
+strategies/brainvss/b3/run-all.sh; $PY strategies/brainvss/b3/summarize.py
+```
+(`d19nf.jsonl` is `distill19s.jsonl` without the fresh-f texts, with split `train`, followed by `b1/fresh-f.jsonl` with
+split `fresh-f`.)
+
+### B3 results
+
+**A leak found and fixed first.** The first vote run (`vote-s1-leaky`) beat the control by 5.5 points on open at 8+
+words and 2.8 on close at 2–3. Its receiver candidates were summarised from the final gold tree: in 46% of the
+decisions the wire below the top already counted the still-open top wire as one of its members (with its final key),
+and openers, origins and member counts could show items attached later. `prep_vote.py` now takes every candidate as it
+stands at the decision (State.opener, the origin of its current members, the longest prefix of its rows that are
+already members). All runs below use the corrected sets; the leaky run is kept apart (`runs/vote-s1-leaky`) and not
+counted.
+
+B3_SEEDS
+
+### The honest a19b: rVSS trained without the fresh-f texts (coordinator's request)
+
+a19b saw every fresh-f text in training, so its fresh-f numbers are seen-data numbers. To measure what an rVSS reads on
+texts it never saw, the a19b recipe was followed on d19nf (d19s without the fresh-f texts): 2 epochs from scratch
+(`control-s1`), then one epoch per stage, each fine-tuned from the previous at lr 0.005 / 0.002, as a19b's chain was (d9f,
+then dag12 +1, g15 +1, a17 +2, a19b +2: about 8 epochs; the roll-in data of the dag12 stage is left out). After each
+epoch, fresh f is decoded in free running (`decode.py`, beam 4 as a19b reads, CPU) and measured against the current
+labels (`b3/two-readings.mjs`): this rVSS alone (exact = the label's normal-form core), and the two-reading rule (one
+reading when spaCy's circuit and this rVSS's have the same core, else both).
+
+Per epoch (each cell: rVSS-alone exact / label among the readings / single readings wrong / mean readings; 2,591
+labelled messages: webmeet 1,891, general 700):
+
+| Model | TF decisions right | webmeet | general |
+| --- | ---: | --- | --- |
+| a19b (saw the fresh-f texts) | 0.9869 | 81.4 / 96.2 / 1.6 / 1.35 | 79.9 / 96.6 / 2.7 / 1.27 |
+| epoch 2 (`control-s1`) | 0.9771 | 63.9 / 86.6 / 4.1 / 1.42 | 70.4 / 92.6 / 3.4 / 1.32 |
+| epoch 3 | 0.9790 | 66.3 / 87.1 / 4.1 / 1.40 | 70.6 / 92.6 / 4.0 / 1.31 |
+| epoch 4 | 0.9795 | 67.4 / 87.4 / 4.3 / 1.39 | 71.4 / 92.3 / 4.1 / 1.30 |
+| epoch 5 | 0.9795 | 67.5 / 87.3 / 4.6 / 1.39 | 71.7 / 92.6 / 4.1 / 1.30 |
+| epoch 6 | 0.9799 | 67.6 / 87.5 / 5.1 / 1.38 | 72.1 / 92.3 / 4.6 / 1.29 |
+| epoch 7 | 0.9799 | 67.9 / 87.4 / 5.0 / 1.38 | 70.7 / 92.0 / 4.5 / 1.30 |
+| epoch 8 | 0.9800 | 67.4 / 87.1 / 5.0 / 1.38 | 72.3 / 92.3 / 4.4 / 1.29 |
+
+(`control-s2`, the second seed of epoch 2: 63.4 / 86.5 / 4.8 / 1.42 and 68.6 / 92.7 / 3.4 / 1.34.) spaCy alone is exact on
+78.1% (webmeet) and 87.6% (general). The curve flattens from epoch 4: on texts it never saw, this rVSS is exact on about
+67–68% of webmeet and 71–72% of general messages, and the two-reading rule holds the label in about **87% (webmeet)
+and 92% (general)** of messages, against a19b's 96.2% / 96.6% on texts it trained on. About 9 points (webmeet) and 4
+(general) of a19b's figure come from having seen the texts; more epochs of the same recipe do not close that gap. The
+single readings get a little worse with training (4.1% to 5.0% wrong): the rVSS agrees with spaCy more often, part of
+it on spaCy's errors. `.local-data/brainvss/b3/rvss-nf.jsonl` holds epoch 8's circuits (the recipe's end, fixed in
+advance, not chosen on fresh f), in the format of the run's `rvss.jsonl` (2,581 valid of 2,592).
+
+```sh
+strategies/brainvss/b3/heldout.sh 8                     # epochs 3..8 through tools/gpu-run.sh, each decoded on the CPU
+/home/salboaie/nlp-venv/bin/python strategies/brainvss/b3/heldout_curve.py
+node strategies/brainvss/b3/two-readings.mjs eval-results/2026-11-28-syntax-benchmark-fresh-f/rvss.jsonl   # a19b, for reference
+```
+
 
 ## Design parts: built, simplified, missing
 

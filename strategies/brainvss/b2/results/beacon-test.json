@@ -1,0 +1,105 @@
+{
+ "beacon features": [
+  "bc_diff_n",
+  "bc_diff_sh",
+  "bc_diff_any",
+  "bc_diffcand_n",
+  "bc_margin_min",
+  "bc_margin_mean",
+  "bc_lpcand_min"
+ ],
+ "fresh f circuits": 2723,
+ "bad": 340,
+ "12 guided features": {
+  "A-dev AUC": 0.7126,
+  "fresh f AUC": 0.7778,
+  "fresh f AUC, where spaCy and rVSS agree": 0.8255,
+  "caught at the baseline flag share (56.2%)": {
+   "flagged": 1531,
+   "flagged %": 56.2,
+   "caught": 295,
+   "of bad": 340,
+   "caught %": 86.8
+  },
+  "with ModernBERT (mean of probabilities), fresh f AUC": 0.8555,
+  "weights": {
+   "derivable": 0.269,
+   "cos_min": 0.189,
+   "cos_mean": 0.016,
+   "lp_min": 0.598,
+   "lp_mean": 0.088,
+   "n_diff": -0.243,
+   "sh_diff": -0.069,
+   "gap_max": -0.171,
+   "agree_min": 0.077,
+   "resid_max": 0.039,
+   "n_wires": -0.163,
+   "log_words": 0.065
+  }
+ },
+ "12 guided + 7 beacon features": {
+  "A-dev AUC": 0.7137,
+  "fresh f AUC": 0.7807,
+  "fresh f AUC, where spaCy and rVSS agree": 0.8027,
+  "caught at the baseline flag share (56.2%)": {
+   "flagged": 1531,
+   "flagged %": 56.2,
+   "caught": 295,
+   "of bad": 340,
+   "caught %": 86.8
+  },
+  "with ModernBERT (mean of probabilities), fresh f AUC": 0.8566,
+  "weights": {
+   "derivable": 0.124,
+   "cos_min": 0.122,
+   "cos_mean": 0.073,
+   "lp_min": 0.593,
+   "lp_mean": 0.094,
+   "n_diff": -0.228,
+   "sh_diff": -0.084,
+   "gap_max": -0.172,
+   "agree_min": 0.074,
+   "resid_max": -0.051,
+   "n_wires": -0.162,
+   "log_words": 0.057,
+   "bc_diff_n": -0.001,
+   "bc_diff_sh": 0.017,
+   "bc_diff_any": 0.124,
+   "bc_diffcand_n": 0.025,
+   "bc_margin_min": 0.062,
+   "bc_margin_mean": -0.032,
+   "bc_lpcand_min": -0.077
+  }
+ },
+ "7 beacon features alone": {
+  "A-dev AUC": 0.5768,
+  "fresh f AUC": 0.6818,
+  "fresh f AUC, where spaCy and rVSS agree": 0.7238,
+  "caught at the baseline flag share (56.2%)": {
+   "flagged": 1531,
+   "flagged %": 56.2,
+   "caught": 278,
+   "of bad": 340,
+   "caught %": 81.8
+  },
+  "with ModernBERT (mean of probabilities), fresh f AUC": 0.8397,
+  "weights": {
+   "bc_diff_n": 0.071,
+   "bc_diff_sh": 0.093,
+   "bc_diff_any": 0.157,
+   "bc_diffcand_n": -0.211,
+   "bc_margin_min": 0.035,
+   "bc_margin_mean": 0.086,
+   "bc_lpcand_min": -0.015
+  }
+ },
+ "each beacon feature alone, fresh f AUC (higher value = more acceptable)": {
+  "bc_diff_n": 0.3384,
+  "bc_diff_sh": 0.5405,
+  "bc_diff_any": 0.5034,
+  "bc_diffcand_n": 0.3364,
+  "bc_margin_min": 0.6074,
+  "bc_margin_mean": 0.4762,
+  "bc_lpcand_min": 0.5016
+ }
+}
