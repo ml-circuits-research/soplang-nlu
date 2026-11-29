@@ -22,7 +22,8 @@ smoke)
   $PY $S/measure.py $E/smoke/dev-decoded.jsonl $E/smoke/dev-outputs.jsonl $E/dev.jsonl $E/smoke/dev-measure.json ;;
 train)
   run=$2; shift 2; mkdir -p $E/runs
-  tools/gpu-run.sh $PY $S/train.py --train $E/train --eval $E/fresh-f --out $E/runs/$run "$@" > $E/runs/$run.log 2>&1 ;;
+  DD=${E1_DATA:-$E}   # E1_DATA=$E/v2: the records with the holder code in the close-atom records (e1b)
+  tools/gpu-run.sh $PY $S/train.py --train $DD/train --eval $DD/fresh-f --out $E/runs/$run "$@" > $E/runs/$run.log 2>&1 ;;
 decode)
   run=$2; set_=$3; tag=$4; shift 4; out=$E/decode/$run-$set_-$tag; mkdir -p $E/decode
   if [ "$set_" = dev ]; then IN=$E/dev.jsonl; GOLD=$E/dev.jsonl; G="--gold $GOLD"; else IN=$R/fresh-f-inputs.jsonl; GOLD=.local-data/brainvss/b1/fresh-f.jsonl; G=; fi

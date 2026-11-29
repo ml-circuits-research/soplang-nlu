@@ -27,7 +27,7 @@ import numpy as np
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from model import E1, word_stars, gap_stars, polar, NK
-from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom
+from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
 
@@ -65,7 +65,7 @@ class Reader:
         a = ck['args']; self.D = D = a['D']
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
-                    beacon_raw=not a.get('beacon_phase', False))
+                    beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False))
         self.m.load_state_dict(st); self.m.eval()
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
@@ -193,7 +193,7 @@ class Reader:
             op = S.opener(nd); cur = min(S.p, self.n)
             with torch.no_grad():
                 lf = torch.log_softmax(m.form(piY[None], self.pi[cur][None], self.pi[op][None], m.dom[XT.index(t)][None] & emp[None],
-                                               torch.tensor([XT.index(t)]))[0], -1)
+                                               torch.tensor([XT.index(t)]), torch.tensor([holder_code(S, S.stack[-2].h)]))[0], -1)
             if t == 'clause':
                 verb = any(k == 'verb' for _, k in nd.words)
                 opts = [i for i in range(2, 7) if (FORMS[i] == 'fragment') != verb]

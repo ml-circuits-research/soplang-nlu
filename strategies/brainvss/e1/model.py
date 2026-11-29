@@ -57,7 +57,7 @@ class GateMem(nn.Module):
 
 
 class E1(nn.Module):
-    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False):
         super().__init__()
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
         self.register_buffer('W', W); self.register_buffer('G', G)
@@ -111,7 +111,7 @@ class E1(nn.Module):
         self.G1, self.G2 = GateMem(D, M, NG), GateMem(D, M, NG)
         self.gl = nn.Linear(C + CK + C + 5 + 5 + NK + 4 + 8 + 2, NG)
         # the close atoms
-        self.fl = nn.Linear(CK + C + C + NK + 5, len(FORMS))
+        self.fl = nn.Linear(CK + C + C + NK + 5 + (30 if holder else 0), len(FORMS)); self.holder = holder
 
     # ---- helpers
     def _pol(self, name):
@@ -196,8 +196,10 @@ class E1(nn.Module):
         gates = self.G1(q1) + self.G2(q2) + self.gl(gin)
         return logits, addr, gates, Dr, g
 
-    def form(self, piX, pinext, piopen, empty, xt):
-        lg = self.fl(torch.cat([piX, pinext, piopen, empty.float(), nn.functional.one_hot(xt, 5).float()], 1))
+    def form(self, piX, pinext, piopen, empty, xt, hold=None):
+        x = [piX, pinext, piopen, empty.float(), nn.functional.one_hot(xt, 5).float()]
+        if self.holder: x.append(nn.functional.one_hot(hold.clamp(0, 29), 30).float())
+        lg = self.fl(torch.cat(x, 1))
         return lg.masked_fill(~self.fmask[xt], -1e9)
 
     # ---- training: a batch of messages (Data.batch) -> every record's context

@@ -76,6 +76,18 @@ def form_label(t, atoms):
     return 0
 
 
+def holder_code(S, h):
+    """the constellation a closing one goes to, for its close atoms: its type and the type of its last member so far
+    (a relation's ambiguity depends on where else it could hang)"""
+    nd = S.node(h); last, lc = -1, 5
+    for p, _ in nd.words:
+        if p > last: last, lc = p, 4
+    for c in nd.children:
+        a = min([q for q, _ in S.nodes[c].words] + [10 ** 9])
+        if a >= last and a < 10 ** 9: last, lc = a, TYP.index(S.nodes[c].t)
+    return XT.index(nd.t) * 6 + lc
+
+
 def final_tree(o):
     """B1's message_rows (b1/prep.py), with the maps the second replay needs"""
     S = State(o['words'], o['gaps'])
@@ -188,7 +200,7 @@ def walk_records(o, wid, rowof, items_of, want_eval):
                 step_gates.append((r, 1))
             nd = S.node(h)
             if nd.t in ('clause', 'relation'):
-                need.append(rec('FORM', h, s_tok=cur, label=form_label(nd.t, m['atoms'])))
+                need.append(rec('FORM', h, s_tok=cur, label=form_label(nd.t, m['atoms']), rank=holder_code(S, S.stack[-2].h)))
             below = S.stack[-2].h
             lab = ASIDE if E.at == 'held' else (KEYS.index(E.at) if E.at in KEYS else -1)
             row = rowof.get((below, ('c', h)), -1) if lab != ASIDE else -1
