@@ -23,7 +23,8 @@ for s in "${steps[@]}"; do case $s in
           $G $H/train2.py $B/v2/data-w $R --runs "vsa2-jw3:feat=vsa2,loss=hinge,aux=1,jw=3,epochs=14,hidden=512;vsa2-jw1-e14:feat=vsa2,loss=hinge,aux=1,jw=1,epochs=14,hidden=512;bow-jw3:feat=bow,loss=hinge,aux=1,jw=3,epochs=14,hidden=512" > $B/v2/train-4.log 2>&1
           $G $H/train3.py $B/v2/data-w $R --runs "v2s-K4-jw3-s1:init=$V1,jw=3,lr=3e-4,K=4,epochs=6,limit=48000,seed=1;v2s-K1-jw3-s1:init=$V1,jw=3,lr=3e-4,K=1,epochs=6,limit=48000,seed=1" > $B/v2/train-5.log 2>&1
           $G $H/train3.py $B/v2/data-w $R --runs "v2s-K4-jw3-s2:init=$V1,jw=3,lr=3e-4,K=4,epochs=6,limit=48000,seed=2;v2s-K4-jw3-s3:init=$V1,jw=3,lr=3e-4,K=4,epochs=6,limit=48000,seed=3" > $B/v2/train-7.log 2>&1
-          $G $H/train2.py $B/v2/data-w $R --runs "vsa2-jw3-s2:feat=vsa2,loss=hinge,aux=1,jw=3,epochs=14,hidden=512,seed=2;vsa2-jw3-s3:feat=vsa2,loss=hinge,aux=1,jw=3,epochs=14,hidden=512,seed=3" > $B/v2/train-6.log 2>&1
+          # not run (dropped, GPU queue): seeds 2 and 3 of the flat setting
+          # $G $H/train2.py $B/v2/data-w $R --runs "vsa2-jw3-s2:feat=vsa2,loss=hinge,aux=1,jw=3,epochs=14,hidden=512,seed=2;vsa2-jw3-s3:feat=vsa2,loss=hinge,aux=1,jw=3,epochs=14,hidden=512,seed=3" > $B/v2/train-6.log 2>&1
           # measured again with other K (CPU): v2s-hinge-lr3 at K = 1, 2, 4; v2s-K4-jw3-s1 at K = 8
           CUDA_VISIBLE_DEVICES= $PY $H/train3.py $B/v2/data $R --runs x --evaluate v2s-hinge-lr3 --K 1,2,4 --cpu
           CUDA_VISIBLE_DEVICES= $PY $H/train3.py $B/v2/data-w $R --runs x --evaluate v2s-K4-jw3-s1 --K 8 --cpu
