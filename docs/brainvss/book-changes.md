@@ -24,6 +24,7 @@ it lands, by the agent that made it.
 | Part | Book | brainVSS now | Why | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
 | (rows are added as changes land) | | | | | |
+| Reading (E1's decoder) | the reader's few choices made at closing and gathering are single decisions: the close atoms (clause form, relation ambiguity), the conjuncts a coordination gathers and the keys of claimed held-aside stars | with `decode.py --branch-atoms` (E7b; off by default), these also branch like a word's key: the second clause form or the other ambiguity mark, and the second option of the most uncertain gather or claim decision, each when it is within the branching limit (4 nats) | on 400 dev messages, the accepted history left e7a's beam because the decoder never proposed the move in 134 (33.5%): the ambiguity atom 52, a coordination's gathers 19, a claim 12, a clause form 6 | full dev (1,288 messages, e7a): the forced accepted history is in the beam for 49.8% vs 42.2% (113 rescued, 16 lost); decoding time about 1.65×; `strategies/brainvss/e7b/README.md` | landed (option) |
 
 ## Root-cause findings that drive the changes (2026-11-30)
 
