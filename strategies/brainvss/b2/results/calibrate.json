@@ -1,0 +1,343 @@
+{
+ "calibration data": {
+  "A circuits": 26156,
+  "A accepted": 15599,
+  "A-dev circuits": 2863,
+  "A synthetic": 3889
+ },
+ "weights (standardised features)": {
+  "derivable": 0.269,
+  "cos_min": 0.189,
+  "cos_mean": 0.016,
+  "lp_min": 0.598,
+  "lp_mean": 0.088,
+  "n_diff": -0.243,
+  "sh_diff": -0.069,
+  "gap_max": -0.171,
+  "agree_min": 0.077,
+  "resid_max": 0.039,
+  "n_wires": -0.163,
+  "log_words": 0.065
+ },
+ "A-dev AUC": {
+  "brainVSS": 0.7126,
+  "symbolic only": 0.576
+ },
+ "thresholds from A-dev (score quantile)": {
+  "0.05": 0.2205,
+  "0.1": 0.2998,
+  "0.15": 0.3872,
+  "0.2": 0.4549
+ },
+ "fresh f": {
+  "circuits": 2723,
+  "bad": 340,
+  "derivable": 2715,
+  "baseline: disagree": {
+   "flagged": 1531,
+   "flagged %": 56.2,
+   "caught": 321,
+   "of bad": 340,
+   "caught %": 94.4
+  }
+ },
+ "without the texts ModernBERT holdout-e5 saw judged": {
+  "circuits": 2646,
+  "bad": 327,
+  "baseline: disagree": {
+   "flagged": 1460,
+   "flagged %": 55.2,
+   "caught": 308,
+   "of bad": 327,
+   "caught %": 94.2
+  },
+  "brainVSS (guided score, calibrated)": {
+   "AUC": 0.778,
+   "at the baseline flag share": {
+    "flagged": 1460,
+    "flagged %": 55.2,
+    "caught": 282,
+    "of bad": 327,
+    "caught %": 86.2
+   }
+  },
+  "symbolic features only": {
+   "AUC": 0.658,
+   "at the baseline flag share": {
+    "flagged": 1460,
+    "flagged %": 55.2,
+    "caught": 241,
+    "of bad": 327,
+    "caught %": 73.7
+   }
+  },
+  "ModernBERT holdout-e5": {
+   "AUC": 0.8285,
+   "at the baseline flag share": {
+    "flagged": 1460,
+    "flagged %": 55.2,
+    "caught": 293,
+    "of bad": 327,
+    "caught %": 89.6
+   }
+  },
+  "ModernBERT + brainVSS (mean of probabilities)": {
+   "AUC": 0.856,
+   "at the baseline flag share": {
+    "flagged": 1460,
+    "flagged %": 55.2,
+    "caught": 302,
+    "of bad": 327,
+    "caught %": 92.4
+   }
+  },
+  "ModernBERT + brainVSS (mean of ranks)": {
+   "AUC": 0.8446,
+   "at the baseline flag share": {
+    "flagged": 1460,
+    "flagged %": 55.2,
+    "caught": 302,
+    "of bad": 327,
+    "caught %": 92.4
+   }
+  }
+ },
+ "scorers": {
+  "brainVSS (guided score, calibrated)": {
+   "AUC": 0.7778,
+   "AUC, webmeet": 0.7849,
+   "AUC, general": 0.7538,
+   "AUC, spaCy circuits": 0.8368,
+   "AUC, rVSS circuits": 0.7609,
+   "AUC, circuits where spaCy and rVSS agree": 0.8255,
+   "at the baseline flag share (56.2%)": {
+    "flagged": 1531,
+    "flagged %": 56.2,
+    "caught": 295,
+    "of bad": 340,
+    "caught %": 86.8
+   },
+   "disagree OR lowest 5%": {
+    "flagged": 1550,
+    "flagged %": 56.9,
+    "caught": 324,
+    "of bad": 340,
+    "caught %": 95.3
+   },
+   "disagree OR lowest 15%": {
+    "flagged": 1622,
+    "flagged %": 59.6,
+    "caught": 328,
+    "of bad": 340,
+    "caught %": 96.5
+   },
+   "disagree OR score below the A-dev 5% quantile (0.220)": {
+    "flagged": 1535,
+    "flagged %": 56.4,
+    "caught": 323,
+    "of bad": 340,
+    "caught %": 95.0
+   },
+   "score below the A-dev 5% quantile alone": {
+    "flagged": 49,
+    "flagged %": 1.8,
+    "caught": 38,
+    "of bad": 340,
+    "caught %": 11.2
+   },
+   "disagree OR score below the A-dev 10% quantile (0.300)": {
+    "flagged": 1539,
+    "flagged %": 56.5,
+    "caught": 324,
+    "of bad": 340,
+    "caught %": 95.3
+   },
+   "score below the A-dev 10% quantile alone": {
+    "flagged": 83,
+    "flagged %": 3.0,
+    "caught": 57,
+    "of bad": 340,
+    "caught %": 16.8
+   },
+   "disagree OR score below the A-dev 15% quantile (0.387)": {
+    "flagged": 1549,
+    "flagged %": 56.9,
+    "caught": 324,
+    "of bad": 340,
+    "caught %": 95.3
+   },
+   "score below the A-dev 15% quantile alone": {
+    "flagged": 134,
+    "flagged %": 4.9,
+    "caught": 79,
+    "of bad": 340,
+    "caught %": 23.2
+   },
+   "disagree OR score below the A-dev 20% quantile (0.455)": {
+    "flagged": 1561,
+    "flagged %": 57.3,
+    "caught": 326,
+    "of bad": 340,
+    "caught %": 95.9
+   },
+   "score below the A-dev 20% quantile alone": {
+    "flagged": 202,
+    "flagged %": 7.4,
+    "caught": 107,
+    "of bad": 340,
+    "caught %": 31.5
+   }
+  },
+  "symbolic features only": {
+   "AUC": 0.6565,
+   "AUC, webmeet": 0.6484,
+   "AUC, general": 0.6509,
+   "AUC, spaCy circuits": 0.6827,
+   "AUC, rVSS circuits": 0.6859,
+   "AUC, circuits where spaCy and rVSS agree": 0.6986,
+   "at the baseline flag share (56.2%)": {
+    "flagged": 1531,
+    "flagged %": 56.2,
+    "caught": 255,
+    "of bad": 340,
+    "caught %": 75.0
+   },
+   "disagree OR lowest 5%": {
+    "flagged": 1538,
+    "flagged %": 56.5,
+    "caught": 322,
+    "of bad": 340,
+    "caught %": 94.7
+   },
+   "disagree OR lowest 15%": {
+    "flagged": 1591,
+    "flagged %": 58.4,
+    "caught": 325,
+    "of bad": 340,
+    "caught %": 95.6
+   }
+  },
+  "ModernBERT holdout-e5": {
+   "AUC": 0.8285,
+   "AUC, webmeet": 0.8319,
+   "AUC, general": 0.8235,
+   "AUC, spaCy circuits": 0.8872,
+   "AUC, rVSS circuits": 0.811,
+   "AUC, circuits where spaCy and rVSS agree": 0.9147,
+   "at the baseline flag share (56.2%)": {
+    "flagged": 1531,
+    "flagged %": 56.2,
+    "caught": 305,
+    "of bad": 340,
+    "caught %": 89.7
+   },
+   "disagree OR lowest 5%": {
+    "flagged": 1540,
+    "flagged %": 56.6,
+    "caught": 324,
+    "of bad": 340,
+    "caught %": 95.3
+   },
+   "disagree OR lowest 15%": {
+    "flagged": 1591,
+    "flagged %": 58.4,
+    "caught": 332,
+    "of bad": 340,
+    "caught %": 97.6
+   },
+   "disagree OR score below 0.5 (its threshold)": {
+    "flagged": 1603,
+    "flagged %": 58.9,
+    "caught": 332,
+    "of bad": 340,
+    "caught %": 97.6
+   },
+   "score below 0.5 alone": {
+    "flagged": 471,
+    "flagged %": 17.3,
+    "caught": 203,
+    "of bad": 340,
+    "caught %": 59.7
+   }
+  },
+  "ModernBERT + brainVSS (mean of probabilities)": {
+   "AUC": 0.8555,
+   "AUC, webmeet": 0.8567,
+   "AUC, general": 0.8517,
+   "AUC, spaCy circuits": 0.9074,
+   "AUC, rVSS circuits": 0.846,
+   "AUC, circuits where spaCy and rVSS agree": 0.9365,
+   "at the baseline flag share (56.2%)": {
+    "flagged": 1531,
+    "flagged %": 56.2,
+    "caught": 316,
+    "of bad": 340,
+    "caught %": 92.9
+   },
+   "disagree OR lowest 5%": {
+    "flagged": 1539,
+    "flagged %": 56.5,
+    "caught": 324,
+    "of bad": 340,
+    "caught %": 95.3
+   },
+   "disagree OR lowest 15%": {
+    "flagged": 1586,
+    "flagged %": 58.2,
+    "caught": 331,
+    "of bad": 340,
+    "caught %": 97.4
+   },
+   "disagree OR ModernBERT < 0.5 OR brainVSS < A-dev 5% quantile": {
+    "flagged": 1605,
+    "flagged %": 58.9,
+    "caught": 332,
+    "of bad": 340,
+    "caught %": 97.6
+   }
+  },
+  "ModernBERT + brainVSS (mean of ranks)": {
+   "AUC": 0.8446,
+   "AUC, webmeet": 0.8469,
+   "AUC, general": 0.8365,
+   "AUC, spaCy circuits": 0.9056,
+   "AUC, rVSS circuits": 0.834,
+   "AUC, circuits where spaCy and rVSS agree": 0.9383,
+   "at the baseline flag share (56.2%)": {
+    "flagged": 1531,
+    "flagged %": 56.2,
+    "caught": 317,
+    "of bad": 340,
+    "caught %": 93.2
+   },
+   "disagree OR lowest 5%": {
+    "flagged": 1537,
+    "flagged %": 56.4,
+    "caught": 324,
+    "of bad": 340,
+    "caught %": 95.3
+   },
+   "disagree OR lowest 15%": {
+    "flagged": 1580,
+    "flagged %": 58.0,
+    "caught": 329,
+    "of bad": 340,
+    "caught %": 96.8
+   }
+  }
+ },
+ "single features, AUC on fresh f (higher value = more acceptable)": {
+  "derivable": 0.5034,
+  "cos_min": 0.6312,
+  "cos_mean": 0.4872,
+  "lp_min": 0.7611,
+  "lp_mean": 0.7324,
+  "n_diff": 0.2908,
+  "sh_diff": 0.3221,
+  "gap_max": 0.2794,
+  "agree_min": 0.5999,
+  "resid_max": 0.3778,
+  "n_wires": 0.3475,
+  "log_words": 0.3413
+ }
+}
