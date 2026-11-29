@@ -20,12 +20,12 @@ from core import State
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('run'); ap.add_argument('out'); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--kw-first', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('run'); ap.add_argument('out'); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--kw-first', action='store_true'); ap.add_argument('--data', default='.local-data/brainvss/e1/v3', help='the records (v4: prep.py --live)')
     a_ = ap.parse_args()
     torch.set_num_threads(2)
     E = '.local-data/brainvss/e1'; md = a_.run
     ck = torch.load(md + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
-    EV = Data(E + '/v3/fresh-f'); W = torch.as_tensor(word_stars(EV.vocab, 1024)); G = torch.as_tensor(gap_stars(EV.gvocab, 1024))
+    EV = Data(a_.data + '/fresh-f'); W = torch.as_tensor(word_stars(EV.vocab, 1024)); G = torch.as_tensor(gap_stars(EV.gvocab, 1024))
     m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
     m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
     R = Dc.Reader(md); R.branch_lim = 3
@@ -35,7 +35,7 @@ def main():
     gold = {}
     for l in open('.local-data/brainvss/b1/fresh-f.jsonl'):
         o = json.loads(l); gold[o['text']] = o
-    texts = json.load(open(E + '/v3/fresh-f.texts.json'))
+    texts = json.load(open(a_.data + '/fresh-f.texts.json'))
     order = list(range(len(texts)))
     if a_.kw_first:                 # the messages whose label opens a coordination inside a clause or relation first
         mc = json.load(open('.local-data/brainvss/rootcause/message-class.json'))

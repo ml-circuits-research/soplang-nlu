@@ -193,6 +193,8 @@ def main():
     ap.add_argument('model'); ap.add_argument('inputs'); ap.add_argument('stations'); ap.add_argument('gold'); ap.add_argument('out')
     ap.add_argument('--modes', required=True); ap.add_argument('--shard', default='0/1'); ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--base', default='', help='a base file already written (jsonl): the plain greedy readings are taken from it')
+    ap.add_argument('--skip', default='', help='a json list of texts already read: left out')
+    ap.add_argument('--shuffle', type=int, default=0, help='read the messages in a random order with this seed (a run stopped early is then a random sample)')
     a = ap.parse_args()
     post = {}
     for f in a.stations.split(','):
@@ -204,6 +206,11 @@ def main():
     R = OracleReader(a.model, 1); R.branch_lim = 0.0; R.branch_atoms = False
     si, sk = map(int, a.shard.split('/'))
     rows = [json.loads(l) for l in open(a.inputs)]
+    if a.skip:
+        done = set(json.load(open(a.skip))); rows = [r for r in rows if r['text'] not in done]
+    if a.shuffle:
+        import random
+        random.Random(a.shuffle).shuffle(rows)
     if a.limit: rows = rows[:a.limit]
     rows = rows[si::sk]
     modes = a.modes.split(',')
@@ -236,9 +243,8 @@ def main():
                 same = g is not None and res['moves'] is not None and [skel(x) for x in res['moves']] == [skel(x) for x in g['moves']]
                 reread += int(not same)
             outs[m].write(json.dumps(res) + '\n')
-        if k % 100 == 0:
-            print(k, len(rows), 'read again', reread, round(time.time() - t0), 's', flush=True)
-            for f in outs.values(): f.flush()
+        for f in outs.values(): f.flush()
+        if k % 50 == 0: print(k, len(rows), 'read again', reread, round(time.time() - t0), 's', flush=True)
     for f in outs.values(): f.close()
 
 

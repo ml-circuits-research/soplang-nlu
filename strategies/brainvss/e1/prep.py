@@ -37,8 +37,10 @@ from multiprocessing import Pool
 import numpy as np
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from context import live_members
 
-TYP = ['nominal', 'relation', 'coordination', 'clause', 'word']
+TYP =['nominal', 'relation', 'coordination', 'clause', 'word']
 XT = ['nominal', 'relation', 'coordination', 'clause', 'M']
 KEYS = ['head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse',
         'rel', 'to', 'conjunct', 'subject', 'complement', 'ellipsis', 'top', 'aside']
@@ -62,6 +64,10 @@ C_MSG, C_KIND, C_X, C_NB, C_STOK, C_SWIRE, C_PS, C_DPOS, C_CUR, C_LAB, C_NHELD, 
 C_H, C_HNB, C_HDPOS, C_HXT, C_HOPEN, C_A, C_ANB, C_AXT, C_AOPEN = range(15, 24)
 NCOL = 24
 XNONE = 5          # holder / ancestor type when there is none
+# --live (ROOT-CAUSE.md, cause 1): one more column, the wire whose rows are X's members as they stand at the decision
+# (X itself when they are a prefix of its final rows, else a context wire of depth 0 written for that state); with it,
+# C_NB, C_H / C_HNB and C_A / C_ANB also describe the live members (context.py, the function decode.py reads with)
+C_CX = 24
 
 
 def norm(t):
@@ -134,14 +140,37 @@ def final_tree(o):
     return wires, rows, wid, rowof, items_of
 
 
-def walk_records(o, wid, rowof, items_of, want_eval):
-    """the second replay: one record per decision of E1's reader, the soft-receiver terms, the per-move requirements"""
+def walk_records(o, wid, rowof, items_of, want_eval, live=None):
+    """the second replay: one record per decision of E1's reader, the soft-receiver terms, the per-move requirements.
+    live = {'wires', 'rows'} (final_tree's lists, extended here): every context is the wire's members as they stand"""
     words, gaps, moves = o['words'], o['gaps'], o['moves']
     n = len(words)
     S = State(words, gaps)
     R, terms, factors, evals, reqs = [], [], [], [], []
     conflicts = {}
     def conflict(k): conflicts[k] = conflicts.get(k, 0) + 1
+    fin, vcache = {}, {}
+    if live is not None:
+        for (X_, p_, styp_, k_, idx_, prev_, cw_, cl_) in live['rows']: fin.setdefault(X_, []).append((p_, styp_, k_, cw_))
+    def ctxwire(h):
+        """--live: the wire whose rows are h's members now (context.live_members, as decode.py), and their number"""
+        if h == 'M': return -1, 0
+        X = wid.get(h, -2)
+        if X == -2: return -1, 0
+        nd = S.node(h); L = []
+        for pos, isc, k, x in live_members(S, h):
+            kk = KEYS.index(k) if k in DOM[nd.t] else -1
+            if isc: cn = S.nodes[x]; L.append((pos if pos < 10 ** 9 else min(cn.o, n - 1), TYP.index(cn.t), kk, wid.get(x, -1)))
+            else: L.append((pos, 4, kk, -1))
+        if L == fin.get(X, [])[:len(L)]: return X, len(L)
+        key = (X, tuple(L)); v = vcache.get(key)
+        if v is None:        # a state the final tree does not have (a conjunct waiting in its holder): its own rows
+            v = vcache[key] = len(live['wires']); fw = live['wires'][X]
+            live['wires'].append((-1, 0, fw[2], fw[3], fw[4], fw[5], 0))
+            first = len(live['rows'])
+            for i, (p_, styp_, k_, cw_) in enumerate(L): live['rows'].append((v, p_, styp_, k_, i, first + i - 1 if i else -1, cw_, 0))
+            conflict('context wires (members not a prefix of the final rows)')
+        return v, len(L)
     def member(h, it):
         if it[0] == 'w': return it[1] < S.p
         c = S.nodes.get(it[1]); return c is not None and c.parent == h
@@ -168,15 +197,20 @@ def walk_records(o, wid, rowof, items_of, want_eval):
         X = -1 if h == 'M' else wid.get(h, -2)
         if X == -2: conflict('a wire not in the final tree'); X = -1
         if p_s is None: p_s = S.p
-        r = [0, K[kind], X, nb_of(h) if nb is None else nb, s_tok, s_wire, p_s, p_s - (origin_now(h) if org is None else org),
+        if live is not None and nb is None: CX, nbv = ctxwire(h)
+        else: CX, nbv = X, (nb_of(h) if nb is None else nb)
+        r = [0, K[kind], X, nbv, s_tok, s_wire, p_s, p_s - (origin_now(h) if org is None else org),
              S.p, label, min(nheld(), 3), row, XT.index(S.node(h).t), opener_tok(h), rank]
         ix = next((i for i, E in enumerate(S.stack) if E.h == h), None)
         for d in (1, 2):
             if ix is not None and ix - d >= 0:
-                g = S.stack[ix - d].h; gw = -1 if g == 'M' else wid.get(g, -1)
-                r += [gw, nb_of(g)] + ([p_s - origin_now(g)] if d == 1 else []) + [XT.index(S.node(g).t), opener_tok(g)]
+                g = S.stack[ix - d].h
+                if live is not None: gw, gnb = ctxwire(g)
+                else: gw, gnb = (-1 if g == 'M' else wid.get(g, -1)), nb_of(g)
+                r += [gw, gnb] + ([p_s - origin_now(g)] if d == 1 else []) + [XT.index(S.node(g).t), opener_tok(g)]
             else:
                 r += [-1, 0] + ([0] if d == 1 else []) + [XNONE, -1]
+        if live is not None: r.append(CX)
         R.append(r); return len(R) - 1
     def closable(E):
         return E.h != 'M' and not E.held
@@ -270,7 +304,10 @@ def walk_records(o, wid, rowof, items_of, want_eval):
             for hh, d in held:
                 k = claims.get(hh)
                 lab = KEYS.index(k) if k is not None else ASIDE
-                cl_recs[hh] = rec('CLAIM', nh, s_wire=wid[hh], p_s=sub_min(hh), label=lab, row=rowof.get((nh, ('c', hh)), -1) if k else -1, nb=0, org=org)
+                # --live: the new wire as the reader sees it at the offer (a coordination already holds what it gathered;
+                # the distance is counted from the current word, as decode.py's ctx does for a claim)
+                cl_recs[hh] = rec('CLAIM', nh, s_wire=wid[hh], p_s=sub_min(hh), label=lab, row=rowof.get((nh, ('c', hh)), -1) if k else -1,
+                                  nb=None if live is not None else 0, org=S.p if live is not None else org)
             for hh in claims:
                 if hh not in cl_recs: conflict('claim of a star not held below')
             pending_child.append((len(evals), nh)) if want_eval else None
@@ -308,11 +345,11 @@ def walk_records(o, wid, rowof, items_of, want_eval):
 
 
 def proc(args):
-    line, want_eval = args
+    line, want_eval, live = args
     o = json.loads(line)
     try:
         wires, rows, wid, rowof, items_of = final_tree(o)
-        R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval)
+        R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval, dict(wires=wires, rows=rows) if live else None)
     except Exception as e:
         return {'error': type(e).__name__ + ': ' + str(e)[:80], 'text': o['text']}
     return dict(o=o, wires=wires, rows=rows, R=R, terms=terms, factors=factors, evals=evals, reqs=reqs, conflicts=conf)
@@ -321,6 +358,8 @@ def proc(args):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('kind'); ap.add_argument('src'); ap.add_argument('stations'); ap.add_argument('out')
     ap.add_argument('--exclude', default=None); ap.add_argument('--workers', type=int, default=3); ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--live', action='store_true', help='contexts from the members as they stand at each decision (context.py, shared with decode.py), not '
+                    'from the prefix of the final rows: a conjunct waiting in its holder is shown (ROOT-CAUSE.md, cause 1); records get the column C_CX')
     a = ap.parse_args()
     post = {}
     for f in a.stations.split(','):
@@ -345,7 +384,7 @@ def main():
     vocab, gvocab = {}, {'': 0}
     toks, gb, ga, posts, msgs, W, RW, REC, TERMS, FACT, EVALS, REQ, texts = [], [], [], [], [], [], [], [], [], [], [], [], []
     with Pool(a.workers) as pool:
-        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text'])) for l in lines), chunksize=64)
+        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text']), a.live) for l in lines), chunksize=64)
         for res in it:
             if 'error' in res:
                 count['replay error'] += 1; count['errors'][res['error'][:40]] = count['errors'].get(res['error'][:40], 0) + 1; continue
@@ -383,6 +422,7 @@ def main():
                 for cw_, co_ in ((C_H, C_HOPEN), (C_A, C_AOPEN)):
                     if r[cw_] >= 0: r[cw_] += w0
                     if r[co_] >= 0: r[co_] += t0
+                if len(r) > C_CX and r[C_CX] >= 0: r[C_CX] += w0
                 REC.append(r); kn = KINDS[r[C_KIND]]; count['records by kind'][kn] = count['records by kind'].get(kn, 0) + 1
             for (rc, fs, fn) in res['terms']: TERMS.append((rc + c0, fs + f0, fn))
             for (rc, oc) in res['factors']: FACT.append((rc + c0, oc))
@@ -392,7 +432,7 @@ def main():
             count['kept'] += 1
     I = lambda x, w=None: np.array(x, np.int64).reshape(-1, w) if w else np.array(x, np.int64)
     np.savez(a.out + '.npz', msgs=I(msgs, 13), wires=I(W, 8), rows=I(RW, 9), toks=I(toks), gb=I(gb), ga=I(ga),
-             post=np.concatenate(posts), rec=np.array(REC, np.int32).reshape(-1, NCOL), terms=I(TERMS, 3), fact=I(FACT, 2),
+             post=np.concatenate(posts), rec=np.array(REC, np.int32).reshape(-1, NCOL + int(a.live)), terms=I(TERMS, 3), fact=I(FACT, 2),
              evals=I(EVALS, 5), req=I(REQ))
     json.dump(list(vocab), open(a.out + '.vocab.json', 'w'))
     json.dump(list(gvocab), open(a.out + '.gaps.json', 'w'))
