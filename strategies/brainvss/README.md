@@ -279,6 +279,20 @@ negations that open a relation ("not in the box") were read as marker. `inspect_
 
 The beacon is kept; `--beacon-raw` is the fix that keeps it in the vote at the strength it learns. 
 
+**Beacon removed against `--beacon-raw`, three seeds each at full scale** (the owner's request; the decision is the
+owner's):
+
+| Route book | Keys right, in order | Keys right, previous keys given | Messages with every key right | Mean per-wire cos |
+| --- | ---: | ---: | ---: | ---: |
+| beacon as designed (phase-normalised), s1–s3 | 97.09% ± 0.12 | 97.88% | 73.9% | 0.54 |
+| `--beacon-raw`, s1–s3 | 97.31% ± 0.18 (97.54, 97.09, 97.30) | 98.07% (98.24, 97.92, 98.04) | 75.4% | 0.63 |
+| beacon removed, s1–s3 | 97.41% ± 0.12 (97.59, 97.32, 97.33) | 98.02% (98.14, 98.00, 97.91) | 75.5% | 0.55 |
+
+On keys the beacon at its learned strength neither helps nor harms measurably (in order −0.10, with previous keys
+given +0.05, messages −0.02: all inside the seed spread); the phase-normalised beacon of the design harms (−0.3). What
+the beacon adds is a closer match of the built constellations to the compiled ones (per-wire cosine 0.63 against 0.55),
+which the verifier's features use; the beacon-as-confidence features add nothing to B2's AUC (above).
+
 At full scale the beacon removed gives 97.59% / 98.14% (one seed), and `--beacon-raw` 97.31% / 98.07% (three
 seeds; 97.54% / 98.24% on seed 1): with its pull at the learned size the beacon no longer costs anything, and it does
 not add anything measurable either. The phase-normalised beacon of the design (and of M2a) costs about 0.2 points (three seeds against three).
@@ -481,7 +495,31 @@ stands at the decision (State.opener, the origin of its current members, the lon
 already members). All runs below use the corrected sets; the leaky run is kept apart (`runs/vote-s1-leaky`) and not
 counted.
 
-B3_SEEDS
+Decisions right under teacher forcing on the 66,844 fresh-f decisions (seeds 1–3; a19b saw the texts):
+
+| Decision | n | a19b | control s1 / s2 / s3 | vote s1 / s2 / s3 | vote − control (mean) |
+| --- | ---: | ---: | --- | --- | ---: |
+| all | 66,844 | 0.9869 | 0.9771 / 0.9762 / 0.9761 | 0.9777 / 0.9769 / 0.9773 | +0.08 |
+| open, 1 word | 7,103 | 0.9863 | 0.9790 / 0.9773 / 0.9754 | 0.9763 / 0.9771 / 0.9766 | −0.06 |
+| open, 2–3 | 3,598 | 0.9800 | 0.9589 / 0.9569 / 0.9575 | 0.9580 / 0.9603 / 0.9575 | +0.08 |
+| open, 4–7 | 1,234 | 0.9425 | 0.9011 / 0.9019 / 0.8914 | 0.9052 / 0.9052 / 0.9117 | +0.92 |
+| **open, 8+** | 566 | 0.9523 | 0.8763 / 0.8940 / 0.8710 | 0.8905 / 0.8905 / 0.8958 | **+1.18** |
+| close, 1 | 3,108 | 0.9920 | 0.9871 / 0.9887 / 0.9878 | 0.9875 / 0.9855 / 0.9875 | −0.10 |
+| **close, 2–3** | 4,222 | 0.9709 | 0.9522 / 0.9510 / 0.9484 | 0.9517 / 0.9541 / 0.9479 | **+0.07** |
+| close, 4–7 | 2,370 | 0.9734 | 0.9582 / 0.9498 / 0.9498 | 0.9641 / 0.9485 / 0.9570 | +0.39 |
+| close, 8+ | 710 | 0.9732 | 0.9324 / 0.9437 / 0.9254 | 0.9437 / 0.9493 / 0.9296 | +0.70 |
+| place | 27,232 | 0.9927 | 0.9878 / 0.9857 / 0.9873 | 0.9871 / 0.9866 / 0.9876 | +0.02 |
+| coordination | 562 | 0.9626 | 0.9235 / 0.9288 / 0.9359 | 0.9662 / 0.9573 / 0.9573 | +3.09 |
+| reopen | 77 | 0.8182 | 0.64 / 0.64 / 0.75 | 0.65 / 0.64 / 0.75 | +0.4 |
+
+**Stop rule: B3 fails in all three seeds.** Against a19b: open at 8+ −6.2, −6.2, −5.7 points (needs +2), close at 2–3
+−1.9, −1.7, −2.3 (needs +1). Against the fair control (same pilot, same data, no vote): open at 8+ +1.4, −0.4, +2.5
+(mean +1.2, inside the seed spread; 566 decisions), close at 2–3 −0.05, +0.31, −0.05. The vote adds nothing measurable
+to the grouping decisions the rule names; the one clear gain is in coordination (+3.1 points, 562 decisions), outside
+the rule. By DESIGN's rule, stated before B3, **the drawings do not carry the grouping: brainVSS stays a verifier and an
+embedder and does not become a writer** (B4 and B6 are not built). Note what this run does and does not test: the vote
+enters as receiver evidence beside the pilot's own scores (η starts at 0 and is learned, γ ends near 0.2), both trained
+2 epochs from scratch; a vote alone deciding the receiver, or soft receivers in the cosine, were not tried.
 
 ### The honest a19b: rVSS trained without the fresh-f texts (coordinator's request)
 
@@ -556,3 +594,10 @@ node strategies/brainvss/b3/two-readings.mjs eval-results/2026-11-28-syntax-benc
 | B2 margin against negatives in the route book's own training (DESIGN 5) | **missing**: the route book is B1's; negatives enter only the calibration |
 | B2 per-wire localisation (the lowest-scoring wire against the judge's note) | **missing** (notes are free text; not measured) |
 | B2 measures: AUC, caught at the baseline's flag share, combined rules, ModernBERT and symbolic references | built; the verifier/evaluate.py population (circuits equal to the earlier label) is not used: the measure is the 2,723 judged circuits of fresh f, as asked |
+| B3 the vote decides the receiver: drawings in every candidate receiver (top, below top, a fresh wire of each type), margin and agreement as receiver evidence beside the gates, learned η | built (`b3/train.py`), teacher forcing; candidates taken as they stand at the decision (a first version leaked the final tree, found and fixed; its run is not counted) |
+| B3 receiver score `log p_gates + η1 margin + η2 log A` | built as the pilot's score plus a learned linear map of the evidence per move label (η per label, not two scalars), plus γ × the vote's key log-probability for the place moves |
+| B3 soft receivers in the per-wire cosine | **missing**: the cosine uses the gold receivers (the route book's B1 losses on the gold grouping) |
+| B3 "a star that fits no open constellation is held aside" | **missing**: the held-aside moves stay the pilot's own decisions |
+| B3 controls: a19b's decisions; the logistic control | a19b built (it saw fresh f); the logistic control replaced by the fairer a19b-like control trained without fresh f (same pilot, no vote) |
+| B3 stop rule, three seeds | measured: fails in all three seeds against both a19b and the control; B4 and B6 not built |
+| held-out rVSS (coordinator's request) | built: a19b's recipe on d19nf, 8 epochs (the dag12 roll-in data left out), each epoch decoded on fresh f with the two-reading rule |
