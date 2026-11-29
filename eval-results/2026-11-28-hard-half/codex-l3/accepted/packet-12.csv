@@ -1,0 +1,1989 @@
+n,text,sop
+1,"make the average score chart for class a, class b and class c, then title it score","@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""average"" dependent=""score"" head=""chart""
+@r1 syntax.relation marker=""for"" from=$n1 to=$k1
+@n2 syntax.nominal dependent=""class"" head=""a""
+@n3 syntax.nominal dependent=""class"" head=""b""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal dependent=""class"" head=""c""
+@k2 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""title"" complement=$n5 complement=$n6
+@n5 syntax.nominal head=""it""
+@n6 syntax.nominal head=""score"""
+2,"tenure on the x axis, salary on the y, scatter plot","@n1 syntax.nominal head=""tenure""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@n3 syntax.nominal head=""salary""
+@r2 syntax.relation marker=""on"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""y""
+@n5 syntax.nominal dependent=""scatter"" head=""plot""
+@c1 syntax.clause form=fragment complement=$n1 complement=$n3 complement=$n5"
+3,"stacked bar chart: revenue by region, channel stacked","@n1 syntax.nominal dependent=""stacked"" dependent=""bar"" head=""chart""
+@n2 syntax.nominal head=""revenue""
+@r1 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""region""
+@n4 syntax.nominal head=""channel""
+@c1 syntax.clause form=nonfinite verb=""stacked""
+@c2 syntax.clause form=fragment complement=$n1
+@r2 syntax.relation from=$n1 to=$n2
+@r3 syntax.relation from=$n2 to=$n4
+@r4 syntax.relation from=$n4 to=$c1"
+4,"profit vs sales, scatter plot, colour region","@n1 syntax.nominal head=""profit""
+@r1 syntax.relation marker=""vs"" from=$n1 to=$n2
+@n2 syntax.nominal head=""sales""
+@n3 syntax.nominal dependent=""scatter"" head=""plot""
+@n4 syntax.nominal dependent=""colour"" head=""region""
+@c1 syntax.clause form=fragment complement=$n1
+@r2 syntax.relation from=$n1 to=$n3
+@r3 syntax.relation from=$n3 to=$n4"
+5,"just revenue against orders in a scatter plot, coloured by channel","@n1 syntax.nominal dependent=""just"" head=""revenue""
+@r1 syntax.relation marker=""against"" from=$n1 to=$n2
+@n2 syntax.nominal head=""orders""
+@r2 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""scatter"" head=""plot""
+@c1 syntax.clause form=nonfinite verb=""coloured""
+@r3 syntax.relation marker=""by"" from=$c1 to=$n4
+@n4 syntax.nominal head=""channel""
+@c2 syntax.clause form=fragment complement=$n1
+@r4 syntax.relation from=$n3 to=$c1"
+6,"bar chart students per advisor, if you can","@c1 syntax.clause form=imperative verb=""bar"" complement=$n1
+@n1 syntax.nominal dependent=""chart"" head=""students""
+@r1 syntax.relation marker=""per"" from=$n1 to=$n2
+@n2 syntax.nominal head=""advisor""
+@r2 syntax.relation marker=""if"" from=$c1 to=$c2
+@n3 syntax.nominal head=""you""
+@c2 syntax.clause form=declarative verb=""can"" subject=$n3"
+7,"could you chart Crush, Press, Age, Blend and Bottle as bars of 9.1, 6.4, 5.2, 3.9 and 2.8, then park the lot left?","@c1 syntax.clause form=interrogative auxiliary=""could"" verb=""chart"" subject=$n1 complement=$k1
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""Crush""
+@n3 syntax.nominal head=""Press""
+@n4 syntax.nominal head=""Age""
+@n5 syntax.nominal head=""Blend""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3 conjunct=$n4 conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal head=""Bottle""
+@r1 syntax.relation marker=""as"" from=$c1 to=$n7
+@n7 syntax.nominal head=""bars""
+@r2 syntax.relation marker=""of"" from=$n7 to=$k2
+@n8 syntax.nominal head=""9.1""
+@n9 syntax.nominal head=""6.4""
+@n10 syntax.nominal head=""5.2""
+@n11 syntax.nominal head=""3.9""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n8 conjunct=$n9 conjunct=$n10 conjunct=$n11 conjunct=$n12
+@n12 syntax.nominal head=""2.8""
+@k3 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=interrogative verb=""park"" modifier=""left"" complement=$n13
+@n13 syntax.nominal dependent=""the"" head=""lot"""
+8,"make a scatter plot of revenue against budget, colour coded by category and and give it the title 'Revenue vs budget by category'","@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""scatter"" head=""plot""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""revenue""
+@r2 syntax.relation attachment=ambiguous marker=""against"" from=$c1 to=$n3
+@n3 syntax.nominal head=""budget""
+@c2 syntax.clause form=nonfinite modifier=""colour"" verb=""coded""
+@r3 syntax.relation marker=""by"" from=$c2 to=$n4
+@n4 syntax.nominal head=""category""
+@k1 syntax.coordination conjunction=""and and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""give"" complement=$n5 complement=$n6
+@n5 syntax.nominal head=""it""
+@n6 syntax.nominal dependent=""the"" head=""title""
+@n7 syntax.nominal head=""Revenue vs budget by category""
+@r4 syntax.relation from=$n1 to=$c2
+@r5 syntax.relation from=$n6 to=$n7"
+9,"Maybe turn the revenue by region comparison into a stacked bar chart with channel as the second level, so the investors can see where the peak sits, and show the grid.","@c1 syntax.clause form=imperative modifier=""Maybe"" verb=""turn"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""revenue"" head=""comparison""
+@r1 syntax.relation marker=""by"" from=$n1 to=$n2
+@n2 syntax.nominal head=""region""
+@r2 syntax.relation marker=""into"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""stacked"" dependent=""bar"" head=""chart""
+@r3 syntax.relation marker=""with"" from=$n3 to=$n4
+@n4 syntax.nominal head=""channel""
+@r4 syntax.relation marker=""as"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""second"" head=""level""
+@r5 syntax.relation marker=""so"" from=$c1 to=$k1
+@n6 syntax.nominal dependent=""the"" head=""investors""
+@c2 syntax.clause form=declarative auxiliary=""can"" verb=""see"" subject=$n6
+@c3 syntax.clause form=declarative modifier=""where"" verb=""sits"" subject=$n7
+@n7 syntax.nominal dependent=""the"" head=""peak""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c4
+@c4 syntax.clause form=declarative verb=""show"" complement=$n8
+@n8 syntax.nominal dependent=""the"" head=""grid""
+@r6 syntax.relation from=$c2 to=$c3"
+10,"same session, next ask: Try a stacked bar chart of the product mix of revenue in every segment, normalised so each segment sums to one hundred percent","@n1 syntax.nominal dependent=""same"" head=""session""
+@n2 syntax.nominal dependent=""next"" head=""ask""
+@c1 syntax.clause form=imperative verb=""Try"" complement=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""stacked"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""product"" head=""mix""
+@r2 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal head=""revenue""
+@r3 syntax.relation marker=""in"" from=$n4 to=$n6
+@n6 syntax.nominal dependent=""every"" head=""segment""
+@c2 syntax.clause form=nonfinite verb=""normalised""
+@r4 syntax.relation marker=""so"" from=$c2 to=$c3
+@n7 syntax.nominal dependent=""each"" head=""segment""
+@c3 syntax.clause form=declarative verb=""sums"" subject=$n7
+@r5 syntax.relation marker=""to"" from=$c3 to=$n8
+@n8 syntax.nominal dependent=""one"" dependent=""hundred"" head=""percent""
+@c4 syntax.clause form=fragment complement=$n1 complement=$n2
+@k1 syntax.coordination conjunct=$c4 conjunct=$c1
+@r6 syntax.relation from=$n3 to=$c2"
+11,"Give me a bar chart of the categories ranked by sales, descending, with equal values sharing rank","@c1 syntax.clause form=imperative verb=""Give"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""categories""
+@c2 syntax.clause form=nonfinite verb=""ranked""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n4
+@n4 syntax.nominal head=""sales""
+@c3 syntax.clause form=nonfinite verb=""descending""
+@r3 syntax.relation marker=""with"" from=$n3 to=$c4
+@n5 syntax.nominal dependent=""equal"" head=""values""
+@c4 syntax.clause form=nonfinite verb=""sharing"" subject=$n5 complement=$n6
+@n6 syntax.nominal head=""rank""
+@r4 syntax.relation from=$n3 to=$c3
+@r5 syntax.relation from=$n3 to=$c2"
+12,"Make a stacked bar chart of order count by product category and channel for the closing slide, with the title 'Order count by product category' across the top, the legend on the right, and the marks from largest to smallest","@c1 syntax.clause form=imperative verb=""Make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""stacked"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""order"" head=""count""
+@r2 syntax.relation marker=""by"" from=$n2 to=$k1
+@n3 syntax.nominal dependent=""product"" head=""category""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal head=""channel""
+@r3 syntax.relation marker=""for"" from=$n1 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""closing"" head=""slide""
+@r4 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$k2
+@n6 syntax.nominal dependent=""the"" head=""title""
+@n7 syntax.nominal head=""Order count by product category""
+@r5 syntax.relation marker=""across"" from=$n6 to=$n8
+@n8 syntax.nominal dependent=""the"" head=""top""
+@n9 syntax.nominal dependent=""the"" head=""legend""
+@r6 syntax.relation marker=""on"" from=$n9 to=$n10
+@n10 syntax.nominal dependent=""the"" head=""right""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n6 conjunct=$n9 conjunct=$n11
+@n11 syntax.nominal dependent=""the"" head=""marks""
+@r7 syntax.relation marker=""from"" from=$n11 to=$n12
+@n12 syntax.nominal head=""largest""
+@r8 syntax.relation marker=""to"" from=$n11 to=$n13
+@n13 syntax.nominal head=""smallest""
+@r9 syntax.relation from=$n6 to=$n7"
+13,"one more copy: build a line chart of just sales for each month, from January 2023 through December 2024","@n1 syntax.nominal dependent=""one"" dependent=""more"" head=""copy""
+@c1 syntax.clause form=imperative verb=""build"" complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""just"" head=""sales""
+@r2 syntax.relation marker=""for"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""each"" head=""month""
+@r3 syntax.relation marker=""from"" from=$n3 to=$n5
+@n5 syntax.nominal head=""January""
+@n6 syntax.nominal head=""2023""
+@r4 syntax.relation marker=""through"" from=$n3 to=$n7
+@n7 syntax.nominal head=""December""
+@n8 syntax.nominal head=""2024""
+@c2 syntax.clause form=fragment complement=$n1
+@k1 syntax.coordination conjunct=$c2 conjunct=$c1
+@r5 syntax.relation from=$n5 to=$n6
+@r6 syntax.relation from=$n7 to=$n8"
+14,"same session, next ask: let's chart x axis: revenue, y axis: orders","@n1 syntax.nominal dependent=""same"" head=""session""
+@n2 syntax.nominal dependent=""next"" head=""ask""
+@c1 syntax.clause form=imperative verb=""let"" complement=$n3
+@n3 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""chart"" complement=$n4
+@n4 syntax.nominal dependent=""x"" head=""axis""
+@n5 syntax.nominal head=""revenue""
+@n6 syntax.nominal dependent=""y"" head=""axis""
+@n7 syntax.nominal head=""orders""
+@c3 syntax.clause form=fragment complement=$n1 complement=$n2
+@k1 syntax.coordination conjunct=$c3 conjunct=$c1
+@r1 syntax.relation from=$c1 to=$c2
+@r2 syntax.relation from=$n4 to=$n6
+@r3 syntax.relation from=$n4 to=$n5
+@r4 syntax.relation from=$n6 to=$n7"
+15,Bar chart of just margin for each category only the categories below a 5% margin,"@n1 syntax.nominal dependent=""Bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""just"" head=""margin""
+@r2 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""category""
+@n4 syntax.nominal dependent=""only"" dependent=""the"" head=""categories""
+@r3 syntax.relation marker=""below"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""5"" dependent=""%"" head=""margin""
+@c1 syntax.clause form=fragment complement=$n1
+@r4 syntax.relation from=$n3 to=$n4"
+16,"one more thing: I'd like regional policies — keeping just the always-active ones as a bar chart, thanks","@n1 syntax.nominal dependent=""one"" dependent=""more"" head=""thing""
+@n2 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'d"" verb=""like"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""regional"" head=""policies""
+@c2 syntax.clause form=nonfinite verb=""keeping"" discourse=""thanks"" complement=$n4
+@n4 syntax.nominal dependent=""just"" dependent=""the"" dependent=""always"" dependent=""active"" head=""ones""
+@r1 syntax.relation attachment=ambiguous marker=""as"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@c3 syntax.clause form=fragment complement=$n1
+@r2 syntax.relation from=$n1 to=$c1
+@r3 syntax.relation from=$c1 to=$c2"
+17,"one more thing: Plot a scatter plot of support tickets and retention rate, with the correlation coefficient and r squared shown, thanks","@n1 syntax.nominal dependent=""one"" dependent=""more"" head=""thing""
+@c1 syntax.clause form=imperative verb=""Plot"" discourse=""thanks"" complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""scatter"" head=""plot""
+@r1 syntax.relation marker=""of"" from=$n2 to=$k1
+@n3 syntax.nominal dependent=""support"" head=""tickets""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal dependent=""retention"" head=""rate""
+@r2 syntax.relation marker=""with"" from=$c1 to=$c2
+@n5 syntax.nominal dependent=""the"" dependent=""correlation"" head=""coefficient""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal dependent=""r"" head=""squared""
+@c2 syntax.clause form=nonfinite verb=""shown"" subject=$k2
+@c3 syntax.clause form=fragment complement=$n1
+@k3 syntax.coordination conjunct=$c3 conjunct=$c1"
+18,"Take revenue by order date for January 2025 through June 2025, one line per region and render a line chart","@c1 syntax.clause form=imperative verb=""Take"" complement=$n1
+@n1 syntax.nominal head=""revenue""
+@r1 syntax.relation marker=""by"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""order"" head=""date""
+@r2 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""January""
+@n4 syntax.nominal head=""2025""
+@r3 syntax.relation marker=""through"" from=$n3 to=$n5
+@n5 syntax.nominal head=""June""
+@n6 syntax.nominal head=""2025""
+@n7 syntax.nominal dependent=""one"" head=""line""
+@r4 syntax.relation marker=""per"" from=$n7 to=$n8
+@n8 syntax.nominal head=""region""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""render"" complement=$n9
+@n9 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@r5 syntax.relation from=$n1 to=$n7
+@r6 syntax.relation from=$n3 to=$n4
+@r7 syntax.relation from=$n5 to=$n6"
+19,"So, give me a grouped bar chart of average profit split by ship mode and customer segment for the client call, please","@c1 syntax.clause form=imperative discourse=""So"" verb=""give"" discourse=""please"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""a"" dependent=""grouped"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""average"" head=""profit""
+@c2 syntax.clause form=nonfinite verb=""split""
+@r2 syntax.relation marker=""by"" from=$c2 to=$k1
+@n4 syntax.nominal dependent=""ship"" head=""mode""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal dependent=""customer"" head=""segment""
+@r3 syntax.relation marker=""for"" from=$c1 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""client"" head=""call""
+@r4 syntax.relation from=$n3 to=$c2"
+20,"Quick one: make a stacked bar chart of order count by product category stacked by channel, category on the x axis, order count on the y axis for the morning huddle, thanks","@n1 syntax.nominal dependent=""Quick"" head=""one""
+@c1 syntax.clause form=imperative verb=""make"" discourse=""thanks"" complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""stacked"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""order"" head=""count""
+@r2 syntax.relation marker=""by"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""product"" head=""category""
+@c2 syntax.clause form=nonfinite verb=""stacked""
+@r3 syntax.relation marker=""by"" from=$c2 to=$n5
+@n5 syntax.nominal head=""channel""
+@n6 syntax.nominal head=""category""
+@r4 syntax.relation marker=""on"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@n8 syntax.nominal dependent=""order"" head=""count""
+@r5 syntax.relation marker=""on"" from=$n8 to=$n9
+@n9 syntax.nominal dependent=""the"" dependent=""y"" head=""axis""
+@r6 syntax.relation marker=""for"" from=$n8 to=$n10
+@n10 syntax.nominal dependent=""the"" dependent=""morning"" head=""huddle""
+@c3 syntax.clause form=fragment complement=$n1
+@k1 syntax.coordination conjunct=$c3 conjunct=$c1 conjunct=$c4
+@r7 syntax.relation from=$n3 to=$c2
+@r8 syntax.relation from=$n3 to=$n6
+@c4 syntax.clause form=fragment complement=$n8"
+21,both of them,"@n1 syntax.nominal head=""both""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""them""
+@c1 syntax.clause form=fragment complement=$n1"
+22,go ahead and add 2022 at 8% and 2023 at 4.98% to the inflation chart,"@c1 syntax.clause form=imperative verb=""go"" modifier=""ahead""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""add"" complement=$k2
+@n1 syntax.nominal head=""2022""
+@r1 syntax.relation marker=""at"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""8"" head=""%""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n3
+@n3 syntax.nominal head=""2023""
+@r2 syntax.relation marker=""at"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""4.98"" head=""%""
+@r3 syntax.relation marker=""to"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""inflation"" head=""chart"""
+23,"Delete that preference, and then make this line thicker now.","@c1 syntax.clause form=imperative verb=""Delete"" complement=$n1
+@n1 syntax.nominal dependent=""that"" head=""preference""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""make"" modifier=""thicker"" modifier=""now"" complement=$n2
+@n2 syntax.nominal dependent=""this"" head=""line"""
+24,"Drop everything I asked you to remember, and then make this line thicker now.","@c1 syntax.clause form=imperative verb=""Drop"" complement=$n1
+@n1 syntax.nominal head=""everything""
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""asked"" subject=$n2 complement=$n3
+@n3 syntax.nominal head=""you""
+@r1 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""remember""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c4
+@c4 syntax.clause form=imperative modifier=""then"" verb=""make"" modifier=""thicker"" modifier=""now"" complement=$n4
+@n4 syntax.nominal dependent=""this"" head=""line""
+@r2 syntax.relation from=$n1 to=$c2"
+25,"Is a dashed lines rule active, and then make this line thicker now.","@c1 syntax.clause form=interrogative verb=""Is"" modifier=""active"" subject=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""dashed"" dependent=""lines"" head=""rule""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""make"" modifier=""thicker"" modifier=""now"" complement=$n2
+@n2 syntax.nominal dependent=""this"" head=""line"""
+26,"Remind me of the default setting, and then make this line thicker now.","@c1 syntax.clause form=imperative verb=""Remind"" complement=$n1
+@n1 syntax.nominal head=""me""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""default"" head=""setting""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""make"" modifier=""thicker"" modifier=""now"" complement=$n3
+@n3 syntax.nominal dependent=""this"" head=""line"""
+27,series name Stock Price again,"@n1 syntax.nominal dependent=""series"" head=""name""
+@n2 syntax.nominal dependent=""Stock"" head=""Price""
+@c1 syntax.clause form=fragment modifier=""again"" complement=$n1 complement=$n2"
+28,how about chaining them all in reading order?,"@c1 syntax.clause form=fragment modifier=""how""
+@r1 syntax.relation marker=""about"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""chaining"" complement=$n1
+@n1 syntax.nominal head=""them""
+@n2 syntax.nominal head=""all""
+@r2 syntax.relation marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""reading"" head=""order""
+@r3 syntax.relation from=$n1 to=$n2"
+29,"the pages each get plum, then their node labels go 22 points","@n1 syntax.nominal dependent=""the"" head=""pages""
+@n2 syntax.nominal head=""each""
+@c1 syntax.clause form=declarative verb=""get"" subject=$n1 complement=$n3
+@n3 syntax.nominal head=""plum""
+@c2 syntax.clause form=declarative modifier=""then"" verb=""go"" subject=$n4 complement=$n5
+@n4 syntax.nominal dependent=""their"" dependent=""node"" head=""labels""
+@n5 syntax.nominal dependent=""22"" head=""points""
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$c2 to=$c1"
+30,"bold words on page 5, one backdrop for pages 2 and 6, a taller picture on page 0","@n1 syntax.nominal dependent=""bold"" head=""words""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""page""
+@n3 syntax.nominal head=""5""
+@n4 syntax.nominal dependent=""one"" head=""backdrop""
+@r2 syntax.relation marker=""for"" from=$n4 to=$n5
+@n5 syntax.nominal head=""pages""
+@n6 syntax.nominal head=""2""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n6 conjunct=$n7
+@n7 syntax.nominal head=""6""
+@n8 syntax.nominal dependent=""a"" dependent=""taller"" head=""picture""
+@r3 syntax.relation marker=""on"" from=$n8 to=$n9
+@n9 syntax.nominal head=""page""
+@n10 syntax.nominal head=""0""
+@c1 syntax.clause form=fragment complement=$n1
+@r4 syntax.relation from=$n1 to=$n8
+@r5 syntax.relation from=$n1 to=$n4
+@r6 syntax.relation from=$n2 to=$n3
+@r7 syntax.relation from=$n5 to=$k1
+@r8 syntax.relation from=$n9 to=$n10"
+31,"I want plum writing on page 2, and the backdrop on page 3 in olive","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1 complement=$k1
+@n2 syntax.nominal dependent=""plum"" head=""writing""
+@r1 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal head=""page""
+@n4 syntax.nominal head=""2""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n5
+@n5 syntax.nominal dependent=""the"" head=""backdrop""
+@r2 syntax.relation marker=""on"" from=$n5 to=$n6
+@n6 syntax.nominal head=""page""
+@n7 syntax.nominal head=""3""
+@r3 syntax.relation marker=""in"" from=$n5 to=$n8
+@n8 syntax.nominal head=""olive""
+@r4 syntax.relation from=$n3 to=$n4
+@r5 syntax.relation from=$n6 to=$n7"
+32,"another page then, with Roast Ledger typed out center aligned across its head","@n1 syntax.nominal dependent=""another"" head=""page""
+@c1 syntax.clause form=fragment modifier=""then"" complement=$n1
+@r1 syntax.relation marker=""with"" from=$c1 to=$c2
+@n2 syntax.nominal dependent=""Roast"" head=""Ledger""
+@c2 syntax.clause form=nonfinite verb=""typed"" modifier=""out"" modifier=""center"" subject=$n2
+@c3 syntax.clause form=nonfinite verb=""aligned""
+@r2 syntax.relation marker=""across"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""its"" head=""head""
+@r3 syntax.relation from=$c2 to=$c3"
+33,"settle the page name as Bean Ledger, once and done","@c1 syntax.clause form=imperative verb=""settle"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""page"" head=""name""
+@r1 syntax.relation attachment=ambiguous marker=""as"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""Bean"" head=""Ledger""
+@c2 syntax.clause form=nonfinite modifier=""once"" discourse=""and"" verb=""done""
+@r2 syntax.relation from=$c1 to=$c2"
+34,"the page 0 gets today's date, 14.3, and its picture hoisted to the top before the reader arrives","@n1 syntax.nominal dependent=""the"" head=""page""
+@n2 syntax.nominal head=""0""
+@c1 syntax.clause form=declarative verb=""gets"" subject=$n1 complement=$k1
+@n3 syntax.nominal head=""today""
+@r1 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal head=""date""
+@n5 syntax.nominal head=""14.3""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n6
+@n6 syntax.nominal dependent=""its"" head=""picture""
+@c2 syntax.clause form=nonfinite verb=""hoisted""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""top""
+@r3 syntax.relation marker=""before"" from=$c2 to=$c3
+@n8 syntax.nominal dependent=""the"" head=""reader""
+@c3 syntax.clause form=declarative verb=""arrives"" subject=$n8
+@r4 syntax.relation from=$n1 to=$n2
+@r5 syntax.relation from=$n4 to=$n5
+@r6 syntax.relation from=$n6 to=$c2"
+35,"quick one: Put together a summary page with three panels: sales by region as a bar chart, a line chart showing profit by month, and a column chart of orders by category, thanks","@n1 syntax.nominal dependent=""quick"" head=""one""
+@c1 syntax.clause form=imperative verb=""Put"" modifier=""together"" discourse=""thanks"" complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""summary"" head=""page""
+@r1 syntax.relation marker=""with"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""three"" head=""panels""
+@n4 syntax.nominal head=""sales""
+@r2 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal head=""region""
+@r3 syntax.relation marker=""as"" from=$n4 to=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@n7 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@c2 syntax.clause form=nonfinite verb=""showing"" complement=$n8
+@n8 syntax.nominal head=""profit""
+@r4 syntax.relation marker=""by"" from=$n8 to=$n9
+@n9 syntax.nominal head=""month""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n7 conjunct=$n10
+@n10 syntax.nominal dependent=""a"" dependent=""column"" head=""chart""
+@r5 syntax.relation marker=""of"" from=$n10 to=$n11
+@n11 syntax.nominal head=""orders""
+@r6 syntax.relation marker=""by"" from=$n11 to=$n12
+@n12 syntax.nominal head=""category""
+@c3 syntax.clause form=fragment complement=$n1
+@k2 syntax.coordination conjunct=$c3 conjunct=$c1
+@r7 syntax.relation from=$n3 to=$k1
+@r8 syntax.relation from=$n7 to=$c2"
+36,"I want a three-panel summary: a column chart for claims by region, approvals by month as a line chart, and a bar chart showing loss ratio by product. Then give the first chart the title 'Claims, approvals and loss summary'","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""three"" dependent=""panel"" head=""summary""
+@n3 syntax.nominal dependent=""a"" dependent=""column"" head=""chart""
+@r1 syntax.relation marker=""for"" from=$n3 to=$n4
+@n4 syntax.nominal head=""claims""
+@r2 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal head=""region""
+@n6 syntax.nominal head=""approvals""
+@r3 syntax.relation marker=""by"" from=$n6 to=$n7
+@n7 syntax.nominal head=""month""
+@r4 syntax.relation marker=""as"" from=$n6 to=$n8
+@n8 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n6 conjunct=$n9
+@n9 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@c2 syntax.clause form=nonfinite verb=""showing"" complement=$n10
+@n10 syntax.nominal dependent=""loss"" head=""ratio""
+@r5 syntax.relation marker=""by"" from=$n10 to=$n11
+@n11 syntax.nominal head=""product""
+@c3 syntax.clause form=imperative modifier=""Then"" verb=""give"" complement=$n12 complement=$n13
+@n12 syntax.nominal dependent=""the"" dependent=""first"" head=""chart""
+@n13 syntax.nominal dependent=""the"" head=""title""
+@n14 syntax.nominal head=""Claims, approvals and loss summary""
+@r6 syntax.relation from=$n2 to=$k1
+@r7 syntax.relation from=$n9 to=$c2
+@r8 syntax.relation from=$n13 to=$n14"
+37,"Show me a three-panel overview: a column chart for claims by region, approvals by month as a line chart, and a bar chart showing loss ratio by product. Then give the first chart the title 'Claims, approvals and loss summary'","@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""a"" dependent=""three"" dependent=""panel"" head=""overview""
+@n3 syntax.nominal dependent=""a"" dependent=""column"" head=""chart""
+@r1 syntax.relation marker=""for"" from=$n3 to=$n4
+@n4 syntax.nominal head=""claims""
+@r2 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal head=""region""
+@n6 syntax.nominal head=""approvals""
+@r3 syntax.relation marker=""by"" from=$n6 to=$n7
+@n7 syntax.nominal head=""month""
+@r4 syntax.relation marker=""as"" from=$n6 to=$n8
+@n8 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n6 conjunct=$n9
+@n9 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@c2 syntax.clause form=nonfinite verb=""showing"" complement=$n10
+@n10 syntax.nominal dependent=""loss"" head=""ratio""
+@r5 syntax.relation marker=""by"" from=$n10 to=$n11
+@n11 syntax.nominal head=""product""
+@c3 syntax.clause form=imperative modifier=""Then"" verb=""give"" complement=$n12 complement=$n13
+@n12 syntax.nominal dependent=""the"" dependent=""first"" head=""chart""
+@n13 syntax.nominal dependent=""the"" head=""title""
+@n14 syntax.nominal head=""Claims, approvals and loss summary""
+@r6 syntax.relation from=$n2 to=$k1
+@r7 syntax.relation from=$n9 to=$c2
+@r8 syntax.relation from=$n13 to=$n14"
+38,"while you're there: Who leads on revenue, and how much higher than the mean is it?","@r1 syntax.relation marker=""while"" from=$c2 to=$c1
+@n1 syntax.nominal head=""you""
+@c1 syntax.clause form=declarative verb=""'re"" modifier=""there"" subject=$n1
+@n2 syntax.nominal head=""Who""
+@c2 syntax.clause form=interrogative verb=""leads"" subject=$n2
+@r2 syntax.relation marker=""on"" from=$c2 to=$n3
+@n3 syntax.nominal head=""revenue""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=interrogative modifier=""how"" modifier=""much"" modifier=""higher"" verb=""is"" subject=$n5
+@r3 syntax.relation marker=""than"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""mean""
+@n5 syntax.nominal head=""it"""
+39,"What category has the greatest profit, and how much does it beat the second by?","@n1 syntax.nominal dependent=""What"" head=""category""
+@c1 syntax.clause form=interrogative verb=""has"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""greatest"" head=""profit""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n3 syntax.nominal dependent=""how"" head=""much""
+@c2 syntax.clause form=interrogative auxiliary=""does"" verb=""beat"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""it""
+@n5 syntax.nominal dependent=""the"" head=""second""
+@r1 syntax.relation marker=""by"" from=$c2 to=$n3"
+40,By how much did the weekly total of orders climb?,"@r1 syntax.relation marker=""By"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""how"" head=""much""
+@c1 syntax.clause form=interrogative auxiliary=""did"" verb=""climb"" subject=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""weekly"" head=""total""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""orders"""
+41,"Who leads on revenue, and how big a slice of the total is it?","@n1 syntax.nominal head=""Who""
+@c1 syntax.clause form=interrogative verb=""leads"" subject=$n1
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal head=""revenue""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n3 syntax.nominal dependent=""how"" dependent=""big"" dependent=""a"" head=""slice""
+@r2 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""total""
+@c2 syntax.clause form=interrogative verb=""is"" subject=$n5 complement=$n3
+@n5 syntax.nominal head=""it"""
+42,"when the board dials in tomorrow morning the first chart they open is Sales by month, so for their sake set the x axis label on the right, that's the tweak; also try the data series named Data before the meeting starts; plus give it the title Q2 sales","@r1 syntax.relation marker=""when"" from=$c3 to=$c1
+@n1 syntax.nominal dependent=""the"" head=""board""
+@c1 syntax.clause form=declarative verb=""dials"" modifier=""in"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""tomorrow"" head=""morning""
+@n3 syntax.nominal dependent=""the"" dependent=""first"" head=""chart""
+@n4 syntax.nominal head=""they""
+@c2 syntax.clause form=declarative verb=""open"" subject=$n4
+@c3 syntax.clause form=declarative verb=""is"" discourse=""so"" subject=$n3 complement=$n5
+@n5 syntax.nominal head=""Sales""
+@r2 syntax.relation marker=""by"" from=$n5 to=$n6
+@n6 syntax.nominal head=""month""
+@r3 syntax.relation marker=""for"" from=$c4 to=$n7
+@n7 syntax.nominal dependent=""their"" head=""sake""
+@c4 syntax.clause form=imperative verb=""set"" complement=$n8
+@n8 syntax.nominal dependent=""the"" dependent=""x"" dependent=""axis"" head=""label""
+@r4 syntax.relation marker=""on"" from=$c4 to=$n9
+@n9 syntax.nominal dependent=""the"" head=""right""
+@n10 syntax.nominal head=""that""
+@c5 syntax.clause form=declarative verb=""'s"" subject=$n10 complement=$n11
+@n11 syntax.nominal dependent=""the"" head=""tweak""
+@c6 syntax.clause form=imperative modifier=""also"" verb=""try"" complement=$n12
+@n12 syntax.nominal dependent=""the"" dependent=""data"" head=""series""
+@c7 syntax.clause form=nonfinite verb=""named"" complement=$n13
+@n13 syntax.nominal head=""Data""
+@r5 syntax.relation marker=""before"" from=$c6 to=$c8
+@n14 syntax.nominal dependent=""the"" head=""meeting""
+@c8 syntax.clause form=declarative verb=""starts"" subject=$n14
+@k1 syntax.coordination conjunction=""plus"" conjunct=$c4 conjunct=$c5 conjunct=$c6 conjunct=$c9
+@c9 syntax.clause form=imperative verb=""give"" complement=$n15 complement=$n16
+@n15 syntax.nominal head=""it""
+@n16 syntax.nominal dependent=""the"" head=""title""
+@n17 syntax.nominal dependent=""Q2"" head=""sales""
+@r6 syntax.relation from=$n3 to=$c2
+@r7 syntax.relation from=$c5 to=$c3
+@r8 syntax.relation from=$n12 to=$c7
+@r9 syntax.relation from=$n16 to=$n17"
+43,"for the monthly ops review on Friday I need the revenue trend legible from the back of the conference room, so go for marker interval 3 on the revenue trend, and have the series name Trajectory before we circulate it wider; plus show both grid lines","@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""monthly"" dependent=""ops"" head=""review""
+@r2 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Friday""
+@n3 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" modifier=""legible"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""revenue"" head=""trend""
+@r3 syntax.relation marker=""from"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""back""
+@r4 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""conference"" head=""room""
+@k1 syntax.coordination conjunction=""so"" conjunction=""and"" conjunction=""plus"" conjunct=$c1 conjunct=$c2 conjunct=$c3 conjunct=$c5
+@c2 syntax.clause form=imperative verb=""go""
+@r5 syntax.relation marker=""for"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""marker"" head=""interval""
+@n8 syntax.nominal head=""3""
+@r6 syntax.relation marker=""on"" from=$n7 to=$n9
+@n9 syntax.nominal dependent=""the"" dependent=""revenue"" head=""trend""
+@c3 syntax.clause form=imperative verb=""have"" complement=$n10
+@n10 syntax.nominal dependent=""the"" dependent=""series"" head=""name""
+@n11 syntax.nominal head=""Trajectory""
+@r7 syntax.relation marker=""before"" from=$c3 to=$c4
+@n12 syntax.nominal head=""we""
+@c4 syntax.clause form=declarative verb=""circulate"" modifier=""wider"" subject=$n12 complement=$n13
+@n13 syntax.nominal head=""it""
+@c5 syntax.clause form=imperative verb=""show"" complement=$n14
+@n14 syntax.nominal dependent=""both"" dependent=""grid"" head=""lines""
+@r8 syntax.relation from=$n7 to=$n8
+@r9 syntax.relation from=$n10 to=$n11"
+44,"from there slide it right next to Tree so the label is visible, but House stays on the Hill whatever else moves","@r1 syntax.relation marker=""from"" from=$c1 to=$n1
+@n1 syntax.nominal head=""there""
+@c1 syntax.clause form=imperative verb=""slide"" modifier=""right"" complement=$n2
+@n2 syntax.nominal head=""it""
+@r2 syntax.relation marker=""next to"" from=$c1 to=$n3
+@n3 syntax.nominal head=""Tree""
+@r3 syntax.relation marker=""so"" from=$c1 to=$c2
+@n4 syntax.nominal dependent=""the"" head=""label""
+@c2 syntax.clause form=declarative verb=""is"" modifier=""visible"" subject=$n4
+@k1 syntax.coordination conjunction=""but"" conjunct=$c1 conjunct=$c3
+@n5 syntax.nominal head=""House""
+@c3 syntax.clause form=declarative verb=""stays"" subject=$n5
+@r4 syntax.relation marker=""on"" from=$c3 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""Hill""
+@n7 syntax.nominal head=""whatever"" dependent=""else""
+@c4 syntax.clause form=declarative verb=""moves"" subject=$n7
+@r5 syntax.relation from=$c3 to=$c4"
+45,"switch the first and last, and nothing inside the row and leave every one of the other figures in the row exactly where it is so the arrangement stays clear and readable","@c1 syntax.clause form=imperative verb=""switch"" complement=$k1
+@n1 syntax.nominal dependent=""the"" head=""first""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$n1 conjunct=$n2 conjunct=$n3
+@n2 syntax.nominal head=""last""
+@n3 syntax.nominal head=""nothing""
+@r1 syntax.relation marker=""inside"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""row""
+@k2 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""leave"" modifier=""exactly"" complement=$n5
+@n5 syntax.nominal dependent=""every"" head=""one""
+@r2 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""other"" head=""figures""
+@r3 syntax.relation marker=""in"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""row""
+@r4 syntax.relation marker=""where"" from=$n5 to=$c3
+@n8 syntax.nominal head=""it""
+@c3 syntax.clause form=declarative verb=""is"" subject=$n8
+@r5 syntax.relation marker=""so"" from=$c2 to=$c4
+@n9 syntax.nominal dependent=""the"" head=""arrangement""
+@c4 syntax.clause form=declarative verb=""stays"" modifier=""clear"" discourse=""and"" modifier=""readable"" subject=$n9"
+46,claims line a second axis on the right again,"@c1 syntax.clause form=declarative verb=""claims"" modifier=""again"" complement=$n1
+@n1 syntax.nominal head=""line""
+@n2 syntax.nominal dependent=""a"" dependent=""second"" head=""axis""
+@r1 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""right""
+@r2 syntax.relation from=$n1 to=$n2"
+47,"put just profit for every sale, with everywhere but the north region dropped on a scatter plot","@c1 syntax.clause form=imperative verb=""put"" complement=$n1
+@n1 syntax.nominal dependent=""just"" head=""profit""
+@r1 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""every"" head=""sale""
+@r2 syntax.relation marker=""with"" from=$c1 to=$c2
+@n3 syntax.nominal head=""everywhere""
+@r3 syntax.relation marker=""but"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""north"" head=""region""
+@c2 syntax.clause form=nonfinite verb=""dropped"" subject=$n3
+@r4 syntax.relation marker=""on"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""scatter"" head=""plot"""
+48,"also move Fence alongside Tree so the pair reads together, but keep Pond exactly where it is, and leave a small even gap between them so the labels do not touch","@c1 syntax.clause form=imperative modifier=""also"" verb=""move"" complement=$n1
+@n1 syntax.nominal head=""Fence""
+@r1 syntax.relation marker=""alongside"" from=$c1 to=$n2
+@n2 syntax.nominal head=""Tree""
+@r2 syntax.relation marker=""so"" from=$c1 to=$c2
+@n3 syntax.nominal dependent=""the"" head=""pair""
+@c2 syntax.clause form=declarative verb=""reads"" modifier=""together"" subject=$n3
+@k1 syntax.coordination conjunction=""but"" conjunction=""and"" conjunct=$c1 conjunct=$c3 conjunct=$c5
+@c3 syntax.clause form=imperative verb=""keep"" complement=$n4
+@n4 syntax.nominal head=""Pond""
+@c4 syntax.clause form=declarative modifier=""exactly"" modifier=""where"" verb=""is"" subject=$n5
+@n5 syntax.nominal head=""it""
+@c5 syntax.clause form=imperative verb=""leave"" complement=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""small"" dependent=""even"" head=""gap""
+@r3 syntax.relation marker=""between"" from=$n6 to=$n7
+@n7 syntax.nominal head=""them""
+@r4 syntax.relation marker=""so"" from=$c5 to=$c6
+@n8 syntax.nominal dependent=""the"" head=""labels""
+@c6 syntax.clause form=declarative auxiliary=""do"" negation=""not"" verb=""touch"" subject=$n8
+@r5 syntax.relation from=$c3 to=$c4"
+49,from now on I want everything pastel,"@r1 syntax.relation marker=""from"" from=$c1 to=$n1
+@n1 syntax.nominal head=""now""
+@c1 syntax.clause form=declarative modifier=""on"" verb=""want"" modifier=""pastel"" subject=$n2 complement=$n3
+@n2 syntax.nominal head=""I""
+@n3 syntax.nominal head=""everything"""
+50,please can the Fresh? diamond say Screen now?,"@c1 syntax.clause form=interrogative discourse=""please"" auxiliary=""can"" verb=""say"" modifier=""now"" subject=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" dependent=""Fresh"" head=""diamond""
+@n2 syntax.nominal head=""Screen"""
+51,"beef up the Shelve–Sort link to a 3 stroke, please make it so","@c1 syntax.clause form=imperative verb=""beef"" modifier=""up"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Shelve"" dependent=""Sort"" head=""link""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""3"" head=""stroke""
+@c2 syntax.clause form=imperative discourse=""please"" verb=""make"" modifier=""so"" complement=$n3
+@n3 syntax.nominal head=""it""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2"
+52,please to create a new page and add the heading box Cellar Notes,"@c1 syntax.clause form=fragment discourse=""please""
+@r1 syntax.relation marker=""to"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""create"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""new"" head=""page""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite verb=""add"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""heading"" head=""box""
+@n3 syntax.nominal dependent=""Cellar"" head=""Notes""
+@r2 syntax.relation from=$n2 to=$n3"
+53,"ad a line chart for Triage at 2,000, Testing at 1,500 and Billing at 1,000","@c1 syntax.clause form=imperative verb=""ad"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@r1 syntax.relation marker=""for"" from=$n1 to=$k1
+@n2 syntax.nominal head=""Triage""
+@r2 syntax.relation marker=""at"" from=$n2 to=$n3
+@n3 syntax.nominal head=""2,000""
+@n4 syntax.nominal head=""Testing""
+@r3 syntax.relation marker=""at"" from=$n4 to=$n5
+@n5 syntax.nominal head=""1,500""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n4 conjunct=$n6
+@n6 syntax.nominal head=""Billing""
+@r4 syntax.relation marker=""at"" from=$n6 to=$n7
+@n7 syntax.nominal head=""1,000"""
+54,"the junior pulled the figures together overnight and left the profit chart looking unfinished round the edges, so put the x axis label on the top and I'll take it from there. and then show both grid lines","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c5
+@c2 syntax.clause form=declarative verb=""left""
+@n3 syntax.nominal dependent=""the"" dependent=""profit"" head=""chart""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished"" subject=$n3
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""put"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""x"" dependent=""axis"" head=""label""
+@r2 syntax.relation marker=""on"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""top""
+@n7 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n7 complement=$n8
+@n8 syntax.nominal head=""it""
+@r3 syntax.relation marker=""from"" from=$c5 to=$n9
+@n9 syntax.nominal head=""there""
+@c6 syntax.clause form=imperative discourse=""and"" modifier=""then"" verb=""show"" complement=$n10
+@n10 syntax.nominal dependent=""both"" dependent=""grid"" head=""lines""
+@r4 syntax.relation from=$c2 to=$c3"
+55,rename the legend Sales channels,"@c1 syntax.clause form=imperative verb=""rename"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""legend""
+@n2 syntax.nominal dependent=""Sales"" head=""channels"""
+56,"plot sales against profit, just the north region, for the board appendix, for the quarterly reporting pack, so the region heads can argue about it, and move the legend to the right","@c1 syntax.clause form=imperative verb=""plot"" complement=$n1
+@n1 syntax.nominal head=""sales""
+@r1 syntax.relation marker=""against"" from=$n1 to=$n2
+@n2 syntax.nominal head=""profit""
+@n3 syntax.nominal dependent=""just"" dependent=""the"" dependent=""north"" head=""region""
+@r2 syntax.relation marker=""for"" from=$n1 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""board"" head=""appendix""
+@r3 syntax.relation marker=""for"" from=$n1 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""quarterly"" dependent=""reporting"" head=""pack""
+@r4 syntax.relation marker=""so"" from=$c1 to=$k1
+@n6 syntax.nominal dependent=""the"" dependent=""region"" head=""heads""
+@c2 syntax.clause form=declarative auxiliary=""can"" verb=""argue"" subject=$n6
+@r5 syntax.relation marker=""about"" from=$c2 to=$n7
+@n7 syntax.nominal head=""it""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=declarative verb=""move"" complement=$n8
+@n8 syntax.nominal dependent=""the"" head=""legend""
+@r6 syntax.relation marker=""to"" from=$c3 to=$n9
+@n9 syntax.nominal dependent=""the"" head=""right""
+@r7 syntax.relation from=$n1 to=$n3"
+57,"build a bar chart of the sales by category with the values shown on the bars and grids on, as the one chart everyone waits for, then after that, overall, how much sales is sitting on that chart?","@c1 syntax.clause form=imperative verb=""build"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""sales""
+@r2 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""category""
+@r3 syntax.relation marker=""with"" from=$n1 to=$k1
+@n4 syntax.nominal dependent=""the"" head=""values""
+@c2 syntax.clause form=nonfinite verb=""shown""
+@r4 syntax.relation marker=""on"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""bars""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n6
+@n6 syntax.nominal head=""grids"" dependent=""on""
+@r5 syntax.relation attachment=ambiguous marker=""as"" from=$c1 to=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""one"" head=""chart""
+@n8 syntax.nominal head=""everyone""
+@c3 syntax.clause form=declarative verb=""waits"" subject=$n8
+@r6 syntax.relation marker=""for"" from=$c3 to=$n7
+@k2 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c4
+@r7 syntax.relation marker=""after"" from=$c4 to=$n9
+@n9 syntax.nominal head=""that""
+@c4 syntax.clause form=interrogative modifier=""overall"" auxiliary=""is"" verb=""sitting"" subject=$n10
+@n10 syntax.nominal dependent=""how"" dependent=""much"" head=""sales""
+@r8 syntax.relation marker=""on"" from=$c4 to=$n11
+@n11 syntax.nominal dependent=""that"" head=""chart""
+@r9 syntax.relation from=$n4 to=$c2
+@r10 syntax.relation from=$n7 to=$c3"
+58,"the junior pulled the figures together overnight and left the orders chart looking unfinished round the edges, so make the tick spacing in steps of two and I'll take it from there, could you also make the font a bit bigger","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c5 conjunct=$c6
+@c2 syntax.clause form=declarative verb=""left""
+@n3 syntax.nominal dependent=""the"" dependent=""orders"" head=""chart""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished"" subject=$n3
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""make"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""tick"" head=""spacing""
+@r2 syntax.relation marker=""in"" from=$n5 to=$n6
+@n6 syntax.nominal head=""steps""
+@r3 syntax.relation marker=""of"" from=$n6 to=$n7
+@n7 syntax.nominal head=""two""
+@n8 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n8 complement=$n9
+@n9 syntax.nominal head=""it""
+@r4 syntax.relation marker=""from"" from=$c5 to=$n10
+@n10 syntax.nominal head=""there""
+@c6 syntax.clause form=interrogative auxiliary=""could"" modifier=""also"" verb=""make"" modifier=""bigger"" subject=$n11 complement=$n12 complement=$n13
+@n11 syntax.nominal head=""you""
+@n12 syntax.nominal dependent=""the"" head=""font""
+@n13 syntax.nominal dependent=""a"" head=""bit""
+@r5 syntax.relation from=$c2 to=$c3"
+59,the shading on Sensor readings by depth want to be filled-in colour,"@n1 syntax.nominal dependent=""the"" head=""shading""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""Sensor"" head=""readings""
+@r2 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""depth""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r3 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite auxiliary=""be"" verb=""filled-in"" modifier=""colour"""
+60,can you make the surface fill solid orange?,"@c1 syntax.clause form=interrogative auxiliary=""can"" verb=""make"" subject=$n1
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" head=""surface""
+@c2 syntax.clause form=nonfinite verb=""fill"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""solid"" head=""orange""
+@r1 syntax.relation from=$c1 to=$c2"
+61,"for the monthly ops review on Friday I need the surface chart legible from the back of the conference room, so make the surface fill solid orange before we circulate it wider, also give it the title Sensor surface","@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""monthly"" dependent=""ops"" head=""review""
+@r2 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Friday""
+@n3 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" modifier=""legible"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""surface"" head=""chart""
+@r3 syntax.relation marker=""from"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""back""
+@r4 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""conference"" head=""room""
+@k1 syntax.coordination conjunction=""so"" conjunct=$c1 conjunct=$c2 conjunct=$c5
+@c2 syntax.clause form=imperative verb=""make""
+@n7 syntax.nominal dependent=""the"" head=""surface""
+@c3 syntax.clause form=nonfinite verb=""fill"" subject=$n7 complement=$n8
+@n8 syntax.nominal dependent=""solid"" head=""orange""
+@r5 syntax.relation marker=""before"" from=$c2 to=$c4
+@n9 syntax.nominal head=""we""
+@c4 syntax.clause form=declarative verb=""circulate"" modifier=""wider"" subject=$n9 complement=$n10
+@n10 syntax.nominal head=""it""
+@c5 syntax.clause form=imperative modifier=""also"" verb=""give"" complement=$n11 complement=$n12
+@n11 syntax.nominal head=""it""
+@n12 syntax.nominal dependent=""the"" head=""title""
+@n13 syntax.nominal dependent=""Sensor"" head=""surface""
+@r6 syntax.relation from=$c2 to=$c3
+@r7 syntax.relation from=$n12 to=$n13"
+62,"half the stand-up was grumbling that the numbers were impossible to read from the corridor screen; to settle it, make it into a matrix display going forward — while you're at it, make the font a bit bigger","@n1 syntax.nominal dependent=""half"" dependent=""the"" head=""stand-up""
+@c1 syntax.clause form=declarative auxiliary=""was"" verb=""grumbling"" subject=$n1
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n2 syntax.nominal dependent=""the"" head=""numbers""
+@c2 syntax.clause form=declarative verb=""were"" modifier=""impossible"" subject=$n2
+@r2 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""read""
+@r3 syntax.relation marker=""from"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""corridor"" head=""screen""
+@r4 syntax.relation marker=""to"" from=$c5 to=$c4
+@c4 syntax.clause form=nonfinite verb=""settle"" complement=$n4
+@n4 syntax.nominal head=""it""
+@c5 syntax.clause form=imperative verb=""make"" complement=$n5
+@n5 syntax.nominal head=""it""
+@r5 syntax.relation marker=""into"" from=$c5 to=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""matrix"" head=""display""
+@c6 syntax.clause form=nonfinite verb=""going"" modifier=""forward""
+@r6 syntax.relation marker=""while"" from=$c8 to=$c7
+@n7 syntax.nominal head=""you""
+@c7 syntax.clause form=declarative verb=""'re"" subject=$n7
+@r7 syntax.relation marker=""at"" from=$c7 to=$n8
+@n8 syntax.nominal head=""it""
+@c8 syntax.clause form=imperative verb=""make"" modifier=""bigger"" complement=$n9 complement=$n10
+@n9 syntax.nominal dependent=""the"" head=""font""
+@n10 syntax.nominal dependent=""a"" head=""bit""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c5 conjunct=$c8
+@r8 syntax.relation from=$n6 to=$c6"
+63,"new page, previous layout, sand backdrop, and give it a footer","@n1 syntax.nominal dependent=""new"" head=""page""
+@n2 syntax.nominal dependent=""previous"" head=""layout""
+@n3 syntax.nominal dependent=""sand"" head=""backdrop""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c1
+@c1 syntax.clause form=imperative verb=""give"" complement=$n4 complement=$n5
+@n4 syntax.nominal head=""it""
+@n5 syntax.nominal dependent=""a"" head=""footer""
+@c2 syntax.clause form=fragment complement=$n1
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$n1 to=$n3"
+64,"Orders by weekday: the error bar caps a size smaller, sorry. y axis on the right","@n1 syntax.nominal head=""Orders""
+@r1 syntax.relation marker=""by"" from=$n1 to=$n2
+@n2 syntax.nominal head=""weekday""
+@n3 syntax.nominal dependent=""the"" dependent=""error"" dependent=""bar"" head=""caps""
+@n4 syntax.nominal dependent=""a"" head=""size""
+@c1 syntax.clause form=fragment modifier=""smaller"" discourse=""sorry"" complement=$k1 complement=$n4
+@n5 syntax.nominal dependent=""y"" head=""axis""
+@r2 syntax.relation marker=""on"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""right""
+@k1 syntax.coordination conjunct=$n1 conjunct=$n3
+@c2 syntax.clause form=fragment complement=$n5"
+65,how about we make the colour map reversed instead?,"@c1 syntax.clause form=interrogative modifier=""how"" modifier=""about"" verb=""make"" modifier=""instead"" subject=$n1
+@n1 syntax.nominal head=""we""
+@n2 syntax.nominal dependent=""the"" dependent=""colour"" head=""map""
+@c2 syntax.clause form=nonfinite verb=""reversed"" subject=$n2
+@r1 syntax.relation from=$c1 to=$c2"
+66,"set the contour lines transparent blue, that's the tweak and then give it the title Sensor readings","@c1 syntax.clause form=imperative verb=""set"" modifier=""transparent"" modifier=""blue"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""contour"" head=""lines""
+@n2 syntax.nominal head=""that""
+@c2 syntax.clause form=declarative verb=""'s"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""tweak""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative modifier=""then"" verb=""give"" complement=$n4 complement=$n5
+@n4 syntax.nominal head=""it""
+@n5 syntax.nominal dependent=""the"" head=""title""
+@n6 syntax.nominal dependent=""Sensor"" head=""readings""
+@r1 syntax.relation from=$n5 to=$n6"
+67,"the junior pulled the figures together overnight and left the budget pie looking unfinished round the edges, so put the slice labels inside the wedges and I'll take it from there, could you also make the font a bit bigger","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c5 conjunct=$c6
+@c2 syntax.clause form=declarative verb=""left""
+@n3 syntax.nominal dependent=""the"" dependent=""budget"" head=""pie""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished"" subject=$n3
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""put"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""slice"" head=""labels""
+@r2 syntax.relation marker=""inside"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""wedges""
+@n7 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n7 complement=$n8
+@n8 syntax.nominal head=""it""
+@r3 syntax.relation marker=""from"" from=$c5 to=$n9
+@n9 syntax.nominal head=""there""
+@c6 syntax.clause form=interrogative auxiliary=""could"" modifier=""also"" verb=""make"" modifier=""bigger"" subject=$n10 complement=$n11 complement=$n12
+@n10 syntax.nominal head=""you""
+@n11 syntax.nominal dependent=""the"" head=""font""
+@n12 syntax.nominal dependent=""a"" head=""bit""
+@r4 syntax.relation from=$c2 to=$c3"
+68,do the matrix colour scale transparent green to blue on the sales heatmap,"@c1 syntax.clause form=imperative verb=""do"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" dependent=""matrix"" dependent=""colour"" head=""scale""
+@n2 syntax.nominal dependent=""transparent"" head=""green""
+@r1 syntax.relation marker=""to"" from=$n2 to=$n3
+@n3 syntax.nominal head=""blue""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""sales"" head=""heatmap"""
+69,"set the bar width 1, that's the tweak and then try the legend text bigger","@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""bar"" head=""width""
+@n2 syntax.nominal head=""1""
+@n3 syntax.nominal head=""that""
+@c2 syntax.clause form=declarative verb=""'s"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""tweak""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative modifier=""then"" verb=""try"" modifier=""bigger"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""legend"" head=""text""
+@r1 syntax.relation from=$n1 to=$n2"
+70,could you set the bars taller? and then make the bars thinner,"@c1 syntax.clause form=interrogative auxiliary=""could"" verb=""set"" modifier=""taller"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" head=""bars""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""make"" modifier=""thinner"" complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""bars"""
+71,can you make the x tick numbers on toop? and then I want the bars right to left on the sales chart,"@c1 syntax.clause form=interrogative auxiliary=""can"" verb=""make"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" dependent=""x"" dependent=""tick"" head=""numbers""
+@r1 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal head=""toop""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=declarative modifier=""then"" verb=""want"" modifier=""right"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""I""
+@n5 syntax.nominal dependent=""the"" head=""bars""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n6
+@n6 syntax.nominal head=""left""
+@r3 syntax.relation attachment=ambiguous marker=""on"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""sales"" head=""chart"""
+72,"half the stand-up was grumbling that the numbers were impossible to read from the corridor screen; to settle it, make the bar height max going forward — while you're at it, drop the legend on the right","@n1 syntax.nominal dependent=""half"" dependent=""the"" head=""stand-up""
+@c1 syntax.clause form=declarative auxiliary=""was"" verb=""grumbling"" subject=$n1
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n2 syntax.nominal dependent=""the"" head=""numbers""
+@c2 syntax.clause form=declarative verb=""were"" modifier=""impossible"" subject=$n2
+@r2 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""read""
+@r3 syntax.relation marker=""from"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""corridor"" head=""screen""
+@r4 syntax.relation marker=""to"" from=$c5 to=$c4
+@c4 syntax.clause form=nonfinite verb=""settle"" complement=$n4
+@n4 syntax.nominal head=""it""
+@c5 syntax.clause form=imperative verb=""make"" modifier=""max"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""bar"" head=""height""
+@c6 syntax.clause form=nonfinite verb=""going"" modifier=""forward""
+@r5 syntax.relation marker=""while"" from=$c8 to=$c7
+@n6 syntax.nominal head=""you""
+@c7 syntax.clause form=declarative verb=""'re"" subject=$n6
+@r6 syntax.relation marker=""at"" from=$c7 to=$n7
+@n7 syntax.nominal head=""it""
+@c8 syntax.clause form=imperative verb=""drop"" complement=$n8
+@n8 syntax.nominal dependent=""the"" head=""legend""
+@r7 syntax.relation marker=""on"" from=$c8 to=$n9
+@n9 syntax.nominal dependent=""the"" head=""right""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c5 conjunct=$c8
+@r8 syntax.relation from=$c5 to=$c6"
+73,"the junior pulled the figures together overnight and left the sensor contour looking unfinished round the edges, so make the colour bar a little taller and I'll take it from there — while you're at it, make the font a bit bigger","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c5 conjunct=$c7
+@c2 syntax.clause form=declarative verb=""left""
+@n3 syntax.nominal dependent=""the"" dependent=""sensor"" head=""contour""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished"" subject=$n3
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""make"" modifier=""a"" modifier=""little"" modifier=""taller"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""colour"" head=""bar""
+@n6 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n6 complement=$n7
+@n7 syntax.nominal head=""it""
+@r2 syntax.relation marker=""from"" from=$c5 to=$n8
+@n8 syntax.nominal head=""there""
+@r3 syntax.relation marker=""while"" from=$c7 to=$c6
+@n9 syntax.nominal head=""you""
+@c6 syntax.clause form=declarative verb=""'re"" subject=$n9
+@r4 syntax.relation marker=""at"" from=$c6 to=$n10
+@n10 syntax.nominal head=""it""
+@c7 syntax.clause form=imperative verb=""make"" modifier=""bigger"" complement=$n11 complement=$n12
+@n11 syntax.nominal dependent=""the"" head=""font""
+@n12 syntax.nominal dependent=""a"" head=""bit""
+@r5 syntax.relation from=$c2 to=$c3"
+74,"and while you're at it, We need a bar chart of claims for each week, only the weeks above target","@c1 syntax.clause form=declarative discourse=""and"" verb=""need"" subject=$n3 complement=$n4
+@r1 syntax.relation marker=""while"" from=$c1 to=$c2
+@n1 syntax.nominal head=""you""
+@c2 syntax.clause form=declarative verb=""'re"" subject=$n1
+@r2 syntax.relation marker=""at"" from=$c2 to=$n2
+@n2 syntax.nominal head=""it""
+@n3 syntax.nominal head=""We""
+@n4 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal head=""claims""
+@r4 syntax.relation marker=""for"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""each"" head=""week""
+@n7 syntax.nominal dependent=""only"" dependent=""the"" head=""weeks""
+@r5 syntax.relation marker=""above"" from=$n7 to=$n8
+@n8 syntax.nominal head=""target""
+@r6 syntax.relation from=$n6 to=$n7"
+75,I want to see just policy counts for each region only the policies active in both years as a bar chart,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""see"" complement=$n2
+@n2 syntax.nominal dependent=""just"" dependent=""policy"" head=""counts""
+@r2 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""region""
+@n4 syntax.nominal dependent=""only"" dependent=""the"" head=""policies"" dependent=""active""
+@r3 syntax.relation marker=""in"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""both"" head=""years""
+@r4 syntax.relation marker=""as"" from=$c2 to=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r5 syntax.relation from=$n2 to=$n4"
+76,how about colour bar horizontal at the bottom? and then let's have the colour bar longer on the sensor contour and then drop the legend on the right,"@c1 syntax.clause form=fragment modifier=""how""
+@r1 syntax.relation marker=""about"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""colour"" head=""bar"" dependent=""horizontal""
+@r2 syntax.relation marker=""at"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""bottom""
+@c2 syntax.clause form=imperative discourse=""and"" modifier=""then"" verb=""let"" complement=$n3
+@n3 syntax.nominal head=""'s""
+@c3 syntax.clause form=nonfinite verb=""have"" modifier=""longer"" complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""colour"" head=""bar""
+@r3 syntax.relation marker=""on"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""sensor"" head=""contour""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=nonfinite modifier=""then"" verb=""drop"" complement=$n6
+@n6 syntax.nominal dependent=""the"" head=""legend""
+@r4 syntax.relation marker=""on"" from=$c4 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""right""
+@r5 syntax.relation from=$c2 to=$k1"
+77,do the contour levels lower lower on the sensor contour and then can you make the colour bar shorter?,"@c1 syntax.clause form=imperative verb=""do"" modifier=""lower"" modifier=""lower"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""contour"" head=""levels""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""sensor"" head=""contour""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=interrogative modifier=""then"" auxiliary=""can"" verb=""make"" modifier=""shorter"" subject=$n3 complement=$n4
+@n3 syntax.nominal head=""you""
+@n4 syntax.nominal dependent=""the"" dependent=""colour"" head=""bar"""
+78,"Render exactly the five worst regions by profit, restricted to negative profit, worst first as a bar chart, then move the legend to the right","@n1 syntax.nominal dependent=""the"" dependent=""five"" dependent=""worst"" head=""regions""
+@c1 syntax.clause form=imperative verb=""Render"" modifier=""exactly"" modifier=""worst"" modifier=""first"" complement=$n1
+@r1 syntax.relation marker=""by"" from=$n1 to=$n2
+@n2 syntax.nominal head=""profit""
+@c2 syntax.clause form=nonfinite verb=""restricted""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""negative"" head=""profit""
+@r3 syntax.relation marker=""as"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""move"" complement=$n5
+@n5 syntax.nominal dependent=""the"" head=""legend""
+@r4 syntax.relation marker=""to"" from=$c3 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""right""
+@r5 syntax.relation from=$n1 to=$c2"
+79,"I need a flowchart that shows how a request goes to the manager, is rejected, returns to the author, and is resubmitted until it is approved","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""flowchart""
+@r1 syntax.relation marker=""that"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""shows""
+@c3 syntax.clause form=declarative modifier=""how"" verb=""goes"" subject=$n3
+@n3 syntax.nominal dependent=""a"" head=""request""
+@r2 syntax.relation marker=""to"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""manager""
+@c4 syntax.clause form=declarative auxiliary=""is"" verb=""rejected""
+@c5 syntax.clause form=declarative verb=""returns""
+@r3 syntax.relation marker=""to"" from=$c5 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""author""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c3 conjunct=$c4 conjunct=$c5 conjunct=$c6
+@c6 syntax.clause form=declarative auxiliary=""is"" verb=""resubmitted""
+@r4 syntax.relation marker=""until"" from=$c6 to=$c7
+@n6 syntax.nominal head=""it""
+@c7 syntax.clause form=declarative auxiliary=""is"" verb=""approved"" subject=$n6
+@r5 syntax.relation from=$c2 to=$k1"
+80,"no colours, no shadows, just a minimal diagram","@n1 syntax.nominal dependent=""no"" head=""colours""
+@n2 syntax.nominal dependent=""no"" head=""shadows""
+@n3 syntax.nominal dependent=""just"" dependent=""a"" dependent=""minimal"" head=""diagram""
+@c1 syntax.clause form=fragment complement=$n1
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$n1 to=$n3"
+81,redo step 1 and then redo step 3,"@c1 syntax.clause form=imperative verb=""redo"" complement=$n1
+@n1 syntax.nominal head=""step""
+@n2 syntax.nominal head=""1""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""redo"" complement=$n3
+@n3 syntax.nominal head=""step""
+@n4 syntax.nominal head=""3""
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$n3 to=$n4"
+82,"make a state machine for an elevator door that shows what happens when the reader does the wrong thing, with the invalid transition drawn but crossed out","@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""state"" head=""machine""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""an"" dependent=""elevator"" head=""door""
+@r2 syntax.relation marker=""that"" from=$n1 to=$c2
+@c2 syntax.clause form=declarative verb=""shows""
+@n3 syntax.nominal head=""what""
+@c3 syntax.clause form=declarative verb=""happens"" subject=$n3
+@r3 syntax.relation marker=""when"" from=$c3 to=$c4
+@n4 syntax.nominal dependent=""the"" head=""reader""
+@c4 syntax.clause form=declarative verb=""does"" subject=$n4 complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""wrong"" head=""thing""
+@r4 syntax.relation marker=""with"" from=$c4 to=$k1
+@n6 syntax.nominal dependent=""the"" dependent=""invalid"" head=""transition""
+@c5 syntax.clause form=nonfinite verb=""drawn"" subject=$n6
+@k1 syntax.coordination conjunction=""but"" conjunct=$c5 conjunct=$c6
+@c6 syntax.clause form=nonfinite verb=""crossed"" modifier=""out""
+@r5 syntax.relation from=$c2 to=$c3"
+83,"undo step 2 and then redo it straight away, because i want to see whether the row really comes back to the same arrangement","@c1 syntax.clause form=imperative verb=""undo"" complement=$n1
+@n1 syntax.nominal head=""step""
+@n2 syntax.nominal head=""2""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""redo"" modifier=""straight"" modifier=""away"" complement=$n3
+@n3 syntax.nominal head=""it""
+@r1 syntax.relation marker=""because"" from=$c2 to=$c3
+@n4 syntax.nominal head=""i""
+@c3 syntax.clause form=declarative verb=""want"" subject=$n4
+@r2 syntax.relation marker=""to"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""see""
+@r3 syntax.relation marker=""whether"" from=$c4 to=$c5
+@n5 syntax.nominal dependent=""the"" head=""row""
+@c5 syntax.clause form=declarative modifier=""really"" verb=""comes"" modifier=""back"" subject=$n5
+@r4 syntax.relation marker=""to"" from=$c5 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""same"" head=""arrangement""
+@r5 syntax.relation from=$n1 to=$n2"
+84,"switch the first with the last, not with the second and leave every one of the other figures in the row exactly where it is so the arrangement stays clear and readable","@c1 syntax.clause form=imperative verb=""switch"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""first""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""last""
+@r2 syntax.relation negation=""not"" marker=""with"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""second""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""leave"" modifier=""exactly"" complement=$n4
+@n4 syntax.nominal dependent=""every"" head=""one""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""other"" head=""figures""
+@r4 syntax.relation marker=""in"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""row""
+@r5 syntax.relation marker=""where"" from=$n4 to=$c3
+@n7 syntax.nominal head=""it""
+@c3 syntax.clause form=declarative verb=""is"" subject=$n7
+@r6 syntax.relation marker=""so"" from=$c2 to=$c4
+@n8 syntax.nominal dependent=""the"" head=""arrangement""
+@c4 syntax.clause form=declarative verb=""stays"" modifier=""clear"" discourse=""and"" modifier=""readable"" subject=$n8"
+85,"run the same swap again but back the other way, and run it on the end pair again but back the other way","@c1 syntax.clause form=imperative verb=""run"" modifier=""again"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""same"" head=""swap""
+@k1 syntax.coordination conjunction=""but"" conjunction=""and"" conjunction=""but"" conjunct=$c1 conjunct=$c2 conjunct=$c3 conjunct=$c4
+@c2 syntax.clause form=fragment modifier=""back"" complement=$n2 ellipsis=$c1
+@n2 syntax.nominal dependent=""the"" dependent=""other"" head=""way""
+@c3 syntax.clause form=imperative verb=""run"" modifier=""again"" complement=$n3
+@n3 syntax.nominal head=""it""
+@r1 syntax.relation marker=""on"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""end"" head=""pair""
+@c4 syntax.clause form=fragment modifier=""back"" complement=$n5 ellipsis=$c3
+@n5 syntax.nominal dependent=""the"" dependent=""other"" head=""way"""
+86,aer the boxes the same after the pair is swapped both ways?,"@n1 syntax.nominal head=""aer""
+@n2 syntax.nominal dependent=""the"" head=""boxes""
+@c1 syntax.clause form=fragment modifier=""the"" modifier=""same"" complement=$n1 complement=$n2
+@r1 syntax.relation marker=""after"" from=$c1 to=$c2
+@n3 syntax.nominal dependent=""the"" head=""pair""
+@c2 syntax.clause form=declarative auxiliary=""is"" verb=""swapped"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""both"" head=""ways"""
+87,could you roll back only the rebuild step,"@c1 syntax.clause form=interrogative auxiliary=""could"" verb=""roll"" modifier=""back"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""only"" dependent=""the"" dependent=""rebuild"" head=""step"""
+88,maybe keep only the e1 arrow and delete the rest,"@c1 syntax.clause form=imperative modifier=""maybe"" verb=""keep"" complement=$n1
+@n1 syntax.nominal dependent=""only"" dependent=""the"" dependent=""e1"" head=""arrow""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""delete"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""rest"""
+89,"Can we see just bars under 20 on the Revenue by region chart, because the Monday pack only has room for one picture","@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""see"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""we""
+@n2 syntax.nominal dependent=""just"" head=""bars""
+@r1 syntax.relation marker=""under"" from=$n2 to=$n3
+@n3 syntax.nominal head=""20""
+@r2 syntax.relation marker=""on"" from=$n2 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""Revenue"" head=""chart""
+@r3 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal head=""region""
+@r4 syntax.relation marker=""because"" from=$c1 to=$c2
+@n6 syntax.nominal dependent=""the"" dependent=""Monday"" head=""pack""
+@c2 syntax.clause form=declarative modifier=""only"" verb=""has"" subject=$n6 complement=$n7
+@n7 syntax.nominal head=""room""
+@r5 syntax.relation marker=""for"" from=$n7 to=$n8
+@n8 syntax.nominal dependent=""one"" head=""picture"""
+90,after that put it directly above Reject and then check that nothing else on the canvas moved,"@r1 syntax.relation marker=""after"" from=$c1 to=$n1
+@n1 syntax.nominal head=""that""
+@c1 syntax.clause form=imperative verb=""put"" modifier=""directly"" complement=$n2
+@n2 syntax.nominal head=""it""
+@r2 syntax.relation marker=""above"" from=$c1 to=$n3
+@n3 syntax.nominal head=""Reject""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""check""
+@r3 syntax.relation marker=""that"" from=$c2 to=$c3
+@n4 syntax.nominal head=""nothing"" dependent=""else""
+@r4 syntax.relation marker=""on"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""canvas""
+@c3 syntax.clause form=declarative verb=""moved"" subject=$n4"
+91,reposition Oven to the right of Counter so the arrow coming out of Counter can reach it without crossing any of the other lines,"@c1 syntax.clause form=imperative verb=""reposition"" complement=$n1
+@n1 syntax.nominal head=""Oven""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""right""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Counter""
+@r3 syntax.relation marker=""so"" from=$c1 to=$c3
+@n4 syntax.nominal dependent=""the"" head=""arrow""
+@c2 syntax.clause form=nonfinite verb=""coming""
+@r4 syntax.relation marker=""out of"" from=$c2 to=$n5
+@n5 syntax.nominal head=""Counter""
+@c3 syntax.clause form=declarative auxiliary=""can"" verb=""reach"" subject=$n4 complement=$n6
+@n6 syntax.nominal head=""it""
+@r5 syntax.relation marker=""without"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""crossing"" complement=$n7
+@n7 syntax.nominal head=""any""
+@r6 syntax.relation marker=""of"" from=$n7 to=$n8
+@n8 syntax.nominal dependent=""the"" dependent=""other"" head=""lines""
+@r7 syntax.relation from=$n4 to=$c2"
+92,after that insert Fix midway between Monitor and Plan so the two paths look equally long,"@r1 syntax.relation marker=""after"" from=$c1 to=$n1
+@n1 syntax.nominal head=""that""
+@c1 syntax.clause form=imperative verb=""insert"" modifier=""midway"" complement=$n2
+@n2 syntax.nominal head=""Fix""
+@r2 syntax.relation marker=""between"" from=$c1 to=$k1
+@n3 syntax.nominal head=""Monitor""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal head=""Plan""
+@r3 syntax.relation marker=""so"" from=$c1 to=$c2
+@n5 syntax.nominal dependent=""the"" dependent=""two"" head=""paths""
+@c2 syntax.clause form=declarative verb=""look"" modifier=""equally"" modifier=""long"" subject=$n5"
+93,go on and slide it diagonally up and right of Approve and keep the spacing between them the same as it was before we started rearranging,"@c1 syntax.clause form=imperative verb=""go"" modifier=""on""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""slide"" modifier=""diagonally"" modifier=""up"" modifier=""right"" discourse=""and"" complement=$n1
+@n1 syntax.nominal head=""it""
+@r1 syntax.relation marker=""of"" from=$c2 to=$n2
+@n2 syntax.nominal head=""Approve""
+@c3 syntax.clause form=imperative verb=""keep"" complement=$n3 complement=$n5
+@n3 syntax.nominal dependent=""the"" head=""spacing""
+@r2 syntax.relation marker=""between"" from=$n3 to=$n4
+@n4 syntax.nominal head=""them""
+@n5 syntax.nominal dependent=""the"" head=""same""
+@r3 syntax.relation marker=""as"" from=$c3 to=$c4
+@n6 syntax.nominal head=""it""
+@c4 syntax.clause form=declarative verb=""was"" subject=$n6
+@r4 syntax.relation marker=""before"" from=$c4 to=$c5
+@n7 syntax.nominal head=""we""
+@c5 syntax.clause form=declarative verb=""started"" subject=$n7
+@c6 syntax.clause form=nonfinite verb=""rearranging""
+@r5 syntax.relation from=$c5 to=$c6"
+94,"maybe slide Sample directly above Rack, but do not move any of the other boxes","@c1 syntax.clause form=imperative modifier=""maybe"" verb=""slide"" modifier=""directly"" complement=$n1
+@n1 syntax.nominal head=""Sample""
+@r1 syntax.relation marker=""above"" from=$c1 to=$n2
+@n2 syntax.nominal head=""Rack""
+@k1 syntax.coordination conjunction=""but"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative auxiliary=""do"" negation=""not"" verb=""move"" complement=$n3
+@n3 syntax.nominal head=""any""
+@r2 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""other"" head=""boxes"""
+95,"both boxes, width 8, if you can","@n1 syntax.nominal dependent=""both"" head=""boxes""
+@n2 syntax.nominal head=""width""
+@n3 syntax.nominal head=""8""
+@r1 syntax.relation marker=""if"" from=$c2 to=$c1
+@n4 syntax.nominal head=""you""
+@c1 syntax.clause form=declarative verb=""can"" subject=$n4
+@c2 syntax.clause form=fragment complement=$n1 complement=$n2
+@r2 syntax.relation from=$n2 to=$n3"
+96,"the link already leaves Intake, so change only its far end: point it at File instead of Check","@n1 syntax.nominal dependent=""the"" head=""link""
+@c1 syntax.clause form=declarative modifier=""already"" verb=""leaves"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""Intake""
+@k1 syntax.coordination conjunction=""so"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""change"" complement=$n3
+@n3 syntax.nominal dependent=""only"" dependent=""its"" dependent=""far"" head=""end""
+@c3 syntax.clause form=imperative verb=""point"" complement=$n4
+@n4 syntax.nominal head=""it""
+@r1 syntax.relation marker=""at"" from=$c3 to=$k2
+@n5 syntax.nominal head=""File""
+@k2 syntax.coordination conjunction=""instead of"" conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal head=""Check"""
+97,"the junior pulled the figures together overnight and left the revenue trend looking unfinished round the edges, so make the grid lines plain solid grey and I'll take it from there, and drop the legend on the right","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c5 conjunct=$c6
+@c2 syntax.clause form=declarative verb=""left""
+@n3 syntax.nominal dependent=""the"" dependent=""revenue"" head=""trend""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished"" subject=$n3
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""make"" modifier=""plain"" modifier=""solid"" modifier=""grey"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""grid"" head=""lines""
+@n6 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n6 complement=$n7
+@n7 syntax.nominal head=""it""
+@r2 syntax.relation marker=""from"" from=$c5 to=$n8
+@n8 syntax.nominal head=""there""
+@c6 syntax.clause form=declarative verb=""drop"" complement=$n9
+@n9 syntax.nominal dependent=""the"" head=""legend""
+@r3 syntax.relation marker=""on"" from=$c6 to=$n10
+@n10 syntax.nominal dependent=""the"" head=""right""
+@r4 syntax.relation from=$c2 to=$c3"
+98,"go ahead and change half the renamed boxes back in the top row, and change half the renamed boxes back in the bottom row","@c1 syntax.clause form=imperative verb=""go"" modifier=""ahead""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""change"" modifier=""back"" complement=$n1
+@n1 syntax.nominal dependent=""half"" dependent=""the"" dependent=""renamed"" head=""boxes""
+@r1 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""top"" head=""row""
+@c3 syntax.clause form=imperative verb=""change"" modifier=""back"" complement=$n3
+@n3 syntax.nominal dependent=""half"" dependent=""the"" dependent=""renamed"" head=""boxes""
+@r2 syntax.relation marker=""in"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""bottom"" head=""row"""
+99,"a fresh page, then the title Cellar Notes at the top","@n1 syntax.nominal dependent=""a"" dependent=""fresh"" head=""page""
+@c1 syntax.clause form=fragment modifier=""then"" complement=$n1
+@n2 syntax.nominal dependent=""the"" head=""title""
+@n3 syntax.nominal dependent=""Cellar"" head=""Notes""
+@r1 syntax.relation attachment=ambiguous marker=""at"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""top""
+@r2 syntax.relation from=$n1 to=$n2
+@r3 syntax.relation from=$n2 to=$n3"
+100,"one stroke: the date 7.18 on page 0, the picture raised to the top, please","@n1 syntax.nominal dependent=""one"" head=""stroke""
+@n2 syntax.nominal dependent=""the"" head=""date""
+@n3 syntax.nominal head=""7.18""
+@r1 syntax.relation marker=""on"" from=$n2 to=$n4
+@n4 syntax.nominal head=""page""
+@n5 syntax.nominal head=""0""
+@n6 syntax.nominal dependent=""the"" head=""picture""
+@c1 syntax.clause form=nonfinite verb=""raised""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""top""
+@c2 syntax.clause form=fragment discourse=""please"" complement=$n1
+@r3 syntax.relation from=$n1 to=$n2
+@r4 syntax.relation from=$n1 to=$n6
+@r5 syntax.relation from=$n2 to=$n3
+@r6 syntax.relation from=$n4 to=$n5
+@r7 syntax.relation from=$n6 to=$c1"
+101,please to set the height of the picture as 9 and set the title of this page as Notes from the Lane Crew,"@c1 syntax.clause form=fragment discourse=""please""
+@r1 syntax.relation marker=""to"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""height""
+@r2 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""picture""
+@r3 syntax.relation marker=""as"" from=$c2 to=$n3
+@n3 syntax.nominal head=""9""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite verb=""set"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""title""
+@r4 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""this"" head=""page""
+@r5 syntax.relation marker=""as"" from=$c3 to=$n6
+@n6 syntax.nominal head=""Notes""
+@r6 syntax.relation marker=""from"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""Lane"" head=""Crew"""
+102,"one page fresh off the deck: its title Tasting Rules, its type Garamond","@n1 syntax.nominal dependent=""one"" head=""page""
+@c1 syntax.clause form=fragment modifier=""fresh"" complement=$n1
+@r1 syntax.relation marker=""off"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""deck""
+@n3 syntax.nominal dependent=""its"" head=""title""
+@n4 syntax.nominal dependent=""Tasting"" head=""Rules""
+@n5 syntax.nominal dependent=""its"" head=""type""
+@n6 syntax.nominal head=""Garamond""
+@r2 syntax.relation from=$n1 to=$n3
+@r3 syntax.relation from=$n3 to=$n5
+@r4 syntax.relation from=$n3 to=$n4
+@r5 syntax.relation from=$n5 to=$n6"
+103,"a rectangle, and then whatever house lean it takes","@n1 syntax.nominal dependent=""a"" head=""rectangle""
+@c1 syntax.clause form=fragment discourse=""and"" modifier=""then"" complement=$n1
+@n2 syntax.nominal dependent=""whatever"" dependent=""house"" head=""lean""
+@n3 syntax.nominal head=""it""
+@c2 syntax.clause form=declarative verb=""takes"" subject=$n3 complement=$n2
+@r1 syntax.relation from=$n1 to=$c2"
+104,keep the title font smaller. and then drop the legend on the right,"@c1 syntax.clause form=imperative verb=""keep"" modifier=""smaller"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""title"" head=""font""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""drop"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""legend""
+@r1 syntax.relation marker=""on"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""right"""
+105,"the intern assembled the numbers overnight and left the claims chart rough around the edges, so make the grid lines dotted and I will take it from there; plus drop the legend on the right","@n1 syntax.nominal dependent=""the"" head=""intern""
+@c1 syntax.clause form=declarative verb=""assembled"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""numbers""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunction=""plus"" conjunct=$c1 conjunct=$c2 conjunct=$c3 conjunct=$c5 conjunct=$c6
+@c2 syntax.clause form=declarative verb=""left"" modifier=""rough"" complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""claims"" head=""chart""
+@r1 syntax.relation marker=""around"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c3 syntax.clause form=imperative verb=""make""
+@n5 syntax.nominal dependent=""the"" dependent=""grid"" head=""lines""
+@c4 syntax.clause form=nonfinite verb=""dotted"" subject=$n5
+@n6 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""will"" verb=""take"" subject=$n6 complement=$n7
+@n7 syntax.nominal head=""it""
+@r2 syntax.relation marker=""from"" from=$c5 to=$n8
+@n8 syntax.nominal head=""there""
+@c6 syntax.clause form=imperative verb=""drop"" complement=$n9
+@n9 syntax.nominal dependent=""the"" head=""legend""
+@r3 syntax.relation marker=""on"" from=$c6 to=$n10
+@n10 syntax.nominal dependent=""the"" head=""right""
+@r4 syntax.relation from=$c3 to=$c4"
+106,markers bigger. title Monthly P&L,"@n1 syntax.nominal head=""markers""
+@c1 syntax.clause form=fragment modifier=""bigger"" complement=$n1
+@c2 syntax.clause form=imperative verb=""title"" complement=$n2
+@n2 syntax.nominal dependent=""Monthly"" head=""P&L"""
+107,"for the monthly ops review on Friday I need the staff pie legible from the back of the conference room, so put the percentage labels nearer the slices before we circulate it wider, also give it the title Team headcount","@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""monthly"" dependent=""ops"" head=""review""
+@r2 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Friday""
+@n3 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" modifier=""legible"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""staff"" head=""pie""
+@r3 syntax.relation marker=""from"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""back""
+@r4 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""conference"" head=""room""
+@k1 syntax.coordination conjunction=""so"" conjunct=$c1 conjunct=$c2 conjunct=$c4
+@c2 syntax.clause form=imperative verb=""put"" complement=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""percentage"" head=""labels""
+@r5 syntax.relation marker=""nearer"" from=$c2 to=$n8
+@n8 syntax.nominal dependent=""the"" head=""slices""
+@r6 syntax.relation marker=""before"" from=$c2 to=$c3
+@n9 syntax.nominal head=""we""
+@c3 syntax.clause form=declarative verb=""circulate"" modifier=""wider"" subject=$n9 complement=$n10
+@n10 syntax.nominal head=""it""
+@c4 syntax.clause form=imperative modifier=""also"" verb=""give"" complement=$n11 complement=$n12
+@n11 syntax.nominal head=""it""
+@n12 syntax.nominal dependent=""the"" head=""title""
+@n13 syntax.nominal dependent=""Team"" head=""headcount""
+@r7 syntax.relation from=$n12 to=$n13"
+108,call the legend Sales channels,"@c1 syntax.clause form=imperative verb=""call"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""legend""
+@n2 syntax.nominal dependent=""Sales"" head=""channels"""
+109,"the junior pulled the figures together overnight and left the sales heatmap looking unfinished round the edges, so make the colour scale pale yellow to deep blue and I'll take it from there. and then show both grid lines","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c5
+@c2 syntax.clause form=declarative verb=""left"" complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""sales"" head=""heatmap""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished""
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""make"" modifier=""pale"" modifier=""yellow"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""colour"" head=""scale""
+@r2 syntax.relation marker=""to"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""deep"" head=""blue""
+@n7 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n7 complement=$n8
+@n8 syntax.nominal head=""it""
+@r3 syntax.relation marker=""from"" from=$c5 to=$n9
+@n9 syntax.nominal head=""there""
+@c6 syntax.clause form=imperative discourse=""and"" modifier=""then"" verb=""show"" complement=$n10
+@n10 syntax.nominal dependent=""both"" dependent=""grid"" head=""lines""
+@r4 syntax.relation from=$c2 to=$c3"
+110,"sorry to nag, but Sales by weekday and hour: colour bar vertical","@c1 syntax.clause form=fragment discourse=""sorry""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""nag""
+@k1 syntax.coordination conjunction=""but"" conjunct=$c1 conjunct=$c3
+@n1 syntax.nominal head=""Sales""
+@r2 syntax.relation marker=""by"" from=$n1 to=$k2
+@n2 syntax.nominal head=""weekday""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal head=""hour""
+@n4 syntax.nominal dependent=""colour"" head=""bar""
+@c3 syntax.clause form=fragment modifier=""vertical"" complement=$n1 complement=$n4"
+111,count off the orders of three or more units for me,"@c1 syntax.clause form=imperative verb=""count"" modifier=""off"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""orders""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""three"" dependent=""or"" dependent=""more"" head=""units""
+@r2 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal head=""me"""
+112,could you make just that one edge dotted?,"@c1 syntax.clause form=interrogative auxiliary=""could"" verb=""make"" subject=$n1
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""just"" dependent=""that"" dependent=""one"" head=""edge""
+@c2 syntax.clause form=nonfinite verb=""dotted"" subject=$n2
+@r1 syntax.relation from=$c1 to=$c2"
+113,"you know what a use case diagram is, so make one for a person acquiring a gym membership please","@n1 syntax.nominal head=""you""
+@c1 syntax.clause form=declarative verb=""know"" subject=$n1
+@n2 syntax.nominal head=""what""
+@n3 syntax.nominal dependent=""a"" dependent=""use"" dependent=""case"" head=""diagram""
+@c2 syntax.clause form=declarative verb=""is"" subject=$n3 complement=$n2
+@k1 syntax.coordination conjunction=""so"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""make"" discourse=""please"" complement=$n4
+@n4 syntax.nominal head=""one""
+@r1 syntax.relation marker=""for"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""a"" head=""person""
+@c4 syntax.clause form=nonfinite verb=""acquiring"" complement=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""gym"" head=""membership""
+@r2 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$n5 to=$c4"
+114,markers small circles again,"@n1 syntax.nominal head=""markers""
+@n2 syntax.nominal dependent=""small"" head=""circles""
+@c1 syntax.clause form=fragment modifier=""again"" complement=$n1 complement=$n2"
+115,"when the board dials in tomorrow morning the first chart they open is Revenue trend, so for their sake flip the line over to dash-dot; also flip the markers over to upside-down grey triangles before the meeting starts. and then put the y axis on the right","@r1 syntax.relation marker=""when"" from=$c3 to=$c1
+@n1 syntax.nominal dependent=""the"" head=""board""
+@c1 syntax.clause form=declarative verb=""dials"" modifier=""in"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""tomorrow"" head=""morning""
+@n3 syntax.nominal dependent=""the"" dependent=""first"" head=""chart""
+@n4 syntax.nominal head=""they""
+@c2 syntax.clause form=declarative verb=""open"" subject=$n4
+@c3 syntax.clause form=declarative verb=""is"" subject=$n3 complement=$n5
+@n5 syntax.nominal dependent=""Revenue"" head=""trend""
+@k1 syntax.coordination conjunction=""so"" conjunct=$c3 conjunct=$c4
+@r2 syntax.relation marker=""for"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""their"" head=""sake""
+@c4 syntax.clause form=imperative verb=""flip"" modifier=""over"" complement=$n7
+@n7 syntax.nominal dependent=""the"" head=""line""
+@r3 syntax.relation marker=""to"" from=$c4 to=$n8
+@n8 syntax.nominal head=""dash-dot""
+@c5 syntax.clause form=imperative modifier=""also"" verb=""flip"" modifier=""over"" complement=$n9
+@n9 syntax.nominal dependent=""the"" head=""markers""
+@r4 syntax.relation marker=""to"" from=$c5 to=$n10
+@n10 syntax.nominal dependent=""upside"" dependent=""down"" dependent=""grey"" head=""triangles""
+@r5 syntax.relation marker=""before"" from=$c5 to=$c6
+@n11 syntax.nominal dependent=""the"" head=""meeting""
+@c6 syntax.clause form=declarative verb=""starts"" subject=$n11
+@k2 syntax.coordination conjunction=""and"" conjunct=$c5 conjunct=$c7
+@c7 syntax.clause form=imperative modifier=""then"" verb=""put"" complement=$n12
+@n12 syntax.nominal dependent=""the"" dependent=""y"" head=""axis""
+@r6 syntax.relation marker=""on"" from=$c7 to=$n13
+@n13 syntax.nominal dependent=""the"" head=""right""
+@r7 syntax.relation from=$n3 to=$c2"
+116,"set the bins each a different colour, that's the tweak, and put the y axis on the right","@c1 syntax.clause form=imperative verb=""set"" complement=$n1 complement=$n3
+@n1 syntax.nominal dependent=""the"" head=""bins""
+@n2 syntax.nominal head=""each""
+@n3 syntax.nominal dependent=""a"" dependent=""different"" head=""colour""
+@n4 syntax.nominal head=""that""
+@c2 syntax.clause form=declarative verb=""'s"" subject=$n4 complement=$n5
+@n5 syntax.nominal dependent=""the"" head=""tweak""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""put"" complement=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""y"" head=""axis""
+@r1 syntax.relation marker=""on"" from=$c3 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""right""
+@r2 syntax.relation from=$n1 to=$n2"
+117,"for the monthly ops review on Friday I need the sales chart legible from the back of the conference room, so label the x axis Month of order, on the top of the chart before we circulate it wider. and then give it the title Q2 sales","@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""monthly"" dependent=""ops"" head=""review""
+@r2 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Friday""
+@n3 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" modifier=""legible"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""sales"" head=""chart""
+@r3 syntax.relation marker=""from"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""back""
+@r4 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""conference"" head=""room""
+@k1 syntax.coordination conjunction=""so"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""label"" complement=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@n8 syntax.nominal head=""Month""
+@r5 syntax.relation marker=""of"" from=$n8 to=$n9
+@n9 syntax.nominal head=""order""
+@r6 syntax.relation marker=""on"" from=$c2 to=$n10
+@n10 syntax.nominal dependent=""the"" head=""top""
+@r7 syntax.relation marker=""of"" from=$n10 to=$n11
+@n11 syntax.nominal dependent=""the"" head=""chart""
+@r8 syntax.relation marker=""before"" from=$c2 to=$c3
+@n12 syntax.nominal head=""we""
+@c3 syntax.clause form=declarative verb=""circulate"" modifier=""wider"" subject=$n12 complement=$n13
+@n13 syntax.nominal head=""it""
+@c4 syntax.clause form=imperative discourse=""and"" modifier=""then"" verb=""give"" complement=$n14 complement=$n15
+@n14 syntax.nominal head=""it""
+@n15 syntax.nominal dependent=""the"" head=""title""
+@n16 syntax.nominal dependent=""Q2"" head=""sales""
+@r9 syntax.relation from=$n7 to=$n8
+@r10 syntax.relation from=$n15 to=$n16"
+118,"set the bar corners rounded, that's the tweak. and then give it the title Q2 sales","@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""bar"" head=""corners""
+@c2 syntax.clause form=nonfinite verb=""rounded""
+@n2 syntax.nominal head=""that""
+@c3 syntax.clause form=declarative verb=""'s"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""tweak""
+@c4 syntax.clause form=imperative discourse=""and"" modifier=""then"" verb=""give"" complement=$n4 complement=$n5
+@n4 syntax.nominal head=""it""
+@n5 syntax.nominal dependent=""the"" head=""title""
+@n6 syntax.nominal dependent=""Q2"" head=""sales""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c3
+@r1 syntax.relation from=$n1 to=$c2
+@r2 syntax.relation from=$n5 to=$n6"
+119,slice labels closer in,"@c1 syntax.clause form=imperative verb=""slice"" modifier=""closer"" modifier=""in"" complement=$n1
+@n1 syntax.nominal head=""labels"""
+120,make the shading filled-in colour,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""shading""
+@n2 syntax.nominal dependent=""filled"" dependent=""in"" head=""colour"""
+121,"for the monthly ops review on Friday I need the sales chart legible from the back of the conference room, so sorry, make the grid lines black before we circulate it wider — while you're at it, give it the title Q2 sales","@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""monthly"" dependent=""ops"" head=""review""
+@r2 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Friday""
+@n3 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" modifier=""legible"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""sales"" head=""chart""
+@r3 syntax.relation marker=""from"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""back""
+@r4 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""conference"" head=""room""
+@k1 syntax.coordination conjunction=""so"" conjunct=$c1 conjunct=$c2 conjunct=$c5
+@c2 syntax.clause form=imperative discourse=""sorry"" verb=""make"" modifier=""black"" complement=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""grid"" head=""lines""
+@r5 syntax.relation marker=""before"" from=$c2 to=$c3
+@n8 syntax.nominal head=""we""
+@c3 syntax.clause form=declarative verb=""circulate"" modifier=""wider"" subject=$n8 complement=$n9
+@n9 syntax.nominal head=""it""
+@r6 syntax.relation marker=""while"" from=$c5 to=$c4
+@n10 syntax.nominal head=""you""
+@c4 syntax.clause form=declarative verb=""'re"" subject=$n10
+@r7 syntax.relation marker=""at"" from=$c4 to=$n11
+@n11 syntax.nominal head=""it""
+@c5 syntax.clause form=imperative verb=""give"" complement=$n12 complement=$n13
+@n12 syntax.nominal head=""it""
+@n13 syntax.nominal dependent=""the"" head=""title""
+@n14 syntax.nominal dependent=""Q2"" head=""sales""
+@r8 syntax.relation from=$n13 to=$n14"
+122,and also Sensor readings by depth: label it Temperature,"@c1 syntax.clause form=imperative discourse=""and"" modifier=""also"" verb=""label"" complement=$n3 complement=$n4
+@n1 syntax.nominal dependent=""Sensor"" head=""readings""
+@r1 syntax.relation marker=""by"" from=$n1 to=$n2
+@n2 syntax.nominal head=""depth""
+@n3 syntax.nominal head=""it""
+@n4 syntax.nominal head=""Temperature""
+@c2 syntax.clause form=fragment complement=$n1"
+123,"while you're there, make the line medium width","@r1 syntax.relation marker=""while"" from=$c2 to=$c1
+@n1 syntax.nominal head=""you""
+@c1 syntax.clause form=declarative verb=""'re"" modifier=""there"" subject=$n1
+@c2 syntax.clause form=imperative verb=""make"" complement=$n2 complement=$n3
+@n2 syntax.nominal dependent=""the"" head=""line""
+@n3 syntax.nominal dependent=""medium"" head=""width"""
+124,"create a table with three rows and four columns and chart Q1, Q2 and Q3 from it at 30, 25 and 20","@c1 syntax.clause form=imperative verb=""create"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""table""
+@r1 syntax.relation marker=""with"" from=$n1 to=$k1
+@n2 syntax.nominal dependent=""three"" head=""rows""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal dependent=""four"" head=""columns""
+@k2 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""chart"" complement=$k3
+@n4 syntax.nominal head=""Q1""
+@n5 syntax.nominal head=""Q2""
+@k3 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal head=""Q3""
+@r2 syntax.relation marker=""from"" from=$c2 to=$n7
+@n7 syntax.nominal head=""it""
+@r3 syntax.relation marker=""at"" from=$c2 to=$k4
+@n8 syntax.nominal head=""30""
+@n9 syntax.nominal head=""25""
+@k4 syntax.coordination conjunction=""and"" conjunct=$n8 conjunct=$n9 conjunct=$n10
+@n10 syntax.nominal head=""20"""
+125,"the junior pulled the figures together overnight and left the sales chart looking unfinished round the edges, so make the error bar caps wider and I'll take it from there, could you also show both grid lines","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c5 conjunct=$c6
+@c2 syntax.clause form=declarative verb=""left""
+@n3 syntax.nominal dependent=""the"" dependent=""sales"" head=""chart""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished"" subject=$n3
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""make"" modifier=""wider"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""error"" dependent=""bar"" head=""caps""
+@n6 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n6 complement=$n7
+@n7 syntax.nominal head=""it""
+@r2 syntax.relation marker=""from"" from=$c5 to=$n8
+@n8 syntax.nominal head=""there""
+@c6 syntax.clause form=interrogative auxiliary=""could"" modifier=""also"" verb=""show"" subject=$n9 complement=$n10
+@n9 syntax.nominal head=""you""
+@n10 syntax.nominal dependent=""both"" dependent=""grid"" head=""lines""
+@r3 syntax.relation from=$c2 to=$c3"
+126,go for right to left bars on the department chart,"@c1 syntax.clause form=imperative verb=""go""
+@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal head=""right""
+@r2 syntax.relation marker=""to"" from=$n1 to=$n2
+@n2 syntax.nominal head=""left""
+@n3 syntax.nominal head=""bars""
+@r3 syntax.relation marker=""on"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""department"" head=""chart""
+@r4 syntax.relation from=$n1 to=$n3"
+127,"the x numbers on Order value by quantity should be exponential, and do the y axis numbers exponential on the order scatter. markers bigger","@n1 syntax.nominal dependent=""the"" dependent=""x"" head=""numbers""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""Order"" head=""value""
+@r2 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""quantity""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""be"" modifier=""exponential"" subject=$n1
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=declarative verb=""do"" modifier=""exponential"" complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""y"" dependent=""axis"" head=""numbers""
+@r3 syntax.relation marker=""on"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""order"" head=""scatter""
+@n6 syntax.nominal head=""markers""
+@c3 syntax.clause form=fragment modifier=""bigger"" complement=$n6"
+128,"the junior pulled the figures together overnight and left the claims chart looking unfinished round the edges, so make the text colour yellow fading to red and I'll take it from there and then give it the title Claims history","@n1 syntax.nominal dependent=""the"" head=""junior""
+@c1 syntax.clause form=declarative verb=""pulled"" modifier=""together"" modifier=""overnight"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""figures""
+@k1 syntax.coordination conjunction=""and"" conjunction=""so"" conjunction=""and"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c4 conjunct=$c6 conjunct=$c7
+@c2 syntax.clause form=declarative verb=""left""
+@n3 syntax.nominal dependent=""the"" dependent=""claims"" head=""chart""
+@c3 syntax.clause form=nonfinite verb=""looking"" modifier=""unfinished"" subject=$n3
+@r1 syntax.relation marker=""round"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""edges""
+@c4 syntax.clause form=imperative verb=""make"" modifier=""yellow"" complement=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""text"" head=""colour""
+@c5 syntax.clause form=nonfinite verb=""fading""
+@r2 syntax.relation marker=""to"" from=$c5 to=$n6
+@n6 syntax.nominal head=""red""
+@n7 syntax.nominal head=""I""
+@c6 syntax.clause form=declarative auxiliary=""'ll"" verb=""take"" subject=$n7 complement=$n8
+@n8 syntax.nominal head=""it""
+@r3 syntax.relation marker=""from"" from=$c6 to=$n9
+@n9 syntax.nominal head=""there""
+@c7 syntax.clause form=declarative modifier=""then"" verb=""give"" complement=$n10 complement=$n11
+@n10 syntax.nominal head=""it""
+@n11 syntax.nominal dependent=""the"" head=""title""
+@n12 syntax.nominal dependent=""Claims"" head=""history""
+@r4 syntax.relation from=$c2 to=$c3
+@r5 syntax.relation from=$c4 to=$c5
+@r6 syntax.relation from=$n11 to=$n12"
+129,"no, double lines, not thicker single ones","@c1 syntax.clause form=imperative discourse=""no"" verb=""double"" complement=$n1
+@n1 syntax.nominal head=""lines""
+@r1 syntax.relation negation=""not"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""thicker"" dependent=""single"" head=""ones"""
+130,just circles on stems,"@n1 syntax.nominal dependent=""just"" head=""circles""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""stems""
+@c1 syntax.clause form=fragment complement=$n1"
+131,I want the line thinner on the revenue trend and then I'd like the marker borders thicker on the revenue trend,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" modifier=""thinner"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""line""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""revenue"" head=""trend""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=declarative modifier=""then"" auxiliary=""'d"" verb=""like"" modifier=""thicker"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""I""
+@n5 syntax.nominal dependent=""the"" dependent=""marker"" head=""borders""
+@r2 syntax.relation attachment=ambiguous marker=""on"" from=$c2 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""revenue"" head=""trend"""
+132,try the contour lines thinner and then keep the grid lines thin,"@c1 syntax.clause form=imperative verb=""try"" modifier=""thinner"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""contour"" head=""lines""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative modifier=""then"" verb=""keep"" modifier=""thin"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""grid"" head=""lines"""
+133,can you make the contour lines thinner? plus I want the grid lines thin on the sensor contour; plus make the font a bit bigger,"@c1 syntax.clause form=interrogative auxiliary=""can"" verb=""make"" modifier=""thinner"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" dependent=""contour"" head=""lines""
+@k1 syntax.coordination conjunction=""plus"" conjunction=""plus"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@n3 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""want"" modifier=""thin"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""grid"" head=""lines""
+@r1 syntax.relation marker=""on"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""sensor"" head=""contour""
+@c3 syntax.clause form=imperative verb=""make"" modifier=""bigger"" complement=$n6 complement=$n7
+@n6 syntax.nominal dependent=""the"" head=""font""
+@n7 syntax.nominal dependent=""a"" head=""bit"""
+134,"how about explosion far out?, and let's have the pie labels far out on the budget pie there too","@c1 syntax.clause form=fragment modifier=""how""
+@r1 syntax.relation marker=""about"" from=$c1 to=$n1
+@n1 syntax.nominal head=""explosion"" dependent=""far"" dependent=""out""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""let"" complement=$n2
+@n2 syntax.nominal head=""'s""
+@c3 syntax.clause form=nonfinite verb=""have"" modifier=""far"" modifier=""out"" modifier=""there"" modifier=""too"" complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""pie"" head=""labels""
+@r2 syntax.relation marker=""on"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""budget"" head=""pie""
+@r3 syntax.relation from=$c2 to=$c3"
+135,"the reference line on Revenue trend should be dashed, grey and horizontal. markers bigger","@n1 syntax.nominal dependent=""the"" dependent=""reference"" head=""line""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""Revenue"" head=""trend""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""be"" modifier=""dashed"" modifier=""grey"" discourse=""and"" modifier=""horizontal"" subject=$n1
+@n3 syntax.nominal head=""markers""
+@c2 syntax.clause form=fragment modifier=""bigger"" complement=$n3"
+136,"same session, next ask: Put together a bar chart of the 75th percentile order value, grouped by category","@n1 syntax.nominal dependent=""same"" head=""session""
+@n2 syntax.nominal dependent=""next"" head=""ask""
+@c1 syntax.clause form=imperative verb=""Put"" modifier=""together"" complement=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""75th"" dependent=""percentile"" dependent=""order"" head=""value""
+@c2 syntax.clause form=nonfinite verb=""grouped""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n5
+@n5 syntax.nominal head=""category""
+@c3 syntax.clause form=fragment complement=$n1 complement=$n2
+@k1 syntax.coordination conjunct=$c3 conjunct=$c1
+@r3 syntax.relation from=$n3 to=$c2"
+137,"Put together a bar chart of the policies by region, keeping just the always-active ones","@c1 syntax.clause form=imperative verb=""Put"" modifier=""together"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""policies""
+@r2 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""region""
+@c2 syntax.clause form=nonfinite verb=""keeping"" complement=$n4
+@n4 syntax.nominal dependent=""just"" dependent=""the"" dependent=""always"" dependent=""active"" head=""ones""
+@r3 syntax.relation from=$c1 to=$c2"
+138,Bar chart of regional policies — keeping just the always-active ones,"@n1 syntax.nominal dependent=""Bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""regional"" head=""policies""
+@c1 syntax.clause form=nonfinite verb=""keeping"" complement=$n3
+@n3 syntax.nominal dependent=""just"" dependent=""the"" dependent=""always"" dependent=""active"" head=""ones""
+@c2 syntax.clause form=fragment complement=$n1
+@r2 syntax.relation from=$n1 to=$c1"
+139,Draw a bar chart of policies by region only the policies active in both years,"@c1 syntax.clause form=imperative verb=""Draw"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""policies""
+@r2 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""region""
+@n4 syntax.nominal dependent=""only"" dependent=""the"" head=""policies"" dependent=""active""
+@r3 syntax.relation marker=""in"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""both"" head=""years""
+@r4 syntax.relation from=$n2 to=$n4"
+140,pull up a line chart of sales by month and Has the sales been climbing or falling?,"@c1 syntax.clause form=imperative verb=""pull"" modifier=""up"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""sales""
+@r2 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""month""
+@k1 syntax.coordination conjunction=""and"" conjunction=""or"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=interrogative auxiliary=""Has"" auxiliary=""been"" verb=""climbing"" subject=$n4
+@n4 syntax.nominal dependent=""the"" head=""sales""
+@c3 syntax.clause form=interrogative verb=""falling"""
+141,Which region improved the most year on year?,"@n1 syntax.nominal dependent=""Which"" head=""region""
+@c1 syntax.clause form=interrogative verb=""improved"" modifier=""the"" modifier=""most"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""year""
+@r1 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal head=""year"""
+142,"Render a bar chart of monthly average claims across 2024, by region, restricted to policies that stayed active all year, the top six regions, ties kept, sorted from high to low, with the y axis starting at zero","@c1 syntax.clause form=imperative verb=""Render"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""monthly"" dependent=""average"" head=""claims""
+@r2 syntax.relation marker=""across"" from=$n2 to=$n3
+@n3 syntax.nominal head=""2024""
+@r3 syntax.relation attachment=ambiguous marker=""by"" from=$c1 to=$n4
+@n4 syntax.nominal head=""region""
+@c2 syntax.clause form=nonfinite verb=""restricted""
+@r4 syntax.relation marker=""to"" from=$c2 to=$n5
+@n5 syntax.nominal head=""policies""
+@r5 syntax.relation marker=""that"" from=$n5 to=$c3
+@c3 syntax.clause form=declarative verb=""stayed"" modifier=""active"" complement=$n6
+@n6 syntax.nominal dependent=""all"" head=""year""
+@n7 syntax.nominal dependent=""the"" dependent=""top"" dependent=""six"" head=""regions""
+@n8 syntax.nominal head=""ties""
+@c4 syntax.clause form=nonfinite verb=""kept"" subject=$n8
+@c5 syntax.clause form=nonfinite verb=""sorted"" subject=$n7
+@r6 syntax.relation marker=""from"" from=$c5 to=$n9
+@n9 syntax.nominal head=""high""
+@r7 syntax.relation marker=""to"" from=$c5 to=$n10
+@n10 syntax.nominal head=""low""
+@r8 syntax.relation marker=""with"" from=$c5 to=$c6
+@n11 syntax.nominal dependent=""the"" dependent=""y"" head=""axis""
+@c6 syntax.clause form=nonfinite verb=""starting"" subject=$n11
+@r9 syntax.relation marker=""at"" from=$c6 to=$n12
+@n12 syntax.nominal head=""zero""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c5
+@r10 syntax.relation from=$c1 to=$c2
+@r11 syntax.relation from=$n7 to=$c4"
+143,"Line chart of the east region's orders as weekly totals, one line per channel, with the east region kept and the rest dropped, with gridlines behind it, with the legend on the right — and give it the title 'Weekly orders, east region'","@n1 syntax.nominal dependent=""Line"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n3
+@n2 syntax.nominal dependent=""the"" dependent=""east"" head=""region""
+@r2 syntax.relation marker=""'s"" from=$n3 to=$n2
+@n3 syntax.nominal head=""orders""
+@r3 syntax.relation marker=""as"" from=$n1 to=$n4
+@n4 syntax.nominal dependent=""weekly"" head=""totals""
+@n5 syntax.nominal dependent=""one"" head=""line""
+@r4 syntax.relation marker=""per"" from=$n5 to=$n6
+@n6 syntax.nominal head=""channel""
+@r5 syntax.relation marker=""with"" from=$n1 to=$k1
+@n7 syntax.nominal dependent=""the"" dependent=""east"" head=""region""
+@c1 syntax.clause form=nonfinite verb=""kept"" subject=$n7
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n8 syntax.nominal dependent=""the"" head=""rest""
+@c2 syntax.clause form=nonfinite verb=""dropped"" subject=$n8
+@r6 syntax.relation marker=""with"" from=$n1 to=$n9
+@n9 syntax.nominal head=""gridlines""
+@r7 syntax.relation marker=""behind"" from=$n9 to=$n10
+@n10 syntax.nominal head=""it""
+@r8 syntax.relation marker=""with"" from=$n9 to=$n11
+@n11 syntax.nominal dependent=""the"" head=""legend""
+@r9 syntax.relation marker=""on"" from=$n11 to=$n12
+@n12 syntax.nominal dependent=""the"" head=""right""
+@k2 syntax.coordination conjunction=""and"" conjunct=$c4 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""give"" complement=$n13 complement=$n14
+@n13 syntax.nominal head=""it""
+@n14 syntax.nominal dependent=""the"" head=""title""
+@n15 syntax.nominal head=""Weekly orders, east region""
+@c4 syntax.clause form=fragment complement=$n1
+@r10 syntax.relation from=$n1 to=$n5
+@r11 syntax.relation from=$n14 to=$n15"
+144,"and while you're at it, Show a bar chart of the 90th percentile claim cost by region, only closed claims, the five regions with the highest values, with the y axis starting at zero, with the values shown on the bars","@c1 syntax.clause form=imperative discourse=""and"" verb=""Show"" complement=$n3
+@r1 syntax.relation marker=""while"" from=$c1 to=$c2
+@n1 syntax.nominal head=""you""
+@c2 syntax.clause form=declarative verb=""'re"" subject=$n1
+@r2 syntax.relation marker=""at"" from=$c2 to=$n2
+@n2 syntax.nominal head=""it""
+@n3 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r3 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""90th"" dependent=""percentile"" dependent=""claim"" head=""cost""
+@r4 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal head=""region""
+@n6 syntax.nominal dependent=""only"" dependent=""closed"" head=""claims""
+@n7 syntax.nominal dependent=""the"" dependent=""five"" head=""regions""
+@r5 syntax.relation marker=""with"" from=$n7 to=$n8
+@n8 syntax.nominal dependent=""the"" dependent=""highest"" head=""values""
+@r6 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$c3
+@n9 syntax.nominal dependent=""the"" dependent=""y"" head=""axis""
+@c3 syntax.clause form=nonfinite verb=""starting"" subject=$n9
+@r7 syntax.relation marker=""at"" from=$c3 to=$n10
+@n10 syntax.nominal head=""zero""
+@r8 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$n11
+@n11 syntax.nominal dependent=""the"" head=""values""
+@c4 syntax.clause form=nonfinite verb=""shown""
+@r9 syntax.relation marker=""on"" from=$c4 to=$n12
+@n12 syntax.nominal dependent=""the"" head=""bars""
+@r10 syntax.relation from=$n4 to=$n6
+@r11 syntax.relation from=$n4 to=$n7
+@r12 syntax.relation from=$n11 to=$c4"
+145,"can you make the colour bar hidden?, and I want the x axis inverted on the sensor contour; plus make the font a bit bigger","@c1 syntax.clause form=interrogative auxiliary=""can"" verb=""make"" subject=$n1
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" dependent=""colour"" head=""bar""
+@c2 syntax.clause form=nonfinite verb=""hidden"" subject=$n2
+@k1 syntax.coordination conjunction=""and"" conjunction=""plus"" conjunct=$c1 conjunct=$c3 conjunct=$c5
+@n3 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""want"" subject=$n3
+@n4 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@c4 syntax.clause form=nonfinite verb=""inverted"" subject=$n4
+@r1 syntax.relation marker=""on"" from=$c4 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""sensor"" head=""contour""
+@c5 syntax.clause form=imperative verb=""make"" modifier=""bigger"" complement=$n6 complement=$n7
+@n6 syntax.nominal dependent=""the"" head=""font""
+@n7 syntax.nominal dependent=""a"" head=""bit""
+@r2 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$c3 to=$c4"
+146,could you set the y axis not inverted? and then make the colour bar shorter,"@c1 syntax.clause form=interrogative auxiliary=""could"" verb=""set"" subject=$n1
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" dependent=""y"" head=""axis""
+@c2 syntax.clause form=nonfinite negation=""not"" verb=""inverted"" subject=$n2
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative modifier=""then"" verb=""make"" modifier=""shorter"" complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""colour"" head=""bar""
+@r1 syntax.relation from=$c1 to=$c2"
+147,"do the line dashed on the revenue trend, and can you make the grid lines dashed?","@c1 syntax.clause form=imperative verb=""do"" modifier=""dashed"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""line""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""revenue"" head=""trend""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=interrogative auxiliary=""can"" verb=""make"" subject=$n3
+@n3 syntax.nominal head=""you""
+@n4 syntax.nominal dependent=""the"" dependent=""grid"" head=""lines""
+@c3 syntax.clause form=nonfinite verb=""dashed"" subject=$n4
+@r2 syntax.relation from=$c2 to=$c3"
+148,contour line density higher again,"@n1 syntax.nominal dependent=""contour"" dependent=""line"" head=""density""
+@c1 syntax.clause form=fragment modifier=""higher"" modifier=""again"" complement=$n1"
+149,"radius small again, and do the explosion off on the budget pie. legend on the right","@n1 syntax.nominal head=""radius""
+@c1 syntax.clause form=fragment modifier=""small"" modifier=""again"" complement=$n1
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""do"" modifier=""off"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""explosion""
+@r1 syntax.relation marker=""on"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""budget"" head=""pie""
+@n4 syntax.nominal head=""legend""
+@r2 syntax.relation marker=""on"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""right""
+@c3 syntax.clause form=fragment complement=$n4"
+150,"and Budget split on the staff pie needs the same higher, please","@c1 syntax.clause form=declarative discourse=""and"" verb=""needs"" modifier=""higher"" discourse=""please"" subject=$n1 complement=$n3
+@n1 syntax.nominal dependent=""Budget"" head=""split""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""staff"" head=""pie""
+@n3 syntax.nominal dependent=""the"" head=""same"""
