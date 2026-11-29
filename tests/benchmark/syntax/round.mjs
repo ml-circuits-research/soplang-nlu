@@ -30,7 +30,7 @@ import {basename, dirname, join, relative, resolve} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {coreOf} from '../../../lib/syntax.mjs'
 import {readArguments, readSample, readJson, writeJson, readJsonl, writeJsonl, messagesOfCsv, writeCsv, readCsv, readOutputs, readRegistry, addToRegistry, lookup,
-  readLabels, labelChanges, labelLine, SYNTACTIC_HEADER, collectItems, readItems, writeJudging, agreedCircuits, AGREEMENT_KEYS, chooseAudit, agreementFile, readAgreement, readRunVerdicts,
+  readLabels, labelChanges, labelLine, SYNTACTIC_HEADER, SYNTACTIC_VARIANTS_HEADER, variantsOf, isVariant, collectItems, readItems, writeJudging, agreedCircuits, AGREEMENT_KEYS, chooseAudit, agreementFile, readAgreement, readRunVerdicts,
   keepLabelsBefore, readLabelsBefore, tableOf, renderTable, judgingDir, packageRoot, strategyName} from './lib.mjs'
 import {readWritten, rewritingPackets} from './rewrite-check.mjs'
 
@@ -107,7 +107,8 @@ export function roundState({texts, outputs, registry, verdicts = new Map(), writ
   }
   // every circuit that is known: the labels, those the registry holds, those the strategies wrote, those a judge wrote
   const named = (circuit, source) => { for (const name of String(source ?? '').split('+')) if (name && name !== 'judge') circuit.strategies.add(name) }
-  const labelled = texts.map(text => labels.get(text)).filter(label => label?.core)
+  // every variant of a message is an accepted circuit: the primary label and the further ones
+  const labelled = texts.flatMap(text => variantsOf(labels, text).map(label => ({...label, text, core: label.core}))).filter(label => label.core)
   for (const label of labelled) named(circuitOf(label.text, label.core, label.label), label.source)
   for (const [text, known] of registry.byText) if (state.has(text)) for (const row of known.values()) named(circuitOf(text, row.core, row.sop), row.source)
   for (const {strategy, rows} of outputs) for (const row of rows) if (row.core) circuitOf(row.text, row.core, row.normal)?.strategies.add(strategy)
@@ -138,18 +139,26 @@ export function chooseCircuit(circuits, label) {
   return accepted.find(circuit => circuit.core === label?.core) ?? accepted.reduce((best, circuit) => !best || circuit.strategies.length > best.strategies.length ? circuit : best, null)
 }
 /**
- * The rows of a syntactic file: every message of the source file once, in order.
- * @returns {rows: [[text, sop, source, accepted_by]], open: [text], counts: {agreement, judge, written, open}}
+ * The rows of a syntactic file: every message of the source file once, in order. When the circuit that
+ * stands for a message is its label, the row also holds the further variants of the label (sop2, sop3).
+ * @returns {rows: [[text, sop, source, accepted_by, ...the cells of the further variants]], open: [text], counts: {agreement, judge, written, open}}
  */
 export function syntacticRows(messages, state, labels) {
   const rows = [], open = [], counts = {agreement: 0, judge: 0, written: 0, open: 0}
   for (const {text} of messages) {
-    const chosen = chooseCircuit(state.get(text) ?? [], labels.get(text))
+    const label = labels.get(text), chosen = chooseCircuit(state.get(text) ?? [], label)
     if (!chosen) { open.push(text); counts.open++; rows.push([text, '', '', '']); continue }
     counts[chosen.by]++
-    rows.push([text, chosen.sop, chosen.by === 'written' ? 'judge' : chosen.strategies.join('+'), chosen.by])
+    const extra = label?.core && chosen.core === label.core ? (label.extra ?? []).flatMap(variant => [variant.label, variant.source, variant.accepted_by]) : []
+    rows.push([text, chosen.sop, chosen.by === 'written' ? 'judge' : chosen.strategies.join('+'), chosen.by, ...extra])
   }
   return {rows, open, counts}
+}
+/** The header for rows of a syntactic file: with the columns of the further variants when a row holds one, or when the file has them already. */
+export function syntacticHeader(rows, header = SYNTACTIC_HEADER) {
+  const width = Math.max(header.length, ...rows.map(row => row.length))
+  const columns = width > SYNTACTIC_HEADER.length ? (header.length >= SYNTACTIC_VARIANTS_HEADER.length ? header : SYNTACTIC_VARIANTS_HEADER) : SYNTACTIC_HEADER
+  return {header: columns, rows: rows.map(row => row.length < columns.length && columns.length > SYNTACTIC_HEADER.length ? [...row, ...Array(columns.length - row.length).fill('')] : row)}
 }
 
 // ---- the folders
@@ -273,7 +282,7 @@ async function settle(roundDir, named) {
       circuit.sources.add(strategy)
     }
     for (const [text, ofText] of circuits) {
-      const verdictOf = core => lookup(registry, text, core)?.verdict ?? (judgedHere.get(text)?.has(core) ? (judgedHere.get(text).get(core).grade === 'L8' ? 'accepted' : 'rejected') : labels.get(text)?.core === core ? 'accepted' : null)
+      const verdictOf = core => lookup(registry, text, core)?.verdict ?? (judgedHere.get(text)?.has(core) ? (judgedHere.get(text).get(core).grade === 'L8' ? 'accepted' : 'rejected') : isVariant(labels, text, core) ? 'accepted' : null)
       // a message that has a label has its circuit: the conversion needs no judge for it
       const settledNow = labels.has(text) || [...ofText.keys()].some(core => verdictOf(core) === 'accepted' || agreedKeys.has(text + '\0' + core))
       const open = [...ofText.values()].filter(circuit => !verdictOf(circuit.core) && !agreedKeys.has(text + '\0' + circuit.core))
@@ -382,7 +391,7 @@ function write(roundDir, named) {
   }
   if (again) console.log(`${again} circuits of the round are sent to a judge again (rejudge.mjs): this command does not publish them. Once judged, publish them with: node tests/benchmark/syntax/judge-publish.mjs ${relative(process.cwd(), roundDir)} --tag <name> --rejudged-only`)
   // the agreed circuits this round newly settles: not read by a judge, not in the registry, not the label already
-  const agreed = readAgreement(roundDir).filter(circuit => !judged.has(circuit.text + '\0' + circuit.core) && fresh(circuit) && labels.get(circuit.text)?.core !== circuit.core)
+  const agreed = readAgreement(roundDir).filter(circuit => !judged.has(circuit.text + '\0' + circuit.core) && fresh(circuit) && !isVariant(labels, circuit.text, circuit.core))
   agreed.forEach((circuit, index) => accepted.push({...circuit, n: 1e9 + index, accepted_by: 'agreement'}))
   const written = round.written.circuits.filter(circuit => !judged.has(circuit.text + '\0' + circuit.core) && fresh(circuit))
   written.forEach((circuit, index) => add({...circuit, n: 2e9 + index, sources: ['judge']}, {verdict: 'accepted', grade: 'L8', source: 'judge',
@@ -428,7 +437,7 @@ function write(roundDir, named) {
     // only its empty cells are filled. A circuit that is there already stays as it is, also when this round settled
     // another one for that message (a round fills empty cells; replacing a label is the benchmark publication's job,
     // judge-publish.mjs). A file with other messages, or another order, is left alone.
-    const before = target.exists ? readCsv(readFileSync(target.target, 'utf8')).slice(1) : null
+    const existing = target.exists ? readCsv(readFileSync(target.target, 'utf8')) : null, before = existing?.slice(1) ?? null
     const aligned = before !== null && before.length === target.rows.length && before.every((row, k) => row[0] === target.rows[k][0])
     if (aligned) {
       target.rows = before.map((row, k) => row[1] ? row : target.rows[k])
@@ -438,8 +447,10 @@ function write(roundDir, named) {
     const filled = aligned ? before.filter((row, k) => !row[1] && target.rows[k][1]).length : 0
     const completes = aligned && filled > 0
     const status = !target.exists ? 'written' : completes ? `completed: ${filled} empty cells filled` : aligned ? 'exists already: no empty cell to fill' : 'exists already, with other messages: not written'
-    if (!target.exists) { mkdirSync(dirname(target.target), {recursive: true}); writeFileSync(target.target, writeCsv(SYNTACTIC_HEADER, target.rows, target.newline), {flag: 'wx'}) }
-    else if (completes) writeFileSync(target.target, writeCsv(SYNTACTIC_HEADER, target.rows, target.newline))
+    // the columns of the further variants are kept when the file has them, and added when a row needs them
+    const shaped = syntacticHeader(target.rows, existing?.[0])
+    if (!target.exists) { mkdirSync(dirname(target.target), {recursive: true}); writeFileSync(target.target, writeCsv(shaped.header, shaped.rows, target.newline), {flag: 'wx'}) }
+    else if (completes) writeFileSync(target.target, writeCsv(shaped.header, shaped.rows, target.newline))
     console.log(`| ${relative(where.dataset, target.target)} | ${target.rows.length} | ${target.counts.agreement} | ${target.counts.judge} | ${target.counts.written} | ${target.counts.open} | ${status}${target.changed ? '; the source file changed since the round started' : ''} |`)
     report.push({file: target.file, target: target.target, status, messages: target.rows.length, ...target.counts, sourceChangedSinceStart: target.changed})
   }

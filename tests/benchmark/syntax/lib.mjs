@@ -297,30 +297,66 @@ export const lookup = (registry, text, core) => core ? registry.byText.get(text)
 // The label of a message is the circuit in the `sop` cell of its row in the dataset's syntactic
 // files (columns text, sop, source, accepted_by). No other file holds labels: a tool that sets a
 // label writes that cell.
+// A message may have up to three acceptable circuits, its variants: the primary label in `sop` and
+// up to two more in the optional columns sop2, source2, accepted_by2, sop3, source3, accepted_by3.
+// A file has those six columns only when one of its rows has a second variant; a row never has a
+// second variant without a primary one. A reader is right on a message when it writes any variant.
 export const SYNTACTIC_HEADER = ['text', 'sop', 'source', 'accepted_by']
+/** The columns of the further variants of a row: [[sop2, source2, accepted_by2], [sop3, source3, accepted_by3]]. */
+export const VARIANT_COLUMNS = [['sop2', 'source2', 'accepted_by2'], ['sop3', 'source3', 'accepted_by3']]
+/** The header of a syntactic file that holds further variants. */
+export const SYNTACTIC_VARIANTS_HEADER = [...SYNTACTIC_HEADER, ...VARIANT_COLUMNS.flat()]
+/** The most variants a message has: the primary label and VARIANT_COLUMNS.length more. */
+export const MAX_VARIANTS = 1 + VARIANT_COLUMNS.length
+/** The values of accepted_by of a circuit a judge accepted ("judge") or wrote ("written"). */
+export const JUDGED_BY = Object.freeze(['judge', 'written'])
+/**
+ * How strongly a circuit is accepted, by its accepted_by: 2 a judge accepted or wrote it, 1 strategies of several
+ * families wrote it alike ("agreement"), 0 not accepted ("plausible": a strategy wrote it and nobody checked it).
+ */
+export const acceptance = acceptedBy => JUDGED_BY.includes(acceptedBy) ? 2 : acceptedBy === 'agreement' ? 1 : 0
 /**
  * A label line {text, label, source, accepted_by} with its `core`. The core is computed from the
  * circuit the first time it is asked for, so reading the labels of a whole dataset costs no core.
+ * A line with further variants has them in `extra`: label lines of the same message, in the order of
+ * their columns. A line with none has no `extra`.
  */
 export function labelLine(line) {
   let core
   // a source written before a strategy was renamed names it by its old name: the label line holds the name now
-  const named = typeof line.source === 'string' ? {...line, source: sourceNow(line.source)} : {...line}
+  const {extra, ...rest} = line
+  const named = typeof rest.source === 'string' ? {...rest, source: sourceNow(rest.source)} : {...rest}
+  const more = (Array.isArray(extra) ? extra : []).filter(other => other?.label).map(other => labelLine({text: line.text, label: other.label, source: other.source ?? '', accepted_by: other.accepted_by ?? ''}))
+  if (more.length) named.extra = more
   return Object.defineProperty(named, 'core', {get: () => core === undefined ? (core = normalForm(line.text, line.label)?.core ?? null) : core})
 }
 /**
- * The labels: a Map from the text of a message to its label line. `dir` is the folder of syntactic
- * files they were read from; `files` names, for every message of those files, labelled or not, the
- * file its row stands in (and `also` the further files of a message that stands in several).
+ * The variants of a message, the primary label first, in any Map of label lines; [] for a message with no label.
+ */
+export const variantsOf = (labels, text) => { const line = labels.get(text); return line ? [line, ...line.extra ?? []] : [] }
+/** True when the circuit (by its core) is a variant of the message. */
+export const isVariant = (labels, text, core) => Boolean(core) && variantsOf(labels, text).some(line => line.core === core)
+/**
+ * The labels: a Map from the text of a message to its label line (the primary label; `variants(text)`
+ * gives every variant). `dir` is the folder of syntactic files they were read from; `files` names, for
+ * every message of those files, labelled or not, the file its row stands in (and `also` the further
+ * files of a message that stands in several).
  */
 export class Labels extends Map {
   constructor(dir = null) { super(); this.dir = dir; this.files = new Map(); this.also = new Map() }
+  /** Every variant of the message, the primary label first: [label line]. */
+  variants(text) { return variantsOf(this, text) }
 }
 const csvFilesOf = dir => !existsSync(dir) ? [] : readdirSync(dir, {withFileTypes: true}).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
   .flatMap(entry => entry.isDirectory() ? csvFilesOf(join(dir, entry.name)).map(file => entry.name + '/' + file) : entry.name.endsWith('.csv') ? [entry.name] : [])
+/** Where the cells of the variants stand in a header: [[sop, source, accepted_by] column numbers], -1 for a column it lacks. */
+const variantPlaces = header => [SYNTACTIC_HEADER.slice(1), ...VARIANT_COLUMNS].map(names => names.map(name => header.indexOf(name)))
+/** The variants a row holds, in the order of their columns: [{label, source, accepted_by}] with a circuit each. */
+const variantsOfRow = (cells, places) => places.map(([sop, source, by]) => ({label: cells[sop] ?? '', source: cells[source] ?? '', accepted_by: cells[by] ?? ''})).filter(variant => variant.label)
 /**
  * The labels of a dataset, from its syntactic files: a message whose `sop` cell is not empty has
- * that circuit as its label.
+ * that circuit as its label, and the circuits of sop2 and sop3 as further variants. (A row whose
+ * `sop` is empty and whose sop2 is not, which no tool writes, has its first circuit as the label.)
  * @param dir the folder of syntactic files
  * @param only the files to read, as paths inside the folder ("drawing/style-01.csv"); all when not given
  */
@@ -330,10 +366,15 @@ export function readLabels(dir = defaultSyntacticDir, only = null) {
     if (!existsSync(join(dir, file))) continue
     const [header, ...rows] = readCsv(readFileSync(join(dir, file), 'utf8'))
     if (header?.[0] !== 'text' || header[1] !== 'sop') throw new Error(`${join(dir, file)} is no syntactic file: its columns are ${SYNTACTIC_HEADER.join(', ')}.`)
-    for (const [text, sop = '', source = '', accepted_by = ''] of rows) {
+    const places = variantPlaces(header), several = places.slice(1).some(columns => columns[0] >= 0)
+    for (const cells of rows) {
+      const text = cells[0]
       if (!labels.files.has(text)) labels.files.set(text, file)
       else if (labels.files.get(text) !== file) labels.also.set(text, [...new Set([...labels.also.get(text) ?? [], file])])
-      if (sop && !labels.has(text)) labels.set(text, labelLine({text, label: sop, source, accepted_by}))
+      if (labels.has(text)) continue
+      if (!several) { const [, label = '', source = '', accepted_by = ''] = cells; if (label) labels.set(text, labelLine({text, label, source, accepted_by})); continue }
+      const [first, ...extra] = variantsOfRow(cells, places)
+      if (first) labels.set(text, labelLine({text, ...first, extra}))
     }
   }
   return labels
@@ -353,44 +394,120 @@ export function chooseLabels(accepted) {
   return chosen
 }
 /**
- * What a run changes in the labels: every circuit accepted in the run becomes the label of its
- * message, whatever label the message had, also when that was a circuit settled by agreement.
+ * Adds an accepted circuit to the variants of a message (the owner's decision of 2026-11-29: a message may have
+ * several acceptable circuits; a reader is right when it writes one of them):
+ *   - a message with no label: the circuit becomes its label ('first');
+ *   - a circuit equal (same core) to a variant: the variant stays where it is; when the circuit is accepted more
+ *     strongly (acceptance: a judge, then agreement, then plausible) the variant takes its circuit, source and
+ *     accepted_by ('confirmed'), else nothing changes ('same');
+ *   - a primary label accepted less strongly than the circuit (agreement or plausible against a judge, plausible against
+ *     agreement): the circuit becomes the primary label and the old primary becomes a variant when it is accepted
+ *     (agreement, not rejected), else it is dropped ('replaced');
+ *   - any other primary label (one a judge accepted or wrote, or one accepted as strongly as the circuit) stays: the
+ *     circuit is appended as a variant when the message has fewer than MAX_VARIANTS ('variant'), else it stays in the
+ *     registry only ('full').
+ * A circuit that is not accepted (plausible) is never added to a message that has a label ('unaccepted').
+ * A variant that is rejected now is dropped when agreement or less accepted it; one a judge accepted stays, unless
+ * `overrule` (the publishing judge overrules earlier judges: publish-opus.mjs without --keep-judged). When the primary
+ * label is dropped, the circuit takes its place.
+ * @param before the label line of the message now (with its `extra`), or undefined
+ * @param circuit {label, source, accepted_by}
+ * @param rejected (core) => true for a circuit of the message that is rejected now
+ * @returns {line, how}: `line` the label line the message gets, with its `extra`, or null when nothing changes
+ */
+export function addVariant(text, before, circuit, {rejected = () => false, overrule = false} = {}) {
+  const fresh = labelLine({text, label: circuit.label, source: circuit.source ?? '', accepted_by: circuit.accepted_by ?? ''})
+  if (!before) return {line: fresh, how: 'first'}
+  const keyOf = line => line.core ?? '\0' + line.label
+  const variants = [before, ...before.extra ?? []]
+  const kept = variants.filter(line => !(line.core && rejected(line.core) && (acceptance(line.accepted_by) < 2 || overrule)))
+  const make = lines => {
+    const [primary, ...extra] = lines
+    return labelLine({text, label: primary.label, source: primary.source, accepted_by: primary.accepted_by, extra: extra.slice(0, MAX_VARIANTS - 1)})
+  }
+  const unchanged = how => ({line: kept.length === variants.length ? null : kept.length ? make(kept) : make([fresh]), how})
+  const strength = acceptance(fresh.accepted_by)
+  const at = kept.findIndex(line => keyOf(line) === keyOf(fresh))
+  if (at >= 0) {
+    if (strength <= acceptance(kept[at].accepted_by)) return unchanged('same')
+    kept[at] = fresh
+    return {line: make(kept), how: 'confirmed'}
+  }
+  if (!kept.length || kept[0] !== before) return {line: make([fresh, ...kept]), how: 'replaced'}
+  if (strength === 0) return unchanged('unaccepted')
+  if (strength > acceptance(before.accepted_by)) {
+    // the old primary label stays as a variant when it is accepted; the variants a judge accepted first
+    const others = kept.filter(line => acceptance(line.accepted_by) > 0).sort((a, b) => acceptance(b.accepted_by) - acceptance(a.accepted_by))
+    return {line: make([fresh, ...others]), how: 'replaced'}
+  }
+  if (kept.length >= MAX_VARIANTS) return unchanged('full')
+  return {line: make([...kept, fresh]), how: 'variant'}
+}
+/** The cells a label line writes, for comparing two: [label, source, accepted_by, then those of every further variant]. */
+const cellsOfLine = line => line ? [line, ...line.extra ?? []].flatMap(one => [one.label, one.source, one.accepted_by]) : []
+/** A change for writeLabels from a label line: {text, label, source, accepted_by, extra}; `extra` is always given. */
+const changeOf = line => ({text: line.text, label: line.label, source: line.source, accepted_by: line.accepted_by,
+  extra: (line.extra ?? []).map(({label, source, accepted_by}) => ({label, source, accepted_by}))})
+/**
+ * What a run changes in the labels: every circuit accepted in the run is added to the variants of its message by
+ * addVariant. The circuits of one message are added best first: the one most strategies wrote, then the first by its
+ * number. So a message with no label gets the best one as its label and the others as variants; a primary label a
+ * judge accepted or wrote stays, and a different circuit accepted in the run is appended as a variant (while the
+ * message has fewer than MAX_VARIANTS); a primary label settled by agreement is replaced by a circuit a judge accepted,
+ * and stays as a variant unless it is rejected now.
  * @param labels the labels as they are (a Map text -> label line)
  * @param accepted items {n, text, sop, core, sources, accepted_by}; accepted_by is "judge" when not given
- * @returns {changes: Map text -> {text, label, source, accepted_by}, first, replaced}: `first` messages
- *   had no label, `replaced` had another circuit or the same one accepted in another way
+ * @param rejected (text, core) => true for a circuit rejected now (in the run or in the registry)
+ * @returns {changes: Map text -> {text, label, source, accepted_by, extra}, first, replaced, added, full, displaced}:
+ *   `first` messages had no label; `replaced` had another primary label, or the same one accepted in another way;
+ *   `added` counts the circuits appended as variants; `full` the accepted circuits left in the registry only, since
+ *   their message has MAX_VARIANTS already; `displaced` are the label lines that lost the primary place
  */
-export function labelChanges(labels, accepted) {
-  const changes = new Map()
-  let first = 0, replaced = 0
-  for (const [text, item] of chooseLabels(accepted)) {
-    const before = labels.get(text), acceptedBy = item.accepted_by ?? 'judge'
-    if (before?.core === item.core && before.accepted_by === acceptedBy) continue
-    changes.set(text, {text, label: item.sop, source: item.sources.join('+'), accepted_by: acceptedBy})
-    if (before) replaced++; else first++
+export function labelChanges(labels, accepted, {rejected = () => false} = {}) {
+  const changes = new Map(), displaced = []
+  let first = 0, replaced = 0, added = 0, full = 0
+  const byText = new Map()
+  for (const item of [...accepted].sort((a, b) => b.sources.length - a.sources.length || a.n - b.n)) (byText.get(item.text) ?? byText.set(item.text, []).get(item.text)).push(item)
+  for (const [text, best] of chooseLabels(accepted)) {
+    const before = labels.get(text)
+    let line = before
+    for (const item of [best, ...byText.get(text).filter(item => item !== best)]) {
+      const result = addVariant(text, line, {label: item.sop, source: item.sources.join('+'), accepted_by: item.accepted_by ?? 'judge'}, {rejected: core => rejected(text, core)})
+      if (result.how === 'variant') added++
+      if (result.how === 'full') full++
+      if (result.line) line = result.line
+    }
+    if (JSON.stringify(cellsOfLine(line)) === JSON.stringify(cellsOfLine(before))) continue
+    changes.set(text, changeOf(line))
+    if (!before) first++
+    else if (JSON.stringify(cellsOfLine({...before, extra: []})) !== JSON.stringify(cellsOfLine({...line, extra: []}))) {
+      replaced++
+      if (before.core !== line.core) displaced.push(before)
+    }
   }
-  return {changes, first, replaced}
+  return {changes, first, replaced, added, full, displaced}
 }
 /**
  * What circuits judged again (rejudge.mjs) change in the labels. A label changes only where it must:
- *   - the label is a circuit the judge now rejects: an accepted circuit of the message takes its place, first one
- *     the judge accepted in the same judging again (the one most strategies wrote, then the first by number), then
- *     those `alternativesOf` gives; when there is none, the cells are emptied and the message has no label again,
- *     as before any circuit of it was accepted;
+ *   - a variant the judge now rejects is dropped; when it is the primary label, an accepted circuit of the message
+ *     takes its place: first one the judge accepted in the same judging again (the one most strategies wrote, then the
+ *     first by number), then the further variants of the message, then those `alternativesOf` gives; when there is
+ *     none, the cells are emptied and the message has no label again, as before any circuit of it was accepted;
  *   - the label is a circuit the judge now accepts: it stays; a label settled by agreement becomes accepted_by
  *     "judge", since a judge has read it now;
  *   - the message has no label and the judge now accepts a circuit of it: that circuit becomes the label, as a
  *     round fills an empty cell;
- *   - any other label stays, also when the judge now accepts another circuit of the message.
+ *   - a circuit the judge now accepts that is no variant of the message is appended as a variant (accepted_by "judge")
+ *     while the message has fewer than MAX_VARIANTS; the primary label stays.
  * @param labels the labels as they are (a Map text -> label line)
  * @param rejudged the newest verdicts on the circuits judged again: [{n, text, sop, core, sources, grade}]
  * @param alternativesOf (text) => [{sop, core, sources, accepted_by}]: the other accepted circuits of a message, the
  *   best first (acceptedCircuitsOf); a circuit rejected in this judging again is never taken
- * @returns {changes: Map text -> {text, label, source, accepted_by}, replaced, cleared, confirmed, filled}; a cleared
- *   label is {label: '', source: '', accepted_by: ''}
+ * @returns {changes: Map text -> {text, label, source, accepted_by, extra}, replaced, cleared, confirmed, filled, added,
+ *   dropped}; a cleared label is {label: '', source: '', accepted_by: '', extra: []}
  */
 export function rejudgedLabelChanges(labels, rejudged, alternativesOf = () => []) {
-  const changes = new Map(), counts = {replaced: 0, cleared: 0, confirmed: 0, filled: 0}
+  const changes = new Map(), counts = {replaced: 0, cleared: 0, confirmed: 0, filled: 0, added: 0, dropped: 0}
   const byText = new Map()
   for (const item of rejudged) (byText.get(item.text) ?? byText.set(item.text, []).get(item.text)).push(item)
   for (const [text, judged] of byText) {
@@ -398,15 +515,29 @@ export function rejudgedLabelChanges(labels, rejudged, alternativesOf = () => []
     const rejected = new Set(judged.filter(item => item.grade !== 'L8').map(item => item.core))
     const accepted = judged.filter(item => item.grade === 'L8' && !rejected.has(item.core))
     const best = chooseLabels(accepted).get(text)
+    const ordered = best ? [best, ...accepted.filter(item => item !== best).sort((a, b) => b.sources.length - a.sources.length || a.n - b.n)] : []
+    const judgeLine = item => ({label: item.sop, source: item.sources.join('+'), accepted_by: 'judge'})
+    const variants = label ? [label, ...label.extra ?? []] : []
+    const kept = variants.filter(line => !(line.core && rejected.has(line.core)))
+    counts.dropped += variants.length - kept.length - (label?.core && rejected.has(label.core) ? 1 : 0)
+    let lines
     if (label?.core && rejected.has(label.core)) {
-      const instead = best ? {sop: best.sop, sources: best.sources, accepted_by: 'judge'} : alternativesOf(text).find(circuit => !rejected.has(circuit.core))
-      if (instead) { changes.set(text, {text, label: instead.sop, source: instead.sources.join('+'), accepted_by: instead.accepted_by ?? 'judge'}); counts.replaced++ }
-      else { changes.set(text, {text, label: '', source: '', accepted_by: ''}); counts.cleared++ }
+      const alternative = !best && !kept.length ? alternativesOf(text).find(circuit => !rejected.has(circuit.core)) : null
+      const instead = best ? judgeLine(best) : kept[0] ?? (alternative && {label: alternative.sop, source: alternative.sources.join('+'), accepted_by: alternative.accepted_by ?? 'judge'})
+      if (instead) { lines = [instead, ...kept.filter(line => line !== instead && !(best && line.core === best.core))]; counts.replaced++ }
+      else { changes.set(text, {text, label: '', source: '', accepted_by: '', extra: []}); counts.cleared++; continue }
     } else if (label) {
-      if (label.core && label.accepted_by === 'agreement' && accepted.some(item => item.core === label.core)) {
-        changes.set(text, {text, label: label.label, source: label.source, accepted_by: 'judge'}); counts.confirmed++
-      }
-    } else if (best) { changes.set(text, {text, label: best.sop, source: best.sources.join('+'), accepted_by: 'judge'}); counts.filled++ }
+      lines = [...kept]
+      if (label.core && label.accepted_by === 'agreement' && accepted.some(item => item.core === label.core)) { lines[0] = {label: label.label, source: label.source, accepted_by: 'judge'}; counts.confirmed++ }
+    } else if (best) { lines = [judgeLine(best)]; counts.filled++ }
+    else continue
+    let line = labelLine({text, ...lines[0], extra: lines.slice(1)})
+    for (const item of ordered) {
+      if (isVariant(new Map([[text, line]]), text, item.core) || 1 + (line.extra?.length ?? 0) >= MAX_VARIANTS) continue
+      line = labelLine({text, label: line.label, source: line.source, accepted_by: line.accepted_by, extra: [...line.extra ?? [], judgeLine(item)]})
+      counts.added++
+    }
+    if (JSON.stringify(cellsOfLine(line)) !== JSON.stringify(cellsOfLine(label))) changes.set(text, changeOf(line))
   }
   return {changes, ...counts}
 }
@@ -479,10 +610,19 @@ export function publication(items, verdicts, registry, {tag, judge = 'unknown', 
 }
 /**
  * Writes labels into the syntactic files: the cells sop, source and accepted_by of the row of each
- * message. Only the files that change are written; the order of the rows, the line ends, the
- * message cell as it is written and every row the changes do not name stay as they are.
+ * message, and those of its further variants. Only the files that change are written; the order of
+ * the rows, the line ends, the message cell as it is written and every row the changes do not name
+ * stay as they are.
+ * A change {label, source, accepted_by, extra}: `extra`, when given, is the list of further variants
+ * [{label, source, accepted_by}] the row gets (an empty list removes them); when not given, the row
+ * keeps the further variants it has, and when its `label` is empty its first further variant becomes
+ * its label. A further variant equal (same core) to the label or to an earlier one is left out, and
+ * no row gets more than MAX_VARIANTS.
+ * A file gets the columns of the further variants (SYNTACTIC_VARIANTS_HEADER) when a row of it needs
+ * them, and every row of it gets the empty cells; a file whose rows no longer hold any further
+ * variant loses those columns again. A file with no further variant keeps its four columns.
  * @param labels the labels read from the folder (readLabels): they know the file of every message
- * @param changes Map text -> {label, source, accepted_by}
+ * @param changes Map text -> {label, source, accepted_by, extra}
  * @returns {rows, files: [the files written], missing: [messages that have no row in the folder]}
  */
 export function writeLabels(labels, changes) {
@@ -494,18 +634,61 @@ export function writeLabels(labels, changes) {
   }
   const files = []
   let count = 0
+  const endOf = row => /\r?\n$/u.exec(row)?.[0] ?? ''
+  const variantFields = VARIANT_COLUMNS.flat()
   for (const [file, texts] of byFile) {
     const rows = rawRows(readFileSync(join(labels.dir, file), 'utf8'))
-    let changed = false
+    if (!rows.length) continue
+    const header = readCsv(rows[0])[0] ?? []
+    const places = variantPlaces(header)
+    const updates = new Map()
     for (let k = 1; k < rows.length; k++) {
-      const text = readCsv(rows[k])[0]?.[0]
+      const text = readCsv(rows[k].slice(0, firstCellEnd(rows[k])))[0]?.[0]
       if (text === undefined || !texts.has(text)) continue
-      const {label, source, accepted_by: acceptedBy} = changes.get(text)
-      const next = rows[k].slice(0, firstCellEnd(rows[k])) + ',' + [label, source, acceptedBy].map(csvCell).join(',') + (/\r?\n$/u.exec(rows[k])?.[0] ?? '')
-      if (next === rows[k]) continue
-      rows[k] = next; changed = true; count++
+      const cells = readCsv(rows[k])[0] ?? [text]
+      const change = changes.get(text)
+      let primary = {label: change.label ?? '', source: change.source ?? '', accepted_by: change.accepted_by ?? ''}
+      let extra = Array.isArray(change.extra) ? change.extra.map(({label = '', source = '', accepted_by = ''}) => ({label, source, accepted_by})).filter(variant => variant.label)
+        : variantsOfRow(cells, places).slice(cells[places[0][0]] ? 1 : 0)
+      if (!primary.label && extra.length) primary = extra.shift()
+      if (extra.length) {
+        const seen = new Set([normalForm(text, primary.label)?.core ?? '\0' + primary.label])
+        extra = extra.filter(variant => { const key = normalForm(text, variant.label)?.core ?? '\0' + variant.label; return !seen.has(key) && seen.add(key) }).slice(0, MAX_VARIANTS - 1)
+      }
+      updates.set(k, {cells, primary, extra})
     }
-    if (changed) { writeFileSync(join(labels.dir, file), rows.join('')); files.push(file) }
+    if (!updates.size) continue
+    // the columns: those of the further variants are added when a row needs them, and removed when no row holds one
+    const needed = [...updates.values()].some(update => update.extra.length)
+    let columns = header
+    if (needed && !variantFields.every(name => header.includes(name))) columns = [...header, ...variantFields.filter(name => !header.includes(name))]
+    const trailing = header.length >= SYNTACTIC_VARIANTS_HEADER.length && variantFields.every((name, at) => header[header.length - variantFields.length + at] === name)
+    if (!needed && trailing && rows.slice(1).every((row, at) => updates.has(at + 1) || variantsOfRow(readCsv(row)[0] ?? [], places).length <= 1)) columns = header.slice(0, header.length - variantFields.length)
+    const at = variantPlaces(columns)
+    let changed = false
+    const next = rows.map((row, k) => {
+      if (k === 0) return columns === header ? row : columns.map(csvCell).join(',') + endOf(row)
+      const update = updates.get(k)
+      if (!update) {
+        if (columns.length > header.length) return row.slice(0, row.length - endOf(row).length) + ','.repeat(Math.max(0, columns.length - (readCsv(row)[0]?.length ?? 1))) + endOf(row)
+        if (columns.length < header.length) {
+          let body = row.slice(0, row.length - endOf(row).length), cells = readCsv(row)[0]?.length ?? 1
+          while (cells > columns.length && (body.endsWith(',') || body.endsWith(',""'))) { body = body.slice(0, body.endsWith(',""') ? -3 : -1); cells-- }
+          return body + endOf(row)
+        }
+        return row
+      }
+      const cells = [...update.cells]
+      while (cells.length < columns.length) cells.push('')
+      if (columns.length < header.length) cells.length = Math.max(columns.length, cells.length - (header.length - columns.length))
+      const put = (place, variant) => place.forEach((column, index) => { if (column >= 0) cells[column] = variant ? [variant.label, variant.source, variant.accepted_by][index] : '' })
+      put(at[0], update.primary)
+      at.slice(1).forEach((place, index) => put(place, update.extra[index]))
+      const written = row.slice(0, firstCellEnd(row)) + ',' + cells.slice(1).map(csvCell).join(',') + endOf(row)
+      if (written !== row) { changed = true; count++ }
+      return written
+    })
+    if (changed || columns !== header) { writeFileSync(join(labels.dir, file), next.join('')); files.push(file) }
   }
   return {rows: count, files, missing}
 }
@@ -517,8 +700,8 @@ export function writeLabels(labels, changes) {
  * @param outputs from readOutputs
  * @param earlier items of an earlier call for the same run: they keep their numbers
  * @param skip (text, core) => true for a circuit that needs no judge for another reason, such as agreement
- * @param labels the labels: a circuit equal to the label of its message is accepted already, by a
- *   judge or by agreement, and is not collected
+ * @param labels the labels: a circuit equal to a variant of its message (the label or a further
+ *   variant) is accepted already, by a judge or by agreement, and is not collected
  * @returns {items, added}: every item is {n, text, sop, core, sources}; `added` are the new ones
  */
 export function collectItems(outputs, registry, {earlier = [], skip = () => false, labels = new Map()} = {}) {
@@ -534,7 +717,7 @@ export function collectItems(outputs, registry, {earlier = [], skip = () => fals
   }
   const added = []
   for (const text of texts) {
-    const waiting = [...circuits.get(text)].filter(([core]) => !lookup(registry, text, core) && (known.has(text + '\0' + core) || labels.get(text)?.core !== core && !skip(text, core)))
+    const waiting = [...circuits.get(text)].filter(([core]) => !lookup(registry, text, core) && (known.has(text + '\0' + core) || !isVariant(labels, text, core) && !skip(text, core)))
     // the order inside a message follows the circuits, never the strategies
     for (const [core, circuit] of waiting.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)) {
       const item = known.get(text + '\0' + core)
@@ -581,33 +764,37 @@ export function runVerdicts(items, verdicts, agreed = []) {
   return found
 }
 /**
- * The level of one message for one strategy.
+ * The level of one message for one strategy. The variants of a message are its primary label and
+ * its further variants (sop2, sop3): a message may have up to MAX_VARIANTS acceptable circuits.
  *   L0        no valid circuit
  *   L1–L6     the circuit is rejected: the grade a judge gave it, in this run or in the registry
- *   L8        the circuit is accepted and is not the label the message had: a judge accepted it in
+ *   L8        the circuit is accepted and is no variant the message had: a judge accepted it in
  *             this run and the message had no label, or the registry already held it as accepted,
- *             or it became the label of the message after the run started (settled by agreement
+ *             or it became a variant of the message after the run started (settled by agreement
  *             in a conversion round, for example)
- *   L9        the circuit is equal to the label the message had before the run: no judge was needed
- *   L10       a judge accepted the circuit in this run and the message had another label before:
- *             the label is replaced
+ *   L9        the circuit is equal (same core) to any variant the message had before the run: no
+ *             judge was needed
+ *   L10       a judge accepted the circuit in this run and it differs from every variant the message
+ *             had before: another acceptable circuit. Published, it is appended as a variant while
+ *             the message has fewer than MAX_VARIANTS (else it stays in the registry only); it
+ *             replaces the primary label only when that one was not accepted by a judge (addVariant)
  *   waiting   no judge has read the circuit yet
  * L7 is unused: a strategy returns one circuit.
- * A circuit judged again in this run (rejudge.mjs) counts by its newest verdict, also when it is the label the
+ * A circuit judged again in this run (rejudge.mjs) counts by its newest verdict, also when it is a variant the
  * message had before the run.
- * @param labelsBefore Map text -> {core}: the labels as they were before the run
+ * @param labelsBefore Map text -> label line (with its `extra`): the labels as they were before the run
  * @param labelsNow the labels of now, or a function that reads them; asked only for a circuit that
  *   nothing else knows
  */
 export function levelOf(row, registry, verdicts = new Map(), labelsBefore = new Map(), labelsNow = new Map()) {
   if (!row.core) return 'L0'
-  const label = labelsBefore.get(row.text)
+  const labelled = labelsBefore.has(row.text), known = isVariant(labelsBefore, row.text, row.core)
   const now = verdicts.get(row.text)?.get(row.core)
-  if (label?.core === row.core && !now?.rejudge) return 'L9'
-  if (now) return now.grade !== 'L8' ? now.grade : label?.core === row.core ? 'L9' : label ? 'L10' : 'L8'
+  if (known && !now?.rejudge) return 'L9'
+  if (now) return now.grade !== 'L8' ? now.grade : known ? 'L9' : labelled ? 'L10' : 'L8'
   const before = lookup(registry, row.text, row.core)
   if (before) return before.verdict === 'accepted' ? 'L8' : before.grade
-  return (typeof labelsNow === 'function' ? labelsNow() : labelsNow).get(row.text)?.core === row.core ? 'L8' : 'waiting'
+  return isVariant(typeof labelsNow === 'function' ? labelsNow() : labelsNow, row.text, row.core) ? 'L8' : 'waiting'
 }
 /** One row per strategy: the count of every level, the waiting ones, GOAL, and the accepted circuits that leave an attachment open. */
 export function tableOf(outputs, registry, verdicts = new Map(), labelsBefore = new Map(), labelsNow = new Map()) {
@@ -993,7 +1180,7 @@ export function writtenAlike(text, one, other, key = 'core') {
 export function agreedCircuits(outputs, registry, familyOf, minFamilies = 2, {key = undefined, relaxed = false, prefer = [], labels = new Map()} = {}) {
   const compare = key ?? (relaxed ? 'relaxed' : 'core')
   if (!AGREEMENT_KEYS.includes(compare)) throw new Error(`Unknown agreement key "${compare}": one of ${AGREEMENT_KEYS.join(', ')}.`)
-  const settled = (text, core) => Boolean(lookup(registry, text, core)) || labels.get(text)?.core === core
+  const settled = (text, core) => Boolean(lookup(registry, text, core)) || isVariant(labels, text, core)
   const texts = [], circuits = new Map()
   for (const {strategy, rows} of outputs) for (const row of rows) {
     if (!circuits.has(row.text)) { circuits.set(row.text, new Map()); texts.push(row.text) }
@@ -1080,7 +1267,8 @@ export function readRunVerdicts(runDir) {
 }
 // The labels as they were before the run, for the messages of the run: taken the first time the run
 // is prepared, settled or published, and never changed after that. A line is {text, label, source,
-// accepted_by}; a message with no line had no label. A file written by the earlier tools, with every
+// accepted_by}, with `extra` [{label, source, accepted_by}] for a message that had further variants;
+// a message with no line had no label. A file written by the earlier tools, with every
 // label of the dataset and the keys {text, label, core, run, source, previous}, is read as well.
 export const labelsBeforeFile = runDir => join(runDir, 'key', 'labels-before.jsonl')
 /**
@@ -1091,7 +1279,10 @@ export const labelsBeforeFile = runDir => join(runDir, 'key', 'labels-before.jso
 export function keepLabelsBefore(runDir, labels, texts) {
   if (existsSync(labelsBeforeFile(runDir))) return false
   const messages = [...new Set(typeof texts === 'function' ? texts() : texts)]
-  writeJsonl(labelsBeforeFile(runDir), messages.filter(text => labels.has(text)).map(text => { const {label, source, accepted_by} = labels.get(text); return {text, label, source, accepted_by} }))
+  writeJsonl(labelsBeforeFile(runDir), messages.filter(text => labels.has(text)).map(text => {
+    const {label, source, accepted_by, extra} = labels.get(text)
+    return {text, label, source, accepted_by, ...extra?.length ? {extra: extra.map(({label, source, accepted_by}) => ({label, source, accepted_by}))} : {}}
+  }))
   return true
 }
 /**
@@ -1102,7 +1293,7 @@ export function readLabelsBefore(runDir, labels = new Labels()) {
   if (!existsSync(labelsBeforeFile(runDir))) return typeof labels === 'function' ? labels() : labels
   const before = new Labels()
   for (const line of readJsonl(labelsBeforeFile(runDir))) {
-    if (typeof line.label === 'string' && line.label) before.set(line.text, labelLine({text: line.text, label: line.label, source: line.source ?? '', accepted_by: line.accepted_by ?? ''}))
+    if (typeof line.label === 'string' && line.label) before.set(line.text, labelLine({text: line.text, label: line.label, source: line.source ?? '', accepted_by: line.accepted_by ?? '', extra: Array.isArray(line.extra) ? line.extra : []}))
   }
   return before
 }

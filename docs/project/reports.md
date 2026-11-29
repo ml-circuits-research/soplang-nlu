@@ -36,7 +36,7 @@ Where the wiki covers the same topics: the section [hmm-rules in depth](../hmm-r
 | Holds | The owner's decisions D1–D14; the decisions recorded in the tools T1–T4; the insights I1–I12; what was tried and dropped; the state at the end of the day; the open points; the chronology; the sources. |
 | Superseded | The end-of-day state (benchmark table, strategies, dataset) and the open points: the current state is in STATUS and the journal. |
 
-Where the wiki covers the same topics: in this section, [Decisions D1–D14](decisions.md), [Tool choices T1–T4](tool-decisions.md), [Tried and dropped](tried-and-dropped.md), [History in brief](history.md), [First results](first-results.md) and [First conversion](first-conversion.md); in [Evaluation and labels](../evaluation/README.md), the pages on [agreement](../evaluation/agreement.md) and on the [limits of the measurements](../evaluation/validity.md).
+Where the wiki covers the same topics: in this section, [Decisions D1–D15](decisions.md), [Tool choices T1–T4](tool-decisions.md), [Tried and dropped](tried-and-dropped.md), [History in brief](history.md), [First results](first-results.md) and [First conversion](first-conversion.md); in [Evaluation and labels](../evaluation/README.md), the pages on [agreement](../evaluation/agreement.md) and on the [limits of the measurements](../evaluation/validity.md).
 
 ## syntax-evaluation-and-conversion.html
 

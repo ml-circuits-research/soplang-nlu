@@ -1,14 +1,14 @@
 [Home](../README.md) › [Project](README.md) › Decisions of the owner
 
-# Decisions of the owner (D1–D14)
+# Decisions of the owner (D1–D15)
 
-This page: the owner's decisions of 2026-11-27, each with its reason, its consequence and the commits where it landed; the only page that gives their reasons. Kind: Explanation.
+This page: the owner's decisions of 2026-11-27 (and D15 of 2026-11-29), each with its reason, its consequence and the commits where it landed; the only page that gives their reasons. Kind: Explanation.
 
 ## How to read this page
 
 On 2026-11-27 the [formalizers](../formalizers/README.md) moved from the detailed `nlu` schema to the small [syntax schema](../schema/overview.md), and the dataset received its first syntactic labels. These are the decisions the owner took that day. The project terms used below (circuit, label, judge, fixer, agreement, family, registry, packet, audit, round) are defined in the [Glossary](../reference/glossary.md#project-terms).
 
-Each decision has a heading (`D1` to `D14`, so a link can point at `decisions.md#d1`), a one-line title in bold, and a small table: the decision, its reason, its consequence, and the commits where it landed. Commits without a prefix are in soplang-nlu; "dataset" means webmeet-dataset. This is the form of an [architectural decision record](https://en.wikipedia.org/wiki/Architectural_decision), a standard practice; the decisions themselves are this project's.
+Each decision has a heading (`D1` to `D15`, so a link can point at `decisions.md#d1`), a one-line title in bold, and a small table: the decision, its reason, its consequence, and the commits where it landed. Commits without a prefix are in soplang-nlu; "dataset" means webmeet-dataset. This is the form of an [architectural decision record](https://en.wikipedia.org/wiki/Architectural_decision), a standard practice; the decisions themselves are this project's.
 
 The working session kept these decisions in notes that are not in the repository. The report [syntax-work-2026-11-27.html](../syntax-work-2026-11-27.html) (section "Decisions of the owner") records them with their commits; this page follows it. Choices made in the code, not by the owner, are in [Tool choices T1–T4](tool-decisions.md).
 
@@ -174,6 +174,17 @@ The one exception: the six DistilBERT runs of the batch conversion (calendar fil
 | Reason | The history of the plan stays in git; independent work does not wait. |
 | Consequence | The ports (D4), the three analyses of hmm-rules faults by area, the DistilBERT retraining and the spaCy repairs ran as parallel agents. See [Goal and plan](goal-and-plan.md). |
 | Landed | `8d8fa71` (journal), `66e934b` (how to make hmm-rules reusable). |
+
+## D15
+
+**A message may have several acceptable syntactic circuits.** (2026-11-29)
+
+| Part | Record |
+| --- | --- |
+| Decision | When a reader writes a circuit that differs from the label and a judge finds it acceptable, it is level L10 and is added as another variant on the same row, not in place of the label. A reader is validated when it outputs at least one acceptable circuit, so that later layers learn to choose among options of which at least one is right. |
+| Reason | Many messages have more than one plausible syntactic reading; replacing the label threw away readings a judge had accepted. |
+| Consequence | Syntactic files get the optional columns `sop2`, `source2`, `accepted_by2`, `sop3`, `source3`, `accepted_by3` (up to three variants per row; `sop` stays the primary). A circuit equal to any variant is L9. Publication appends instead of replacing a judged label ([Where everything is stored](../reference/storage.md#syntactic-files)); `backfill-variants.mjs` fills the variants once from the registry. |
+| Landed | soplang-nlu, this commit. |
 
 ---
 

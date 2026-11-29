@@ -16,11 +16,13 @@ import {normalForm, withCores, emptyRegistry, addToRegistry, lookup, collectItem
   agreementOf, renderAgreement, chooseLabels, labelChanges, readLabels, writeLabels, labelLine, Labels, keepLabelsBefore, readLabelsBefore, readArguments, readSample,
   readJsonl, readJson, LEVELS, defaultSyntacticDir, defaultRegistryDir, syntacticDirOf, readCsv, writeCsv, csvCell, rawRows, agreedCircuits, chooseAudit, packageRoot,
   relaxedCore, agreementKey, agreementKeysOf, writtenAlike, AGREEMENT_KEYS, newestLine, readRegistry, rejudgedLabelChanges, acceptedCircuitsOf, publication,
-  readOutputs, readItems, readAgreement, strategyAliases, strategyName, sourceNow, outputFile} from './benchmark/syntax/lib.mjs'
+  readOutputs, readItems, readAgreement, strategyAliases, strategyName, sourceNow, outputFile,
+  SYNTACTIC_VARIANTS_HEADER, VARIANT_COLUMNS, MAX_VARIANTS, variantsOf, isVariant, addVariant} from './benchmark/syntax/lib.mjs'
+import {backfill} from './benchmark/syntax/backfill-variants.mjs'
 import {rejudgeItems, rulesVersion} from './benchmark/syntax/rejudge.mjs'
 import {checkLabelsFile, checkRegistryLines} from './benchmark/syntax/drop-duplicates.mjs'
 import {messagesOfCsv, distinctMessages, drawSample, messageFiles} from './benchmark/syntax/sample.mjs'
-import {pickFiles, planRounds, messagesOfFile, roundState, chooseCircuit, syntacticRows, SYNTACTIC_HEADER} from './benchmark/syntax/round.mjs'
+import {pickFiles, planRounds, messagesOfFile, roundState, chooseCircuit, syntacticRows, syntacticHeader, SYNTACTIC_HEADER} from './benchmark/syntax/round.mjs'
 import {checkWritten, describeFinding} from './benchmark/syntax/rewrite-check.mjs'
 import {checkVerdicts, quotesTheMessage} from './benchmark/syntax/check.mjs'
 import {errorKind, takeOver} from './benchmark/syntax/run.mjs'
@@ -170,18 +172,20 @@ test('the labels are the circuits in the syntactic files, and a run writes them 
   assert.equal(readLabels(join(dir, 'none')).size, 0)
   assert.throws(() => { writeFileSync(join(dir, 'things/bad.csv'), 'sop,text\nx,y\n'); readLabels(dir, ['things/bad.csv']) }, /is no syntactic file/u)
 
-  // what a run changes: every accepted circuit becomes the label, whatever the message had
+  // what a run changes: every accepted circuit is added to the variants of its message; a label settled by agreement is
+  // replaced by a circuit a judge accepted and stays as a further variant
   const run = [item(1, 'move it', flat('move'), ['delta']),                                   // replaces a circuit settled by agreement
     item(2, 'lift it', circuit('lift'), ['delta']),                                          // the same circuit, accepted by a judge already: nothing to change
-    item(3, 'drop it', circuit('drop'), ['alpha', 'delta']), item(4, 'drop it', flat('drop'), ['beta']),
+    item(3, 'drop it', circuit('drop'), ['alpha', 'delta']), item(4, 'drop it', flat('drop'), ['beta']),   // the best is the label, the other a further variant
     item(5, 'say "hi", then stop', '@c1 syntax.clause form=imperative verb="say" modifier="hi" modifier="then" modifier="stop"', ['delta']),
     item(6, 'fold it', circuit('fold'), ['judge'], {accepted_by: 'written'}),
     item(7, 'gone from the dataset', '@c1 syntax.clause form=fragment discourse="gone" discourse="from" discourse="the" discourse="dataset"', ['delta'])]
-  const {changes, first, replaced} = labelChanges(labels, run)
-  assert.deepEqual([first, replaced], [4, 1])
-  assert.deepEqual([...changes.values()].map(line => [line.text, line.source, line.accepted_by]), [['move it', 'delta', 'judge'], ['drop it', 'alpha+delta', 'judge'],
-    ['say "hi", then stop', 'delta', 'judge'], ['fold it', 'judge', 'written'], ['gone from the dataset', 'delta', 'judge']])
+  const {changes, first, replaced, added, full, displaced} = labelChanges(labels, run)
+  assert.deepEqual([first, replaced, added, full, displaced.map(line => line.text)], [4, 1, 1, 0, ['move it']])
+  assert.deepEqual([...changes.values()].map(line => [line.text, line.source, line.accepted_by, line.extra.map(variant => variant.source + ' ' + variant.accepted_by)]), [['move it', 'delta', 'judge', ['alpha+beta agreement']],
+    ['drop it', 'alpha+delta', 'judge', ['beta judge']], ['say "hi", then stop', 'delta', 'judge', []], ['fold it', 'judge', 'written', []], ['gone from the dataset', 'delta', 'judge', []]])
   assert.equal(changes.get('move it').label, flat('move'))
+  assert.equal(changes.get('move it').extra[0].label, circuit('move'))
   // the same circuit accepted in another way is a change of accepted_by
   assert.deepEqual([...labelChanges(labels, [item(1, 'move it', circuit('move'), ['alpha', 'beta'])]).changes.values()].map(line => line.accepted_by), ['judge'])
   assert.equal(labelChanges(labels, [item(1, 'move it', circuit('move'), ['alpha', 'beta'], {accepted_by: 'agreement'})]).changes.size, 0)
@@ -191,16 +195,18 @@ test('the labels are the circuits in the syntactic files, and a run writes them 
   const after = [readFileSync(join(dir, 'things/one.csv'), 'utf8'), readFileSync(join(dir, 'things/two.csv'), 'utf8')]
   const rowsOne = rawRows(after[0]), before = rawRows(one)
   assert.equal(rowsOne.length, 5)
-  assert.deepEqual([rowsOne[0], rowsOne[4]], [before[0], before[4]], 'the header and the row the run says nothing about are as they were')
-  assert.equal(rowsOne[1], '"move it",' + csvCell(flat('move')) + ',delta,judge\r\n', 'the message cell as it was written, the line end of the file')
-  assert.equal(rowsOne[2], 'drop it,' + csvCell(circuit('drop')) + ',alpha+delta,judge\r\n')
+  // a row needs further variants: the file gets their columns, and the row the run says nothing about only their empty cells
+  assert.deepEqual([rowsOne[0], rowsOne[4]], ['text,sop,source,accepted_by,sop2,source2,accepted_by2,sop3,source3,accepted_by3\r\n', before[4].replace(/\r\n$/u, ',,,,,,\r\n')])
+  assert.equal(rowsOne[1], '"move it",' + csvCell(flat('move')) + ',delta,judge,' + csvCell(circuit('move')) + ',alpha+beta,agreement,,,\r\n', 'the message cell as it was written, the line end of the file')
+  assert.equal(rowsOne[2], 'drop it,' + csvCell(circuit('drop')) + ',alpha+delta,judge,' + csvCell(normalForm('drop it', flat('drop')).sop) + ',beta,judge,,,\r\n')
   assert.equal(rowsOne[3].startsWith('"say ""hi"", then stop","@c1 '), true)
-  assert.equal(after[1], 'text,sop,source,accepted_by\nturn it,,,\nbend it,not a circuit,alpha,agreement\nfold it,' + csvCell(circuit('fold')) + ',judge,written', 'no line end is added to the last row')
+  assert.equal(after[1], 'text,sop,source,accepted_by\nturn it,,,\nbend it,not a circuit,alpha,agreement\nfold it,' + csvCell(circuit('fold')) + ',judge,written', 'no line end is added to the last row; a file with no further variant keeps four columns')
   assert.deepEqual(messagesOfCsv(after[0]).map(message => message.text), messagesOfCsv(one).map(message => message.text), 'the same messages in the same order')
   const again = readLabels(dir, ['things/one.csv', 'things/two.csv'])
   assert.deepEqual([...again.values()].map(line => [line.text, line.source, line.accepted_by]), [['move it', 'delta', 'judge'], ['drop it', 'alpha+delta', 'judge'], ['say "hi", then stop', 'delta', 'judge'],
     ['lift it', 'alpha', 'judge'], ['bend it', 'alpha', 'agreement'], ['fold it', 'judge', 'written']])
   assert.equal(again.get('move it').core, coreOf('move it', flat('move')))
+  assert.deepEqual(again.variants('move it').map(line => [line.core, line.accepted_by]), [[coreOf('move it', flat('move')), 'judge'], [coreOf('move it', circuit('move')), 'agreement']])
   // writing the same labels again changes no file
   assert.deepEqual(writeLabels(again, changes), {rows: 0, files: [], missing: ['gone from the dataset']})
 
@@ -224,6 +230,135 @@ test('the labels are the circuits in the syntactic files, and a run writes them 
   assert.equal(syntacticDirOf('/tmp/trial/annotations/syntax/v1/judged'), '/tmp/trial/syntactic')
   assert.equal(syntacticDirOf('/tmp/trial/registry'), '/tmp/trial/syntactic')
   assert.equal(syntacticDirOf('/tmp/trial/registry', '/tmp/elsewhere'), '/tmp/elsewhere')
+})
+
+test('several acceptable circuits per message: the variants sop, sop2, sop3 are read, kept, added and counted', () => {
+  const full = verb => `@c1 syntax.clause form=imperative verb="${verb}" complement=$n1\n@n1 syntax.nominal head="it"`
+  const flat = verb => `@c1 syntax.clause form=imperative verb="${verb}" modifier="it"`
+  const bare = verb => `@c1 syntax.clause form=imperative verb="${verb}" discourse="it"`
+  const frag = verb => `@c1 syntax.clause form=fragment discourse="${verb}" discourse="it"`
+  const normal = (message, sop) => normalForm(message, sop).sop
+  const core = (message, sop) => coreOf(message, sop)
+  assert.deepEqual(SYNTACTIC_VARIANTS_HEADER, ['text', 'sop', 'source', 'accepted_by', 'sop2', 'source2', 'accepted_by2', 'sop3', 'source3', 'accepted_by3'])
+  assert.deepEqual([MAX_VARIANTS, VARIANT_COLUMNS.length], [3, 2])
+
+  // a file with the columns of the further variants, and one without: every reader finds the variants by the header
+  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-variants-')), 'syntactic')
+  mkdirSync(join(dir, 'things'), {recursive: true})
+  const wide = writeCsv(SYNTACTIC_VARIANTS_HEADER, [['move it', full('move'), 'alpha', 'judge', flat('move'), 'beta', 'judge', '', '', ''],
+    ['lift it', full('lift'), 'alpha', 'judge', '', '', '', '', '', ''], ['turn it', full('turn'), 'alpha', 'judge', flat('turn'), 'beta', 'judge', bare('turn'), 'gamma', 'written'],
+    ['open it', '', '', '', '', '', '', '', '', '']])
+  const narrow = 'text,sop,source,accepted_by\nbend it,' + csvCell(full('bend')) + ',alpha+beta,agreement\nfold it,' + csvCell(full('fold')) + ',alpha,plausible\nhide it,,,\n'
+  writeFileSync(join(dir, 'things/wide.csv'), wide)
+  writeFileSync(join(dir, 'things/narrow.csv'), narrow)
+  const labels = readLabels(dir)
+  assert.deepEqual([...labels.keys()], ['bend it', 'fold it', 'hide it', 'move it', 'lift it', 'turn it'].filter(message => !['hide it'].includes(message)))
+  assert.deepEqual({...labels.get('move it'), extra: undefined}, {text: 'move it', label: full('move'), source: 'alpha', accepted_by: 'judge', extra: undefined}, 'get gives the primary label')
+  assert.deepEqual(labels.variants('move it').map(line => [line.label, line.source, line.accepted_by]), [[full('move'), 'alpha', 'judge'], [flat('move'), 'beta', 'judge']])
+  assert.deepEqual(labels.variants('turn it').map(line => line.core), [core('turn it', full('turn')), core('turn it', flat('turn')), core('turn it', bare('turn'))])
+  assert.deepEqual([labels.variants('lift it').length, labels.variants('open it').length, Object.keys(labels.get('lift it')).join()], [1, 0, 'text,label,source,accepted_by'])
+  assert.deepEqual(variantsOf(new Map([['bend it', labels.get('bend it')]]), 'bend it').length, 1, 'any Map of label lines has variants')
+  assert.deepEqual([isVariant(labels, 'move it', core('move it', flat('move'))), isVariant(labels, 'move it', core('move it', bare('move'))), isVariant(labels, 'move it', null)], [true, false, false])
+
+  // writing a label keeps the further variants a change does not name; `extra` sets them; a file with none has four columns
+  const wideRows = rawRows(wide)
+  let result = writeLabels(labels, new Map([['move it', {label: full('move'), source: 'alpha+delta', accepted_by: 'judge'}]]))
+  assert.deepEqual(result, {rows: 1, files: ['things/wide.csv'], missing: []})
+  let rows = rawRows(readFileSync(join(dir, 'things/wide.csv'), 'utf8'))
+  assert.equal(rows[1], 'move it,' + csvCell(full('move')) + ',alpha+delta,judge,' + csvCell(flat('move')) + ',beta,judge,,,\n')
+  assert.deepEqual([rows[0], rows[2], rows[3], rows[4]], [wideRows[0], wideRows[2], wideRows[3], wideRows[4]], 'the other rows are as they were')
+  // a further variant equal to the label or to an earlier one is left out; never more than three variants
+  writeLabels(labels, new Map([['lift it', {label: full('lift'), source: 'alpha', accepted_by: 'judge', extra: [{label: full('lift'), source: 'x', accepted_by: 'judge'},
+    {label: flat('lift'), source: 'beta', accepted_by: 'judge'}, {label: normal('lift it', flat('lift')), source: 'y', accepted_by: 'judge'}, {label: bare('lift'), source: 'gamma', accepted_by: 'agreement'}, {label: frag('lift'), source: 'z', accepted_by: 'judge'}]}]]))
+  assert.deepEqual(readLabels(dir).variants('lift it').map(line => line.source), ['alpha', 'beta', 'gamma'])
+  // an emptied label takes the first further variant when the change does not name the variants
+  writeLabels(labels, new Map([['move it', {label: '', source: '', accepted_by: ''}]]))
+  assert.deepEqual(readLabels(dir).variants('move it').map(line => [line.label, line.source]), [[flat('move'), 'beta']])
+  // a narrow file gets the six columns when a row needs them, and loses them again when no row holds a further variant
+  writeLabels(labels, new Map([['bend it', {label: full('bend'), source: 'alpha+beta', accepted_by: 'agreement', extra: [{label: flat('bend'), source: 'gamma', accepted_by: 'judge'}]}]]))
+  assert.equal(readFileSync(join(dir, 'things/narrow.csv'), 'utf8'), SYNTACTIC_VARIANTS_HEADER.join(',') + '\nbend it,' + csvCell(full('bend')) + ',alpha+beta,agreement,' + csvCell(flat('bend')) + ',gamma,judge,,,\nfold it,' + csvCell(full('fold')) + ',alpha,plausible,,,,,,\nhide it,,,,,,,,,\n')
+  assert.deepEqual(writeLabels(readLabels(dir), new Map([['bend it', {label: full('bend'), source: 'alpha+beta', accepted_by: 'agreement', extra: []}]])), {rows: 1, files: ['things/narrow.csv'], missing: []})
+  assert.equal(readFileSync(join(dir, 'things/narrow.csv'), 'utf8'), narrow)
+  // a tool that sets the label of an open row (fill-plausible, route) leaves the four columns as they are
+  writeLabels(readLabels(dir), new Map([['hide it', {label: full('hide'), source: 'alpha', accepted_by: 'plausible'}]]))
+  assert.equal(readFileSync(join(dir, 'things/narrow.csv'), 'utf8'), narrow.replace('hide it,,,', 'hide it,' + csvCell(full('hide')) + ',alpha,plausible'))
+
+  // the labels before a run keep the further variants
+  const runDir = join(dir, '..', 'run'), now = readLabels(dir)
+  keepLabelsBefore(runDir, now, ['turn it', 'lift it', 'hide it'])
+  assert.deepEqual(readJsonl(join(runDir, 'key/labels-before.jsonl')).map(line => [line.text, (line.extra ?? []).map(variant => variant.source).join()]), [['turn it', 'beta,gamma'], ['lift it', 'beta,gamma'], ['hide it', '']])
+  const before = readLabelsBefore(runDir)
+  assert.deepEqual(variantsOf(before, 'turn it').map(line => line.core), now.variants('turn it').map(line => line.core))
+
+  // levels: equal to any variant before the run is L9; accepted in the run and different from every variant is L10
+  const registry = emptyRegistry()
+  const outputs = [{strategy: 'alpha', rows: withCores([row('1', 'turn it', bare('turn')), row('2', 'turn it', frag('turn')), row('3', 'lift it', frag('lift')), row('4', 'drop it', frag('drop'))])}]
+  const {items} = collectItems(outputs, registry, {labels: before})
+  assert.deepEqual(items.map(item => item.text), ['turn it', 'lift it', 'drop it'], 'a circuit equal to a further variant needs no judge')
+  const verdicts = runVerdicts(items, items.map(item => ({n: item.n, grade: 'L8', note: ''})))
+  assert.deepEqual(outputs[0].rows.map(line => levelOf(line, registry, verdicts, before)), ['L9', 'L10', 'L10', 'L8'])
+  assert.deepEqual(tableOf(outputs, registry, verdicts, before)[0].levels.L10, 2)
+  const since = new Map([['drop it', labelLine({text: 'drop it', label: full('drop'), source: 'x', accepted_by: 'agreement', extra: [{label: frag('drop'), source: 'y', accepted_by: 'agreement'}]})]])
+  assert.equal(levelOf(outputs[0].rows[3], registry, new Map(), new Map(), since), 'L8', 'a further variant set after the run started is accepted')
+
+  // addVariant: the rules of publication
+  const line = (message, sop, accepted_by, extra = []) => labelLine({text: message, label: sop, source: 's', accepted_by, extra})
+  const add = (message, before, sop, accepted_by = 'judge', options) => addVariant(message, before, {label: sop, source: 'new', accepted_by}, options)
+  const shape = result => [result.how, result.line && variantsOf(new Map([['m', result.line]]), 'm').map(one => one.accepted_by + ':' + one.source + ':' + one.label.split('\n')[0])]
+  assert.deepEqual(shape(add('m', undefined, full('m'))), ['first', ['judge:new:' + full('m').split('\n')[0]]])
+  const judgedLabel = line('move it', full('move'), 'judge')
+  assert.deepEqual(add('move it', judgedLabel, flat('move')).line.extra.map(one => [one.label, one.accepted_by]), [[flat('move'), 'judge']])
+  assert.equal(add('move it', judgedLabel, flat('move')).how, 'variant', 'a label a judge accepted stays: the circuit is appended')
+  assert.deepEqual([add('move it', judgedLabel, normal('move it', full('move'))).how, add('move it', judgedLabel, normal('move it', full('move'))).line], ['same', null])
+  const three = line('move it', full('move'), 'written', [{label: flat('move'), source: 'b', accepted_by: 'judge'}, {label: bare('move'), source: 'c', accepted_by: 'agreement'}])
+  assert.deepEqual([add('move it', three, frag('move')).how, add('move it', three, frag('move')).line], ['full', null], 'three variants: the circuit stays in the registry only')
+  assert.deepEqual(add('move it', three, bare('move')).line.extra.map(one => one.accepted_by), ['judge', 'judge'], 'a variant settled by agreement and accepted by a judge now is confirmed')
+  // a label settled by agreement is replaced by a judged circuit and stays as a variant, unless it is rejected now
+  const agreed = line('move it', full('move'), 'agreement')
+  let added = add('move it', agreed, flat('move'), 'written')
+  assert.deepEqual([added.how, added.line.label, added.line.accepted_by, added.line.extra.map(one => one.label + ' ' + one.accepted_by)], ['replaced', flat('move'), 'written', [full('move') + ' agreement']])
+  added = add('move it', agreed, flat('move'), 'written', {rejected: c => c === core('move it', full('move'))})
+  assert.deepEqual([added.how, added.line.extra], ['replaced', undefined])
+  // a plausible label is not accepted: replaced and dropped; a plausible circuit is never added to a labelled message
+  added = add('fold it', line('fold it', full('fold'), 'plausible'), flat('fold'), 'agreement')
+  assert.deepEqual([added.how, added.line.accepted_by, added.line.extra], ['replaced', 'agreement', undefined])
+  assert.deepEqual(shape(add('move it', judgedLabel, flat('move'), 'plausible')), ['unaccepted', null])
+  // an agreement circuit for a message whose label is settled by agreement too is a further variant
+  assert.equal(add('move it', agreed, flat('move'), 'agreement').how, 'variant')
+  // a label a judge accepted and this judge rejects: kept, unless this judge overrules (publish-opus without --keep-judged)
+  const rejectsLabel = {rejected: c => c === core('move it', full('move'))}
+  assert.deepEqual([add('move it', judgedLabel, flat('move'), 'written', rejectsLabel).how, add('move it', judgedLabel, flat('move'), 'written', {...rejectsLabel, overrule: true}).how], ['variant', 'replaced'])
+  assert.equal(add('move it', judgedLabel, flat('move'), 'written', {...rejectsLabel, overrule: true}).line.extra, undefined)
+
+  // labelChanges with what is rejected now: an agreement label replaced and rejected is not kept as a variant
+  const items2 = [{n: 1, text: 'bend it', sop: normal('bend it', flat('bend')), core: core('bend it', flat('bend')), sources: ['delta']}]
+  const agreedLabels = new Map([['bend it', labelLine({text: 'bend it', label: full('bend'), source: 'alpha+beta', accepted_by: 'agreement'})]])
+  assert.deepEqual(labelChanges(agreedLabels, items2).changes.get('bend it').extra.map(one => one.accepted_by), ['agreement'])
+  assert.deepEqual(labelChanges(agreedLabels, items2, {rejected: (message, c) => c === core('bend it', full('bend'))}).changes.get('bend it').extra, [])
+
+  // judging again: a further variant the judge now rejects is dropped; a rejected label gives its place to a further variant
+  const rejudged = rejudgedLabelChanges(new Map([['turn it', now.get('turn it')]]), [{n: 1, text: 'turn it', sop: full('turn'), core: core('turn it', full('turn')), sources: ['alpha'], grade: 'L3'},
+    {n: 2, text: 'turn it', sop: bare('turn'), core: core('turn it', bare('turn')), sources: ['gamma'], grade: 'L1'}])
+  assert.deepEqual([rejudged.replaced, rejudged.dropped, rejudged.changes.get('turn it').label, rejudged.changes.get('turn it').extra], [1, 1, flat('turn'), []])
+
+  // the backfill from the registry: judged circuits first, then most strategies, then the newest file; the label never changes
+  const reg = emptyRegistry()
+  reg.files.push('2026-11-27-a.jsonl', '2026-11-28-b.jsonl')
+  addToRegistry(reg, judged('bend it', full('bend'), 'accepted'), '2026-11-27-a.jsonl')
+  addToRegistry(reg, judged('bend it', flat('bend'), 'accepted', {judge: 'agreement', source: 'a+b+c'}), '2026-11-27-a.jsonl')
+  addToRegistry(reg, judged('bend it', bare('bend'), 'accepted', {source: 'a'}), '2026-11-27-a.jsonl')
+  addToRegistry(reg, judged('bend it', frag('bend'), 'accepted', {source: 'judge'}), '2026-11-28-b.jsonl')
+  addToRegistry(reg, judged('fold it', flat('fold'), 'rejected'), '2026-11-28-b.jsonl')
+  addToRegistry(reg, judged('grab it', flat('grab'), 'accepted'), '2026-11-28-b.jsonl')
+  const filled = backfill(readLabels(dir), reg)
+  assert.deepEqual(filled.changes.get('bend it').extra.map(one => [one.label, one.source, one.accepted_by]), [[frag('bend'), 'judge', 'written'], [bare('bend'), 'a', 'judge']])
+  assert.equal(filled.changes.get('bend it').label, full('bend'))
+  assert.deepEqual([filled.changes.size, filled.counts.variantsAdded, filled.counts.leftOut, filled.counts.registryMessagesWithoutLabel, filled.counts.written, filled.counts.byJudge], [1, 2, 1, 1, 1, 1])
+
+  // a conversion round writes the further variants of a label, with their columns
+  assert.deepEqual(syntacticHeader([['a', 'x', 's', 'judge'], ['b', 'y', 's', 'judge', 'z', 't', 'judge']]), {header: SYNTACTIC_VARIANTS_HEADER,
+    rows: [['a', 'x', 's', 'judge', '', '', '', '', '', ''], ['b', 'y', 's', 'judge', 'z', 't', 'judge', '', '', '']]})
+  assert.deepEqual(syntacticHeader([['a', 'x', 's', 'judge']]).header, SYNTACTIC_HEADER)
 })
 
 test('the check of a verdict file', () => {
@@ -553,7 +688,7 @@ export const closed = {name: 'closed', schema: 'syntax', async open() { throw ne
   assert.equal(fullNumber !== flatNumber, true)
   // every accepted circuit is now the label of its message: the cell of its row in the syntactic files.
   // The rows the run says nothing about are as they were. The labels before the run are kept in the run folder.
-  assert.match(published.stdout, /Labels: 2 messages got the circuit accepted in this run as their label \(2 had no label, 0 had another one\)\. 2 files of /u)
+  assert.match(published.stdout, /Labels: 2 messages got a circuit accepted in this run \(2 had no label, 0 had another primary label; 0 circuits were appended as further variants\)\. 2 files of /u)
   const acceptedSop = message => stored.find(other => other.text === message && other.verdict === 'accepted').sop
   assert.equal(readFileSync(fileA, 'utf8'), 'text,sop,source,accepted_by\nmove it,' + csvCell(acceptedSop('move it')) + ',careful+hasty,judge\nforget it,,,\nrest here,,,\nthrow it,,,\n')
   assert.equal(readFileSync(fileB, 'utf8'), 'text,sop,source,accepted_by\r\ncrash it,,,\r\nskip it,,,\r\ndrop it,' + csvCell(acceptedSop('drop it')) + ',careful,judge\r\n')
@@ -586,7 +721,8 @@ export const closed = {name: 'closed', schema: 'syntax', async open() { throw ne
   assert.match(again.stdout, /2 of the 6 messages of this run have a label/u)
   assert.deepEqual(readJsonl(join(later, 'key', 'labels-before.jsonl')).map(line => [Object.keys(line).join(), line.text]), [['text,label,source,accepted_by', 'move it'], ['text,label,source,accepted_by', 'drop it']])
 
-  // a third run: another strategy writes another circuit for "move it", and a judge accepts it
+  // a third run: another strategy writes another circuit for "move it", and a judge accepts it: L10, another acceptable
+  // circuit, appended as a further variant (the label a judge accepted stays)
   const third = join(folder, 'third'), onlyBold = join(folder, 'strategies-bold.mjs')
   writeFileSync(onlyBold, `export const strategyModules = {bold: ['./stub.mjs', 'bold']}\n`)
   assert.equal(node('run.mjs', third, '--strategies', onlyBold, '--sample', sampleFile).status, 0)
@@ -600,19 +736,25 @@ export const closed = {name: 'closed', schema: 'syntax', async open() { throw ne
   assert.deepEqual(thirdLevels(), {L0: 4, L1: 0, L2: 0, L3: 0, L4: 0, L5: 0, L6: 0, L7: 0, L8: 0, L9: 1, L10: 1})
   const replaced = node('judge-publish.mjs', third, '--tag', 'round-2', '--judge', 'test-judge', '--registry', registry)
   assert.equal(replaced.status, 0, replaced.stderr)
-  assert.match(replaced.stdout, /Labels: 1 messages got the circuit accepted in this run as their label \(0 had no label, 1 had another one\)\. 1 files of /u)
-  assert.equal(readFileSync(fileA, 'utf8'), 'text,sop,source,accepted_by\nmove it,' + csvCell(replacing.sop) + ',bold,judge\nforget it,,,\nrest here,,,\nthrow it,,,\n')
+  assert.match(replaced.stdout, /Labels: 1 messages got a circuit accepted in this run \(0 had no label, 0 had another primary label; 1 circuits were appended as further variants\)\. 1 files of /u)
+  assert.equal(readFileSync(fileA, 'utf8'), 'text,sop,source,accepted_by,sop2,source2,accepted_by2,sop3,source3,accepted_by3\nmove it,' + csvCell(acceptedSop('move it')) + ',careful+hasty,judge,' + csvCell(replacing.sop) + ',bold,judge,,,\nforget it,,,,,,,,,\nrest here,,,,,,,,,\nthrow it,,,,,,,,,\n')
   assert.equal(readFileSync(fileB, 'utf8'), 'text,sop,source,accepted_by\r\ncrash it,,,\r\nskip it,,,\r\ndrop it,' + csvCell(acceptedSop('drop it')) + ',careful,judge\r\n', 'a file with no change is as it was')
   // the tables of the three runs stay as they were: each run is compared with the labels it found
   for (const folderOfRun of [run, later, third]) assert.equal(node('table.mjs', folderOfRun, '--registry', registry).status, 0)
   assert.deepEqual(thirdLevels(), {L0: 4, L1: 0, L2: 0, L3: 0, L4: 0, L5: 0, L6: 0, L7: 0, L8: 0, L9: 1, L10: 1})
   assert.deepEqual([levels('careful').levels.L8, levels('careful').levels.L9, levels('careful').levels.L10], [2, 0, 0])
   assert.deepEqual(readJson(join(later, 'table.json')).strategies.map(line => line.levels.L9), [2, 1])
-  // a fourth run finds the new labels: the older accepted circuit of "move it" is still accepted, and is not the label
+  // a fourth run finds the new labels: the circuit of "move it" that a judge accepted first is still the primary label (L9),
+  // and the circuit of the third run is a further variant, equal to it is L9 too
   const fourth = join(folder, 'fourth')
   assert.equal(node('run.mjs', fourth, '--strategies', strategies, '--sample', sampleFile, '--reuse', run, '--only', 'careful').status, 0)
   assert.equal(node('table.mjs', fourth, '--registry', registry).status, 0)
-  assert.deepEqual(readJson(join(fourth, 'table.json')).strategies[0].levels, {L0: 4, L1: 0, L2: 0, L3: 0, L4: 0, L5: 0, L6: 0, L7: 0, L8: 1, L9: 1, L10: 0})
+  assert.deepEqual(readJson(join(fourth, 'table.json')).strategies[0].levels, {L0: 4, L1: 0, L2: 0, L3: 0, L4: 0, L5: 0, L6: 0, L7: 0, L8: 0, L9: 2, L10: 0})
+  const fifth = join(folder, 'fifth')
+  assert.equal(node('run.mjs', fifth, '--strategies', onlyBold, '--sample', sampleFile).status, 0)
+  assert.match(node('judge-prepare.mjs', fifth, '--registry', registry).stdout, /0 distinct circuits need a judge/u)
+  assert.equal(node('table.mjs', fifth, '--registry', registry).status, 0)
+  assert.deepEqual(readJson(join(fifth, 'table.json')).strategies[0].levels, {L0: 4, L1: 0, L2: 0, L3: 0, L4: 0, L5: 0, L6: 0, L7: 0, L8: 0, L9: 2, L10: 0})
 
   // none of this touched the syntactic files of the dataset
   assert.equal(datasetFiles(), datasetBefore)
@@ -1285,18 +1427,21 @@ test('a label the judge now rejects is replaced by another accepted circuit, or 
     item(4, 'lift it', full('lift'), ['hmm-rules'], 'L1'),                                                    // the label rejected, nothing else accepted
     item(5, 'turn it', flat('turn'), ['alpha', 'beta', 'gamma'], 'L8'),                                 // a label settled by agreement, accepted now
     item(6, 'hide it', flat('hide'), ['hmm-rules'], 'L8'),                                                    // no label, accepted now
-    item(7, 'bend it', flat('bend'), ['hmm-rules'], 'L8'),                                                    // another label, still accepted: it stays
+    item(7, 'bend it', flat('bend'), ['hmm-rules'], 'L8'),                                                    // another label, still accepted: it stays, the circuit is a further variant
     item(8, 'show it', full('show'), ['hmm-rules'], 'L8')]                                                    // the label accepted again by a judge: nothing changes
   const elsewhere = {'drop it': [{sop: normalForm('drop it', full('drop')).sop, core: normalForm('drop it', full('drop')).core, sources: ['hmm-rules'], accepted_by: 'judge'},
     {sop: normalForm('drop it', flat('drop')).sop, core: normalForm('drop it', flat('drop')).core, sources: ['spacy', 'z3'], accepted_by: 'judge'}]}
   const result = rejudgedLabelChanges(labels, rejudged, text => elsewhere[text] ?? [])
-  assert.deepEqual([result.replaced, result.cleared, result.confirmed, result.filled], [2, 1, 1, 1])
+  assert.deepEqual([result.replaced, result.cleared, result.confirmed, result.filled, result.added, result.dropped], [2, 1, 1, 1, 1, 0])
   assert.deepEqual([...result.changes.values()].map(line => [line.text, line.label, line.source, line.accepted_by]), [
     ['move it', normalForm('move it', flat('move')).sop, 'spacy', 'judge'],
     ['drop it', normalForm('drop it', flat('drop')).sop, 'spacy+z3', 'judge'],                         // never the rejected circuit itself
     ['lift it', '', '', ''],
     ['turn it', flat('turn'), 'alpha+beta+gamma', 'judge'],
-    ['hide it', normalForm('hide it', flat('hide')).sop, 'hmm-rules', 'judge']])
+    ['hide it', normalForm('hide it', flat('hide')).sop, 'hmm-rules', 'judge'],
+    ['bend it', full('bend'), 'hmm-rules', 'judge']])
+  assert.deepEqual(result.changes.get('bend it').extra, [{label: normalForm('bend it', flat('bend')).sop, source: 'hmm-rules', accepted_by: 'judge'}])
+  assert.deepEqual(result.changes.get('lift it').extra, [])
 
   // the other accepted circuits of a message: the run's judge first, then agreement in the run, then the registry
   const registry = emptyRegistry()
@@ -1412,7 +1557,7 @@ test('judging again from start to publication: packets after the old ones, the r
   // "again-fixed.jsonl" is read before "fixed-sample.jsonl", and its lines count all the same
   const fixed = node('judge-publish.mjs', own, '--tag', 'again-fixed', '--judge', 'test-judge', '--registry', registry)
   assert.equal(fixed.status, 0, fixed.stderr)
-  assert.match(fixed.stdout, /Labels after judging again: 1 labels the judge now rejects were replaced by another accepted circuit, 1 were emptied \(no accepted circuit is left, so the message is open again\), 1 labels settled by agreement were accepted by the judge, 1 messages with no label got the circuit the judge now accepts\./u)
+  assert.match(fixed.stdout, /Labels after judging again: 1 labels the judge now rejects were replaced by another accepted circuit, 1 were emptied \(no accepted circuit is left, so the message is open again\), 1 labels settled by agreement were accepted by the judge, 1 messages with no label got the circuit the judge now accepts, 0 circuits the judge now accepts were appended as further variants, 0 further variants the judge now rejects were dropped\./u)
   assert.deepEqual(readJsonl(join(registry, 'again-fixed.jsonl')).map(line => [line.text, line.verdict, line.supersedes ?? null]),
     [['bend it', 'rejected', 'fixed-sample.jsonl'], ['fold it', 'rejected', 'fixed-sample.jsonl'], ['hide it', 'accepted', 'fixed-sample.jsonl'], ['turn it', 'accepted', null]])
   const after = readRegistry(registry)

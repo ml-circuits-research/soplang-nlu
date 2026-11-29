@@ -3,12 +3,18 @@
 // Registry: writes one new file <registry>/<tag>.jsonl and refuses to overwrite an existing one. A
 // line is one judged circuit: {text, sop, core, verdict, grade, note, judge, run, source}. `sop` is
 // the circuit as the judge read it and `core` is coreOf(text, sop).
-// Labels: the label of a message is the circuit in its row of the dataset's syntactic files. Every
-// circuit accepted in this run is written there: the cells sop, source (the strategies that wrote
-// it, joined by +) and accepted_by "judge" of the message's row. It replaces whatever the row held,
-// also a circuit settled by agreement. One label per message: when the judge accepted several
-// circuits of a message, the one most strategies wrote, then the first. Only the files that change
-// are written, and in them only the rows of these messages.
+// Labels: the label of a message is the circuit in its row of the dataset's syntactic files, and a
+// message may have up to three acceptable circuits (variants: sop, then sop2 and sop3). Every circuit
+// accepted in this run is added there (labelChanges and addVariant in lib.mjs), with its source (the
+// strategies that wrote it, joined by +) and accepted_by "judge":
+//   - a message with no label gets it as its label (when the judge accepted several circuits of a
+//     message, the one most strategies wrote, then the first; the others become variants);
+//   - a primary label that a judge accepted or wrote stays: a different accepted circuit is appended
+//     as a variant while the message has fewer than three, else it stays in the registry only;
+//   - a primary label settled by agreement (or a plausible one) is replaced; a circuit settled by
+//     agreement that this run's judge did not reject stays as a variant (and only when the row has
+//     no room for it, it is kept in the registry, in <tag>-replaced-agreement.jsonl).
+// Only the files that change are written, and in them only the rows of these messages.
 // The syntactic files are those of the dataset the registry stands in; a registry named for a trial
 // takes <registry>/../syntactic, unless --syntactic names another folder.
 // Verdict files with format problems are not published: check.mjs names the lines to correct.
@@ -23,7 +29,7 @@
 import {existsSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {readArguments, readRegistry, addToRegistry, readItems, readVerdictFiles, readAgreement, runVerdicts, publication, lookup, writeJsonl, readJsonl, readJson,
-  readLabels, writeLabels, labelChanges, labelLine, rejudgedLabelChanges, acceptedCircuitsOf, keepLabelsBefore, defaultRegistryDir, syntacticDirOf} from './lib.mjs'
+  readLabels, writeLabels, labelChanges, labelLine, isVariant, rejudgedLabelChanges, acceptedCircuitsOf, keepLabelsBefore, defaultRegistryDir, syntacticDirOf} from './lib.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
 if (!words[0] || typeof named.tag !== 'string') { console.error('Usage: node tests/benchmark/syntax/judge-publish.mjs <run-folder> --tag <name> [--judge <model>] [--rejudged-only]'); process.exit(2) }
@@ -62,20 +68,23 @@ console.log(`Published ${rows.length} circuits to ${file}: ${rows.filter(row => 
 if (rejudged.length) console.log(`Of them, ${rejudged.length} were judged again: ${rejudged.filter(item => item.grade === 'L8').length} accepted, ${rejudged.filter(item => item.grade !== 'L8').length} rejected; ${counts.superseding} lines supersede the registry's earlier decision.`)
 if (judge === 'unknown') console.log('No --judge was given: the lines say "judge": "unknown".')
 
-const {changes, first, replaced} = labelChanges(labels, accepted)
-const agreed = [...changes.keys()].filter(text => labels.get(text)?.accepted_by === 'agreement').length
-// A circuit settled by agreement that another accepted circuit replaces as the label is still an accepted reading,
-// and no other file holds it once the syntactic cell changes: it goes to the registry, marked as agreement.
-// One this run's judge rejected is not kept: the rejection is the newer decision.
+// A circuit rejected now, by this run's judge or in the registry, is no variant to keep
 const rejectedNow = new Set(rows.filter(row => row.verdict === 'rejected').map(row => row.text + '\u0000' + row.core))
-const kept = [...changes.keys()].map(text => labels.get(text))
-  .filter(old => old?.accepted_by === 'agreement' && !lookup(registry, old.text, old.core) && !rejectedNow.has(old.text + '\u0000' + old.core))
+const rejected = (text, core) => rejectedNow.has(text + '\u0000' + core) || lookup(registry, text, core)?.verdict === 'rejected'
+const {changes, first, replaced, added, full, displaced} = labelChanges(labels, accepted, {rejected})
+const agreed = displaced.filter(old => old.accepted_by === 'agreement').length
+// A circuit settled by agreement that a judged circuit replaces as the primary label is still an accepted reading: it
+// stays as a further variant. When there is no room for it, it goes to the registry, marked as agreement, so that no
+// reading is lost (and none is kept twice). One this run's judge rejected is not kept: the rejection is the newer decision.
+const keptAsVariant = old => isVariant(new Map([[old.text, labelLine(changes.get(old.text))]]), old.text, old.core)
+const kept = displaced
+  .filter(old => old.accepted_by === 'agreement' && old.core && !lookup(registry, old.text, old.core) && !rejectedNow.has(old.text + '\u0000' + old.core) && !keptAsVariant(old))
   .map(old => ({text: old.text, sop: old.label, core: old.core, verdict: 'accepted', grade: 'L8', judge: 'agreement', run: named.tag, source: old.source,
     note: 'settled by agreement and written as the label without a judge; replaced as the label by a circuit a judge accepted in ' + named.tag}))
 if (kept.length) {
   const keptFile = join(dirname(file), named.tag + '-replaced-agreement.jsonl')
   writeJsonl(keptFile, kept)
-  console.log(`${kept.length} circuits settled by agreement were replaced as labels; they are kept as accepted readings in ${keptFile}.`)
+  console.log(`${kept.length} circuits settled by agreement were replaced as primary labels and found no room as further variants; they are kept as accepted readings in ${keptFile}.`)
 }
 // the circuits judged again change the labels as they stand after the circuits accepted the first time, with the
 // registry as this publication leaves it
@@ -88,9 +97,10 @@ const written = writeLabels(labels, all)
 const missing = new Set(written.missing)
 const set = [...changes.keys()].filter(text => !missing.has(text)).length
 const sentences = []
-if (changes.size || !again.changes.size) sentences.push(`Labels: ${set} messages got the circuit accepted in this run as their label (${first - [...changes.keys()].filter(text => missing.has(text)).length} had no label, ${replaced} had another one` +
-  (agreed ? `, of which ${agreed} a circuit settled by agreement` : '') + `).`)
+if (changes.size || !again.changes.size) sentences.push(`Labels: ${set} messages got a circuit accepted in this run (${first - [...changes.keys()].filter(text => missing.has(text)).length} had no label, ${replaced} had another primary label` +
+  (agreed ? `, of which ${agreed} a circuit settled by agreement` : '') + `; ${added} circuits were appended as further variants` + (full ? `, ${full} stay in the registry only, since their message has three variants already` : '') + `).`)
 if (again.changes.size) sentences.push(`Labels after judging again: ${again.replaced} labels the judge now rejects were replaced by another accepted circuit, ${again.cleared} were emptied (no accepted circuit is left, so the message is open again), ` +
-  `${again.confirmed} labels settled by agreement were accepted by the judge, ${again.filled} messages with no label got the circuit the judge now accepts.`)
+  `${again.confirmed} labels settled by agreement were accepted by the judge, ${again.filled} messages with no label got the circuit the judge now accepts, ` +
+  `${again.added} circuits the judge now accepts were appended as further variants, ${again.dropped} further variants the judge now rejects were dropped.`)
 console.log(`${sentences.join(' ')} ${written.files.length} files of ${syntacticDir} were written.`)
 if (written.missing.length) console.log(`${written.missing.length} messages with an accepted circuit have no row in the syntactic files, so they have no label: ${written.missing.slice(0, 5).map(text => JSON.stringify(text)).join(', ')}${written.missing.length > 5 ? ', …' : ''}`)
