@@ -46,7 +46,7 @@ if (command === 'prepare') {
 } else {
   const label = new Map(), summary = {}
   for (const f of readdirSync(parts).filter(f => /^[a-z0-9-]+-\d\d\.csv$/u.test(f)).sort()) {
-    const source = f.replace(/-\d\d\.csv$/u, ''), s = summary[source] ??= {messages: 0, written: 0, valid: 0, judged: 0, accepted: 0, corrected: 0, rejectedNoCorrection: 0, labelled: 0}
+    const source = f.replace(/-\d\d\.csv$/u, ''), s = summary[source] ??= {messages: 0, valid: 0, judged: 0, accepted: 0, corrected: 0, rejectedNoCorrection: 0, labelled: 0}
     const [h, ...b] = readCsv(readFileSync(join(parts, f), 'utf8')), messages = b.filter(r => r[h.indexOf('text')])
     s.messages += messages.length
     const circuits = new Map(jsonl(join(parts, f.replace(/\.csv$/u, '.circuits.jsonl'))).map(c => [c.n, c]))
