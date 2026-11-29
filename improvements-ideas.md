@@ -189,6 +189,15 @@ are the levers.
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- E7 done (strategies/brainvss/e7/README.md, results/): the text star by soft reading (E1b-cont beam 8, histories
+  teacher-forced, star = probability-weighted mix of B0 stars with route-book key superpositions; loss pulls to every
+  accepted S*, margin against judged rejections). Unit test exact (cos 1.000 on 1,238 dev circuits without pointers).
+  Chooser among near misses works (fresh f, ~39 candidates: exact E7 53.6% vs ModernBERT 30.0%, B2 14.5%); between
+  spaCy and rVSS it does not beat always-spaCy (acc 90.3% vs 92.8%; nlu 78.2% vs 85.9%). Beam 4-32 choose alike and the
+  forced accepted star would choose right 98%: the limit is the reader's weights (E1's beam holds the accepted circuit
+  for only 43% of dev). Margin ranks risk (pool quartiles 32/68/84/93% accepted). Next in the same direction (E7b):
+  make the soft reader hold the right circuit: re-read training texts with e7a and train on its own beams, all 37,531
+  groups, E1c's stack features; Astra review of E7's failures first.
 - Night updates: streaming cuts done (agent 3; eval-results/2026-11-29-longtext-cuts/): cuts are 97-98% safe but find
   only 54-68% of safe positions; with more text in view rVSS merges the next message at 13-18% of junctions; fix =
   train rVSS on joined messages (junctions safe by construction). Bulk general: Codex judge step 01 published (23,103
