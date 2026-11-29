@@ -189,6 +189,9 @@ are the levers.
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- brainVSS vs rVSS breakdown (strategies/brainvss/e1/results/rvss-vs-e1c-breakdown.md, fresh f): of the 15-point
+  gap at moves level, 10.2 points are the number of wires (E1c too few 13.9% / too many 10.0% vs rVSS 8.0 / 5.7), 3.4
+  their boundaries, ~0 wire types, 1.8 keys. Grouping (when to open and close a wire) is where brainVSS loses.
 - E7 done (strategies/brainvss/e7/README.md, results/): the text star by soft reading (E1b-cont beam 8, histories
   teacher-forced, star = probability-weighted mix of B0 stars with route-book key superpositions; loss pulls to every
   accepted S*, margin against judged rejections). Unit test exact (cos 1.000 on 1,238 dev circuits without pointers).
