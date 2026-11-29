@@ -217,6 +217,12 @@ messages, where it does worse.
   learned readers must hold the fresh sample out of training (decision to put to the owner). B3 (vote decides the
   receiver): after a leak fix, seed 1 is level with its control; stop rule fails so far. Beacon as a confidence signal:
   no gain (AUC 0.778 -> 0.781).
+- Held-out rVSS curve (a19b recipe on d19nf, 8 epochs, fresh f never seen): rVSS-alone exact flattens from epoch 4 at
+  about 67.5% webmeet / 72% general (a19b on seen texts: 81.4% / 79.9%); the two-reading rule about 87.4% / 92.3%
+  (a19b 96.2% / 96.6%), single readings wrong 4-5%. More epochs of the same recipe do not close the gap: about 9 points
+  (webmeet) and 4 (general) of a19b's figures come from having trained on the texts. These are exact-match numbers; the
+  held-out rVSS's GOAL (judge-accepted, which also counts acceptable non-label circuits) is not measured yet.
+  Circuits: .local-data/brainvss/b3/rvss-nf.jsonl (epoch 8).
 - Codex hit its usage limit on 2026-11-29 at about 07:00 ("try again at Dec 2nd, 2026 9:21 AM"): 41,497 of the
   101,118 remaining messages judged (27,542 accepted, 13,955 corrected), verdicts in
   `eval-results/2026-11-29-codex-remaining/part-?.verdicts.jsonl`, not published. Rerunning the same part-??.csv files
