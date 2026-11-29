@@ -195,6 +195,13 @@ messages, where it does worse.
   98.9% (lower bound 98.2%). Running (`eval-results/2026-11-29-codex-remaining/`): Codex on a fresh random 300 of rule B
   (the check before writing those labels) and Codex full mode (verdict + correction, rVSS circuit as alt where it differs)
   on the other 101,118, lowest score first. Nothing published until the owner agrees.
+- Owner decision 2026-11-29: readers may return 2-3 circuits when a message is ambiguous (natural language is); a
+  message counts as read when one of them is the annotated circuit; asking the user or another heuristic is better than
+  being confidently wrong. To do: the strategy contract (today one circuit per message, ambiguity only as
+  `attachment=ambiguous`) becomes 1-3 circuits ordered by preference, each with a confidence, plus "ask"; the table
+  reports GOAL at top-1 and at top-3, the mean number of readings and the ask rate; judges grade every returned circuit
+  and mark messages that are really ambiguous, so extra readings cannot hide confident errors. brainVSS B3r (few
+  candidates chosen by verification) is the first place to measure it (oracle@2, oracle@3, a selective rule).
 - Overnight 2026-11-28/29 (owner asleep): calibration of the ModernBERT verifier against ~3,000 Codex verdicts on the
   unverified webmeet messages (`eval-results/2026-11-28-calibration/`, no labels written: decide with the owner);
   brainVSS B1 report, r0, B3c. At most 4 CPU processes in total, one GPU job at a time.
