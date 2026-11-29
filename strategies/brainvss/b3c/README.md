@@ -285,23 +285,30 @@ K = 1 or 4).
 | rVSS a19b | - | 84.5% | 0.953 | 84.3% | 0.958 | 84.4% | 0.954 | 85.5% |
 | spaCy | - | 80.9% | 0.948 | 90.3% | 0.973 | 83.4% | 0.954 | 84.0% |
 
-SEEDS_TABLE
+Over seeds (mean ± standard deviation; the flat setting has one seed: its seeds 2 and 3 waited for the GPU behind
+other agents' jobs and were dropped):
+
+| Setting (seeds) | Dev exact | webmeet exact | webmeet F1 | general exact | general F1 | all exact | all F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| flat vsa2, hinge + aux, judged x3, 14 epochs (1) | 53.7 | 34.6 | 0.821 | 26.5 | 0.798 | 32.4 | 0.815 |
+| structured v2s, hinge, K = 4, judged x3, from v1 (3) | 58.7 ± 0.3 | 37.8 ± 0.2 | 0.815 ± 0.000 | 33.0 ± 0.4 | 0.802 ± 0.002 | 36.5 ± 0.2 | 0.812 ± 0.000 |
 
 **What it says.**
 
 - **Structured training helps, and helps most where the critic sees structure.** On flat span stars, the hinge beats
   the per-span loss on the same features (v2 `hinge` 23.4% against `bce` 21.5% exact on fresh f; `vsa2-hinge-aux`
   30.2% against `vsa2-bce` 29.4%), a small gain. On v1's structured stars, fine-tuning v1's critic with the hinge
-  raises exact grouping from 29.8% to 34.3% (K = 1), and to 36.3% when the chart keeps the 4 best insides of every span
-  in training and decoding (`v2s-K4-jw3`; webmeet 37.6%, general 32.8%; development split 58.9% against v1's 46.9%).
+  raises exact grouping from 29.8% to 34.3-35.3% (K = 1), and to 36.5% ± 0.2 (three seeds) when the chart keeps the 4
+  best insides of every span in training and decoding (`v2s-K4-jw3`; webmeet 37.8%, general 33.0%; development split
+  58.7% against v1's 46.9%).
 - **The search must be the one trained with.** A critic trained with the 1-best chart loses when decoded with a wider
   chart (v2s-hinge-lr3: development 55.4% at K = 1, 53.0% at K = 2, 50.7% at K = 4) although the label outscores the
-  decoded grouping less often (fresh-f search errors 591, 230, 146): its 1-best search errors were hiding groupings it
+  decoded grouping less often (fresh-f search errors 515 of 1,532 wrong, 151 of 1,578, 67 of 1,625): its 1-best search errors were hiding groupings it
   had never been trained against. Trained with K = 4, the same search gives the best results; decoding that critic
-  with K = 8 changes nothing (development 58.7% against 58.9%, fresh f 36.3% both; search errors 40 against 55).
+  with K = 8 changes nothing (development 58.7% against 58.9%, fresh f 36.3% both; search errors 40 against 55 of 1,483).
 - **Critic against search errors.** v1: 76% critic errors, 24% search errors. Flat stars (exact chart): 100% critic
-  errors by construction. v2s at K = 1: 514 of 1,534 wrong groupings are search errors (34%); at K = 4: 55 of 1,483
-  (4%). With structured training and a 4-best chart the remaining failures are almost all the critic's.
+  errors by construction. v2s at K = 1: 514 of 1,534 wrong groupings are search errors (34%, `v2s-hinge-lr3`; 523 of
+  1,508 for `v2s-K1-jw3`); at K = 4: 55-66 of 1,472-1,483 over the three seeds (4%). With structured training and a 4-best chart the remaining failures are almost all the critic's.
 - **The right edge matters for flat stars**: reading the group from its last word as well (`vsa2`, with 512 hidden
   units and 8 epochs) lifts the flat critic from 21.8-23.4% to 30.2% exact; the runs differ in more than the right edge
   (hidden 256 and 4 epochs before), but after one epoch, on development, `vsa2-hinge-aux` is at 35.7% against 26.4% for
@@ -316,7 +323,7 @@ SEEDS_TABLE
   0.74-0.75 for v2 against 0.73 for v1.
 
 **A label-convention drift behind the whole-message spans.** The edge markers did not remove the extra whole-message
-groups (v1 308, v2 flat 274-311, v2s 148-163 on the wrong fresh-f messages). Most of them are not a model failure:
+groups (v1 308, v2 flat 201-311, v2s 145-166 on the wrong fresh-f messages; judged weight 3 lowers them: flat 245 → 201). Part of them likely comes from the labels:
 among messages with a sentence-ending mark inside (counted only for this analysis, never used by any reader), the
 training labels have one group covering the whole message in 37.3% of the labels settled by agreement and 26.0% of the
 judged ones, but the fresh-f labels in only 6.3% (judged) and 1.9% (others). The judges of fresh f split
@@ -331,8 +338,6 @@ here. Keying every candidate would mean scoring each span under each of the four
 chart's inner loop, after computing the posteriors for every message: not feasible in this run. The group stars stay
 unkeyed (v1's simplification, still listed below).
 
-
-
 ## Design parts: built, simplified, missing
 
 | Design part (DESIGN B3c) | State |
@@ -346,7 +351,7 @@ unkeyed (v1's simplification, still listed below).
 | punctuation and capitals | **added** as evidence terms (mark stars, a capital star) in the group, context and control stars; never a rule |
 | classifier, size features | built: MLP 1,051,137 weights; controls bag-of-words MLP, sizes only, logistic regressions |
 | calibration of its probability on judged circuits | **simplified**: calibration measured on fresh f (table); no separate calibration fitted on judged circuits |
-| three seeds before a conclusion | v1: MLP critic and bag-of-words control 3 seeds; size-only, logistic regressions, the v1 search 1 seed. v2: the structured setting (v2s, K = 4) and the flat setting (vsa2-jw3) 3 seeds; the other v2 runs 1 seed |
+| three seeds before a conclusion | v1: MLP critic and bag-of-words control 3 seeds; size-only, logistic regressions, the v1 search 1 seed. v2: the structured setting (v2s, K = 4) 3 seeds; every other v2 run, the flat setting included, 1 seed (its seeds 2 and 3 were dropped: the GPU was busy with other agents' jobs) |
 | decoding as a search with backtracking: beam over partial constellations, or a chart over spans | v1: the chart over spans (contiguous spans only). v2: the chart trained in the loop (structured hinge, loss-augmented); exact for flat stars; for structured stars a K-best chart (the K best insides of every span, a beam over partial constellations), K = 4 |
 | scores calibrated as probabilities (v1) / as tree scores (v2) | v2's span scores are trained as log-potentials of whole groupings (hinge), not as probabilities: they are not calibrated and v1's calibration table does not apply to them |
 | keys from B1's route book in the group star | **missing** (asked again for v2): the route book needs the wire's type and the station posteriors, which a candidate span does not have (see v2) |
