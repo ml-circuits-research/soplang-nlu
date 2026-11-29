@@ -4,7 +4,8 @@
 //                                                       (chunks routed already are skipped)
 //   node tests/benchmark/syntax/bulk/route.mjs apply [--dry]   writes the labels of every auto row whose message has no
 //        label yet (accepted_by "agreement", source "spacy+rvss") and appends it to the provenance file
-//        webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general.jsonl {text, sop, score, rule}
+//        webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general.jsonl {text, sop, score, rule, calibration}
+//        (calibration: the rule's estimated share right and its one-sided 95% lower bound, rule.json)
 // The rule is eval-results/2026-11-29-bulk-general/rule.json {name, thresholds: {corpus: minimum score}}: spaCy and rVSS
 // write the same core and the verifier's score of that circuit reaches the corpus's threshold (a corpus without a
 // threshold is never auto-labelled). Codex rows: {text, sop, alt, score, kind}: sop is spaCy's circuit (kind "spacy"),
@@ -40,13 +41,15 @@ if (words[0] === 'route') {
   console.log(JSON.stringify(report))
 } else if (words[0] === 'apply') {
   const labels = readLabels(defaultSyntacticDir), changes = new Map(), lines = []
+  const {estimate} = JSON.parse(readFileSync(ruleFile, 'utf8'))
+  const calibration = estimate ? {share: Math.round(estimate.share * 1e4) / 1e4, lower5: Math.round(estimate.lower5 * 1e4) / 1e4, judged: estimate.judged} : null
   const stat = {auto: 0, labelled: 0, alreadyLabelled: 0, gone: 0}
   for (const f of readdirSync(routed).filter(f => /^auto-\d+\.jsonl$/u.test(f)).sort()) for (const r of read(`${routed}/${f}`)) {
     stat.auto++
     if (!labels.files.has(r.text)) { stat.gone++; continue }
     if (labels.get(r.text) || changes.has(r.text)) { stat.alreadyLabelled++; continue }
     changes.set(r.text, labelLine({text: r.text, label: r.sop, source: 'spacy+rvss', accepted_by: 'agreement'}))
-    lines.push({text: r.text, sop: r.sop, score: Math.round(r.score * 1e6) / 1e6, rule: r.rule}); stat.labelled++
+    lines.push({text: r.text, sop: r.sop, score: Math.round(r.score * 1e6) / 1e6, rule: r.rule, calibration}); stat.labelled++
   }
   console.log(JSON.stringify(stat))
   if (named.dry) process.exit(0)

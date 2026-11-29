@@ -1,5 +1,24 @@
 {
- "name": "none (2026-11-29 calibration: no union of agreeing cells reaches 98%; every message goes to Codex)",
- "thresholds": {},
+ "name": "option b (owner 2026-11-29): spaCy and rVSS a19b write the same core and the verifier score reaches the corpus threshold (the 32 agreeing cells of the greedy path, calibration.md)",
+ "thresholds": {
+  "topv2": 0.995,
+  "sgd": 0.9,
+  "treedst": 0.998,
+  "smcalflow": 0.995,
+  "taskmaster": 0.99,
+  "snips-nlu-benchmark": 0.9,
+  "multiwoz": 0.995,
+  "magicbrush": 0.998,
+  "generated-mistral-2026-11-28": 0.9,
+  "clinc150": 0.97,
+  "fb-multilingual-2019": 0.995
+ },
+ "estimate": {
+  "messages": 148972,
+  "judged": 416,
+  "share": 0.9817549076157985,
+  "lower5": 0.9711751448107676,
+  "estimator": "empirical-Bayes prior per agree x score bin, strength 20 judged rows"
+ },
  "calibration": "eval-results/2026-11-29-bulk-general/calibration/calibration.md"
 }
