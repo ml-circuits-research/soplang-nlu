@@ -173,6 +173,23 @@ Weakest source for all: nvBench chart requests (spaCy 57.1%). Sol-Astra agreemen
 on NLU is far: spaCy needs +12 points; the readers' data (varied general corpora being labelled) and the text star (E7)
 are the levers.
 
+**Running on 2026-11-29 night (pick up here, newest):**
+- Running agents (commit only; the coordinator pushes both repos after each report): (1) bulk general labelling (rule b
+  auto-labels + one Codex pass in 50k steps; ModernBERT scoring the new circuits on the GPU; fresh 400 check pending);
+  (2) long texts import (100 diverse held out in nlu/long-texts/, rest to syntactic/general/long-texts/; Codex labels);
+  (3) streaming long-text reading with safe cuts + the concatenation benchmark on the fresh-f sample; (4) brainVSS E7,
+  THE PRIORITY (owner's direction: the text's star by soft reading, trained on the star; gap test done: circuit stars
+  separate near misses, median gap 0.51; soft reader coded; data and candidate pools being prepared; training waits for
+  the GPU). Done today: NLU benchmark (spaCy 86.3%, rVSS 71.5%, r0b 63.4%; two readings 90.0%), E1c, E1d (no net chooser
+  gain with held-out rVSS; B2+ModernBERT raise single-reading coverage to 72.8% at 1.59%), documentation (docs/validation,
+  docs/brainvss, insights page).
+- Rules to keep: explain every short name in parentheses; stay on the owner's direction (E7), Astra advises only; fresh
+  agents per task; subagents never push; files under ~40 MB; node --max-old-space-size=24000 for label tools; GPU only
+  via tools/gpu-run.sh; re-arm the memory/orphan-GPU monitor every 30 min; kill only exact PIDs of waiter shells.
+- Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
+  benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
+  retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+
 **Running on 2026-11-29 evening (pick up here, after compaction):**
 - Background agents (each commits only; subagents may not push, the coordinator pushes both repos periodically with
   `git push origin main`; replace agents with fresh ones when a task ends instead of resuming them, owner's wish):
