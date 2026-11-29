@@ -13,6 +13,13 @@ chosen with it is right as a whole on only 29.8% of fresh-f messages (rVSS a19b 
 below). In three of four failures the critic itself prefers the wrong grouping to the label's; a better search would
 fix at most the other quarter. As it stands, the critic is not a grouping reader.
 
+**v2 (below).** Trained over whole groupings (structured hinge with the chart in the loop, as span-based parsers),
+v1's structured stars with a 4-best chart reach 36.5% ± 0.2 exact grouping on fresh f over three seeds (webmeet
+37.8%, general 33.0%; group F1 0.812; development split 58.7% against v1's 46.9%), up from v1's 29.8%; the search now
+accounts for only 4% of the wrong groupings, so what remains is the critic's. Still far below rVSS a19b (84.4%) and
+spaCy (83.4%). Part of the gap is a label-convention drift: fresh-f judges split multi-sentence messages far more
+often than the training labels do.
+
 ## Files
 
 | File | What |
@@ -24,6 +31,10 @@ fix at most the other quarter. As it stands, the critic is not a grouping reader
 | `search.py` | the grouping search: a chart over spans scored by the critic |
 | `diagnose.py` | why the search fails: search error or critic error, and what differs |
 | `summarize.py` | the tables below |
+| `prep2.py`, `accepted-by.mjs` | v2: the messages as arrays (words, marks, capitals, label spans), and who accepted each label |
+| `train2.py` | v2: flat span stars, exact chart, structured hinge and per-span loss |
+| `train3.py` | v2s: v1's structured stars, K-best chart batched on the GPU, structured hinge; `--evaluate` measures a run again with another K |
+| `summarize2.py` | v2 tables |
 | `run.sh` | every step in order (the critic as one GPU job through `tools/gpu-run.sh`) |
 
 Large files are in `.local-data/brainvss/b3c/` (git-ignored): `messages.jsonl`, `groups/shard<i>.*.npy` (11 GB),
@@ -251,7 +262,30 @@ never trained on); fresh f was measured once per run.
 **Results on the development split and fresh f** (seed 1 unless said; exact = the set of the wires' word sets equal
 to the label's; F1 over groups; fresh f: 2,590 messages, webmeet 1,891, general 699):
 
-V2_TABLES
+Runs (all trained on the 95,871 training messages whose label groups are contiguous): `bce`, `hinge` flat stars,
+256 hidden units, 3-4 epochs; `vsa2-*` flat stars with the right-edge star, 512 hidden units (`-bce` per-span loss,
+`-hinge-aux` hinge + BCE, 8 epochs; `-jw1-e14`, `-jw3` 14 epochs, judged weight 1 or 3); `bow-jw3` the bag-of-words
+control in the `vsa2-jw3` setting; `v2s-*` v1's structured stars from v1's critic, learning rate 3e-4 (`hinge-lr3`: 4
+epochs of 40,000 messages, judged weight 1, K = 1; `K1-jw3`, `K4-jw3`: 6 epochs of 48,000 messages, judged weight 3,
+K = 1 or 4).
+
+| Reader | Dev exact | webmeet exact | webmeet F1 | general exact | general F1 | all exact | all F1 | label contiguous: exact |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v1: chart + critic (vsa-mlp-s1) | 46.9% | 31.2% | 0.780 | 26.0% | 0.761 | 29.8% | 0.775 | 31.9% |
+| v2 bce | 38.1% | 23.9% | 0.766 | 15.2% | 0.713 | 21.5% | 0.753 | 23.0% |
+| v2 hinge | 41.6% | 25.5% | 0.777 | 17.6% | 0.731 | 23.4% | 0.766 | 25.0% |
+| v2 vsa2-bce | 52.0% | 30.8% | 0.815 | 25.8% | 0.788 | 29.4% | 0.808 | 31.4% |
+| v2 vsa2-hinge-aux | 52.7% | 31.6% | 0.815 | 26.6% | 0.790 | 30.2% | 0.809 | 32.3% |
+| v2 vsa2-jw1-e14 | 55.4% | 32.5% | 0.820 | 26.3% | 0.790 | 30.8% | 0.813 | 32.9% |
+| v2 vsa2-jw3 | 53.7% | 34.6% | 0.821 | 26.5% | 0.798 | 32.4% | 0.815 | 34.6% |
+| v2 bow-jw3 | 20.8% | 16.1% | 0.666 | 10.3% | 0.593 | 14.6% | 0.648 | 15.6% |
+| v2 v2s-hinge-lr3 | 55.4% | 36.5% | 0.798 | 28.5% | 0.772 | 34.3% | 0.792 | 36.7% |
+| v2 v2s-K1-jw3-s1 | 54.6% | 37.1% | 0.799 | 30.6% | 0.777 | 35.3% | 0.794 | 37.8% |
+| v2 v2s-K4-jw3-s1 | 58.9% | 37.6% | 0.816 | 32.8% | 0.800 | 36.3% | 0.812 | 38.8% |
+| rVSS a19b | - | 84.5% | 0.953 | 84.3% | 0.958 | 84.4% | 0.954 | 85.5% |
+| spaCy | - | 80.9% | 0.948 | 90.3% | 0.973 | 83.4% | 0.954 | 84.0% |
+
+SEEDS_TABLE
 
 **What it says.**
 
@@ -312,7 +346,10 @@ unkeyed (v1's simplification, still listed below).
 | punctuation and capitals | **added** as evidence terms (mark stars, a capital star) in the group, context and control stars; never a rule |
 | classifier, size features | built: MLP 1,051,137 weights; controls bag-of-words MLP, sizes only, logistic regressions |
 | calibration of its probability on judged circuits | **simplified**: calibration measured on fresh f (table); no separate calibration fitted on judged circuits |
-| three seeds before a conclusion | MLP critic and bag-of-words control: 3 seeds; size-only, logistic regressions, and the search: 1 seed |
-| decoding as a search with backtracking: beam over partial constellations, or a chart over spans | the chart over spans is built (contiguous spans only); the beam is not |
+| three seeds before a conclusion | v1: MLP critic and bag-of-words control 3 seeds; size-only, logistic regressions, the v1 search 1 seed. v2: the structured setting (v2s, K = 4) and the flat setting (vsa2-jw3) 3 seeds; the other v2 runs 1 seed |
+| decoding as a search with backtracking: beam over partial constellations, or a chart over spans | v1: the chart over spans (contiguous spans only). v2: the chart trained in the loop (structured hinge, loss-augmented); exact for flat stars; for structured stars a K-best chart (the K best insides of every span, a beam over partial constellations), K = 4 |
+| scores calibrated as probabilities (v1) / as tree scores (v2) | v2's span scores are trained as log-potentials of whole groupings (hinge), not as probabilities: they are not calibrated and v1's calibration table does not apply to them |
+| keys from B1's route book in the group star | **missing** (asked again for v2): the route book needs the wire's type and the station posteriors, which a candidate span does not have (see v2) |
+| non-contiguous label groups | v1 and v2: a chart over contiguous spans cannot produce them; v2 leaves those messages out of training and reports them apart (167 fresh-f messages, exact 0%) |
 | exact grouping against a19b's grouping, split webmeet/general | built (above) |
 | a certainty for every group of a long text, decoding long texts block by block | **missing** (no long-text circuits exist yet, as in B0) |
