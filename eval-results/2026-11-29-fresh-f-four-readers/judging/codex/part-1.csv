@@ -1,0 +1,991 @@
+n,text,sop
+1,Let us add a room called Training room with 3 seats. That would help.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""us""
+@c2 syntax.clause form=nonfinite verb=""add"" complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""room""
+@c3 syntax.clause form=nonfinite verb=""called"" complement=$n3
+@n3 syntax.nominal dependent=""Training"" head=""room""
+@r1 syntax.relation marker=""with"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""3"" head=""seats""
+@n5 syntax.nominal head=""That""
+@c4 syntax.clause form=declarative auxiliary=""would"" verb=""help"" subject=$n5
+@r2 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$n2 to=$c3"
+2,make Oak room seat 8 people and put Floor 2 as its location,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""Oak"" dependent=""room"" head=""seat""
+@n2 syntax.nominal dependent=""8"" head=""people""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""put"" complement=$n3
+@n3 syntax.nominal head=""Floor""
+@n4 syntax.nominal head=""2""
+@r1 syntax.relation marker=""as"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""its"" head=""location""
+@r2 syntax.relation from=$n3 to=$n4"
+3,change the attendee on Design review from Ben to Bea,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""attendee""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""Design"" head=""review""
+@r2 syntax.relation marker=""from"" from=$c1 to=$n3
+@n3 syntax.nominal head=""Ben""
+@r3 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n4
+@n4 syntax.nominal head=""Bea"""
+4,"for Interview, notes should say resume walk-through, system design, then 10 min for questions","@r1 syntax.relation marker=""for"" from=$c1 to=$n1
+@n1 syntax.nominal head=""Interview""
+@n2 syntax.nominal head=""notes""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""say"" modifier=""system"" modifier=""design"" modifier=""then"" subject=$n2 complement=$n3 complement=$n4
+@n3 syntax.nominal dependent=""resume"" dependent=""walk"" head=""through""
+@n4 syntax.nominal dependent=""10"" head=""min""
+@r2 syntax.relation marker=""for"" from=$n4 to=$n5
+@n5 syntax.nominal head=""questions"""
+5,any chance you can make the planning meeting 45 mins? thanks,"@n1 syntax.nominal dependent=""any"" head=""chance""
+@n2 syntax.nominal head=""you""
+@c1 syntax.clause form=declarative auxiliary=""can"" verb=""make"" discourse=""thanks"" subject=$n2 complement=$n3 complement=$n4
+@n3 syntax.nominal dependent=""the"" head=""planning meeting""
+@n4 syntax.nominal dependent=""45"" head=""mins""
+@c2 syntax.clause form=fragment complement=$n1
+@r1 syntax.relation from=$n1 to=$c1"
+6,"how long is mid-year, and which room is mid-year in?","@c1 syntax.clause form=interrogative modifier=""how"" modifier=""long"" verb=""is"" subject=$n1
+@n1 syntax.nominal head=""mid-year""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n2 syntax.nominal dependent=""which"" head=""room""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""mid"" modifier=""year"" modifier=""in"" subject=$n2"
+7,delete the Tuesday check-in and rename Personal to Home,"@c1 syntax.clause form=imperative verb=""delete"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Tuesday"" dependent=""check"" head=""in""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""rename"" complement=$n2
+@n2 syntax.nominal head=""Personal""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""Home"""
+8,make a calendar named Team in blue,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""calendar""
+@c2 syntax.clause form=nonfinite verb=""named"" complement=$n2
+@n2 syntax.nominal head=""Team""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n3
+@n3 syntax.nominal head=""blue""
+@r2 syntax.relation from=$n1 to=$c2"
+9,new calendar named Personal in red,"@n1 syntax.nominal dependent=""new"" head=""calendar""
+@c1 syntax.clause form=nonfinite verb=""named"" complement=$n2
+@n2 syntax.nominal head=""Personal""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n3
+@n3 syntax.nominal head=""red""
+@c2 syntax.clause form=fragment complement=$n1
+@r2 syntax.relation from=$n1 to=$c1"
+10,set up a room named Maple with 10 seats,"@c1 syntax.clause form=imperative verb=""set"" modifier=""up"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""room""
+@c2 syntax.clause form=nonfinite verb=""named"" complement=$n2
+@n2 syntax.nominal head=""Maple""
+@r1 syntax.relation marker=""with"" from=$n1 to=$n3
+@n3 syntax.nominal dependent=""10"" head=""seats""
+@r2 syntax.relation from=$n1 to=$c2"
+11,create a room called Willow for 12 people,"@c1 syntax.clause form=imperative verb=""create"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""room""
+@c2 syntax.clause form=nonfinite verb=""called"" complement=$n2
+@n2 syntax.nominal head=""Willow""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""12"" head=""people""
+@r2 syntax.relation from=$n1 to=$c2"
+12,how many seats does the Cedar room have,"@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""seats""
+@c1 syntax.clause form=interrogative verb=""does"" modifier=""have"" complement=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""Cedar"" head=""room"""
+13,create a calendar called Work and book the design review on Work on Monday at 9:00 for 30 minutes,"@c1 syntax.clause form=imperative verb=""create"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""calendar""
+@c2 syntax.clause form=nonfinite verb=""called"" complement=$n2
+@n2 syntax.nominal head=""Work""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""book"" complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""design"" head=""review""
+@r1 syntax.relation marker=""on"" from=$c3 to=$n4
+@n4 syntax.nominal head=""Work""
+@r2 syntax.relation marker=""on"" from=$c3 to=$n5
+@n5 syntax.nominal head=""Monday""
+@r3 syntax.relation marker=""at"" from=$c3 to=$n6
+@n6 syntax.nominal head=""9:00""
+@r4 syntax.relation marker=""for"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""30"" head=""minutes""
+@r5 syntax.relation from=$n1 to=$c2"
+14,"just checking, how many bubbles did I add?","@c1 syntax.clause form=nonfinite modifier=""just"" verb=""checking""
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""bubbles""
+@c2 syntax.clause form=interrogative auxiliary=""did"" verb=""add"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""I""
+@r1 syntax.relation from=$c1 to=$c2"
+15,"just checking, how many diamonds did I add?","@c1 syntax.clause form=nonfinite modifier=""just"" verb=""checking""
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""diamonds""
+@c2 syntax.clause form=interrogative auxiliary=""did"" verb=""add"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""I""
+@r1 syntax.relation from=$c1 to=$c2"
+16,text boxes count?,"@c1 syntax.clause form=interrogative verb=""text"" complement=$n1
+@n1 syntax.nominal dependent=""boxes"" head=""count"""
+17,"just checking, how many boxes did I add?","@c1 syntax.clause form=nonfinite modifier=""just"" verb=""checking""
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""boxes""
+@c2 syntax.clause form=interrogative auxiliary=""did"" verb=""add"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""I""
+@r1 syntax.relation from=$c1 to=$c2"
+18,squares count?,"@n1 syntax.nominal head=""squares count""
+@c1 syntax.clause form=fragment complement=$n1"
+19,"just checking, how many stars did I add?","@c1 syntax.clause form=nonfinite modifier=""just"" verb=""checking""
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""stars""
+@c2 syntax.clause form=interrogative auxiliary=""did"" verb=""add"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""I""
+@r1 syntax.relation from=$c1 to=$c2"
+20,"just checking, how many squares did I add?","@c1 syntax.clause form=nonfinite modifier=""just"" verb=""checking""
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""squares""
+@c2 syntax.clause form=interrogative auxiliary=""did"" verb=""add"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""I""
+@r1 syntax.relation from=$c1 to=$c2"
+21,"okay, how many items does the diagram have?","@c1 syntax.clause form=interrogative discourse=""okay"" verb=""does"" discourse=""have"" subject=$n1 complement=$n2
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""items""
+@n2 syntax.nominal dependent=""the"" head=""diagram"""
+22,"right the slide fits six boxes, so how many nodes uh are in this flow?","@c1 syntax.clause form=declarative discourse=""right"" verb=""fits"" subject=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""slide""
+@n2 syntax.nominal dependent=""six"" head=""boxes""
+@k1 syntax.coordination conjunction=""so"" conjunct=$c1 conjunct=$c2
+@n3 syntax.nominal dependent=""how"" dependent=""many"" head=""nodes""
+@c2 syntax.clause form=interrogative discourse=""uh"" verb=""are"" complement=$n3
+@r1 syntax.relation marker=""in"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""this"" head=""flow"""
+23,could you how many boxes?,"@c1 syntax.clause form=interrogative verb=""could"" subject=$n1
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""how"" dependent=""many"" head=""boxes""
+@c2 syntax.clause form=fragment complement=$n2"
+24,well how many triangles are in the diagram?,"@c1 syntax.clause form=interrogative discourse=""well"" verb=""are"" complement=$n1
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""triangles""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""diagram"""
+25,"justc hecking, hlw many stars did I add?","@n1 syntax.nominal dependent=""justc"" head=""hecking""
+@n2 syntax.nominal dependent=""hlw"" dependent=""many"" head=""stars""
+@c1 syntax.clause form=interrogative auxiliary=""did"" verb=""add"" subject=$n3 complement=$n1
+@n3 syntax.nominal head=""I""
+@r1 syntax.relation from=$n1 to=$n2"
+26,"justc hecking, hlw many stars did I add?","@n1 syntax.nominal dependent=""justc"" head=""hecking""
+@n2 syntax.nominal head=""hlw many stars""
+@c1 syntax.clause form=interrogative auxiliary=""did"" verb=""add"" subject=$n3 complement=$n2
+@n3 syntax.nominal head=""I""
+@c2 syntax.clause form=fragment complement=$n1"
+27,"justchecking, how mahy squares did I add?","@c1 syntax.clause form=nonfinite verb=""justchecking""
+@c2 syntax.clause form=interrogative modifier=""how"" auxiliary=""did"" verb=""add"" subject=$n2 complement=$n1
+@n1 syntax.nominal dependent=""mahy"" head=""squares""
+@n2 syntax.nominal head=""I""
+@r1 syntax.relation from=$c2 to=$c1"
+28,how many connectors leave n1?,"@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""connectors""
+@c1 syntax.clause form=interrogative verb=""leave"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""n1"""
+29,arrows count?,"@n1 syntax.nominal dependent=""arrows"" head=""count""
+@c1 syntax.clause form=fragment complement=$n1"
+30,links count?,"@c1 syntax.clause form=interrogative verb=""links"" complement=$n1
+@n1 syntax.nominal head=""count"""
+31,connections count?,"@n1 syntax.nominal dependent=""connections"" head=""count""
+@c1 syntax.clause form=fragment complement=$n1"
+32,how many arrows leave n5?,"@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""arrows""
+@c1 syntax.clause form=interrogative verb=""leave"" complement=$n1 complement=$n2
+@n2 syntax.nominal head=""n5"""
+33,how many connectors leave Start?,"@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""connectors""
+@c1 syntax.clause form=interrogative verb=""leave"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""Start"""
+34,"two check nothing is missing, how many links are in the diagram?","@n1 syntax.nominal dependent=""two"" head=""check""
+@n2 syntax.nominal head=""nothing""
+@c1 syntax.clause form=declarative auxiliary=""is"" verb=""missing"" subject=$n2 complement=$n1
+@n3 syntax.nominal dependent=""how"" dependent=""many"" head=""links""
+@c2 syntax.clause form=interrogative verb=""are"" subject=$n3
+@r1 syntax.relation marker=""in"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""diagram"""
+35,how manu lines does the digaram have?,"@c1 syntax.clause form=interrogative modifier=""how"" verb=""does"" auxiliary=""have"" subject=$n1 complement=$n2
+@n1 syntax.nominal dependent=""manu"" head=""lines""
+@n2 syntax.nominal dependent=""the"" head=""digaram"""
+36,how manu lines does the digaram have?,"@c1 syntax.clause form=interrogative modifier=""how"" verb=""does"" subject=$n1
+@n1 syntax.nominal dependent=""manu"" head=""lines""
+@n2 syntax.nominal dependent=""the"" head=""digaram""
+@c2 syntax.clause form=interrogative verb=""have"" subject=$n2
+@r1 syntax.relation from=$c1 to=$c2"
+37,go ahead and how many connectors leave n1?,"@c1 syntax.clause form=imperative verb=""go"" modifier=""ahead""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""connectors""
+@c2 syntax.clause form=interrogative verb=""leave"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""n1"""
+38,"I mean, to check nothing is missing, how many arrows er are in the diagram?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""mean"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""check""
+@n2 syntax.nominal head=""nothing""
+@c3 syntax.clause form=declarative auxiliary=""is"" verb=""missing"" subject=$n2
+@n3 syntax.nominal dependent=""how"" dependent=""many"" head=""arrows""
+@c4 syntax.clause form=interrogative auxiliary=""er"" verb=""are"" subject=$n3
+@r2 syntax.relation marker=""in"" from=$c4 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""diagram""
+@r3 syntax.relation from=$c2 to=$c3"
+39,"I might have deleted it by mistake, is there still a box?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" auxiliary=""have"" verb=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation attachment=ambiguous marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""box"""
+40,"I might have deleted it by mistake, is there still a box?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" verb=""have"" modifier=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""box"""
+41,"I might have deleted it by mistake, is there still a triangle?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" auxiliary=""have"" verb=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation attachment=ambiguous marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""triangle"""
+42,"I might have deleted it by mistake, is there still a triangle?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" verb=""have"" modifier=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""triangle"""
+43,"I might have deleted it by mistake, is there still a star?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" auxiliary=""have"" verb=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation attachment=ambiguous marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""star"""
+44,"I might have deleted it by mistake, is there still a star?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" verb=""have"" modifier=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""star"""
+45,"I might have deleted it by mistake, is there still a square?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" verb=""have"" modifier=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""square"""
+46,"I might have deleted it by mistake, is there still a circle?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" auxiliary=""have"" verb=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation attachment=ambiguous marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""circle"""
+47,"I might have deleted it by mistake, is there still a circle?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""might"" verb=""have"" modifier=""deleted"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""by"" from=$c1 to=$n3
+@n3 syntax.nominal head=""mistake""
+@c2 syntax.clause form=interrogative verb=""is"" modifier=""still"" subject=$n4 complement=$n5
+@n4 syntax.nominal head=""there""
+@n5 syntax.nominal dependent=""a"" head=""circle"""
+48,I need you to make a circle labelled Study hours; then connect Study hours to Sleep. I appreciate it.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@n2 syntax.nominal head=""you""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""make"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""a"" head=""circle""
+@c3 syntax.clause form=nonfinite verb=""labelled"" complement=$n4
+@n4 syntax.nominal dependent=""Study"" head=""hours""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""connect"" complement=$n5
+@n5 syntax.nominal head=""Study hours""
+@r2 syntax.relation marker=""to"" from=$c4 to=$n6
+@n6 syntax.nominal head=""Sleep""
+@n7 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative verb=""appreciate"" subject=$n7 complement=$n8
+@n8 syntax.nominal head=""it""
+@r3 syntax.relation from=$n3 to=$c3"
+49,add a purple circle labelled Put bread in toaster.,"@c1 syntax.clause form=imperative verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""purple"" head=""circle""
+@c2 syntax.clause form=nonfinite verb=""labelled"" complement=$n2
+@n2 syntax.nominal dependent=""Put"" head=""bread""
+@r1 syntax.relation marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal head=""toaster""
+@r2 syntax.relation from=$n1 to=$c2"
+50,Let us create a star labelled Pet food; then connect Pet food to Dog. That would help.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""us""
+@c2 syntax.clause form=nonfinite verb=""create"" complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""star""
+@c3 syntax.clause form=nonfinite verb=""labelled"" complement=$n3
+@n3 syntax.nominal dependent=""Pet"" head=""food""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""connect"" complement=$n4
+@n4 syntax.nominal head=""Pet food""
+@r1 syntax.relation marker=""to"" from=$c4 to=$n5
+@n5 syntax.nominal head=""Dog""
+@n6 syntax.nominal head=""That""
+@c5 syntax.clause form=declarative auxiliary=""would"" verb=""help"" subject=$n6
+@r2 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$n2 to=$c3"
+51,"Hey, add a hexagon labelled Cat bar; then link Cat bar to Dog bar.","@c1 syntax.clause form=imperative discourse=""Hey"" verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""hexagon""
+@c2 syntax.clause form=nonfinite verb=""labelled"" complement=$n2
+@n2 syntax.nominal dependent=""Cat"" head=""bar""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""link"" complement=$n3
+@n3 syntax.nominal dependent=""Cat"" head=""bar""
+@r1 syntax.relation marker=""to"" from=$c3 to=$n4
+@n4 syntax.nominal head=""Dog bar""
+@r2 syntax.relation from=$n1 to=$c2"
+52,"Please, add a purple triangle labelled Club sign ups. Thanks!","@c1 syntax.clause form=imperative discourse=""Please"" verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""purple"" head=""triangle""
+@c2 syntax.clause form=nonfinite verb=""labelled"" complement=$n2
+@n2 syntax.nominal dependent=""Club"" head=""sign ups""
+@c3 syntax.clause form=fragment discourse=""Thanks""
+@r1 syntax.relation from=$n1 to=$c2"
+53,"Please, create a green hexagon labelled Club sign ups. Thanks!","@c1 syntax.clause form=imperative discourse=""Please"" verb=""create"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""green"" head=""hexagon""
+@c2 syntax.clause form=nonfinite verb=""labelled"" complement=$n2
+@n2 syntax.nominal dependent=""Club"" head=""sign ups""
+@c3 syntax.clause form=fragment discourse=""Thanks""
+@r1 syntax.relation from=$n1 to=$c2"
+54,Let us make Team A yellow. That would help.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""us""
+@c2 syntax.clause form=nonfinite verb=""make"" modifier=""yellow"" complement=$n2
+@n2 syntax.nominal head=""Team A""
+@n3 syntax.nominal head=""That""
+@c3 syntax.clause form=declarative auxiliary=""would"" verb=""help"" subject=$n3
+@r1 syntax.relation from=$c1 to=$c2"
+55,"Hey, make Cell A orange. That would help.","@c1 syntax.clause form=imperative discourse=""Hey"" verb=""make"" modifier=""orange"" complement=$n1
+@n1 syntax.nominal head=""Cell A""
+@n2 syntax.nominal head=""That""
+@c2 syntax.clause form=declarative auxiliary=""would"" verb=""help"" subject=$n2"
+56,make Is it done? orange.,"@c1 syntax.clause form=imperative verb=""make"" modifier=""orange""
+@c2 syntax.clause form=interrogative auxiliary=""Is"" verb=""done"" subject=$n1
+@n1 syntax.nominal head=""it""
+@r1 syntax.relation from=$c1 to=$c2"
+57,I need you to make Mix batter red. I appreciate it.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@n2 syntax.nominal head=""you""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""make"" modifier=""red"" subject=$n2 complement=$n3
+@n3 syntax.nominal head=""Mix"" dependent=""batter""
+@n4 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""appreciate"" subject=$n4 complement=$n5
+@n5 syntax.nominal head=""it"""
+58,"Please, make Supplier A blue. Thanks!","@c1 syntax.clause form=imperative discourse=""Please"" verb=""make"" modifier=""blue"" complement=$n1
+@n1 syntax.nominal head=""Supplier A""
+@c2 syntax.clause form=fragment discourse=""Thanks"""
+59,Could you make Bar A yellow. Thanks!,"@c1 syntax.clause form=interrogative auxiliary=""Could"" verb=""make"" modifier=""yellow"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""Bar A""
+@c2 syntax.clause form=fragment discourse=""Thanks"""
+60,Could you make Q1 to Q4 bars blue. Thanks!,"@c1 syntax.clause form=interrogative auxiliary=""Could"" verb=""make"" modifier=""blue"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""Q1""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""Q4"" head=""bars""
+@c2 syntax.clause form=fragment discourse=""Thanks"""
+61,Let us make Term 1 grades purple. That would help.,"@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""us""
+@c2 syntax.clause form=nonfinite verb=""make"" modifier=""purple"" complement=$n2 complement=$n3
+@n2 syntax.nominal head=""Term""
+@n3 syntax.nominal dependent=""1"" head=""grades""
+@n4 syntax.nominal head=""That""
+@c3 syntax.clause form=declarative auxiliary=""would"" verb=""help"" subject=$n4
+@r1 syntax.relation from=$c1 to=$c2"
+62,"add a text 260, 240 Rough","@c1 syntax.clause form=imperative verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""text""
+@n2 syntax.nominal head=""260, 240 Rough""
+@r1 syntax.relation from=$n1 to=$n2"
+63,set one node Plan,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal head=""Plan""
+@r1 syntax.relation from=$n1 to=$n2"
+64,set one node Plan,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node Plan"""
+65,make one node Core gray 260,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal head=""Core gray""
+@n3 syntax.nominal head=""260""
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$n2 to=$n3"
+66,set one node Core gray 260,"@c1 syntax.clause form=imperative verb=""set"" modifier=""gray"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""one"" head=""node"" dependent=""Core""
+@n2 syntax.nominal head=""260"""
+67,set one node Core gray 260,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal head=""Core gray""
+@n3 syntax.nominal head=""260""
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$n2 to=$n3"
+68,change a node 260 gray Core,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""node""
+@n2 syntax.nominal dependent=""260"" dependent=""gray"" head=""Core"""
+69,change a node Hub huge 400,"@c1 syntax.clause form=imperative verb=""change"" modifier=""huge"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""node"" dependent=""Hub""
+@n2 syntax.nominal head=""400"""
+70,update a node Hub huge 400,"@c1 syntax.clause form=imperative verb=""update"" modifier=""huge"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""node"" dependent=""Hub""
+@n2 syntax.nominal head=""400"""
+71,change a node 400 huge Hub,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""node""
+@n2 syntax.nominal dependent=""400"" dependent=""huge"" head=""Hub"""
+72,make one node Main Track Second Pass small,"@c1 syntax.clause form=imperative verb=""make"" modifier=""small"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal dependent=""Main"" dependent=""Track"" head=""Second Pass""
+@r1 syntax.relation from=$n1 to=$n2"
+73,set one node Main Track Second Pass small,"@c1 syntax.clause form=imperative verb=""set"" modifier=""small"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal dependent=""Main"" dependent=""Track"" head=""Second Pass""
+@r1 syntax.relation from=$n1 to=$n2"
+74,change a node small Second Pass Main Track,"@c1 syntax.clause form=imperative verb=""change"" modifier=""small"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""node""
+@n2 syntax.nominal head=""Second""
+@n3 syntax.nominal dependent=""Pass"" dependent=""Main"" head=""Track""
+@r1 syntax.relation from=$n2 to=$n3"
+75,set one node Second Pass 30,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal head=""Second Pass""
+@n3 syntax.nominal head=""30""
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$n2 to=$n3"
+76,change a node 30 Second Pass,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""a"" head=""node""
+@n2 syntax.nominal dependent=""30"" dependent=""Second"" head=""Pass"""
+77,change a node 30 Second Pass,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""node""
+@n2 syntax.nominal dependent=""30"" head=""Second Pass""
+@r1 syntax.relation from=$n1 to=$n2"
+78,make one node Kickoff medium Draft 400,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal dependent=""Kickoff"" dependent=""medium"" dependent=""Draft"" head=""400""
+@r1 syntax.relation from=$n1 to=$n2"
+79,set one node Kickoff medium Draft 400,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""one"" head=""node""
+@n2 syntax.nominal dependent=""Kickoff"" dependent=""medium"" dependent=""Draft"" head=""400"""
+80,change a node 400 Draft medium Kickoff,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""node""
+@n2 syntax.nominal dependent=""400"" dependent=""Draft"" dependent=""medium"" head=""Kickoff""
+@r1 syntax.relation from=$n1 to=$n2"
+81,get rid of a node North Area,"@c1 syntax.clause form=imperative auxiliary=""get"" verb=""rid""
+@r1 syntax.relation marker=""of"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""node"" dependent=""North"" head=""Area"""
+82,make one column Summary,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""column""
+@n2 syntax.nominal head=""Summary""
+@r1 syntax.relation from=$n1 to=$n2"
+83,make one column Summary,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""column Summary"""
+84,set one column Summary,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""column"" dependent=""Summary"""
+85,set one column Summary,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""column Summary"""
+86,change a circle Follow-up,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""circle""
+@n2 syntax.nominal dependent=""Follow"" head=""up""
+@r1 syntax.relation from=$n1 to=$n2"
+87,make one circle Follow-up,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" dependent=""circle"" head=""Follow-up"""
+88,make one circle Follow-up,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""circle""
+@n2 syntax.nominal dependent=""Follow"" head=""up""
+@r1 syntax.relation from=$n1 to=$n2"
+89,update a circle Follow-up,"@c1 syntax.clause form=imperative verb=""update"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""circle""
+@n2 syntax.nominal dependent=""Follow"" head=""up""
+@r1 syntax.relation from=$n1 to=$n2"
+90,set one circle Follow-up,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""circle""
+@n2 syntax.nominal dependent=""Follow"" head=""up""
+@r1 syntax.relation from=$n1 to=$n2"
+91,change a radial Roadmap,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""radial"" dependent=""Roadmap"""
+92,make one radial Roadmap,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""radial Roadmap"""
+93,update a radial Roadmap,"@c1 syntax.clause form=imperative verb=""update"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""radial"" dependent=""Roadmap"""
+94,set one radial Roadmap,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""radial Roadmap"""
+95,add a link Take 2 Notes,"@c1 syntax.clause form=imperative verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""link""
+@c2 syntax.clause form=imperative verb=""Take"" complement=$n2
+@n2 syntax.nominal head=""2 Notes"""
+96,make one solid Goal,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""solid Goal"""
+97,set one solid Goal,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1
+@n1 syntax.nominal dependent=""one"" head=""solid Goal"""
+98,change a solid Proposal Plan 12,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""solid"" dependent=""Proposal"" dependent=""Plan""
+@n2 syntax.nominal head=""12""
+@r1 syntax.relation from=$n1 to=$n2"
+99,change a solid Proposal Plan 12,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""solid""
+@n2 syntax.nominal dependent=""Proposal"" head=""Plan""
+@n3 syntax.nominal head=""12""
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$n2 to=$n3"
+100,update a solid Proposal Plan 12,"@c1 syntax.clause form=imperative verb=""update"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""solid"" dependent=""Proposal"" dependent=""Plan""
+@n2 syntax.nominal head=""12""
+@r1 syntax.relation from=$n1 to=$n2"
+101,set one solid Proposal Plan 12,"@c1 syntax.clause form=imperative verb=""set"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""one"" head=""solid Proposal"" dependent=""Plan""
+@n2 syntax.nominal head=""12"""
+102,make one solid Backup yellow Hub,"@c1 syntax.clause form=imperative verb=""make"" complement=$n1
+@n1 syntax.nominal dependent=""one"" dependent=""solid"" dependent=""Backup"" dependent=""yellow"" head=""Hub"""
+103,make one solid Backup yellow Hub,"@c1 syntax.clause form=imperative verb=""make"" modifier=""yellow"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""one"" head=""solid"" dependent=""Backup""
+@n2 syntax.nominal head=""Hub"""
+104,change a solid Hub yellow Backup,"@c1 syntax.clause form=imperative verb=""change"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""solid"" dependent=""Hub"" dependent=""yellow"" head=""Backup"""
+105,"one full sweep: picture at 10 tall, page at Relevant Information from the Ward titled, nothing left hanging","@n1 syntax.nominal dependent=""one"" dependent=""full"" head=""sweep""
+@n2 syntax.nominal head=""picture""
+@r1 syntax.relation marker=""at"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""10"" head=""tall""
+@n4 syntax.nominal head=""page""
+@r2 syntax.relation marker=""at"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""Relevant"" head=""Information""
+@r3 syntax.relation marker=""from"" from=$n4 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""Ward""
+@c1 syntax.clause form=nonfinite verb=""titled""
+@n7 syntax.nominal head=""nothing"" dependent=""left""
+@c2 syntax.clause form=nonfinite verb=""hanging"" subject=$n4
+@c3 syntax.clause form=fragment complement=$n1
+@r4 syntax.relation from=$n1 to=$n2
+@r5 syntax.relation from=$n4 to=$c1
+@r6 syntax.relation from=$n4 to=$n7"
+106,"sort out the picture's size and the page's title, whichever way reads best","@c1 syntax.clause form=imperative verb=""sort"" modifier=""out"" complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""picture""
+@r1 syntax.relation marker=""'s"" from=$n2 to=$n1
+@n2 syntax.nominal head=""size""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@n3 syntax.nominal dependent=""the"" head=""page""
+@r2 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal head=""title""
+@n5 syntax.nominal dependent=""whichever"" head=""way""
+@c2 syntax.clause form=declarative verb=""reads"" modifier=""best"" subject=$n5
+@c3 syntax.clause form=fragment complement=$n4
+@r3 syntax.relation from=$n4 to=$c2"
+107,"the Mark label goes italic at 22pt, and then in Garamond","@n1 syntax.nominal dependent=""the"" dependent=""Mark"" head=""label""
+@c1 syntax.clause form=declarative verb=""goes"" modifier=""italic"" subject=$n1
+@r1 syntax.relation marker=""at"" from=$c1 to=$n2
+@n2 syntax.nominal head=""22pt""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=fragment modifier=""then"" ellipsis=$c1
+@r2 syntax.relation marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal head=""Garamond"""
+108,"let's tilt Sort into italics, size its words 26, and set the face Verdana","@c1 syntax.clause form=imperative verb=""let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""tilt"" complement=$n2
+@n2 syntax.nominal head=""Sort""
+@r1 syntax.relation marker=""into"" from=$c2 to=$n3
+@n3 syntax.nominal head=""italics""
+@c3 syntax.clause form=imperative verb=""size"" complement=$n4 complement=$n5
+@n4 syntax.nominal dependent=""its"" head=""words""
+@n5 syntax.nominal head=""26""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""set"" complement=$n6
+@n6 syntax.nominal dependent=""the"" head=""face""
+@n7 syntax.nominal head=""Verdana""
+@r2 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$n6 to=$n7"
+109,"I'd have Mark in italics at 22 points, and the typeface Garamond afterwards","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'d"" verb=""have"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""Mark""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal head=""italics""
+@r2 syntax.relation marker=""at"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""22"" head=""points""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n5 syntax.nominal dependent=""the"" head=""typeface""
+@n6 syntax.nominal head=""Garamond"" dependent=""afterwards""
+@c2 syntax.clause form=fragment complement=$n5 ellipsis=$c1
+@r3 syntax.relation from=$n5 to=$n6"
+110,"right: Sort italic, 26 for its size, and the letterface Verdana to finish","@c1 syntax.clause form=imperative discourse=""right"" verb=""Sort"" complement=$n1
+@n1 syntax.nominal head=""italic""
+@n2 syntax.nominal head=""26""
+@r1 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""its"" head=""size""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n4 syntax.nominal dependent=""the"" head=""letterface""
+@n5 syntax.nominal head=""Verdana""
+@r2 syntax.relation marker=""to"" from=$n4 to=$n6
+@n6 syntax.nominal head=""finish""
+@c2 syntax.clause form=fragment complement=$n4 ellipsis=$c1
+@r3 syntax.relation from=$n1 to=$n2
+@r4 syntax.relation from=$n4 to=$n5"
+111,"right: Sort italic, 26 for its size, and the letterface Verdana to finish","@c1 syntax.clause form=imperative modifier=""right"" verb=""Sort"" complement=$k1
+@n1 syntax.nominal head=""italic""
+@n2 syntax.nominal head=""26""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""its"" head=""size""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n4
+@n4 syntax.nominal dependent=""the"" head=""letterface""
+@n5 syntax.nominal head=""Verdana""
+@r2 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""finish""
+@r3 syntax.relation from=$n1 to=$n2
+@r4 syntax.relation from=$n4 to=$n5"
+112,"right: Sort italic, 26 for its size, and the letterface Verdana to finish, please","@c1 syntax.clause form=imperative discourse=""right"" verb=""Sort"" complement=$n1
+@n1 syntax.nominal head=""italic""
+@n2 syntax.nominal head=""26""
+@r1 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""its"" head=""size""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n4 syntax.nominal dependent=""the"" head=""letterface""
+@n5 syntax.nominal head=""Verdana""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n6
+@n6 syntax.nominal head=""finish""
+@c2 syntax.clause form=fragment discourse=""please""
+@r3 syntax.relation from=$n1 to=$n2
+@r4 syntax.relation from=$n4 to=$n5"
+113,"right: Sort italic, 26 for its size, and the letterface Verdana to finish, please","@c1 syntax.clause form=imperative modifier=""right"" verb=""Sort"" discourse=""please"" complement=$k1
+@n1 syntax.nominal head=""italic""
+@n2 syntax.nominal head=""26""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""its"" head=""size""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n4
+@n4 syntax.nominal dependent=""the"" head=""letterface""
+@n5 syntax.nominal head=""Verdana""
+@r2 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""finish""
+@r3 syntax.relation from=$n1 to=$n2
+@r4 syntax.relation from=$n4 to=$n5"
+114,"how about italic on Mark, font size 22, font style Garamond?","@c1 syntax.clause form=fragment modifier=""how""
+@r1 syntax.relation marker=""about"" from=$c1 to=$n1
+@n1 syntax.nominal head=""italic""
+@r2 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Mark""
+@n3 syntax.nominal dependent=""font"" head=""size""
+@n4 syntax.nominal head=""22""
+@n5 syntax.nominal dependent=""font"" head=""style""
+@n6 syntax.nominal head=""Garamond""
+@r3 syntax.relation from=$n1 to=$n3
+@r4 syntax.relation from=$n3 to=$n4
+@r5 syntax.relation from=$n3 to=$n5
+@r6 syntax.relation from=$n5 to=$n6"
+115,"the Mark box earns italics, a 22pt read, and Garamond for the letters","@n1 syntax.nominal dependent=""the"" dependent=""Mark"" head=""box""
+@c1 syntax.clause form=declarative verb=""earns"" modifier=""italics"" subject=$n1
+@n2 syntax.nominal dependent=""a"" dependent=""22pt"" head=""read""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal head=""Garamond""
+@r1 syntax.relation marker=""for"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""letters""
+@c2 syntax.clause form=fragment complement=$k1 ellipsis=$c1"
+116,"settle it: Sort italic and 26pt now, Verdana style the moment after","@c1 syntax.clause form=imperative verb=""settle"" complement=$n1
+@n1 syntax.nominal head=""it""
+@c2 syntax.clause form=imperative verb=""Sort"" modifier=""italic""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3 conjunct=$c4
+@c3 syntax.clause form=imperative verb=""26pt"" modifier=""now""
+@c4 syntax.clause form=imperative verb=""Verdana"" modifier=""after"" complement=$n2 complement=$n3
+@n2 syntax.nominal head=""style""
+@n3 syntax.nominal dependent=""the"" head=""moment"""
+117,"italic on Sort at 26pt, then Verdana — hold the three together before the review","@c1 syntax.clause form=imperative verb=""italic""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n1
+@n1 syntax.nominal head=""Sort""
+@r2 syntax.relation attachment=ambiguous marker=""at"" from=$c1 to=$n2
+@n2 syntax.nominal head=""26pt""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2
+@n3 syntax.nominal head=""Verdana""
+@c2 syntax.clause form=imperative verb=""hold"" modifier=""together"" complement=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""three""
+@r3 syntax.relation marker=""before"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""review"""
+118,"the Mark label: italic across the word, 22pt when read, and Garamond as the house endorses","@n1 syntax.nominal dependent=""the"" dependent=""Mark"" head=""label""
+@n2 syntax.nominal head=""italic""
+@r1 syntax.relation marker=""across"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""word""
+@n4 syntax.nominal head=""22pt""
+@c1 syntax.clause form=declarative modifier=""when"" verb=""read"" subject=$n4
+@k1 syntax.coordination conjunction=""and"" conjunct=$c3 conjunct=$c4 conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=fragment modifier=""Garamond"" ellipsis=$c1
+@r2 syntax.relation marker=""as"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""house"" head=""endorses""
+@c3 syntax.clause form=fragment complement=$n1
+@c4 syntax.clause form=fragment complement=$n2"
+119,"push Sort to italics, size 26, then set the typeface Verdana — one pass, mind","@c1 syntax.clause form=imperative verb=""push"" complement=$n1
+@n1 syntax.nominal head=""Sort""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""italics""
+@n3 syntax.nominal head=""size""
+@n4 syntax.nominal head=""26""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""set"" complement=$n5 complement=$n6
+@n5 syntax.nominal dependent=""the"" head=""typeface""
+@n6 syntax.nominal head=""Verdana""
+@n7 syntax.nominal dependent=""one"" head=""pass""
+@n8 syntax.nominal head=""mind""
+@r2 syntax.relation from=$n1 to=$n3
+@r3 syntax.relation from=$n3 to=$n4
+@r4 syntax.relation from=$n5 to=$n7
+@c3 syntax.clause form=fragment complement=$n8"
+120,"one steady restyle for Sort: italic plus 26pt and the Verdana face, nothing drastic","@n1 syntax.nominal dependent=""one"" dependent=""steady"" head=""restyle""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Sort""
+@n3 syntax.nominal dependent=""italic"" dependent=""plus"" head=""26pt""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""Verdana"" head=""face""
+@n5 syntax.nominal head=""nothing""
+@c1 syntax.clause form=declarative verb=""drastic"" subject=$n5 complement=$k1
+@c2 syntax.clause form=fragment complement=$n1"
+121,"the Mark label could do with italics and a fair size, the face as it falls","@n1 syntax.nominal dependent=""the"" dependent=""Mark"" head=""label""
+@c1 syntax.clause form=declarative auxiliary=""could"" verb=""do"" subject=$n1 complement=$n4
+@r1 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal head=""italics""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@n3 syntax.nominal dependent=""a"" dependent=""fair"" head=""size""
+@n4 syntax.nominal dependent=""the"" head=""face""
+@r2 syntax.relation marker=""as"" from=$c1 to=$c2
+@n5 syntax.nominal head=""it""
+@c2 syntax.clause form=declarative verb=""falls"" subject=$n5
+@c3 syntax.clause form=fragment complement=$n3 ellipsis=$c1"
+122,"italic the Sort title and set the font size to 26, then the font style Verdana","@c1 syntax.clause form=imperative verb=""italic"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Sort"" head=""title""
+@k1 syntax.coordination conjunction=""and"" conjunction=""then"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""set"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""font"" head=""size""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""26""
+@n4 syntax.nominal dependent=""the"" head=""font style""
+@n5 syntax.nominal head=""Verdana""
+@c3 syntax.clause form=fragment complement=$n4 ellipsis=$c2
+@r2 syntax.relation from=$n4 to=$n5"
+123,"italic the Sort title and set the font size to 26, then the font style Verdana","@c1 syntax.clause form=imperative verb=""italic"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Sort"" head=""title""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""set"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""font"" head=""size""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""26""
+@c3 syntax.clause form=fragment modifier=""then"" complement=$n4 ellipsis=$c2
+@n4 syntax.nominal dependent=""the"" dependent=""font"" head=""style""
+@n5 syntax.nominal head=""Verdana""
+@r2 syntax.relation from=$n4 to=$n5"
+124,"italic the Mark title and set the fnat size to 22, then the font style Garamond","@c1 syntax.clause form=imperative verb=""italic"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Mark"" head=""title""
+@k1 syntax.coordination conjunction=""and"" conjunction=""then"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""set"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""fnat"" head=""size""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""22""
+@n4 syntax.nominal dependent=""the"" head=""font"" dependent=""style""
+@n5 syntax.nominal head=""Garamond""
+@c3 syntax.clause form=fragment complement=$n4 ellipsis=$c2
+@r2 syntax.relation from=$n4 to=$n5"
+125,"italic the Mark title and set the fnat size to 22, then the font style Garamond","@c1 syntax.clause form=imperative verb=""italic"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Mark"" head=""title""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""set"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""fnat"" head=""size""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""22""
+@c3 syntax.clause form=fragment modifier=""then"" complement=$n4 ellipsis=$c2
+@n4 syntax.nominal dependent=""the"" dependent=""font"" head=""style""
+@n5 syntax.nominal head=""Garamond""
+@r2 syntax.relation from=$n4 to=$n5"
+126,set the Sort words bold and italic at once,"@c1 syntax.clause form=imperative verb=""set"" modifier=""bold"" discourse=""and"" modifier=""italic"" modifier=""at"" modifier=""once"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Sort"" head=""words"""
+127,let's have Sort both italicised and bold,"@c1 syntax.clause form=imperative verb=""let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""have"" complement=$n2
+@n2 syntax.nominal head=""Sort""
+@n3 syntax.nominal head=""both""
+@c3 syntax.clause form=nonfinite verb=""italicised""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=fragment modifier=""bold"" ellipsis=$c3
+@r1 syntax.relation from=$c1 to=$c2
+@r2 syntax.relation from=$c2 to=$k1
+@r3 syntax.relation from=$n2 to=$n3"
+128,"emphasise Sort twice over — italic hand, bold weight","@c1 syntax.clause form=imperative verb=""emphasise"" modifier=""twice"" modifier=""over"" complement=$n1
+@n1 syntax.nominal head=""Sort""
+@n2 syntax.nominal dependent=""italic"" head=""hand""
+@n3 syntax.nominal dependent=""bold"" head=""weight""
+@c2 syntax.clause form=fragment complement=$n2 complement=$n3"
+129,"give the Crush copy the full slant: italics, bold, all of it","@c1 syntax.clause form=imperative verb=""give"" modifier=""bold"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" dependent=""Crush"" head=""copy""
+@n2 syntax.nominal dependent=""the"" dependent=""full"" head=""slant""
+@n3 syntax.nominal head=""italics""
+@n4 syntax.nominal head=""all""
+@r1 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal head=""it""
+@r2 syntax.relation from=$n2 to=$n3
+@r3 syntax.relation from=$n3 to=$n4"
+130,"bold and italic over all of the Sort words — every glyph, none left plain","@c1 syntax.clause form=fragment modifier=""bold"" discourse=""and"" complement=$n1
+@n1 syntax.nominal head=""italic""
+@r1 syntax.relation marker=""over"" from=$n1 to=$n2
+@n2 syntax.nominal head=""all""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""Sort"" head=""words""
+@n4 syntax.nominal dependent=""every"" head=""glyph""
+@n5 syntax.nominal head=""none""
+@c2 syntax.clause form=fragment modifier=""left"" modifier=""plain"" complement=$n4 complement=$n5"
+131,the Crush content passes through bold and italics before the reader skims,"@n1 syntax.nominal dependent=""the"" dependent=""Crush"" head=""content""
+@c1 syntax.clause form=declarative verb=""passes"" subject=$n1
+@r1 syntax.relation marker=""through"" from=$c1 to=$k1
+@n2 syntax.nominal head=""bold""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal head=""italics""
+@r2 syntax.relation marker=""before"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""reader"" head=""skims"""
+132,"strike the Sort copy bold, carry it into italics, and call the styling done","@c1 syntax.clause form=imperative verb=""strike"" modifier=""bold"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Sort"" head=""copy""
+@c2 syntax.clause form=imperative verb=""carry"" complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""into"" from=$c2 to=$n3
+@n3 syntax.nominal head=""italics""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""call"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""styling""
+@c4 syntax.clause form=nonfinite verb=""done""
+@r2 syntax.relation from=$c3 to=$c4"
+133,"strike the Sort copy bold, carry it into italics, and call the styling done","@c1 syntax.clause form=imperative verb=""strike"" modifier=""bold"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Sort"" head=""copy""
+@c2 syntax.clause form=imperative verb=""carry"" complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""into"" from=$c2 to=$n3
+@n3 syntax.nominal head=""italics""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""call"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""styling done"""
+134,"the Crush box could use some emphasis, your pick of which","@n1 syntax.nominal dependent=""the"" dependent=""Crush"" head=""box""
+@c1 syntax.clause form=interrogative auxiliary=""could"" verb=""use"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""some"" head=""emphasis""
+@n3 syntax.nominal dependent=""your"" head=""pick""
+@r1 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""which""
+@r2 syntax.relation from=$n2 to=$n3"
+135,"put a bit of weight behind Sort, style to suit","@c1 syntax.clause form=imperative verb=""put"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""bit""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""weight""
+@r2 syntax.relation attachment=ambiguous marker=""behind"" from=$c1 to=$n3
+@n3 syntax.nominal head=""Sort""
+@c2 syntax.clause form=imperative verb=""style""
+@r3 syntax.relation marker=""to"" from=$c2 to=$n4
+@n4 syntax.nominal head=""suit"""
+136,set the Sort wlnds bold and italic at once,"@c1 syntax.clause form=imperative verb=""set"" modifier=""bold"" discourse=""and"" modifier=""italic"" modifier=""at"" modifier=""once"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Sort"" head=""wlnds"""
+137,set the Crush words bold and italic at once,"@c1 syntax.clause form=imperative verb=""set"" modifier=""bold"" discourse=""and"" modifier=""italic"" modifier=""at"" modifier=""once"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""Crush"" head=""words"""
+138,put Triage wins and Queue waits into the n3 and n4 blanks,"@c1 syntax.clause form=imperative verb=""put"" modifier=""waits"" complement=$k1
+@n1 syntax.nominal dependent=""Triage"" head=""wins""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n2
+@n2 syntax.nominal head=""Queue""
+@r1 syntax.relation marker=""into"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""n3"" dependent=""and"" dependent=""n4"" head=""blanks"""
+139,"the n3 blank takes Fast laying, the n4 blank holds Rain delays","@n1 syntax.nominal dependent=""the"" dependent=""n3"" dependent=""blank"" dependent=""takes"" dependent=""Fast"" head=""laying""
+@n2 syntax.nominal dependent=""the"" dependent=""n4"" head=""blank""
+@c1 syntax.clause form=declarative verb=""holds"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""Rain"" head=""delays""
+@c2 syntax.clause form=fragment complement=$n1"
+140,let's write Triage wins over n3 and Queue waits over n4,"@c1 syntax.clause form=imperative verb=""let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""write"" modifier=""wins"" modifier=""waits"" complement=$n2
+@n2 syntax.nominal head=""Triage""
+@r1 syntax.relation marker=""over"" from=$c2 to=$k1
+@n3 syntax.nominal head=""n3""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal head=""Queue""
+@r2 syntax.relation marker=""over"" from=$c2 to=$n5
+@n5 syntax.nominal head=""n4""
+@r3 syntax.relation from=$c1 to=$c2"
+141,let's write Triage wins over n3 and Queue waits over n4,"@c1 syntax.clause form=imperative verb=""let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""write"" complement=$k1
+@n2 syntax.nominal dependent=""Triage"" head=""wins""
+@r1 syntax.relation marker=""over"" from=$n2 to=$n3
+@n3 syntax.nominal head=""n3""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n4
+@n4 syntax.nominal dependent=""Queue"" head=""waits""
+@r2 syntax.relation marker=""over"" from=$n4 to=$n5
+@n5 syntax.nominal head=""n4""
+@r3 syntax.relation from=$c1 to=$c2"
+142,"I'd fill both blanks — n3 with Triage wins, n4 with Queue waits","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'d"" verb=""fill"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""both"" head=""blanks""
+@n3 syntax.nominal head=""n3""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""Triage"" head=""wins""
+@n5 syntax.nominal head=""n4""
+@r2 syntax.relation marker=""with"" from=$n4 to=$n6
+@n6 syntax.nominal head=""Queue""
+@n7 syntax.nominal head=""waits""
+@r3 syntax.relation from=$n2 to=$n3
+@r4 syntax.relation from=$n4 to=$n7
+@r5 syntax.relation from=$n4 to=$n5"
+143,"I'd fill both blanks — n3 with Triage wins, n4 with Queue waits","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'d"" verb=""fill"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""both"" head=""blanks""
+@n3 syntax.nominal head=""n3""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""Triage"" head=""wins""
+@n5 syntax.nominal head=""n4""
+@r2 syntax.relation marker=""with"" from=$n4 to=$n6
+@n6 syntax.nominal head=""Queue waits""
+@r3 syntax.relation from=$n2 to=$n3
+@r4 syntax.relation from=$n4 to=$n5"
+144,"the two blanks in the corner: n3 for Fast laying, n4 for Rain delays","@n1 syntax.nominal dependent=""the"" dependent=""two"" head=""blanks""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""corner""
+@n3 syntax.nominal head=""n3""
+@r2 syntax.relation marker=""for"" from=$n1 to=$n4
+@n4 syntax.nominal dependent=""Fast"" head=""laying""
+@n5 syntax.nominal head=""n4""
+@r3 syntax.relation marker=""for"" from=$n1 to=$n6
+@n6 syntax.nominal dependent=""Rain"" head=""delays""
+@c1 syntax.clause form=fragment complement=$n1
+@r4 syntax.relation from=$n2 to=$n3
+@r5 syntax.relation from=$n4 to=$n5"
+145,how about Fast laying sliding into n3 and Rain delays into n4?,"@c1 syntax.clause form=fragment modifier=""how""
+@r1 syntax.relation marker=""about"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""Fast"" head=""laying""
+@c2 syntax.clause form=nonfinite verb=""sliding""
+@r2 syntax.relation marker=""into"" from=$c2 to=$n2
+@n2 syntax.nominal head=""n3""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@n3 syntax.nominal head=""Rain""
+@c3 syntax.clause form=nonfinite verb=""delays"" subject=$n3
+@r3 syntax.relation marker=""into"" from=$c3 to=$n4
+@n4 syntax.nominal head=""n4""
+@r4 syntax.relation from=$n1 to=$k1"
+146,how about Fast laying sliding into n3 and Rain delays into n4?,"@c1 syntax.clause form=fragment modifier=""how""
+@r1 syntax.relation marker=""about"" from=$c1 to=$k1
+@n1 syntax.nominal dependent=""Fast"" head=""laying""
+@c2 syntax.clause form=nonfinite verb=""sliding""
+@r2 syntax.relation marker=""into"" from=$c2 to=$n2
+@n2 syntax.nominal head=""n3""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n3
+@n3 syntax.nominal head=""Rain delays""
+@r3 syntax.relation marker=""into"" from=$n3 to=$n4
+@n4 syntax.nominal head=""n4""
+@r4 syntax.relation from=$n1 to=$c2"
+147,the n3 and n4 placeholders want Triage wins and Queue waits written over them,"@n1 syntax.nominal dependent=""the"" dependent=""n3"" dependent=""and"" dependent=""n4"" head=""placeholders""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""Triage"" head=""wins""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n3 syntax.nominal dependent=""Queue"" head=""waits""
+@c2 syntax.clause form=declarative verb=""written"" subject=$n3
+@r1 syntax.relation marker=""over"" from=$c2 to=$n4
+@n4 syntax.nominal head=""them"""
+148,please to add Fast laying and Rain delays into the n3 and n4 blanks,"@c1 syntax.clause form=fragment discourse=""please""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""Fast"" dependent=""laying"" dependent=""and"" dependent=""Rain"" head=""delays""
+@r2 syntax.relation marker=""into"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""n3"" dependent=""and"" dependent=""n4"" head=""blanks"""
+149,"Triage wins goes to the n3 blank first, Queue waits to the n4 after it, and both stay put","@n1 syntax.nominal dependent=""Triage"" head=""wins""
+@c1 syntax.clause form=declarative verb=""goes"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""n3"" dependent=""blank"" dependent=""first"" dependent=""Queue"" head=""waits""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""n4""
+@r3 syntax.relation marker=""after"" from=$n3 to=$n4
+@n4 syntax.nominal head=""it""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n5 syntax.nominal head=""both""
+@c2 syntax.clause form=declarative verb=""stay"" modifier=""put"" subject=$n5"
+150,"the n3 and n4 blanks open for filling: Fast laying across the pair first, Rain delays second","@n1 syntax.nominal dependent=""the"" dependent=""n3"" dependent=""and"" dependent=""n4"" dependent=""blanks"" dependent=""open"" dependent=""first"" dependent=""Rain"" dependent=""delays"" head=""second""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""filling""
+@n3 syntax.nominal dependent=""Fast"" head=""laying""
+@r2 syntax.relation marker=""across"" from=$n1 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""pair""
+@c1 syntax.clause form=fragment complement=$n1
+@r3 syntax.relation from=$n2 to=$n3"

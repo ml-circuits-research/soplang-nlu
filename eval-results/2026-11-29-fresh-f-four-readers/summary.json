@@ -1,0 +1,74 @@
+{
+ "run": "2026-11-29-fresh-f-four-readers",
+ "sample": "eval-results/2026-11-29-fresh-f-four-readers/sample.json.gz",
+ "sampleFrom": "eval-results/2026-11-28-syntax-benchmark-fresh-f (same sample, same labels before the run)",
+ "messages": 2592,
+ "strategies": {
+  "spacy": {
+   "status": "reused",
+   "startupMs": 1928,
+   "restarts": 0,
+   "file": "spacy.jsonl",
+   "messages": 2592,
+   "valid": 2592,
+   "errors": {},
+   "medianMs": 44.807,
+   "reusedFrom": "eval-results/2026-11-28-syntax-benchmark-fresh-f/spacy.jsonl"
+  },
+  "rvss": {
+   "status": "reused",
+   "file": "rvss.jsonl",
+   "reusedFrom": ".local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/outputs.jsonl",
+   "model": ".local-data/rvss/model/vsa2k2hmm-a19b (beam 4, CPU, reading rules off; from a17, 2 epochs on all annotated data d19s, spaCy first, judged targets x3, no weak-spot weights)",
+   "targets": "all annotated data at dataset aef1526 (nothing held out; with the hard-half level-4 labels); spaCy writer 3f13f69 where no judged target exists",
+   "messages": 2592,
+   "valid": 2580,
+   "errors": {
+    "invalid circuit: invalid": 12
+   },
+   "medianMs": 42.322,
+   "note": "a19b saw every fresh-f text in training (seen data)"
+  },
+  "rvss-heldout": {
+   "status": "reused",
+   "file": "rvss-heldout.jsonl",
+   "reusedFrom": ".local-data/brainvss/b3/rvss-nf.jsonl",
+   "model": "rVSS with the a19b recipe trained without the fresh-f texts (strategies/brainvss/b3/heldout.sh), epoch 8, decoded on the CPU",
+   "note": "held out: no fresh-f text was in its training data",
+   "messages": 2592,
+   "valid": 2581,
+   "errors": {
+    "invalid circuit: invalid": 11
+   }
+  },
+  "brainvss-r0": {
+   "status": "reused",
+   "file": "brainvss-r0.jsonl",
+   "reusedFrom": ".local-data/brainvss/b1/r0-fresh-f.outputs.jsonl",
+   "model": "brainVSS r0, the quick reader (strategies/brainvss/README.md, r0): a19b grouping, B1 route-book keys (full-rollin-s1)",
+   "note": "r0's own circuit for 2259 messages; a19b's circuit where r0's is invalid (322) or where r0 has no reading (11, texts outside B1's fresh-f set); such rows carry \"from\": \"a19b\". The a19b fallback inherits a19b's seen-data advantage.",
+   "own": 2259,
+   "invalidToA19b": 322,
+   "notReadToA19b": 11,
+   "messages": 2592,
+   "valid": 2585,
+   "errors": {
+    "invalid circuit: invalid": 7
+   }
+  }
+ },
+ "judging": {
+  "judge": "gpt-6.2-sol (Codex CLI, tests/benchmark/syntax/codex/judge-batch.mjs --mode full --rows 150, effort medium)",
+  "circuits": 800,
+  "judged": 795,
+  "accepted": 383,
+  "rejected": 412,
+  "waiting": "5 circuits (n=120, 193, 527, 528, 544): Codex rejected them three times but its corrected circuit never passed validateSyntax, so no verdict counts",
+  "files": "judging/codex/part-<k>.csv and part-<k>.verdicts.jsonl are what Codex read and wrote; judging/codex/convert.mjs writes judging/verdicts-<k>.jsonl and judging/corrections-<k>.jsonl from them",
+  "caution": "In the calibration against Opus (tests/benchmark/syntax/codex/split.mjs), Codex acceptances were reliable (4 wrong of 110) and its rejections were not (60 of 166 good circuits rejected). The circuits of rvss and spacy were judged before, mostly by Opus; most new circuits of rvss-heldout and brainvss-r0 were judged here by Codex alone, so their GOAL is likely an underestimate."
+ },
+ "publish": {
+  "done": false,
+  "reason": "judge-publish.mjs writes every circuit accepted in the run as the label of its message and has no option to keep existing labels. publish-check.mjs: the 383 accepted circuits would replace 364 labels, 346 of them labels whose circuit an Opus judge (claude-opus-5-5) accepted (334 accepted_by judge, 12 accepted_by written), 15 settled by agreement, 3 judged by gpt-6.2-sol. Not published."
+ }
+}
