@@ -302,7 +302,7 @@ md.append('\n## Best rules\n')
 md.append('| Target | Criterion | Rule | Labels without a judge | Estimated right (95%) | Lower bound |')
 md.append('| --- | --- | --- | --- | --- | --- |')
 for key, r in best.items():
-    if not r or 'N' not in r: md.append(f"| {key} | - | none | 0 | - | - |"); continue
+    if not r or 'N' not in r: md.append(f"| {key.split()[0]} | {' '.join(key.split()[1:])} | none | 0 | - | - |"); continue
     desc = f"{r['group']}, score >= {r['threshold']}" if 'group' in r else '; '.join(f"{g} >= {t}" for g, t in r['thresholds'].items() if t is not None)
     md.append(f"| {key.split()[0]} | {' '.join(key.split()[1:])} | {desc} | {r['N']:,.0f} | {fmt_iv(r)} | {pct(r['lower5'])} |")
 

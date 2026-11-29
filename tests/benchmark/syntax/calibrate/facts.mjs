@@ -23,6 +23,7 @@ const facts = {
   // the dataset commit when population.mjs read the labels (2026-11-28 22:38)
   datasetCommit: 'e23c423',
   rvssScored: jsonl(dir + '/scored-rvss.jsonl').length,
+  rvssOutputs: (() => { const c = {}; for (const r of jsonl(dir + '/rvss-a19b-outputs.jsonl')) { const k = r.sop ? 'valid' : (r.error ?? 'none').split(':')[0]; c[k] = (c[k] ?? 0) + 1 } return c })(),
   codexCalls: spacyLogs.length + rvssLogs.length,
   codexRowsSpacy: spacyLogs.reduce((s, l) => s + l.rows, 0),
   codexRowsRvss: rvssLogs.reduce((s, l) => s + l.rows, 0),
