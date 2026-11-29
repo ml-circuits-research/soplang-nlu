@@ -32,6 +32,8 @@ from prep import C_MSG, C_KIND, C_X, C_NB, C_STOK, C_SWIRE, C_PS, C_DPOS, C_CUR,
 try:
     from prep import C_H, C_HNB, C_HDPOS, C_HXT, C_HOPEN, C_A, C_ANB, C_AXT, C_AOPEN, XNONE
 except ImportError: pass
+try: from prep import C_CX          # prep.py --live: the wire whose rows are X's members as they stand (a record column)
+except ImportError: C_CX = 24
 
 NK = len(KEYS)
 DRAW = ['opener', 'pair', 'path', 'backward', 'beacon']
@@ -60,7 +62,7 @@ class GateMem(nn.Module):
 
 
 class E1(nn.Module):
-    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False):
         super().__init__()
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
         self.register_buffer('W', W); self.register_buffer('G', G)
@@ -111,7 +113,12 @@ class E1(nn.Module):
         self.g = nn.Linear(C + CK + 5 + 5, 5)
         self.beta = nn.Parameter(torch.tensor(10.0))
         # the gates
-        self.G1, self.G2 = GateMem(D, M, NG), GateMem(D, M, NG)
+        # gm: slots of the pair memories G1, G2 (0: M, as first built). pairlin: the two pair codes also read by a linear map
+        # (zero at the start), beside the slot lookup (rootcause-opus: close errors sit where G1/G2's attention is diffuse)
+        self.G1, self.G2 = GateMem(D, gm or M, NG), GateMem(D, gm or M, NG)
+        self.pairlin = pairlin
+        if pairlin:
+            self.pl = nn.Linear(4 * D, NG); nn.init.zeros_(self.pl.weight); nn.init.zeros_(self.pl.bias)
         self.gl = nn.Linear(C + CK + C + 5 + 5 + NK + 4 + 8 + 2, NG)
         # the close atoms
         self.fl = nn.Linear(CK + C + C + NK + 5 + (30 if holder else 0), len(FORMS)); self.holder = holder
@@ -193,6 +200,7 @@ class E1(nn.Module):
                          nn.functional.one_hot(c['rank'].clamp(0, 7), 8).float(), (c['dpos'].float().clamp(-12, 12) / 12)[:, None],
                          (c['dprev'].float().clamp(-12, 12) / 12)[:, None]], 1)
         gates = self.G1(q1) + self.G2(q2) + self.gl(gin)
+        if self.pairlin: gates = gates + self.pl(torch.cat([q1.real, q1.imag, q2.real, q2.imag], 1))
         if self.stack and 'gate' in c: gates = gates + self.stack_gates(c, tX, qs)
         if self.coord and 'coordrec' in c: gates = gates + self.coord_gates(c)
         return logits, addr, gates, Dr, g
@@ -305,7 +313,8 @@ class E1(nn.Module):
     def resolve(self, b, kap, pi, piY):
         """the per-record context tensors of a batch (teacher forcing: the label's keys and members)"""
         rec = b['rec']; dev = rec.device; D = self.D
-        X = rec[:, C_X]; isM = X < 0; Xc = X.clamp_min(0)
+        X = rec[:, C_CX] if rec.shape[1] > C_CX else rec[:, C_X]      # live records: the context wire (X's members as they stand)
+        isM = X < 0; Xc = X.clamp_min(0)
         xt = rec[:, C_XT]; kind = rec[:, C_KIND]
         stok, swire = rec[:, C_STOK], rec[:, C_SWIRE]; isword = swire < 0
         KCc = polar(self.KC); CK = KCc.shape[0]
@@ -413,6 +422,7 @@ class Data:
         rec = self.rec[cidx].astype(np.int64)
         cols = [(C_STOK, tsh), (C_CUR, tsh), (C_OPEN, tsh), (C_X, wsh), (C_SWIRE, wsh), (C_ROW, rsh)]
         if rec.shape[1] > 15: cols += [(C_H, wsh), (C_HOPEN, tsh), (C_A, wsh), (C_AOPEN, tsh)]
+        if rec.shape[1] > C_CX: cols += [(C_CX, wsh)]
         for col, sh in cols:
             v = rec[:, col]; rec[:, col] = np.where(v >= 0, v + sh[cloc], v)
         # soft-receiver terms and their factors
@@ -425,7 +435,8 @@ class Data:
         wire = Rw[:, 1] + wsh[rloc]
         out = dict(wid=g(self.toks[tidx]), left=g(left), right=g(right), post=g(self.post[tidx].astype(np.float32)), gb=g(self.gb[tidx]), ga=g(self.ga[tidx]),
                    tok0=g(tb[wloc]), wt=g(Wr[:, 3]), wtf=g(Wr[:, 4]), wdepth=g(Wr[:, 2]), wa=g(Wr[:, 5]), wamb=g(Wr[:, 7].astype(np.float32)),
-                   wweight=g(M[wloc, 6].astype(np.float32)), wfirst=g(self.wfirst[widx] + rsh[wloc]),
+                   wweight=g((M[wloc, 6] * (Wr[:, 2] > 0)).astype(np.float32)),       # a context wire (depth 0, prep.py --live) has no star of its own: no cosine
+                   wfirst=g(self.wfirst[widx] + rsh[wloc]),
                    lastchild=g(np.where(self.lastchild[ridx] >= 0, self.lastchild[ridx] + rsh[rloc], -1)),
                    wire=g(wire), p=g(Rw[:, 2]), st=g(Rw[:, 3]), y=g(Rw[:, 4]), cw=g(np.where(Rw[:, 7] >= 0, Rw[:, 7] + wsh[rloc], -1)),
                    rec=g(rec), rweight=g(M[cloc, 6].astype(np.float32)), rarea=g(M[cloc, 7]), rmsg=g(cloc),

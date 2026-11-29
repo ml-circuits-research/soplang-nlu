@@ -219,7 +219,7 @@ def evaluate(model, D, dev, bs=256, limit=0):
                            ('CHILD, gold aside', (kind == K['CHILD']) & (lab == ASIDE)), ('CLAIM, gold aside', (kind == K['CLAIM']) & (lab == ASIDE)),
                            ('CLAIM, gold claimed', (kind == K['CLAIM']) & (lab != ASIDE) & (lab >= 0))):
                 add(nm_, int((right & m).sum()), int(m.sum()))
-            cosv.append(out['cos'].cpu())
+            cosv.append(out['cos'][b['wdepth'] > 0].cpu())          # not the context wires of prep.py --live (depth 0)
             gw, ga_ = joint_loss(out, b, wins=True)
             for an, am in (('all', torch.ones_like(gw)), ('webmeet', ga_ == 0), ('general', ga_ == 1)):
                 add(f'words whose gold path outscores every structural alternative | {an}', int((gw & am).sum()), int(am.sum()))
@@ -254,6 +254,8 @@ def main():
     ap.add_argument('--stack', action='store_true', help='E1c: the gates see the holder and next ancestor, the route book votes in top and holder, the next two words')
     ap.add_argument('--eval-only', action='store_true', help='no training: evaluate the --init model (its own settings) under teacher forcing')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
+    ap.add_argument('--gm', type=int, default=0, help='slots of the pair memories G1, G2 (0: --M); from a smaller --init, the trained slots are repeated with a little noise on the keys, so the start reads as the init')
+    ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -267,10 +269,16 @@ def main():
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
-    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord).to(dev)
+    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin).to(dev)
     if a.init:
         sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
         own = model.state_dict()
+        for gname in ('G1', 'G2'):         # --gm larger than the init's slots: repeat the trained slots (keys with small noise)
+            q, v = sd.get(gname + '.Q'), sd.get(gname + '.V')
+            if q is not None and own[gname + '.Q'].shape != q.shape and own[gname + '.Q'].shape[0] % q.shape[0] == 0:
+                r = own[gname + '.Q'].shape[0] // q.shape[0]
+                sd[gname + ".Q"] = q.repeat(r, 1) + 0.3 * torch.randn(r * q.shape[0], q.shape[1], device=q.device) * (torch.arange(r * q.shape[0], device=q.device) >= q.shape[0])[:, None]
+                sd[gname + '.V'] = v.repeat(r, 1)
         sd = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape and k not in ('W', 'G')}
         print('init from', a.init, ':', len(sd), 'of', len(own), 'tensors', flush=True)
         model.load_state_dict(sd, strict=False)

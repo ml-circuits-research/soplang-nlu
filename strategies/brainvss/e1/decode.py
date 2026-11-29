@@ -28,6 +28,7 @@ import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from model import E1, word_stars, gap_stars, polar, NK
 from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code, XNONE
+from context import live_members
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
 
@@ -51,10 +52,11 @@ class FastMem(torch.nn.Module):
 
 
 class Hyp:
-    __slots__ = ('S', 'moves', 'openidx', 'kind', 'logp', 'nopen', 'done', 'raw')
+    __slots__ = ('S', 'moves', 'openidx', 'kind', 'logp', 'nopen', 'done', 'raw', 'klp')
     def clone(self):
         h = Hyp(); h.S = self.S.clone(); h.moves = list(self.moves); h.openidx = dict(self.openidx); h.kind = dict(self.kind)
         h.logp, h.nopen, h.done, h.raw = self.logp, self.nopen, self.done, self.raw
+        h.klp = dict(self.klp)
         return h
 
 
@@ -65,8 +67,9 @@ class Reader:
         a = ck['args']; self.D = D = a['D']
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
-                    beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
-        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False
+                    beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
+                    gm=a.get('gm', 0), pairlin=a.get('pairlin', False))
+        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
         m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
@@ -109,11 +112,10 @@ class Reader:
         return a if a < 10 ** 9 else S.p
 
     def members(self, H, h):
-        S = H.S; nd = S.node(h); out = []
-        for p, k in nd.words: out.append((p, 0, k, self.ksw[p], self.stepw[p]))
-        for c in nd.children:
-            kc = H.kind[c]; out.append((self.sub_min(S, c), 1, S.nodes[c].key, kc[1], kc[2]))
-        out.sort(key=lambda x: (x[0], x[1]))
+        out = []          # the same members, in the same order, as the training records of prep.py --live (context.py)
+        for pos, isc, k, x in live_members(H.S, h):
+            if isc: kc = H.kind[x]; out.append((pos, 1, k, kc[1], kc[2]))
+            else: out.append((pos, 0, k, self.ksw[x], self.stepw[x]))
         return out
 
     def ctx(self, H, h, s, kind, rank=0):
@@ -215,6 +217,20 @@ class Reader:
         return not have or (have[-1] == S.p - 1 and nd.words[-1][0] == S.p - 1)
 
     # ---- the moves, applied to a hypothesis
+    def head_repair(self, H, h):
+        """(cost in nats, position, move index) of making a word of nominal h its head, or None"""
+        best = None
+        for p, k in H.S.node(h).words:
+            if p not in H.klp: continue
+            mi, l = H.klp[p]; c = float(l[KI['head']] - l[KI[k]])
+            if l[KI['head']] > -1e8 and (best is None or c > best[0]): best = (c, p, mi)
+        return best
+
+    def apply_repair(self, G, h, rep):
+        _, p, mi = rep; nd = G.S.node(h)
+        nd.words = [(q, 'head' if q == p else k) for q, k in nd.words]
+        mv = dict(G.moves[mi]); mv['key'] = 'head'; G.moves[mi] = mv
+
     def do_close(self, H, branch):
         """close the top: its form, its kind star, its place below (key or aside). Returns successor hyps."""
         S = H.S; E = S.top(); h = E.h; nd = S.node(h); m = self.m
@@ -356,6 +372,17 @@ class Reader:
                         elif self.jnorm: G.raw += ls
                         todo.append((G, 'O'))
                     continue
+                if self.relax_head and self.closable(S) and S.node(h).t == 'nominal' and not self.can_close(S, h) and not at_end:
+                    # --relax-head (rootcause-opus): a nominal with no head may still close when the gate says so; its
+                    # word with the best head log-probability (relative to its own key) becomes the head, at that cost
+                    rep = self.head_repair(H, h)
+                    if rep is not None:
+                        lp, gates = self.run([self.ctx(H, h, ('w', S.p), 'PLACE')])
+                        g = float(gates[0, 0]); lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
+                        if lc + rep[0] > ls - branch_lim:
+                            G = H.clone(); self.apply_repair(G, h, rep); G.logp += lc + rep[0]
+                            todo += [(K, 'C') for K in self.do_close(G, branch=True)]
+                        G = H.clone(); G.logp += ls; todo.append((G, 'O')); continue
                 todo.append((H, 'O')); continue
             # phase O: the open gate of the word (or of the end) in the constellation on top, then place
             s = ('w', min(S.p, n))
@@ -387,6 +414,7 @@ class Reader:
                         G = H.clone()
                         if self.joint: G.raw += (float(lo[0]) if self.jnorm else float(ol[0])) + float(l[ki])
                         else: G.logp += float(lo[0]) + float(l[ki])
+                        G.klp[S.p] = (len(G.moves), l)       # the word's key log-probabilities (for --relax-head)
                         mv = {'op': 'place', 'key': KEYS[ki]}; G.S.apply(mv); G.moves.append(mv); G.nopen = 0
                         out.append(G)
                 else:
@@ -403,7 +431,7 @@ class Reader:
 
     def read(self, words, gaps, post, beam=4):
         self.prepare(words, gaps, post)
-        H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False; H.raw = 0.0
+        H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False; H.raw = 0.0; H.klp = {}
         beamset = [H]
         for _ in range(self.n + 1):
             nxt = []
@@ -439,12 +467,13 @@ def main():
     ap.add_argument('--branch', type=float, default=3.0, help='a decision branches when its second option is within this many nats of the best')
     ap.add_argument('--nbest', type=int, default=1, help='also write up to this many distinct finished readings with their scores')
     ap.add_argument('--branch-atoms', action='store_true', help='E7b: close atoms (clause form, relation ambiguity) branch like the keys')
+    ap.add_argument('--relax-head', action='store_true', help='rootcause-opus: a nominal with no head may close when the close gate wants it, its most head-like word becoming the head at the cost of that key change')
     a = ap.parse_args()
     post = {}
     for f in a.stations.split(','):
         for l in open(f):
             o = json.loads(l); post[o['key']] = o['post']
-    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms
+    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head
     si, sk = map(int, a.shard.split('/'))
     rows = [json.loads(l) for l in open(a.inputs)]
     if a.limit: rows = rows[:a.limit]
