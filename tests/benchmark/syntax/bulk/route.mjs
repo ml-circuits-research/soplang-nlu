@@ -30,9 +30,9 @@ if (words[0] === 'route') {
     for (const m of read(`${dir}/chunks/${f}`)) {
       const t = rule.thresholds[m.corpus]
       if (m.agree && t !== undefined && m.spacyScore !== null && m.spacyScore >= t) auto.push({text: m.text, sop: m.spacy, score: m.spacyScore, rule: rule.name})
-      else if (m.spacy) codex.push({text: m.text, sop: m.spacy, alt: m.agree ? '' : m.rvss ?? '', score: m.spacyScore ?? 0, kind: 'spacy', corpus: m.corpus})
-      else if (m.rvss) codex.push({text: m.text, sop: m.rvss, alt: '', score: m.rvssScore ?? 0, kind: 'rvss', corpus: m.corpus})
-      else codex.push({text: m.text, sop: '', alt: '', score: 0, kind: 'none', corpus: m.corpus})
+      else if (m.spacy) codex.push({text: m.text, sop: m.spacy, alt: m.agree ? '' : m.rvss ?? '', score: m.spacyScore ?? 0, kind: 'spacy', agree: m.agree, corpus: m.corpus})
+      else if (m.rvss) codex.push({text: m.text, sop: m.rvss, alt: '', score: m.rvssScore ?? 0, kind: 'rvss', agree: false, corpus: m.corpus})
+      else codex.push({text: m.text, sop: '', alt: '', score: 0, kind: 'none', agree: false, corpus: m.corpus})
     }
     write(`${routed}/auto-${x}.jsonl`, auto); write(`${routed}/codex-${x}.jsonl`, codex)
     report[x] = {auto: auto.length, codex: codex.length, rvssOnly: codex.filter(r => r.kind === 'rvss').length, none: codex.filter(r => r.kind === 'none').length}
