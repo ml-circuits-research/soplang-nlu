@@ -36,4 +36,5 @@ Source: https://scriptahub.com/books/meaning/as/a/path/bk-85adcf86fc264f11/en/fu
 - categories are not discovered (dictionary or tagger); unknown category = broken key;
 - results: constructed worlds, unseen depth read at 0.97–1.0; WikiSQL selected column 0.82; SNIPS slot F1 0.39 (kinds from skip-gram clusters put unseen names in unrelated clusters).
 
+Next: [The story](story.md)
 Up: [rVSS](README.md)
