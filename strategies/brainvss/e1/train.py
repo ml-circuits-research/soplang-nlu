@@ -25,7 +25,7 @@ import torch, torch.nn as nn
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from model import E1, Data, word_stars, gap_stars, polar, NK, DRAW
 from prep import KINDS, K, FAM, BUCKETS, KEYS, OPEN_LAB, FORMS, ASIDE
-from prep import C_KIND, C_X, C_STOK, C_SWIRE, C_PS, C_CUR, C_LAB, C_ROW, C_XT, C_OPEN
+from prep import C_KIND, C_X, C_STOK, C_SWIRE, C_PS, C_CUR, C_LAB, C_ROW, C_XT, C_OPEN, C_RANK
 
 KEYREC = [K['PLACE'], K['CHILD'], K['CLAIM'], K['CONJ']]
 
@@ -73,7 +73,7 @@ def forward(model, b, want_cos=True):
     fr = torch.nonzero(kind == K['FORM'])[:, 0]
     X = rec[fr, C_X].clamp_min(0); op = rec[fr, C_OPEN]
     out['form_idx'] = fr
-    out['form'] = model.form(piY[X], pi[rec[fr, C_CUR]], pi[op.clamp_min(0)] * (op >= 0)[:, None], c['empty'][fr], rec[fr, C_XT])
+    out['form'] = model.form(piY[X], pi[rec[fr, C_CUR]], pi[op.clamp_min(0)] * (op >= 0)[:, None], c['empty'][fr], rec[fr, C_XT], rec[fr, C_RANK].long())
     # soft receivers: log-probability of each term's gate path
     cl = gates[:, 0]
     fo, frec = b['f_out'], b['f_rec']
@@ -189,6 +189,8 @@ def main():
     ap.add_argument('--beacon-phase', action='store_true', help='phase-normalise the beacon (B1 as designed); default: its pull at the learned size (B1 --beacon-raw)')
     ap.add_argument('--cpu', action='store_true'); ap.add_argument('--threads', type=int, default=4); ap.add_argument('--max-steps', type=int, default=0)
     ap.add_argument('--eval-limit', type=int, default=0)
+    ap.add_argument('--holder', action='store_true', help='close atoms also see the holder (its type, its last member\'s type): chosen on dev, where relation ambiguity was the main form error')
+    ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -202,7 +204,13 @@ def main():
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
-    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase).to(dev)
+    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder).to(dev)
+    if a.init:
+        sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
+        own = model.state_dict()
+        sd = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape and k not in ('W', 'G')}
+        print('init from', a.init, ':', len(sd), 'of', len(own), 'tensors', flush=True)
+        model.load_state_dict(sd, strict=False)
     nparam = {n_: int(p_.numel()) for n_, p_ in model.named_parameters()}
     print('learned parameters:', sum(nparam.values()), flush=True)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr)
