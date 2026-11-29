@@ -27,7 +27,7 @@ import numpy as np
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from model import E1, word_stars, gap_stars, polar, NK
-from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code
+from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code, XNONE
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
 
@@ -65,11 +65,12 @@ class Reader:
         a = ck['args']; self.D = D = a['D']
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
-                    beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False))
+                    beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False))
         self.m.load_state_dict(st); self.m.eval()
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
         m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
+        if m.stack: m.G3, m.G4, m.G5 = FastMem(m.G3, True), FastMem(m.G4, True), FastMem(m.G5, True)
         m.freeze()
         with torch.no_grad():
             self.KC = polar(m.KC); self.thT = m.thT.detach()
@@ -137,9 +138,37 @@ class Reader:
             allowed = (m.dom[xt] & m.comp[min(st, 3)]).clone(); allowed[ASIDE] = kind in ('CHILD', 'CLAIM')
             if kind == 'GATHER': allowed = m.dom[xt] | True
         cur = min(S.p, self.n)
-        return dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=dpos, dprev=dprev,
-                    pathpre=self.thT[xt] + pre, empty=m.dom[xt] & ~filled, claimed=1.0 if kind == 'CLAIM' else 0.0,
-                    picur=self.pi[cur], nheld=min(sum(len(E.held) for E in S.stack), 3), rank=rank, allowed=allowed)
+        out = dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=dpos, dprev=dprev,
+                   pathpre=self.thT[xt] + pre, empty=m.dom[xt] & ~filled, claimed=1.0 if kind == 'CLAIM' else 0.0,
+                   picur=self.pi[cur], nheld=min(sum(len(E.held) for E in S.stack), 3), rank=rank, allowed=allowed)
+        if m.stack:
+            out['child_X'] = self.view(H, h, p_s, mem)['child']
+            ix = next((i for i, E in enumerate(S.stack) if E.h == h), None)
+            for d_, sfx in ((1, '_H'), (2, '_A')):
+                g = S.stack[ix - d_].h if ix is not None and ix - d_ >= 0 else None
+                v = self.view(H, g, p_s)
+                out.update({'xt' + sfx: v['xt'], 'ko' + sfx: v['ko'], 'empty' + sfx: v['empty'], 'child' + sfx: v['child']})
+                if sfx == '_H': out.update(kprev_H=v['last'], Rprev_H=v['Rprev'], dprev_H=v['dprev'], dpos_H=v['dpos'], pathpre_H=v['pathpre'])
+                else: out['last_A'] = v['last']
+            out.update(kn1=self.kap[min(cur + 1, self.n)], kn2=self.kap[min(cur + 2, self.n)], gate=kind == 'PLACE')
+        return out
+
+    def view(self, H, g, p_s, mem=None):
+        """the state of an open constellation g ('M', a node, or None) for the E1c gates"""
+        m = self.m; S = H.S; D = self.D
+        if g is None:
+            return dict(xt=XNONE, ko=self.ones, last=self.ones, Rprev=self.ones, dprev=0, dpos=0, pathpre=torch.zeros(D),
+                        empty=torch.zeros(NK, dtype=torch.bool), child=self.ones)
+        xt = XT.index(S.node(g).t)
+        if mem is None: mem = self.members(H, g) if g != 'M' else []
+        filled = torch.zeros(NK, dtype=torch.bool)
+        for x in mem: filled[KI[x[2]]] = True
+        ch = [x for x in mem if x[1] == 1]
+        return dict(xt=xt, ko=self.kap[S.opener(S.node(g))] if g != 'M' else self.ones,
+                    last=mem[-1][3] if mem else self.ones, Rprev=m.R[KI[mem[-1][2]]] if mem else self.ones,
+                    dprev=p_s - mem[-1][0] if mem else 0, dpos=p_s - self.origin(S, g),
+                    pathpre=self.thT[min(xt, 4)] + (torch.stack([x[4] for x in mem]).sum(0) if mem else torch.zeros(D)),
+                    empty=m.dom6[xt] & ~filled, child=ch[-1][3] * m.R[KI[ch[-1][2]]] if ch else self.ones)
 
     def run(self, cs):
         """score a list of contexts in one call -> key log-probs (N, NK), gates (N, 7)"""
@@ -148,6 +177,10 @@ class Reader:
         c = dict(ks=st('ks'), pis=st('pis'), piYs=st('piYs'), st=tn('st'), xt=tn('xt'), ko=st('ko'), kprev=st('kprev'), Rprev=st('Rprev'),
                  dpos=tn('dpos'), dprev=tn('dprev'), pathpre=st('pathpre'), empty=st('empty'), claimed=tn('claimed', torch.float32),
                  picur=st('picur'), nheld=tn('nheld'), rank=tn('rank'), allowed=st('allowed'))
+        if self.m.stack:
+            for k in ('child_X', 'ko_H', 'kprev_H', 'Rprev_H', 'pathpre_H', 'empty_H', 'child_H', 'ko_A', 'last_A', 'empty_A', 'child_A', 'kn1', 'kn2'): c[k] = st(k)
+            for k in ('xt_H', 'dprev_H', 'dpos_H', 'xt_A'): c[k] = tn(k)
+            c['gate'] = tn('gate', torch.bool)
         with torch.no_grad():
             logits, addr, gates, _, _ = self.m.core(c)
         return torch.log_softmax(logits, -1), gates

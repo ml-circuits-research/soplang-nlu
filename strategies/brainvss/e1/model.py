@@ -29,6 +29,9 @@ Mem, polar, word_stars = b1train.Mem, b1train.polar, b1train.word_stars     # B1
 sys.path.insert(0, HERE)
 from prep import KEYS, DOM, TYP, XT, TFORMS, OPEN_LAB, FORMS, KINDS, K, NST, TOP, ASIDE
 from prep import C_MSG, C_KIND, C_X, C_NB, C_STOK, C_SWIRE, C_PS, C_DPOS, C_CUR, C_LAB, C_NHELD, C_ROW, C_XT, C_OPEN, C_RANK
+try:
+    from prep import C_H, C_HNB, C_HDPOS, C_HXT, C_HOPEN, C_A, C_ANB, C_AXT, C_AOPEN, XNONE
+except ImportError: pass
 
 NK = len(KEYS)
 DRAW = ['opener', 'pair', 'path', 'backward', 'beacon']
@@ -57,7 +60,7 @@ class GateMem(nn.Module):
 
 
 class E1(nn.Module):
-    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False):
         super().__init__()
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
         self.register_buffer('W', W); self.register_buffer('G', G)
@@ -112,6 +115,17 @@ class E1(nn.Module):
         self.gl = nn.Linear(C + CK + C + 5 + 5 + NK + 4 + 8 + 2, NG)
         # the close atoms
         self.fl = nn.Linear(CK + C + C + NK + 5 + (30 if holder else 0), len(FORMS)); self.holder = holder
+        # E1c (--stack): the gates also see the holder and the next ancestor (bound role stars, depth stars), the route
+        # book's votes for the incoming word (as itself, or as the opener of a nominal / relation / clause) in the top and
+        # in the holder, and the next two words' kinds
+        self.stack = stack
+        if stack:
+            self.register_buffer('ROLE', torch.stack([torch.as_tensor(seeded('e1c:role:' + r, D)) for r in ('type', 'opener', 'last', 'child', 'beacon')]))
+            self.register_buffer('DEPTH', torch.stack([torch.as_tensor(seeded('e1c:depth:%d' % j, D)) for j in range(3)]))
+            self.register_buffer('TX6', torch.cat([self.TX, torch.zeros(1, D, dtype=torch.complex64)]))
+            dom6 = torch.cat([dom, torch.zeros(1, NK, dtype=torch.bool)]); self.register_buffer('dom6', dom6)
+            self.G3, self.G4, self.G5 = GateMem(D, M, NG), GateMem(D, M, NG), GateMem(D, M, NG)
+            self.gs = nn.Linear(8 * 7, NG); nn.init.zeros_(self.gs.weight); nn.init.zeros_(self.gs.bias)
 
     # ---- helpers
     def _pol(self, name):
@@ -169,6 +183,18 @@ class E1(nn.Module):
         current word's kind; nheld, rank (N); allowed (N,NK)
         -> key logits (N,NK), addr (N,D), gate outputs (N,NG)"""
         D = self.D
+        logits, addr, Dr, g, q1, q2, tX, qs = self.route(c)
+        oh_x = nn.functional.one_hot(c['xt'], 5).float(); oh_s = nn.functional.one_hot(c['st'], 5).float()
+        gin = torch.cat([c['pis'], c['piYs'], c['picur'], oh_x, oh_s, c['empty'].float(), nn.functional.one_hot(c['nheld'].clamp(0, 3), 4).float(),
+                         nn.functional.one_hot(c['rank'].clamp(0, 7), 8).float(), (c['dpos'].float().clamp(-12, 12) / 12)[:, None],
+                         (c['dprev'].float().clamp(-12, 12) / 12)[:, None]], 1)
+        gates = self.G1(q1) + self.G2(q2) + self.gl(gin)
+        if self.stack and 'gate' in c: gates = gates + self.stack_gates(c, tX, qs)
+        return logits, addr, gates, Dr, g
+
+    def route(self, c):
+        """B1's route book on the contexts c -> key logits, addr, the drawings, the vote weights, the two pair codes"""
+        D = self.D
         tX = self.TX[c['xt']]
         qs = c['ks'][:, self.qperm]
         q1 = tX * c['ko'] * qs * self.Zs(c['dpos'])
@@ -190,11 +216,51 @@ class E1(nn.Module):
         addr = addr / addr.abs().clamp_min(1e-6)
         sim = (addr @ self.R.conj().T).real / math.sqrt(D)
         logits = (self.beta * sim).masked_fill(~c['allowed'], -1e9)
-        gin = torch.cat([c['pis'], c['piYs'], c['picur'], oh_x, oh_s, c['empty'].float(), nn.functional.one_hot(c['nheld'].clamp(0, 3), 4).float(),
-                         nn.functional.one_hot(c['rank'].clamp(0, 7), 8).float(), (c['dpos'].float().clamp(-12, 12) / 12)[:, None],
-                         (c['dprev'].float().clamp(-12, 12) / 12)[:, None]], 1)
-        gates = self.G1(q1) + self.G2(q2) + self.gl(gin)
-        return logits, addr, gates, Dr, g
+        return logits, addr, Dr, g, q1, q2, tX, qs
+
+    def summary(self, xt, ko, last, child, empty, j):
+        """a wire's state as one star: role stars bound to its type, opener kind, last member, last condensed child (bound
+        to its key) and beacon (its empty keys), normalised, bound to the depth star j; zero when there is no wire"""
+        bv = empty.float().to(torch.complex64) @ self.R
+        bv = torch.where(empty.any(1)[:, None], bv / bv.abs().clamp_min(1e-6), torch.zeros_like(bv))
+        s = self.ROLE[0] * self.TX6[xt] + self.ROLE[1] * ko + self.ROLE[2] * last + self.ROLE[3] * child + self.ROLE[4] * bv
+        s = s / s.abs().clamp_min(1e-6) * self.DEPTH[j]
+        return s * (xt != XNONE)[:, None]
+
+    def stack_gates(self, c, tX, qs):
+        D = self.D; gi = torch.nonzero(c['gate'])[:, 0]
+        out = torch.zeros(len(c['xt']), NG, device=qs.device)
+        if not len(gi): return out
+        sel = lambda d: {k: v[gi] for k, v in d.items() if torch.is_tensor(v) and v.dim() >= 1 and len(v) == len(c['xt'])}
+        cc = sel(c)
+        SX = self.summary(cc['xt'], cc['ko'], cc['kprev'], cc['child_X'], cc['empty'], 0)
+        SH = self.summary(cc['xt_H'], cc['ko_H'], cc['kprev_H'], cc['child_H'], cc['empty_H'], 1)
+        SA = self.summary(cc['xt_A'], cc['ko_A'], cc['last_A'], cc['child_A'], cc['empty_A'], 2)
+        qst = SX + SH + SA; qst = qst / qst.abs().clamp_min(1e-6)
+        q = qs[gi]; t = tX[gi]
+        g = self.G3(qst * q) + self.G4(t * q * cc['kn1'][:, self.rho[5]]) + self.G5(t * q * cc['kn2'][:, self.rho[6]])
+        # the route book's votes for the incoming word in the top and in the holder, as a word or as an opener of a type
+        kap_s = cc['ks'] * self.T[4].conj()
+        feats = []
+        Rc = self.R.conj().T / math.sqrt(D)
+        for dest in ('X', 'H'):
+            sfx = '' if dest == 'X' else '_H'
+            xt = cc['xt' + sfx]; ok = xt != XNONE; xtc = torch.where(ok, xt, torch.full_like(xt, 4))
+            base = dict(ko=cc['ko' + sfx], kprev=cc['kprev' + sfx], Rprev=cc['Rprev' + sfx], dpos=cc['dpos' + sfx], dprev=cc['dprev' + sfx],
+                        pathpre=cc['pathpre' + sfx], empty=cc['empty' + sfx] & ok[:, None], pis=cc['pis'], piYs=torch.zeros_like(cc['piYs']),
+                        claimed=torch.zeros_like(cc['claimed']), xt=xtc)
+            for tau in (4, 0, 1, 3):
+                al = (self.dom[xtc] & (self.wkey[None] if tau == 4 else self.comp[tau][None])) & ok[:, None]
+                d = dict(base, ks=self.T[tau] * kap_s, st=torch.full_like(xtc, tau), allowed=al)
+                lg, _, Dr, _, _, _, _, _ = self.route(d)
+                valid = al.any(1)
+                lsm = torch.log_softmax(lg, -1); top = lsm.topk(2, -1).values
+                best = top[:, 0]; marg = (top[:, 0] - top[:, 1]).clamp(max=10)
+                ds = ((Dr @ Rc).real.masked_fill(~al[:, None, :], -10)).max(-1).values.clamp(min=-1)
+                f = torch.cat([best[:, None] / 5, marg[:, None] / 5, ds], 1) * valid[:, None]
+                feats.append(f)
+        g = g + self.gs(torch.cat(feats, 1))
+        return out.index_copy(0, gi, g)
 
     def form(self, piX, pinext, piopen, empty, xt, hold=None):
         x = [piX, pinext, piopen, empty.float(), nn.functional.one_hot(xt, 5).float()]
@@ -259,9 +325,32 @@ class E1(nn.Module):
         allowed = torch.where(child[:, None], callow, allowed)
         asd = (kind == K['CHILD']) | (kind == K['CLAIM'])
         allowed[:, ASIDE] = asd
-        return dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=rec[:, C_DPOS], dprev=dprev,
-                    pathpre=self.thT[xt] + pre, empty=empty, claimed=(kind == K['CLAIM']).float(), picur=pi[rec[:, C_CUR]],
-                    nheld=rec[:, C_NHELD].long(), rank=rec[:, C_RANK].long(), allowed=allowed)
+        out = dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=rec[:, C_DPOS], dprev=dprev,
+                   pathpre=self.thT[xt] + pre, empty=empty, claimed=(kind == K['CLAIM']).float(), picur=pi[rec[:, C_CUR]],
+                   nheld=rec[:, C_NHELD].long(), rank=rec[:, C_RANK].long(), allowed=allowed)
+        if self.stack:
+            ones = torch.ones(1, D, dtype=torch.complex64, device=dev)
+            lc = b['lastchild']
+            def view(W, nb, xtw, opw, p_s):
+                isw = (W >= 0) & (nb > 0); Wc = W.clamp_min(0); wf_ = b['wfirst'][Wc]; pr = (wf_ + nb - 1).clamp_min(0); h_ = isw[:, None]
+                last = torch.where(h_, ks_row[pr], ones)
+                l = torch.where(isw, lc[pr], torch.full_like(pr, -1)); hl = (l >= 0)[:, None]
+                child = torch.where(hl, ks_row[l.clamp_min(0)] * self.R[y[l.clamp_min(0)].clamp_min(0)], ones)
+                fil = torch.where(h_, (co[pr] - co[wf_] + oh[wf_]) > 0.5, torch.zeros(1, NK, dtype=torch.bool, device=dev))
+                emp = self.dom6[xtw] & ~fil
+                ko_ = torch.where((opw >= 0)[:, None], kap[opw.clamp_min(0)], ones)
+                return dict(ko=ko_, last=last, Rprev=torch.where(h_, self.R[y[pr].clamp_min(0)], ones), dprev=torch.where(isw, p_s - b['p'][pr], torch.zeros_like(nb)),
+                            pathpre=self.thT[xtw.clamp_max(4)] + torch.where(h_, cs[pr] - cs[wf_] + step_row[wf_], torch.zeros(1, D, device=dev)), empty=emp, child=child)
+            p_s = rec[:, C_PS]
+            vX = view(X, nb, xt, op, p_s); vH = view(rec[:, C_H], rec[:, C_HNB], rec[:, C_HXT], rec[:, C_HOPEN], p_s)
+            vA = view(rec[:, C_A], rec[:, C_ANB], rec[:, C_AXT], rec[:, C_AOPEN], p_s)
+            cur = rec[:, C_CUR]; n1 = torch.where(b['right'][cur] >= 1, cur + 1, cur); n2 = torch.where(b['right'][n1] >= 1, n1 + 1, n1)
+            gate = (kind == K['CLOSE']) | (kind == K['OPEN']) | (kind == K['ALTCLOSE']) | (kind == K['ALTOPEN'])
+            out.update(child_X=vX['child'], xt_H=rec[:, C_HXT], ko_H=vH['ko'], kprev_H=vH['last'], Rprev_H=vH['Rprev'], dprev_H=vH['dprev'],
+                       dpos_H=rec[:, C_HDPOS], pathpre_H=vH['pathpre'], empty_H=vH['empty'], child_H=vH['child'],
+                       xt_A=rec[:, C_AXT], ko_A=vA['ko'], last_A=vA['last'], empty_A=vA['empty'], child_A=vA['child'],
+                       kn1=kap[n1], kn2=kap[n2], gate=gate)
+        return out
 
 
 class Data:
@@ -278,6 +367,15 @@ class Data:
         r = self.rows; first = np.arange(len(r)); first[1:][r[1:, 1] == r[:-1, 1]] = -1
         idx = np.where(first >= 0, first, 0); np.maximum.accumulate(idx, out=idx); self.rfirst = idx
         self.wfirst = np.searchsorted(r[:, 1], np.arange(len(self.wires)))
+        # the latest child row up to each row, within its wire (-1: none yet)
+        lc = np.where(r[:, 7] >= 0, np.arange(len(r)), -1)
+        start = np.zeros(len(r), bool); start[0:1] = True; start[1:] = r[1:, 1] != r[:-1, 1]
+        cur = -1
+        for i in range(len(r)):           # one pass (vectorised forms are error-prone with resets)
+            if start[i]: cur = -1
+            if lc[i] >= 0: cur = i
+            lc[i] = cur
+        self.lastchild = lc
         tm = self.rec[self.terms[:, 0], C_MSG] if len(self.terms) else np.zeros(0, np.int64)
         self.tstart = np.searchsorted(tm, np.arange(self.n + 1))
         em = self.evals[:, 0] if len(self.evals) else np.zeros(0, np.int64)
@@ -295,7 +393,9 @@ class Data:
         wloc = np.repeat(np.arange(nm), nw); rloc = np.repeat(np.arange(nm), nr); cloc = np.repeat(np.arange(nm), nc)
         left = np.concatenate([np.arange(n) for n in nt]); right = np.concatenate([np.arange(n)[::-1] for n in nt])
         rec = self.rec[cidx].astype(np.int64)
-        for col, sh in ((C_STOK, tsh), (C_CUR, tsh), (C_OPEN, tsh), (C_X, wsh), (C_SWIRE, wsh), (C_ROW, rsh)):
+        cols = [(C_STOK, tsh), (C_CUR, tsh), (C_OPEN, tsh), (C_X, wsh), (C_SWIRE, wsh), (C_ROW, rsh)]
+        if rec.shape[1] > 15: cols += [(C_H, wsh), (C_HOPEN, tsh), (C_A, wsh), (C_AOPEN, tsh)]
+        for col, sh in cols:
             v = rec[:, col]; rec[:, col] = np.where(v >= 0, v + sh[cloc], v)
         # soft-receiver terms and their factors
         ts = self.tstart[ms]; te = self.tstart[ms + 1]
@@ -308,6 +408,7 @@ class Data:
         out = dict(wid=g(self.toks[tidx]), left=g(left), right=g(right), post=g(self.post[tidx].astype(np.float32)), gb=g(self.gb[tidx]), ga=g(self.ga[tidx]),
                    tok0=g(tb[wloc]), wt=g(Wr[:, 3]), wtf=g(Wr[:, 4]), wdepth=g(Wr[:, 2]), wa=g(Wr[:, 5]), wamb=g(Wr[:, 7].astype(np.float32)),
                    wweight=g(M[wloc, 6].astype(np.float32)), wfirst=g(self.wfirst[widx] + rsh[wloc]),
+                   lastchild=g(np.where(self.lastchild[ridx] >= 0, self.lastchild[ridx] + rsh[rloc], -1)),
                    wire=g(wire), p=g(Rw[:, 2]), st=g(Rw[:, 3]), y=g(Rw[:, 4]), cw=g(np.where(Rw[:, 7] >= 0, Rw[:, 7] + wsh[rloc], -1)),
                    rec=g(rec), rweight=g(M[cloc, 6].astype(np.float32)), rarea=g(M[cloc, 7]), rmsg=g(cloc),
                    term_rec=g(T[:, 0] + csh[tml]), f_rec=g(F[:, 0] + csh[f_msg]), f_out=g(F[:, 1]), f_term=g(f_term), nmsg=nm,

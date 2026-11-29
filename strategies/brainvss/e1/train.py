@@ -159,6 +159,11 @@ def evaluate(model, D, dev, bs=256, limit=0):
                 m = (kind == K[kn]) & (lab >= 0)
                 for an, am in (('all', m), ('webmeet', m & (area == 0)), ('general', m & (area == 1))):
                     add(f'{kn} | {an}', int((right & am).sum()), int(am.sum()))
+            xtr = rec[:, C_XT]
+            for xn, xi in (('nominal', 0), ('relation', 1), ('clause', 3), ('coordination', 2)):
+                cm_ = (kind == K['CLOSE']) & (xtr == xi)
+                add(f'premature close (gold stays) | {xn}', int((cm_ & (lab == 0) & ~right).sum()), int((cm_ & (lab == 0)).sum()))
+                add(f'missed close (gold closes) | {xn}', int((cm_ & (lab == 1) & ~right).sum()), int((cm_ & (lab == 1)).sum()))
             for nm_, m in (('CLOSE, gold close', (kind == K['CLOSE']) & (lab == 1)), ('CLOSE, gold stay', (kind == K['CLOSE']) & (lab == 0)),
                            ('OPEN, gold none', (kind == K['OPEN']) & (lab == 0)), ('OPEN, gold opens', (kind == K['OPEN']) & (lab > 0)),
                            ('CHILD, gold aside', (kind == K['CHILD']) & (lab == ASIDE)), ('CLAIM, gold aside', (kind == K['CLAIM']) & (lab == ASIDE)),
@@ -190,6 +195,7 @@ def main():
     ap.add_argument('--cpu', action='store_true'); ap.add_argument('--threads', type=int, default=4); ap.add_argument('--max-steps', type=int, default=0)
     ap.add_argument('--eval-limit', type=int, default=0)
     ap.add_argument('--holder', action='store_true', help='close atoms also see the holder (its type, its last member\'s type): chosen on dev, where relation ambiguity was the main form error')
+    ap.add_argument('--stack', action='store_true', help='E1c: the gates see the holder and next ancestor, the route book votes in top and holder, the next two words')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
@@ -204,7 +210,7 @@ def main():
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
-    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder).to(dev)
+    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack).to(dev)
     if a.init:
         sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
         own = model.state_dict()
