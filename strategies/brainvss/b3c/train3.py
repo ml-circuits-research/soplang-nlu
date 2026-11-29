@@ -1,8 +1,9 @@
 """brainVSS B3c v2s: v1's structured constellation stars, trained over whole groupings with the chart in the loop.
 
   python train3.py <data prefix (prep2.py)> <out dir> --runs name:opts[;...]
+  python train3.py <data prefix> <out dir> --runs x --evaluate run[,run] --K 1,2,4,8   (measure again, K-best chart)
     opts: init=v1:<v1 critic run dir> | init=<run dir>, epochs=N, lr=x, seed=N, limit=N (training messages per epoch),
-          jw=<weight of a message whose label a judge accepted; needs prep2 data with accepted-by.json>
+          jw=<weight of a message whose label a judge accepted; needs prep2 data with accepted-by.json>, K=<K-best chart>
 
 The group star of a span is v1's (stars3c.Message.star): own words T_word Z^(p-i) f(w) (+ capitals), marks between
 its words that are not inside a child, and each child group (a chosen sub-span) as T_group Z^(a-i) c(child), condensed
@@ -126,41 +127,49 @@ def score_spans(ctx, model, table, items, perm):
     return s, list(range(rows, rows + len(items)))
 
 
-def chart_batch(ctx, model, perm, aug=None):
+def chart_batch(ctx, model, perm, aug=None, K=1):
     """v1's chart for every message of the batch, width by width. aug: per message a set of label spans (adds
-    1 - 2 [span in label] to every score: loss-augmented decoding). Returns per message (spans, structure, score)"""
+    1 - 2 [span in label] to every score: loss-augmented decoding). K: the K best covers of every span's inside are
+    kept (K-best lists over the chart, as a beam over partial constellations) and the span is scored with each; its
+    value is the best of them. K = 1 is v1's chart. Returns per message (spans, score)"""
     nb = len(ctx.ks); ns = ctx.ns; table = StarTable(ctx.data.dev)
     st = []
     for b in range(nb):
         n = ns[b]
-        st.append(dict(V=np.full((n + 1, n + 1), NEG), G=np.full((n + 1, n + 1), NEG), P=np.zeros((n + 1, n + 1)),
-                       Gp={}, Pp={(i, i): [] for i in range(n + 1)}, row={}, own={}, kids={}))
+        st.append(dict(V=np.full((n + 1, n + 1), NEG), Gk={}, Pk={(i, i): [(0.0, [])] for i in range(n + 1)}, row={}, kids={}))
     for w in range(1, max(ns) + 1):
         items, where = [], []
         for b in range(nb):
             n = ns[b]
             if w > n: continue
-            S = st[b]; V, G, P, Gp, Pp = S['V'], S['G'], S['P'], S['Gp'], S['Pp']
+            S = st[b]; V, Pk = S['V'], S['Pk']
             for i in range(n - w + 1):
                 e = i + w
-                best, pieces = P[i, e - 1], Pp[(i, e - 1)] + [('w', e - 1)]
+                cand = [(v, pc + [('w', e - 1)]) for v, pc in Pk[(i, e - 1)]]
                 for k in range(i + 1, e):
-                    v = P[i, k] + V[k, e]
-                    if v > best: best, pieces = v, Pp[(i, k)] + [('s', k, e)]
-                G[i, e] = best; Gp[(i, e)] = pieces
-                own = [p[1] for p in pieces if p[0] == 'w']; kids = [(p[1], p[2]) for p in pieces if p[0] == 's']
-                S['own'][(i, e)] = own; S['kids'][(i, e)] = kids
-                items.append((b, i, e - 1, len(own), [(S['row'][kk], kk[0], kk[1] - 1) for kk in kids])); where.append((b, i, e))
+                    if V[k, e] <= NEG / 2: continue
+                    cand += [(v + V[k, e], pc + [('s', k, e)]) for v, pc in Pk[(i, k)]]
+                cand.sort(key=lambda x: -x[0]); cand = cand[:K]
+                S['Gk'][(i, e)] = cand
+                for ci, (v, pieces) in enumerate(cand):
+                    own = [p[1] for p in pieces if p[0] == 'w']; kids = [(p[1], p[2]) for p in pieces if p[0] == 's']
+                    items.append((b, i, e - 1, len(own), [(S['row'][kk], kk[0], kk[1] - 1) for kk in kids])); where.append((b, i, e, ci, kids))
         with torch.no_grad():
             s, rows = score_spans(ctx, model, table, items, perm)
         s = s.double().cpu().numpy()
-        for (b, i, e), sc, row in zip(where, s, rows):
+        for (b, i, e, ci, kids), sc, row in zip(where, s, rows):
             S = st[b]
             if aug is not None: sc = sc + (1 - 2 * ((i, e - 1) in aug[b]))
-            S['row'][(i, e)] = row
-            S['V'][i, e] = sc + S['G'][i, e]
-            if S['V'][i, e] >= S['G'][i, e]: S['P'][i, e] = S['V'][i, e]; S['Pp'][(i, e)] = [('s', i, e)]
-            else: S['P'][i, e] = S['G'][i, e]; S['Pp'][(i, e)] = S['Gp'][(i, e)]
+            v = sc + S['Gk'][(i, e)][ci][0]
+            if ci == 0 or v > S['V'][i, e]: S['V'][i, e] = v; S['row'][(i, e)] = row; S['kids'][(i, e)] = kids
+        for b in range(nb):
+            n = ns[b]
+            if w > n: continue
+            S = st[b]
+            for i in range(n - w + 1):
+                e = i + w
+                pk = [(S['V'][i, e], [('s', i, e)])] + S['Gk'][(i, e)]
+                pk.sort(key=lambda x: -x[0]); S['Pk'][(i, e)] = pk[:K]
     out = []
     for b in range(nb):
         n = ns[b]; S = st[b]; V = S['V']
@@ -208,12 +217,12 @@ def score_trees(ctx, model, perm, trees):
     return total
 
 
-def evaluate(data, model, perm, ix):
+def evaluate(data, model, perm, ix, K=1):
     model.eval(); res = []
     with torch.no_grad():
         for ks in data.batches(ix, max_spans=40000, max_msgs=256):
             ks = np.array(ks); ctx = Ctx(data, ks)
-            out = chart_batch(ctx, model, perm)
+            out = chart_batch(ctx, model, perm, K=K)
             golds = [data.gold(k) if data.msgs[k, 8] else set() for k in ks]
             gsc = score_trees(ctx, model, perm, golds)
             for k, (pred, sc), g, gs in zip(ks, out, golds, gsc):
@@ -234,9 +243,10 @@ def train_run(data, name, o, out_dir):
     opt = torch.optim.Adam(model.parameters(), lr=float(o.get('lr', 1e-4)))
     od = os.path.join(out_dir, name); os.makedirs(od, exist_ok=True)
     limit = int(o.get('limit', 0)); epochs = int(o.get('epochs', 3))
+    K = int(o.get('K', 1))           # K-best chart, in training (loss-augmented) and in measurement
     jw = float(o.get('jw', 1))       # weight of a message whose label a judge accepted (DESIGN 6: judged circuits weigh 3)
     wmsg = lambda k: jw if data.msgs.shape[1] > 10 and data.msgs[k, 10] else 1.0
-    r = T2.metrics(data, evaluate(data, model, perm, data.dev_ix), False)['all']['critic']
+    r = T2.metrics(data, evaluate(data, model, perm, data.dev_ix, K), False)['all']['critic']
     log = [{'epoch': 0, 'dev': r}]; print(name, log[-1], flush=True)
     best, best_state = r['exact'], {k: v.detach().clone() for k, v in model.state_dict().items()}
     t0 = time.time()
@@ -246,7 +256,7 @@ def train_run(data, name, o, out_dir):
         for ks in data.batches(ix, max_spans=30000, max_msgs=256, shuffle=rs):
             ks = np.array(ks); ctx = Ctx(data, ks)
             golds = [data.gold(k) for k in ks]
-            model.eval(); out = chart_batch(ctx, model, perm, aug=golds); model.train()
+            model.eval(); out = chart_batch(ctx, model, perm, aug=golds, K=K); model.train()
             vio = [b for b, ((pred, _), g) in enumerate(zip(out, golds)) if pred != g]
             tot['msgs'] += len(ks)
             if not vio: continue
@@ -262,15 +272,15 @@ def train_run(data, name, o, out_dir):
             if nv:
                 tot['hinge'] += float(loss.detach())
                 opt.zero_grad(); (loss / len(ks)).backward(); opt.step()
-        r = T2.metrics(data, evaluate(data, model, perm, data.dev_ix), False)['all']['critic']
+        r = T2.metrics(data, evaluate(data, model, perm, data.dev_ix, K), False)['all']['critic']
         log.append({'epoch': ep, 'train messages': tot['msgs'], 'train violations': tot['violations'], 'search misses': tot['search misses'],
                     'train hinge per msg': round(tot['hinge'] / max(tot['msgs'], 1), 4), 'dev': r, 'seconds': round(time.time() - t0)})
         print(name, log[-1], flush=True)
         if r['exact'] > best: best, best_state = r['exact'], {k: v.detach().clone() for k, v in model.state_dict().items()}
     model.load_state_dict(best_state)
     torch.save({'state': best_state, 'opts': o}, os.path.join(od, 'model.pt'))
-    res = evaluate(data, model, perm, data.fresh_ix)
-    fm = T2.metrics(data, res, True); devm = T2.metrics(data, evaluate(data, model, perm, data.dev_ix), False)
+    res = evaluate(data, model, perm, data.fresh_ix, K)
+    fm = T2.metrics(data, res, True); devm = T2.metrics(data, evaluate(data, model, perm, data.dev_ix, K), False)
     json.dump({'run': name, 'opts': o, 'log': log, 'dev': devm, 'fresh f': fm}, open(os.path.join(od, 'result.json'), 'w'), indent=1, default=int)
     with open(os.path.join(od, 'fresh.per-message.jsonl'), 'w') as fh:
         for k, pred, sc, _, gs in res: fh.write(json.dumps({'line': int(data.msgs[k, 5]), 'pred': sorted(pred), 'score': sc, 'label score': gs}) + '\n')
@@ -282,12 +292,30 @@ def train_run(data, name, o, out_dir):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('--runs', required=True)
     ap.add_argument('--cpu', action='store_true')
+    ap.add_argument('--evaluate', default='', help='run names (comma-separated) to measure again with the K-best chart, instead of training')
+    ap.add_argument('--K', default='1,2,4,8')
     a = ap.parse_args()
     dev = 'cpu' if a.cpu or not torch.cuda.is_available() else 'cuda'
     torch.backends.cuda.matmul.allow_tf32 = True
     data = T2.Data(a.data, dev)
     data.c['type:group'] = torch.as_tensor(np.angle(seeded('sop-stars-v1:type:group', D)).astype(np.float32)).to(dev)
     print('train', len(data.train_ix), 'dev', len(data.dev_ix), 'fresh', len(data.fresh_ix), flush=True)
+    if a.evaluate:
+        perm = torch.as_tensor(Space(D).perm).to(dev)
+        for name in a.evaluate.split(','):
+            model = T2.Critic(nin=4 * D + 8, hidden=256).to(dev)
+            model.load_state_dict(torch.load(os.path.join(a.out, name, 'model.pt'), map_location=dev)['state'])
+            for K in [int(x) for x in a.K.split(',')]:
+                t0 = time.time()
+                dv = T2.metrics(data, evaluate(data, model, perm, data.dev_ix, K), False)
+                res = evaluate(data, model, perm, data.fresh_ix, K); fm = T2.metrics(data, res, True)
+                json.dump({'run': name, 'K': K, 'dev': dv, 'fresh f': fm, 'seconds': round(time.time() - t0)},
+                          open(os.path.join(a.out, name, 'eval-K%d.json' % K), 'w'), indent=1, default=int)
+                with open(os.path.join(a.out, name, 'fresh-K%d.per-message.jsonl' % K), 'w') as fh:
+                    for k, pred, sc, _, gs in res: fh.write(json.dumps({'line': int(data.msgs[k, 5]), 'pred': sorted(pred), 'score': sc, 'label score': gs}) + '\n')
+                print(name, 'K', K, 'dev', dv['all']['critic']['exact %'], 'fresh', fm['all']['critic']['exact %'], fm['all']['critic']['F1'],
+                      'search errors', fm['label scores above the decoded grouping (search errors)'], round(time.time() - t0), 's', flush=True)
+        return
     for spec in a.runs.split(';'):
         name, _, opts = spec.partition(':')
         train_run(data, name, dict(kv.split('=', 1) for kv in opts.split(',') if kv), a.out)
