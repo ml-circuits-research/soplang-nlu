@@ -165,25 +165,31 @@ def rule_row(name, keys, extra=None):
 
 for b, t in enumerate(EDGES['agree'][:-1]):
     rule_row(f'agree, score >= {t:g} (all corpora)', [k for k in pop if k[1] == 'agree' and k[2] >= b and k in judged])
-# per-corpus thresholds, greedy
+# per-corpus thresholds, greedy: cells join in order of posterior mean (each corpus top bin first); the rule is the
+# longest prefix of that order whose union keeps the lower bound >= target
 nxt = {c: len(EDGES['agree']) - 2 for c in CORPORA}
-chosen = []
+order, prefix = [], []
 while True:
     options = []
     for c in CORPORA:
         b = nxt[c]
-        while b >= 0 and (c, 'agree', b) not in pop: b -= 1
+        while b >= 0 and (c, 'agree', b) not in judged: b -= 1
         nxt[c] = b
-        if b >= 0 and (c, 'agree', b) in judged:
+        if b >= 0:
             a, n = judged[(c, 'agree', b)]; options.append(((a + 0.5) / (n + 1), c, b))
     if not options: break
-    options.sort(reverse=True)
-    added = False
-    for mean, c, b in options:
-        u = union(chosen + [(c, 'agree', b)])
-        if u['lower5'] >= args.target:
-            chosen.append((c, 'agree', b)); nxt[c] = b - 1; added = True; break
-    if not added: break
+    mean, c, b = max(options)
+    order.append((c, 'agree', b)); nxt[c] = b - 1
+    u = union(order)
+    prefix.append({'cells': len(order), 'N': u['N'], 'n': u['n'], 'share': u['share'], 'lower5': u['lower5']})
+best = max([i for i, p in enumerate(prefix) if p['lower5'] >= args.target], default=-1)
+chosen = order[:best + 1]
+out['greedyPath'] = [{'corpus': c, 'bin': binname('agree', b), **p} for (c, _, b), p in zip(order, prefix)]
+md.append('\n### Greedy path (cells added by posterior mean)\n')
+md.append('| Step | Cell added | Labels without a judge | Judged | Estimated right | Lower bound |')
+md.append('| --- | --- | --- | --- | --- | --- |')
+for i, ((c, _, b), p) in enumerate(zip(order, prefix)):
+    if i < 40: md.append(f"| {i + 1} | {c} {binname('agree', b)} | {p['N']:,.0f} | {p['n']} | {pct(p['share'])} | {pct(p['lower5'])} |")
 thresholds = {}
 for c, _, b in chosen: thresholds[c] = min(thresholds.get(c, 1), EDGES['agree'][b])
 desc = '; '.join(f"{c} >= {thresholds[c]:g}" for c in CORPORA if c in thresholds) or 'none'
