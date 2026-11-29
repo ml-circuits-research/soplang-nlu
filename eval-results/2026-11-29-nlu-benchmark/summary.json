@@ -49,5 +49,38 @@
         "no circuit": 98
       }
     }
+  },
+  "sampleFrom": "every message of webmeet-dataset/nlu (held-out set, never trained on); make-sample.mjs",
+  "labelsBefore": "key/labels-before.jsonl: the nlu labels (15,983), written by Codex gpt-6.2-sol and self-checked; a reader circuit with the same normal-form core is L9",
+  "judging": {
+    "judge": "gpt-6.2-sol (Codex CLI, tests/benchmark/syntax/codex/judge-batch.mjs --mode full --rows 150, effort medium, 4 processes; judging/codex/run-sol.sh)",
+    "circuits": 18784,
+    "judged": 18746,
+    "accepted": 9308,
+    "rejected": 9438,
+    "waiting": "38 circuits: Codex gave no valid verdict in two passes (a rejection whose corrected circuit failed validateSyntax), so they count as waiting",
+    "files": "judging/codex/part-<k>.csv and part-<k>.verdicts.jsonl are what Codex read and wrote; judging/codex/convert.mjs writes judging/verdicts-<k>.jsonl and judging/corrections-<k>.jsonl; packets 1-102 hold the circuits of spaCy and rVSS, 103-126 the further circuits of brainVSS r0b",
+    "L10": "L10 here means a judge accepted a circuit that differs from the nlu label; the nlu label is not replaced (nothing published)",
+    "caution": "The labels and the judge are the same model family (Codex gpt-6.2-sol): a reader circuit equal to the label counts at L9 without a judge, a different one needs Sol to accept a reading other than its own. In earlier calibration against Opus, Codex rejections were the less reliable side, so these GOALs are more likely low than high."
+  },
+  "publish": {
+    "done": false,
+    "reason": "Owner instruction for this run: keep everything in the run folder; no registry lines written, no nlu label changed."
+  },
+  "astra": {
+    "judge": "gpt-6.2-astra, effort high, --mode full (judging/astra/; verdicts kept there only, never counted in the levels)",
+    "sample": "300 circuits Sol judged in this run: 150 Sol accepted, 150 Sol rejected (seeded hash draw, judging/astra/astra.mjs)",
+    "cells": {
+      "AA": 143,
+      "AR": 7,
+      "RA": 11,
+      "RR": 139
+    },
+    "agreement": 0.94,
+    "astraAcceptsSolAccepted": 0.9533333333333334,
+    "astraRejectsSolRejected": 0.9266666666666666,
+    "agreementWeightedToRun": 0.939907535829866,
+    "bothRejectSameGrade": "134 of 139",
+    "details": "judging/astra/agreement.md"
   }
 }

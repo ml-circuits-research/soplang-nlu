@@ -1,0 +1,323 @@
+{
+ "judged": 300,
+ "cells": {
+  "AA": 143,
+  "AR": 7,
+  "RA": 11,
+  "RR": 139
+ },
+ "solAcceptedInRun": 9308,
+ "solRejectedInRun": 9438,
+ "agreementRaw": 0.94,
+ "astraAcceptsSolAccepted": 0.9533333333333334,
+ "astraRejectsSolRejected": 0.9266666666666666,
+ "agreementWeightedToRun": 0.939907535829866,
+ "bothRejectSameGrade": 134,
+ "bothReject": 139,
+ "gradePairsBothReject": {
+  "L1/L1": 60,
+  "L3/L3": 70,
+  "L2/L2": 3,
+  "L5/L5": 1,
+  "L3/L5": 2,
+  "L3/L1": 1,
+  "L1/L3": 2
+ },
+ "disagreements": [
+  {
+   "n": 1416,
+   "source": "magicbrush",
+   "text": "What if the there is a drawing on the wall?",
+   "sol": {
+    "grade": "L3",
+    "note": "'the' in 'the there is a drawing' cannot stand alone as an additional complement of 'is'."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "spacy"
+   ]
+  },
+  {
+   "n": 3569,
+   "source": "massive",
+   "text": "plan for tomorrow",
+   "sol": {
+    "grade": "L8",
+    "note": ""
+   },
+   "astra": {
+    "grade": "L1",
+    "note": "'plan for tomorrow' opens with the command verb 'plan', which the circuit makes a noun in a fragment."
+   },
+   "sources": [
+    "brainvss-r0b",
+    "rvss",
+    "spacy"
+   ]
+  },
+  {
+   "n": 4002,
+   "source": "massive",
+   "text": "what i am going to do today",
+   "sol": {
+    "grade": "L4",
+    "note": "'what i am going to do today' supplies no additional fragment for the circuit to attach the clause to."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "brainvss-r0b",
+    "rvss"
+   ]
+  },
+  {
+   "n": 4810,
+   "source": "massive",
+   "text": "delete the old playlist and create new",
+   "sol": {
+    "grade": "L3",
+    "note": "'New' in 'create new' stands for the new playlist, and the modifier key loses that complement."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "spacy"
+   ]
+  },
+  {
+   "n": 7390,
+   "source": "nvbench",
+   "text": "Show me about the distribution of ACC_Road and School_ID , and group by attribute All_Home in a bar chart, could you list from high to low by the y axis?",
+   "sol": {
+    "grade": "L8",
+    "note": ""
+   },
+   "astra": {
+    "grade": "L3",
+    "note": "'and group by attribute All_Home' coordinates 'group' with 'Show', but the circuit also puts the subsequent question 'could you list' under that conjunction."
+   },
+   "sources": [
+    "spacy"
+   ]
+  },
+  {
+   "n": 8828,
+   "source": "nvbench",
+   "text": "Show the code of the product that is cheapest in each product category and the minimum price with a scatterplot.",
+   "sol": {
+    "grade": "L3",
+    "note": "'the minimum price' is a second thing to 'Show', but the circuit coordinates it with 'each product category' under 'in'."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "rvss"
+   ]
+  },
+  {
+   "n": 11103,
+   "source": "presto",
+   "text": "Ask Wells Fargo how much I owe on my loan",
+   "sol": {
+    "grade": "L8",
+    "note": ""
+   },
+   "astra": {
+    "grade": "L3",
+    "note": "'how much I owe' asks for the amount owed, so 'how much' occupies the complement position of 'owe'."
+   },
+   "sources": [
+    "spacy"
+   ]
+  },
+  {
+   "n": 11848,
+   "source": "presto",
+   "text": "Please call my boss, no sister.",
+   "sol": {
+    "grade": "L8",
+    "note": ""
+   },
+   "astra": {
+    "grade": "L3",
+    "note": "'my boss, no sister' uses 'no' to introduce a corrected object, but the circuit makes it a determiner of 'sister'."
+   },
+   "sources": [
+    "spacy"
+   ]
+  },
+  {
+   "n": 12615,
+   "source": "smcalflow",
+   "text": "change the presentation time into 11:00 AM to 11:30 AM",
+   "sol": {
+    "grade": "L3",
+    "note": "'11:00 AM to 11:30 AM' is one range, and the circuit attaches its ending time directly to 'change'."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "rvss"
+   ]
+  },
+  {
+   "n": 12807,
+   "source": "smcalflow",
+   "text": "Update the meeting I had yesterday at 2 pm to 3pm yesterday.",
+   "sol": {
+    "grade": "L3",
+    "note": "'to 3pm yesterday' gives the target of 'Update', and the circuit instead starts that relation at '2 pm' and attaches the final 'yesterday' there too."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "spacy"
+   ]
+  },
+  {
+   "n": 13336,
+   "source": "smcalflow",
+   "text": "Which day is going to be hotter Saturday or Sunday?",
+   "sol": {
+    "grade": "L3",
+    "note": "'Saturday or Sunday' supplies the alternatives for 'Which day', but the circuit makes them a complement of 'be'."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "brainvss-r0b",
+    "rvss",
+    "spacy"
+   ]
+  },
+  {
+   "n": 13468,
+   "source": "smcalflow",
+   "text": "Can you delete the lunch event on February 5 and replace it with a meeting for work?",
+   "sol": {
+    "grade": "L1",
+    "note": "'replace it' shares the question frame opened by 'Can you', and the circuit gives 'replace' a separate interrogative form."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "brainvss-r0b",
+    "rvss",
+    "spacy"
+   ]
+  },
+  {
+   "n": 15474,
+   "source": "banking77",
+   "text": "How can I fix a problem where my virtual card is rejected?",
+   "sol": {
+    "grade": "L1",
+    "note": "'my virtual card is rejected' uses 'is' as the passive auxiliary and 'rejected' as the main verb."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "brainvss-r0b"
+   ]
+  },
+  {
+   "n": 15904,
+   "source": "massive",
+   "text": "please add an appointment at nine am wednesday at doctor greens office",
+   "sol": {
+    "grade": "L3",
+    "note": "'wednesday' supplies a separate day alongside the clock time 'nine am'."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "brainvss-r0b"
+   ]
+  },
+  {
+   "n": 16511,
+   "source": "massive",
+   "text": "set alarm of only monday morning six am",
+   "sol": {
+    "grade": "L6",
+    "note": "'six am' gives the hour within 'only monday morning', but the circuit leaves that pairing unwritten."
+   },
+   "astra": {
+    "grade": "L8",
+    "note": ""
+   },
+   "sources": [
+    "brainvss-r0b"
+   ]
+  },
+  {
+   "n": 16729,
+   "source": "mtop",
+   "text": "give me Action news local highlights today",
+   "sol": {
+    "grade": "L8",
+    "note": ""
+   },
+   "astra": {
+    "grade": "L3",
+    "note": "'Action news local highlights' has 'highlights' as the head of the requested material, which the undivided head obscures."
+   },
+   "sources": [
+    "brainvss-r0b"
+   ]
+  },
+  {
+   "n": 16745,
+   "source": "mtop",
+   "text": "Play 80s pop music On Pandora.",
+   "sol": {
+    "grade": "L8",
+    "note": ""
+   },
+   "astra": {
+    "grade": "L3",
+    "note": "'80s pop music' describes music by period and genre, but the circuit puts both descriptions in the head."
+   },
+   "sources": [
+    "brainvss-r0b"
+   ]
+  },
+  {
+   "n": 17123,
+   "source": "nvbench",
+   "text": "Show different type codes of products and the number of products with each type code in a bar chart, I want to display bar from low to high order.",
+   "sol": {
+    "grade": "L8",
+    "note": ""
+   },
+   "astra": {
+    "grade": "L3",
+    "note": "'high order' has 'order' as its head, but the circuit makes it a dependent of 'high'."
+   },
+   "sources": [
+    "brainvss-r0b"
+   ]
+  }
+ ]
+}
