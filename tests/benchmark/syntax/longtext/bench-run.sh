@@ -11,7 +11,7 @@ set -e
 R=/home/salboaie/work/sopworlds/soplang-nlu; PY=/home/salboaie/nlp-venv/bin/python
 RUN=$(cd "$1" && pwd); NAME=$(basename "$RUN")
 OUT=${2:-$RUN/longtext}
-CFG=${3:-"k=2,m=1"}
+CFG=${3:-"k=2,m=0;k=2,m=0,alone=1"}
 D=$R/.local-data/longtext/sample-$NAME; mkdir -p "$D"
 export CUDA_VISIBLE_DEVICES=""
 [ -s "$D/texts.jsonl" ] || node --max-old-space-size=24000 $R/tests/benchmark/syntax/longtext/make-texts.mjs sample "$D/texts.jsonl" --run "$RUN"

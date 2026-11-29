@@ -15,14 +15,18 @@ state, detached from the message (not reopenable, not gatherable, not claimable)
 is a cross-cut tie, recorded apart and not written into the part) and the view's "last closed" term sees the last of
 them. With --context none (default) it starts fresh, as on a new message.
 
-  python stream.py <texts.jsonl> <out.jsonl> [--mode stream|separate|whole] [--configs "k=4,m=1;k=8,m=0"]
+With agree=d in a configuration, only the hypotheses within d (log probability) of the best must agree (agree=0: the
+best alone); without it every hypothesis of the beam must. With alone=1 in a configuration, each part is read again alone by Pilot.read, as one message: the cuts come from the
+stream, the parts' circuits from these readings (twice the reading time; stable against reading the messages alone).
+
+  python stream.py <texts.jsonl> <out.jsonl> [--mode stream|separate|whole] [--configs "k=4,m=1;k=8,m=0,ctx=atlas,alone=1"]
                    [--context none|atlas] [--window 128] [--shard i/n] [--half dev|test] [--limit N] [--timeout 600]
                    [--model <dir>]
   out lines: {id, mode, config, parts: [{a, b, nodes, readback, ties}], ms, words, rss_mb, stats, error}
   mode separate: every message read alone by Pilot.read (the strategy's own reading), {id, mode, messages: [{nodes}]}
   mode whole: the whole text as one input, no cut (one window), stopped after --timeout seconds
 """
-import json, os, sys, time, resource
+import json, os, re, sys, time, resource
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../..'))
 sys.path.insert(0, os.path.join(REPO, 'strategies/rvss/model'))
@@ -121,9 +125,11 @@ class Streamer:
         best = max(hyps, key=lambda b: b.score)
         return 'end', None, best, {'rejected': rejected, 'forced': forced[0]}
 
-    @staticmethod
-    def accept(hyps, k, thr, off, rejected):
+    agree = None    # None: every hypothesis of the beam must agree; d: only those within d (log probability) of the best
+
+    def accept(self, hyps, k, thr, off, rejected):
         best = max(hyps, key=lambda b: b.score)
+        if self.agree is not None: hyps = [b for b in hyps if b.score >= best.score - self.agree]
         for c in sorted(best.tops):
             if c in rejected: continue
             reached = all(b.S.done() or b.S.p >= c + k for b in hyps)
@@ -158,10 +164,10 @@ class Streamer:
         return (rb_nodes if rb_nodes is not None else nodes), rb
 
     # ---- a whole text
-    def stream(self, words, gaps, post, k, thr, context='none', window=128, cut=True, timeout=None):
+    def stream(self, words, gaps, post, k, thr, context='none', window=128, cut=True, timeout=None, alone=False):
         N = len(words)
         start, prev = 0, None
-        parts, stats = [], {'extends': 0, 'rejected': {}, 'forced': 0, 'reread_words': 0, 'max_nodes': 0, 'ties': 0}
+        parts, stats = [], {'extends': 0, 'rejected': {}, 'rejected_at': {}, 'forced': 0, 'reread_words': 0, 'max_nodes': 0, 'ties': 0}
         deadline = time.time() + timeout if timeout else None
         while start < N:
             W = window if cut else N
@@ -180,7 +186,8 @@ class Streamer:
                 off = start - base
                 what, c, best, st = self.beam_read(S0, kap, h0, off, end == N, k, thr, cut=cut, deadline=deadline)
                 stats['forced'] += st['forced']
-                for x, why in st['rejected'].items(): stats['rejected'][why] = stats['rejected'].get(why, 0) + 1
+                for x, why in st['rejected'].items():
+                    stats['rejected'][why] = stats['rejected'].get(why, 0) + 1; stats['rejected_at'][str(base + x)] = why
                 if what != 'extend': break
                 stats['extends'] += 1; W *= 2
             if what == 'cut':
@@ -192,6 +199,15 @@ class Streamer:
             Sp, ties = self.part_state(words, gaps, moves, start, b, keep)
             stats['max_nodes'] = max(stats['max_nodes'], len(best.S.nodes)); stats['ties'] += len(ties)
             nodes, rb = self.nodes_of(Sp)
+            if alone:
+                # the part read again alone, as one message (the cut comes from the stream, the circuit from this reading)
+                try:
+                    g = list(gaps[start:b + 1])
+                    g[0] = re.sub(r'^[.!?\u2026;:,)\]"\'\u201d\u2019]+', '', g[0])     # the previous part's final mark is not this part's
+                    r = self.P.read(words[start:b], g, self.beam, post[start:b], fit=self.fit, sync=self.sync)
+                    nodes, rb = r['nodes'], r['readback']
+                except Exception as e:
+                    stats['alone_failed'] = stats.get('alone_failed', 0) + 1
             parts.append({'a': start, 'b': b, 'nodes': nodes, 'readback': rb, 'ties': ties,
                           'margin': None if what != 'cut' else round(min(x for x in [best.tops[c][1]]), 3)})
             prev = {'a': start, 'moves': [m for m in moves if not (m['op'] == 'point' and m['target'] not in keep)],
@@ -214,7 +230,8 @@ def main():
     for c in opt('configs', 'k=4,m=1').split(';'):
         kv = dict(x.split('=') for x in c.split(','))
         configs.append({'k': int(kv.get('k', 4)), 'm': float(kv.get('m', 1)), 'context': kv.get('ctx', opt('context', 'none')),
-                        'window': int(kv.get('w', opt('window', 128)))})
+                        'window': int(kv.get('w', opt('window', 128))), 'alone': kv.get('alone', '0') == '1',
+                        'agree': float(kv['agree']) if 'agree' in kv else None})
     shard = opt('shard'); half = opt('half'); limit = opt('limit'); timeout = float(opt('timeout', 600))
     texts = [json.loads(l) for l in open(src)]
     if half: texts = [t for t in texts if t.get('half') == half]
@@ -239,9 +256,9 @@ def main():
                        'rss_mb': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024}
                 f.write(json.dumps(rec, default=plain) + '\n'); f.flush(); continue
             for cfg in configs:
-                t0 = time.perf_counter()
+                t0 = time.perf_counter(); St.agree = cfg['agree']
                 try:
-                    parts, stats = St.stream(words, gaps, post, cfg['k'], cfg['m'], cfg['context'], cfg['window'], cut=(mode != 'whole'),
+                    parts, stats = St.stream(words, gaps, post, cfg['k'], cfg['m'], cfg['context'], cfg['window'], cut=(mode != 'whole'), alone=cfg['alone'],
                                              timeout=timeout if mode == 'whole' else None)
                     err = None
                 except Timeout:
