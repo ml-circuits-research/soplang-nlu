@@ -12,7 +12,8 @@ const {coreOf, wordsOf} = await import(root + 'lib/syntax.mjs')
 
 const [what, ...rest] = process.argv.slice(2)
 const outFile = rest.at(-1)
-const sample = readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
+// R0B_SAMPLE: another sample file (default: fresh f); its messages outside webmeet/general (nlu/...) count as area general
+const sample = readSample(process.env.R0B_SAMPLE ?? root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
 let circuitOf
 if (what === 'gold') { const labels = readLabels(); circuitOf = text => labels.get(text)?.label }
 else if (what === 'circuits') {
@@ -34,7 +35,7 @@ for (const {id, text} of sample) {
   const ws = wordsOf(text); let prev = 0; const gaps = []
   for (const w of ws) { gaps.push(text.slice(prev, w.start).replace(/\s+/gu, '')); prev = w.end }
   gaps.push(text.slice(prev).replace(/\s+/gu, ''))
-  out.push({id, text, area: id.startsWith('general/') ? 'general' : 'webmeet', words: ws.map(w => w.text), gaps, moves: d.moves})
+  out.push({id, text, area: id.startsWith('general/') || id.startsWith('nlu/') ? 'general' : 'webmeet', words: ws.map(w => w.text), gaps, moves: d.moves})
 }
 mkdirSync(dirname(outFile), {recursive: true})
 writeFileSync(outFile, out.map(o => JSON.stringify(o)).join('\n') + '\n')
