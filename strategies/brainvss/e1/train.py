@@ -102,7 +102,7 @@ def forward(model, b, want_cos=True):
     return out
 
 
-def joint_loss(out, b):
+def joint_loss(out, b, wins=False, norm=False):
     """E1c step 2: a local softmax, at every word, over the structural alternatives the gold decisions compete with: the
     gold path (its gates, then the word's key), staying in a constellation the gold path closed, placing directly where
     the gold path opened, closing one more level, and opening a constellation of another type (or opening at all where
@@ -113,7 +113,13 @@ def joint_loss(out, b):
     cl = out['gates'][:, 0]; ol = out['open']; lsm = torch.log_softmax(out['logits'], -1)
     fo, frec, ft = b['f_out'], b['f_rec'], b['f_term']
     isclose = (kind[frec] == K['CLOSE']) | (kind[frec] == K['ALTCLOSE'])
-    raw = torch.where(isclose, torch.where(fo == 1, cl[frec], torch.zeros_like(cl[frec])), ol[frec].gather(1, fo.clamp(0, 4)[:, None])[:, 0])
+    if norm:      # each gate decision as its local log-probability: bounded, so paths of different lengths stay comparable
+        olsm = torch.log_softmax(ol, -1)
+        raw = torch.where(isclose, torch.where(fo == 1, nn.functional.logsigmoid(cl[frec]), nn.functional.logsigmoid(-cl[frec])),
+                          olsm[frec].gather(1, fo.clamp(0, 4)[:, None])[:, 0])
+        ol = olsm
+    else:
+        raw = torch.where(isclose, torch.where(fo == 1, cl[frec], torch.zeros_like(cl[frec])), ol[frec].gather(1, fo.clamp(0, 4)[:, None])[:, 0])
     raw = raw.masked_fill(raw < -1e8, -1e4)
     T = b['term_rec']; NT = len(T)
     tscore = torch.zeros(NT, device=dev).index_add(0, ft, raw)
@@ -138,10 +144,12 @@ def joint_loss(out, b):
     w = b['rweight'][T[gold]]
     loss = ((lse - gsc) * w).sum() / w.sum()
     covered = torch.zeros(len(rec), dtype=torch.bool, device=dev); covered[frec[gold[ft]]] = True
+    if wins:      # per word: does the gold path score above every alternative?
+        return (gsc >= mx - 1e-6), b['rarea'][T[gold]]
     return loss, covered
 
 
-def losses(out, b, no_gate_loss=False, joint=False):
+def losses(out, b, no_gate_loss=False, joint=False, norm=False):
     rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; w = b['rweight']
     def wmean(v, m):
         m = m.float() * w; return (v * m).sum() / m.sum().clamp_min(1e-6)
@@ -154,7 +162,7 @@ def losses(out, b, no_gate_loss=False, joint=False):
     om = kind == K['OPEN']
     gm = kind == K['GATHER']
     if joint:
-        L['joint'], covered = joint_loss(out, b)
+        L['joint'], covered = joint_loss(out, b, norm=norm)
         cm = cm & ~covered; om = om & ~covered          # the gate decisions no word's softmax covers (after the last word)
     if not no_gate_loss:
         L['close'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 0], lab.float().clamp(0, 1), reduction='none'), cm)
@@ -212,6 +220,9 @@ def evaluate(model, D, dev, bs=256, limit=0):
                            ('CLAIM, gold claimed', (kind == K['CLAIM']) & (lab != ASIDE) & (lab >= 0))):
                 add(nm_, int((right & m).sum()), int(m.sum()))
             cosv.append(out['cos'].cpu())
+            gw, ga_ = joint_loss(out, b, wins=True)
+            for an, am in (('all', torch.ones_like(gw)), ('webmeet', ga_ == 0), ('general', ga_ == 1)):
+                add(f'words whose gold path outscores every structural alternative | {an}', int((gw & am).sum()), int(am.sum()))
             # gold moves
             qr = b['q_rec']; ok = torch.where(qr >= 0, right[qr.clamp_min(0)], torch.zeros_like(qr, dtype=torch.bool))
             bad = torch.zeros(b['nev'], device=qr.device).index_add(0, b['q_ev'], (~ok).float())
@@ -238,6 +249,8 @@ def main():
     ap.add_argument('--eval-limit', type=int, default=0)
     ap.add_argument('--holder', action='store_true', help='close atoms also see the holder (its type, its last member\'s type): chosen on dev, where relation ambiguity was the main form error')
     ap.add_argument('--joint', action='store_true', help='E1c step 2: a local softmax over the structural alternatives at every word in place of the per-gate cross-entropies')
+    ap.add_argument('--joint-norm', action='store_true', help='with --joint: score each gate decision by its local log-probability, not its raw logit (raw logits are shift-free per decision, so paths with more opens gain arbitrary offsets)')
+    ap.add_argument('--coord', action='store_true', help='E1c rank 3: the coordination drawing (needs --stack)')
     ap.add_argument('--stack', action='store_true', help='E1c: the gates see the holder and next ancestor, the route book votes in top and holder, the next two words')
     ap.add_argument('--eval-only', action='store_true', help='no training: evaluate the --init model (its own settings) under teacher forcing')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
@@ -254,7 +267,7 @@ def main():
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
-    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack).to(dev)
+    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord).to(dev)
     if a.init:
         sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
         own = model.state_dict()
@@ -269,7 +282,7 @@ def main():
     steps_total = int(math.ceil(len(order) / a.bs) * a.epochs)
     if a.max_steps: steps_total = min(steps_total, a.max_steps)
     if a.eval_only: steps_total = 0
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps_total, pct_start=max(0.05, 3 / steps_total)) if steps_total else None
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps_total, pct_start=min(0.3, max(0.05, 3 / steps_total))) if steps_total else None
     step = 0; t1 = time.time(); log = []
     while step < steps_total:
         np.random.shuffle(order)
@@ -277,7 +290,7 @@ def main():
             if step >= steps_total: break
             b = TR.batch(order[s:s + a.bs], dev)
             out = forward(model, b)
-            L = losses(out, b, a.no_gate_loss, a.joint)
+            L = losses(out, b, a.no_gate_loss, a.joint, a.joint_norm)
             loss = sum(L.values())
             opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             step += 1

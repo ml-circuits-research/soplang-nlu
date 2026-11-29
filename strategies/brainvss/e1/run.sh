@@ -30,9 +30,9 @@ decode)
   for i in 0 1 2; do CUDA_VISIBLE_DEVICES= $PY $S/decode.py $E/runs/$run $IN $ST $out.part$i --shard $i/3 "$@" > $out.part$i.log 2>&1 & done
   wait
   cat $out.part0 $out.part1 $out.part2 > $out-decoded.jsonl; rm -f $out.part0 $out.part1 $out.part2
-  node $S/write.mjs $out-decoded.jsonl $out-outputs.jsonl $G > $out-write.json
+  node --max-old-space-size=10000 $S/write.mjs $out-decoded.jsonl $out-outputs.jsonl $G > $out-write.json
   if [ "$set_" != dev ]; then node --max-old-space-size=6000 strategies/brainvss/b3/two-readings.mjs $out-outputs.jsonl $out-two-readings.json > /dev/null; fi
   $PY $S/measure.py $out-decoded.jsonl $out-outputs.jsonl $GOLD $out-measure.json $( [ "$set_" = dev ] || echo --two-readings $out-two-readings.json ) > /dev/null
-  if grep -q nbest $out-decoded.jsonl; then node $S/readings.mjs $out-decoded.jsonl $out-readings.json $G > /dev/null; fi ;;
+  if grep -q nbest $out-decoded.jsonl; then node --max-old-space-size=10000 $S/readings.mjs $out-decoded.jsonl $out-readings.json $G > /dev/null; fi ;;
 *) echo "usage: run.sh prep|smoke|train <run> [args]|decode <run> <dev|fresh-f> <tag> [decode args]"; exit 1 ;;
 esac

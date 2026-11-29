@@ -65,12 +65,13 @@ class Reader:
         a = ck['args']; self.D = D = a['D']
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
-                    beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False))
-        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False))
+                    beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
+        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False))
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
         m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
         if m.stack: m.G3, m.G4, m.G5 = FastMem(m.G3, True), FastMem(m.G4, True), FastMem(m.G5, True)
+        if m.coord: m.G6 = FastMem(m.G6, True)
         m.freeze()
         with torch.no_grad():
             self.KC = polar(m.KC); self.thT = m.thT.detach()
@@ -151,6 +152,9 @@ class Reader:
                 if sfx == '_H': out.update(kprev_H=v['last'], Rprev_H=v['Rprev'], dprev_H=v['dprev'], dpos_H=v['dpos'], pathpre_H=v['pathpre'])
                 else: out['last_A'] = v['last']
             out.update(kn1=self.kap[min(cur + 1, self.n)], kn2=self.kap[min(cur + 2, self.n)], gate=kind == 'PLACE')
+            if m.coord:
+                ch = [x for x in mem if x[1] == 1]
+                out.update(lcks_X=ch[-1][3] if ch else self.ones, kcur=self.kap[cur], isgather=kind == 'GATHER', coordrec=kind in ('PLACE', 'GATHER'))
         return out
 
     def view(self, H, g, p_s, mem=None):
@@ -181,6 +185,8 @@ class Reader:
             for k in ('child_X', 'ko_H', 'kprev_H', 'Rprev_H', 'pathpre_H', 'empty_H', 'child_H', 'ko_A', 'last_A', 'empty_A', 'child_A', 'kn1', 'kn2'): c[k] = st(k)
             for k in ('xt_H', 'dprev_H', 'dpos_H', 'xt_A'): c[k] = tn(k)
             c['gate'] = tn('gate', torch.bool)
+            if self.m.coord:
+                c['lcks_X'] = st('lcks_X'); c['kcur'] = st('kcur'); c['isgather'] = tn('isgather', torch.bool); c['coordrec'] = tn('coordrec', torch.bool)
         with torch.no_grad():
             logits, addr, gates, _, _ = self.m.core(c)
         return torch.log_softmax(logits, -1), gates
@@ -316,12 +322,13 @@ class Reader:
                     J = self.joint
                     if lc > ls - branch_lim:
                         G = H.clone()
-                        if J: G.raw += g
+                        if J: G.raw += lc if self.jnorm else g
                         else: G.logp += lc
                         todo += [(K, 'C') for K in self.do_close(G, branch=True)]
                     if ls > lc - branch_lim:
                         G = H.clone()
                         if not J: G.logp += ls
+                        elif self.jnorm: G.raw += ls
                         todo.append((G, 'O'))
                     continue
                 todo.append((H, 'O')); continue
@@ -353,13 +360,13 @@ class Reader:
                     for j, ki in enumerate(kb):
                         if l[ki] < -1e8 or (j > 0 and l[ki] < l[kb[0]] - branch_lim): continue
                         G = H.clone()
-                        if self.joint: G.raw += float(ol[0]) + float(l[ki])
+                        if self.joint: G.raw += (float(lo[0]) if self.jnorm else float(ol[0])) + float(l[ki])
                         else: G.logp += float(lo[0]) + float(l[ki])
                         mv = {'op': 'place', 'key': KEYS[ki]}; G.S.apply(mv); G.moves.append(mv); G.nopen = 0
                         out.append(G)
                 else:
                     G = H.clone()
-                    if self.joint and not at_end: G.raw += float(ol[i])
+                    if self.joint and not at_end: G.raw += float(lo[i]) if self.jnorm else float(ol[i])
                     else: G.logp += float(lo[i])
                     G = self.do_open(G, OPEN_LAB[i], force_claim=at_end)
                     todo.append((G, 'C'))
