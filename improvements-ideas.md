@@ -181,8 +181,10 @@ messages, where it does worse.
      process) on all 16,000 nlu messages; Codex Sol judges differing circuits, Astra re-judges 300; two-reading rule.
   4. Streaming long-text reading with safe cuts around rVSS (tests/benchmark/syntax/longtext/): gold-cuts, stream,
      concatenation benchmark on a run's random sample (first on the fresh-f run).
-  5. brainVSS E1c (strategies/brainvss/e1/): step 1 (holder + lookahead in the gates) helped (dev TF all 96.0% vs 95.5%;
-     rVSS 98.0%); step 2 (local structural softmax) no gain; coordination drawing running; then fresh-f measure.
+  5. brainVSS E1c done (strategies/brainvss/e1/README.md, results/compare-e1c.md): rank 1 (gates see the holder and
+     lookahead) met its criterion, small gain (fresh f exact 51.6% / 53.4% vs control 48.8% / 52.1%); rank 2 (local
+     softmax) worse in both forms (22.3% and 35.3% dev exact vs 42.5%); rank 3 (coordination drawing) no change in
+     coordination; best e1cc 53.1% / 55.7% exact vs held-out rVSS 67.1% / 72.3%. Astra review of the E1c failures asked.
   6. Documentation gap (docs/): validating circuits section, rVSS, brainVSS, datasets, Codex how-to.
 - Waiting for the coordinator: the variants backfill (`node --max-old-space-size=24000
   tests/benchmark/syntax/backfill-variants.mjs`, dry run: 7,861 variants for 6,287 messages) once no agent is writing
