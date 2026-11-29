@@ -226,6 +226,11 @@ messages, where it does worse.
   message are allowed (already decided). L0-L10 tables for spaCy, a19b, held-out rVSS and brainVSS r0 on fresh f being
   made (`eval-results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
   message 0:695, 1:65,771, 2:4,702, 3:711, 4+:499.
+- Owner decision 2026-11-29 (late): bulk general labelling by the fastest, cheapest path, accepting noise to be cleaned
+  in a second phase; target "Codex Sol level, no syntax errors". On the new corpora no rule reached 98% (agree 49.6%;
+  agree and score >= 0.99 about 95%): per-corpus top cells auto-labelled (~149k, est. 97.1%), the rest by one Codex pass
+  (judge full mode where spaCy's circuit exists, write-batch where the readers have not run yet), up to 10 Codex
+  processes, 50k steps.
 - Owner decision 2026-11-29 (evening): keep all ~870,000 new general messages (no criterion to drop some); label them
   mostly with the current readers (spaCy and rVSS agree + verifier score, calibrated on these corpora with ~1,500 Codex
   verdicts), Codex only where there is justified doubt; train the readers on many cases for a strong validation. The
