@@ -195,6 +195,14 @@ messages, where it does worse.
   98.9% (lower bound 98.2%). Running (`eval-results/2026-11-29-codex-remaining/`): Codex on a fresh random 300 of rule B
   (the check before writing those labels) and Codex full mode (verdict + correction, rVSS circuit as alt where it differs)
   on the other 101,118, lowest score first. Nothing published until the owner agrees.
+- Results 2026-11-29 morning: brainVSS B2 verifier AUC 0.778 on fresh-f judged circuits (ModernBERT holdout 0.829, mean of
+  both 0.856), 10-20x faster than ModernBERT on CPU, but a poor chooser among close candidates (B3r: 14.7% exact). B3c v2
+  (structured hinge, K-best chart, judged labels x3) 36.5% exact grouping vs rVSS 84.4% and spaCy 83.4%: parked until a
+  typed span critic with kinds for every message is worth building. B3r oracle on fresh f: the label is spaCy's or
+  a19b's circuit for 96.7% of messages (spaCy alone 80.7%, a19b 81.0%, top-3 97.1%, top-10 97.5%; a19b saw these texts):
+  two readings when spaCy and rVSS disagree is the shortest route to the owner's top-3 criterion; to confirm on a sample
+  rVSS never saw. Label-convention drift found by B3c: one group over a whole multi-sentence message in 37.3% of
+  agreement labels and 26.0% of judged training labels, but 6.3% of fresh-f judged labels.
 - Owner decision 2026-11-29: readers may return 2-3 circuits when a message is ambiguous (natural language is); a
   message counts as read when one of them is the annotated circuit; asking the user or another heuristic is better than
   being confidently wrong. To do: the strategy contract (today one circuit per message, ambiguity only as
