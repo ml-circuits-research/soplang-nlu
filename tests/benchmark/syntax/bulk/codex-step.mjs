@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Bulk labelling, step 5b: one Codex step, the next --size rows of the Codex queue (routed/codex-XX.jsonl), lowest
 // verifier score first, as packets for codex/judge-batch.mjs --mode full and vibe/publish-opus.mjs.
-//   node tests/benchmark/syntax/bulk/codex-step.mjs <NN> [--size 50000] [--packet 150]
+//   node tests/benchmark/syntax/bulk/codex-step.mjs <NN> [--size 50000] [--packet 150] [--hold 0.9]
+// --hold t: rows where spaCy and rVSS agree with a score >= t are held back (a later rule may label them without a judge).
 // Rows already given to an earlier step and messages that have a label now are left out. Writes
 // .local-data/bulk-general/codex/step-NN/rows.jsonl and packet-NNNN.csv (n, text, sop, alt: rVSS's circuit where it
 // differs from spaCy's); the rows whose sop is rVSS's circuit (no valid spaCy circuit) go to step-NN/rvss/ (published
@@ -12,6 +13,7 @@ import {packageRoot, readArguments, readLabels, writeCsv, defaultSyntacticDir} f
 const {words, named} = readArguments(process.argv.slice(2))
 const step = String(words[0] ?? '').padStart(2, '0'), size = Number(named.size ?? 50000), per = Number(named.packet ?? 150)
 if (!/^\d+$/u.test(step)) { console.error('Usage: node codex-step.mjs <NN> [--size 50000] [--packet 150]'); process.exit(2) }
+const hold = named.hold === undefined ? Infinity : Number(named.hold)
 const dir = packageRoot + '/.local-data/bulk-general', base = dir + '/codex', out = `${base}/step-${step}`
 if (existsSync(out + '/rows.jsonl')) { console.error(out + ' exists'); process.exit(1) }
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
@@ -21,7 +23,7 @@ for (const s of readdirSync(base).filter(n => /^step-\d+$/u.test(n))) if (exists
 const labels = readLabels(defaultSyntacticDir)
 const queue = []
 for (const f of readdirSync(dir + '/routed').filter(f => /^codex-\d+\.jsonl$/u.test(f)).sort())
-  for (const r of read(`${dir}/routed/${f}`)) if (!given.has(r.text) && !labels.get(r.text) && labels.files.has(r.text)) queue.push(r)
+  for (const r of read(`${dir}/routed/${f}`)) if (!given.has(r.text) && !labels.get(r.text) && labels.files.has(r.text) && !(r.agree && r.score >= hold)) queue.push(r)
 queue.sort((a, b) => a.score - b.score || (a.text < b.text ? -1 : 1))
 const rows = queue.slice(0, size).map((r, i) => ({n: i + 1, ...r}))
 mkdirSync(out + '/rvss', {recursive: true})
