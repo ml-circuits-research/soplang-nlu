@@ -7,6 +7,10 @@ what judging costs, and what is not known about judges. Kind: Explanation.
 
 ## Who judges
 
+Since 2026-11-28 Codex (`gpt-6.2-sol`) is the bulk judge and Codex Astra checks samples and reviews experiments;
+Opus agents judge benchmark packets. How each is used and how far each was measured to be trusted:
+[The judges](../validation/judges.md). The rest of this section describes the Opus agents of 2026-11-27.
+
 The judges are language-model agents; the lines of the
 [registry](../reference/glossary.md#project-terms) of judge decisions name the model
 `claude-opus-5-5`. A judge reads two things:

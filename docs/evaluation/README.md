@@ -63,6 +63,8 @@ The `accepted_by` cell of a message's row in the dataset records which way:
 
 - [The WebMeet dataset and its labels](dataset.md): the messages, the two mirrored layers, where a
   label is stored.
+- [The datasets: syntactic, legacy and nlu](datasets.md): the three folders as of 2026-11-29, the general
+  corpora imported that day, where each label comes from, the held-out set and long texts.
 - [Judges and the judging rule](judging.md): who judges, by which rule, what judging costs, and
   what is not known about judges.
 - [Read judged circuits](judged-examples.md) (Tutorial): real circuits that passed and failed.
@@ -86,6 +88,11 @@ The `accepted_by` cell of a message's row in the dataset records which way:
 
 - [Limits of the measurements](validity.md): what can make a GOAL misleading, and what is not
   measured.
+
+## After 2026-11-27
+
+Codex as the bulk judge, the verifiers and their calibration, readers that give 1-3 readings, held-out
+measurement and the official NLU benchmark are in their own section: [Validating circuits](../validation/README.md).
 
 ## Numbers and the full report
 

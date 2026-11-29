@@ -56,7 +56,7 @@ Each milestone gives the reader one more part of the answer to find by itself, s
 
 ## The sprint now
 
-The status page lists, as running now (2026-11-27, night): spaCy run over every message of the dataset as training data for rvss (a "silver" set, kept apart from the labels); the training sets and move sequences; an evaluation harness; then rvss built and trained on the GPU, aiming to reproduce spaCy with a smaller and faster model, measured on the benchmark and checked by a reviewer. The scripts are in `strategies/rvss/data/` and `strategies/rvss/eval/`. Trained on spaCy's circuits, rvss learns spaCy's conventions, faults included; the judged benchmark, not agreement with spaCy, says whether they are right.
+What came of this sprint, and the model used now, is on [The current model and what is next](current-model.md). The status page listed, as running on 2026-11-27, night: spaCy run over every message of the dataset as training data for rvss (a "silver" set, kept apart from the labels); the training sets and move sequences; an evaluation harness; then rvss built and trained on the GPU, aiming to reproduce spaCy with a smaller and faster model, measured on the benchmark and checked by a reviewer. The scripts are in `strategies/rvss/data/` and `strategies/rvss/eval/`. Trained on spaCy's circuits, rvss learns spaCy's conventions, faults included; the judged benchmark, not agreement with spaCy, says whether they are right.
 
 ## How results are reported
 
@@ -72,4 +72,4 @@ From the design's evaluation rules (section 15), with what research adds:
 
 ---
 
-Next: [Formalizers](../formalizers/README.md) · Up: [rVSS](README.md)
+Next: [The current model and what is next](current-model.md) · Up: [rVSS](README.md)

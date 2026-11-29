@@ -54,11 +54,23 @@ Each line is one wire: a clause (the command "Move"), two nominals (the box, the
 - **Change hmm-rules**: [hmm-rules in depth](hmm-rules/README.md) › [Known limits of hmm-rules](hmm-rules/limits.md) ›
   [Find faults](guides/find-faults.md) › [Add a rule to hmm-rules](guides/add-hmm-rules-rule.md).
 - **Understand rvss, the reader being built**: [rVSS](rvss/README.md) › [The story](rvss/story.md) ›
-  [rvss as an HMM plus a VSA memory](rvss/hmm-plus-vsa.md) › [What research says](rvss/what-research-says.md).
+  [rvss as an HMM plus a VSA memory](rvss/hmm-plus-vsa.md) › [What research says](rvss/what-research-says.md) ›
+  [The current model and what is next](rvss/current-model.md).
+- **Understand brainVSS, the book's route book made recursive**: [brainVSS](brainvss/README.md) ›
+  [What works: B0, B1, B2](brainvss/experiments-working.md) › [What failed as tried](brainvss/experiments-failed.md) ›
+  [E1 and E1c](brainvss/e1.md) › [Astra's review and the plan](brainvss/plan.md).
+- **Know how circuits and trained readers are validated**: [Validating circuits](validation/README.md) ›
+  [How a circuit is judged](validation/judging-a-circuit.md) › [The judges](validation/judges.md) ›
+  [The verifiers](validation/verifiers.md) › [Calibration](validation/calibration.md) ›
+  [The two-reading rule](validation/two-readings.md) › [Held-out measurement](validation/held-out.md) ›
+  [The official benchmark](validation/official-benchmark.md).
+- **Use Codex to judge, write and publish labels**: [Judge and write with Codex](guides/codex-judge.md) ›
+  [Publish Codex verdicts](guides/codex-publish.md).
 - **Review the method**: [What is new here](project/what-is-new.md) ›
   [Related work](schema/related-work.md) › [Judges](evaluation/judging.md) ›
   [Limits of the measurements](evaluation/validity.md).
 - **Add labels to the dataset**: [The dataset](evaluation/dataset.md) ›
+  [The datasets: syntactic, legacy and nlu](evaluation/datasets.md) ›
   [Converting the dataset](evaluation/conversion.md) › [Convert in batch](guides/batch-conversion.md) ›
   [Run a conversion round](guides/conversion-round.md).
 
@@ -69,15 +81,21 @@ Each line is one wire: a clause (the command "Move"), two nominals (the box, the
 - [The syntax schema](schema/README.md): the four wire types, the five rules and the design decisions, in full.
 - [Formalizers](formalizers/README.md): the programs that write circuits, one page each, and what to consider
   about speed and cost.
-- [Evaluation and labels](evaluation/README.md): the dataset, judging, levels and GOAL, the benchmark,
-  agreement, the audit, conversion, limits.
+- [Evaluation and labels](evaluation/README.md): the dataset and its three folders (syntactic, legacy, nlu),
+  judging, levels and GOAL, the benchmark, agreement, the audit, conversion, limits.
 - [hmm-rules in depth](hmm-rules/README.md): the project's own reader, from training to the written circuit. It sits
   under Formalizers › hmm-rules and is listed here as a section of its own; hmm-rules, called vss until
   2026-11-27, is experimental now.
 - [rVSS](rvss/README.md): the vector-symbolic reader being built: the story in the words of the original
   reader, the formulas, rvss as an HMM plus a VSA memory, what research says for it, and its milestones.
+- [brainVSS](brainvss/README.md): the second vector-symbolic reader, keeping the book's drawings and vote: what
+  works (long-text blocks, placement, the verifier), what failed as tried and why, the book's reader E1, and the
+  plan.
+- [Validating circuits](validation/README.md): how a circuit and a trained reader are checked: levels and GOAL,
+  the judges (Opus, Codex Sol, Codex Astra), the verifiers, calibration, the two-reading rule, held-out measurement
+  and the official NLU benchmark.
 - [How-to guides](guides/README.md): run, test, benchmark, judge, convert, find faults, add rules, retrain,
-  write a formalizer.
+  write a formalizer, judge and publish with Codex.
 - [Reference](reference/README.md): glossary, SOP Lang rules, library API, tools and options, storage, folders.
 - [Project](project/README.md): goal and plan, decisions, what was tried and dropped, history, the full reports.
 
