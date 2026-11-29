@@ -3,7 +3,9 @@
 // cacheable), then the rows; the model answers with JSONL {"n", "sop"} in its final message. A circuit is kept only
 // when validateSyntax(text, sop).valid; the rows without a valid circuit are sent again, at most once more.
 //   node tests/benchmark/syntax/codex/write-batch.mjs <part.csv> [--model gpt-6.2-sol] [--effort medium] [--rows 150] [--out <circuits.jsonl>]
-// A part has the columns n, text (other columns are ignored). The circuits file is <part>.circuits.jsonl beside it
+// A part has the columns n, text and, optionally, context (other columns are ignored). `context` is the text just before
+// the row's text in the same document (a long text cut into parts by long-label.mjs): shown to the model read-only, it
+// gets no wires. The circuits file is <part>.circuits.jsonl beside it
 // unless --out is given: {n, text, sop}; it is appended to and read back, so a run that stops can be started again.
 // The judge pass that follows is judge-batch.mjs --mode full over a part with the columns n, text, sop.
 // Cost is written to <circuits>.log (prompt and answer sizes, seconds, exit status, the end of stderr).
@@ -50,9 +52,10 @@ function examples() {
 }
 const shots = examples()
 
-const prompt = batch => `You are a formalizer of syntactic circuits. You see one message and nothing else (no context, no knowledge of the world), and you write its circuit in the \`syntax\` schema, version 3, of SOP Lang. Below are the SCHEMA (its pages and its declaration), the judges' RULES by which every circuit you write will be judged, EXAMPLES of accepted circuits, then ROWS as JSON lines {n, text}.
+const prompt = batch => `You are a formalizer of syntactic circuits. You see one message and nothing else (no context beyond the read-only text a row may give, no knowledge of the world), and you write its circuit in the \`syntax\` schema, version 3, of SOP Lang. Below are the SCHEMA (its pages and its declaration), the judges' RULES by which every circuit you write will be judged, EXAMPLES of accepted circuits, then ROWS as JSON lines {n, text} (some with a read-only context).
 For every row write one circuit for its text. Answer with JSON lines only, one per row, nothing else (no prose, no code fences):
 {"n": <number>, "sop": "<the circuit: one wire per line, lines joined by \\n>"}
+A text may hold several sentences (a paragraph): write the wires of every sentence, in order; ties between sentences follow the RULES (L6: recommended where the words make them clear, never required). A row may carry "context": the text that comes just before it in the same document, given only so you can read the row's text; write no wire for the context and put none of its words in the circuit.
 Every word of the message stands in exactly one quoted value, written exactly as in the message (typos and case included); punctuation stands in no value. Every circuit has at least one clause. Use only the four wire types and their keys. Write the wires in the order of the message. Grade L8 of the RULES is what you aim for: a circuit the next layer can continue from without undoing anything. Do not run commands; just answer.
 
 SCHEMA:
@@ -68,13 +71,13 @@ EXAMPLES (accepted by a judge):
 ${shots.map(x => JSON.stringify({text: x.text, sop: x.sop})).join('\n')}
 
 ROWS:
-${batch.map(r => JSON.stringify({n: r.n, text: r.text})).join('\n')}
+${batch.map(r => JSON.stringify(r.context ? {n: r.n, context: r.context, text: r.text} : {n: r.n, text: r.text})).join('\n')}
 `
 
 // ---- rows
 const [header, ...body] = readCsv(readFileSync(part, 'utf8'))
 const col = name => header.indexOf(name)
-const rows = body.filter(r => r.length > 1 || (r[0] ?? '') !== '').map((r, k) => ({n: col('n') >= 0 ? Number(r[col('n')]) : k + 1, text: r[col('text')]})).filter(r => r.text)
+const rows = body.filter(r => r.length > 1 || (r[0] ?? '') !== '').map((r, k) => ({n: col('n') >= 0 ? Number(r[col('n')]) : k + 1, text: r[col('text')], context: col('context') >= 0 ? r[col('context')] ?? '' : ''})).filter(r => r.text)
 const done = new Map(existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(v => [v.n, v]) : [])
 let usageLimit = false
 
