@@ -177,6 +177,27 @@ shifts), a context star, and calibration of its probability on judged circuits. 
 wires of a fresh sample; then exact grouping when the critic picks the groups, against a19b's grouping. Control: the
 same classifier over bag-of-word stars without binding.
 
+**B3r. Few candidates, chosen by verification (owner's proposal, 2026-11-29).** Searching every grouping finds the
+verifier's own errors (B3c: 76% of its failures are groupings the critic scores at least as high as the truth), so the
+reader proposes at most about 10 candidates and the verifiers choose among them (parse reranking: Collins and Koo 2005;
+Charniak and Johnson 2005). Candidates: spaCy's circuit, the rVSS beam's n-best (beam widened to 10), and one-edit
+variants of them (boundary moves, merge, split, attachment). First measured: oracle@k, the share of messages whose
+right circuit is among the candidates (the ceiling); then the choice by ModernBERT, by brainVSS B2, by both, against
+spaCy alone and a19b alone, on judged held-out circuits. The verifier must be trained on near misses of this kind,
+since choosing among close candidates is harder than flagging a suspect one (calibration: picking the higher ModernBERT
+score of spaCy and rVSS is right 80%, spaCy alone 86%).
+
+**B2c. Learned cleanup of constellation stars (owner's proposal, 2026-11-29).** Wrong candidates pass because a near
+miss shares most bound terms with the right circuit, so their stars differ by less than the bundling noise; B1's mean
+per-wire cosine to S* is only 0.24 and per-wire cosine alone separates poorly (AUC 0.49-0.63). The book cleans up keys
+against named stars but not condensed constellation stars, for which no codebook exists. A learned cleanup after
+condensing (per wire type: an attractor memory of learned prototypes, as a modern Hopfield layer, Ramsauer et al. 2021;
+or a learned bind/projection, as in learned HRR, Ganesan et al. 2021; factorisation as in resonator networks, Frady et
+al. 2020) is trained with two terms: raise cos(cleaned star, S*) for right wires, and keep near-miss wires apart by a
+margin (contrastive). The margin is the aim, not the raw similarity: a cleanup that snaps a wrong constellation onto
+the nearest right-looking prototype would hide errors and make verification worse. Measured: margin right vs near
+miss, B2's AUC with and without cleanup, B3r's choice.
+
 **B4. Gates from the cosine alone.** B3's setting without the gate cross-entropy. Control: B3 with it. Measured: agreement of the emergent openers with the oracle's conventions; open and close decisions under teacher forcing. Expected: openers at markers and conjunctions emerge; clause openings at verbs are less likely to.
 
 **B5. Embeddings on messages.** Section 5's measures, with the controls listed there. Can run beside B3.
