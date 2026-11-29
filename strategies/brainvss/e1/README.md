@@ -114,7 +114,8 @@ word lands in one chart; with one constellation per wire, "open" needs a cost th
 
 ## Why the book's reader falls short here, with evidence
 
-Where `e1b` goes wrong first in free running on the dev split (greedy, 2,443 messages, 1,016 exact; never fresh f):
+Where `e1b` goes wrong first in free running on the dev split (greedy, 2,443 messages; never fresh f). Correction (E1d,
+`../e1d/README.md`): this decode has 983 exact messages, not 1,016; the rows below count its 1,460 failures less 5:
 
 | First wrong decision | Messages |
 | --- | ---: |

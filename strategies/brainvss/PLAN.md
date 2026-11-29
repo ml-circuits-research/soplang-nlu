@@ -76,3 +76,18 @@ margin) from S* of near misses (judged rejections, corrections' originals, one-e
 (rank spaCy, rVSS and their variants by distance to the text's star; pick the closest) against ModernBERT and B2, and
 as a verifier (distance as a score, AUC), on held-out texts; later as an embedding for long texts. Astra advises on the
 how; the direction does not change without the owner.
+
+## After E1d (2026-11-29, `e1d/README.md`)
+
+Astra's four measurements are done. (1) On fresh f's spaCy/held-out-rVSS disagreements, no verifier picks better than
+always taking spaCy: net top-one gain −62 for B2 alone, +6 for ModernBERT, −3 for their mean. B2's value is in deciding
+when one reading suffices. The decision was fit on fresh e (set A) and audited frozen on fresh f: with B2 + ModernBERT,
+singleton coverage goes 64.2% → 72.8% for unacceptable singles 1.44% → 1.59%. (2) Attachment, nominal or its holder:
+a small two-way scorer does not beat E1c's close gate on both close directions (better where the gold stays, worse
+where it goes to the holder), so it was not integrated. The oracle replay of that choice alone recovers +4.1 exact on
+dev and +1.7 on fresh f. The held-out rVSS gets these attachments right no more often than free-running E1c (84.1% vs
+83.5%), so this choice is not where the gap is. (3) B1's word keys on rVSS's grouping and edges: GOAL 81.0% vs 86.8%
+intact (0 fixes, 25 breaks among single-key changes). On gold grouping and edges, 90.2%. (4) E1c's unique judged
+rescues: 20 of 2,592 messages, so no third-reading slot. Per the stopping rule, the next effort goes to the judged
+spaCy/rVSS selector (the one-reading decision), not to E1 decoder changes. If E1 is pursued, the next first-error
+classes behind attachment are word keys and the relation-ambiguity mark.

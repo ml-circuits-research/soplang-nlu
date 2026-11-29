@@ -6,8 +6,11 @@ unchanged (../e1/decode.py, its step_word copied here with two hooks).
     or its holder (attach.py's two-way boundaries), the destination's words so far (its subtree's words before s) are
     looked up in the decoder's own stack: when the constellation on top has them, its close gate is forced to stay;
     when the holder of the top (nearest open nominal, clause or coordination below it) has them, the close gates above
-    it are forced to close. The gate's own log-probability is still added. Nothing else is supplied (the open of the
-    relation, its key, the keys of the words stay E1c's).
+    it are forced to close. A forced decision scores log 1 (supplied, so the beam cannot prefer a path that avoids the
+    boundary), and the other option is not taken. Nothing is forced once a constellation has opened at s (the first
+    replay lacked this check and forced closes of constellations opened at s, e.g. a clause opened for the relation's to;
+    its results were discarded). Nothing else is supplied (the open of the relation, its key, the keys of the words stay
+    E1c's).
 (b) --scorer <scorer.pt> --weight w: where the constellation on top is a nominal E1c may close, it has a holder, and E1c's
     open gate in the nominal gives the incoming word a relation with probability >= 0.5 (E1c's own guess that a
     relation begins: the decoder cannot know the gold), the close gate's logit g becomes g + w * (s(H) - s(X)).
@@ -49,6 +52,8 @@ class Reader2(A.R2):
         S = H.S; s = S.p
         g = self.gold.get(s) if self.gold else None
         if g is None: return None
+        # the choice is over once something has opened at this word (the relation, or another constellation)
+        if any(E.h != 'M' and S.node(E.h).o == s for E in S.stack): return None
         top = S.top().h
         if top != 'M' and S.node(top).t in A.HOLD and span(S, top, s) == g: return 'stay'
         j = A.holder_index(S)
@@ -89,7 +94,11 @@ class Reader2(A.R2):
                     if self.scorer is not None and self.weight != 0.0: g += self.bonus(H, gates)
                     lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
                     f = self.force(H) if self.oracle else None
-                    if f: self.forced += 1
+                    if f:
+                        # the oracle supplies the choice: it costs nothing, and the other option is not taken
+                        self.forced += 1
+                        if f == 'close': lc = 0.0
+                        else: ls = 0.0
                     if (lc > ls - branch_lim and f != 'stay') or f == 'close':
                         G = H.clone(); G.logp += lc
                         todo += [(K, 'C') for K in self.do_close(G, branch=True)]
