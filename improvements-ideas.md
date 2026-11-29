@@ -217,6 +217,11 @@ messages, where it does worse.
   learned readers must hold the fresh sample out of training (decision to put to the owner). B3 (vote decides the
   receiver): after a leak fix, seed 1 is level with its control; stop rule fails so far. Beacon as a confidence signal:
   no gain (AUC 0.778 -> 0.781).
+- Codex hit its usage limit on 2026-11-29 at about 07:00 ("try again at Dec 2nd, 2026 9:21 AM"): 41,497 of the
+  101,118 remaining messages judged (27,542 accepted, 13,955 corrected), verdicts in
+  `eval-results/2026-11-29-codex-remaining/part-?.verdicts.jsonl`, not published. Rerunning the same part-??.csv files
+  with `--out part-?.verdicts.jsonl` skips the judged rows. My cost estimate (13-14% of the subscription) was wrong:
+  the limit is a usage window, not the overall share.
 - Owner decision 2026-11-29: readers may return 2-3 circuits when a message is ambiguous (natural language is); a
   message counts as read when one of them is the annotated circuit; asking the user or another heuristic is better than
   being confidently wrong. To do: the strategy contract (today one circuit per message, ambiguity only as
