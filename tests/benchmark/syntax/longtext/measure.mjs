@@ -27,7 +27,7 @@ const half = opt('half')
 const texts = new Map(readJsonl(opt('texts')).filter(t => !half || t.half === half).map(t => [t.id, t]))
 const sepRecs = new Map((opt('separate') ? readJsonl(opt('separate')) : []).map(r => [r.id, r]))
 const runs = opt('runs').split(',').flatMap(readJsonl).filter(r => texts.has(r.id))
-const cfgKey = r => `${r.mode} k=${r.config.k} m=${r.config.m} ctx=${r.config.context} w=${r.config.window}`
+const cfgKey = r => `${r.mode} k=${r.config.k} m=${r.config.m} ctx=${r.config.context} w=${r.config.window}${r.config.alone ? " parts read alone" : ""}${r.config.agree != null ? " agree=" + r.config.agree : ""}`
 
 const core = (text, sop) => { try { return sop ? coreOf(text, sop) : null } catch { return null } }
 const write = (text, nodes) => { try { return nodes ? writeNodes(text, nodes) : null } catch { return null } }
@@ -71,6 +71,13 @@ function measureText(t, r) {
   const J = new Set(junctions)
   out.junctions = junctions.length
   out.junctionsCut = emitted.filter(c => J.has(c)).length
+  // what became of each junction: cut, or the candidate's rejection (disagree / lookahead / margin), or no candidate
+  out.junctionOutcome = {}
+  const emittedSet = new Set(emitted)
+  for (const c of junctions) {
+    const o = emittedSet.has(c) ? 'cut' : (r.stats?.rejected_at?.[String(c)] ?? 'no candidate')
+    out.junctionOutcome[o] = (out.junctionOutcome[o] ?? 0) + 1
+  }
   const g = goldOf(t)
   if (g?.valid) {
     const safe = new Set(g.safe)
@@ -98,6 +105,19 @@ function measureText(t, r) {
     if (goldCuts(u.text, u.sop).unsafe.includes(c - u.A)) out.junctionMerges++
   }
   const sep = separateOf(t)
+  // cuts judged against the same reader's per-message circuits: a cut at a junction is safe, a cut inside a message
+  // is safe when that message's own circuit has nothing crossing it
+  if (sep) {
+    out.emittedSafeReader = 0; out.emittedReaderKnown = 0
+    for (const c of emitted) {
+      if (J.has(c)) { out.emittedSafeReader++; out.emittedReaderKnown++; continue }
+      const i = t.messages.findIndex(m => m.a < c && c < m.b)
+      const sop = sep.sops[i]
+      if (!sop || !validateSyntax(t.messages[i].text, sop).valid) continue
+      out.emittedReaderKnown++
+      if (goldCuts(t.messages[i].text, sop).safe.includes(c - t.messages[i].a)) out.emittedSafeReader++
+    }
+  }
   if (out.valid) {
     const streamedCore = core(t.text, streamed)
     if (sep?.wholeCore) out.equalSeparateText = streamedCore === sep.wholeCore
@@ -141,7 +161,7 @@ for (const [k, rows] of groups) {
   for (const x of ok) for (const [kk, v] of Object.entries(x.unsafeKinds ?? {})) kinds[kk] = (kinds[kk] ?? 0) + v
   const withGold = ok.filter(x => x.goldSafe !== undefined)
   table.push({config: k, texts: rows.length, errors: rows.length - ok.length, words,
-    emitted: sum(ok, x => x.emitted), emittedGold: sum(withGold, x => x.emitted), emittedSafe: sum(withGold, x => x.emittedSafe), goldSafe: sum(withGold, x => x.goldSafe),
+    emitted: sum(ok, x => x.emitted), emittedGold: sum(withGold, x => x.emitted), emittedSafe: sum(withGold, x => x.emittedSafe), emittedSafeReader: sum(ok, x => x.emittedSafeReader), emittedReaderKnown: sum(ok, x => x.emittedReaderKnown), goldSafe: sum(withGold, x => x.goldSafe),
     junctions: sum(ok, x => x.junctions), junctionsCut: sum(ok, x => x.junctionsCut), junctionMerges: sum(ok, x => x.junctionMerges),
     valid: ok.filter(x => x.valid).length,
     equalSeparateText: ok.filter(x => x.equalSeparateText).length, textsWithSeparate: ok.filter(x => x.equalSeparateText !== undefined).length,
@@ -150,6 +170,7 @@ for (const [k, rows] of groups) {
     unsafeKinds: kinds, ties: sum(ok, x => x.ties), readbackDiffers: sum(ok, x => x.readbackDiffers), parts: sum(ok, x => x.parts),
     msPer1000: words ? Math.round(1000 * ms / words) : null, rssMax: Math.max(0, ...rows.map(x => x.rss_mb ?? 0)),
     maxPart: Math.max(0, ...ok.flatMap(x => x.partWords ?? [])), extends: sum(ok, x => x.stats?.extends), rereadWords: sum(ok, x => x.stats?.reread_words),
+    junctionOutcome: ok.reduce((acc, x) => { for (const [kk, v] of Object.entries(x.junctionOutcome ?? {})) acc[kk] = (acc[kk] ?? 0) + v; return acc }, {}),
     rejected: ok.reduce((acc, x) => { for (const [kk, v] of Object.entries(x.stats?.rejected ?? {})) acc[kk] = (acc[kk] ?? 0) + v; return acc }, {})})
 }
 // the per-message reading's own time
@@ -158,9 +179,9 @@ const sepWords = sum(sepRows, r => r.words), sepMs = sum(sepRows, r => r.ms)
 
 const md = [`# ${opt('title', 'Streamed reading')}`, '',
   `Texts: ${texts.size}${half ? ` (half ${half})` : ''}; per-message reading of the same texts: ${sepWords ? Math.round(1000 * sepMs / sepWords) : 'n/a'} ms per 1,000 words.`, '',
-  '| Configuration | Texts | Words | Cuts | Cut precision | Safe-cut recall | Junctions found | Junction merges | = separate (texts) | = separate (messages) | = separate (messages cut on both sides) | = label, streamed / separate (messages) | Unsafe cuts by kind | ms / 1,000 words | Peak RSS MB | Longest part |',
-  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |']
-for (const r of table) md.push(`| ${r.config} | ${r.texts}${r.errors ? ` (${r.errors} failed)` : ''} | ${r.words} | ${r.emitted} | ${pct(r.emittedSafe, r.emittedGold)} | ${pct(r.emittedSafe, r.goldSafe)} | ${pct(r.junctionsCut, r.junctions)} | ${pct(r.junctionMerges, r.junctions)} (${r.junctionMerges}) | ${r.equalSeparateText} / ${r.textsWithSeparate} | ${pct(r.eqSep, r.nSep)} | ${pct(r.eqSepCut, r.nSepCut)} (${r.nSepCut}) | ${pct(r.eqLab, r.nLab)} / ${pct(r.sepLab, r.nLab)} | ${Object.entries(r.unsafeKinds).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} | ${r.msPer1000} | ${Math.round(r.rssMax)} | ${r.maxPart} |`)
+  '| Configuration | Texts | Words | Cuts | Cut precision | Cut precision vs own per-message reading | Safe-cut recall | Junctions found | Junction merges | = separate (texts) | = separate (messages) | = separate (messages cut on both sides) | = label, streamed / separate (messages) | Unsafe cuts by kind | ms / 1,000 words | Peak RSS MB | Longest part |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |']
+for (const r of table) md.push(`| ${r.config} | ${r.texts}${r.errors ? ` (${r.errors} failed)` : ''} | ${r.words} | ${r.emitted} | ${pct(r.emittedSafe, r.emittedGold)} | ${pct(r.emittedSafeReader, r.emittedReaderKnown)} | ${pct(r.emittedSafe, r.goldSafe)} | ${pct(r.junctionsCut, r.junctions)} | ${pct(r.junctionMerges, r.junctions)} (${r.junctionMerges}) | ${r.equalSeparateText} / ${r.textsWithSeparate} | ${pct(r.eqSep, r.nSep)} | ${pct(r.eqSepCut, r.nSepCut)} (${r.nSepCut}) | ${pct(r.eqLab, r.nLab)} / ${pct(r.sepLab, r.nLab)} | ${Object.entries(r.unsafeKinds).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} | ${r.msPer1000} | ${Math.round(r.rssMax)} | ${r.maxPart} |`)
 const prefix = opt('out')
 mkdirSync(dirname(prefix), {recursive: true})
 writeFileSync(prefix + '.md', md.join('\n') + '\n')
