@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// Bulk labelling, step 5a: the calibrated rule splits every read and scored message into an auto-label or a Codex row.
+//   node tests/benchmark/syntax/bulk/route.mjs route    chunks/messages-XX.jsonl -> routed/auto-XX.jsonl + routed/codex-XX.jsonl
+//                                                       (chunks routed already are skipped)
+//   node tests/benchmark/syntax/bulk/route.mjs apply [--dry]   writes the labels of every auto row whose message has no
+//        label yet (accepted_by "agreement", source "spacy+rvss") and appends it to the provenance file
+//        webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general.jsonl {text, sop, score, rule}
+// The rule is eval-results/2026-11-29-bulk-general/rule.json {name, thresholds: {corpus: minimum score}}: spaCy and rVSS
+// write the same core and the verifier's score of that circuit reaches the corpus's threshold (a corpus without a
+// threshold is never auto-labelled). Codex rows: {text, sop, alt, score, kind}: sop is spaCy's circuit (kind "spacy"),
+// alt rVSS's where it differs; a message without a valid spaCy circuit gets rVSS's as sop (kind "rvss"); a message
+// with neither is kind "none" (sop empty). Messages are found by text.
+import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {packageRoot, readArguments, readLabels, writeLabels, labelLine, defaultSyntacticDir} from '../lib.mjs'
+
+const dir = packageRoot + '/.local-data/bulk-general', routed = dir + '/routed'
+const ruleFile = packageRoot + '/eval-results/2026-11-29-bulk-general/rule.json'
+export const provenanceFile = packageRoot + '/../webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general.jsonl'
+const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
+const write = (file, rows) => writeFileSync(file, rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''))
+const {words, named} = readArguments(process.argv.slice(2))
+mkdirSync(routed, {recursive: true})
+
+if (words[0] === 'route') {
+  const rule = JSON.parse(readFileSync(ruleFile, 'utf8')), report = {}
+  for (const f of readdirSync(dir + '/chunks').filter(f => /^messages-\d+\.jsonl$/u.test(f)).sort()) {
+    const x = f.slice(9, -6)
+    if (existsSync(`${routed}/codex-${x}.jsonl`)) continue
+    const auto = [], codex = []
+    for (const m of read(`${dir}/chunks/${f}`)) {
+      const t = rule.thresholds[m.corpus]
+      if (m.agree && t !== undefined && m.spacyScore !== null && m.spacyScore >= t) auto.push({text: m.text, sop: m.spacy, score: m.spacyScore, rule: rule.name})
+      else if (m.spacy) codex.push({text: m.text, sop: m.spacy, alt: m.agree ? '' : m.rvss ?? '', score: m.spacyScore ?? 0, kind: 'spacy', corpus: m.corpus})
+      else if (m.rvss) codex.push({text: m.text, sop: m.rvss, alt: '', score: m.rvssScore ?? 0, kind: 'rvss', corpus: m.corpus})
+      else codex.push({text: m.text, sop: '', alt: '', score: 0, kind: 'none', corpus: m.corpus})
+    }
+    write(`${routed}/auto-${x}.jsonl`, auto); write(`${routed}/codex-${x}.jsonl`, codex)
+    report[x] = {auto: auto.length, codex: codex.length, rvssOnly: codex.filter(r => r.kind === 'rvss').length, none: codex.filter(r => r.kind === 'none').length}
+  }
+  console.log(JSON.stringify(report))
+} else if (words[0] === 'apply') {
+  const labels = readLabels(defaultSyntacticDir), changes = new Map(), lines = []
+  const stat = {auto: 0, labelled: 0, alreadyLabelled: 0, gone: 0}
+  for (const f of readdirSync(routed).filter(f => /^auto-\d+\.jsonl$/u.test(f)).sort()) for (const r of read(`${routed}/${f}`)) {
+    stat.auto++
+    if (!labels.files.has(r.text)) { stat.gone++; continue }
+    if (labels.get(r.text) || changes.has(r.text)) { stat.alreadyLabelled++; continue }
+    changes.set(r.text, labelLine({text: r.text, label: r.sop, source: 'spacy+rvss', accepted_by: 'agreement'}))
+    lines.push({text: r.text, sop: r.sop, score: Math.round(r.score * 1e6) / 1e6, rule: r.rule}); stat.labelled++
+  }
+  console.log(JSON.stringify(stat))
+  if (named.dry) process.exit(0)
+  const result = writeLabels(labels, changes)
+  if (lines.length) appendFileSync(provenanceFile, lines.map(l => JSON.stringify(l)).join('\n') + '\n')
+  console.log(JSON.stringify({rows: result.rows, files: result.files.length, missing: result.missing.length}))
+} else { console.error('Usage: node route.mjs route | apply [--dry]'); process.exit(2) }
