@@ -4,7 +4,17 @@ This page: what E1 is (the reader of "Meaning as a Path" and of the original rep
 constellations), what is learned, every simplification, the commands, and the measures on fresh sample f against the
 held-out rVSS. Kind: Reference. Read with [../PLAN.md](../PLAN.md), [../DESIGN.md](../DESIGN.md), [../README.md](../README.md).
 
-## Bottom line
+## E1c in one paragraph (2026-11-29, evening)
+
+Following Codex gpt-6.2-astra's advice (section "E1c" below): giving the gates the holder, the next ancestor, the route
+book's votes in top and holder and two words of lookahead (rank 1) **meets its success criterion but gains little**:
+against a control with the same extra epoch, premature nominal closes −12% and missed −7% on dev, grouping +1.2 points on
+dev and +2.7 on fresh f, exact +0.5 on dev and +2.4 on fresh f. The local softmax over structural alternatives (rank 2)
+**makes the reader worse** in both forms tried (raw logits 22.3%, normalised 35.3% exact on dev, against 42.5%). The
+coordination drawing (rank 3) does not change coordination. Best on dev, `e1cc`, reads fresh f at **53.1% (webmeet) /
+55.7% (general) exact**, against 67.1% / 72.3% for the held-out rVSS.
+
+## Bottom line (E1, first runs)
 
 On fresh f (texts held out of every brainVSS training), the reader **as the book describes it, made recursive,
 works end to end but reads far worse than the held-out rVSS**: 47.7% exact on webmeet and 52.7% on general (`e1b`, the
@@ -169,6 +179,111 @@ exact and up to case and spaces), of which the dev split 2,443; 24.6 M decision 
 - Reopen and point as two more moves, if the reader is kept.
 
 
+## E1c: the advice of Codex gpt-6.2-astra ([ASTRA-ADVICE.md](ASTRA-ADVICE.md)), step by step
+
+Every step is measured on the dev split first (2,443 training messages never trained on; greedy decoding, `b1`), then on
+fresh f; nothing was chosen on fresh f. Each step is fine-tuned for one epoch from the previous model, so each has a
+control with the same extra epoch and no new part (`e1b-cont`: `e1b` plus one epoch). Records `v3` (prep.py with the
+holder and ancestor columns). "Premature" = the close gate closes where the label stays; "missed" = it stays where the
+label closes (teacher forcing; counts of wrong decisions / decisions).
+
+**Step 1 (Astra's rank 1, `--stack`, run `e1c`): the gates see the stack.** For the constellation on top, its holder
+and the next ancestor, a wire summary star `norm(R_type ⊗ T + R_opener ⊗ κ_o + R_last ⊗ κ_last + R_child ⊗ (κ_lastchild ⊗
+R_key) + R_beacon ⊗ phase(Σ_empty R_key))` bound to a depth star; their sum, bound with the incoming word, is read by a
+third gate memory (G3). Two more gate memories read the incoming word with the next one and the next two words' kinds
+(G4, G5). The route book is run eight more times per gate decision: the incoming word placed in the top and in the
+holder, as a word and as the opener of a nominal, relation or clause (its type star bound to its kind); each run's best
+key log-probability, margin and each drawing's own best key are gate inputs (56 numbers, a linear map). New parameters
+start at zero, so `e1c` starts as `e1b`. Moves, beam and B1's parts unchanged. 3,296,537 learned parameters (+792,210).
+Batch 128 (256 ran out of the 0.4 GPU-memory cap). Decoder and training contexts were checked equal on gold moves
+(`consistency.py`: open-gate logits differ by at most 0.0012).
+
+**Step 2 (Astra's rank 2, `--joint`): a local softmax over the structural alternatives.** At every word, the gold path
+competes with: staying in a constellation the gold path closed, placing directly where the gold path opened, closing one
+more level, and opening a constellation of another type (or opening at all where the gold path places); an
+alternative's score is its gate scores plus the word's key log-probability where it lands; B1's key cross-entropy and the
+per-wire cosine stay as auxiliary losses; the gate decisions after the last word keep their cross-entropy.
+- `e1cj` (raw gate logits as scores, as first written): **fails in free running** (dev 22.3% exact). Why: a softmax's
+  logits are free up to a shift per decision, so a path with more open decisions collects arbitrary offsets; the local
+  softmax constrains only the alternatives it sees (the virtual "open another type" alternatives stop at the open), while
+  the decoder continues an opened path with more decisions. The trained model learned large offsets that make the
+  decoder open far too often (premature closes under teacher forcing doubled: 1,003 against 490 on dev).
+- `e1cjn` (`--joint-norm`: each gate decision scored by its local log-probability, bounded): decodes, but **worse than `e1c`**: dev exact 35.3%
+  vs 42.5%, grouping 43.7% vs 51.7%; under teacher forcing premature nominal closes 629 vs 384 (dev). With the per-gate
+  cross-entropy removed, decisions are supervised only through the alternatives the local softmax lists, and that set is
+  incomplete (one extra level of closing, one level of staying, opens that stop at the open; none of the deeper or
+  later competitors); the gates drift where no competitor is listed. Rank 2 as built does not pay; a version that keeps the
+  per-gate cross-entropy beside the local softmax, or lists every legal continuation of the boundary, would be the next
+  test. Whether it fixes the no-gate-loss variant (wrong opens get a cost) was not tested separately.
+
+**Step 3 (Astra's rank 3, `--coord`, run `e1cc`, from `e1c`): a coordination drawing.** A gate memory (G6) reads the
+latest closed child of the top (for a gather decision: the candidate) bound with the incoming (coordinating) word and the
+next word. It does not help coordination: teacher-forced coordination decisions on dev 0.7955 both with and without it,
+coordinations found exactly (conjuncts and holder) in free running 41.2% vs 40.4% on dev and 35.8% vs 35.9% on fresh f.
+Its overall gains (below) match one more epoch (there is no `e1c` + one epoch control; `e1b-cont` shows what an epoch
+gives). Rank 4 (the depth-addressed receiver score s(a, j)) was not built.
+
+**Results** (teacher forcing on fresh f `ff` and dev; free running greedy `b1`; `results/compare-e1c.md`):
+
+| measure | e1b-s1 | e1b-cont-s1 | e1c-s1 | e1cc-s1 | e1cj-s1 | e1cjn-s1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ff all | 0.9571 | 0.9599 | 0.963 | 0.9662 | 0.9541 | 0.9505 |
+| ff close 2-3 | 0.9216 | 0.9259 | 0.9408 | 0.945 | 0.9453 | 0.9372 |
+| ff open 8+ | 0.8375 | 0.8657 | 0.9081 | 0.9046 | 0.8057 | 0.8375 |
+| ff coord | 0.8149 | 0.8185 | 0.8238 | 0.8274 | 0.8132 | 0.8132 |
+| ff premature close nominal | 412/9212 | 387/9212 | 356/9212 | 296/9212 | 584/9212 | 633/9212 |
+| ff missed close nominal | 288/6324 | 316/6324 | 247/6324 | 227/6324 | 250/6324 | 274/6324 |
+| ff premature / missed (all types) | 538 / 433 | 513 / 450 | 461 / 368 | 396 / 322 | 994 / 321 | 1144 / 344 |
+| dev all | 0.9554 | 0.958 | 0.9597 | 0.9629 | 0.9527 | 0.9491 |
+| dev close 2-3 | 0.9237 | 0.9294 | 0.9311 | 0.9372 | 0.9315 | 0.9227 |
+| dev open 8+ | 0.9041 | 0.9124 | 0.9207 | 0.9339 | 0.9008 | 0.8992 |
+| dev coord | 0.7868 | 0.7905 | 0.7955 | 0.7955 | 0.7918 | 0.7818 |
+| dev premature close nominal | 464/10701 | 435/10701 | 384/10701 | 354/10701 | 637/10701 | 629/10701 |
+| dev missed close nominal | 305/6953 | 290/6953 | 269/6953 | 251/6953 | 269/6953 | 294/6953 |
+| dev premature / missed (all types) | 584 / 488 | 545 / 460 | 490 / 412 | 449 / 380 | 1003 / 383 | 1119 / 399 |
+| dev-b1 all exact / grouping | 40.2 / 49.3 | 42.0 / 50.5 | 42.5 / 51.7 | 43.8 / 53.1 | 22.3 / 25.9 | 35.3 / 43.7 |
+| dev-b1 webmeet exact / grouping | 39.2 / 49.6 | 41.2 / 50.8 | 41.7 / 51.6 | 42.6 / 53.0 | 20.8 / 25.2 | 35.0 / 44.0 |
+| dev-b1 general exact / grouping | 43.0 / 48.5 | 44.1 / 50.0 | 44.5 / 52.0 | 47.3 / 53.3 | 26.4 / 27.7 | 35.9 / 42.9 |
+| dev-b1 coordinations exact | 38.28 | 39.03 | 40.4 | 41.15 | 20.95 | 34.91 |
+| fresh-f-b1 all exact / grouping | 47.8 / 56.8 | 49.7 / 58.1 | 52.1 / 60.8 | 53.8 / 62.6 |  | 41.8 / 49.6 |
+| fresh-f-b1 webmeet exact / grouping | 46.7 / 55.1 | 48.8 / 56.6 | 51.6 / 59.4 | 53.1 / 61.5 |  | 42.9 / 51.2 |
+| fresh-f-b1 general exact / grouping | 50.7 / 61.2 | 52.1 / 62.3 | 53.4 / 64.6 | 55.7 / 65.5 |  | 38.9 / 45.1 |
+| fresh-f-b1 coordinations exact | 35.41 | 34.52 | 35.94 | 35.77 |  | 31.32 |
+
+On fresh f (greedy), valid circuits: `e1b-cont` 98.7% / 98.4%, `e1c` 97.6% / 99.1%, `e1cc` 95.5% / 98.4%, `e1cjn` 96.8% / 97.6%
+(webmeet / general); two-reading rule with spaCy, label among the readings: `e1c` 82.8% / 91.0%, `e1cc` 82.8% / 90.6%
+(single readings wrong 7.6% / 4.1%), held-out rVSS 86.8% / 92.3%. Chosen on dev: `e1cc` (43.8% exact) over `e1c`
+(42.5%); its gain over `e1c` is within what one more epoch gave `e1b` (+1.8 exact on dev), and it writes more invalid
+circuits on fresh-f webmeet (95.5%).
+
+**Step 1 against its success criterion** (fewer premature nominal closes and better held-out grouping without more
+missed closes), against the control `e1b-cont`: on dev, premature nominal closes 384 vs 435 (−12%) and missed 269 vs 290
+(−7%); grouping exact 51.7% vs 50.5%, exact 42.5% vs 42.0%. On fresh f (measured after the choice): premature 356 vs 387,
+missed 247 vs 316, grouping 60.8% vs 58.1%, exact 52.1% vs 49.7% (webmeet 51.6% vs 48.8%, general 53.4% vs 52.1%);
+teacher-forced close at 2-3 words 0.941 vs 0.926, open at 8+ words 0.908 vs 0.866. **The criterion is met, but the gain
+is small**: about +1 point of grouping on dev and +2.5 on fresh f, so E1c stays far below the held-out rVSS (67.1% /
+72.3% exact). Beam 8 with n-best on `e1c` (fresh f): exact 51.5% / 54.9%, grouping 59.0% / 64.8%, valid 98.2% / 99.0%;
+two-reading rule with spaCy 82.9% / 91.1% (rVSS 86.8% / 92.3%), single readings wrong 4.8% / 4.0%, mean 1.50 / 1.46; 1-3
+readings at delta 0.5: label among 56.8% / 59.3%, single readings wrong 34.2% / 34.9%, mean 1.39 / 1.29.
+
+
+**E1c simplifications (none silent).**
+- Holder-only and holder + lookahead were not trained apart (Astra asked for both): `e1c` has both, so their shares of the
+  gain are unknown.
+- Each step is a one-epoch fine-tune from the previous model, not a run from scratch. `e1c`, `e1cc` and `e1cjn` use
+  batch 128 (256 ran out of memory under the GPU cap); the control `e1b-cont` uses 256.
+- The route-book votes for a not-yet-built constellation use its type star bound to the opening word's kind
+  (`T_τ ⊗ κ_s`) in place of a condensed constellation kind, which does not exist yet.
+- The wire summaries use fixed role and depth stars; the drawings' weights are a learned linear map. There is no
+  learned cleanup of the summaries.
+- Rank 2's alternatives are the ones prep.py already lists for the soft receivers, plus the other open options at each
+  open. They are not every legal continuation, and an open alternative stops at the open.
+- Rank 3 has no "`e1c` + one epoch" control. Rank 4 (depth-addressed receiver scores, new moves) was not built.
+- Not done: judged acceptability (Astra's section 4); oracle replay of where the gold path is lost; template-held-out
+  slices.
+- Fresh-f comparisons between steps are greedy (`b1`) because beam 8 with n-best takes about 2 hours per run with the
+  stack features. Only `e1c` was also decoded with beam 8 and n-best (readings above).
+
 ## What the reader does
 
 A probe walks the words left to right with an explicit stack of open constellations (rVSS's `core.State` and the
@@ -273,4 +388,5 @@ now writes the `v2` form, usable by every run. The runs above were queued throug
 | `write.mjs` | moves → circuits (oracle2 replay), validity, exact against the labels |
 | `measure.py` | grouping, keys, places; with the two-reading rule of `../b3/two-readings.mjs` |
 | `readings.mjs` | 1-3 readings from the reader's scores, per delta |
+| `compare.py`, `consistency.py` | E1c's per-step table; decoder contexts checked against training records on gold moves |
 | `devset.py`, `summarize.py`, `run.sh` | dev inputs; the teacher-forcing table against rVSS; every command |

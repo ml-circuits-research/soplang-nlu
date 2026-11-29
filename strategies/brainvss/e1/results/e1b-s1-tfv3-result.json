@@ -1,0 +1,932 @@
+{
+ "args": {
+  "train": ".local-data/brainvss/e1/v3/train",
+  "eval": ".local-data/brainvss/e1/v3/fresh-f",
+  "out": ".local-data/brainvss/e1/runs/e1b-s1-tfv3",
+  "epochs": 2,
+  "limit": 0,
+  "seed": 1,
+  "D": 1024,
+  "M": 256,
+  "bs": 256,
+  "lr": 0.01,
+  "no_gate_loss": false,
+  "beacon_phase": false,
+  "cpu": true,
+  "threads": 3,
+  "max_steps": 0,
+  "eval_limit": 0,
+  "holder": true,
+  "joint": false,
+  "stack": false,
+  "eval_only": true,
+  "init": ".local-data/brainvss/e1/runs/e1b-s1"
+ },
+ "learned parameters": 2504327,
+ "parameters by tensor": {
+  "lam": 7,
+  "lamh": 7,
+  "lamg": 2,
+  "K": 65536,
+  "beta_k": 1,
+  "lam2": 7,
+  "K2": 65536,
+  "beta_k2": 1,
+  "g2": 1,
+  "KC": 65536,
+  "beta_c": 1,
+  "thP": 65536,
+  "thPC": 65536,
+  "thT": 5120,
+  "b": 85,
+  "QB": 65536,
+  "VB": 1088,
+  "beta_b": 1,
+  "beta": 1,
+  "A.Q": 262144,
+  "A.V": 262144,
+  "A.beta": 1,
+  "B.Q": 262144,
+  "B.V": 262144,
+  "B.beta": 1,
+  "Lm.Q": 262144,
+  "Lm.V": 262144,
+  "Lm.beta": 1,
+  "g.weight": 690,
+  "g.bias": 5,
+  "G1.Q": 262144,
+  "G1.V": 1792,
+  "G1.beta": 1,
+  "G2.Q": 262144,
+  "G2.V": 1792,
+  "G2.beta": 1,
+  "gl.weight": 1631,
+  "gl.bias": 7,
+  "fl.weight": 1708,
+  "fl.bias": 7
+ },
+ "train messages": 239450,
+ "steps": 0,
+ "train seconds": 0,
+ "log": [],
+ "dev split (teacher forcing)": {
+  "records": {
+   "CHILD | all": {
+    "right": 19848,
+    "n": 19966,
+    "acc": 0.9941
+   },
+   "CHILD | general": {
+    "right": 4057,
+    "n": 4091,
+    "acc": 0.9917
+   },
+   "CHILD | webmeet": {
+    "right": 15791,
+    "n": 15875,
+    "acc": 0.9947
+   },
+   "CHILD, gold aside": {
+    "right": 1755,
+    "n": 1811,
+    "acc": 0.9691
+   },
+   "CLAIM | all": {
+    "right": 2325,
+    "n": 2391,
+    "acc": 0.9724
+   },
+   "CLAIM | general": {
+    "right": 614,
+    "n": 645,
+    "acc": 0.9519
+   },
+   "CLAIM | webmeet": {
+    "right": 1711,
+    "n": 1746,
+    "acc": 0.98
+   },
+   "CLAIM, gold aside": {
+    "right": 567,
+    "n": 597,
+    "acc": 0.9497
+   },
+   "CLAIM, gold claimed": {
+    "right": 1758,
+    "n": 1794,
+    "acc": 0.9799
+   },
+   "CLOSE | all": {
+    "right": 37358,
+    "n": 38430,
+    "acc": 0.9721
+   },
+   "CLOSE | general": {
+    "right": 6634,
+    "n": 6873,
+    "acc": 0.9652
+   },
+   "CLOSE | webmeet": {
+    "right": 30724,
+    "n": 31557,
+    "acc": 0.9736
+   },
+   "CLOSE, gold close": {
+    "right": 11240,
+    "n": 11728,
+    "acc": 0.9584
+   },
+   "CLOSE, gold stay": {
+    "right": 26118,
+    "n": 26702,
+    "acc": 0.9781
+   },
+   "CONJ | all": {
+    "right": 1143,
+    "n": 1143,
+    "acc": 1.0
+   },
+   "CONJ | general": {
+    "right": 87,
+    "n": 87,
+    "acc": 1.0
+   },
+   "CONJ | webmeet": {
+    "right": 1056,
+    "n": 1056,
+    "acc": 1.0
+   },
+   "FORM | all": {
+    "right": 9096,
+    "n": 9681,
+    "acc": 0.9396
+   },
+   "FORM | general": {
+    "right": 1934,
+    "n": 2049,
+    "acc": 0.9439
+   },
+   "FORM | webmeet": {
+    "right": 7162,
+    "n": 7632,
+    "acc": 0.9384
+   },
+   "GATHER | all": {
+    "right": 1185,
+    "n": 1200,
+    "acc": 0.9875
+   },
+   "GATHER | general": {
+    "right": 100,
+    "n": 104,
+    "acc": 0.9615
+   },
+   "GATHER | webmeet": {
+    "right": 1085,
+    "n": 1096,
+    "acc": 0.99
+   },
+   "OPEN | all": {
+    "right": 50806,
+    "n": 51502,
+    "acc": 0.9865
+   },
+   "OPEN | general": {
+    "right": 10430,
+    "n": 10616,
+    "acc": 0.9825
+   },
+   "OPEN | webmeet": {
+    "right": 40376,
+    "n": 40886,
+    "acc": 0.9875
+   },
+   "OPEN, gold none": {
+    "right": 31685,
+    "n": 31822,
+    "acc": 0.9957
+   },
+   "OPEN, gold opens": {
+    "right": 19121,
+    "n": 19680,
+    "acc": 0.9716
+   },
+   "PLACE | all": {
+    "right": 28858,
+    "n": 29379,
+    "acc": 0.9823
+   },
+   "PLACE | general": {
+    "right": 5717,
+    "n": 5878,
+    "acc": 0.9726
+   },
+   "PLACE | webmeet": {
+    "right": 23141,
+    "n": 23501,
+    "acc": 0.9847
+   },
+   "missed close (gold closes) | clause": {
+    "right": 145,
+    "n": 1698,
+    "acc": 0.0854
+   },
+   "missed close (gold closes) | coordination": {
+    "right": 22,
+    "n": 201,
+    "acc": 0.1095
+   },
+   "missed close (gold closes) | nominal": {
+    "right": 305,
+    "n": 6953,
+    "acc": 0.0439
+   },
+   "missed close (gold closes) | relation": {
+    "right": 16,
+    "n": 2876,
+    "acc": 0.0056
+   },
+   "premature close (gold stays) | clause": {
+    "right": 100,
+    "n": 10359,
+    "acc": 0.0097
+   },
+   "premature close (gold stays) | coordination": {
+    "right": 19,
+    "n": 1485,
+    "acc": 0.0128
+   },
+   "premature close (gold stays) | nominal": {
+    "right": 464,
+    "n": 10701,
+    "acc": 0.0434
+   },
+   "premature close (gold stays) | relation": {
+    "right": 1,
+    "n": 4157,
+    "acc": 0.0002
+   }
+  },
+  "moves (as rVSS counts decisions)": {
+   "all | all": {
+    "right": 67864,
+    "n": 71035,
+    "acc": 0.9554
+   },
+   "claim | 0": {
+    "right": 1509,
+    "n": 1540,
+    "acc": 0.9799
+   },
+   "claim | 2-3": {
+    "right": 18,
+    "n": 19,
+    "acc": 0.9474
+   },
+   "claim | 4-7": {
+    "right": 27,
+    "n": 28,
+    "acc": 0.9643
+   },
+   "claim | 8+": {
+    "right": 17,
+    "n": 19,
+    "acc": 0.8947
+   },
+   "claim | after the last word, or no wire open": {
+    "right": 187,
+    "n": 188,
+    "acc": 0.9947
+   },
+   "claim | all": {
+    "right": 1758,
+    "n": 1794,
+    "acc": 0.9799
+   },
+   "close | 1": {
+    "right": 2964,
+    "n": 3100,
+    "acc": 0.9561
+   },
+   "close | 2-3": {
+    "right": 4385,
+    "n": 4747,
+    "acc": 0.9237
+   },
+   "close | 4-7": {
+    "right": 2589,
+    "n": 2770,
+    "acc": 0.9347
+   },
+   "close | 8+": {
+    "right": 1028,
+    "n": 1111,
+    "acc": 0.9253
+   },
+   "close | after the last word, or no wire open": {
+    "right": 7942,
+    "n": 8238,
+    "acc": 0.9641
+   },
+   "close | all": {
+    "right": 18908,
+    "n": 19966,
+    "acc": 0.947
+   },
+   "coord | 1": {
+    "right": 9,
+    "n": 9,
+    "acc": 1.0
+   },
+   "coord | 2-3": {
+    "right": 65,
+    "n": 68,
+    "acc": 0.9559
+   },
+   "coord | 4-7": {
+    "right": 87,
+    "n": 92,
+    "acc": 0.9457
+   },
+   "coord | 8+": {
+    "right": 64,
+    "n": 72,
+    "acc": 0.8889
+   },
+   "coord | after the last word, or no wire open": {
+    "right": 406,
+    "n": 561,
+    "acc": 0.7237
+   },
+   "coord | all": {
+    "right": 631,
+    "n": 802,
+    "acc": 0.7868
+   },
+   "open | 0": {
+    "right": 1080,
+    "n": 1123,
+    "acc": 0.9617
+   },
+   "open | 1": {
+    "right": 7574,
+    "n": 7849,
+    "acc": 0.965
+   },
+   "open | 2-3": {
+    "right": 3287,
+    "n": 3610,
+    "acc": 0.9105
+   },
+   "open | 4-7": {
+    "right": 1375,
+    "n": 1518,
+    "acc": 0.9058
+   },
+   "open | 8+": {
+    "right": 547,
+    "n": 605,
+    "acc": 0.9041
+   },
+   "open | after the last word, or no wire open": {
+    "right": 4053,
+    "n": 4173,
+    "acc": 0.9712
+   },
+   "open | all": {
+    "right": 17916,
+    "n": 18878,
+    "acc": 0.949
+   },
+   "place | 0": {
+    "right": 15812,
+    "n": 16065,
+    "acc": 0.9843
+   },
+   "place | 1": {
+    "right": 7335,
+    "n": 7581,
+    "acc": 0.9676
+   },
+   "place | 2-3": {
+    "right": 3915,
+    "n": 4060,
+    "acc": 0.9643
+   },
+   "place | 4-7": {
+    "right": 1094,
+    "n": 1149,
+    "acc": 0.9521
+   },
+   "place | 8+": {
+    "right": 495,
+    "n": 524,
+    "acc": 0.9447
+   },
+   "place | all": {
+    "right": 28651,
+    "n": 29379,
+    "acc": 0.9752
+   },
+   "point | 0": {
+    "right": 0,
+    "n": 23,
+    "acc": 0.0
+   },
+   "point | 1": {
+    "right": 0,
+    "n": 1,
+    "acc": 0.0
+   },
+   "point | 2-3": {
+    "right": 0,
+    "n": 4,
+    "acc": 0.0
+   },
+   "point | 4-7": {
+    "right": 0,
+    "n": 6,
+    "acc": 0.0
+   },
+   "point | 8+": {
+    "right": 0,
+    "n": 6,
+    "acc": 0.0
+   },
+   "point | after the last word, or no wire open": {
+    "right": 0,
+    "n": 12,
+    "acc": 0.0
+   },
+   "point | all": {
+    "right": 0,
+    "n": 52,
+    "acc": 0.0
+   },
+   "reopen | 1": {
+    "right": 0,
+    "n": 20,
+    "acc": 0.0
+   },
+   "reopen | 2-3": {
+    "right": 0,
+    "n": 7,
+    "acc": 0.0
+   },
+   "reopen | 4-7": {
+    "right": 0,
+    "n": 46,
+    "acc": 0.0
+   },
+   "reopen | 8+": {
+    "right": 0,
+    "n": 85,
+    "acc": 0.0
+   },
+   "reopen | after the last word, or no wire open": {
+    "right": 0,
+    "n": 6,
+    "acc": 0.0
+   },
+   "reopen | all": {
+    "right": 0,
+    "n": 164,
+    "acc": 0.0
+   }
+  },
+  "messages with every move right": {
+   "right": 1026,
+   "n": 2443,
+   "acc": 0.42
+  },
+  "mean per-wire cos": 0.7731
+ },
+ "fresh f (teacher forcing)": {
+  "records": {
+   "CHILD | all": {
+    "right": 18712,
+    "n": 18822,
+    "acc": 0.9942
+   },
+   "CHILD | general": {
+    "right": 4467,
+    "n": 4490,
+    "acc": 0.9949
+   },
+   "CHILD | webmeet": {
+    "right": 14245,
+    "n": 14332,
+    "acc": 0.9939
+   },
+   "CHILD, gold aside": {
+    "right": 1912,
+    "n": 1958,
+    "acc": 0.9765
+   },
+   "CLAIM | all": {
+    "right": 2496,
+    "n": 2550,
+    "acc": 0.9788
+   },
+   "CLAIM | general": {
+    "right": 739,
+    "n": 754,
+    "acc": 0.9801
+   },
+   "CLAIM | webmeet": {
+    "right": 1757,
+    "n": 1796,
+    "acc": 0.9783
+   },
+   "CLAIM, gold aside": {
+    "right": 594,
+    "n": 618,
+    "acc": 0.9612
+   },
+   "CLAIM, gold claimed": {
+    "right": 1902,
+    "n": 1932,
+    "acc": 0.9845
+   },
+   "CLOSE | all": {
+    "right": 33665,
+    "n": 34636,
+    "acc": 0.972
+   },
+   "CLOSE | general": {
+    "right": 7454,
+    "n": 7629,
+    "acc": 0.9771
+   },
+   "CLOSE | webmeet": {
+    "right": 26211,
+    "n": 27007,
+    "acc": 0.9705
+   },
+   "CLOSE, gold close": {
+    "right": 9977,
+    "n": 10410,
+    "acc": 0.9584
+   },
+   "CLOSE, gold stay": {
+    "right": 23688,
+    "n": 24226,
+    "acc": 0.9778
+   },
+   "CONJ | all": {
+    "right": 723,
+    "n": 723,
+    "acc": 1.0
+   },
+   "CONJ | general": {
+    "right": 106,
+    "n": 106,
+    "acc": 1.0
+   },
+   "CONJ | webmeet": {
+    "right": 617,
+    "n": 617,
+    "acc": 1.0
+   },
+   "FORM | all": {
+    "right": 8769,
+    "n": 9328,
+    "acc": 0.9401
+   },
+   "FORM | general": {
+    "right": 2160,
+    "n": 2247,
+    "acc": 0.9613
+   },
+   "FORM | webmeet": {
+    "right": 6609,
+    "n": 7081,
+    "acc": 0.9333
+   },
+   "GATHER | all": {
+    "right": 784,
+    "n": 796,
+    "acc": 0.9849
+   },
+   "GATHER | general": {
+    "right": 120,
+    "n": 128,
+    "acc": 0.9375
+   },
+   "GATHER | webmeet": {
+    "right": 664,
+    "n": 668,
+    "acc": 0.994
+   },
+   "OPEN | all": {
+    "right": 47958,
+    "n": 48539,
+    "acc": 0.988
+   },
+   "OPEN | general": {
+    "right": 11420,
+    "n": 11571,
+    "acc": 0.987
+   },
+   "OPEN | webmeet": {
+    "right": 36538,
+    "n": 36968,
+    "acc": 0.9884
+   },
+   "OPEN, gold none": {
+    "right": 29706,
+    "n": 29813,
+    "acc": 0.9964
+   },
+   "OPEN, gold opens": {
+    "right": 18252,
+    "n": 18726,
+    "acc": 0.9747
+   },
+   "PLACE | all": {
+    "right": 26673,
+    "n": 27232,
+    "acc": 0.9795
+   },
+   "PLACE | general": {
+    "right": 6233,
+    "n": 6386,
+    "acc": 0.976
+   },
+   "PLACE | webmeet": {
+    "right": 20440,
+    "n": 20846,
+    "acc": 0.9805
+   },
+   "missed close (gold closes) | clause": {
+    "right": 121,
+    "n": 1507,
+    "acc": 0.0803
+   },
+   "missed close (gold closes) | coordination": {
+    "right": 17,
+    "n": 161,
+    "acc": 0.1056
+   },
+   "missed close (gold closes) | nominal": {
+    "right": 288,
+    "n": 6324,
+    "acc": 0.0455
+   },
+   "missed close (gold closes) | relation": {
+    "right": 7,
+    "n": 2418,
+    "acc": 0.0029
+   },
+   "premature close (gold stays) | clause": {
+    "right": 109,
+    "n": 10327,
+    "acc": 0.0106
+   },
+   "premature close (gold stays) | coordination": {
+    "right": 13,
+    "n": 1015,
+    "acc": 0.0128
+   },
+   "premature close (gold stays) | nominal": {
+    "right": 412,
+    "n": 9212,
+    "acc": 0.0447
+   },
+   "premature close (gold stays) | relation": {
+    "right": 4,
+    "n": 3672,
+    "acc": 0.0011
+   }
+  },
+  "moves (as rVSS counts decisions)": {
+   "all | all": {
+    "right": 63974,
+    "n": 66844,
+    "acc": 0.9571
+   },
+   "claim | 0": {
+    "right": 1645,
+    "n": 1672,
+    "acc": 0.9839
+   },
+   "claim | 2-3": {
+    "right": 13,
+    "n": 14,
+    "acc": 0.9286
+   },
+   "claim | 4-7": {
+    "right": 27,
+    "n": 27,
+    "acc": 1.0
+   },
+   "claim | 8+": {
+    "right": 27,
+    "n": 27,
+    "acc": 1.0
+   },
+   "claim | after the last word, or no wire open": {
+    "right": 190,
+    "n": 192,
+    "acc": 0.9896
+   },
+   "claim | all": {
+    "right": 1902,
+    "n": 1932,
+    "acc": 0.9845
+   },
+   "close | 1": {
+    "right": 3036,
+    "n": 3108,
+    "acc": 0.9768
+   },
+   "close | 2-3": {
+    "right": 3891,
+    "n": 4222,
+    "acc": 0.9216
+   },
+   "close | 4-7": {
+    "right": 2187,
+    "n": 2370,
+    "acc": 0.9228
+   },
+   "close | 8+": {
+    "right": 628,
+    "n": 710,
+    "acc": 0.8845
+   },
+   "close | after the last word, or no wire open": {
+    "right": 8089,
+    "n": 8412,
+    "acc": 0.9616
+   },
+   "close | all": {
+    "right": 17831,
+    "n": 18822,
+    "acc": 0.9473
+   },
+   "coord | 1": {
+    "right": 6,
+    "n": 8,
+    "acc": 0.75
+   },
+   "coord | 2-3": {
+    "right": 87,
+    "n": 93,
+    "acc": 0.9355
+   },
+   "coord | 4-7": {
+    "right": 58,
+    "n": 67,
+    "acc": 0.8657
+   },
+   "coord | 8+": {
+    "right": 28,
+    "n": 34,
+    "acc": 0.8235
+   },
+   "coord | after the last word, or no wire open": {
+    "right": 279,
+    "n": 360,
+    "acc": 0.775
+   },
+   "coord | all": {
+    "right": 458,
+    "n": 562,
+    "acc": 0.8149
+   },
+   "open | 0": {
+    "right": 1129,
+    "n": 1172,
+    "acc": 0.9633
+   },
+   "open | 1": {
+    "right": 6865,
+    "n": 7103,
+    "acc": 0.9665
+   },
+   "open | 2-3": {
+    "right": 3339,
+    "n": 3598,
+    "acc": 0.928
+   },
+   "open | 4-7": {
+    "right": 1076,
+    "n": 1234,
+    "acc": 0.872
+   },
+   "open | 8+": {
+    "right": 474,
+    "n": 566,
+    "acc": 0.8375
+   },
+   "open | after the last word, or no wire open": {
+    "right": 4378,
+    "n": 4491,
+    "acc": 0.9748
+   },
+   "open | all": {
+    "right": 17261,
+    "n": 18164,
+    "acc": 0.9503
+   },
+   "place | 0": {
+    "right": 14902,
+    "n": 15159,
+    "acc": 0.983
+   },
+   "place | 1": {
+    "right": 7053,
+    "n": 7311,
+    "acc": 0.9647
+   },
+   "place | 2-3": {
+    "right": 3502,
+    "n": 3635,
+    "acc": 0.9634
+   },
+   "place | 4-7": {
+    "right": 739,
+    "n": 787,
+    "acc": 0.939
+   },
+   "place | 8+": {
+    "right": 326,
+    "n": 340,
+    "acc": 0.9588
+   },
+   "place | all": {
+    "right": 26522,
+    "n": 27232,
+    "acc": 0.9739
+   },
+   "point | 0": {
+    "right": 0,
+    "n": 22,
+    "acc": 0.0
+   },
+   "point | 1": {
+    "right": 0,
+    "n": 2,
+    "acc": 0.0
+   },
+   "point | 2-3": {
+    "right": 0,
+    "n": 9,
+    "acc": 0.0
+   },
+   "point | 4-7": {
+    "right": 0,
+    "n": 8,
+    "acc": 0.0
+   },
+   "point | after the last word, or no wire open": {
+    "right": 0,
+    "n": 14,
+    "acc": 0.0
+   },
+   "point | all": {
+    "right": 0,
+    "n": 55,
+    "acc": 0.0
+   },
+   "reopen | 1": {
+    "right": 0,
+    "n": 18,
+    "acc": 0.0
+   },
+   "reopen | 2-3": {
+    "right": 0,
+    "n": 1,
+    "acc": 0.0
+   },
+   "reopen | 4-7": {
+    "right": 0,
+    "n": 18,
+    "acc": 0.0
+   },
+   "reopen | 8+": {
+    "right": 0,
+    "n": 37,
+    "acc": 0.0
+   },
+   "reopen | after the last word, or no wire open": {
+    "right": 0,
+    "n": 3,
+    "acc": 0.0
+   },
+   "reopen | all": {
+    "right": 0,
+    "n": 77,
+    "acc": 0.0
+   }
+  },
+  "messages with every move right": {
+   "right": 1255,
+   "n": 2581,
+   "acc": 0.4862
+  },
+  "mean per-wire cos": 0.7697
+ },
+ "eval seconds": 64
+}
