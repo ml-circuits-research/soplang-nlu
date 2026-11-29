@@ -58,7 +58,7 @@ Unlabelled messages never reach 98%: even where spaCy and rVSS agree and the sco
 | --- | --- |
 | Labels | `readLabels(webmeet-dataset/syntactic)`, dataset at commit `{facts['datasetCommit']}`; messages found by text. Codex pass 3 (dataset `6e49a6a`, published during this run) has since labelled 154 of the unlabelled messages (137 written, 17 judged) |
 | spaCy circuit | the newest spaCy writer: commit `3f13f69` (no change to `strategies/spacy` since) on the `en_core_web_trf` 3.8.0 parses made at `0f20f16` (`.local-data/rvss/spacy-run-0f20f16/rewritten-3f13f69.jsonl`, and `spacy-run-new-3f13f69/run.jsonl` for the newer messages); every population message has a valid one |
-| rVSS circuit | model `vsa2k2hmm-a19b` (`.local-data/rvss/model/current`), beam 4 as its `reading.json` says, decoded on the CPU with `strategies/rvss/model/decode.py` (2-3 workers), chunk by chunk (`decode-chunks.sh`) |
+| rVSS circuit | model `vsa2k2hmm-a19b` (`.local-data/rvss/model/current`), beam 4 as its `reading.json` says, decoded on the CPU with `strategies/rvss/model/decode.py` (2-3 workers), chunk by chunk (`decode-chunks.sh`), about 2 h 50 min for all; {num(facts['rvssOutputs'].get('valid', 0))} valid circuits, {facts['rvssOutputs'].get('invalid circuit', 0)} invalid, {facts['rvssOutputs'].get('no circuit', 0)} without a circuit |
 | Agree | spaCy's and rVSS's circuits have the same core (`normalForm`); a missing or invalid rVSS circuit disagrees |
 | Score | the verifier `.local-data/verifier/models/final/` (`tests/benchmark/syntax/verifier/score.py`, GPU through `tools/gpu-run.sh`): {num(N)} spaCy circuits, {num(facts['agreementOther'])} agreement labels that differ from spaCy, {facts['rvssScored']:,} rVSS circuits of the sample |
 | Verifier training overlap | {num(facts['inTraining'])} population texts have some judged circuit in the verifier's training data (another circuit of the same text); {facts['inTrainingSample']} of them are in the sample |
@@ -124,8 +124,10 @@ one where spaCy and rVSS disagree.
 
 {section('Named rules')}
 
-Best rules found by search (single threshold per group from the list of groups below, and a separate threshold for each
-of the six agree x state groups, all 12^6 combinations):
+Best rules found by search: one threshold inside one of the groups of the full rule table below, or a separate threshold
+(or none) for each of the six agree x state groups, all 12^6 combinations. Criterion `share`: the estimate reaches the
+target; `lower5`: the one-sided 95% lower bound does. "agreement-same" = the agreement label is spaCy's circuit,
+"agreement-other" = it is another circuit.
 
 {section('Best rules')}
 
