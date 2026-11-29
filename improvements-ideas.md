@@ -203,6 +203,13 @@ messages, where it does worse.
   two readings when spaCy and rVSS disagree is the shortest route to the owner's top-3 criterion; to confirm on a sample
   rVSS never saw. Label-convention drift found by B3c: one group over a whole multi-sentence message in 37.3% of
   agreement labels and 26.0% of judged training labels, but 6.3% of fresh-f judged labels.
+- B3r done (`strategies/brainvss/b3r/README.md`, 0413103): among ~10 close candidates no verifier chooses well (ModernBERT
+  29.5%, B2 14.7%, their mean 31.3%); between spaCy and a19b only, the mean of ModernBERT and B2 is right 84.6% (spaCy
+  80.7%, a19b 81.3%); a reranker with the readers' evidence 82.9%; its selective rule's thresholds do not transfer from
+  fresh e to fresh f (single readings wrong 1.5% -> 4.4%). The simplest rule is the best so far: one reading when spaCy
+  and rVSS write the same core, both otherwise: fresh f webmeet 96.2% (single readings wrong 1.5%, 1.36 readings),
+  general 96.6% (2.4%, 1.27). Caveat: a19b trained on every dataset text (dev-B and dev-G too: no held-out text exists
+  for it); the honest number needs an rVSS trained without the sample (B3's control on d19nf, asked).
 - Owner decision 2026-11-29: readers may return 2-3 circuits when a message is ambiguous (natural language is); a
   message counts as read when one of them is the annotated circuit; asking the user or another heuristic is better than
   being confidently wrong. To do: the strategy contract (today one circuit per message, ambiguity only as
