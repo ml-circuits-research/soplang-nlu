@@ -47,7 +47,20 @@ for key in ('webmeet', 'general', 'all', 'label contiguous', 'label not contiguo
         e = r['fresh f'][key]['critic']; print('| v2 %s | %d | %s |' % (name, e['messages'], fmt(e)))
     for ref in ('rvss', 'spacy'):
         e = any_r[ref]; print('| %s | %d | %s |' % (ref, e['messages'], fmt(e)))
-print('\nSearch errors (label scores above the decoded grouping, fresh f):', {n: r['fresh f']['label scores above the decoded grouping (search errors)'] for n, r in runs.items()})
+def search_errors(name):
+    """wrong groupings (label contiguous) that the label outscores by more than 1e-3, from the per-message file when it
+    has the scores (structured stars, approximate chart); the flat runs decode exactly (0 by construction)"""
+    pm = os.path.join(B, 'v2', 'runs', name, 'fresh.per-message.jsonl')
+    side = json.load(open(os.path.join(B, 'v2', 'data.fresh.json')))
+    n = wrong = 0
+    for line in open(pm):
+        p = json.loads(line)
+        if p.get('label score') is None: continue
+        gold = {tuple(g) for g in side[str(p['line'])]['label']}
+        if {tuple(range(i, j + 1)) for i, j in p['pred']} == gold: continue
+        wrong += 1; n += p['label score'] > p['score'] + 1e-3
+    return '%d of %d wrong' % (n, wrong) if wrong else 0
+print('\nSearch errors on fresh f (a wrong grouping the label outscores):', {n: search_errors(n) for n in runs})
 
 # what differs, as diagnose.py for v1: over fresh-f messages whose label groups are all contiguous and whose grouping
 # is wrong, missed label groups and extra groups by size
@@ -76,3 +89,26 @@ for name in runs:
         for g in pred - gold: extra[size(g, n)] = extra.get(size(g, n), 0) + 1
     K = ['1 word', '2-3 words', '4+ words', 'whole message']
     print('| v2 %s | %d | %s | %s |' % (name, wrong, ' / '.join(str(miss.get(k, 0)) for k in K), ' / '.join(str(extra.get(k, 0)) for k in K)))
+
+# compact table for the README: chosen runs, by area, with the development split
+COMPACT = [r for r in sys.argv[2:]] if len(sys.argv) > 2 else []
+if COMPACT:
+    print('\n| Reader | Dev exact | webmeet exact | webmeet F1 | general exact | general F1 | all exact | all F1 | label contiguous: exact |')
+    print('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    def row(name, dev, f):
+        cells = []
+        for key in ('webmeet', 'general', 'all'):
+            e = f[key]; cells += ['%.1f%%' % e['exact %'], '%.3f' % e['F1']]
+        print('| %s | %s | %s | %.1f%% |' % (name, dev, ' | '.join(cells), f['label contiguous']['exact %']))
+    if v1:
+        f = {}
+        for key in ('webmeet', 'general', 'all', 'label contiguous'):
+            n, ex, hit, pr, gd = v1[key]; p, r = hit / pr, hit / gd
+            f[key] = {'exact %': 100 * ex / n, 'F1': 2 * p * r / (p + r)}
+        row('v1: chart + critic (vsa-mlp-s1)', '46.9%', f)
+    for name in COMPACT:
+        r = runs[name]; f = {k: r['fresh f'][k]['critic'] for k in ('webmeet', 'general', 'all', 'label contiguous')}
+        row('v2 ' + name, '%.1f%%' % r['dev']['all']['critic']['exact %'], f)
+    any_r = next(iter(runs.values()))['fresh f']
+    for ref, label in (('rvss', 'rVSS a19b'), ('spacy', 'spaCy')):
+        row(label, '-', {k: any_r[k][ref] for k in ('webmeet', 'general', 'all', 'label contiguous')})
