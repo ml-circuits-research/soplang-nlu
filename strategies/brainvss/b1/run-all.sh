@@ -34,10 +34,12 @@ declare -A RUN=(
   [full-beacon-raw-s1]="--epochs 2 --seed 1 --beacon-raw"
   [full-beacon-raw-s2]="--epochs 2 --seed 2 --beacon-raw"
   [full-beacon-raw-s3]="--epochs 2 --seed 3 --beacon-raw"
+  [full-no-beacon-s2]="--epochs 2 --seed 2 --drop beacon"
+  [full-no-beacon-s3]="--epochs 2 --seed 3 --drop beacon"
 )
 ORDER=(full-s1 full-rollin-s1 depth2-s1 s60k-base s60k-no-opener s60k-no-pair s60k-no-path s60k-no-backward s60k-no-beacon
        s60k-no-distance s60k-M64 s60k-no-cos full-s2 full-s3 s60k-beacon-kind-filled s60k-beacon-kind s60k-beacon-filled
-       s60k-base-s2 s60k-base-s3 s60k-no-beacon-s2 s60k-beacon-raw full-no-beacon-s1 full-beacon-raw-s1 full-beacon-raw-s2 full-beacon-raw-s3)
+       s60k-base-s2 s60k-base-s3 s60k-no-beacon-s2 s60k-beacon-raw full-no-beacon-s1 full-beacon-raw-s1 full-beacon-raw-s2 full-beacon-raw-s3 full-no-beacon-s2 full-no-beacon-s3)
 [ $# -gt 0 ] && ORDER=("$@")
 mkdir -p $B/runs
 for r in "${ORDER[@]}"; do

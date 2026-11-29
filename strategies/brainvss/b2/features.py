@@ -22,6 +22,10 @@ import train as T          # brainVSS b1/train.py (before prep: prep puts rVSS's
 import prep as P
 
 FEATS = ['derivable', 'cos_min', 'cos_mean', 'lp_min', 'lp_mean', 'n_diff', 'sh_diff', 'gap_max', 'agree_min', 'resid_max', 'n_wires', 'log_words']
+# --beacon (the owner's hypothesis: the beacon signals confidence): the beacon drawing's own reading of each star against
+# the vote: stars where its own key differs from the voted key (number, share, any), where it differs from the candidate's
+# key (number), its own margin (min, mean) and its own log-probability of the candidate's key (min)
+BEACON = ['bc_diff_n', 'bc_diff_sh', 'bc_diff_any', 'bc_diffcand_n', 'bc_margin_min', 'bc_margin_mean', 'bc_lpcand_min']
 
 
 def build(lines, post, prefix):
@@ -58,7 +62,7 @@ def load_rb(run, extra_words, dev):
     return rb, vi
 
 
-def score_batch(rb, b):
+def score_batch(rb, b, beacon=False):
     """-> (nmsg, len(FEATS)-1) features of the derivable circuits of one batch"""
     y = b['y']; nm = int(b['msg'].max().item()) + 1
     lg, cos, _, alone, addr = rb(b, y, want_cos=True, alone=True, want_addr=True)
@@ -79,15 +83,22 @@ def score_batch(rb, b):
     ndiff = torch.zeros(nm, device=y.device).index_add(0, m, diff.float())
     nw = torch.zeros(nm, device=y.device).index_add(0, wm, torch.ones_like(cos))
     nwords = torch.zeros(nm, device=y.device).index_add(0, m, ((b['st'] == 4) & ok).float())
-    f = torch.stack([smin(cos, wm, allw), smean(cos, wm, allw), smin(lpy, m, ok), smean(lpy, m, ok), ndiff, ndiff / nst.clamp_min(1),
-                     smax(best - lpy, m, ok), smin(agree, m, ok), smax(1 - rcos, wm, allw), nw, torch.log1p(nwords)], 1)
+    cols = [smin(cos, wm, allw), smean(cos, wm, allw), smin(lpy, m, ok), smean(lpy, m, ok), ndiff, ndiff / nst.clamp_min(1),
+            smax(best - lpy, m, ok), smin(agree, m, ok), smax(1 - rcos, wm, allw), nw, torch.log1p(nwords)]
+    if beacon:
+        bl = torch.log_softmax(alone[:, 4], -1); bk = bl.argmax(1); b2 = bl.topk(2, -1).values; bm = (b2[:, 0] - b2[:, 1]).clamp(0, 50)
+        bd = ((bk != lp.argmax(1)) & ok).float(); bdc = ((bk != y) & ok).float()
+        nbd = torch.zeros(nm, device=y.device).index_add(0, m, bd)
+        cols += [nbd, nbd / nst.clamp_min(1), (nbd > 0).float(), torch.zeros(nm, device=y.device).index_add(0, m, bdc),
+                 smin(bm, m, ok), smean(bm, m, ok), smin(bl.gather(1, yc[:, None])[:, 0].clamp_min(-50), m, ok)]
+    f = torch.stack(cols, 1)
     return torch.nan_to_num(f, nan=0.0, posinf=0.0, neginf=0.0)
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('run'); ap.add_argument('moves'); ap.add_argument('stations'); ap.add_argument('out')
     ap.add_argument('--device', default='cpu'); ap.add_argument('--threads', type=int, default=2); ap.add_argument('--bs', type=int, default=256)
-    ap.add_argument('--timing', type=int, default=0)
+    ap.add_argument('--timing', type=int, default=0); ap.add_argument('--beacon', action='store_true')
     a = ap.parse_args()
     torch.set_num_threads(a.threads); dev = torch.device(a.device)
     post = {}
@@ -99,12 +110,13 @@ def main():
     vocab = json.load(open(prefix + '.vocab.json'))
     rb, vi = load_rb(a.run, vocab, dev)
     D = T.Data(prefix, vi)
-    F = np.zeros((len(lines), len(FEATS)), np.float32)
+    names = FEATS + (BEACON if a.beacon else [])
+    F = np.zeros((len(lines), len(names)), np.float32)
     t0 = time.time()
     with torch.no_grad():
         for s in range(0, D.n, a.bs):
             b = D.batch(np.arange(s, min(D.n, s + a.bs)), dev)
-            F[np.array(keep[s:s + a.bs]), 1:] = score_batch(rb, b).cpu().numpy()
+            F[np.array(keep[s:s + a.bs]), 1:] = score_batch(rb, b, a.beacon).cpu().numpy()
     F[np.array(keep), 0] = 1
     batch_s = time.time() - t0
     timing = None
@@ -120,7 +132,7 @@ def main():
             r['features'] = [round(float(x), 5) for x in f]
             fo.write(json.dumps(r) + '\n')
     info = {'circuits': len(lines), 'derivable': len(keep), 'device': a.device, 'threads': a.threads, 'seconds (batched)': round(batch_s, 1),
-            'ms per circuit (batched)': round(1000 * batch_s / max(1, len(keep)), 2), 'one at a time': timing, 'features': FEATS, 'route book': a.run}
+            'ms per circuit (batched)': round(1000 * batch_s / max(1, len(keep)), 2), 'one at a time': timing, 'features': names, 'route book': a.run}
     json.dump(info, open(a.out + '.info.json', 'w'), indent=1); print(json.dumps(info))
 
 
