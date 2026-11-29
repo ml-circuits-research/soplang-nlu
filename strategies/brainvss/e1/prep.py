@@ -58,7 +58,10 @@ BUCKETS = ['0', '1', '2-3', '4-7', '8+', 'after the last word, or no wire open']
 NST = 25
 # record columns
 C_MSG, C_KIND, C_X, C_NB, C_STOK, C_SWIRE, C_PS, C_DPOS, C_CUR, C_LAB, C_NHELD, C_ROW, C_XT, C_OPEN, C_RANK = range(15)
-NCOL = 15
+# E1c: the holder of X (the open constellation below it on the stack) and the next ancestor, as they stand at the decision
+C_H, C_HNB, C_HDPOS, C_HXT, C_HOPEN, C_A, C_ANB, C_AXT, C_AOPEN = range(15, 24)
+NCOL = 24
+XNONE = 5          # holder / ancestor type when there is none
 
 
 def norm(t):
@@ -167,6 +170,13 @@ def walk_records(o, wid, rowof, items_of, want_eval):
         if p_s is None: p_s = S.p
         r = [0, K[kind], X, nb_of(h) if nb is None else nb, s_tok, s_wire, p_s, p_s - (origin_now(h) if org is None else org),
              S.p, label, min(nheld(), 3), row, XT.index(S.node(h).t), opener_tok(h), rank]
+        ix = next((i for i, E in enumerate(S.stack) if E.h == h), None)
+        for d in (1, 2):
+            if ix is not None and ix - d >= 0:
+                g = S.stack[ix - d].h; gw = -1 if g == 'M' else wid.get(g, -1)
+                r += [gw, nb_of(g)] + ([p_s - origin_now(g)] if d == 1 else []) + [XT.index(S.node(g).t), opener_tok(g)]
+            else:
+                r += [-1, 0] + ([0] if d == 1 else []) + [XNONE, -1]
         R.append(r); return len(R) - 1
     def closable(E):
         return E.h != 'M' and not E.held
@@ -370,6 +380,9 @@ def main():
                 r[C_CUR] += t0
                 if r[C_ROW] >= 0: r[C_ROW] += r0
                 if r[C_OPEN] >= 0: r[C_OPEN] += t0
+                for cw_, co_ in ((C_H, C_HOPEN), (C_A, C_AOPEN)):
+                    if r[cw_] >= 0: r[cw_] += w0
+                    if r[co_] >= 0: r[co_] += t0
                 REC.append(r); kn = KINDS[r[C_KIND]]; count['records by kind'][kn] = count['records by kind'].get(kn, 0) + 1
             for (rc, fs, fn) in res['terms']: TERMS.append((rc + c0, fs + f0, fn))
             for (rc, oc) in res['factors']: FACT.append((rc + c0, oc))
