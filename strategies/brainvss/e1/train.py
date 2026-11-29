@@ -239,6 +239,7 @@ def main():
     ap.add_argument('--holder', action='store_true', help='close atoms also see the holder (its type, its last member\'s type): chosen on dev, where relation ambiguity was the main form error')
     ap.add_argument('--joint', action='store_true', help='E1c step 2: a local softmax over the structural alternatives at every word in place of the per-gate cross-entropies')
     ap.add_argument('--stack', action='store_true', help='E1c: the gates see the holder and next ancestor, the route book votes in top and holder, the next two words')
+    ap.add_argument('--eval-only', action='store_true', help='no training: evaluate the --init model (its own settings) under teacher forcing')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
@@ -267,7 +268,8 @@ def main():
     if a.limit: order = np.random.permutation(trainset)[:a.limit]
     steps_total = int(math.ceil(len(order) / a.bs) * a.epochs)
     if a.max_steps: steps_total = min(steps_total, a.max_steps)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps_total, pct_start=max(0.05, 3 / steps_total))
+    if a.eval_only: steps_total = 0
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=max(1, steps_total), pct_start=max(0.05, 3 / max(1, steps_total)))
     step = 0; t1 = time.time(); log = []
     while step < steps_total:
         np.random.shuffle(order)
@@ -286,7 +288,7 @@ def main():
                 line = f'step {step}/{steps_total} ' + ' '.join(f'{k} {v.item():.4f}' for k, v in L.items()) + ' | ' + ' '.join(f'{k} {v:.3f}' for k, v in accs.items()) + f' | {time.time()-t1:.0f}s'
                 print(line, flush=True); log.append(line)
     train_s = time.time() - t1
-    torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps}, a.out + '/model.pt')
+    if not a.eval_only: torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps}, a.out + '/model.pt')
     res = {'args': vars(a), 'learned parameters': sum(nparam.values()), 'parameters by tensor': nparam, 'train messages': int(len(order)),
            'steps': step, 'train seconds': round(train_s), 'log': log[-5:]}
     t2 = time.time()
