@@ -43,7 +43,8 @@ for (const d of dirs) {
     for (const v of L.readJsonl(join(d, f))) {
       const k = key.get(v.n); if (!k) continue
       const m = verdicts.get(k.text) ?? verdicts.set(k.text, new Map()).get(k.text)
-      if (!m.has(k.core)) m.set(k.core, {grade: v.grade, note: v.note})
+      // rejudge: a verdict of these folders also counts for a circuit that is a label nobody judged (levelOf would call it L9)
+      if (!m.has(k.core)) m.set(k.core, {grade: v.grade, note: v.note, rejudge: true})
     }
   }
 }
