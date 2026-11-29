@@ -14,6 +14,7 @@ model and code are not changed. Model: `vsa2k2hmm-a19b` (`current`), beam 4 from
 | Is the streamed circuit the per-message circuits concatenated? | Whole text: almost never (0-1 of 40 texts). Per message: 59.4% (63.3% with the softer rule); 80.9% for messages cut on both sides |
 | Reading each part again alone, as one message (`alone=1`) | 65.2% per message (69.2% with the softer rule); 97.9% for messages cut on both sides |
 | Cost | 8.5 s per 1,000 words streamed against 6.3 s for reading the same messages one by one (the lookahead words are read twice and the beam carries longer states), 15.1 s with parts read again alone; peak RSS 0.6 GB; longest part 98 words |
+| Real long texts (122,716 words, no labels) | 31% of the paragraph ends cut, 44% crossed by a wire; flat 10 s per 1,000 words; parts median 24 words, longest 4,144 |
 | Without cutting (whole text as one input) | time grows faster than the length: 10 ms per word at 102 words, 151 ms at 1,105 words, 181 ms at 2,599 words (8 minutes); one text of 1,408 words fails ("no legal move"); 47.7% of the junctions are crossed by a wire, 23% of the messages equal their per-message circuit |
 | The atlas kept as context for the next part | possible without code changes only by keeping the previous part's constellations in the pilot's state, detached; it gives 4 cross-cut ties in 43 texts, lowers stability (69.0% of messages cut on both sides equal against 80.9%) and failed once; not useful |
 | Long-text benchmark by concatenation on fresh f | 51 texts of 40-60 messages (27,462 words): cuts 98.3% safe, 50.3% of safe positions, junctions 49.9%, junction merges 17.6%; messages equal to the per-message circuits 55.8% (62.2% with parts read alone); see [sample-fresh-f.md](sample-fresh-f.md) |
@@ -168,7 +169,24 @@ are the primary ones, variants not counted).
 
 ### Real long texts (no labels yet)
 
-LONGDOCS_PLACEHOLDER
+Every third file of `webmeet-dataset/syntactic/general/long-texts/` as imported by 19:00 (22 texts, 1,408 to 12,127
+words, 122,716 words: AMI meeting transcripts, DOCCI image descriptions, Dolly and OASST2 answers, Gutenberg, Simple
+Wikipedia, Wikipedia, Wikinews), rows joined; no labels yet, so only the paragraph junctions (each row will get its own
+circuit, so they are safe by construction) and the reader's own structure can be measured: [long-texts.md](long-texts.md).
+
+| Setting | Cuts | Paragraph junctions found | Junctions crossed by a wire | ms / 1,000 words | Peak RSS | Parts: median / 90th percentile / longest (words) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| k=2 m=0 | 2,541 | 31.1% | 44.2% (905 of 2,047) | 10,409 | 1.3 GB | 24 / 76 / 4,144 |
+| k=2 m=0 agree=3 | 2,687 | 33.1% | 43.4% | 10,005 | 1.3 GB | |
+
+- Every text is read at a flat 7-20 ms per word, including the 1,408-word text that fails when read whole.
+- The pilot got stuck ("no legal move": rVSS's beam drops every hypothesis that moves stars for more than 12 moves
+  without placing a word) in 9 of the 22 texts on the first pass; the wrapper now cuts at the best hypothesis' latest
+  candidate (7 forced cuts) or, with none yet, reads that part greedily (12 parts), and all 22 texts are read.
+- Real prose is much harder than joined commands: 933 of the 2,047 paragraph ends are never a candidate (the pilot is
+  still inside a wire there), a wire crosses 44% of them, parts reach 4,144 words (a Wikipedia article read as one
+  part), 155 parts have a schema-invalid circuit, and no whole text is schema-valid. rVSS was trained on short
+  messages; these numbers are the case for training it on joined messages and long texts.
 
 ## What is missing
 
@@ -184,7 +202,9 @@ In rVSS (not changed here; each is a code change):
   would teach it, and would lower junction merges.
 - **Agreement across a non-synchronous beam.** Hypotheses of the beam stand at different words; agreement is judged
   when all have passed the candidate. A word-synchronous beam (`sync`) would make the test cleaner.
-- **Robustness:** "no legal move" on one 1,408-word text read whole, and once with the atlas in the state.
+- **Robustness:** "no legal move" (the beam drops every hypothesis that moves stars for more than 12 moves without
+  placing a word) on one 1,408-word text read whole, in 9 of 22 real long texts streamed (handled by the wrapper with a
+  forced cut or a greedy part), and once with the atlas in the state.
 
 ## brainVSS: what is missing and how to reuse the wrapper
 

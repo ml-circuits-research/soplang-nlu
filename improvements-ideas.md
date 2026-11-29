@@ -429,6 +429,17 @@ circuits are concatenated in text order with wire ids renamed (wire order is kep
 recommended, not required, and a later pass reads neighbouring parts together to add them. Same idea as B0's blocks
 and the book's "structures of states".
 
+Streaming with safe cuts, first measures (2026-11-29, `eval-results/2026-11-29-longtext-cuts/`): a wrapper around the
+rVSS pilot (no change to rVSS) cuts where its state is back to the message level, all beam hypotheses agree and a
+lookahead of k words sees no reopen / point / gather back. Test half of joined labelled messages: 97.0% of the cuts
+safe (98.7% against rVSS's own per-message circuits), 54% of the safe positions found, 51% of the junctions; whole
+text read without cuts slows from 10 to 181 ms per word (102 to 2,599 words). The weak part is not cutting but
+streaming itself: with more text in view the pilot joins the next message into its structure (15-18% of junctions),
+so messages equal to their label drop from 58.6% (read one by one) to 41.0%; reading each part again alone gives back
+98% equality for messages cut on both sides. Next: teach the pilot sentence ends with text after them (train on
+joined messages; their junctions are safe by construction), then real long texts; agreement among the hypotheses
+within 3 nats of the best adds 14-21 points of recall at the same safety.
+
 ## Idea: compare text and circuit in one space (owner, 2026-11-28)
 
 The book's first intuition for rVSS: the circuit is a path through the stars of the syntactic legend that ends at the
