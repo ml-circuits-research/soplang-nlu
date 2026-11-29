@@ -14,7 +14,14 @@ This page: the index of the rvss section. It says what rvss is, where it stands,
 
 ## Where it stands
 
-rvss is being built (2026-11-27). The design is in its third revision: [strategies/rvss/DESIGN.md](../../strategies/rvss/DESIGN.md). The representation has been checked with the structure of each label given, and nothing learned has been measured on the benchmark yet. What runs now, and every number as it comes, is on the status page, [Working on now](../STATUS.md#working-on-now). The plan is on [Milestones and what to expect](milestones.md).
+rvss is built and is one of the two readers the project relies on, beside spaCy (2026-11-29). The current model is
+**a19b**: judged GOAL 91.5% on fresh sample f, against spaCy's 93.1%. a19b had trained on every dataset text, fresh f
+included; the same recipe trained without those texts reaches 87.0% (exact match 67.4% webmeet, 72.3% general, flat
+from epoch 4). With spaCy, the two-reading rule (one reading when they agree, both otherwise) holds an acceptable
+circuit for about 96% of messages. The owner's direction: no neural model for now, more and more varied data. All of
+this is on [The current model and what is next](current-model.md); every run is in
+[strategies/rvss/README.md](../../strategies/rvss/README.md). The design is in its third revision:
+[strategies/rvss/DESIGN.md](../../strategies/rvss/DESIGN.md). Current numbers: [Working on now](../STATUS.md#working-on-now).
 
 **Before you read.** These pages assume you know what a circuit, a wire, a clause, a nominal and a relation are: [Read your first circuit](../concepts/first-circuit.md) and [The syntax schema in brief](../schema/overview.md). Any other term: [Glossary](../reference/glossary.md).
 
@@ -22,6 +29,7 @@ rvss is being built (2026-11-27). The design is in its third revision: [strategi
 
 - **The original reader.** An earlier vector-symbolic reader, in the repository `vsa-semantic-space`, and its book, ["Meaning as a Path"](https://scriptahub.com/books/meaning/as/a/path/bk-85adcf86fc264f11/en/full_content.html). It writes a whole sentence into one chart. Its own words (stars, keys, route book, pilot) are kept in these pages, and [The story](story.md) explains them.
 - **The owner's direction.** Not one representation for the whole text, but representations of representations, shaped like the graph of a SOP Lang circuit; the learning is about how the stars are placed and moved (quoted in full at the top of DESIGN.md).
+- **brainVSS**, built beside rvss from 2026-11-28, keeps the book's whole route book (drawings and their vote) and is a verifier today ([brainVSS](../brainvss/README.md)).
 - **hmm-rules** (called `vss` until 2026-11-27) is a different reader: a [hidden Markov model](https://en.wikipedia.org/wiki/Hidden_Markov_model) plus hand-written rules that name only function words ([hmm-rules in depth](../hmm-rules/README.md)). How the two relate is the subject of [rvss as an HMM plus a VSA memory](hmm-plus-vsa.md). The short history: [History in brief](../project/history.md#rvss).
 
 ## The pages
@@ -34,6 +42,7 @@ Read them in this order; each ends with a link to the next.
 4. [rvss as an HMM plus a VSA memory](hmm-plus-vsa.md): the control as a hidden Markov model, the content as a vector-symbolic memory, the hierarchy as a hierarchical HMM; where the analogy stops. *Explanation.*
 5. [What research says for rvss](what-research-says.md): published results grouped by topic, each with one line for rvss, and the decisions they imply. *Reference.*
 6. [Milestones and what to expect](milestones.md): M1 to M3 and the benchmark, what each measures, the honest expectation. *Explanation.*
+7. [The current model and what is next](current-model.md): a19b, what changed on 2026-11-28/29, judged and held-out results, the two-reading rule, the owner's direction. *Explanation.*
 
 If the word "legend" or "kind" has confused you elsewhere, read page 2 first.
 

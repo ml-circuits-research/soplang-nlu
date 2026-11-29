@@ -37,6 +37,8 @@ Four words appear on every page:
 - [Run the benchmark](run-benchmark.md): run the formalizers on the benchmark sample, send their circuits to judges, publish, read the table.
 - [Judge a packet](judge-a-packet.md): judge one packet of circuits and pass the format check.
 - [Refresh the status page](refresh-status.md): rebuild the generated status page after a measurement, and check the documentation.
+- [Judge and write with Codex](codex-judge.md): have Codex judge circuits (verdict or full mode) or write them, in steps of 50,000 rows, within its usage limits.
+- [Publish Codex verdicts](codex-publish.md): turn verdicts and corrections into registry lines and labels without overruling earlier judges (`--keep-judged`), and keep files under about 40 MB.
 
 ## Converting the dataset
 

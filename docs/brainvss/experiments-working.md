@@ -1,0 +1,87 @@
+[Home](../README.md) › [brainVSS](README.md) › What works
+
+# What works: B0, B1, B2
+
+This page: the three brainVSS experiments that worked and are kept (B0 blocks for long texts, B1 placement with
+the grouping given, B2 the verifier) and what was learned about the beacon. Kind: Reference.
+
+Full tables and commands: [strategies/brainvss/README.md](../../strategies/brainvss/README.md).
+
+## B0: blocks for long texts (nothing learned)
+
+**What it is.** One constellation per wire, condensed into a star; above the top wires, blocks of at most k_b
+consecutive top-wire stars, condensed and gathered again up to one text star. Read back with one 5σ threshold at
+D = 1024. No long-text circuits existed, so long texts were concatenations of consecutive labelled messages of one
+file.
+
+| Texts | Exact: no blocks / k_b = 8 |
+| --- | --- |
+| Messages (103,827) | 99.995% / same |
+| 16-message windows | 98.80% / 99.93% |
+| 64-message windows | 0% / 99.50% |
+| Whole files (574) | 0% / 99.48% |
+
+**Result.** Without blocks a text star fails from about 17 top wires and always past 32 (the design expected about
+48). k_b = 8 reads long texts back almost exactly; k_b = 16, the design's default, loses a few terms; k_b = 32
+fails. Median 42 ms for a whole file. **Cause of the earlier limit**: a bundle of k terms loses terms at the 5σ
+threshold earlier than the mean similarity suggests, because crosstalk spreads each term's similarity.
+
+## B1: the route book with the grouping given
+
+**What it is.** rVSS's M2a test again, at full scale: every word placed in its (given) wire gets its key from five
+drawings (opener, pair, path, backward at a claim, beacon), each with a memory of 256 slots and a distance term; a
+weighted vote; cleanup against the named key stars of the wire's type. Trained by key cross-entropy plus per-wire
+cosine on 241,898 messages without the fresh-f texts. Control: M2a's logistic regression on the same rows.
+
+| Fresh f, in order | Route book / control |
+| --- | --- |
+| Keys right, 3 seeds | 97.31% / 95.80% (+1.5) |
+| Messages all right | 75.4% / 57.1% |
+| Depth 4, from ≤ 2 | 94.9% / 92.2% |
+| Depth 5+, from ≤ 2 | 95.4% / 90.5% |
+
+**Result.** Inside the expected +1.5 to +2 points, and a large, stable gain in whole messages. The relative
+drawings carry to deeper levels than they were trained on (the repository's "trained on two levels, reads three",
+here read to 5+). Ablations: retrained without one drawing the others make up most of it; the distance terms add
+nothing measurable; the per-wire cosine does not raise keys but makes the built constellations close to the compiled
+ones (mean cosine 0.24 against 0.08), which B2 needs. Margins are calibrated: 99.4% right where the margin is ≥ 5.
+
+## The beacon
+
+Removing the beacon raised keys right at 60,000 messages; the owner asked to keep it and find out why.
+
+- **Negation read as a marker** (19.7% right): the beacon depends only on the wire type and the distance, and a
+  relation almost always starts with a marker. At full scale the other drawings outvote it (94.4%).
+- **Its strength could not be learned**: `phase()` turned tiny learned weights (±0.01) into a full-strength vote.
+
+The repair `--beacon-raw` keeps the pull at its learned size. Three seeds each: keys right 97.31% with it, 97.41%
+without (inside the seed spread); per-wire cosine 0.63 against 0.55. Owner's decision: the beacon stays, repaired,
+as a mechanism of the book. As a confidence signal for the verifier it adds nothing (AUC 0.778 to 0.781).
+
+## B2: the verifier
+
+**What it is.** The candidate circuit's grouping is replayed, B1's route book places every star, and twelve
+features (lowest and mean key log-probability, per-wire cosine, drawing agreement, residual, size) enter one
+logistic regression. To avoid seen-data features, the route book was retrained without half the registry's texts
+(set A), and the calibration trained on set A.
+
+| Scorer (fresh f) | AUC |
+| --- | --- |
+| brainVSS B2 | 0.778 |
+| Size features only | 0.657 |
+| ModernBERT (holdout) | 0.829 |
+| Mean of the two | 0.856 |
+
+**Result.** Real signal (0.778 against 0.657 for size alone); weaker than ModernBERT alone but complementary; 9-17
+ms per circuit on the CPU, 10-20 times faster. The strongest single feature is the lowest key log-probability (AUC
+0.761). How B2 is used beside the other checks: [The verifiers](../validation/verifiers.md).
+
+## Missing parts of B1 and B2
+
+From the README's parts table: the message-star cosine, the drawings' agreement score as a separate output, the
+margin against negatives inside the route book's own training, B2's free score (needs a brainVSS pilot), B2's
+per-wire localisation against the judge's note.
+
+---
+
+Next: [What failed as tried, and why](experiments-failed.md) · Up: [brainVSS](README.md)
