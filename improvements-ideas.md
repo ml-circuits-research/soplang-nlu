@@ -226,6 +226,14 @@ messages, where it does worse.
   message are allowed (already decided). L0-L10 tables for spaCy, a19b, held-out rVSS and brainVSS r0 on fresh f being
   made (`eval-results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
   message 0:695, 1:65,771, 2:4,702, 3:711, 4+:499.
+- Judged two-reading rule with the held-out rVSS (fresh f, GOAL = judge-accepted, eval-results/2026-11-29-fresh-f-four-readers):
+  one reading when spaCy and the held-out rVSS write the same core, both otherwise: webmeet an acceptable circuit among
+  the readings for 96.3% of messages, single readings acceptable 99.4% (1,157 messages), 1.39 readings; general 96.7%,
+  single readings acceptable 98.0% (495), 1.29 readings. On disagreements spaCy is acceptable 81.0% / 88.8%, rVSS
+  66.5% / 64.4%. This is the honest version of the rule (rVSS never saw these texts) on the judged endpoint Astra asked
+  for. Astra's review of the failed brainVSS experiments: strategies/brainvss/ASTRA-REVIEW.md (retry B3r on clean texts
+  and judged outcomes, retry r0 with joint legal key assignment, diagnose B3c's convention problem before another chart
+  run, accept B3's failure, park the beacon as a confidence feature).
 - Owner decisions 2026-11-29 (afternoon): rVSS stays without any neural model for now; train it on more and more varied
   data. Backup idea only (do not spend time on it now): a reader on a small pretrained encoder. brainVSS plan in
   `strategies/brainvss/PLAN.md` (works: B0, B1, B2; not tried yet: the book's own reader with gates, held-aside stars
