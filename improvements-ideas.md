@@ -189,6 +189,17 @@ are the levers.
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- Night plan 2026-11-30 (owner: make the changes the data supports, pre-approved within the book's spirit; document
+  every change vs the book in docs/brainvss/book-changes.md; on failure Fable + Astra review; on gains analyse the
+  remaining failures and iterate). Root cause (Astra, Sol, Fable, Opus agree): gate decisions open/close, not bundling.
+  Experiments: (1) Fable: one live-state context function for training and reading (gates were trained on final-tree
+  members; in-wire coordination 1/153 vs rVSS 73), fine-tune from e1c; then the end-of-message coordination open and
+  reopen/point; then matched variants (a) gates with rVSS's view parts, (b) close/open/place in one softmax.
+  (2) Opus: larger pair memories G1/G2 (1024/2048 slots) or a linear readout beside them; relax/branch can_close for
+  nominals without head. (3) E7b: branched decoding (close atoms, gathers, claims) on fresh f and nlu3k with a Sol
+  sample; then the soft star on the repaired reader. Integration: the best of each lands as flags in one E1 reader.
+  Dataset: provisional pick labels for every message (readers agree -> agreed circuit; differ -> higher ModernBERT,
+  tie spaCy; accepted_by=pick), Codex Sol only judges, lowest score first, cap ~170k rows after step 02.
 - brainVSS vs rVSS breakdown (strategies/brainvss/e1/results/rvss-vs-e1c-breakdown.md, fresh f): of the 15-point
   gap at moves level, 10.2 points are the number of wires (E1c too few 13.9% / too many 10.0% vs rVSS 8.0 / 5.7), 3.4
   their boundaries, ~0 wire types, 1.8 keys. Grouping (when to open and close a wire) is where brainVSS loses.

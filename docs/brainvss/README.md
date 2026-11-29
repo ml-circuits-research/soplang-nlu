@@ -72,6 +72,8 @@ Read them in this order; each ends with a link to the next.
    step by step. *Reference.*
 4. [Astra's review and the plan E1-E6](plan.md): what to retry, what to accept, and the order of the next
    experiments. *Explanation.*
+5. [Changes against the book](book-changes.md): every departure from the book, with the counts that justified
+   it, for revising the book; and the root-cause findings of 2026-11-30. *Reference.*
 
 ## Where the code and numbers are
 
