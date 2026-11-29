@@ -1,0 +1,381 @@
+"""brainVSS E1: the decision records of the book's reader, from the oracle's moves (teacher forcing).
+
+Every labelled message's moves (oracle2.mjs, as the rVSS sets) are replayed twice with rVSS's State (imported from
+strategies/rvss/model/core.py, not changed): once to get the final tree (wires and rows exactly as B1's prep.py, so that
+B1's compile of S* and its kind track apply), once to walk the words as E1's reader walks them and write one record per
+decision the reader takes, with the context exactly as it stands at that moment (no later member, no final origin):
+
+  kind      what the reader decides                                           label
+  PLACE     the key of the word in the open constellation (B1 route book)     key
+  CHILD     where a closed constellation goes in the one below: a key, or     key | aside
+            held aside (no beacon for its kind yet)
+  CLAIM     after an open: does the new constellation claim a star held       key | aside
+            aside, at which key (the book's backward drawing)
+  CLOSE     the close gate of the open constellation before the word          1 | 0
+  OPEN      the open gate of the word: open nothing, or a constellation of    none | nominal | relation | clause | coordination
+            one of four types
+  FORM      the close atoms of a clause (form) or a relation (ambiguity)      form
+  GATHER    a coordination opens: does it gather this closed star             1 | 0
+  CONJ      a gathered star in its coordination (its key is the move's)       conjunct
+  ALT       a word placed in a constellation where the gold reading does not   (none: the soft receivers of the cosine)
+            put it, with ALTCLOSE / ALTOPEN the gates it would take
+The soft receivers: every word has a gold term (its PLACE record) weighted by the probability of the gold gate decisions
+taken before it, and terms in the other open constellations where the gates could have dropped it (ALT records),
+weighted by the probability of that path; the per-wire cosine then reaches the gates (DESIGN 3.5).
+
+For measured sets (eval, and the dev split of train) every gold move gets the records it needs to be right under
+teacher forcing (as rVSS counts decisions), with its family and the distance from the word to the opener of the
+constellation it acts on (rVSS's buckets).
+
+  python prep.py train <distill19s.jsonl> <stations.jsonl,...> <out prefix> --exclude fresh-f.jsonl [--workers 3]
+  python prep.py eval  <fresh-f.jsonl>    <stations.jsonl,...> <out prefix>
+The train set's messages whose sha1(text) is 0 mod 100 are the dev split (msgs column 8 = 1): left out of training,
+used to choose settings. Writes <prefix>.npz, .vocab.json, .gaps.json, .count.json, .texts.json.
+"""
+import argparse, hashlib, json, os, sys
+from multiprocessing import Pool
+import numpy as np
+sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
+from core import State
+
+TYP = ['nominal', 'relation', 'coordination', 'clause', 'word']
+XT = ['nominal', 'relation', 'coordination', 'clause', 'M']
+KEYS = ['head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse',
+        'rel', 'to', 'conjunct', 'subject', 'complement', 'ellipsis', 'top', 'aside']
+TOP, ASIDE = 15, 16
+DOM = {'nominal': ['head', 'dependent', 'rel'], 'relation': ['marker', 'negation', 'to'],
+       'coordination': ['conjunction', 'conjunct', 'rel'],
+       'clause': ['verb', 'auxiliary', 'negation', 'modifier', 'discourse', 'subject', 'complement', 'rel', 'ellipsis', 'conjunct', 'to'],
+       'M': ['top']}
+TFORMS = ['nominal', 'relation', 'coordination', 'clause', 'clause.imperative', 'clause.declarative', 'clause.interrogative',
+          'clause.fragment', 'clause.nonfinite']
+OPEN_LAB = ['none', 'nominal', 'relation', 'clause', 'coordination']
+FORMS = ['none', 'ambiguous', 'imperative', 'declarative', 'interrogative', 'fragment', 'nonfinite']
+KINDS = ['PLACE', 'CHILD', 'CLAIM', 'CLOSE', 'OPEN', 'FORM', 'GATHER', 'CONJ', 'ALT', 'ALTCLOSE', 'ALTOPEN']
+K = {k: i for i, k in enumerate(KINDS)}
+FAM = ['place', 'close', 'open', 'claim', 'coord', 'reopen', 'point']
+BUCKETS = ['0', '1', '2-3', '4-7', '8+', 'after the last word, or no wire open']
+NST = 25
+# record columns
+C_MSG, C_KIND, C_X, C_NB, C_STOK, C_SWIRE, C_PS, C_DPOS, C_CUR, C_LAB, C_NHELD, C_ROW, C_XT, C_OPEN, C_RANK = range(15)
+NCOL = 15
+
+
+def norm(t):
+    return ' '.join(t.lower().split())
+
+
+def gap_atom(g):
+    return g[:3] if g else ''
+
+
+def form_label(t, atoms):
+    d = dict((k, v) for k, v in atoms)
+    if t == 'clause': return FORMS.index(d.get('form', 'declarative'))
+    if t == 'relation': return 1 if d.get('attachment') == 'ambiguous' else 0
+    return 0
+
+
+def final_tree(o):
+    """B1's message_rows (b1/prep.py), with the maps the second replay needs"""
+    S = State(o['words'], o['gaps'])
+    claimed = set()
+    for m in o['moves']:
+        if m['op'] == 'claim': claimed.add(m['item'])
+        S.apply(m)
+    if not S.done(): raise ValueError('not done')
+    nodes = S.nodes
+    depth, start = {}, {}
+    def st(h):
+        if h in start: return start[h]
+        nd = nodes[h]; a = min([p for p, _ in nd.words] + [st(c) for c in nd.children] + [10 ** 9])
+        start[h] = a if a < 10 ** 9 else min(nd.o, S.n - 1)
+        return start[h]
+    order = []
+    def walk(h, d):
+        depth[h] = d; order.append(h)
+        for c in nodes[h].children: walk(c, d + 1)
+    for h in S.M.children: walk(h, 1)
+    wid = {h: i for i, h in enumerate(order)}
+    wires, rows, rowof, items_of = [], [], {}, {}
+    for h in order:
+        nd = nodes[h]
+        form = dict((k, v) for k, v in nd.atoms).get('form')
+        tf = nd.t + ('.' + form if form else '')
+        amb = int(any(k == 'attachment' for k, _ in nd.atoms))
+        par = wid[nd.parent] if nd.parent in wid else -1
+        wires.append((par, depth[h], TYP.index(nd.t), TFORMS.index(tf) if tf in TFORMS else TFORMS.index(nd.t), st(h), S.opener(nd), amb))
+    for h in order:
+        nd = nodes[h]; X = wid[h]
+        items = [(p, 4, k, -1, 0, ('w', p)) for p, k in nd.words]
+        for c in nd.children:
+            cn = nodes[c]; items.append((st(c), TYP.index(cn.t), cn.key, wid[c], int(c in claimed), ('c', c)))
+        items.sort(key=lambda x: (x[0], x[3]))
+        first = len(rows); items_of[h] = []
+        for i, (p, styp, k, cw, cl, it) in enumerate(items):
+            kk = KEYS.index(k) if k in DOM[nd.t] else -1
+            rows.append((X, p, styp, kk, i, first + i - 1 if i else -1, cw, cl))
+            rowof[(h, it)] = first + i; items_of[h].append(it)
+    return wires, rows, wid, rowof, items_of
+
+
+def walk_records(o, wid, rowof, items_of, want_eval):
+    """the second replay: one record per decision of E1's reader, the soft-receiver terms, the per-move requirements"""
+    words, gaps, moves = o['words'], o['gaps'], o['moves']
+    n = len(words)
+    S = State(words, gaps)
+    R, terms, factors, evals, reqs = [], [], [], [], []
+    conflicts = {}
+    def conflict(k): conflicts[k] = conflicts.get(k, 0) + 1
+    def member(h, it):
+        if it[0] == 'w': return it[1] < S.p
+        c = S.nodes.get(it[1]); return c is not None and c.parent == h
+    def nb_of(h):
+        if h == 'M': return 0
+        k = 0
+        for it in items_of.get(h, []):
+            if not member(h, it): break
+            k += 1
+        return k
+    def sub_min(h):
+        nd = S.node(h); a = min([p for p, _ in nd.words] + [10 ** 9])
+        for c in nd.children: a = min(a, sub_min(c))
+        return a
+    def origin_now(h):
+        if h == 'M': return 0
+        a = sub_min(h)
+        return a if a < 10 ** 9 else S.p
+    def nheld():
+        return sum(len(E.held) for E in S.stack)
+    def opener_tok(h):
+        return -1 if h == 'M' else S.opener(S.node(h))
+    def rec(kind, h, s_tok=-1, s_wire=-1, p_s=None, label=-1, row=-1, rank=0, nb=None, org=None):
+        X = -1 if h == 'M' else wid.get(h, -2)
+        if X == -2: conflict('a wire not in the final tree'); X = -1
+        if p_s is None: p_s = S.p
+        r = [0, K[kind], X, nb_of(h) if nb is None else nb, s_tok, s_wire, p_s, p_s - (origin_now(h) if org is None else org),
+             S.p, label, min(nheld(), 3), row, XT.index(S.node(h).t), opener_tok(h), rank]
+        R.append(r); return len(R) - 1
+    def closable(E):
+        return E.h != 'M' and not E.held
+    def bucket():
+        E = S.top()
+        if S.p >= n or E.h == 'M': return 5
+        d = S.p - S.opener(S.node(E.h))
+        return 0 if d <= 0 else 1 if d == 1 else 2 if d <= 3 else 3 if d <= 7 else 4
+    def ev(fam, need, bk=None):
+        if want_eval: evals.append((FAM.index(fam), bucket() if bk is None else bk)); reqs.append(list(need))
+    child_rec = {}            # h -> its CHILD record (for the open move's requirement)
+    pending_child = []        # (eval index, h): requirements resolved when h closes
+    pending = []              # aside CLAIM records: required by the next gold move
+    step_gates = []           # (record, outcome) of the gates taken at this word so far
+    alts = []                 # (ALT record, factors) waiting for the word's PLACE
+    phase = 'C'; last_stay = None
+    i = 0
+    while i < len(moves):
+        m = moves[i]; op = m['op']; E = S.top(); h = E.h; at_end = S.p >= n
+        cur = S.p
+        if op == 'close':
+            if phase == 'O': phase = 'C'
+            need = list(pending); pending = []
+            if not at_end:
+                if not closable(E): conflict('gold close not allowed')
+                r = rec('CLOSE', h, s_tok=cur, label=1); need.append(r)
+                # soft receivers: the word could have stayed in h (not closed, nothing opened)
+                if cur < n:
+                    a = rec('ALT', h, s_tok=cur); ao = rec('ALTOPEN', h, s_tok=cur, label=0)
+                    alts.append((a, step_gates + [(r, 0), (ao, 0)]))
+                step_gates.append((r, 1))
+            nd = S.node(h)
+            if nd.t in ('clause', 'relation'):
+                need.append(rec('FORM', h, s_tok=cur, label=form_label(nd.t, m['atoms'])))
+            below = S.stack[-2].h
+            lab = ASIDE if E.at == 'held' else (KEYS.index(E.at) if E.at in KEYS else -1)
+            row = rowof.get((below, ('c', h)), -1) if lab != ASIDE else -1
+            cr = rec('CHILD', below, s_wire=wid[h], p_s=sub_min(h) if sub_min(h) < 10 ** 9 else S.p, label=lab, row=row)
+            child_rec[h] = cr
+            for (ei, hh) in [x for x in pending_child if x[1] == h]: reqs[ei].append(cr)
+            pending_child = [x for x in pending_child if x[1] != h]
+            ev('close', need)
+            S.apply(m); i += 1
+            continue
+        # any other move: the close test of the reader says "stay" first (when the gate is asked)
+        if phase == 'C':
+            last_stay = None
+            if not at_end and closable(E) and (S.node(h).words or S.node(h).children):
+                last_stay = rec('CLOSE', h, s_tok=cur, label=0); step_gates.append((last_stay, 0))
+                # soft receivers: the word could have closed h too and stayed in the one below
+                below = S.stack[-2] if len(S.stack) > 1 else None
+                if cur < n and below is not None and below.h != 'M':
+                    a = rec('ALT', below.h, s_tok=cur); f = step_gates[:-1] + [(last_stay, 1)]
+                    if closable(below): f.append((rec('ALTCLOSE', below.h, s_tok=cur, label=0), 0))
+                    f.append((rec('ALTOPEN', below.h, s_tok=cur, label=0), 0))
+                    alts.append((a, f))
+            phase = 'O'
+        stay = [last_stay] if last_stay is not None else []
+        last_stay = None
+        need = list(pending); pending = []
+        if op in ('open', 'coord'):
+            lab = OPEN_LAB.index(m['t']) if op == 'open' else OPEN_LAB.index('coordination')
+            if at_end and closable(E): conflict('open after the last word while a constellation can close')
+            r = rec('OPEN', h, s_tok=cur, label=lab)
+            if cur < n and h != 'M':
+                a = rec('ALT', h, s_tok=cur); alts.append((a, step_gates + [(r, 0)]))
+            step_gates.append((r, lab))
+            need += stay + [r]
+            bk = bucket()
+            if op == 'coord':
+                X = S.node(h)
+                cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')]
+                cands += list(E.held)
+                for g in m['gather']:
+                    if g not in cands: conflict('gather from a deeper entry')
+                cands.sort(key=lambda c: -sub_min(c))
+                for rank, c in enumerate(cands):
+                    need.append(rec('GATHER', h, s_wire=wid[c], p_s=sub_min(c), label=int(c in m['gather']), rank=min(rank, 7)))
+            S.apply(m); i += 1
+            nh = S.top().h
+            if op == 'coord':
+                for g in m['gather']:
+                    rec('CONJ', nh, s_wire=wid[g], p_s=sub_min(g), label=KEYS.index('conjunct'), row=rowof.get((nh, ('c', g)), -1), nb=0)
+            # claims: every star held aside below the new constellation is offered to it (the backward drawing)
+            claims = {}
+            j = i
+            while j < len(moves) and moves[j]['op'] == 'claim': claims[moves[j]['item']] = moves[j]['key']; j += 1
+            held = [(hh, d) for hh, d, _ in S.held_items() if d > 0]
+            cl_recs = {}
+            org = origin_now(nh)
+            for hh, d in held:
+                k = claims.get(hh)
+                lab = KEYS.index(k) if k is not None else ASIDE
+                cl_recs[hh] = rec('CLAIM', nh, s_wire=wid[hh], p_s=sub_min(hh), label=lab, row=rowof.get((nh, ('c', hh)), -1) if k else -1, nb=0, org=org)
+            for hh in claims:
+                if hh not in cl_recs: conflict('claim of a star not held below')
+            pending_child.append((len(evals), nh)) if want_eval else None
+            ev('coord' if op == 'coord' else 'open', need, bk)
+            for jj in range(i, j):
+                ev('claim', [cl_recs[moves[jj]['item']]] if moves[jj]['item'] in cl_recs else [-1])
+                S.apply(moves[jj])
+            pending = [r for hh, r in cl_recs.items() if hh not in claims]
+            i = j
+            phase = 'C'
+            continue
+        if op == 'claim':
+            conflict('claim not right after an open'); ev('claim', [-1]); S.apply(m); i += 1; continue
+        if op in ('reopen', 'point'):
+            ev(op, [-1]); S.apply(m); i += 1; phase = 'C'; continue
+        if op == 'place':
+            r = rec('OPEN', h, s_tok=cur, label=0); step_gates.append((r, 0))
+            row = rowof.get((h, ('w', cur)), -1)
+            pr = rec('PLACE', h, s_tok=cur, label=KEYS.index(m['key']) if m['key'] in KEYS else -1, row=row)
+            ev('place', need + stay + [r, pr])
+            terms.append((pr, len(factors), len(step_gates)))
+            factors.extend(step_gates)
+            for a, f in alts:
+                terms.append((a, len(factors), len(f))); factors.extend(f)
+            step_gates, alts = [], []
+            S.apply(m); i += 1; phase = 'C'
+            continue
+        raise ValueError(op)
+    # after the last move: the reader's open gate at the message level says "none" (the message ends)
+    if S.top().h == 'M': rec('OPEN', 'M', s_tok=n, label=0)
+    if pending and want_eval and reqs: reqs[-1].extend(pending)
+    for ei, hh in pending_child:
+        if hh in child_rec: reqs[ei].append(child_rec[hh])
+    return R, terms, factors, evals, reqs, conflicts
+
+
+def proc(args):
+    line, want_eval = args
+    o = json.loads(line)
+    try:
+        wires, rows, wid, rowof, items_of = final_tree(o)
+        R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval)
+    except Exception as e:
+        return {'error': type(e).__name__ + ': ' + str(e)[:80], 'text': o['text']}
+    return dict(o=o, wires=wires, rows=rows, R=R, terms=terms, factors=factors, evals=evals, reqs=reqs, conflicts=conf)
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('kind'); ap.add_argument('src'); ap.add_argument('stations'); ap.add_argument('out')
+    ap.add_argument('--exclude', default=None); ap.add_argument('--workers', type=int, default=3); ap.add_argument('--limit', type=int, default=0)
+    a = ap.parse_args()
+    post = {}
+    for f in a.stations.split(','):
+        for l in open(f):
+            o = json.loads(l); post[o['key']] = o['post']
+    excl, exclN = set(), set()
+    if a.exclude:
+        for l in open(a.exclude):
+            t = json.loads(l)['text']; excl.add(t); exclN.add(norm(t))
+    count = {'lines': 0, 'kept': 0, 'excluded (fresh f text)': 0, 'excluded (same text up to case and spaces)': 0, 'replay error': 0,
+             'no stations': 0, 'dev split': 0, 'conflicts': {}, 'records by kind': {}, 'errors': {}}
+    lines = []
+    for l in open(a.src):
+        count['lines'] += 1
+        t = json.loads(l)['text']
+        if t in excl: count['excluded (fresh f text)'] += 1; continue
+        if norm(t) in exclN: count['excluded (same text up to case and spaces)'] += 1; continue
+        lines.append(l)
+        if a.limit and len(lines) >= a.limit: break
+    is_train = a.kind == 'train'
+    dev_of = lambda t: int(hashlib.sha1(t.encode()).hexdigest()[:8], 16) % 100 == 0
+    vocab, gvocab = {}, {'': 0}
+    toks, gb, ga, posts, msgs, W, RW, REC, TERMS, FACT, EVALS, REQ, texts = [], [], [], [], [], [], [], [], [], [], [], [], []
+    with Pool(a.workers) as pool:
+        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text'])) for l in lines), chunksize=64)
+        for res in it:
+            if 'error' in res:
+                count['replay error'] += 1; count['errors'][res['error'][:40]] = count['errors'].get(res['error'][:40], 0) + 1; continue
+            o = res['o']; n = len(o['words'])
+            mi = len(msgs); w0 = len(W); t0 = len(toks); r0 = len(RW); c0 = len(REC); f0 = len(FACT); e0 = len(EVALS)
+            for kk, v in res['conflicts'].items(): count['conflicts'][kk] = count['conflicts'].get(kk, 0) + v
+            key = '\u0001'.join(o['words']); pp = post.get(key)
+            P = np.zeros((n + 1, NST), np.float16)
+            if pp is None or len(pp) != n: count['no stations'] += 1
+            else:
+                for q, lst in enumerate(pp):
+                    for j, v in lst: P[q, j] = v
+            posts.append(P)
+            for w in o['words'] + ['</s>']: toks.append(vocab.setdefault(w, len(vocab)))
+            g = o['gaps']
+            for q in range(n + 1):
+                gb.append(gvocab.setdefault(gap_atom(g[q]), len(gvocab)))
+                ga.append(gvocab.setdefault(gap_atom(g[q + 1]) if q + 1 <= n else '', len(gvocab)))
+            weight = 3 if o.get('origin') in ('judge', 'written') else 1
+            area = 1 if (o.get('origin') == 'general' or o.get('area') == 'general') else 0
+            dev = int(is_train and dev_of(o['text'])); count['dev split'] += dev
+            msgs.append((t0, n + 1, w0, len(res['wires']), r0, len(res['rows']), weight, area, dev, c0, len(res['R']), e0, len(res['evals'])))
+            texts.append(o['text'])
+            for par, d, t, tf, s, op, amb in res['wires']: W.append((mi, -1 if par < 0 else w0 + par, d, t, tf, s, op, amb))
+            for X, p, styp, k, idx, prev, cw, cl in res['rows']:
+                RW.append((mi, w0 + X, p, styp, k, idx, -1 if prev < 0 else r0 + prev, -1 if cw < 0 else w0 + cw, cl))
+            for r in res['R']:
+                r = list(r); r[C_MSG] = mi
+                if r[C_X] >= 0: r[C_X] += w0
+                if r[C_STOK] >= 0: r[C_STOK] += t0
+                if r[C_SWIRE] >= 0: r[C_SWIRE] += w0
+                r[C_CUR] += t0
+                if r[C_ROW] >= 0: r[C_ROW] += r0
+                if r[C_OPEN] >= 0: r[C_OPEN] += t0
+                REC.append(r); kn = KINDS[r[C_KIND]]; count['records by kind'][kn] = count['records by kind'].get(kn, 0) + 1
+            for (rc, fs, fn) in res['terms']: TERMS.append((rc + c0, fs + f0, fn))
+            for (rc, oc) in res['factors']: FACT.append((rc + c0, oc))
+            for (fam, bk), need in zip(res['evals'], res['reqs']):
+                EVALS.append((mi, fam, bk, len(REQ), len(need)))
+                REQ.extend([(x + c0) if x >= 0 else -1 for x in need])
+            count['kept'] += 1
+    I = lambda x, w=None: np.array(x, np.int64).reshape(-1, w) if w else np.array(x, np.int64)
+    np.savez(a.out + '.npz', msgs=I(msgs, 13), wires=I(W, 8), rows=I(RW, 9), toks=I(toks), gb=I(gb), ga=I(ga),
+             post=np.concatenate(posts), rec=np.array(REC, np.int32).reshape(-1, NCOL), terms=I(TERMS, 3), fact=I(FACT, 2),
+             evals=I(EVALS, 5), req=I(REQ))
+    json.dump(list(vocab), open(a.out + '.vocab.json', 'w'))
+    json.dump(list(gvocab), open(a.out + '.gaps.json', 'w'))
+    json.dump(texts, open(a.out + '.texts.json', 'w'))
+    count.update(wires=len(W), rows=len(RW), tokens=len(toks), records=len(REC), terms=len(TERMS), factors=len(FACT), evals=len(EVALS))
+    json.dump(count, open(a.out + '.count.json', 'w'), indent=1)
+    print(json.dumps(count))
+
+
+if __name__ == '__main__':
+    main()

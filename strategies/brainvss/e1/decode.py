@@ -1,0 +1,398 @@
+"""brainVSS E1: the reader reads alone (free running), with a small beam; output: the oracle's moves, written as a
+circuit by oracle2.mjs replay (write.mjs).
+
+The walk, at every word s (and once after the last word):
+  1. close gate of the open constellation X on top (innermost first): close, or stay. A closing constellation gets its
+     close atoms (form()) and its place in the one below: the route book's cleanup over that one's domain and R_aside
+     (held aside: no beacon wants it yet). Its condensed kind star is built from its members (B1's kind track).
+  2. open gate of s in the constellation on top: nothing, or a constellation of one of four types (coordination:
+     gathers the closed stars the gather gate picks). A new constellation is offered every star held aside below it
+     (claim: the backward drawing, key or aside). Then back to 1 (a constellation that claimed may close at once).
+  3. s is placed in the constellation on top at the route book's key.
+After the last word every constellation closes (closing is forced; the message level may still open a constellation
+for stars held aside, or a coordination). The key of a constellation in its holder is chosen when it closes (the
+book's placement of a condensed star), and written back into its open move for replay.
+
+Declared constraints of the syntax schema (core.REFT, can_close, can_place; not learned): reference keys take only the
+wire types the schema allows, single-valued keys (subject, to, ellipsis; verb and head unless adjacent) hold one value,
+a nominal closes with a head, a relation with a to, a coordination with two conjuncts of one type, a clause without a
+verb is a fragment and one with a verb is not. Never reopens or points (rVSS's reopen and point moves are not built).
+
+  python decode.py <model dir> <inputs.jsonl> <stations.jsonl,...> <out.jsonl> [--beam 4] [--limit N] [--shard i/k]
+inputs: lines {text, id?, words, gaps} (rvss io.mjs format); out: lines {id, text, moves, logp, ms, error}
+"""
+import argparse, json, math, os, sys, time
+os.environ.setdefault('OMP_NUM_THREADS', '1')
+import numpy as np
+import torch
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from model import E1, word_stars, gap_stars, polar, NK
+from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom
+sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
+from core import State
+
+SINGLE_REF = {'subject', 'ellipsis', 'to'}
+SINGLE_WORD = {'verb', 'head'}
+KI = {k: i for i, k in enumerate(KEYS)}
+
+
+class FastMem(torch.nn.Module):
+    """B1's Mem / E1's GateMem for reading: the polar tables computed once"""
+    def __init__(self, mem, gate):
+        super().__init__()
+        with torch.no_grad():
+            self.Qc = polar(mem.Q).conj().T.contiguous(); self.V = mem.V.detach().clone() if gate else polar(mem.V)
+        self.beta = float(mem.beta); self.sq = math.sqrt(mem.D); self.gate = gate
+    def forward(self, q):
+        a = torch.softmax(self.beta * (q @ self.Qc).real / self.sq, -1)
+        if self.gate: return a @ self.V
+        v = a.to(torch.complex64) @ self.V
+        return v / v.abs().clamp_min(1e-6)
+
+
+class Hyp:
+    __slots__ = ('S', 'moves', 'openidx', 'kind', 'logp', 'nopen', 'done')
+    def clone(self):
+        h = Hyp(); h.S = self.S.clone(); h.moves = list(self.moves); h.openidx = dict(self.openidx); h.kind = dict(self.kind)
+        h.logp, h.nopen, h.done = self.logp, self.nopen, self.done
+        return h
+
+
+class Reader:
+    def __init__(self, model_dir, threads=1):
+        torch.set_num_threads(threads)
+        ck = torch.load(os.path.join(model_dir, 'model.pt'), map_location='cpu', weights_only=False)
+        a = ck['args']; self.D = D = a['D']
+        st = ck['state']
+        self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
+                    beacon_raw=not a.get('beacon_phase', False))
+        self.m.load_state_dict(st); self.m.eval()
+        m = self.m
+        m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
+        m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
+        m.freeze()
+        with torch.no_grad():
+            self.KC = polar(m.KC); self.thT = m.thT.detach()
+        self.ones = torch.ones(D, dtype=torch.complex64)
+
+    # ---- per message
+    def prepare(self, words, gaps, post):
+        m = self.m; n = len(words)
+        toks = list(words) + ['</s>']
+        m.W = torch.as_tensor(word_stars(toks, self.D))
+        gv = {'': 0}; gb, ga = [], []
+        for q in range(n + 1):
+            gb.append(gv.setdefault(gap_atom(gaps[q]), len(gv))); ga.append(gv.setdefault(gap_atom(gaps[q + 1]) if q + 1 <= n else '', len(gv)))
+        m.G = torch.as_tensor(gap_stars(list(gv), self.D))
+        P = np.zeros((n + 1, NST), np.float32)
+        if post is not None and len(post) == n:
+            for q, lst in enumerate(post):
+                for j, v in lst: P[q, j] = v
+        L = torch.arange(n + 1)
+        with torch.no_grad():
+            kap, pi = m.kinds(torch.arange(n + 1), L, n - L, torch.as_tensor(P), torch.as_tensor(gb), torch.as_tensor(ga))
+            self.kap, self.pi = kap, pi
+            self.ksw = m.T[4] * kap; self.stepw = pi @ m.thP
+        self.n = n
+
+    # ---- contexts
+    def sub_min(self, S, h):
+        nd = S.node(h); a = min([p for p, _ in nd.words] + [10 ** 9])
+        for c in nd.children: a = min(a, self.sub_min(S, c))
+        return a
+
+    def origin(self, S, h):
+        if h == 'M': return 0
+        a = self.sub_min(S, h)
+        return a if a < 10 ** 9 else S.p
+
+    def members(self, H, h):
+        S = H.S; nd = S.node(h); out = []
+        for p, k in nd.words: out.append((p, 0, k, self.ksw[p], self.stepw[p]))
+        for c in nd.children:
+            kc = H.kind[c]; out.append((self.sub_min(S, c), 1, S.nodes[c].key, kc[1], kc[2]))
+        out.sort(key=lambda x: (x[0], x[1]))
+        return out
+
+    def ctx(self, H, h, s, kind, rank=0):
+        """one record's context: h the constellation tested ('M' or a node), s ('w', position) or ('c', node)"""
+        m = self.m; S = H.S; D = self.D
+        xt = XT.index(S.node(h).t)
+        if s[0] == 'w':
+            ks = self.ksw[s[1]]; pis = self.pi[s[1]]; piYs = torch.zeros(m.KC.shape[0]); st = 4; p_s = s[1]
+        else:
+            piY, ks, _ = H.kind[s[1]]; pis = torch.zeros(self.pi.shape[1]); piYs = piY; st = TYP.index(S.nodes[s[1]].t); p_s = self.sub_min(S, s[1])
+        mem = self.members(H, h) if h != 'M' else []
+        if mem:
+            last = mem[-1]; kprev, Rprev, dprev = last[3], m.R[KI[last[2]]], p_s - last[0]
+            pre = torch.stack([x[4] for x in mem]).sum(0)
+            filled = torch.zeros(NK, dtype=torch.bool)
+            for x in mem: filled[KI[x[2]]] = True
+        else:
+            kprev, Rprev, dprev, pre, filled = self.ones, self.ones, 0, torch.zeros(D), torch.zeros(NK, dtype=torch.bool)
+        ko = self.kap[S.opener(S.node(h))] if h != 'M' else self.ones
+        dpos = p_s - (self.origin(S, h) if kind != 'CLAIM' else S.p)
+        if kind == 'PLACE': allowed = m.dom[xt] & m.wkey
+        else:
+            allowed = (m.dom[xt] & m.comp[min(st, 3)]).clone(); allowed[ASIDE] = kind in ('CHILD', 'CLAIM')
+            if kind == 'GATHER': allowed = m.dom[xt] | True
+        cur = min(S.p, self.n)
+        return dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=dpos, dprev=dprev,
+                    pathpre=self.thT[xt] + pre, empty=m.dom[xt] & ~filled, claimed=1.0 if kind == 'CLAIM' else 0.0,
+                    picur=self.pi[cur], nheld=min(sum(len(E.held) for E in S.stack), 3), rank=rank, allowed=allowed)
+
+    def run(self, cs):
+        """score a list of contexts in one call -> key log-probs (N, NK), gates (N, 7)"""
+        st = lambda k: torch.stack([c[k] for c in cs])
+        tn = lambda k, dt=torch.long: torch.tensor([c[k] for c in cs], dtype=dt)
+        c = dict(ks=st('ks'), pis=st('pis'), piYs=st('piYs'), st=tn('st'), xt=tn('xt'), ko=st('ko'), kprev=st('kprev'), Rprev=st('Rprev'),
+                 dpos=tn('dpos'), dprev=tn('dprev'), pathpre=st('pathpre'), empty=st('empty'), claimed=tn('claimed', torch.float32),
+                 picur=st('picur'), nheld=tn('nheld'), rank=tn('rank'), allowed=st('allowed'))
+        with torch.no_grad():
+            logits, addr, gates, _, _ = self.m.core(c)
+        return torch.log_softmax(logits, -1), gates
+
+    # ---- the schema's declared constraints
+    def can_close(self, S, h):
+        nd = S.node(h)
+        if nd.t == 'nominal': return any(k == 'head' for _, k in nd.words)
+        if nd.t == 'relation': return any(S.nodes[c].key == 'to' for c in nd.children)
+        if nd.t == 'coordination':
+            cj = [S.nodes[c].t for c in nd.children if S.nodes[c].key == 'conjunct']
+            return len(cj) >= 2 and len(set(cj)) == 1
+        return bool(nd.words or nd.children)
+
+    def closable(self, S):
+        E = S.top()
+        return E.h != 'M' and not E.held and bool(S.node(E.h).words or S.node(E.h).children)
+
+    def filled_refs(self, S, h):
+        return {S.nodes[c].key for c in S.node(h).children}
+
+    def place_ok(self, S, h, k):
+        nd = S.node(h)
+        if k not in SINGLE_WORD: return True
+        have = [q for q, kk in nd.words if kk == k]
+        return not have or (have[-1] == S.p - 1 and nd.words[-1][0] == S.p - 1)
+
+    # ---- the moves, applied to a hypothesis
+    def do_close(self, H, branch):
+        """close the top: its form, its kind star, its place below (key or aside). Returns successor hyps."""
+        S = H.S; E = S.top(); h = E.h; nd = S.node(h); m = self.m
+        mem = self.members(H, h); aY = self.sub_min(S, h)
+        with torch.no_grad():
+            terms = torch.stack([m.R[KI[x[2]]] * m.Zs(torch.tensor([x[0] - aY]))[0] * x[3] for x in mem]).sum(0, keepdim=True)
+            piY = m.const_kind(terms)[0]
+        t = nd.t
+        ksY = m.T[TYP.index(t)] * (piY.to(torch.complex64) @ self.KC); stepY = piY @ m.thPC
+        # form
+        atoms_opts = [([], 0.0)]
+        if t in ('clause', 'relation'):
+            emp = m.dom[XT.index(t)].clone()
+            for x in mem: emp[KI[x[2]]] = False
+            op = S.opener(nd); cur = min(S.p, self.n)
+            with torch.no_grad():
+                lf = torch.log_softmax(m.form(piY[None], self.pi[cur][None], self.pi[op][None], m.dom[XT.index(t)][None] & emp[None],
+                                               torch.tensor([XT.index(t)]))[0], -1)
+            if t == 'clause':
+                verb = any(k == 'verb' for _, k in nd.words)
+                opts = [i for i in range(2, 7) if (FORMS[i] == 'fragment') != verb]
+                best = max(opts, key=lambda i: lf[i])
+                atoms_opts = [([['form', FORMS[best]]], float(lf[best]))]
+            else:
+                best = int(lf[:2].argmax())
+                atoms_opts = [([['attachment', 'ambiguous']] if best == 1 else [], float(lf[best]))]
+        H.kind[h] = (piY, ksY, stepY)
+        below = S.stack[-2].h
+        lp, _ = self.run([self.ctx(H, below, ('c', h), 'CHILD')])
+        lp = lp[0].clone()
+        if below != 'M':
+            for k in self.filled_refs(S, below) & SINGLE_REF: lp[KI[k]] = -1e9
+        opts = torch.argsort(lp, descending=True)[:2 if branch else 1].tolist()
+        out = []
+        for j, ki in enumerate(opts):
+            if lp[ki] < -1e8 or (j > 0 and lp[ki] < lp[opts[0]] - self.branch_lim): continue
+            G = H.clone() if j < len(opts) - 1 or True else H
+            at = 'held' if ki == ASIDE else KEYS[ki]
+            G.S.top().at = at
+            oi = G.openidx[h]; mv = dict(G.moves[oi]); mv['at'] = at; G.moves[oi] = mv
+            mv2 = {'op': 'close', 'atoms': atoms_opts[0][0]}
+            G.S.apply(mv2); G.moves.append(mv2)
+            G.logp += float(lp[ki]) + atoms_opts[0][1]
+            out.append(G)
+        if not out:                      # no allowed place: hold it aside
+            G = H.clone(); G.S.top().at = 'held'; oi = G.openidx[h]; mv = dict(G.moves[oi]); mv['at'] = 'held'; G.moves[oi] = mv
+            mv2 = {'op': 'close', 'atoms': atoms_opts[0][0]}; G.S.apply(mv2); G.moves.append(mv2); out.append(G)
+        return out
+
+    def do_open(self, H, t, force_claim):
+        """open a constellation of type t (or a coordination) on top; claims; returns one hyp (greedy inside)"""
+        G = H.clone(); S = G.S; h0 = S.top().h
+        nh = (max([hh for hh in S.nodes] + [-1]) + 1)
+        if t == 'coordination':
+            X = S.node(h0); E = S.top()
+            cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')] + list(E.held)
+            cands.sort(key=lambda c: -self.sub_min(S, c))
+            _, gates = self.run([self.ctx(G, h0, ('c', c), 'GATHER', rank=min(i, 7)) for i, c in enumerate(cands)])
+            gl = gates[:, 6]
+            pick = [c for c, v in zip(cands, gl.tolist()) if v > 0]
+            if not pick: pick = [cands[int(gl.argmax())]]
+            G.logp += float(torch.nn.functional.logsigmoid(torch.where(torch.tensor([c in pick for c in cands]), gl, -gl)).sum())
+            mv = {'op': 'coord', 'h': nh, 'at': 'top', 'gather': sorted(pick, key=lambda c: self.sub_min(S, c))}
+        else:
+            mv = {'op': 'open', 't': t, 'at': 'top', 'h': nh}
+        S.apply(mv); G.openidx[nh] = len(G.moves); G.moves.append(mv)
+        held = [(hh, d) for hh, d, _ in S.held_items() if d > 0]
+        if held:
+            lp, _ = self.run([self.ctx(G, nh, ('c', hh), 'CLAIM') for hh, d in held])
+            choice = {}
+            used = set()
+            order = sorted(range(len(held)), key=lambda i: -float(lp[i].max()))
+            for i in order:
+                l = lp[i].clone()
+                for k in used & SINGLE_REF: l[KI[k]] = -1e9
+                ki = int(l.argmax()); choice[i] = ki; G.logp += float(l[ki])
+                if ki != ASIDE: used.add(KEYS[ki])
+            if force_claim and all(choice[i] == ASIDE for i in choice):
+                i = max(range(len(held)), key=lambda i: self.sub_min(S, held[i][0]))
+                l = lp[i].clone(); l[ASIDE] = -1e9; ki = int(l.argmax())
+                if l[ki] > -1e8: choice[i] = ki
+            for i in sorted(choice, key=lambda i: self.sub_min(S, held[i][0])):
+                if choice[i] != ASIDE:
+                    cm = {'op': 'claim', 'item': held[i][0], 'key': KEYS[choice[i]]}; S.apply(cm); G.moves.append(cm)
+        G.nopen += 1
+        return G
+
+    def step_word(self, H0, beam):
+        branch_lim = self.branch_lim
+        """every way the reader can go from H0 to the next placed word (or the end); returns hyps"""
+        out = []; todo = [(H0, 'C')]; n = self.n; guard = 0
+        while todo:
+            guard += 1
+            if guard > 200: break
+            H, phase = todo.pop()
+            S = H.S; at_end = S.p >= n; E = S.top(); h = E.h
+            if phase == 'C':
+                if at_end:
+                    if self.closable(S): todo += [(G, 'C') for G in self.do_close(H, branch=False)]; continue
+                    if h == 'M' and not E.held: H.done = True; out.append(H); continue
+                    todo.append((H, 'O')); continue
+                if self.closable(S) and self.can_close(S, h):
+                    lp, gates = self.run([self.ctx(H, h, ('w', S.p), 'PLACE')])
+                    g = float(gates[0, 0]); lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
+                    if lc > ls - branch_lim:
+                        G = H.clone(); G.logp += lc
+                        todo += [(K, 'C') for K in self.do_close(G, branch=True)]
+                    if ls > lc - branch_lim:
+                        G = H.clone(); G.logp += ls; todo.append((G, 'O'))
+                    continue
+                todo.append((H, 'O')); continue
+            # phase O: the open gate of the word (or of the end) in the constellation on top, then place
+            s = ('w', min(S.p, n))
+            lp, gates = self.run([self.ctx(H, h, s, 'PLACE')])
+            ol = gates[0, 1:6].clone()
+            if h == 'M' and not at_end: ol[0] = -1e9
+            if at_end and E.held: ol[0] = -1e9
+            if at_end and h != 'M' and not E.held: ol[1:] = -1e9
+            X = S.node(h)
+            cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')] + list(E.held)
+            if not cands: ol[4] = -1e9
+            if H.nopen >= 3: ol[1:] = -1e9
+            if ol.max() < -1e8: ol[0] = 0.0
+            lo = torch.log_softmax(ol, -1)
+            best = float(lo.max())
+            for i in torch.argsort(lo, descending=True).tolist():
+                if lo[i] < -1e8 or lo[i] < best - branch_lim: break
+                if i == 0:
+                    if at_end:
+                        if h == 'M': G = H.clone(); G.logp += float(lo[0]); G.done = True; out.append(G)
+                        continue
+                    # place the word
+                    l = lp[0].clone()
+                    for k in SINGLE_WORD:
+                        if not self.place_ok(S, h, k): l[KI[k]] = -1e9
+                    kb = torch.argsort(l, descending=True)[:2].tolist()
+                    for j, ki in enumerate(kb):
+                        if l[ki] < -1e8 or (j > 0 and l[ki] < l[kb[0]] - branch_lim): continue
+                        G = H.clone(); G.logp += float(lo[0]) + float(l[ki])
+                        mv = {'op': 'place', 'key': KEYS[ki]}; G.S.apply(mv); G.moves.append(mv); G.nopen = 0
+                        out.append(G)
+                else:
+                    G = H.clone(); G.logp += float(lo[i])
+                    G = self.do_open(G, OPEN_LAB[i], force_claim=at_end)
+                    todo.append((G, 'C'))
+            if len(todo) > 4 * beam:
+                todo.sort(key=lambda x: x[0].logp); todo = todo[-4 * beam:]
+        return out
+
+    def read(self, words, gaps, post, beam=4):
+        self.prepare(words, gaps, post)
+        H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False
+        beamset = [H]
+        for _ in range(self.n + 1):
+            nxt = []
+            for B in beamset:
+                if B.done: nxt.append(B); continue
+                nxt += self.step_word(B, beam)
+            if not nxt: break
+            nxt.sort(key=lambda x: -x.logp); beamset = nxt[:beam]
+            if all(B.done for B in beamset): break
+        fin = [B for B in beamset if B.done and B.S.done()]
+        if not fin: raise RuntimeError('no finished reading')
+        return fin
+
+    @staticmethod
+    def signature(S):
+        """the circuit a reading writes, independent of node numbering: per wire its type, words, key, atoms, holder's words"""
+        span = {}
+        def sub(h):
+            if h not in span:
+                nd = S.nodes[h]; s = {p for p, _ in nd.words}
+                for c in nd.children: s |= sub(c)
+                span[h] = frozenset(s)
+            return span[h]
+        return frozenset((nd.t, tuple(sorted(nd.words)), nd.key, tuple(tuple(a) for a in nd.atoms), sub(h),
+                          sub(nd.parent) if nd.parent not in (None, 'M') else None) for h, nd in S.nodes.items())
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('model'); ap.add_argument('inputs'); ap.add_argument('stations'); ap.add_argument('out')
+    ap.add_argument('--beam', type=int, default=4); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--shard', default='0/1')
+    ap.add_argument('--threads', type=int, default=1)
+    ap.add_argument('--branch', type=float, default=3.0, help='a decision branches when its second option is within this many nats of the best')
+    ap.add_argument('--nbest', type=int, default=1, help='also write up to this many distinct finished readings with their scores')
+    a = ap.parse_args()
+    post = {}
+    for f in a.stations.split(','):
+        for l in open(f):
+            o = json.loads(l); post[o['key']] = o['post']
+    R = Reader(a.model, a.threads); R.branch_lim = a.branch
+    si, sk = map(int, a.shard.split('/'))
+    rows = [json.loads(l) for l in open(a.inputs)]
+    if a.limit: rows = rows[:a.limit]
+    rows = rows[si::sk]
+    with open(a.out, 'w') as f:
+        for k, o in enumerate(rows):
+            t = time.time(); res = {'id': o.get('id'), 'text': o['text']}
+            try:
+                fin = R.read(o['words'], o['gaps'], post.get('\u0001'.join(o['words'])), a.beam)
+                H = fin[0]
+                res.update(moves=H.moves, logp=round(H.logp, 3), error=None)
+                if a.nbest > 1:
+                    seen, nb = set(), []
+                    for F in fin:
+                        sg = R.signature(F.S)
+                        if sg in seen: continue
+                        seen.add(sg); nb.append({'moves': F.moves, 'logp': round(F.logp, 3)})
+                        if len(nb) >= a.nbest: break
+                    res['nbest'] = nb
+            except Exception as e:
+                res.update(moves=None, error=type(e).__name__ + ': ' + str(e)[:200])
+            res['ms'] = round((time.time() - t) * 1000, 1)
+            f.write(json.dumps(res) + '\n')
+            if k % 200 == 0: print(k, len(rows), res['ms'], res['error'], flush=True)
+
+
+if __name__ == '__main__':
+    main()

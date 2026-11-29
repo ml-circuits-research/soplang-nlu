@@ -1,0 +1,252 @@
+"""brainVSS E1: training of the book's reader made recursive (model.py), and its decisions under teacher forcing.
+
+Losses (summed, weights 1; judged circuits weigh 3, as B1):
+  key     cross-entropy of every placement: words (PLACE), closed constellations into the one below or held aside
+          (CHILD), held stars claimed or left aside (CLAIM), gathered conjuncts (CONJ)
+  cos     per-wire 1 - cos(C~_X, C*_X), C*_X compiled from the label (B1's compile), C~_X built from the voted addresses
+          with soft receivers: each word's gold term weighted by the probability of the gold gate decisions before it,
+          plus its terms in the constellations where other gate decisions would have dropped it (ALT records)
+  gates   the oracle's opens and closes: close gate (binary), open gate (none or a type), gather gate (binary)
+  form    the close atoms (clause form, relation ambiguity)
+--no-gate-loss (DESIGN's B4): the close gate and the open-or-not part of the open gate get no cross-entropy; they learn
+only through the cosine's soft receivers. The type of a constellation that opens (given that one opens) keeps its
+cross-entropy, as do the gather gate and the forms (they are not open/close gates).
+
+At the end: the decisions under teacher forcing on the dev split (never trained on) and on fresh f, counted like rVSS
+(every gold move right when all the records it needs are right, by family and by the distance from the word to the
+opener of the constellation it acts on), and each kind of record alone.
+
+  python train.py --train <prefix> --eval <prefix> --out <dir> [--epochs 2] [--limit N] [--seed 1] [--no-gate-loss]
+                  [--cpu] [--threads 4] [--max-steps N]
+"""
+import argparse, json, math, os, sys, time
+import numpy as np
+import torch, torch.nn as nn
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from model import E1, Data, word_stars, gap_stars, polar, NK, DRAW
+from prep import KINDS, K, FAM, BUCKETS, KEYS, OPEN_LAB, FORMS, ASIDE
+from prep import C_KIND, C_X, C_STOK, C_SWIRE, C_PS, C_CUR, C_LAB, C_ROW, C_XT, C_OPEN
+
+KEYREC = [K['PLACE'], K['CHILD'], K['CLAIM'], K['CONJ']]
+
+
+def compile_star(model, b):
+    """B1's compile of the label, bottom-up: every wire's condensed star c*(Y) and C*_X (no gradient)"""
+    D = model.D; dev = b['y'].device
+    X, p, cw, y = b['wire'], b['p'], b['cw'], b['y']
+    NW = len(b['wt']); ischild = cw >= 0; ok = (y >= 0)[:, None]
+    tok = b['tok0'][X] + p
+    with torch.no_grad():
+        cstar = torch.zeros(NW, D, dtype=torch.complex64, device=dev)
+        Tr = torch.where(ischild[:, None], model.TF[b['wtf'][cw.clamp_min(0)]], model.T[4].expand(len(X), D))
+        Zr = model.Z(p - b['wa'][X])
+        rdepth = b['wdepth'][X]
+        E = torch.zeros(len(X), D, dtype=torch.complex64, device=dev)
+        for lvl in range(int(rdepth.max().item()), 0, -1):
+            r = torch.nonzero(rdepth == lvl)[:, 0]
+            star = torch.where(ischild[r][:, None], cstar[cw[r].clamp_min(0)], model.W[b['wid'][tok[r]]])
+            E[r] = Tr[r] * Zr[r] * star * ok[r]
+            C = torch.zeros(NW, D, dtype=torch.complex64, device=dev).index_add(0, X[r], model.R[y[r].clamp_min(0)] * E[r])
+            wl = torch.nonzero(b['wdepth'] == lvl)[:, 0]
+            C = C[wl] + b['wamb'][wl][:, None] * model.AMB
+            cstar[wl] = (C / C.abs().clamp_min(1e-6))[:, model.cperm]
+        Cs = torch.zeros(NW, D, dtype=torch.complex64, device=dev).index_add(0, X, model.R[y.clamp_min(0)] * E) + b['wamb'][:, None] * model.AMB
+    return cstar, Cs
+
+
+def open_mask(b):
+    """the open gate's options: at the message level before the end, 'none' is not one (the message holds no words)"""
+    rec = b['rec']; isend = b['right'][rec[:, C_CUR]] == 0
+    m = torch.ones(len(rec), len(OPEN_LAB), dtype=torch.bool, device=rec.device)
+    m[:, 0] = ~((rec[:, C_XT] == 4) & ~isend)
+    return m
+
+
+def forward(model, b, want_cos=True):
+    kap, pi = model.kinds(b['wid'], b['left'], b['right'], b['post'], b['gb'], b['ga'])
+    piY = model.child_kinds(b, kap)
+    c = model.resolve(b, kap, pi, piY)
+    logits, addr, gates, Dr, g = model.core(c)
+    rec = b['rec']; kind = rec[:, C_KIND]
+    out = dict(kap=kap, pi=pi, piY=piY, c=c, logits=logits, addr=addr, gates=gates)
+    ol = gates[:, 1:6].masked_fill(~open_mask(b), -1e9); out['open'] = ol
+    fr = torch.nonzero(kind == K['FORM'])[:, 0]
+    X = rec[fr, C_X].clamp_min(0); op = rec[fr, C_OPEN]
+    out['form_idx'] = fr
+    out['form'] = model.form(piY[X], pi[rec[fr, C_CUR]], pi[op.clamp_min(0)] * (op >= 0)[:, None], c['empty'][fr], rec[fr, C_XT])
+    # soft receivers: log-probability of each term's gate path
+    cl = gates[:, 0]
+    fo, frec = b['f_out'], b['f_rec']
+    isclose = (kind[frec] == K['CLOSE']) | (kind[frec] == K['ALTCLOSE'])
+    lp_close = torch.where(fo == 1, nn.functional.logsigmoid(cl[frec]), nn.functional.logsigmoid(-cl[frec]))
+    lp_open = torch.log_softmax(ol[frec], -1).gather(1, fo.clamp(0, 4)[:, None])[:, 0]
+    lpf = torch.where(isclose, lp_close, lp_open)
+    tlw = torch.zeros(len(b['term_rec']), device=cl.device).index_add(0, b['f_term'], lpf)
+    out['term_w'] = tlw.exp()
+    if want_cos:
+        cstar, Cs = compile_star(model, b)
+        NW = len(b['wt'])
+        wrec = torch.zeros(len(rec), device=cl.device)
+        gold = ((kind == K['CHILD']) | (kind == K['CLAIM']) | (kind == K['CONJ'])) & (rec[:, C_ROW] >= 0)
+        wrec = wrec + gold.float()
+        wrec = wrec.index_put((b['term_rec'],), out['term_w'], accumulate=True)
+        sel = torch.nonzero((wrec > 0) & (rec[:, C_X] >= 0))[:, 0]
+        Xs = rec[sel, C_X]; sw = rec[sel, C_SWIRE]; isw = sw < 0
+        star = torch.where(isw[:, None], model.W[b['wid'][rec[sel, C_STOK].clamp_min(0)]], cstar[sw.clamp_min(0)])
+        Ty = torch.where(isw[:, None], model.T[4].expand(len(sel), -1), model.TF[b['wtf'][sw.clamp_min(0)]])
+        E = Ty * model.Z(rec[sel, C_PS] - b['wa'][Xs]) * star
+        Ct = torch.zeros(NW, model.D, dtype=torch.complex64, device=cl.device).index_add(0, Xs, wrec[sel].to(torch.complex64)[:, None] * addr[sel] * E)
+        Ct = Ct + b['wamb'][:, None] * model.AMB
+        cos = (Ct * Cs.conj()).sum(1).real / (Ct.abs().pow(2).sum(1).sqrt() * Cs.abs().pow(2).sum(1).sqrt()).clamp_min(1e-6)
+        out['cos'] = cos
+    return out
+
+
+def losses(out, b, no_gate_loss=False):
+    rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; w = b['rweight']
+    def wmean(v, m):
+        m = m.float() * w; return (v * m).sum() / m.sum().clamp_min(1e-6)
+    L = {}
+    km = torch.zeros_like(lab, dtype=torch.bool)
+    for kk in KEYREC: km |= kind == kk
+    km &= lab >= 0
+    L['key'] = wmean(nn.functional.cross_entropy(out['logits'], lab.clamp(0, NK - 1), reduction='none'), km)
+    cm = kind == K['CLOSE']
+    om = kind == K['OPEN']
+    gm = kind == K['GATHER']
+    if not no_gate_loss:
+        L['close'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 0], lab.float().clamp(0, 1), reduction='none'), cm)
+        L['open'] = wmean(nn.functional.cross_entropy(out['open'], lab.clamp(0, 4), reduction='none'), om)
+    else:   # the type of what opens, given that something opens
+        tl = out['open'][:, 1:]
+        L['open type'] = wmean(nn.functional.cross_entropy(tl, (lab - 1).clamp(0, 3), reduction='none'), om & (lab > 0))
+    L['gather'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 6], lab.float().clamp(0, 1), reduction='none'), gm)
+    fr = out['form_idx']
+    if len(fr):
+        fw = w[fr]; L['form'] = (nn.functional.cross_entropy(out['form'], lab[fr].clamp_min(0), reduction='none') * fw).sum() / fw.sum()
+    if 'cos' in out:
+        ww = b['wweight']; L['cos'] = ((1 - out['cos']) * ww).sum() / ww.sum()
+    return L
+
+
+def record_right(out, b):
+    """every record: is the reader's choice the label's?"""
+    rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]
+    right = out['logits'].argmax(1) == lab
+    g = out['gates']
+    right = torch.where(kind == K['CLOSE'], (g[:, 0] > 0).long() == lab, right)
+    right = torch.where(kind == K['GATHER'], (g[:, 6] > 0).long() == lab, right)
+    right = torch.where(kind == K['OPEN'], out['open'].argmax(1) == lab, right)
+    fr = out['form_idx']
+    right[fr] = out['form'].argmax(1) == lab[fr]
+    return right
+
+
+def evaluate(model, D, dev, bs=256, limit=0):
+    """decisions under teacher forcing: per record kind, per gold move (rVSS's families and buckets), per area"""
+    model.eval(); n = D.n if not limit else min(D.n, limit)
+    acc = {}; mv = {}; cosv = []; msg_ok = [0, 0]
+    def add(k, r, t):
+        a = acc.setdefault(k, [0, 0]); a[0] += r; a[1] += t
+    with torch.no_grad():
+        for s in range(0, n, bs):
+            ms = np.arange(s, min(n, s + bs))
+            b = D.batch(ms, dev, evals=True)
+            out = forward(model, b)
+            right = record_right(out, b)
+            rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; area = b['rarea']
+            for kn in ('PLACE', 'CHILD', 'CLAIM', 'CLOSE', 'OPEN', 'FORM', 'GATHER', 'CONJ'):
+                m = (kind == K[kn]) & (lab >= 0)
+                for an, am in (('all', m), ('webmeet', m & (area == 0)), ('general', m & (area == 1))):
+                    add(f'{kn} | {an}', int((right & am).sum()), int(am.sum()))
+            for nm_, m in (('CLOSE, gold close', (kind == K['CLOSE']) & (lab == 1)), ('CLOSE, gold stay', (kind == K['CLOSE']) & (lab == 0)),
+                           ('OPEN, gold none', (kind == K['OPEN']) & (lab == 0)), ('OPEN, gold opens', (kind == K['OPEN']) & (lab > 0)),
+                           ('CHILD, gold aside', (kind == K['CHILD']) & (lab == ASIDE)), ('CLAIM, gold aside', (kind == K['CLAIM']) & (lab == ASIDE)),
+                           ('CLAIM, gold claimed', (kind == K['CLAIM']) & (lab != ASIDE) & (lab >= 0))):
+                add(nm_, int((right & m).sum()), int(m.sum()))
+            cosv.append(out['cos'].cpu())
+            # gold moves
+            qr = b['q_rec']; ok = torch.where(qr >= 0, right[qr.clamp_min(0)], torch.zeros_like(qr, dtype=torch.bool))
+            bad = torch.zeros(b['nev'], device=qr.device).index_add(0, b['q_ev'], (~ok).float())
+            evr = bad == 0
+            for f, bk, r in zip(b['ev_fam'].tolist(), b['ev_bucket'].tolist(), evr.tolist()):
+                for key in ((FAM[f], 'all'), (FAM[f], BUCKETS[bk]), ('all', 'all')):
+                    a = mv.setdefault(' | '.join(key), [0, 0]); a[0] += int(r); a[1] += 1
+            wrong = torch.zeros(b['nmsg'], device=qr.device).index_add(0, b['ev_msg'], (~evr).float())
+            msg_ok[0] += int((wrong == 0).sum()); msg_ok[1] += b['nmsg']
+    model.train()
+    f = lambda a: {'right': a[0], 'n': a[1], 'acc': round(a[0] / max(1, a[1]), 4)}
+    return {'records': {k: f(v) for k, v in sorted(acc.items())}, 'moves (as rVSS counts decisions)': {k: f(v) for k, v in sorted(mv.items())},
+            'messages with every move right': f(msg_ok), 'mean per-wire cos': round(float(torch.cat(cosv).mean()), 4)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--train', required=True); ap.add_argument('--eval', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--epochs', type=float, default=2); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--D', type=int, default=1024); ap.add_argument('--M', type=int, default=256); ap.add_argument('--bs', type=int, default=256)
+    ap.add_argument('--lr', type=float, default=0.01); ap.add_argument('--no-gate-loss', action='store_true')
+    ap.add_argument('--beacon-phase', action='store_true', help='phase-normalise the beacon (B1 as designed); default: its pull at the learned size (B1 --beacon-raw)')
+    ap.add_argument('--cpu', action='store_true'); ap.add_argument('--threads', type=int, default=4); ap.add_argument('--max-steps', type=int, default=0)
+    ap.add_argument('--eval-limit', type=int, default=0)
+    a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
+    torch.manual_seed(a.seed); np.random.seed(a.seed)
+    t0 = time.time()
+    TR = Data(a.train)
+    vocab = {w: i for i, w in enumerate(TR.vocab)}; gvoc = {g: i for i, g in enumerate(TR.gvocab)}
+    for w in json.load(open(a.eval + '.vocab.json')): vocab.setdefault(w, len(vocab))
+    for g in json.load(open(a.eval + '.gaps.json')): gvoc.setdefault(g, len(gvoc))
+    EV = Data(a.eval, vocab, gvoc)
+    words, gaps = list(vocab), list(gvoc)
+    W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
+    devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
+    print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
+    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase).to(dev)
+    nparam = {n_: int(p_.numel()) for n_, p_ in model.named_parameters()}
+    print('learned parameters:', sum(nparam.values()), flush=True)
+    opt = torch.optim.Adam(model.parameters(), lr=a.lr)
+    order = trainset.copy()
+    if a.limit: order = np.random.permutation(trainset)[:a.limit]
+    steps_total = int(math.ceil(len(order) / a.bs) * a.epochs)
+    if a.max_steps: steps_total = min(steps_total, a.max_steps)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps_total, pct_start=max(0.05, 3 / steps_total))
+    step = 0; t1 = time.time(); log = []
+    while step < steps_total:
+        np.random.shuffle(order)
+        for s in range(0, len(order), a.bs):
+            if step >= steps_total: break
+            b = TR.batch(order[s:s + a.bs], dev)
+            out = forward(model, b)
+            L = losses(out, b, a.no_gate_loss)
+            loss = sum(L.values())
+            opt.zero_grad(); loss.backward(); opt.step(); sched.step()
+            step += 1
+            if step % 50 == 0 or step == steps_total:
+                with torch.no_grad():
+                    r = record_right(out, b); kind = b['rec'][:, C_KIND]; lab = b['rec'][:, C_LAB]
+                    accs = {kn: float((r & (kind == K[kn]) & (lab >= 0)).sum() / ((kind == K[kn]) & (lab >= 0)).sum().clamp_min(1)) for kn in ('PLACE', 'CLOSE', 'OPEN', 'CHILD')}
+                line = f'step {step}/{steps_total} ' + ' '.join(f'{k} {v.item():.4f}' for k, v in L.items()) + ' | ' + ' '.join(f'{k} {v:.3f}' for k, v in accs.items()) + f' | {time.time()-t1:.0f}s'
+                print(line, flush=True); log.append(line)
+    train_s = time.time() - t1
+    torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps}, a.out + '/model.pt')
+    res = {'args': vars(a), 'learned parameters': sum(nparam.values()), 'parameters by tensor': nparam, 'train messages': int(len(order)),
+           'steps': step, 'train seconds': round(train_s), 'log': log[-5:]}
+    t2 = time.time()
+    res['dev split (teacher forcing)'] = evaluate(model, Sub(TR, devsplit), dev, limit=a.eval_limit)
+    res['fresh f (teacher forcing)'] = evaluate(model, EV, dev, limit=a.eval_limit)
+    res['eval seconds'] = round(time.time() - t2)
+    print(json.dumps({k: v for k, v in res.items() if k != 'parameters by tensor'}, indent=1)[:6000])
+    json.dump(res, open(a.out + '/result.json', 'w'), indent=1)
+
+
+class Sub:
+    """a subset of a Data set's messages, as a Data for evaluate()"""
+    def __init__(self, D, ms):
+        self.D, self.ms, self.n = D, np.asarray(ms), len(ms)
+    def batch(self, idx, dev, evals=False):
+        return self.D.batch(self.ms[idx], dev, evals)
+
+
+if __name__ == '__main__':
+    main()

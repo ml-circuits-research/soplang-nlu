@@ -1,0 +1,320 @@
+"""brainVSS E1: the book's reader made recursive. The model (every learned part) and the training batch.
+
+One function, core(), scores every decision of the reader from the context of one record (prep.py): the incoming star
+s (a word, or a closed constellation), the constellation X it is tested against (its type, its opener, its members so
+far, its distance from s), and the stars held aside. It gives
+  - the key of s in X: B1's route book (b1/train.py), five drawings with distances, the vote, the cleanup against the
+    named key stars of X's domain; a closed constellation may also be cleaned up to R_aside (held aside: no beacon of
+    X wants it yet), and an offered held star is claimed through the backward drawing (DESIGN 2, "held aside");
+  - the close gate of X before s, the open gate of s (nothing, or a constellation of one of four types), the gather
+    gate of a coordination: one learned number per word kind (the book's gate per category, a linear map of the
+    word's kind posterior), plus two key-value memories over the pair codes (opener, incoming) and (previous member,
+    incoming), with the distance bound in (DESIGN 2: "a gate on the pair (opener, incoming star)"), plus the beacon state
+    of X (which keys of its domain are still empty), the number of stars held aside and the type of X;
+and form() gives the close atoms of a clause (form) or a relation (ambiguity) from X's condensed kind star, the next
+word's kind and the beacon state. Kinds are B1's (a19b's): the window of word stars and station-HMM posteriors, 64 kind
+stars, a second level; added here: the punctuation before and after each word as stars in the window (evidence,
+never a rule), and a pseudo-word </s> after the last word, whose kind carries the final punctuation.
+"""
+import math, os, sys
+import numpy as np
+import torch, torch.nn as nn
+import importlib.util
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from stars import seeded, phase
+_spec = importlib.util.spec_from_file_location('b1train', os.path.join(os.path.dirname(HERE), 'b1', 'train.py'))
+b1train = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(b1train)
+Mem, polar, word_stars = b1train.Mem, b1train.polar, b1train.word_stars     # B1's key-value memory, polar, word stars (imported)
+sys.path.insert(0, HERE)
+from prep import KEYS, DOM, TYP, XT, TFORMS, OPEN_LAB, FORMS, KINDS, K, NST, TOP, ASIDE
+from prep import C_MSG, C_KIND, C_X, C_NB, C_STOK, C_SWIRE, C_PS, C_DPOS, C_CUR, C_LAB, C_NHELD, C_ROW, C_XT, C_OPEN, C_RANK
+
+NK = len(KEYS)
+DRAW = ['opener', 'pair', 'path', 'backward', 'beacon']
+# the schema's constraints on which wire types a reference key takes (core.REFT; declared, not learned)
+REFT = {'subject': {'nominal', 'coordination'}, 'complement': {'nominal', 'coordination'}, 'to': {'clause', 'nominal', 'coordination'},
+        'conjunct': {'clause', 'nominal', 'relation'}, 'ellipsis': {'clause'}, 'rel': {'relation', 'coordination'},
+        'top': {'clause', 'nominal', 'relation', 'coordination'}}
+NG = 7          # gate outputs: close, open x 5, gather
+
+
+def gap_stars(gvocab, D):
+    out = np.zeros((len(gvocab), D), np.complex64)
+    for i, g in enumerate(gvocab):
+        if g: out[i] = seeded('e1:gap:' + g, D)
+    return out
+
+
+class GateMem(nn.Module):
+    """a key-value memory over pair codes whose values are gate numbers (attention over M learned key stars)"""
+    def __init__(self, D, M, nout):
+        super().__init__(); self.Q = nn.Parameter(torch.rand(M, D) * 6.283); self.V = nn.Parameter(torch.zeros(M, nout))
+        self.beta = nn.Parameter(torch.tensor(20.0)); self.D = D
+    def forward(self, q):
+        a = torch.softmax(self.beta * (q @ polar(self.Q).conj().T).real / math.sqrt(self.D), -1)
+        return a @ self.V
+
+
+class E1(nn.Module):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True):
+        super().__init__()
+        self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
+        self.register_buffer('W', W); self.register_buffer('G', G)
+        rng = np.random.default_rng(20261127); phi_s = rng.normal(0, 0.5, D).astype(np.float32); qperm = rng.permutation(D)
+        self.register_buffer('phi_s', torch.as_tensor(phi_s))
+        self.register_buffer('phi', torch.as_tensor(np.angle(seeded('sop-stars-v1:position', D)).astype(np.float32)))
+        self.register_buffer('qperm', torch.as_tensor(qperm))
+        self.register_buffer('cperm', torch.as_tensor(np.random.default_rng(7).permutation(D)))
+        perm = torch.as_tensor(qperm); rp = [torch.arange(D)]
+        for _ in range(3): rp.append(perm[rp[-1]])
+        inv = torch.argsort(perm); ip = [torch.arange(D)]
+        for _ in range(3): ip.append(inv[ip[-1]])
+        self.register_buffer('rho', torch.stack([ip[3], ip[2], ip[1], rp[0], rp[1], rp[2], rp[3]]))
+        self.register_buffer('R', torch.stack([torch.as_tensor(seeded('sop-stars-v1:key:' + k, D)) for k in KEYS]))
+        self.register_buffer('T', torch.stack([torch.as_tensor(seeded('sop-stars-v1:type:' + t, D)) for t in TYP]))       # star types
+        self.register_buffer('TX', torch.stack([torch.as_tensor(seeded('sop-stars-v1:type:' + t, D)) for t in XT]))       # X types (with M)
+        self.register_buffer('TF', torch.stack([torch.as_tensor(seeded('sop-stars-v1:type:' + t, D)) for t in TFORMS]))
+        self.register_buffer('AMB', torch.as_tensor(seeded('sop-stars-v1:key:att', D) * seeded('sop-stars-v1:value:ambiguous', D)))
+        self.register_buffer('Hs', torch.stack([torch.as_tensor(seeded('rvss-station:%d' % j, D)) for j in range(NST)]))
+        dom = torch.zeros(5, NK, dtype=torch.bool)
+        for t, ks in DOM.items():
+            for k in ks: dom[XT.index(t), KEYS.index(k)] = True
+        self.register_buffer('dom', dom)
+        comp = torch.zeros(4, NK, dtype=torch.bool)          # comp[t, k]: a wire of type t may sit at key k
+        for k, ts in REFT.items():
+            for t in ts: comp[TYP.index(t), KEYS.index(k)] = True
+        self.register_buffer('comp', comp)
+        wkey = torch.zeros(NK, dtype=torch.bool)
+        for k in ('head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse'): wkey[KEYS.index(k)] = True
+        self.register_buffer('wkey', wkey)
+        fmask = torch.zeros(5, len(FORMS), dtype=torch.bool); fmask[XT.index('relation'), :2] = True; fmask[XT.index('clause'), 2:] = True
+        fmask[0, 0] = fmask[2, 0] = fmask[4, 0] = True
+        self.register_buffer('fmask', fmask)
+        # kinds (B1 / a19b), with the punctuation before and after each word added to the window
+        self.lam = nn.Parameter(torch.tensor([0.35, 0.6, 1.0, 2.0, 1.0, 0.6, 0.35]))
+        self.lamh = nn.Parameter(torch.tensor([0.35, 0.6, 1.0, 2.0, 1.0, 0.6, 0.35]))
+        self.lamg = nn.Parameter(torch.tensor([0.7, 0.7]))
+        self.K = nn.Parameter(torch.rand(C, D) * 6.283); self.beta_k = nn.Parameter(torch.tensor(30.0))
+        self.lam2 = nn.Parameter(torch.tensor([0.5, 0.7, 1.0, 1.0, 1.0, 0.7, 0.5]))
+        self.K2 = nn.Parameter(torch.rand(C2, D) * 6.283); self.beta_k2 = nn.Parameter(torch.tensor(30.0)); self.g2 = nn.Parameter(torch.tensor(0.5))
+        self.KC = nn.Parameter(torch.rand(CK, D) * 6.283); self.beta_c = nn.Parameter(torch.tensor(30.0))
+        # the route book (B1)
+        self.A, self.B, self.Lm = Mem(D, M), Mem(D, M), Mem(D, M)
+        self.thP = nn.Parameter(torch.randn(C, D) * 0.1); self.thPC = nn.Parameter(torch.randn(CK, D) * 0.1)
+        self.thT = nn.Parameter(torch.randn(5, D) * 0.1)
+        self.b = nn.Parameter(torch.zeros(5, NK))
+        self.QB = nn.Parameter(torch.rand(64, D) * 6.283); self.VB = nn.Parameter(torch.zeros(64, NK)); self.beta_b = nn.Parameter(torch.tensor(8.0))
+        self.g = nn.Linear(C + CK + 5 + 5, 5)
+        self.beta = nn.Parameter(torch.tensor(10.0))
+        # the gates
+        self.G1, self.G2 = GateMem(D, M, NG), GateMem(D, M, NG)
+        self.gl = nn.Linear(C + CK + C + 5 + 5 + NK + 4 + 8 + 2, NG)
+        # the close atoms
+        self.fl = nn.Linear(CK + C + C + NK + 5, len(FORMS))
+
+    # ---- helpers
+    def _pol(self, name):
+        """polar() of a learned phase table; cached once frozen for reading (decode.py)"""
+        c = getattr(self, '_frozen', None)
+        if c is not None: return c[name]
+        return polar(getattr(self, name))
+
+    def freeze(self):
+        with torch.no_grad():
+            self._frozen = {n: polar(getattr(self, n)) for n in ('QB', 'KC', 'K', 'K2')}
+
+    def Zs(self, d):
+        if not self.dist: return torch.ones(len(d), self.D, dtype=torch.complex64, device=d.device)
+        return polar(d.float()[:, None] * self.phi_s[None])
+
+    def Z(self, d):
+        return polar(d.float()[:, None] * self.phi[None])
+
+    def kinds(self, wid, left, right, post, gb, ga):
+        """kinds of a run of messages' tokens (left/right: tokens to the message's start/end)"""
+        hv = post.to(torch.complex64) @ self.Hs
+        n = len(wid); ar = torch.arange(n, device=wid.device)
+        x = self.lamg[0] * self.G[gb][:, self.rho[2]] + self.lamg[1] * self.G[ga][:, self.rho[4]]
+        for j, d in enumerate(range(-3, 4)):
+            ok = ((left >= -d) if d < 0 else (right >= d) if d > 0 else torch.ones_like(left, dtype=torch.bool))[:, None]
+            idx = (ar + d).clamp(0, n - 1)
+            x = x + self.lam[j] * self.W[wid[idx]][:, self.rho[j]] * ok + self.lamh[j] * hv[idx][:, self.rho[j]] * ok
+        x = x / x.abs().clamp_min(1e-6)
+        Kc = polar(self.K)
+        pi = torch.softmax(self.beta_k * (x @ Kc.conj().T).real / self.D, -1)
+        kap = pi.to(torch.complex64) @ Kc
+        x2 = 0
+        for j, d in enumerate(range(-3, 4)):
+            ok = ((left >= -d) if d < 0 else (right >= d) if d > 0 else torch.ones_like(left, dtype=torch.bool))[:, None]
+            idx = (ar + d).clamp(0, n - 1)
+            x2 = x2 + self.lam2[j] * kap[idx][:, self.rho[j]] * ok
+        x2 = x2 / x2.abs().clamp_min(1e-6)
+        K2c = polar(self.K2)
+        pi2 = torch.softmax(self.beta_k2 * (x2 @ K2c.conj().T).real / self.D, -1)
+        return kap + self.g2 * (pi2.to(torch.complex64) @ K2c), pi
+
+    def const_kind(self, terms):
+        """terms: (n, D) the members' R_key (x) Zs(p - a_Y) (x) kind, summed per constellation by the caller -> pi over the
+        64 constellation kinds"""
+        ck = (terms / terms.abs().clamp_min(1e-6))[:, self.cperm]
+        return torch.softmax(self.beta_c * (ck @ self._pol('KC').conj().T).real / self.D, -1)
+
+    # ---- every decision from its context
+    def core(self, c):
+        """c: dict of per-record tensors (see resolve() and decode.py):
+        ks (N,D) incoming star kind; pis (N,C), piYs (N,CK) its word / constellation kind posterior; st (N) star type;
+        xt (N) X type (4 = message); ko (N,D) X's opener kind; kprev, Rprev (N,D) previous member's kind and key star;
+        dpos, dprev (N); pathpre (N,D) th_T + steps of X's members so far; empty (N,NK); claimed (N); picur (N,C) the
+        current word's kind; nheld, rank (N); allowed (N,NK)
+        -> key logits (N,NK), addr (N,D), gate outputs (N,NG)"""
+        D = self.D
+        tX = self.TX[c['xt']]
+        qs = c['ks'][:, self.qperm]
+        q1 = tX * c['ko'] * qs * self.Zs(c['dpos'])
+        q2 = tX * c['kprev'] * qs * self.Zs(c['dprev'])
+        Dr = [self.A(q1), self.B(q2) * c['Rprev']]
+        step = c['pis'] @ self.thP + c['piYs'] @ self.thPC
+        Dr.append(polar(c['pathpre'] + step))
+        back = torch.zeros_like(q1); cl = torch.nonzero(c['claimed'] > 0)[:, 0]
+        if len(cl): back = back.index_copy(0, cl, self.Lm(q1[cl]))
+        Dr.append(back)
+        att = torch.softmax(self.beta_b * (tX * self.Zs(c['dpos']) @ self._pol('QB').conj().T).real / math.sqrt(D), -1)
+        wk = self.b[c['xt']] + att @ self.VB
+        bv = (c['empty'].float() * wk).to(torch.complex64) @ self.R
+        Dr.append(bv if self.beacon_raw else bv / bv.abs().clamp_min(1e-6))
+        Dr = torch.stack(Dr, 1)
+        oh_x = nn.functional.one_hot(c['xt'], 5).float(); oh_s = nn.functional.one_hot(c['st'], 5).float()
+        g = torch.softmax(self.g(torch.cat([c['pis'], c['piYs'], oh_x, oh_s], 1)), -1)
+        addr = (g.to(torch.complex64)[:, :, None] * Dr).sum(1)
+        addr = addr / addr.abs().clamp_min(1e-6)
+        sim = (addr @ self.R.conj().T).real / math.sqrt(D)
+        logits = (self.beta * sim).masked_fill(~c['allowed'], -1e9)
+        gin = torch.cat([c['pis'], c['piYs'], c['picur'], oh_x, oh_s, c['empty'].float(), nn.functional.one_hot(c['nheld'].clamp(0, 3), 4).float(),
+                         nn.functional.one_hot(c['rank'].clamp(0, 7), 8).float(), (c['dpos'].float().clamp(-12, 12) / 12)[:, None],
+                         (c['dprev'].float().clamp(-12, 12) / 12)[:, None]], 1)
+        gates = self.G1(q1) + self.G2(q2) + self.gl(gin)
+        return logits, addr, gates, Dr, g
+
+    def form(self, piX, pinext, piopen, empty, xt):
+        lg = self.fl(torch.cat([piX, pinext, piopen, empty.float(), nn.functional.one_hot(xt, 5).float()], 1))
+        return lg.masked_fill(~self.fmask[xt], -1e9)
+
+    # ---- training: a batch of messages (Data.batch) -> every record's context
+    def child_kinds(self, b, kap):
+        """B1's kind track, bottom-up with the label's keys: every wire's constellation kind (NW, CK)"""
+        dev = kap.device; D = self.D
+        X, p, st, cw, y = b['wire'], b['p'], b['st'], b['cw'], b['y']
+        NW = len(b['wt']); KCc = polar(self.KC)
+        piY = torch.zeros(NW, KCc.shape[0], device=dev)
+        rdepth = b['wdepth'][X]; ischild = cw >= 0; dpos = p - b['wa'][X]
+        for lvl in range(int(rdepth.max().item()), 0, -1):
+            r = torch.nonzero(rdepth == lvl)[:, 0]
+            if not len(r): continue
+            kw = self.T[4] * kap[b['tok0'][X[r]] + p[r]]
+            kc = self.T[st[r].clamp_max(3)] * (piY[cw[r].clamp_min(0)].to(torch.complex64) @ KCc)
+            ks = torch.where(ischild[r][:, None], kc, kw)
+            term = self.R[y[r].clamp_min(0)] * self.Zs(dpos[r]) * ks * (y[r] >= 0)[:, None]
+            Kx = torch.zeros(NW, D, dtype=torch.complex64, device=dev).index_add(0, X[r], term)
+            wl = torch.nonzero(b['wdepth'] == lvl)[:, 0]
+            piY = piY.index_copy(0, wl, self.const_kind(Kx[wl]))
+        return piY
+
+    def resolve(self, b, kap, pi, piY):
+        """the per-record context tensors of a batch (teacher forcing: the label's keys and members)"""
+        rec = b['rec']; dev = rec.device; D = self.D
+        X = rec[:, C_X]; isM = X < 0; Xc = X.clamp_min(0)
+        xt = rec[:, C_XT]; kind = rec[:, C_KIND]
+        stok, swire = rec[:, C_STOK], rec[:, C_SWIRE]; isword = swire < 0
+        KCc = polar(self.KC); CK = KCc.shape[0]
+        piYc = piY[swire.clamp_min(0)]
+        st = torch.where(isword, torch.full_like(xt, 4), b['wt'][swire.clamp_min(0)])
+        ks = torch.where(isword[:, None], self.T[4] * kap[stok.clamp_min(0)], self.T[st.clamp_max(3)] * (piYc.to(torch.complex64) @ KCc))
+        pis = pi[stok.clamp_min(0)] * isword[:, None]
+        piYs = piYc * (~isword)[:, None]
+        op = rec[:, C_OPEN]
+        ko = torch.where((op >= 0)[:, None], kap[op.clamp_min(0)], torch.ones(1, D, dtype=torch.complex64, device=dev))
+        # rows: star kinds, steps, keys
+        rch = b['cw'] >= 0; rtok = b['tok0'][b['wire']] + b['p']
+        piYr = piY[b['cw'].clamp_min(0)]
+        ks_row = torch.where(rch[:, None], self.T[b['st'].clamp_max(3)] * (piYr.to(torch.complex64) @ KCc), self.T[4] * kap[rtok])
+        step_row = torch.where(rch[:, None], piYr @ self.thPC, pi[rtok] @ self.thP)
+        cs = torch.cumsum(step_row, 0)
+        y = b['y']; oh = nn.functional.one_hot(y.clamp_min(0), NK).float() * (y >= 0)[:, None]; co = torch.cumsum(oh, 0)
+        nb = rec[:, C_NB]; has = (nb > 0) & ~isM
+        wf = b['wfirst'][Xc]; prow = (wf + nb - 1).clamp_min(0)
+        hp = has[:, None]
+        kprev = torch.where(hp, ks_row[prow], torch.ones(1, D, dtype=torch.complex64, device=dev))
+        Rprev = torch.where(hp, self.R[y[prow].clamp_min(0)], torch.ones(1, D, dtype=torch.complex64, device=dev))
+        dprev = torch.where(has, rec[:, C_PS] - b['p'][prow], torch.zeros_like(nb))
+        pre = torch.where(hp, cs[prow] - cs[wf] + step_row[wf], torch.zeros(1, D, device=dev))
+        filled = torch.where(hp, (co[prow] - co[wf] + oh[wf]) > 0.5, torch.zeros(1, NK, dtype=torch.bool, device=dev))
+        empty = self.dom[xt] & ~filled
+        # the keys each record may choose
+        child = (kind == K['CHILD']) | (kind == K['CLAIM']) | (kind == K['CONJ'])
+        allowed = self.dom[xt] & self.wkey[None]
+        callow = self.dom[xt] & self.comp[st.clamp_max(3)]
+        allowed = torch.where(child[:, None], callow, allowed)
+        asd = (kind == K['CHILD']) | (kind == K['CLAIM'])
+        allowed[:, ASIDE] = asd
+        return dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=rec[:, C_DPOS], dprev=dprev,
+                    pathpre=self.thT[xt] + pre, empty=empty, claimed=(kind == K['CLAIM']).float(), picur=pi[rec[:, C_CUR]],
+                    nheld=rec[:, C_NHELD].long(), rank=rec[:, C_RANK].long(), allowed=allowed)
+
+
+class Data:
+    """a prep.py set; batch(ms) gathers whole messages with every index made local"""
+    def __init__(self, prefix, vocab_index=None, gap_index=None):
+        z = np.load(prefix + '.npz')
+        for k in ('msgs', 'wires', 'rows', 'toks', 'gb', 'ga', 'post', 'rec', 'terms', 'fact', 'evals', 'req'): setattr(self, k, z[k])
+        import json
+        self.vocab = json.load(open(prefix + '.vocab.json')); self.gvocab = json.load(open(prefix + '.gaps.json'))
+        self.n = len(self.msgs)
+        if vocab_index is not None: self.toks = np.array([vocab_index[self.vocab[t]] for t in self.toks], np.int64)
+        if gap_index is not None:
+            gm = np.array([gap_index[g] for g in self.gvocab], np.int64); self.gb = gm[self.gb]; self.ga = gm[self.ga]
+        r = self.rows; first = np.arange(len(r)); first[1:][r[1:, 1] == r[:-1, 1]] = -1
+        idx = np.where(first >= 0, first, 0); np.maximum.accumulate(idx, out=idx); self.rfirst = idx
+        self.wfirst = np.searchsorted(r[:, 1], np.arange(len(self.wires)))
+        tm = self.rec[self.terms[:, 0], C_MSG] if len(self.terms) else np.zeros(0, np.int64)
+        self.tstart = np.searchsorted(tm, np.arange(self.n + 1))
+        em = self.evals[:, 0] if len(self.evals) else np.zeros(0, np.int64)
+        self.estart = np.searchsorted(em, np.arange(self.n + 1))
+
+    def batch(self, ms, dev, evals=False):
+        ms = np.sort(np.asarray(ms)); M = self.msgs[ms]; nm = len(ms)
+        t0, nt, w0, nw, r0, nr, c0, nc = M[:, 0], M[:, 1], M[:, 2], M[:, 3], M[:, 4], M[:, 5], M[:, 9], M[:, 10]
+        ex = lambda n: np.concatenate([[0], np.cumsum(n)[:-1]])
+        tb, wb, rb, cb = ex(nt), ex(nw), ex(nr), ex(nc)
+        ar = lambda a, n: np.concatenate([np.arange(x, x + y) for x, y in zip(a, n)]) if len(a) else np.zeros(0, np.int64)
+        tidx, widx, ridx, cidx = ar(t0, nt), ar(w0, nw), ar(r0, nr), ar(c0, nc)
+        tsh, wsh, rsh, csh = tb - t0, wb - w0, rb - r0, cb - c0
+        Wr = self.wires[widx]; Rw = self.rows[ridx]
+        wloc = np.repeat(np.arange(nm), nw); rloc = np.repeat(np.arange(nm), nr); cloc = np.repeat(np.arange(nm), nc)
+        left = np.concatenate([np.arange(n) for n in nt]); right = np.concatenate([np.arange(n)[::-1] for n in nt])
+        rec = self.rec[cidx].astype(np.int64)
+        for col, sh in ((C_STOK, tsh), (C_CUR, tsh), (C_OPEN, tsh), (C_X, wsh), (C_SWIRE, wsh), (C_ROW, rsh)):
+            v = rec[:, col]; rec[:, col] = np.where(v >= 0, v + sh[cloc], v)
+        # soft-receiver terms and their factors
+        ts = self.tstart[ms]; te = self.tstart[ms + 1]
+        tid = ar(ts, te - ts); tml = np.repeat(np.arange(nm), te - ts)
+        T = self.terms[tid]
+        f_idx = ar(T[:, 1], T[:, 2]); f_term = np.repeat(np.arange(len(T)), T[:, 2]); f_msg = tml[f_term]
+        F = self.fact[f_idx]
+        g = lambda x: torch.as_tensor(np.ascontiguousarray(x)).to(dev)
+        wire = Rw[:, 1] + wsh[rloc]
+        out = dict(wid=g(self.toks[tidx]), left=g(left), right=g(right), post=g(self.post[tidx].astype(np.float32)), gb=g(self.gb[tidx]), ga=g(self.ga[tidx]),
+                   tok0=g(tb[wloc]), wt=g(Wr[:, 3]), wtf=g(Wr[:, 4]), wdepth=g(Wr[:, 2]), wa=g(Wr[:, 5]), wamb=g(Wr[:, 7].astype(np.float32)),
+                   wweight=g(M[wloc, 6].astype(np.float32)), wfirst=g(self.wfirst[widx] + rsh[wloc]),
+                   wire=g(wire), p=g(Rw[:, 2]), st=g(Rw[:, 3]), y=g(Rw[:, 4]), cw=g(np.where(Rw[:, 7] >= 0, Rw[:, 7] + wsh[rloc], -1)),
+                   rec=g(rec), rweight=g(M[cloc, 6].astype(np.float32)), rarea=g(M[cloc, 7]), rmsg=g(cloc),
+                   term_rec=g(T[:, 0] + csh[tml]), f_rec=g(F[:, 0] + csh[f_msg]), f_out=g(F[:, 1]), f_term=g(f_term), nmsg=nm,
+                   marea=g(M[:, 7]))
+        if evals:
+            es = self.estart[ms]; ee = self.estart[ms + 1]
+            eid = ar(es, ee - es); eml = np.repeat(np.arange(nm), ee - es)
+            E = self.evals[eid]
+            q_idx = ar(E[:, 3], E[:, 4]); q_ev = np.repeat(np.arange(len(E)), E[:, 4])
+            Q = self.req[q_idx]; Q = np.where(Q >= 0, Q + csh[eml[q_ev]], -1)
+            out.update(ev_fam=g(E[:, 1]), ev_bucket=g(E[:, 2]), ev_msg=g(eml), q_rec=g(Q), q_ev=g(q_ev), nev=len(E))
+        return out
