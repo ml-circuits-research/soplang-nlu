@@ -348,6 +348,21 @@ Goal: see how spaCy and rvss handle simple texts of thousands of words, not only
 
 Constraints: spelling is a separate step (texts spelled correctly); messages found by text; every GPU job through `tools/gpu-run.sh`.
 
+Whole books (owner, 2026-11-29): the readers must be able to formalize whole documents and books, solidly. Streaming
+reading with safe cuts (a cut where the reader's stack is empty, nothing held aside, no beacon waiting, a confident close
+agreed by the whole beam, and a lookahead that sees no reopen/point/gather across it; the atlas of the previous part kept
+as read-only context; cross-cut references as optional ties) is being built around rVSS
+(`tests/benchmark/syntax/longtext/`); brainVSS needs reopen, point and the atlas first.
+
+Long-text benchmark by concatenation (owner, 2026-11-29): every benchmark run also takes its fresh random 1% sample,
+joins its messages into long texts (e.g. 40-60 messages each, in random order), reads each long text with the streaming
+reader and checks that the result equals the concatenation of the circuits the same reader writes for the messages one
+by one (and, separately, the concatenation of their labels). This tests cutting and stability on long inputs without
+adding long sets to the datasets or the benchmark. Known limits: joined messages have no cross-sentence ties (pronouns,
+ellipsis, lists over lines), so real long texts are still needed to test discourse-level structure; at a junction of two
+messages a merged reading can be genuinely plausible (no final mark: "open the file" + "report it"), so junction merges
+are counted apart, and messages are joined with a sentence boundary (a final mark or a line break) when they lack one.
+
 Splitting long texts (owner, 2026-11-29): very long texts are formalized in parts, never cut arbitrarily: cut only where
 no wire crosses (a top-level boundary found from the reader's own structure, punctuation only as evidence); the parts'
 circuits are concatenated in text order with wire ids renamed (wire order is kept and matters); ties across a cut are
