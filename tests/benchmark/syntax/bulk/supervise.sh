@@ -6,7 +6,8 @@
 # all (default 170,000, the Codex window minus a 10% reserve); then no step starts and the in-flight ones are finished. When a lane's step ends, the step is published (judge:
 # publish-opus.mjs --keep-judged, write: publish-written.mjs), committed in webmeet-dataset, recorded in
 # .local-data/bulk-general/codex/steps.log, and the lane starts the next step of at most 50,000 rows. Every hour the
-# auto-labels of newly routed chunks are written (route.mjs apply) and committed. One label tool runs at a time.
+# auto-labels of newly routed chunks are written (route.mjs apply) and committed, then (once .local-data/bulk-general/
+# codex/picks-on exists) the provisional picks of the other read messages (pick.mjs apply, accepted_by pick). One label tool runs at a time.
 # When a step folder has STOP (Codex usage limit), the step is published and committed, no step starts any more and
 # the supervisor ends once both lanes are idle. It also ends when there is nothing left to give Codex.
 # Never push (the coordinator pushes).
@@ -75,6 +76,10 @@ while true; do
   if [ $(( $(date +%s) - lastApply )) -ge 3600 ]; then
     a=$($NODE $B/route.mjs apply 2>&1 | tr '\n' ' '); say "apply: $a"
     echo "$a" | grep -q '"labelled":0' || commit "syntactic/general: more labels by rule b of the bulk calibration (newly routed chunks): $(echo "$a" | grep -o '"labelled":[0-9]*' | cut -d: -f2)" $(cd $W && ls annotations/syntax/v1/verified/2026-11-29-bulk-general-*.jsonl)
+    if [ -e $C/picks-on ]; then
+      a=$($NODE $B/pick.mjs apply 2>&1 | tr '\n' ' '); say "pick: $a"
+      echo "$a" | grep -q '"picked":0' || commit "syntactic/general: provisional picks for messages without a rule-b label or a Codex verdict (accepted_by pick): $(echo "$a" | grep -o '"picked":[0-9]*' | cut -d: -f2)" $(cd $W && ls annotations/syntax/v1/provisional/*.jsonl annotations/syntax/v1/provisional/README.md 2>/dev/null)
+    fi
     lastApply=$(date +%s)
   fi
   busy=0; { [ -n "$laneA" ] && alive $laneA; } && busy=1; { [ -n "$laneB" ] && alive $laneB; } && busy=1
@@ -85,6 +90,7 @@ while true; do
     if [ $(ls $D/routed/codex-*.jsonl 2>/dev/null | wc -l) -ge $(ls $D/rvss/inputs-*.jsonl | wc -l) ]; then
       a=$($NODE $B/route.mjs apply 2>&1 | tr '\n' ' '); say "apply: $a"
       echo "$a" | grep -q '"labelled":0' || commit "syntactic/general: more labels by rule b of the bulk calibration (last chunks): $(echo "$a" | grep -o '"labelled":[0-9]*' | cut -d: -f2)" $(cd $W && ls annotations/syntax/v1/verified/2026-11-29-bulk-general-*.jsonl)
+      [ -e $C/picks-on ] && { a=$($NODE $B/pick.mjs apply 2>&1 | tr '\n' ' '); say "pick: $a"; echo "$a" | grep -q '"picked":0' || commit "syntactic/general: provisional picks of the last chunks (accepted_by pick)" $(cd $W && ls annotations/syntax/v1/provisional/*.jsonl annotations/syntax/v1/provisional/README.md 2>/dev/null); }
       say "ALL-DONE every chunk read and routed, auto-labels applied, $(used) rows in judge steps after step 02"; break
     fi
   fi

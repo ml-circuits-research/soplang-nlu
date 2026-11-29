@@ -10,3 +10,26 @@ the seconds of every call.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 01 | judge (scores 0.00004-0.9998, held back: agree >= 0.9) | 23,167 | 23,103 | 16,883 | 6,220 | 64 | 224 | 11.2 h (6 parallel) | 16:29-19:50 | see git log |
 | 02 | judge (scores 0.00001-0.955) | 50,000 | 49,874 | 35,133 | 14,741 | 126 | 390 | 24.0 h (6 parallel) | 20:00-00:02 | f0b15800 |
+| write-01 | write (50,000 unread messages from the end of the reading order) | 50,000 | 41,331 valid circuits | - | - | 8,669 (left for the readers and the judge queue) | - | 4 parallel | 16:33-00:18 | 83abaaa86 |
+
+Owner 2026-11-30: no more write steps (Codex only verifies the readers' circuits); both lanes judge (6 + 4 processes);
+at most ~170,000 judge rows after step 02 (the Codex window minus a 10% reserve; the 299 rows of the pick check count).
+
+## Provisional picks (owner 2026-11-30)
+
+Every read and scored message that rule b does not label and no Codex verdict has reached gets a provisional label:
+the agreed circuit when spaCy and rVSS write the same core; else the circuit with the higher ModernBERT score (spaCy's
+on a tie or a missing score); else the only valid circuit. `accepted_by` pick; provenance in webmeet-dataset
+`annotations/syntax/v1/provisional/` (both circuits, both scores, the rule). A Codex verdict replaces a pick; the judge
+queue treats a pick as no label. `pick.mjs apply` runs every hour in `supervise.sh`.
+
+| Pick check (300 random picks, Codex gpt-6.2-sol, full mode) | Judged | Accepted | Share (95%) | Lower bound |
+| --- | --- | --- | --- | --- |
+| readers agree, below the rule-b threshold | 150 | 139 | 92.7% (87.7%-96.0%) | 88.6% |
+| readers differ | 149 | 125 | 83.9% (77.4%-89.1%) | 78.5% |
+| differ, spaCy picked | 100 | 89 | 89.0% (81.8%-94.0%) | 83.0% |
+| differ, rVSS picked | 49 | 36 | 73.5% (60.0%-84.2%) | 62.3% |
+
+Weighted by the two populations (175,087 agreeing and 159,089 differing candidates): 88.5%. On the calibration rows where
+both circuits were judged (475), picking by score and always picking spaCy are equally good (336 acceptable each).
+First application: 456,616 picks (agreed 209,038, spaCy 149,037, rVSS 98,541), dataset d2706d6cf.
