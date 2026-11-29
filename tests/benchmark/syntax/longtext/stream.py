@@ -190,7 +190,20 @@ class Streamer:
                     S0.hist = []; S0.since_place = 0; S0.closed_now = set()
                     h0 = prev['h']
                 off = start - base
-                what, c, best, st = self.beam_read(S0, kap, h0, off, end == N, k, thr, cut=cut, deadline=deadline)
+                try:
+                    what, c, best, st = self.beam_read(S0, kap, h0, off, end == N, k, thr, cut=cut, deadline=deadline)
+                except RuntimeError:
+                    # stuck with no candidate to cut at: this part is read greedily (beam 1, where rvss's beam rule that
+                    # drops hypotheses moving stars without placing a word does not apply)
+                    if self.beam == 1 or not cut: raise
+                    keep_beam, self.beam = self.beam, 1
+                    try:
+                        S0 = State(words[base:end], gaps[base:end + 1])
+                        if context == 'atlas' and prev is not None: raise
+                        what, c, best, st = self.beam_read(S0, kap, h0, off, end == N, k, thr, cut=cut, deadline=deadline)
+                    finally:
+                        self.beam = keep_beam
+                    stats['greedy_parts'] = stats.get('greedy_parts', 0) + 1
                 stats['forced'] += st['forced']
                 for x, why in st['rejected'].items():
                     stats['rejected'][why] = stats['rejected'].get(why, 0) + 1; stats['rejected_at'][str(base + x)] = why
