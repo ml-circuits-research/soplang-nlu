@@ -217,6 +217,15 @@ messages, where it does worse.
   learned readers must hold the fresh sample out of training (decision to put to the owner). B3 (vote decides the
   receiver): after a leak fix, seed 1 is level with its control; stop rule fails so far. Beacon as a confidence signal:
   no gain (AUC 0.778 -> 0.781).
+- Owner decisions 2026-11-29 (midday): Codex limit reset by the owner; use Codex confidently and as much as useful (it
+  resets every 3 days). (1) A held-out `nlu/` folder in webmeet-dataset beside `syntactic/` and `legacy/`: permissive
+  public NLU messages formalized by Codex only (no spaCy, no rVSS), never trained on (candidates being researched:
+  `webmeet-dataset/tools/nlu-candidates.md`). (2) More varied training data: everything else permissive goes to
+  `syntactic/general/`, labelled fast (spaCy and rVSS, then judges). (3) Codex resumed now on the remaining 59,621.
+  (4) Re-judge the old agreement labels so the syntactic dataset is as correct as possible; 2-3 acceptable readings per
+  message are allowed (already decided). L0-L10 tables for spaCy, a19b, held-out rVSS and brainVSS r0 on fresh f being
+  made (`eval-results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
+  message 0:695, 1:65,771, 2:4,702, 3:711, 4+:499.
 - Held-out rVSS curve (a19b recipe on d19nf, 8 epochs, fresh f never seen): rVSS-alone exact flattens from epoch 4 at
   about 67.5% webmeet / 72% general (a19b on seen texts: 81.4% / 79.9%); the two-reading rule about 87.4% / 92.3%
   (a19b 96.2% / 96.6%), single readings wrong 4-5%. More epochs of the same recipe do not close the gap: about 9 points
