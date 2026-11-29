@@ -166,6 +166,13 @@ messages, where it does worse.
 
 ## Next steps, in order
 
+**First measurement on the official benchmark (NLU, all 16,000, judged by Codex Sol; eval-results/2026-11-29-nlu-benchmark/):**
+GOAL spaCy 86.3%, rVSS a19b 71.5% (never trained on nlu: the honest gap is 15 points), brainVSS r0b 63.4% (inherits
+rVSS's grouping). Two-reading rule: acceptable among readings 90.0%, single readings acceptable 96.2%, 1.47 readings.
+Weakest source for all: nvBench chart requests (spaCy 57.1%). Sol-Astra agreement on 300 verdicts 94.0%. The 98% target
+on NLU is far: spaCy needs +12 points; the readers' data (varied general corpora being labelled) and the text star (E7)
+are the levers.
+
 **Running on 2026-11-29 evening (pick up here, after compaction):**
 - Background agents (each commits only; subagents may not push, the coordinator pushes both repos periodically with
   `git push origin main`; replace agents with fresh ones when a task ends instead of resuming them, owner's wish):
