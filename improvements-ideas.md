@@ -200,6 +200,11 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- Disk (2026-11-30): the machine was at 9.4 GB free (99%). Deleted regenerable intermediates under
+  .local-data/brainvss/ (21 GB): b3c/groups (span-critic features, parked), b3/leaky (the leaky B3 run), e1/v2 and
+  e1/train.npz (records v1 and v2, superseded by v3-v5), e7b/inst-pilot*.npz and e7/inst-r1-train.npz (soft-star
+  training instances from the old reader's beams; to be rebuilt on the repaired reader). Models, results, pools,
+  verdicts and records v3-v5 kept. Now 31 GB free; watch it: records v6 need ~4 GB, each run ~0.3 GB.
 - Re-prioritised brainVSS plan (owner 2026-11-30, strategies/brainvss/PLAN.md "Self-review"): fix by principle
   first (one state description with a standing parity test, full move set, same legality, matched budget = base
   E1v2 on records v6); one experimental module behind a flag (--starread); cheap checks in order: parity,
