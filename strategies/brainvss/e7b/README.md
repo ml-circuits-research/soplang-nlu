@@ -77,7 +77,7 @@ histories differ by more than 1 nat; the two agree on the top history in 90% of 
 correlation 0.91; mean total variation between the two mixtures' weights 0.09; 54 of 623,659 decisions are below the
 −30 clamp. Parity is imperfect but not the main loss; it was left as is.
 
-## Training pilots on a fixed dev beam (`results/pilots-fixed-beam.md`)
+## Training pilots on a fixed dev beam (`results/dev/`)
 
 Astra's experiment 2 and the loss variants, all fine-tuned for one epoch from e7a (E7's held-out model) unless noted,
 on identical training messages, and measured on e7a's own dev beam (1,296 messages; the beam is fixed, so coverage is
@@ -138,3 +138,50 @@ against its plain beam (`fix-e7a-own`):
 
 The 91 newly covered messages are the hard ones: there the accepted history enters the beam with little weight, so
 neither the text star nor the reader's top circuit changes. The weights, not the proposals, now limit choosing.
+
+## Held-out texts: chooser, verifier and reader (`heldout.sh`, `results/heldout/`)
+
+Model e7a (E7's), read by the branched beam; the same locked pools, tie rule and verdict sources as E7
+(`../e7/README.md`, "Held-out texts"). Codex gpt-6.2-sol judged a random sample of circuits no judge had seen, per set:
+300 of E7b's unknown pool picks, 150 of the reader's unknown top-1 circuits and 150 of its other unknown readings
+(`judge-sample.py`, `judge-batch.mjs --mode verdict`, 1,200 circuits). Fresh f: 107 of 300 pool picks accepted (36%),
+54 of 160 top-1 circuits (34%). nlu: 114 of 300 (38%), 41 of 158 (26%). "Estimated" extends a sample's rate to the
+picks still unknown.
+
+**Chooser and verifier** (E7 = E7's numbers on the plain beam; E7b = the branched beam, with the new verdicts):
+
+| Set | Measure | always spaCy | ModernBERT | E7 | **E7b** |
+| --- | --- | ---: | ---: | ---: | ---: |
+| fresh f | S2 exact / accepted | 80.3 / 92.8% | 77.8 / 92.9% | 73.3 / 90.3% | 73.5 / 90.4% |
+| fresh f | S2 AUC / per-text pair ordering | | 0.847 / 0.732 | 0.757 / 0.524 | 0.766 / 0.530 |
+| fresh f | pool exact | 80.3% | 30.0% | 53.6% | **54.0%** |
+| fresh f | pool accepted, known / estimated | 92.8% | 46.4% / 78.2% | 69.5% / 78.1% | 73.3% / 77.7% |
+| fresh f | pool AUC / pair ordering (known verdicts) | | 0.849 / 0.758 | 0.756 / 0.516 | 0.750 / 0.482 |
+| nlu (3,000) | S2 exact / accepted | 46.9 / 85.9% | 45.6 / 83.8% | 42.9 / 78.2% | 42.8 / 78.1% |
+| nlu | S2 AUC | | 0.846 | 0.714 | 0.725 |
+| nlu | pool exact | 46.9% | 26.7% | 34.4% | **35.1%** |
+| nlu | pool accepted, known / estimated | 85.9% | 45.2% / 80.0% | 55.0% / 73.3% | 60.0% / 71.3% |
+| nlu | pool AUC / pair ordering | | 0.854 / 0.763 | 0.713 / – | 0.725 / 0.473 |
+
+(ModernBERT's pool row is recomputed with the E7b verdicts; the pool's pair ordering falls for E7b because the new
+verdicts add judged rejections that E7b ranks high. Its pick is unchanged by them.)
+
+**Margin as confidence** (pool; quartiles of the gap between E7b's best and second candidate; share of picks
+accepted, known verdicts): fresh f 38.9%, 72.2%, 87.4%, 94.8% (q = 0.012, 0.041, 0.111); nlu 29.3%, 55.3%, 71.5%,
+83.9% (q = 0.012, 0.042, 0.101). E7: fresh f 31.9 / 68.1 / 84.4 / 93.5%, nlu 21.9 / 47.6 / 66.5 / 84.0%.
+
+**E7b as a reader.** The reader's circuits are its beam's histories written as circuits (oracle2's replay); histories
+with the same core are one circuit and their mixture weights w_h add up. Top-1 = the circuit of highest weight; 1–3
+readings = circuits added by weight until their mass reaches τ (at most 3).
+
+| Set | Beam | Label among the beam | Top-1 exact | Top-1 accepted (known / estimated) | Top-1 rejected | τ = 0.9: label among / known accepted among / mean readings / single | τ = 0.9 singles wrong | τ = 0.5: single / singles wrong (known) |
+| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| fresh f | plain | 60.4% | 44.8% | 59.6% / – | 10.2% | 56.5 / 70.5% / 2.49 / 16.9% | 9 of 430 | 56.6% / 92 of 1,239 |
+| fresh f | branched | 68.3% | 45.0% | 60.0% / 70.1% | 10.2% | **60.6** / 71.6% / 2.59 / 14.8% | 7 of 377 | 49.9% / 75 of 1,111 |
+| nlu | plain | 42.4% | 28.7% | 45.9% / – | 14.8% | 38.1 / 58.4% / 2.59 / 12.2% | 14 of 343 | 51.8% / 175 of 1,188 |
+| nlu | branched | 52.4% | 29.4% | 47.2% / 57.0% | 15.0% | **44.1** / 61.0% / 2.73 / 9.2% | 9 of 268 | 42.2% / 137 of 1,022 |
+
+How far brainVSS is from being a reader: its top-1 circuit is the label for 45% of fresh-f texts and 29% of nlu texts
+(the held-out rVSS: 67–72% exact on fresh f; spaCy 80% / 47%). Its 1–3 readings hold the label for 61% / 44% at a mean
+of 2.6–2.7 readings. The mixture's mass is a usable uncertainty signal: when one circuit holds 90% of the mass (15% /
+9% of texts) it is wrong in only 2–3% of the known cases, but such confident texts are few.
