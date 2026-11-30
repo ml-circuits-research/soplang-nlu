@@ -23,6 +23,17 @@ Short names used on this page:
 | B0 compile, S* | the fixed star of a circuit: per wire, phase(Σ R_key ⊗ T ⊗ Z(p − a) ⊗ star), condensed ([../b0/b0.py](../b0/b0.py)) |
 | cascade index | how many closes the label has already made at the same word, before this decision |
 
+## In short
+
+| Question | Answer, with the decisive counts |
+| --- | --- |
+| H1: cleanup or normalisation weak or wrong? | **Refuted as stated.** Nothing drifts, because no vector is carried from word to word. Kind softness is shared with rVSS (top kind probability 0.115 vs 0.139). Errors are tied to diffuse pair-memory lookups (0.69% when both memories are sharp, 6.64% when both are diffuse), but four times the slots gives 736 vs 742 close errors against the matched control. |
+| H2: an extra bundle in reading hurts open/close? | **Refuted.** The gates never see a constellation vector. Removing every term of the route book's vote adds 61 close and 103 open errors, so the vote helps. The reading cosine's gradient on the gates is aligned with their cross-entropy (cos +0.42 to +0.94). |
+| H3: multiple closes and their level found badly; what rVSS has | **Kept as where the errors fall.** The third close decision at a word errs 7.7% of the time; closing too many is +162 messages over rVSS. E1 can express every action. The holder key and the move history, which rVSS sees, recover nothing (825 and 830 vs 829). |
+| Do the kinds miss what the schema needs? | **Not for closes.** Perfect gold keys remove at most 44 of 824 close errors. |
+| Root cause | **Gates that see too narrow a context of the wires, and are under-trained.** One more epoch removes 87 of 829 close errors and adds +1.1 points exact on fresh f. A wrong head key, kept stuck by the beacon state, adds +52 first divergences over rVSS. |
+| Fixes | Train more (the matched-budget chain is queued). Proposal: gates that read the wire's own star, trained jointly. Proposal: decide a nominal's head when it closes. |
+
 ## The measured gap (from [results/rvss-vs-e1c-breakdown.md](results/rvss-vs-e1c-breakdown.md))
 
 About 13.6 of the 15 points between rVSS (73.1% all right at the moves level) and E1c (58.1%) are grouping: the wire
@@ -109,14 +120,27 @@ second, 7.73% at the third (104 premature, 51 missed of 2,006); by members so fa
 5-7. Open decisions show the same tie to G2's sharpness (2.19% in the least sharp quintile, 0.23-0.56% in the sharpest
 three).
 
-**Verdict: kept, in a narrower form.** Normalisation does no harm. Nothing drifts, because no vector is carried; the kind
-vectors are unnormalised mixtures, but their norm does not predict errors. The cleanup that matters is the readout of
-the pair codes. G1 and G2 act as near-hard quantisers with 256 cells: on average 3.2 effective slots, and 1.1 at p10.
-Where a code falls between cells, the gate number is a blurred average of unrelated cells, and that is where the
-errors are. In VSA terms, binding makes the codes of two (opener, word, distance) combinations that differ in any factor
-nearly orthogonal (similarity is the product of the factor similarities). So a slot memory answers well only for
-combinations it has a slot for. With 4 wire types × 64 × 64 kinds × about 13 distances, it cannot have slots for most.
-The cleanup is not too weak: it is a slot lookup where the information calls for a graded reading.
+**Is the slot lookup itself the problem?** G1 and G2 act as near-hard quantisers with 256 cells (3.2 effective slots
+on average, 1.1 at p10). In VSA terms, binding makes the codes of two (opener, word, distance) combinations that differ
+in any factor nearly orthogonal (similarity is the product of the factor similarities). So a slot memory answers well
+only for the combinations it has a slot for, and 4 wire types × 64 × 64 kinds × about 13 distances are far more than
+256. Three tests say this capacity is **not** what limits the gates:
+
+- a linear readout of the same pair codes, added to E1c, recovers no error (probe2: 829 → 829);
+- four times the slots, trained one epoch from e1c (`e1c-gm1024-s1`), gives 736 close errors on fresh f against 742
+  for the control with the same epoch (dev 837 vs 851), and 53.7% vs 54.9% of messages with every move right;
+- the control's extra epoch alone removes 87 close errors, 76 of them in decisions where a memory is diffuse (both
+  diffuse 348 → 316, one diffuse 376 → 332, both sharp 105 → 94).
+
+A diffuse lookup therefore marks a context that is rare or under-learned. It is not a cell the memory lacks.
+
+**Verdict: refuted as stated, with these counts.**
+- Normalisation does no harm: nothing drifts, because no vector is carried.
+- The unnormalised kind vectors' norm does not predict errors.
+- The kind cleanup is soft, but rVSS's is nearly as soft.
+- The one readout tied to the errors, the pair memories, is not limited by its capacity.
+
+What the diagnostics measure is where E1c is under-trained or lacks context, not a broken cleanup.
 
 ## Hypothesis 2: reading composes more by bundling than the star compile, through some drawing
 
@@ -203,9 +227,10 @@ closes, and then cleaned up to one of 64 constellation kinds.
 | last closed wire, held items | type, where it went, its opener offset; each held item's type, depth and opener | the held-aside count |
 | how the view is read | each part is a **bundle** of its terms (atom ⊗ Zs(offset) ⊗ kind), divided by √n, not phase-normalised; three parts are also bound with the incoming word's kind; a linear prototype score per part (4 prototypes per move, log-sum-exp), summed over parts | two 256-slot near-hard lookups over bound pair codes, plus a linear map of symbolic features |
 
-The decisive difference is the last row. rVSS reads a superposition of about 20 terms per part with linear prototypes,
-so its evidence is additive over terms: a member, key or offset counts the same in a combination never seen before. E1
-reads its conjunctions through a slot lookup, which answers only for the combinations its slots cover (hypothesis 1).
+The biggest differences are the amount of wire state (rows 3 to 6) and how it is read (last row). rVSS reads a
+superposition of about 20 terms per part with jointly trained linear prototypes, about 1.8 M prototype phases (45 moves
+× 10 parts × 4 × 1,024). E1 reads pair conjunctions through slot lookups. Giving those lookups more slots does not help
+(hypothesis 1: gm1024).
 
 **Is the missing information the "where it will go" key or the move history?** A probe tests this (`probe.py`, then
 `probe2.py`). Logistic regressions are fitted on E1c's own gate logits plus one extra block of features, and their errors
@@ -234,12 +259,17 @@ more data than 34,000 decisions to learn conjunctions, and E1c's logits already 
 the cheap explanations: the holder key and the move history, which rVSS has and E1 lacks, do not explain E1c's open
 and close errors.
 
-**Verdict: kept as a description of where the errors fall, not as a separate cause.** Multi-close cascades and their
-level are where E1 errs most (the third close decision at a word, +162 messages closing too many). E1 can express every
-needed action. What it lacks is evidence at those decisions: the pair memories are diffuse there (at cascade index 2 or
-more with 3 or more members, 454 diffuse decisions err 21.8% of the time) because deep cascades bring rare (opener,
-word, distance) combinations. The second mechanism, specific to E1, is the declared `can_close` constraint turning an
-earlier key error into a forced stay: +52 first divergences over rVSS, 78 of the 82 after a wrong key.
+**Verdict: kept as a description of where the errors fall; the mechanism part is narrowed.**
+- Multi-close cascades and their level are where E1 errs most: the third close decision at a word, and +162 messages
+  that close a wire the label keeps open.
+- E1 can express every needed action; the action set is not the cause.
+- What it lacks at those decisions is evidence. The pair memories are diffuse there: at cascade index 2 or more with 3
+  or more members, 454 diffuse decisions err 21.8% of the time, because deep cascades bring rare contexts.
+- Two things rVSS has do not explain the errors: the holder key ('at') and the move history (probe2).
+- The second mechanism, specific to E1, is a key error turned into a forced stay: +52 first divergences over rVSS, 78 of
+  the 82 after a wrong key. The declared `can_close` constraint and, equally, the gate's learned beacon state ("head
+  still empty") turn the earlier key error into a forced stay. Relaxing the constraint at decoding changes nothing
+  (fix (c) below).
 
 ## The owner's question: do the learned kinds carry what open and close need?
 
@@ -317,26 +347,32 @@ rVSS, which trains on the same labels.
    - They concentrate where the gate's evidence is weakest: the third close decision at a word (7.7%), wires with 5-7
      members (8.7%), depth 4+ (3.3%), messages of 26+ words (4.3%).
    - In free running these become E1c's largest excess over rVSS: closing a wire the label keeps open (+162 messages).
-2. **E1's open/close evidence comes almost entirely from two 256-slot pair memories and the beacon state**, read as
-   near-hard lookups. 87% of the close errors fall where at least one of the two lookups is diffuse. In every stratum the
-   diffuse cases err 5 to 20 times as often as the sharp ones.
-3. **The fixed features that rVSS has and E1 lacks do not, read linearly, recover these errors**: the holder key, the
-   move history, rVSS's bundle of the top wire, the wire's kind-track star, and a linear readout of the pair codes
-   themselves (probe2). Diffuse lookups therefore mark decisions where E1's context does not decide, more than decisions
-   that a better readout of the same codes would decide.
-4. **One E1-specific mechanism converts key errors into grouping errors**: the declared `can_close` constraint (a
-   nominal must have a head) forces a stay after a wrong word key. That gives 82 first divergences against rVSS's 30.
-5. **Not the cause**: the vote's extra bundle (H2); kind softness, which rVSS shares; drift, since no vector is
-   carried; the action set, since every needed action is expressible.
+2. **E1's open/close evidence comes almost entirely from two 256-slot pair memories and the beacon state.** 87% of
+   the close errors fall where at least one of the two lookups is diffuse. In every stratum the diffuse cases err 5 to
+   20 times as often as the sharp ones.
+3. **That is not a capacity limit.** Four times the slots does nothing (fresh f 736 vs 742 close errors against the
+   matched control). A linear readout of the same codes recovers nothing (probe2). One more epoch of training removes 87
+   close errors, 76 of them in diffuse decisions.
+4. **The missing information is not in the word kinds.** Perfect gold keys for the incoming word, the opener and the
+   previous member remove at most 44 of 824 close errors (5%). It is also not in the holder key or the move history.
+   It lies in the state of the wires and in attachment, and in how much the gates have been trained on it.
+5. **One E1-specific mechanism turns key errors into grouping errors**: a wrong head key leaves a nominal unable to
+   close, both by the declared constraint and by the gate's learned beacon state. That gives 82 first divergences
+   against rVSS's 30.
+6. **Not the cause**: the vote's extra bundle (H2); kind softness, which rVSS shares; drift, since no vector is
+   carried; the action set, since every needed action is expressible; label convention drift, which both readers share.
 
-**The root cause as the counts support it.** E1's gate is a pair-wise conjunction lookup: (opener or last member) ×
-incoming word × distance, through 256 slots, plus symbolic features. rVSS's pilot instead scores one softmax over 45
-moves from a jointly trained reading of the whole view: about 1.8 M prototype phases (45 moves × 10 parts × 4 × 1,024),
-against E1's 0.5 M in G1 and G2 and 0.8 M in E1c's additions. Its parts carry the wire's recent members with keys and
-offsets, the parent, the last closed wire and the last moves, and three of them are bound with the incoming word. The
-decisions E1 misses are the ones where that wider context is needed and the pair lookup has no matching slot. Adding
-features to a frozen E1c (probe2) is not enough to show whether jointly trained capacity closes the gap; the night runs
-test that directly (section "Night runs").
+**The root cause as the counts support it: E1's close and open gates are under-trained readers of too narrow a
+context.**
+- They see pair conjunctions: opener or last member × incoming word × distance, plus the empty keys.
+- They have had 5 epochs against rVSS's 8.
+- The one lever measured here that moves them is more training: −10.5% of close errors and +1.1 points exact on fresh
+  f in free running for one epoch.
+- rVSS's pilot reads the wire's recent members with keys and offsets, the parent, the last closed wire and the last
+  moves. It scores them jointly in one softmax over 45 moves, with about 1.8 M prototype phases (45 moves × 10 parts × 4
+  × 1,024). E1 has 0.5 M in G1 and G2 and 0.8 M in E1c's additions.
+- Whether jointly trained wire-state gates close the rest of the gap is the open test: the design proposal below, and
+  the Fable agent's run of the gates with rVSS's view parts.
 
 ## Night runs (2026-11-30, owner's decision)
 
@@ -351,10 +387,13 @@ NIGHT_TABLE
 ## Fixes
 
 1. **More training, before anything else.** One more epoch from e1c (the control `e1c-cont-s1`) cuts fresh-f close
-   errors from 829 to 742 (−10.5%) and open errors from 444 to 393 under teacher forcing. 76 of those 87 fewer close
-   errors are in decisions where a pair memory is diffuse: both diffuse 348 → 316, one diffuse 376 → 332, both sharp
-   105 → 94. E1c has had 5 epochs of training in all (e1 2, e1b 2, e1c 1); the held-out rVSS had 8. A matched-budget
-   run is the first thing to settle, and the coordinator has queued one on the live records. No design change.
+   errors from 829 to 742 (−10.5%) and open errors from 444 to 393 under teacher forcing. In greedy free running it
+   lifts exact from 52.08% to 53.2% and grouping from 60.79% to 62.15% on fresh f (dev: 42.45% → 44.29%, 51.74% →
+   53.01%). 76 of the 87 fewer close errors are in decisions where a pair memory is diffuse: both diffuse 348 → 316,
+   one diffuse 376 → 332, both sharp 105 → 94. E1c has had 5 epochs of training in all (e1 2, e1b 2, e1c 1); the
+   held-out rVSS had 8. A matched-budget chain is queued from the live records (another agent). No design change.
+   Not a fix: more slots in the pair memories (`--gm 1024`, kept as an option, default off) or a linear readout of the
+   pair codes (`--pairlin`, kept, default off, not trained).
 2. **Proposal for the owner (design change, in the book's spirit): a gate that reads the wire's own star.** The book's
    gate is a number per word category. DESIGN made it a gate on the pair (opener, incoming). The counts say the close
    decision needs the wire's state, not only word categories: perfect word kinds remove at most 5% of the close errors.
@@ -365,8 +404,11 @@ NIGHT_TABLE
    what decides whether it is finished). It replaces only the pair lookup as the gate's main evidence. Probe2 shows that
    bolting this on to a frozen E1c is not enough, so it must be trained with the gates. The Fable agent is running an
    overlapping variant ("gates with rVSS's view parts"); this proposal is the same idea in brainVSS's own terms.
-3. **Forced stays after a wrong head key: fix at the key, not at the close.** Relaxing `can_close` changes nothing (0 of
-   2,443 dev decodes differ), because the gate has learned the constraint from its beacon-state input. The 82 forced
+3. **Forced stays after a wrong head key: fix at the key, not at the close.** Fix (c), `decode.py --relax-head` (kept,
+   default off), lets a nominal with no head close when the gate wants it. The word with the best head log-probability
+   becomes the head, at the cost of that key change. On 150 dev messages it was tried 520 times, and the repaired close
+   never won. On the whole dev split, greedy, 0 of 2,443 decodes differ (42.45% exact both). The reason: the gate has
+   learned the constraint from its beacon-state input. The 82 forced
    stays (rVSS 30) need the head decision itself to change. One option (a proposal, it changes when a key is decided):
    a nominal's head is chosen when the nominal closes, as the member with the best head log-probability, instead of
    word by word. The gate's beacon state would then not carry "head still empty", and the close gate would decide on
