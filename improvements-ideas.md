@@ -207,6 +207,9 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   lr 0.001: 1,209. Long run stopped. Running: e4, the same architecture from scratch on v6 (the lineage was trained 5
   epochs on mismatched records); Astra review of the plateau (ASTRA-PLATEAU.md). Official benchmark: merged spans and
   whole documents now go to the judge (in progress).
+- Disk, second cleanup (2026-11-30 noon): deleted .local-data/brainvss/e1/v3/train.npz and v5/train.npz (training
+  records of the old versions, 7.6 GB; regenerable with prep.py without flags and with --live --rp --mwire; their
+  dev and fresh-f records and all models are kept) and e1/smoke (0.8 GB of old smoke runs). Records v4 and v6 kept.
 - Disk (2026-11-30): the machine was at 9.4 GB free (99%). Deleted regenerable intermediates under
   .local-data/brainvss/ (21 GB): b3c/groups (span-critic features, parked), b3/leaky (the leaky B3 run), e1/v2 and
   e1/train.npz (records v1 and v2, superseded by v3-v5), e7b/inst-pilot*.npz and e7/inst-r1-train.npz (soft-star
