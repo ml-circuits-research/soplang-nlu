@@ -184,6 +184,47 @@ Dry run seed 1 (`eval-results/2026-11-30-official-1/`, sample outputs from the 2
 tokens; sample GOAL spaCy 86.8%, rVSS 73.8%, both readings 90.5% (all known from earlier verdicts); joined and long
 texts are lower bounds until judged. Next: judge it when the Codex budget allows, then a run per reader change.
 
+**Running on 2026-11-30 noon (pick up here, newest):**
+- Owner's direction: brainVSS must become the reader that clearly beats spaCy and rVSS (it is the one with semantic
+  sense); learned per-word evidence is allowed; model under ~50 MB if possible, quality first; step-by-step
+  experiments, one difference per run; reply in Romanian, everything on disk in English, every short name explained.
+- Rules of work (strategies/brainvss/e1/RUN-PROTOCOL.md): one editor of the E1 code at a time; every run from a code
+  snapshot (.local-data/brainvss/e1/snap-<hash>) with a manifest and a row in strategies/brainvss/e1/RUNS.md; choices
+  on dev, fresh f only at a stage's end; fix reviewer-found defects before experiments; parity test
+  (tests/brainvss-e1-parity.test.mjs) after any change to the reader; fresh agents per stage; subagents never push,
+  the coordinator pushes both repos after each step; GPU one job at a time via tools/gpu-run.sh; re-arm the
+  memory/disk/GPU monitor every 30 min (disk alarm 15 GB, memory 35 GB); kill only exact PIDs; only long-term
+  valuable files in git (raw judge packets and provisional pick provenance stay local).
+- State of brainVSS E1 (all in strategies/brainvss/e1/: PLATEAU.md, RUNS.md, E1V2.md, SPEED.md, ASTRA-PLATEAU.md;
+  plan in strategies/brainvss/PLAN.md "Self-review"; changes against the book in docs/brainvss/book-changes.md):
+  records v6 = training and reading agree (0 differences), full move set, reachability 98.9%; valid rules; exact
+  1.41x faster training (--fast-real --fast-votes). Two epochs on v6 did not beat the old model (dev grouping 57.4 vs
+  58.3; coordinations found 70.8 vs 58.5). The model underfits (train errors = dev errors). Against rVSS under
+  teacher forcing on fresh f the largest excess is WORD KEYS (579 vs 270 wrong), then close atoms; in-text close
+  timing is level. Negative at equal budget: star read, larger memories, one softmax, head at close, learning rate
+  0.001, Astra's absolute-match features, next-word kinds, close-atom inputs. Positive on a frozen probe: the
+  identity of the word and of the next word cuts key errors 497 -> 432-446 (flags --lex 5 = table per word, 0.7 MB;
+  --look-lex = sixth drawing, 0.08 MB). Kinds are soft (a word spreads over ~38 of 64 kinds, top 0.10; neighbours'
+  word stars get almost no weight).
+- GPU chain running (.local-data/brainvss/e1/e2/chain2.sh, log e2/scratch.log and e2/e5-scratch.log): e5-k2 (from
+  scratch, rVSS's learning-rate groups: phase tables 0.02, scalars 0.005; pair of e4-k2 = 905 every move right at 2
+  epochs, single lr 0.01) -> e3-looklex and e3-lex5 (470 steps from e2-k5, base e3-base = 1,198 every move right, key
+  errors 488) -> e6-k2 (from scratch, 512 word kinds, owner's question whether 64 is too few). Then: take the
+  winners, long training to rVSS's budget (8 epochs), free decode on dev, fresh f with the class table against rVSS,
+  the official benchmark, and the text star (E7) on the result (strategies/brainvss/e7b/HANDOVER.md).
+- Running agents: brainVSS e2-k5 through the official benchmark's NLU sample (seed 1, eval-results/
+  2026-11-30-official-1/; spaCy 86.8, rVSS 73.8, both 90.5); bulk general labelling supervisor (Codex Sol judging,
+  cap 289,700 rows after step 02; all 940k general messages labelled: judged, rule b, or provisional pick).
+- Official benchmark now judges linked spans and reads the 5 documents whole (seed 1: no linked span accepted;
+  documents 0 of 5; paragraph cases spaCy 19 of 95, rVSS 1 of 95). Astra check of 60 long-text labels: 54 accepted,
+  6 corrected (eval-results/2026-11-30-long-texts-astra-check/corrections.jsonl, not published).
+- Waiting for the owner: publish Astra's 6 corrections and send the other ~200 held-out long-text rows to Astra?
+  If the from-scratch pairs show no gain, a design choice (what the decisions read; brainVSS as a layer of meaning
+  over a reader; reading by search with the star choosing).
+- Coordinator to-do after the chain: retrain rVSS on the large labelled dataset and measure on NLU; fresh 300 check
+  of the remaining provisional picks when the Codex budget ends; variants backfill; 174 hard webmeet messages; label
+  cleanup (clock times; labels that break declared constraints, ~1,600 in training; coordinated modifiers).
+
 **Running on 2026-11-29 night (pick up here, newest):**
 - Running agents (commit only; the coordinator pushes both repos after each report): (1) bulk general labelling (rule b
   auto-labels + one Codex pass in 50k steps; ModernBERT scoring the new circuits on the GPU; fresh 400 check pending);
