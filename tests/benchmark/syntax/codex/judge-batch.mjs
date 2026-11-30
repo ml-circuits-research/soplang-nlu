@@ -7,6 +7,8 @@
 // verdicts file is <part>.verdicts.jsonl beside it unless --out is given: {n, grade, note[, sop]}; a rejection carries
 // "sop", a corrected circuit, which must pass validateSyntax for the text (checked: an invalid one counts as no verdict and is asked again). The rules are the judges' rules.md.
 // Cost is written to <verdicts>.log (prompt and answer sizes, seconds) so the first batch can be measured.
+// --rules-extra <file>: a further rule for the rows of this part only, given after the rules (the official benchmark's
+// linked spans of joined texts: official/linked-span-rule.md).
 import {readFileSync, writeFileSync, appendFileSync, existsSync, mkdtempSync, rmSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {join, dirname, resolve} from 'node:path'
@@ -25,7 +27,7 @@ const model = named.model ?? 'gpt-6.2-sol', effort = named.effort ?? 'medium', b
 // rejections go to a stronger judge who writes the corrections). --mode full: verdicts with corrected circuits.
 const mode = named.mode ?? 'verdict'
 const out = resolve(named.out ?? part.replace(/\.csv$/u, '.verdicts.jsonl')), log = out.replace(/\.jsonl$/u, '.log')
-const rules = readFileSync(join(here, '../rules.md'), 'utf8')
+const rules = readFileSync(join(here, '../rules.md'), 'utf8') + (named['rules-extra'] ? '\n\nFOR THE ROWS OF THIS CALL:\n' + readFileSync(resolve(named['rules-extra']), 'utf8').trim() + '\n' : '')
 
 const [header, ...body] = readCsv(readFileSync(part, 'utf8'))
 const col = name => header.indexOf(name)

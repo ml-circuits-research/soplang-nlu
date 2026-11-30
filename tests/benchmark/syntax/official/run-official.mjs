@@ -28,6 +28,12 @@
 //                              every other eval-results/*-official-* folder)
 //   --judge                    call Codex (gpt-6.2-sol, judge-batch.mjs --mode full); --max-rows <n> (default 2000)
 //                              refuses when more rows wait; --effort <e> passes to judge-batch.mjs
+//   --only-spans               judge only the packets of linked spans (see below), not the other waiting rows
+//   --packet-span <n>          rows per Codex call for linked spans (20)
+// Linked spans: in the joined texts, a run of consecutive messages whose circuits a reader tied together across the
+// junctions has no circuit per message; the span (its text and the reader's sub-circuit) goes to the same judge with
+// one more rule (linked-span-rule.md). Accepted, every message of it counts as accepted ("linked"); rejected or
+// corrected, they count as rejected. Spans are never published to nlu/ (items with `span: true`).
 //   --packet <n> / --packet-long <n>   rows per Codex call for messages (400) and for long-text rows (20)
 // Memory: the registry is read only for the run's messages (readRegistry {texts}); the labels only from nlu/.
 // Files: heavy inputs (station posteriors, raw stream lines) go to .local-data/official/<run name>/, never to git.
@@ -46,7 +52,8 @@ import {wordsOf, validateSyntax} from '../../../../lib/syntax.mjs'
 import {writeNodes} from '../../../../strategies/rvss/writer.mjs'
 import {concatCircuits} from '../longtext/gold-cuts.mjs'
 import {strategyModules} from './strategies.mjs'
-import {addNluVariant, PARTS, nluMessages, longTexts, drawShare, sopsOfRow, readingsOf, messagesOfJoined, combineReadings, emptyScore, addToScore, sharesOf} from './official-lib.mjs'
+import {addNluVariant, PARTS, nluMessages, longTexts, drawShare, sopsOfRow, readingsOf, messagesOfJoined, mergedSpans, combineReadings, emptyScore, addToScore, sharesOf,
+  emptySpanScore, addSpanToScore, LINKED} from './official-lib.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const syntaxDir = join(here, '..'), longtextDir = join(syntaxDir, 'longtext')
@@ -250,7 +257,8 @@ function readerMessages(reader, part) {
   if (part === 'concat') {
     const byId = new Map(lines.map(l => [l.id, l]))
     for (const t of readJson(files.concatTexts)) {
-      messagesOfJoined(t, byId.get(t.id)).forEach(m => found.set(m.text, {readings: m.sop ? readingsOf(m.text, [m.sop]) : [], status: m.status}))
+      messagesOfJoined(t, byId.get(t.id)).forEach(m => found.set(m.text, {readings: m.sop ? readingsOf(m.text, [m.sop]) : [], status: m.status, spans: []}))
+      for (const span of mergedSpans(t, byId.get(t.id))) for (const text of span.texts) found.get(text).spans.push(span)
     }
   } else for (const row of lines) found.set(row.text, {readings: readingsOf(row.text, sopsOfRow(row)), status: row.sop || row.readings?.length ? 'ok' : 'error'})
   return found
@@ -267,13 +275,17 @@ function allReaderMessages() {
       for (const {text} of messagesOfPart(part)) {
         const of = members.map(m => out[m][part].get(text) ?? {readings: [], status: 'error'})
         const readings = combineReadings(of.map(x => x.readings))
-        found.set(text, {readings, status: readings.length ? 'ok' : of.some(x => x.status === 'merged') ? 'merged' : 'error'})
+        // the linked spans of the members, each once (a span is one more reading of the message)
+        const spans = [...new Map(of.flatMap(x => x.spans ?? []).map(sp => [sp.text + '\0' + sp.core, sp])).values()]
+        found.set(text, {readings, spans, status: readings.length ? 'ok' : of.some(x => x.status === 'merged') ? 'merged' : 'error'})
       }
       out[combo][part] = found
     }
   }
   return out
 }
+/** The linked spans of a reader on the joined texts, each once: [{text, sop, core, texts, first, last}]. */
+const spansOfReader = reader => [...new Map([...readerMessages(reader, 'concat') ?? new Map()].flatMap(([, m]) => m.spans ?? []).map(sp => [sp.text + '\0' + sp.first + '\0' + sp.texts[0], sp])).values()]
 const runTexts = () => new Set([...readSample(files.sample).map(m => m.text), ...readJson(files.longRows).rows.map(r => r.text)])
 
 /**
@@ -314,7 +326,12 @@ function judge() {
   // every reading of every base reader, as the rows collectItems reads (combinations add no circuit of their own)
   const outputs = readers.map(reader => ({strategy: reader, rows: PARTS.flatMap(part => [...byReader[reader][part] ?? new Map()].flatMap(([text, m]) => m.readings.map(r => ({text, core: r.core, normal: r.sop}))))}))
   const earlier = readItems(runDir)
-  const {items, added} = collectItems(outputs, memory, {earlier, labels: labelsBefore})
+  const first = collectItems(outputs, memory, {earlier, labels: labelsBefore})
+  // the linked spans of the joined texts, with a valid sub-circuit: items of their own, marked `span`, never published
+  const spanOutputs = readers.map(reader => ({strategy: reader, rows: spansOfReader(reader).filter(sp => sp.core).map(sp => ({text: sp.text, core: sp.core, normal: normalForm(sp.text, sp.sop).sop}))}))
+  const second = collectItems(spanOutputs, memory, {earlier: first.items, labels: labelsBefore})
+  for (const item of second.added) item.span = true
+  const items = second.items, added = [...first.added, ...second.added]
   const {verdicts} = readRunVerdicts(runDir)
   // how the readings were settled before any judge of this run, per reader and part
   const settled = {}
@@ -328,9 +345,16 @@ function judge() {
       else counts.toJudge++
     }
   }
-  const short = added.filter(item => !longTextsSet.has(item.text)), long = added.filter(item => longTextsSet.has(item.text))
-  const size = Number(named.packet ?? 400), sizeLong = Number(named['packet-long'] ?? 20)
-  const packets = [...writeJudging(runDir, items, short, size), ...long.length ? writeJudging(runDir, items, long, sizeLong) : []]
+  for (const reader of readers) {
+    const counts = settled[`${reader}.concat linked spans`] = {readings: 0, variant: 0, earlierVerdict: 0, thisRun: 0, toJudge: 0}
+    for (const sp of spansOfReader(reader).filter(sp => sp.core)) { counts.readings++; if (verdicts.get(sp.text)?.get(sp.core)) counts.thisRun++; else counts.toJudge++ }
+  }
+  const spanItems = added.filter(item => item.span)
+  const short = added.filter(item => !item.span && !longTextsSet.has(item.text)), long = added.filter(item => !item.span && longTextsSet.has(item.text))
+  const size = Number(named.packet ?? 400), sizeLong = Number(named['packet-long'] ?? 20), sizeSpan = Number(named['packet-span'] ?? 20)
+  const packets = [...writeJudging(runDir, items, short, size), ...long.length ? writeJudging(runDir, items, long, sizeLong) : [],
+    ...spanItems.length ? writeJudging(runDir, items, spanItems, sizeSpan) : []]
+  copyFileSync(join(here, 'linked-span-rule.md'), join(runDir, 'judging/RULES-linked-spans.md'))
   if (!added.length && !existsSync(join(runDir, 'key/items.jsonl'))) writeJsonl(join(runDir, 'key/items.jsonl'), items)
   mkdirSync(files.codex, {recursive: true})
   for (const [name] of packets) {
@@ -340,15 +364,16 @@ function judge() {
   }
   // the estimate: every packet that has no verdicts yet
   const rulesChars = readFileSync(join(syntaxDir, 'rules.md'), 'utf8').length
-  const pending = pendingPackets()
+  const pending = pendingPackets().filter(p => !named['only-spans'] || p.span)
   const rowChars = pending.reduce((n, p) => n + p.rows.reduce((m, r) => m + JSON.stringify(r).length, 0), 0)
   const promptChars = pending.length * (rulesChars + 900) + rowChars
   const estimate = {model: JUDGE_MODEL, mode: 'full', items: items.length, newItems: added.length, newShort: short.length, newLong: long.length,
     pendingPackets: pending.length, pendingRows: pending.reduce((n, p) => n + p.rows.length, 0), pendingLongRows: pending.filter(p => p.long).reduce((n, p) => n + p.rows.length, 0),
+    pendingSpanRows: pending.filter(p => p.span).reduce((n, p) => n + p.rows.length, 0), onlySpans: !!named['only-spans'],
     codexCalls: pending.length, promptChars, approxInputTokens: Math.round(promptChars / 4), approxOutputTokens: Math.round(pending.reduce((n, p) => n + p.rows.length, 0) * 60),
     memory: {registryLines: fromRegistry, earlierRuns: runs}, settled}
   writeJson(files.estimate, estimate)
-  log(`judge: ${estimate.pendingRows} rows wait for Codex in ${estimate.codexCalls} calls (${estimate.pendingLongRows} of them long-text rows); about ${estimate.approxInputTokens} input tokens`)
+  log(`judge: ${estimate.pendingRows} rows wait for Codex in ${estimate.codexCalls} calls (${estimate.pendingLongRows} of them long-text rows, ${estimate.pendingSpanRows} linked spans${named['only-spans'] ? '; only the linked spans' : ''}); about ${estimate.approxInputTokens} input tokens`)
   log(JSON.stringify(settled))
   noteMemory()
   if (!named.judge) { log('No Codex call (dry): give --judge to judge them.'); return estimate }
@@ -356,7 +381,8 @@ function judge() {
   if (estimate.pendingRows > max) { log(`Refused: ${estimate.pendingRows} rows is more than --max-rows ${max}.`); return estimate }
   for (const p of pending) {
     const part = join(files.codex, `part-${p.k}.csv`)
-    run('node', [join(syntaxDir, 'codex/judge-batch.mjs'), part, '--mode', 'full', '--model', JUDGE_MODEL, '--rows', String(p.size), ...named.effort ? ['--effort', named.effort] : []])
+    run('node', [join(syntaxDir, 'codex/judge-batch.mjs'), part, '--mode', 'full', '--model', JUDGE_MODEL, '--rows', String(p.size), ...named.effort ? ['--effort', named.effort] : [],
+      ...p.span ? ['--rules-extra', join(here, 'linked-span-rule.md')] : []])
     const made = convertVerdicts(p.k)
     if (!made) { log(`Codex gave no verdict for part ${p.k}: stopped (usage limit?).`); break }
   }
@@ -364,17 +390,19 @@ function judge() {
 }
 /**
  * The packets with rows Codex has not answered yet (no line in codex/part-<k>.verdicts.jsonl, which judge-batch.mjs
- * appends to and resumes from): [{k, rows: the rows still to judge, size: the packet's rows, long}].
+ * appends to and resumes from): [{k, rows: the rows still to judge, size: the packet's rows, long, span}].
+ * A packet of linked spans (items with `span`) is judged with linked-span-rule.md added to the rules.
  */
 function pendingPackets() {
   const folder = join(runDir, 'judging')
   if (!existsSync(folder)) return []
   const longSet = new Set(readJson(files.longRows).rows.map(r => r.text))
+  const spanSet = new Set(readItems(runDir).filter(item => item.span).map(item => item.n))
   return readdirSync(folder).map(f => /^packet-(\d+)\.jsonl$/u.exec(f)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b)
     .map(k => {
       const all = readJsonl(join(folder, `packet-${k}.jsonl`)), raw = join(files.codex, `part-${k}.verdicts.jsonl`)
       const answered = new Set(existsSync(raw) ? readJsonl(raw).map(v => v.n) : [])
-      return {k, rows: all.filter(r => !answered.has(r.n)), size: all.length, long: all.some(r => longSet.has(r.text))}
+      return {k, rows: all.filter(r => !answered.has(r.n)), size: all.length, long: all.some(r => longSet.has(r.text)), span: all.some(r => spanSet.has(r.n))}
     })
     .filter(p => p.rows.length)
 }
@@ -416,6 +444,7 @@ function publish() {
   let added = 0, full = 0, unlabelled = 0
   for (const item of items) {
     const verdict = verdicts.get(item.text)?.get(item.core)
+    if (item.span) continue   // a linked span of a joined text is no circuit of one message: never a variant
     if (verdict?.by !== 'judge' || verdict.grade !== 'L8' || verdict.n !== item.n) continue
     if (!before.has(item.text)) { unlabelled++; continue }
     const now = changes.has(item.text) ? labelLine(changes.get(item.text)) : labels.get(item.text)
@@ -452,11 +481,16 @@ function report() {
       const found = byReader[name][part]
       if (!found) { results.parts[part].readers[name] = null; continue }
       const score = emptyScore(), outcomeOfText = new Map()
+      const spanLevel = sp => sp.core ? level(sp.text, sp.core) : null
       for (const {text} of messages) {
         const m = found.get(text) ?? {readings: [], status: 'error'}
-        outcomeOfText.set(text, addToScore(score, m.readings.map(r => level(text, r.core)), m.status))
+        outcomeOfText.set(text, addToScore(score, m.readings.map(r => level(text, r.core)), m.status, (m.spans ?? []).map(spanLevel).filter(Boolean)))
       }
       const entry = {...score, ...sharesOf(score)}
+      if (part === 'concat' && readers.includes(name)) {
+        entry.spans = emptySpanScore()
+        for (const sp of spansOfReader(name)) addSpanToScore(entry.spans, spanLevel(sp), sp.texts.length)
+      }
       if (part === 'long') {
         const textOf = new Map(longRows.rows.map(r => [r.id, r.text]))
         entry.texts = longRows.units.length
@@ -478,11 +512,21 @@ function renderTables(results) {
   for (const part of PARTS) {
     const p = results.parts[part]
     out.push(`### ${PART_NAMES[part]}`, '', `${p.messages} ${part === 'long' ? 'rows' : 'messages'}.`, '',
-      `| Reader | GOAL | L9 | L10 | L8 | Rejected (L1-L6) | No circuit (L0) |${part === 'concat' ? ' Merged across a junction |' : ''} Waiting | GOAL if every waiting reading is accepted |${part === 'long' ? ' Whole texts accepted |' : ''}`,
-      `| --- | ---: | ---: | ---: | ---: | ---: | ---: |${part === 'concat' ? ' ---: |' : ''} ---: | ---: |${part === 'long' ? ' ---: |' : ''}`)
+      `| Reader | GOAL | L9 | L10 | L8 |${part === 'concat' ? ' Accepted as part of a linked span |' : ''} Rejected (L1-L6) | No circuit (L0) |${part === 'concat' ? ' Merged, span with no valid circuit |' : ''} Waiting | GOAL if every waiting reading is accepted |${part === 'long' ? ' Whole texts accepted |' : ''}`,
+      `| --- | ---: | ---: | ---: | ---: |${part === 'concat' ? ' ---: |' : ''} ---: | ---: |${part === 'concat' ? ' ---: |' : ''} ---: | ---: |${part === 'long' ? ' ---: |' : ''}`)
     for (const [name, s] of Object.entries(p.readers)) {
       if (!s) { out.push(`| ${name} | no output |`); continue }
-      out.push(`| ${name} | ${pct(s.goal)} | ${s.L9} | ${s.L10} | ${s.L8} | ${s.rejected} | ${s.L0} |${part === 'concat' ? ` ${s.merged} |` : ''} ${s.waiting} | ${pct(s.atMost)} |${part === 'long' ? ` ${s.textsAccepted} of ${s.texts} |` : ''}`)
+      out.push(`| ${name} | ${pct(s.goal)} | ${s.L9} | ${s.L10} | ${s.L8} |${part === 'concat' ? ` ${s[LINKED] ?? 0} |` : ''} ${s.rejected} | ${s.L0} |${part === 'concat' ? ` ${s.merged} |` : ''} ${s.waiting} | ${pct(s.atMost)} |${part === 'long' ? ` ${s.textsAccepted} of ${s.texts} |` : ''}`)
+    }
+    if (part === 'concat' && Object.values(p.readers).some(s => s?.spans)) {
+      out.push('', 'Linked spans (maximal runs of consecutive messages that a reader tied together across the junctions), judged as one text each:', '',
+        '| Reader | Linked spans | Messages in them | Spans accepted (messages) | Spans rejected or corrected (messages) | Spans waiting (messages) | Spans with no valid circuit (messages) |',
+        '| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
+      for (const [name, s] of Object.entries(p.readers)) {
+        if (!s?.spans) continue
+        const x = s.spans
+        out.push(`| ${name} | ${x.spans} | ${x.messages} | ${x.accepted} (${x.acceptedMessages}) | ${x.rejected} (${x.rejectedMessages}) | ${x.waiting} (${x.waitingMessages}) | ${x.noCircuit} (${x.noCircuitMessages}) |`)
+      }
     }
     out.push('', '| Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
     for (const [name, s] of Object.entries(p.readers)) {
@@ -507,15 +551,16 @@ function renderReadme(results) {
     '## Results', '',
     'GOAL is the share of messages (rows) with an acceptable reading. **L9**: the reading equals a variant of the label (`sop`, `sop2`, `sop3`), no judge needed. **L10**: a judge (Codex Sol, `gpt-6.2-sol`) accepted it in this run and it differs from every variant; published, it becomes a variant. **L8**: accepted earlier (an earlier run\'s verdict) or by a judge for a message with no label. Rejected: a judge graded every reading L1-L6. A message whose readings still wait for a judge counts as not accepted; the next column gives GOAL if every waiting reading were accepted.',
     'A reader may give 1-3 readings; a message counts when one of them is acceptable. A combination such as `spacy+rvss` is the two-reading rule: one reading when both readers write the same circuit, both otherwise.',
-    'In the joined texts a message whose circuit crosses its start or end (a wire joining it to the next message) has no circuit of its own: "merged across a junction".', '',
+    'In the joined texts a message whose circuit crosses its start or end (a wire or reference joining it to a neighbouring message) has no circuit of its own. The maximal run of messages tied together that way is a **linked span**: its text and the reader\'s sub-circuit for it go to the same judge with one more rule (`judging/RULES-linked-spans.md`: a link between the messages is acceptable only when it is a plausible reading of the text as written). Accepted, every message of the span counts as accepted, level "accepted as part of a linked span"; rejected or corrected, they count as rejected. A span counts as one reading of each of its messages. Linked spans are never published to nlu/. "Merged, span with no valid circuit": the span\'s sub-circuit is not valid on its own text.', '',
     ...renderTables(results)]
   if (state.sources) lines.push('Where each reader\'s output comes from:', '', '| Reader and part | Output |', '| --- | --- |', ...Object.entries(state.sources).map(([k, v]) => `| ${k} | ${v} |`), '')
+  if (existsSync(join(runDir, 'concat/linked-spans.md'))) lines.push('The linked spans judged in this run, with the numbers before and after they were judged: [concat/linked-spans.md](concat/linked-spans.md).', '')
   if (existsSync(join(runDir, 'concat/rvss-cuts.md'))) lines.push('The cut measures of rVSS on the joined texts (safe cuts, junctions found, stability against its own per-message reading): [concat/rvss-cuts.md](concat/rvss-cuts.md).', '')
   lines.push('## Judging', '')
   if (j) {
     lines.push(`| Item | Count |`, '| --- | ---: |',
       `| Circuits sent to the judge in this run (items) | ${judged} |`,
-      `| Rows waiting for Codex | ${j.pendingRows} (${j.pendingLongRows} long-text rows) in ${j.codexCalls} calls, about ${j.approxInputTokens.toLocaleString('en')} input tokens |`,
+      `| Rows waiting for Codex when \`judge\` last ran${j.onlySpans ? ' (--only-spans: the linked spans only)' : ''} | ${j.pendingRows} (${j.pendingLongRows} long-text rows, ${j.pendingSpanRows ?? 0} linked spans) in ${j.codexCalls} calls, about ${j.approxInputTokens.toLocaleString('en')} input tokens |`,
       `| Earlier verdicts used | ${Object.entries(j.memory.earlierRuns).map(([k, v]) => `${k}: ${v}`).join(', ') || 'none'}; registry lines: ${j.memory.registryLines} |`, '')
     const waiting = pendingPackets().reduce((n, p) => n + p.rows.length, 0)
     if (waiting) lines.push(`**${waiting} rows still wait for Codex**, so GOAL above is a lower bound; \`judge --judge\` judges them, \`report\` counts them.`, '')
@@ -529,10 +574,10 @@ function renderReadme(results) {
     '| `concat/sample.json.gz`, `concat/texts.json` | the messages joined and the joined texts (word positions of every message) |',
     '| `long/rows.json` | the long-text rows and the 100 texts they form |', '| `readers/<reader>.<part>.jsonl` | every reader\'s output, per part |',
     '| `key/labels-before.jsonl`, `key/items.jsonl` | the labels before the run; the circuits sent to the judge |',
-    '| `judging/` | packets, Codex parts (`codex/part-<k>.csv`), verdicts, corrections, `estimate.json` |', '| `results.json` | every number of this page |', '',
+    '| `judging/` | packets, Codex parts (`codex/part-<k>.csv`), verdicts, corrections, `estimate.json`; `RULES-linked-spans.md`, the rule added for the packets of linked spans (items with `span: true` in `key/items.jsonl`) |', '| `results.json` | every number of this page |', '',
     'Commands (from `soplang-nlu`):', '', '```sh',
     `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''} --readers ${results.readers.join(',')}${results.combine.length ? ` --combine ${results.combine.join(',')}` : ''}`,
-    `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''} --judge`,
+    `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''} --judge   # --only-spans: the linked spans only`,
     `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs publish --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''}`,
     `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs report --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''}`, '```', '')
   return lines.join('\n')

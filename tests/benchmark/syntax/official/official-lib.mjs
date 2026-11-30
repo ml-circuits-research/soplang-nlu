@@ -6,7 +6,7 @@ import {readFileSync, readdirSync, existsSync, statSync} from 'node:fs'
 import {join, relative} from 'node:path'
 import {readCsv, normalForm, GOAL_LEVELS, addVariant, labelLine, isVariant} from '../lib.mjs'
 import {wordsOf, validateSyntax} from '../../../../lib/syntax.mjs'
-import {concatCircuits, subCircuit} from '../longtext/gold-cuts.mjs'
+import {concatCircuits, subCircuit, circuitWires, crossingAt} from '../longtext/gold-cuts.mjs'
 
 /** The most readings a reader may give for one message (owner, 2026-11-29). */
 export const MAX_READINGS = 3
@@ -120,6 +120,46 @@ export function messagesOfJoined(joined, record) {
 }
 
 /**
+ * The linked spans of a joined text: every maximal run of two or more consecutive messages whose circuits a reader
+ * tied together by wires or references crossing the junctions between them (the messages messagesOfJoined calls
+ * 'merged'). Each span is one item for the judge: its text (the messages joined exactly as in the joined text) and
+ * the reader's sub-circuit for it, wire ids renamed (w1, w2, ...), checked by validateSyntax on the span's text.
+ * A junction inside a part with no valid circuit is not counted as crossed (its messages are 'invalid').
+ * @returns [{first, last (message indexes), texts: [message text], text, sop | null, core | null}]
+ *   sop null: the span has no valid sub-circuit of its own (its messages stay 'merged', not accepted)
+ */
+export function mergedSpans(joined, record) {
+  if (!record || record.error && !record.parts && !record.sop) return []
+  const W = wordsOf(joined.text)
+  const parts = record.parts ?? (record.sop ? [{a: 0, b: W.length, sop: record.sop}] : null)
+  if (!parts?.length) return []
+  const textOf = (a, b) => joined.text.slice(W[a].start, W[b - 1].end)
+  const models = parts.map(p => !!p.sop && p.b > p.a ? circuitWires(textOf(p.a, p.b), p.sop) : {valid: false})
+  const ms = joined.messages
+  const crossed = ms.slice(1).map((m, i) => {
+    const at = m.a, p = parts.findIndex(q => q.a < at && at < q.b)
+    return p >= 0 && models[p].valid && crossingAt(models[p], at - parts[p].a).length > 0
+  })
+  const spans = []
+  for (let i = 0; i < ms.length; i++) {
+    if (!crossed[i]) continue
+    let j = i
+    while (crossed[j]) j++
+    const A = ms[i].a, B = ms[j].b, text = textOf(A, B)
+    const around = parts.map((p, k) => k).filter(k => parts[k].b > A && parts[k].a < B)
+    let sop = null
+    if (around.every(k => models[k].valid)) {
+      const PA = parts[around[0]].a, PB = parts[around.at(-1)].b
+      const sub = subCircuit(textOf(PA, PB), concatCircuits(around.map(k => ({sop: parts[k].sop}))), A - PA, B - PA)
+      if (sub) { const renamed = concatCircuits([{sop: sub}]); if (validateSyntax(text, renamed).valid) sop = renamed }
+    }
+    spans.push({first: i, last: j, texts: ms.slice(i, j + 1).map(m => m.text), text, sop, core: sop ? normalForm(text, sop)?.core ?? null : null})
+    i = j
+  }
+  return spans
+}
+
+/**
  * The readings of a combination of readers (the two-reading rule, generalised): the first reading of each reader in
  * the order named, then the second ones, each circuit once, at most MAX_READINGS. With two readers of one reading each:
  * one reading when they write the same circuit (core), both otherwise.
@@ -137,42 +177,64 @@ export function combineReadings(lists) {
 }
 
 const REJECTED = new Set(['L1', 'L2', 'L3', 'L4', 'L5', 'L6'])
+/** The level label of a message accepted because the judge accepted the linked span it belongs to (mergedSpans). */
+export const LINKED = 'linked'
 /**
  * The outcome of one message: the level of each reading and what they make together.
- *   accepted  one reading is acceptable (L8, L9 or L10); `level` is the best of them: L9, then L10, then L8
- *   waiting   no reading is acceptable yet and one still waits for a judge
- *   rejected  every reading is rejected (L1-L6)
- *   merged    no reading: the message's circuit crosses a junction of a joined text
+ *   accepted  one reading is acceptable (L8, L9 or L10); `level` is the best of them: L9, then L10, then L8; or, with
+ *             no such reading, the judge accepted a linked span the message belongs to: level 'linked' ("accepted as
+ *             part of a linked span")
+ *   waiting   no reading is acceptable yet and one (or a span) still waits for a judge
+ *   rejected  every reading and span is rejected (L1-L6)
+ *   merged    no reading: the message's circuit crosses a junction of a joined text and its span has no valid circuit
  *   L0        no reading at all
  * @param levels the level of each reading, in the reader's order
+ * @param spanLevels the level the judge gave each linked span the message belongs to (one per reader)
  */
-export function outcomeOf(levels, status = 'ok') {
+export function outcomeOf(levels, status = 'ok', spanLevels = []) {
   const best = ['L9', 'L10', 'L8'].find(level => levels.includes(level))
   if (best) return {outcome: 'accepted', level: best}
-  if (levels.includes('waiting')) return {outcome: 'waiting'}
-  if (levels.some(level => REJECTED.has(level))) return {outcome: 'rejected'}
+  if (spanLevels.some(level => GOAL_LEVELS.includes(level))) return {outcome: 'accepted', level: LINKED}
+  const all = [...levels, ...spanLevels]
+  if (all.includes('waiting')) return {outcome: 'waiting'}
+  if (all.some(level => REJECTED.has(level))) return {outcome: 'rejected'}
   return {outcome: status === 'merged' ? 'merged' : 'L0'}
 }
 
 /** An empty score of one reader on one part. */
-export const emptyScore = () => ({messages: 0, readings: 0, accepted: 0, L8: 0, L9: 0, L10: 0, rejected: 0, L0: 0, merged: 0, waiting: 0,
+export const emptyScore = () => ({messages: 0, readings: 0, accepted: 0, L8: 0, L9: 0, L10: 0, [LINKED]: 0, rejected: 0, L0: 0, merged: 0, waiting: 0,
   top1: 0, top1Waiting: 0, single: 0, singleAccepted: 0, singleWrong: 0, singleWaiting: 0, several: 0})
 
-/** Adds one message to a score: the levels of its readings, in order, and the message's status in a joined text. */
-export function addToScore(score, levels, status = 'ok') {
-  const {outcome, level} = outcomeOf(levels, status)
+/**
+ * Adds one message to a score: the levels of its readings, in order, the message's status in a joined text and the
+ * levels of the linked spans it belongs to. A span counts as one reading of the message, after its own readings.
+ */
+export function addToScore(score, levels, status = 'ok', spanLevels = []) {
+  const {outcome, level} = outcomeOf(levels, status, spanLevels)
+  const all = [...levels, ...spanLevels]
   score.messages++
-  score.readings += levels.length
+  score.readings += all.length
   if (outcome === 'accepted') { score.accepted++; score[level]++ } else score[outcome]++
-  if (GOAL_LEVELS.includes(levels[0])) score.top1++
-  if (levels[0] === 'waiting') score.top1Waiting++
-  if (levels.length === 1) {
+  if (GOAL_LEVELS.includes(all[0])) score.top1++
+  if (all[0] === 'waiting') score.top1Waiting++
+  if (all.length === 1) {
     score.single++
     if (outcome === 'accepted') score.singleAccepted++
     else if (outcome === 'waiting') score.singleWaiting++
     else score.singleWrong++
-  } else if (levels.length > 1) score.several++
+  } else if (all.length > 1) score.several++
   return outcome
+}
+
+/** An empty count of the linked spans of one reader: spans, messages in them, and how the judge settled them. */
+export const emptySpanScore = () => ({spans: 0, messages: 0, accepted: 0, acceptedMessages: 0, rejected: 0, rejectedMessages: 0,
+  waiting: 0, waitingMessages: 0, noCircuit: 0, noCircuitMessages: 0})
+/** Adds one linked span to a span count: its level (L8-L10 accepted, L1-L6 rejected, 'waiting', or null with no valid circuit). */
+export function addSpanToScore(score, level, messages) {
+  const kind = level === null ? 'noCircuit' : GOAL_LEVELS.includes(level) ? 'accepted' : level === 'waiting' ? 'waiting' : 'rejected'
+  score.spans++; score.messages += messages
+  score[kind]++; score[kind + 'Messages'] += messages
+  return kind
 }
 
 /** The shares of a score: GOAL (one reading acceptable), its upper bound with every waiting reading accepted, top-1. */
