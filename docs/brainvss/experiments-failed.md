@@ -96,6 +96,25 @@ score as high as the label or higher. The selective rule's thresholds did not tr
 Seven features from the beacon's own reading added to B2: AUC 0.778 to 0.781. No information beyond the guided
 score; parked as a general confidence feature.
 
+## E1S screens: wire stars for the gates (first try), the head re-keyed at close
+
+**What.** Two changes against E1's weak close and open decisions, each screened at an equal budget against the same
+continuation with nothing new (470 steps from `e1l-k3`; dev split, never trained on). S1 (`train.py --starread 4`): the
+gates also read the open wire's, the holder's and the last closed wire's stars, bound with the incoming word's kind,
+against learned prototype stars, with part weights starting at 0. S2 (`decode.py --relax-head --rekey-head`): a nominal
+with no head may close, its close gate asked on the state where its most head-like word is already the head.
+
+| Screen | Dev table: close / open / key errors | Messages fixed / broken on dev500 (grouping) |
+| --- | --- | --- |
+| base | 835 / 517 / 458 | - |
+| S1 wire stars | 852 / 496 / 478 | 17 / 14 (p = 0.72) |
+| S2 head re-keyed (decode of `e1l-k3`) | - | 3 / 10 |
+
+**Causes.** S1: not a test of the idea. The part weights stayed at about 0.01: with weights at 0 the prototypes get no
+gradient, and the weights' own gradient has no direction at random prototypes. To be screened again on the new base
+with a readout that starts at zero and learns at once (a zero-start linear map). S2: the gate was never trained on a
+re-keyed state, and closes wrongly more often than it repairs. Closed. Details: [E1S.md](../../strategies/brainvss/e1/E1S.md).
+
 ---
 
 Next: [E1 and E1c: the book's reader](e1.md) · Up: [brainVSS](README.md)
