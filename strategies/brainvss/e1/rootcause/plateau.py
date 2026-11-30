@@ -80,7 +80,8 @@ def build(run, D):
     torch.manual_seed(1)
     model = E1(a['D'], W, G, M=a['M'], beacon_raw=not a.get('beacon_phase'), holder=a.get('holder'), stack=a.get('stack'), coord=a.get('coord'),
                gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=True, starread=a.get('starread', 0), fast_real=True, fast_votes=True,
-               starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False))
+               starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
+               C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64))
     sd = ck['state']; own = model.state_dict()
     for k_, v_ in list(sd.items()):     # train.py --rp from a model without it (e1l-k4): the new gate outputs start rare
         if k_ in own and own[k_].dim() == v_.dim() and own[k_].shape != v_.shape:

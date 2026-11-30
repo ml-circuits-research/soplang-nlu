@@ -27,7 +27,7 @@ def main():
     ck = torch.load(md + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
     EV = Data(a_.data + '/fresh-f'); W = torch.as_tensor(word_stars(EV.vocab, 1024)); G = torch.as_tensor(gap_stars(EV.gvocab, 1024))
     m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False), rp=a.get('rp', False), starread=a.get('starread', 0),
-               starread_lin=a.get('starread_lin', False))
+               starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False), C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64))
     m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
     R = Dc.Reader(md); R.branch_lim = 3
     post = {}

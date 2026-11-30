@@ -212,7 +212,8 @@ def main():
     EV = Data(a_.records); W = torch.as_tensor(word_stars(EV.vocab, a['D'])); G = torch.as_tensor(gap_stars(EV.gvocab, a['D']))
     m = E1(a['D'], W, G, M=a['M'], beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
            gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
-                    starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False))
+                    starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
+           C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64))
     m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
     R = Dc.Reader(a_.run); R.branch_lim = 3; R.parity2 = rpar; R.end_open = a_.end_open or rpar
     set_valid(a_.valid_rules)
