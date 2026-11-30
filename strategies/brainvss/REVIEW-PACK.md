@@ -166,6 +166,7 @@ v6 records, reader with `--parity2`. Details: `e1/E1L.md` section 4.
 | new: soft receivers of "close one more level" | written on the holder before the close (without the closed star) | written on the state with that close applied | fixed |
 | new: a second star at a single-valued key | refused by the reader (57 dev labels unreadable), allowed in the records | allowed while reading; after the last word a coordination gathers them first | fixed |
 | new: a reopened wire closing again | a CHILD record, while the reader asks nothing | no record | fixed |
+| found after v6: invalid circuits in free reading | the e2-k5 decode of dev500 gave 16 invalid circuits (e1l-k4: 8): two subjects or two `to`s on one wire, an ellipsis of a clause without a verb, mixed conjuncts. Cause: v6 lets a second star wait at a single-valued key for a coordination that may never open; the forced close after the last word skipped `can_close`; the point and the conjunct choices had no type or verb check | `--valid-rules 1` (`context.VALID`, one rule for the records and the reader): first 300 dev500 messages 9 invalid to 0, reachability unchanged, parity 0; records differ from v6 in 2 of 21,457 POINTC records (accepted, v6 kept) | fixed (job C, commit 3267abc; at decoding) |
 
 Totals on 1,000 fresh-f messages: context fields differing above 1e-3: 3,731 before, 0 after; decision scores
 differing above 0.05: 549 before (largest 6.1), 0 after (largest 0.001); legal options differing: 40,884 before, 0
