@@ -109,3 +109,57 @@ intact (0 fixes, 25 breaks among single-key changes). On gold grouping and edges
 rescues: 20 of 2,592 messages, so no third-reading slot. Per the stopping rule, the next effort goes to the judged
 spaCy/rVSS selector (the one-reading decision), not to E1 decoder changes. If E1 is pursued, the next first-error
 classes behind attachment are word keys and the relation-ambiguity mark.
+
+## Self-review and re-prioritised plan (2026-11-30, coordinator)
+
+The owner asked for a review of how the work was run and one consolidated plan instead of many small steps.
+
+### What the evidence supports
+
+| Claim | Evidence | Strength |
+| --- | --- | --- |
+| The mechanism is enough | every gate right: grouping 85.3%; plus word keys 88.4% (rVSS 73.5%) | strong |
+| Train/read mismatches cost whole points | the one fixed (live records) gave dev grouping +3.7 and in-wire coordination 3/112 -> 90/120; eight more are listed | strong |
+| The reader cannot express 7.1% of labels | 184 labels need reopen/point or an open at the end | strong |
+| E1 is under-trained against rVSS | about 1-3 epochs with its stack parts vs 8; each epoch gives about +1.5-2 dev grouping and -10% close errors | medium (one seed) |
+| No architecture change tried so far helps | one softmax, larger memories, head at close, coordination drawing: neutral or worse at equal budget | medium |
+| "rVSS's view adds nothing" | a probe trained on 15,000 messages only | weak: do not rely on it |
+
+### What was wrong in the execution
+
+1. Architecture experiments ran on a base with known code defects, so every comparison was confounded.
+2. One GPU, no order: low-value runs (larger memories, E7b evals) ran before the main fix.
+3. Each variant was judged by a full free decode (25+ minutes of CPU), although a teacher-forced table is enough
+   once training and reading agree.
+4. Teacher-forced tables were read on fresh f, the held-out set. Selection must use dev; fresh f is for the end.
+5. Budgets were unequal and seeds single; small differences were read as results.
+6. Several agents edited one working tree; one commit took another agent's unfinished edits.
+
+### The plan: one base, one experimental module, cheap checks
+
+**Fixed in the architecture (principle, no experiment needed):**
+1. One state description for training and reading, with the parity check as a standing test (0 differences).
+2. The full move set: reopen, point, an open at the end, the message level described like a wire. Target: every
+   label's oracle path can be replayed (reachability about 100%, now 92.9%).
+3. The same legality rules in training records and in reading.
+4. Training budget matched to rVSS (8 epochs) before any comparison with rVSS.
+
+These make the new base, **E1v2** (records v6).
+
+**Experimental, modular, behind a flag:** the gates also read the wires' stars (`--starread`). It is kept only if
+it wins the cheap checks at equal budget. No other variant is started without a positive probe.
+
+**Cheap indirect checks, in this order (a later one runs only if the earlier passes):**
+
+| Check | Cost | Passes when |
+| --- | --- | --- |
+| Parity test | seconds | 0 differences between training records and reading |
+| Reachability | minutes, CPU | the label's moves replay for about 100% of dev labels |
+| Teacher-forced table on dev records (not fresh f): close errors (premature, missed, stay after a close), open errors, key errors, messages with every move right | 2-3 minutes, GPU | better than the base at the same budget; "every move right" tracks free exact (42.0% vs 40.9% on dev) |
+| Paired decode on dev500 | 10 minutes, CPU | more messages fixed than broken (sign test), not only a higher percentage |
+| Full dev and fresh f decode, class table against rVSS | 1 hour, CPU | only for the final model of a stage |
+
+**Order of work.** (1) E1v2 base: parity fixes and moves, checks 1-2. (2) `--starread` screened on E1v2 with
+check 3, then 4. (3) One long run of the chosen configuration to the matched budget, check 3 after every epoch,
+check 5 at the end. (4) The soft star (E7) and the official benchmark on the result. (5) Only then Astra on the
+remaining failures.

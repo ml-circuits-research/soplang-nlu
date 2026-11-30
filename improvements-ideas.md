@@ -200,6 +200,10 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- Re-prioritised brainVSS plan (owner 2026-11-30, strategies/brainvss/PLAN.md "Self-review"): fix by principle
+  first (one state description with a standing parity test, full move set, same legality, matched budget = base
+  E1v2 on records v6); one experimental module behind a flag (--starread); cheap checks in order: parity,
+  reachability, teacher-forced table on dev records, paired dev500 decode, full decode only for a stage's final model.
 - Method (owner 2026-11-30): settle brainVSS's architecture with equal-budget screens and learning curves (1/8, 1/4,
   1/2 epoch on a fixed 500-message dev subset) before long training; no training on the new large dataset until the
   architecture is fixed, so that more data does not hide which architecture is right. One softmax (e1one-k3) 46.7 /
