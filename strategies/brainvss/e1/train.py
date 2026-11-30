@@ -395,8 +395,26 @@ def main():
     if a.lex:           # --lex N: rows for the words seen at least N times in the training split (the dev split excluded)
         model.lexrow.copy_(torch.as_tensor(lexrow)); print('lex: rows for', lex_rows, 'words seen at least', a.lex, 'times', flush=True)
     if a.init:
-        sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
+        ck_init = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)
+        sd = ck_init['state']
         own = model.state_dict()
+        # --lex / --kind-lex from an init trained on other records: the per-word tables' rows are by the init's vocabulary,
+        # so they are carried over word by word (the rows of the words both vocabularies keep; the unseen row as is); the
+        # row maps (lexrow, kindrow) are always this run's own
+        old_ix = {w: i for i, w in enumerate(ck_init.get('words', []))}
+        for tab, rowbuf, axis in (('TL', 'lexrow', 1), ('TK', 'kindrow', 0)):
+            if tab in sd and rowbuf in sd and tab in own:
+                T_old, r_old, T_new, r_new = sd[tab], sd[rowbuf].cpu(), own[tab].clone(), getattr(model, rowbuf).cpu()
+                n_old, n_new = T_old.shape[axis] - 1, T_new.shape[axis] - 1
+                src, dst = [n_old], [n_new]
+                for j, w in enumerate(words):
+                    rn, i = int(r_new[j]), old_ix.get(w)
+                    if rn < n_new and i is not None and i < len(r_old) and int(r_old[i]) < n_old: src.append(int(r_old[i])); dst.append(rn)
+                src, dst = torch.as_tensor(src, device=T_old.device), torch.as_tensor(dst, device=T_old.device)
+                if axis == 0: T_new[dst] = T_old[src].to(T_new.dtype)
+                else: T_new[:, dst] = T_old[:, src].to(T_new.dtype)
+                sd[tab] = T_new; print('init: %s rows carried over by word: %d of %d' % (tab, len(dst) - 1, n_new), flush=True)
+            sd.pop(rowbuf, None)
         for gname in ('G1', 'G2'):         # --gm larger than the init's slots: repeat the trained slots (keys with small noise)
             q, v = sd.get(gname + '.Q'), sd.get(gname + '.V')
             if q is not None and own[gname + '.Q'].shape != q.shape and own[gname + '.Q'].shape[0] % q.shape[0] == 0:
