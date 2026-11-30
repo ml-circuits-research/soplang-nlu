@@ -326,6 +326,8 @@ def main():
     ap.add_argument('--C', type=int, default=64, help='number of word kinds (the first level of the kind cleanup); a model trained from scratch only')
     ap.add_argument('--C2', type=int, default=64, help='number of second-level word kinds; from scratch only')
     ap.add_argument('--CK', type=int, default=64, help='number of constellation (closed wire) kinds; from scratch only')
+    ap.add_argument('--lex', type=int, default=0, help='PLATEAU.md form (b): learned evidence per word for the key vote, a table over the 9 word keys for the '
+                    'incoming word and one for the next word, zero at the start; N: words seen fewer than N times in the training split share the unseen row (0: off)')
     ap.add_argument('--look-lex', action='store_true', help='PLATEAU.md: the route book\'s lexical lookahead drawing: the word\'s own star and the next word\'s star, '
                     'each bound to a learned star of the wire type (zero at the start), join the key vote')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
@@ -347,9 +349,17 @@ def main():
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
+    lex_rows = 0
+    if a.lex:
+        tm = TR.msgs[trainset]; ti = np.concatenate([np.arange(s0, s0 + n0) for s0, n0 in zip(tm[:, 0], tm[:, 1])])
+        cnt = np.bincount(TR.toks[ti], minlength=len(words))[:len(words)]; keep = np.nonzero(cnt >= a.lex)[0]; lex_rows = len(keep)
+        lexrow = np.full(len(words), lex_rows, np.int64); lexrow[keep] = np.arange(lex_rows)
+    a.lex_rows = lex_rows
     model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
                 fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
-                C=a.C, C2=a.C2, CK=a.CK).to(dev)
+                C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows).to(dev)
+    if a.lex:           # --lex N: rows for the words seen at least N times in the training split (the dev split excluded)
+        model.lexrow.copy_(torch.as_tensor(lexrow)); print('lex: rows for', lex_rows, 'words seen at least', a.lex, 'times', flush=True)
     if a.init:
         sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
         own = model.state_dict()
