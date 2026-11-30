@@ -26,6 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from model import E1, Data, word_stars, gap_stars, polar, NK, DRAW, NG, NG_RP, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
 from prep import KINDS, K, FAM, BUCKETS, KEYS, OPEN_LAB, FORMS, ASIDE
 from prep import C_KIND, C_X, C_STOK, C_SWIRE, C_PS, C_CUR, C_LAB, C_ROW, C_XT, C_OPEN, C_RANK
+try: from prep import C_OMASK
+except ImportError: C_OMASK = 25
 
 KEYREC = [K['PLACE'], K['CHILD'], K['CLAIM'], K['CONJ']]
 
@@ -78,9 +80,14 @@ def forward(model, b, want_cos=True):
         isend = b['right'][rec_cur(b)] == 0
         ol = torch.cat([ol, gates[:, G_REOPEN:G_REOPEN + 1].masked_fill(isend[:, None], -1e9)], 1)
         out['point'] = torch.cat([torch.zeros_like(gates[:, :1]), gates[:, G_POINT:G_POINT + 4]], 1)
+    if rec.shape[1] > C_OMASK:      # records v6 (prep.py --parity2): the reader's legal open options, a bit each (context.open_legal)
+        raw = torch.cat([gates[:, 1:6], gates[:, G_REOPEN:G_REOPEN + 1]], 1) if model.rp else gates[:, 1:6]
+        bits = rec[:, C_OMASK]; lg = ((bits[:, None] >> torch.arange(raw.shape[1], device=rec.device)[None]) & 1).bool()
+        ol = torch.where((bits > 0)[:, None], raw.masked_fill(~lg, -1e9), ol)
     out['open'] = ol
     fr = torch.nonzero(kind == K['FORM'])[:, 0]
     X = rec[fr, C_X].clamp_min(0); op = rec[fr, C_OPEN]
+    X = torch.where(rec[fr, C_SWIRE] >= 0, rec[fr, C_SWIRE], X)      # records v6: the wire's kind as it stands at this close (prep.py kindwire)
     out['form_idx'] = fr
     out['form'] = model.form(piY[X], pi[rec[fr, C_CUR]], pi[op.clamp_min(0)] * (op >= 0)[:, None], c['empty'][fr], rec[fr, C_XT], rec[fr, C_RANK].long())
     # soft receivers: log-probability of each term's gate path
@@ -314,6 +321,7 @@ def main():
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     t0 = time.time()
     TR = Data(a.train)
+    a.parity2 = bool(TR.rec.shape[1] > C_OMASK)     # records v6 (prep.py --parity2): saved in the args, so decode.py reads with the same rules
     if a.one_softmax: TR.stay_pairs()
     vocab = {w: i for i, w in enumerate(TR.vocab)}; gvoc = {g: i for i, g in enumerate(TR.gvocab)}
     for w in json.load(open(a.eval + '.vocab.json')): vocab.setdefault(w, len(vocab))
