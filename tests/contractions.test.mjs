@@ -204,3 +204,10 @@ test('a file of judged circuits changes only the circuit of a line, whichever wa
   assert.equal(JSON.parse(lines[1]).sop, CANT)
   assert.equal(lines[2], '{"text":"Find it","sop":"@c1 syntax.clause form=imperative verb=\\"Find\\" complement=$n1\\n@n1 syntax.nominal head=\\"it\\""}')
 })
+
+test('a line with the circuits of several readers rewrites each; a reader\'s circuit that cannot be rewritten stays', () => {
+  const broken = '@c1 syntax.clause form=declarative verb="find"'
+  const line = JSON.stringify({text: "I can't find it", sop: CANT_SPLIT, pick: 'agree', spacy: CANT_SPLIT, rvss: broken, spacyScore: 0.9})
+  const row = JSON.parse(migrateJsonl(line + '\n').split('\n')[0])
+  assert.deepEqual([row.sop, row.spacy, row.rvss, row.pick, row.spacyScore], [CANT, CANT, broken, 'agree', 0.9])
+})

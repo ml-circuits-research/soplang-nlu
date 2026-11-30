@@ -20,6 +20,7 @@ The living plan is the journal, [improvements-ideas.md](../../improvements-ideas
 | --- | --- |
 | [Goal and plan](goal-and-plan.md) | The goal, the measure GOAL, how the work is organised, and where the plan, the current work and the open points live. |
 | [Later work](later-work.md) | Richer inputs (formulas, notations, diagrams, code), how word categories meet the schema, punctuation and layout today. |
+| [Contractions as full words](contractions-migration.md) | The prepared change of the word cutter ("can't" read as "can not"): the rules, the dry run over the labels, the open cases, the steps to apply it. |
 | [What is new](what-is-new.md) | For each piece of the project, one line on what was designed here, with a link to its full Standard / New here / Particular block. |
 | [Decisions D1–D15](decisions.md) | The owner's decisions of 2026-11-27, each with its reason, consequence and commits. The only page that gives their reasons. |
 | [Tool choices T1–T4](tool-decisions.md) | Choices written in the code rather than made by the owner, and the choices whose reason is not recorded. |
