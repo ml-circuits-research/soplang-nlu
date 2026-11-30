@@ -69,10 +69,10 @@ class Reader:
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
-                    gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False))
+                    gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0))
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
-        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False
+        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
         m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
@@ -148,12 +148,14 @@ class Reader:
                    pathpre=self.thT[xt] + pre, empty=m.dom[xt] & ~filled, claimed=1.0 if kind == 'CLAIM' else 0.0,
                    picur=self.pi[cur], nheld=min(sum(len(E.held) for E in S.stack), 3), rank=rank, allowed=allowed)
         if m.stack:
-            out['child_X'] = self.view(H, h, p_s, mem)['child']
+            vx = self.view(H, h, p_s, mem); out['child_X'] = vx['child']
+            if m.starread: out['star_X'] = vx['star']
             ix = next((i for i, E in enumerate(S.stack) if E.h == h), None)
             for d_, sfx in ((1, '_H'), (2, '_A')):
                 g = S.stack[ix - d_].h if ix is not None and ix - d_ >= 0 else None
                 v = self.view(H, g, p_s)
                 out.update({'xt' + sfx: v['xt'], 'ko' + sfx: v['ko'], 'empty' + sfx: v['empty'], 'child' + sfx: v['child']})
+                if m.starread and sfx == '_H': out['star_H'] = v['star']
                 if sfx == '_H': out.update(kprev_H=v['last'], Rprev_H=v['Rprev'], dprev_H=v['dprev'], dpos_H=v['dpos'], pathpre_H=v['pathpre'])
                 else: out['last_A'] = v['last']
             out.update(kn1=self.kap[min(cur + 1, self.n)], kn2=self.kap[min(cur + 2, self.n)], gate=kind in ('PLACE', 'REOPEN', 'POINT', 'POINTC'))
@@ -167,13 +169,17 @@ class Reader:
         m = self.m; S = H.S; D = self.D
         if g is None:
             return dict(xt=XNONE, ko=self.ones, last=self.ones, Rprev=self.ones, dprev=0, dpos=0, pathpre=torch.zeros(D),
-                        empty=torch.zeros(NK, dtype=torch.bool), child=self.ones)
+                        empty=torch.zeros(NK, dtype=torch.bool), child=self.ones, star=torch.zeros(D, dtype=torch.complex64))
         xt = XT.index(S.node(g).t)
         if mem is None: mem = self.members(H, g) if (g != 'M' or self.mwire) else []
         filled = torch.zeros(NK, dtype=torch.bool)
         for x in mem: filled[KI[x[2]]] = True
         ch = [x for x in mem if x[1] == 1]
-        return dict(xt=xt, ko=self.kap[S.opener(S.node(g))] if g != 'M' else self.ones,
+        star = torch.zeros(D, dtype=torch.complex64)
+        if m.starread and mem:        # E1S S1: the wire's kind-track star seen from p_s (model.star_of; the same terms as the records)
+            dom = DOM[S.node(g).t]; tm = [m.R[KI[x[2]]] * m.Zs(torch.tensor([x[0]]))[0].conj() * x[3] for x in mem if x[2] in dom]
+            if tm: star = m.star_of(torch.stack(tm).sum(0, keepdim=True), len(mem), p_s)[0]
+        return dict(star=star, xt=xt, ko=self.kap[S.opener(S.node(g))] if g != 'M' else self.ones,
                     last=mem[-1][3] if mem else self.ones, Rprev=m.R[KI[mem[-1][2]]] if mem else self.ones,
                     dprev=p_s - mem[-1][0] if mem else 0, dpos=p_s - self.origin(S, g),
                     pathpre=self.thT[min(xt, 4)] + (torch.stack([x[4] for x in mem]).sum(0) if mem else torch.zeros(D)),
@@ -187,6 +193,7 @@ class Reader:
                  dpos=tn('dpos'), dprev=tn('dprev'), pathpre=st('pathpre'), empty=st('empty'), claimed=tn('claimed', torch.float32),
                  picur=st('picur'), nheld=tn('nheld'), rank=tn('rank'), allowed=st('allowed'))
         if self.m.stack:
+            if self.m.starread: c['star_X'] = st('star_X'); c['star_H'] = st('star_H')
             for k in ('child_X', 'ko_H', 'kprev_H', 'Rprev_H', 'pathpre_H', 'empty_H', 'child_H', 'ko_A', 'last_A', 'empty_A', 'child_A', 'kn1', 'kn2'): c[k] = st(k)
             for k in ('xt_H', 'dprev_H', 'dpos_H', 'xt_A'): c[k] = tn(k)
             c['gate'] = tn('gate', torch.bool)
@@ -423,10 +430,15 @@ class Reader:
                     # word with the best head log-probability (relative to its own key) becomes the head, at that cost
                     rep = self.head_repair(H, h)
                     if rep is not None:
-                        lp, gates = self.run([self.ctx(H, h, ('w', S.p), 'PLACE')])
+                        R_ = H
+                        if self.rekey_head:   # E1S S2: the close gate asked on the state with the head re-keyed (its beacon no longer says "head empty")
+                            R_ = H.clone(); self.apply_repair(R_, h, rep)
+                        lp, gates = self.run([self.ctx(R_, h, ('w', S.p), 'PLACE')])
                         g = float(gates[0, 0]); lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
                         if lc + rep[0] > ls - branch_lim:
-                            G = H.clone(); self.apply_repair(G, h, rep); G.logp += lc + rep[0]
+                            G = R_.clone() if self.rekey_head else H.clone()
+                            if not self.rekey_head: self.apply_repair(G, h, rep)
+                            G.logp += lc + rep[0]
                             todo += [(K, 'C') for K in self.do_close(G, branch=True)]
                         G = H.clone(); G.logp += ls; todo.append((G, 'O')); continue
                 todo.append((H, 'O')); continue
@@ -526,6 +538,8 @@ def main():
     ap.add_argument('--nbest', type=int, default=1, help='also write up to this many distinct finished readings with their scores')
     ap.add_argument('--branch-atoms', action='store_true', help='E7b: close atoms (clause form, relation ambiguity) branch like the keys')
     ap.add_argument('--relax-head', action='store_true', help='rootcause-opus: a nominal with no head may close when the close gate wants it, its most head-like word becoming the head at the cost of that key change')
+    ap.add_argument('--rekey-head', action='store_true', help='E1S S2 (with --relax-head): the close gate of a nominal with no head is asked on the state where its most '
+                    'head-like word is already re-keyed as the head, so the gate decides on the wire, not on "head still empty"')
     ap.add_argument('--end-open', action='store_true', help='ROOT-CAUSE.md cause 2: after the last word the open gate is asked at the message level even when '
                     'nothing is held aside, so a coordination can open over the closed top wires (the training records hold this decision)')
     a = ap.parse_args()
@@ -533,7 +547,7 @@ def main():
     for f in a.stations.split(','):
         for l in open(f):
             o = json.loads(l); post[o['key']] = o['post']
-    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head; R.end_open = a.end_open
+    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head; R.rekey_head = a.rekey_head; R.end_open = a.end_open
     si, sk = map(int, a.shard.split('/'))
     rows = [json.loads(l) for l in open(a.inputs)]
     if a.limit: rows = rows[:a.limit]
