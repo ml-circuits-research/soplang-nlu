@@ -288,6 +288,11 @@ def evaluate(model, D, dev, bs=256, limit=0):
             'messages with every move right': f(msg_ok), 'mean per-wire cos': round(float(torch.cat(cosv).mean()), 4)}
 
 
+# the arguments that fix the model's shape and inputs: an --eval-only run takes them from the --init model, not from the command line
+ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
+             'one_softmax', 'joint', 'joint_norm')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--train', required=True); ap.add_argument('--eval', required=True); ap.add_argument('--out', required=True)
@@ -308,7 +313,7 @@ def main():
     ap.add_argument('--joint-norm', action='store_true', help='with --joint: score each gate decision by its local log-probability, not its raw logit (raw logits are shift-free per decision, so paths with more opens gain arbitrary offsets)')
     ap.add_argument('--coord', action='store_true', help='E1c rank 3: the coordination drawing (needs --stack)')
     ap.add_argument('--stack', action='store_true', help='E1c: the gates see the holder and next ancestor, the route book votes in top and holder, the next two words')
-    ap.add_argument('--eval-only', action='store_true', help='no training: evaluate the --init model (its own settings) under teacher forcing')
+    ap.add_argument('--eval-only', action='store_true', help='no training: evaluate the --init model under teacher forcing; the model\'s shape (ARCH_ARGS) comes from its saved arguments')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
     ap.add_argument('--gm', type=int, default=0, help='slots of the pair memories G1, G2 (0: --M); from a smaller --init, the trained slots are repeated with a little noise on the keys, so the start reads as the init')
     ap.add_argument('--one-softmax', action='store_true', help='variant b (ROOT-CAUSE.md fix 3): close, place and every open type also scored in one softmax '
@@ -328,12 +333,19 @@ def main():
     ap.add_argument('--CK', type=int, default=64, help='number of constellation (closed wire) kinds; from scratch only')
     ap.add_argument('--lex', type=int, default=0, help='PLATEAU.md form (b): learned evidence per word for the key vote, a table over the 9 word keys for the '
                     'incoming word and one for the next word, zero at the start; N: words seen fewer than N times in the training split share the unseen row (0: off)')
+    ap.add_argument('--kind-lex', type=int, default=0, help='a learned index of words and their roles: a table with one row of C numbers per word, added to the word\'s '
+                    'kind scores before the softmax, zero at the start; N: words seen fewer than N times in the training split share the unseen row (0: off)')
     ap.add_argument('--look-lex', action='store_true', help='PLATEAU.md: the route book\'s lexical lookahead drawing: the word\'s own star and the next word\'s star, '
                     'each bound to a learned star of the wire type (zero at the start), join the key vote')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     ap.add_argument('--fast-real', action='store_true', help='SPEED.md: Re(x @ Y^H) and real-weighted mixes of complex stars as real matmuls (the same numbers up to float rounding)')
     ap.add_argument('--fast-votes', action='store_true', help='SPEED.md: the stack parts\' eight route-book votes in one pass sharing the terms the type tried does not change (the same numbers up to float rounding)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    if a.eval_only and a.init:          # an evaluation builds the model the run trained: its architecture comes from the saved arguments
+        saved = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('args', {})
+        for k in ARCH_ARGS:
+            if k in saved and getattr(a, k, None) != saved[k]:
+                print('eval-only: --%s %s from the model (was %s)' % (k.replace('_', '-'), saved[k], getattr(a, k, None)), flush=True); setattr(a, k, saved[k])
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     t0 = time.time()
@@ -355,9 +367,17 @@ def main():
         cnt = np.bincount(TR.toks[ti], minlength=len(words))[:len(words)]; keep = np.nonzero(cnt >= a.lex)[0]; lex_rows = len(keep)
         lexrow = np.full(len(words), lex_rows, np.int64); lexrow[keep] = np.arange(lex_rows)
     a.lex_rows = lex_rows
+    kind_rows = 0
+    if a.kind_lex:
+        tm = TR.msgs[trainset]; ti = np.concatenate([np.arange(s0, s0 + n0) for s0, n0 in zip(tm[:, 0], tm[:, 1])])
+        cnt = np.bincount(TR.toks[ti], minlength=len(words))[:len(words)]; keepk = np.nonzero(cnt >= a.kind_lex)[0]; kind_rows = len(keepk)
+        kindrow = np.full(len(words), kind_rows, np.int64); kindrow[keepk] = np.arange(kind_rows)
+    a.kind_rows = kind_rows
     model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
                 fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
-                C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows).to(dev)
+                C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows).to(dev)
+    if a.kind_lex:      # --kind-lex N: rows for the words seen at least N times in the training split (the dev split excluded)
+        model.kindrow.copy_(torch.as_tensor(kindrow)); print('kind-lex: rows for', kind_rows, 'words seen at least', a.kind_lex, 'times', flush=True)
     if a.lex:           # --lex N: rows for the words seen at least N times in the training split (the dev split excluded)
         model.lexrow.copy_(torch.as_tensor(lexrow)); print('lex: rows for', lex_rows, 'words seen at least', a.lex, 'times', flush=True)
     if a.init:

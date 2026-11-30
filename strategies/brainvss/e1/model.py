@@ -79,7 +79,7 @@ class GateMem(nn.Module):
 
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
-                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0):
+                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0, kind_rows=0):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -196,6 +196,18 @@ class E1(nn.Module):
             self.register_buffer('lexrow', torch.full((W.shape[0],), lex_rows, dtype=torch.long))     # set by train.py
             self.TL = nn.Parameter(torch.zeros(2, lex_rows + 1, 9))                                 # row lex_rows: unseen
             self.register_buffer('wkidx', torch.tensor([KEYS.index(k) for k in ('head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse')]), persistent=False)
+        # --kind-lex N (docs/brainvss/book-changes.md, "a learned index of words and their roles"; the owner's form, 2026-11-30): the
+        # word kinds also hear the word itself through a learned table, one row of C numbers per word, added to the kind
+        # scores before the softmax: pi = softmax(beta_k * cos(window, K) + TK[word]). The window (word stars, stations, gaps)
+        # still votes, so a word with several roles keeps them and the context picks; the table lets a word's roles be
+        # sharp, which the cleanup against K alone cannot be (a kind star close to n random word stars has cosine about
+        # 1 / sqrt(n) with each). Words seen fewer than N times in the training split share one row ("unseen": they fall
+        # back to the window); kindrow maps a vocabulary index to its row (saved with the model; decode.py maps by the
+        # word's text). Zero at the start, so step 0 reads as the init. Made last (no random draws).
+        self.kind_rows = kind_rows
+        if kind_rows:
+            self.register_buffer('kindrow', torch.full((W.shape[0],), kind_rows, dtype=torch.long))   # set by train.py
+            self.TK = nn.Parameter(torch.zeros(kind_rows + 1, C))                                     # row kind_rows: unseen
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
@@ -250,8 +262,9 @@ class E1(nn.Module):
     def Z(self, d):
         return polar(d.float()[:, None] * self.phi[None])
 
-    def kinds(self, wid, left, right, post, gb, ga):
-        """kinds of a run of messages' tokens (left/right: tokens to the message's start/end)"""
+    def kinds(self, wid, left, right, post, gb, ga, krow=None):
+        """kinds of a run of messages' tokens (left/right: tokens to the message's start/end); krow: with --kind-lex, each
+        token's row of TK when wid does not index the model's vocabulary (decode.py: by the word's text)"""
         hv = self._mix(post, self.Hs)
         n = len(wid); ar = torch.arange(n, device=wid.device)
         x = self.lamg[0] * self.G[gb][:, self.rho[2]] + self.lamg[1] * self.G[ga][:, self.rho[4]]
@@ -261,7 +274,11 @@ class E1(nn.Module):
             x = x + self.lam[j] * self.W[wid[idx]][:, self.rho[j]] * ok + self.lamh[j] * hv[idx][:, self.rho[j]] * ok
         x = x / x.abs().clamp_min(1e-6)
         Kc = polar(self.K)
-        pi = torch.softmax(self.beta_k * self._re(x, Kc) / self.D, -1)
+        if self.kind_rows:      # --kind-lex: the word's own row joins the window's scores
+            if krow is None:
+                V_ = len(self.kindrow); krow = torch.where(wid < V_, self.kindrow[wid.clamp(max=V_ - 1)], torch.full_like(wid, self.kind_rows))
+            pi = torch.softmax(self.beta_k * self._re(x, Kc) / self.D + self.TK[krow], -1)
+        else: pi = torch.softmax(self.beta_k * self._re(x, Kc) / self.D, -1)
         kap = self._mix(pi, Kc)
         x2 = 0
         for j, d in enumerate(range(-3, 4)):

@@ -209,7 +209,7 @@ def main():
                                        blocked_by=dict(why[k].most_common())) for k in why}
         print(json.dumps(res['reachability'], indent=1)[:3000], flush=True)
     ck = torch.load(a_.run + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
-    if a.get('lex_rows'):     # --lex: the records read in the model's vocabulary (its rows are by vocabulary index), extended as train.py does
+    if a.get('lex_rows') or a.get('kind_rows'):     # --lex, --kind-lex: the records read in the model's vocabulary (its rows are by vocabulary index), extended as train.py does
         vocab = {w: i for i, w in enumerate(ck['words'])}; gvoc = {g: i for i, g in enumerate(ck['gaps'])}
         for w in json.load(open(a_.records + '.vocab.json')): vocab.setdefault(w, len(vocab))
         for g in json.load(open(a_.records + '.gaps.json')): gvoc.setdefault(g, len(gvoc))
@@ -219,10 +219,12 @@ def main():
     m = E1(a['D'], W, G, M=a['M'], beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
            gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
-           C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0))
+           C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0))
     sd_ = {k: v for k, v in ck['state'].items() if k not in ('W', 'G')}
     if 'lexrow' in sd_:       # --lex: the extended vocabulary's new words have no row
         lr_ = torch.full((W.shape[0],), a['lex_rows'], dtype=torch.long); lr_[:len(sd_['lexrow'])] = sd_['lexrow']; sd_['lexrow'] = lr_
+    if 'kindrow' in sd_:      # --kind-lex: the same for the kind table's rows
+        kr_ = torch.full((W.shape[0],), a['kind_rows'], dtype=torch.long); kr_[:len(sd_['kindrow'])] = sd_['kindrow']; sd_['kindrow'] = kr_
     m.load_state_dict(sd_, strict=False); m.eval()
     R = Dc.Reader(a_.run); R.branch_lim = 3; R.parity2 = rpar; R.end_open = a_.end_open or rpar
     set_valid(a_.valid_rules)
