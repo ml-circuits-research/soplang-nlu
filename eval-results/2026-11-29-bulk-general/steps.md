@@ -41,8 +41,24 @@ First application: 456,616 picks (agreed 209,038, spaCy 149,037, rVSS 98,541), d
 | 05 | judge (scores 0.00002-0.78, newly read chunks first; 6 parallel; picks: 24,796 confirmed, 25,022 replaced) | 50,000 | 49,818 (+4 rVSS rows) | 28,540 | 21,278 | 178 | 426 | 31.2 h | 07:05-12:20 | 36f0bb36c |
 | 07 | judge (scores 0-0.845; 4 parallel; picks: 25,794 confirmed, 24,034 replaced) | 50,000 | 49,830 (+1 rVSS row) | 30,052 | 19,777 | 170 | 416 | 29.5 h | 09:17-16:42 | 57add6a7e |
 | 08 | judge (scores 0.845-0.903; 6 parallel; picks: 36,290 confirmed, 13,639 replaced) | 50,000 | 49,930 | 42,269 | 7,660 | 70 | 355 | 16.9 h | 12:48-15:39 | f6d4db3c6 |
-| 09 | judge (scores 0.903-0.918; 6 parallel; the last rows of the budget) | 20,000 | running | | | | | | 16:07- | |
+| 09 | judge (scores 0.903-0.918; 6 parallel; the last rows of the budget; picks: 15,236 confirmed, 4,742 replaced) | 20,000 | 19,978 (+1 rVSS row) | 17,406 | 2,572 | 21 | 127 | 6.1 h | 16:07-17:11 | a951fc30d |
 | 06 | judge (scores 0.78-0.835; 4 parallel; picks: 13,419 confirmed, 6,246 replaced) | 19,700 | 19,665 | 15,736 | 3,929 | 35 | 147 | 7.6 h | 07:07-09:02 | 30094652a |
 
 Owner 2026-11-30 (later): budget raised to ~290,000 judge rows after step 02 (289,700 with the pick check); the
 supervisor was restarted with BUDGET=289700.
+
+## End state (2026-11-30 17:46)
+
+The supervisor ended: every chunk read, scored and routed; 289,700 judge rows after step 02 (the budget) plus steps 01-02
+(73,167 rows) and write-01. Labels of the 937,166 population messages (`accepted_by`):
+
+| accepted_by | Messages |
+| --- | --- |
+| judge (Codex accepted the circuit) | 241,097 |
+| written (Codex corrected it) | 123,004 |
+| codex (Codex wrote it, write-01) | 41,331 |
+| agreement (rule b: spaCy and rVSS agree, score over the corpus threshold) | 87,422 |
+| pick (provisional: agreed circuit or higher score, ~88% acceptable) | 444,312 |
+| no label | 0 |
+
+About 443,000 picks remain in the judge queue (lowest score first) for a later Codex window.
