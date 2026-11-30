@@ -113,7 +113,26 @@ evaluation fix; parity test 0 differences with the flag on and off).
 | s1-k3-kindlex5 | `--kind-lex 5`: a learned row of kind scores per word, added to the window's kind scores (10,269 words, 2.6 MB) | every move right 1,078 (44.13%, +67); key errors 528 (-14%); close errors 600 / 355 (-16 / -8); opens wrong 447 (-19); dev loss 0.8448 |
 
 Reading: both per-word tables help; the index of words and roles (`--kind-lex`) helps every decision (keys, closes, opens), the key table (`--lex`) mostly keys and costs a little on closes. It supports the diagnosis that the kinds were too soft because a word's own identity barely reached them. Next: the from-scratch pairs (no stations, vector stars, general stations), then the winners combined.
-| e7-nost (chain 5, from scratch, pair of e5-k2) | `--no-stations`: the kinds without the station model (snapshot 0d46914) | queued |
+
+
+## From scratch against e5-k2: what the stations and the word vectors are worth (coordinator, 2026-11-30 evening)
+
+Each run is e5-k2 (2 epochs from scratch, records v6, seed 1, rVSS's learning-rate groups) with one difference.
+Dev, teacher forcing. e5-k2: every move right 981; key errors 665; close errors 645 / 387; opens wrong 512; dev loss 0.9705.
+
+| Run | Result |
+| --- | --- |
+| e7-nost: `--no-stations`, the kinds without the station model (snapshot 0d46914) | every move right 770 (-211); key errors 1,176 (+77%); close errors 724 / 512; opens wrong 666; dev loss 1.1551 |
+| e8-dist: `--dist-stars`, word stars from the PPMI + SVD vectors (64 dims, scale 2.0) join the kind window (snapshot 572f8e8) | every move right 929 (-52); key errors 681; close errors 635 / 462; opens wrong 548; dev loss 1.0219 |
+| e9-g: records v6g, the stations of the station model `general-2026-11-30` in place of `webmeet-2026-11-27` (snapshot 8cc2b1a records, 9b13358 training) | every move right 950 (-31); key errors 709; close errors 649 / 474; opens wrong 543; dev loss 1.0784 |
+
+Reading: the stations are worth a lot to brainVSS as it is built (without them every decision is worse; key errors
+almost double), so the book's form without a category source does not work at this budget. Neither the word stars
+from vectors nor the general station model helped at 2 epochs from scratch, against the probe (vectors cut key errors
+60% over stations alone). A likely reason, to check: in E1 everything a word says reaches the decisions only through
+its soft kind (a 64-way softmax of the normalised window), while the probe fed the vectors straight to the classifier.
+The size of the noise of a from-scratch pair is not known yet: e5-k2-s2 (seed 2) is queued (chain 8), and until it
+is read, differences of 30 to 50 messages are not conclusive.
 
 ## Lexical screens from e2-k5 (coordinator, 2026-11-30)
 
