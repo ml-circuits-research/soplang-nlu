@@ -35,6 +35,7 @@ schema will have to grow with the categories.
 | --- | --- |
 | Punctuation | Kept and used. The readers place words; each gap between words keeps its punctuation (",", "?", "." ...). It is evidence in the kind window and for the clause form, never a fixed rule. The datasets keep it in the messages. |
 | Coordination with commas | Read as coordination wires; the commas are evidence in the gaps. |
+| Contractions and possessives | Split into two words, as in the Penn Treebank and Universal Dependencies conventions (`lib/syntax.mjs`, `wordsOf`): "isn't" is "is" + "n't", "it's" is "it" + "'s", "user's" is "user" + "'s". The reason: a key holds words, and the two pieces have different roles (verb or auxiliary and negation; subject and verb; noun and possessive marker). The binding is not lost: each word keeps its start and end in the text, and the pieces are adjacent. Known wart: "can't" is cut as "ca" + "n't" and "won't" as "wo" + "n't" (the same convention); a cleaner cut ("can" + "'t") would be a mechanical migration of the labels, not done. |
 | Line breaks | Invisible to the readers: a gap keeps only punctuation. The long-text tools add a "." where a message has no final mark (`tests/benchmark/syntax/longtext/`). Layout (lists, tables, code indentation) will need its own evidence. |
 
 Up: [Project](README.md)
