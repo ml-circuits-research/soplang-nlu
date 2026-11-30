@@ -33,3 +33,7 @@ queue treats a pick as no label. `pick.mjs apply` runs every hour in `supervise.
 Weighted by the two populations (175,087 agreeing and 159,089 differing candidates): 88.5%. On the calibration rows where
 both circuits were judged (475), picking by score and always picking spaCy are equally good (336 acceptable each).
 First application: 456,616 picks (agreed 209,038, spaCy 149,037, rVSS 98,541), dataset d2706d6cf.
+
+| Step | Kind | Rows | Judged | Accepted | Corrected | No valid answer | Calls | Process time | Wall time | Dataset commit |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 04 | judge (scores 0.255-0.752; 4 parallel; replaces picks: 28,321 confirmed, 21,554 replaced) | 50,000 | 49,875 | 34,359 | 15,516 | 125 | 411 | 24.7 h | 00:22-06:44 | ca9565529 |
