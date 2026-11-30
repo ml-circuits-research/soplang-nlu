@@ -237,6 +237,16 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   macros ("can't" = "can not", "it's" = "it is"; possessive 's stays): an agent prepares the cutter, the migration
   tool and a dry run in a worktree, to apply when no labelling job writes (docs/project/later-work.md); punctuation
   is weak evidence: measure each reader with commas removed.
+- hmm-rules on the official sample (14:10): GOAL 56.3% (L9 524); spacy+hmm-rules 89.8%, rvss+hmm-rules 78.4%; 15
+  messages right for hmm-rules alone. The installed station HMM (learned on WebMeet text only) does not know 10.5% of
+  the sample's words; retrained on all of syntactic/ text (16 min CPU, .local-data/hmm-rules/model-syntactic-full/):
+  1.1% unknown, L9 599. THIS MATTERS FOR rVSS AND brainVSS: their station inputs come from the same WebMeet-only HMM.
+  To do with the next regeneration of training records (together with the contraction change, branch
+  contractions-expand, owner accepted the defaults): stations from the retrained HMM, as a separate, paired step.
+  Bug noted, not fixed: strategies/hmm-rules/src/habits.mjs:253 reads a plain object by word ("constructor" breaks
+  training); fix with an own-key lookup. Agent af5ca015 (CPU): probe of word vectors learned from raw text
+  (strategies/brainvss/dist/). Plan of ideas told to the owner: (1) --kind-lex (running), (2) word stars from
+  unsupervised vectors, (3) more stations / HMM on general text, (4) long training of the winner, (5) the large set.
 - Running agents: only the bulk general labelling supervisor (Codex Sol judging,
   cap 289,700 rows after step 02; all 940k general messages labelled: judged, rule b, or provisional pick).
 - Official benchmark now judges linked spans and reads the 5 documents whole (seed 1: no linked span accepted;
