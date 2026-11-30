@@ -5,7 +5,7 @@
 //   node tests/benchmark/syntax/migrate-contractions.mjs [--write] [--all] [--examples 10] [--report out.json] [--failures out.jsonl] <file or folder>...
 //
 // It reads label files (.csv with the columns text, sop and, where present, sop2, sop3) and files of
-// judged circuits (.jsonl, one {text, sop, ...} per line). Nothing is written unless --write is given
+// judged circuits (.jsonl, one {text, sop, ...} per line; another field that holds a circuit is rewritten too). Nothing is written unless --write is given
 // (--dry-run says the same as leaving --write out). --all also validates the rows whose words are cut
 // the same both ways, so that the report counts every circuit; without it only the rows with a
 // contraction are validated.
@@ -168,7 +168,12 @@ const cutDiffers = text => {
   const before = wordsOf(text, SPLIT), after = wordsOf(text, EXPAND)
   return before.length !== after.length || before.some((word, at) => word.text !== after[at].text)
 }
-/** The circuits of one row, rewritten; counts them. @returns the new circuits, or null when the row stays as it is */
+/**
+ * The circuits of one row, rewritten; counts them.
+ * @param circuits [[column, sop, record]]: `record` marks a circuit that is kept only as a record of what a reader
+ *   wrote; when it cannot be rewritten it stays as it is, and the row is rewritten all the same
+ * @returns the new circuits, or null when the row stays as it is
+ */
 function migrateRow(text, circuits, counts, where, {all, examples}) {
   counts.rows++
   const differs = cutDiffers(text)
@@ -189,19 +194,19 @@ function migrateRow(text, circuits, counts, where, {all, examples}) {
     return {column, ...result}
   })
   if (!differs) return null
-  const failures = results.filter(result => result.status === 'failed')
-  counts.circuitsFailed += failures.length
+  const failures = results.filter((result, at) => result.status === 'failed' && !circuits[at][2])
+  results.forEach((result, at) => {
+    if (result.status === 'failed') counts.circuitsFailed++
+    // a row with a failure stays as it is: its other circuits are counted as they will stand with the full words
+    else if (!failures.length || validateSyntax(text, circuits[at][1], EXPAND).valid) counts.validAfter++
+    if (result.status === 'changed' && !failures.length) counts.circuitsChanged++
+  })
   if (failures.length) {
     counts.rowsFailed++
-    // the row stays as it is; its other circuits are counted as they will stand with the full words
-    results.forEach((result, at) => { if (result.status !== 'failed' && validateSyntax(text, circuits[at][1], EXPAND).valid) counts.validAfter++ })
     counts.failures?.push({...where, text, reasons: failures.map(failure => `${failure.column}: ${failure.reason}`)})
     return null
   }
-  const changed = results.filter(result => result.status === 'changed')
-  counts.circuitsChanged += changed.length
-  counts.validAfter += results.length
-  if (!changed.length) return null
+  if (!results.some(result => result.status === 'changed')) return null
   counts.rowsChanged++
   return results.map(result => result.sop)
 }
@@ -238,7 +243,12 @@ export function migrateCsv(content, counts = newCounts(), options = {}, file = '
 }
 
 const ascii = json => json.replace(/[\u0080-￿]/gu, sign => '\\u' + sign.charCodeAt(0).toString(16).padStart(4, '0'))
-/** A file of judged circuits, rewritten: only the circuit of a line changes, in the line as it is written. */
+const isCircuit = value => typeof value === 'string' && /^@\S+\s+syntax\./u.test(value)
+/**
+ * A file with one {text, sop, ...} per line, rewritten: only the circuits of a line change, in the line as it is
+ * written. Another field that holds a circuit of the same message (what a reader wrote, in the files of picks) is
+ * rewritten too where it can be.
+ */
 export function migrateJsonl(content, counts = newCounts(), options = {}, file = '') {
   let changed = false
   const next = content.split('\n').map((line, k) => {
@@ -248,14 +258,20 @@ export function migrateJsonl(content, counts = newCounts(), options = {}, file =
     if (typeof row?.text !== 'string' || typeof row.sop !== 'string' || !row.sop) return line
     const differs = cutDiffers(row.text)
     if (typeof row.core === 'string' && (differs || options.all)) { counts.coresChecked++; if (coreOf(row.text, row.sop, SPLIT) !== row.core) counts.coresNotStored++ }
-    const rewritten = migrateRow(row.text, [['sop', row.sop]], counts, {file, row: k + 1}, {examples: 10, ...options})
+    const circuits = [['sop', row.sop], ...Object.entries(row).filter(([key, value]) => key !== 'sop' && isCircuit(value)).map(([key, value]) => [key, value, true])]
+    const rewritten = migrateRow(row.text, circuits, counts, {file, row: k + 1}, {examples: 10, ...options})
     if (!rewritten) return line
-    // the circuit as the line holds it: written by JSON.stringify, or with every sign outside ASCII escaped
-    for (const encode of [JSON.stringify, value => ascii(JSON.stringify(value))]) {
-      const was = encode(row.sop), at = line.indexOf(was)
-      if (at >= 0 && line.indexOf(was, at + 1) < 0) { changed = true; return line.slice(0, at) + encode(rewritten[0]) + line.slice(at + was.length) }
+    // a circuit as the line holds it: written by JSON.stringify, or with every sign outside ASCII escaped
+    let now = line
+    const differing = circuits.filter(([, was], at) => rewritten[at] !== was)
+    for (const [, was] of new Map(differing.map(circuit => [circuit[1], circuit])).values()) {
+      const encode = [JSON.stringify, value => ascii(JSON.stringify(value))].find(encode => now.includes(encode(was)))
+      if (!encode) { now = null; break }
+      now = now.split(encode(was)).join(encode(rewritten[circuits.findIndex(circuit => circuit[1] === was)]))
     }
-    counts.rowsChanged--; counts.circuitsChanged--; counts.rowsFailed++; counts.circuitsFailed++; bump(counts.reasons, 'line-not-rewritable')
+    if (now !== null) { changed = true; return now }
+    counts.rowsChanged--; counts.rowsFailed++; counts.circuitsChanged -= differing.length; counts.circuitsFailed += differing.length; counts.validAfter -= differing.length
+    bump(counts.reasons, 'line-not-rewritable')
     return line
   })
   return changed ? next.join('\n') : content
