@@ -30,7 +30,7 @@ import train as T
 _sp = importlib.util.spec_from_file_location('e1decode', ROOT + '/strategies/brainvss/e1/decode.py'); Dc = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(Dc)
 from model import E1, Data, word_stars, gap_stars, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE, REFT
 import prep as P
-from context import close_gate, end_asks_open, open_legal, can_close, closable, gather_cands
+from context import close_gate, end_asks_open, open_legal, can_close, closable, gather_cands, dup_single
 from core import State
 
 WKEY = {'head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse'}   # model.wkey
@@ -48,7 +48,8 @@ def reachable(o, rp, end_open, parity2):
         m = moves[i]; op = m['op']; E = S.top(); h = E.h; at_end = S.p >= n
         if op == 'close':
             cg = close_gate(S, nopen, parity2)
-            if cg is None: return 'close: the reader cannot close here (%s, %s)' % (S.node(h).t if h != 'M' else 'M', 'empty or holds stars aside' if not closable(S) else 'can_close')
+            if cg is None: return 'close: the reader cannot close here (%s, %s)' % (S.node(h).t if h != 'M' else 'M', 'empty or holds stars aside' if not closable(S) else
+                                                                                      'a single-valued key holds two stars' if parity2 and dup_single(S, h) else 'can_close')
             nd = S.node(h); t = nd.t
             if t == 'clause':
                 f = dict((k, v) for k, v in m['atoms']).get('form', 'declarative'); verb = any(k == 'verb' for _, k in nd.words)
@@ -58,7 +59,7 @@ def reachable(o, rp, end_open, parity2):
             if E.at != 'held':
                 bt = S.node(below).t
                 if E.at not in P.DOM[bt]: return 'close: key %s not in the domain of %s' % (E.at, bt)
-                if below != 'M' and E.at in Dc.SINGLE_REF and E.at in {S.nodes[c].key for c in S.node(below).children}: return 'close: second %s' % E.at
+                if below != 'M' and not parity2 and E.at in Dc.SINGLE_REF and E.at in {S.nodes[c].key for c in S.node(below).children}: return 'close: second %s' % E.at
                 if t not in REFT.get(E.at, ()): return 'close: a %s at %s' % (t, E.at)
             S.apply(m); i += 1; phase = 'C'; continue
         if phase == 'C':

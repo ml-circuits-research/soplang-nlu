@@ -27,6 +27,16 @@ def live_members(S, h):
 # gate is trained exactly where the reader asks it and over the options the reader allows (REVIEW-PACK.md section 4,
 # items 6 and 7). Without --parity2 the reader's old rules are the same functions with parity2=False.
 
+SINGLE_REF = {'subject', 'ellipsis', 'to'}       # reference keys that hold one value in a finished circuit
+
+
+def dup_single(S, h):
+    """a single-valued reference key of wire h holds more than one star now (conjuncts waiting for their coordination:
+    the late oracle leaves each finished conjunct at the key its coordination will take)"""
+    ks = [S.nodes[c].key for c in S.node(h).children if S.nodes[c].key in SINGLE_REF]
+    return len(ks) != len(set(ks))
+
+
 def can_close(S, h):
     """the schema's declared close conditions (not learned): a nominal closes with a head, a relation with a to, a
     coordination with two conjuncts of one type, any other wire when it holds something"""
@@ -61,8 +71,14 @@ def close_gate(S, nopen, parity2=False):
     coordination at the end, inside a still-open clause)"""
     if not closable(S): return None
     h = S.top().h
+    # parity2: a single-valued key may hold several stars during reading (conjuncts waiting for their coordination, which
+    # may open later or after a reopen of the wire: the late oracle's convention); the reader's old rule refused the
+    # second star instead, which made 57 dev labels unreadable. After the last word a wire with such a key must let a
+    # coordination gather them before it closes, when one can open there
     if S.p < S.n: return 'gate' if can_close(S, h) else None
-    if parity2 and can_close(S, h) and nopen < 3 and gather_cands(S): return 'gate'
+    if parity2 and nopen < 3 and gather_cands(S):
+        if dup_single(S, h): return None          # a coordination must gather them first
+        if can_close(S, h): return 'gate'
     return 'forced'
 
 

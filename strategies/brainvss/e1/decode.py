@@ -330,7 +330,7 @@ class Reader:
         below = S.stack[-2].h
         lp, _ = self.run([self.ctx(H, below, ('c', h), 'CHILD')])
         lp = lp[0].clone()
-        if below != 'M':
+        if below != 'M' and not self.parity2:          # --parity2: a second star at a single-valued key waits for its coordination (context.close_gate)
             for k in self.filled_refs(S, below) & SINGLE_REF: lp[KI[k]] = -1e9
         opts = torch.argsort(lp, descending=True)[:2 if branch else 1].tolist()
         if self.oracle is not None:          # forced: the label's key (its open move's at), if the reader allows it
@@ -394,7 +394,8 @@ class Reader:
             order = sorted(range(len(held)), key=lambda i: -float(lp[i].max()))
             for i in order:
                 l = lp[i].clone()
-                for k in used & SINGLE_REF: l[KI[k]] = -1e9
+                if not self.parity2:
+                    for k in used & SINGLE_REF: l[KI[k]] = -1e9
                 top2 = torch.argsort(l, descending=True)[:2].tolist()
                 ki = top2[0]
                 if self.oracle is not None:      # forced: the label's claim of this star (or aside), when the reader allows it
