@@ -57,6 +57,8 @@ const TRUE_AUXILIARY = new Set(['be', 'am', 'is', 'are', 'was', 'were', 'been', 
 // the pronouns that stand for one thing and take "does" and "has", not "do" and "have"
 const SINGULAR_PRONOUN = new Set(['it', 'this', 'that', 'he', 'she', 'one', 'each', 'everything', 'something', 'anything', 'nothing',
   'everyone', 'everybody', 'someone', 'somebody', 'anyone', 'anybody', 'nobody'])
+// the hesitations of speech: "um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "hmm" (rule 86)
+const HESITATION = /^(?:u+m+|u+h+m*|e+r+m*|a+h+|h+m+)$/u
 // the linking adverbs that put the next item of a sequence after the one before ("…, then make it red")
 const SEQUENCE = new Set(['then', 'next'])
 // the words of order: the ordinal numerals and "last"
@@ -3108,6 +3110,29 @@ export function repairWords(units) {
     let first = item
     for (let steps = 0; first.dep === 'conj' && first.head !== first.index && steps < units.length; steps++) first = units[first.head]
     if (first !== item) part.head = first.index
+  }
+
+  // 86. A hesitation ("um", "uh", "er", "hmm") is said while the speaker looks for a word: it belongs to no phrase, whatever
+  //     the parser hung it on or made of it ("Open up the uh music streaming apps", "Take a um groupie", "in uhh in offline
+  //     mode"). It is a word said to the listener, on the verb of the clause it stands in. One that heads words gives its
+  //     place to the nearest of them, as in rule 64. (It runs last: other rules read a hesitation inside a nominal as a word of it.)
+  for (const word of units) {
+    if (!word.word || word.quoted || !HESITATION.test(word.lower) || word.dep === 'intj' && word.pos === 'INTJ' && (word.head === word.index || verbal(units[word.head]))) continue
+    const parts = under(word)
+    if (parts.length) {
+      const heir = parts.filter(part => part.index > word.index)[0] ?? parts.at(-1)
+      heir.head = word.head === word.index ? heir.index : word.head
+      heir.dep = word.head === word.index ? 'ROOT' : word.dep
+      for (const part of parts) if (part !== heir) part.head = heir.index
+      word.head = heir.index
+    }
+    let at = units[word.head]
+    for (let steps = 0; !verbal(at) && at.head !== at.index && steps < units.length; steps++) at = units[at.head]
+    if (verbal(at)) word.head = at.index
+    word.pos = 'INTJ'
+    word.tag = 'UH'
+    word.dep = 'intj'
+    changed++
   }
 
   return changed
