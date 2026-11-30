@@ -20,7 +20,9 @@
 // Options:
 //   --seed <s>                 required; the run folder is eval-results/<date>-official-<seed>
 //   --date <yyyy-mm-dd>        default today; --run <folder> names the folder instead
-//   --readers spacy,rvss       the readers (prepare records them; later steps take them from official.json)
+//   --readers spacy,rvss,hmm-rules   the readers (prepare records them; later steps take them from official.json);
+//                              hmm-rules is in the suite as the baseline (owner, 2026-11-30): an HMM from raw text plus
+//                              hand-written rules, against which the learned readers' mechanisms are judged
 //   --combine spacy+rvss       combinations of readers scored as one reader with their readings together (two-reading rule)
 //   --from <reader>.<part>=<file>   a reader's output made elsewhere (several, comma-separated): for sample and long,
 //                              JSONL {id?, text, sop, readings?}; for concat, JSONL per joined text {id, parts: [{a, b, sop}]}
@@ -81,7 +83,7 @@ mkdirSync(runDir, {recursive: true}); mkdirSync(local, {recursive: true})
 const state = existsSync(stateFile) ? readJson(stateFile) : {}
 const list = value => typeof value === 'string' ? value.split(',').map(s => s.trim()).filter(Boolean) : null
 const seed = String(named.seed ?? state.seed)
-const readers = list(named.readers) ?? state.readers ?? ['spacy', 'rvss']
+const readers = list(named.readers) ?? state.readers ?? ['spacy', 'rvss', 'hmm-rules']
 const combos = list(named.combine) ?? state.combine ?? []
 const streamConfig = named['stream-config'] ?? state.streamConfig ?? 'k=2,m=0'
 const fromFiles = Object.fromEntries((list(named.from) ?? []).map(spec => { const [key, file] = spec.split('='); return [key, resolve(file)] }))
