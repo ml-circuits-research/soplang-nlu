@@ -78,12 +78,14 @@ The NLU set itself is described on [The datasets](../evaluation/datasets.md#nlu-
 
 ## How to run it
 
+The readers of the suite (owner's decision, 2026-11-30): spaCy, rVSS and brainVSS, the readers worked on, and hmm-rules as the **baseline**: an HMM (hidden Markov model) learned from raw text plus hand-written rules, with no training on labels. A learned reader's mechanisms are worth keeping when they beat it; a part they share with it (the station model) can be judged by what it gives hmm-rules alone. brainVSS is given through `--from` until it runs behind the library API.
+
 One command per step, from `soplang-nlu`; each step can be run again and keeps what exists. The run folder is
 `eval-results/<date>-official-<seed>/`.
 
 ```sh
 S=tests/benchmark/syntax/official/run-official.mjs
-node --max-old-space-size=8000 $S all --seed 7 --readers spacy,rvss --combine spacy+rvss   # draw, read, count, table
+node --max-old-space-size=8000 $S all --seed 7 --readers spacy,rvss,hmm-rules --combine spacy+rvss   # draw, read, count, table
 node --max-old-space-size=8000 $S judge --seed 7 --judge      # Codex Sol judges what waits (refuses above --max-rows 2000)
 node --max-old-space-size=8000 $S publish --seed 7            # accepted new circuits become variants (L10) in nlu/
 node --max-old-space-size=8000 $S report --seed 7             # README.md and results.json again, with the verdicts
