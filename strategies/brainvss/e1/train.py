@@ -323,6 +323,9 @@ def main():
                     '(in place of the prototypes; the gradient is the star bundle itself, so the module learns from step 0)')
     ap.add_argument('--valid-rules', type=int, default=0, help='job C: the records were written with prep.py --valid-rules N: only noted in the run\'s arguments, so that '
                     'decode.py reads with the same rules (context.VALID)')
+    ap.add_argument('--C', type=int, default=64, help='number of word kinds (the first level of the kind cleanup); a model trained from scratch only')
+    ap.add_argument('--C2', type=int, default=64, help='number of second-level word kinds; from scratch only')
+    ap.add_argument('--CK', type=int, default=64, help='number of constellation (closed wire) kinds; from scratch only')
     ap.add_argument('--look-lex', action='store_true', help='PLATEAU.md: the route book\'s lexical lookahead drawing: the word\'s own star and the next word\'s star, '
                     'each bound to a learned star of the wire type (zero at the start), join the key vote')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
@@ -345,7 +348,8 @@ def main():
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
     model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
-                fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex).to(dev)
+                fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
+                C=a.C, C2=a.C2, CK=a.CK).to(dev)
     if a.init:
         sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
         own = model.state_dict()

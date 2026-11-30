@@ -70,7 +70,8 @@ class Reader:
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
-                    starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False))
+                    starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
+                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64))
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
         self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
