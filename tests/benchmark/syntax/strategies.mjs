@@ -19,8 +19,10 @@ export const strategyModules = {
 
 // The status of each strategy that takes part (the owner's decision of 2026-11-27). "active": measured and
 // being improved; spacy is the one active strategy. "experimental": measured on the benchmark, kept runnable
-// (and trainable), still a voice in agreement for its own family, but not being improved now. The real
-// vector-symbolic reader, rvss (strategies/rvss), is being built; it is not listed until it runs.
+// (and trainable), still a voice in agreement for its own family, but not being improved now.
+// This table serves the old benchmark and the conversion rounds. The readers worked on since 2026-11-28, rvss
+// (strategies/rvss) and brainVSS (strategies/brainvss), are run by the official benchmark
+// (tests/benchmark/syntax/official/); the state of every formalizer is in the README's table.
 export const strategyStatus = {
   'hmm-rules': 'experimental',
   spacy: 'active',

@@ -87,7 +87,7 @@ Two rules of that schema matter for comparing the layers:
   [SOP Lang](sop-lang.md#the-values)), so a circuit states what is missing with a lookup wire. The
   application then looks it up in its context: the page, the previous messages, the preferences.
 
-An example from `webmeet-dataset/README.md`, for "please switch to the robot preset", where the text does
+An example from `webmeet-dataset/legacy/semantic/README.md`, for "please switch to the robot preset", where the text does
 not say which face is meant:
 
 ```sop
