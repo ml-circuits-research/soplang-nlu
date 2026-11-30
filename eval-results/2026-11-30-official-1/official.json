@@ -3,10 +3,14 @@
   "date": "2026-11-30",
   "readers": [
     "spacy",
-    "rvss"
+    "rvss",
+    "brainvss"
   ],
   "combine": [
-    "spacy+rvss"
+    "spacy+rvss",
+    "spacy+brainvss",
+    "rvss+brainvss",
+    "spacy+rvss+brainvss"
   ],
   "streamConfig": "k=2,m=0",
   "share": 0.1,
@@ -24,6 +28,7 @@
     "rvss.concat": "run here (stream.py, safe cuts, k=2,m=0)",
     "rvss.long": "run here (stream.py, safe cuts, k=2,m=0; the parts' circuits joined per row)",
     "spacy.docs": "run here (run.mjs, each document read whole)",
-    "rvss.docs": "run here (stream.py, safe cuts, k=2,m=0; each document read whole)"
+    "rvss.docs": "run here (stream.py, safe cuts, k=2,m=0; each document read whole)",
+    "brainvss.sample": "taken from `.local-data/official/2026-11-30-official-1/brainvss-outputs.jsonl` (brainVSS E1 e2-k5, snapshot snap-1713363, greedy beam 1, --end-open --valid-rules 1, CPU; .local-data/official/2026-11-30-official-1/decode.sh)"
   }
 }

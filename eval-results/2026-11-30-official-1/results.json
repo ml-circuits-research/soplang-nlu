@@ -4,10 +4,14 @@
   "date": "2026-11-30",
   "readers": [
     "spacy",
-    "rvss"
+    "rvss",
+    "brainvss"
   ],
   "combine": [
-    "spacy+rvss"
+    "spacy+rvss",
+    "spacy+brainvss",
+    "rvss+brainvss",
+    "spacy+rvss+brainvss"
   ],
   "parts": {
     "sample": {
@@ -63,6 +67,31 @@
           "singleShare": 0.995,
           "singleWrongShare": 0.25879396984924624
         },
+        "brainvss": {
+          "messages": 1600,
+          "readings": 1565,
+          "accepted": 968,
+          "L8": 229,
+          "L9": 572,
+          "L10": 167,
+          "linked": 0,
+          "rejected": 597,
+          "L0": 35,
+          "merged": 0,
+          "waiting": 0,
+          "top1": 0.605,
+          "top1Waiting": 0,
+          "single": 1565,
+          "singleAccepted": 968,
+          "singleWrong": 597,
+          "singleWaiting": 0,
+          "several": 0,
+          "goal": 0.605,
+          "atMost": 0.605,
+          "meanReadings": 0.978125,
+          "singleShare": 0.978125,
+          "singleWrongShare": 0.3814696485623003
+        },
         "spacy+rvss": {
           "messages": 1600,
           "readings": 2342,
@@ -87,6 +116,81 @@
           "meanReadings": 1.46375,
           "singleShare": 0.53625,
           "singleWrongShare": 0.03263403263403263
+        },
+        "spacy+brainvss": {
+          "messages": 1600,
+          "readings": 2477,
+          "accepted": 1431,
+          "L8": 463,
+          "L9": 863,
+          "L10": 105,
+          "linked": 0,
+          "rejected": 169,
+          "L0": 0,
+          "merged": 0,
+          "waiting": 0,
+          "top1": 0.868125,
+          "top1Waiting": 0,
+          "single": 723,
+          "singleAccepted": 687,
+          "singleWrong": 36,
+          "singleWaiting": 0,
+          "several": 877,
+          "goal": 0.894375,
+          "atMost": 0.894375,
+          "meanReadings": 1.548125,
+          "singleShare": 0.451875,
+          "singleWrongShare": 0.04979253112033195
+        },
+        "rvss+brainvss": {
+          "messages": 1600,
+          "readings": 2388,
+          "accepted": 1237,
+          "L8": 365,
+          "L9": 759,
+          "L10": 113,
+          "linked": 0,
+          "rejected": 363,
+          "L0": 0,
+          "merged": 0,
+          "waiting": 0,
+          "top1": 0.738125,
+          "top1Waiting": 0,
+          "single": 812,
+          "singleAccepted": 696,
+          "singleWrong": 116,
+          "singleWaiting": 0,
+          "several": 788,
+          "goal": 0.773125,
+          "atMost": 0.773125,
+          "meanReadings": 1.4925,
+          "singleShare": 0.5075,
+          "singleWrongShare": 0.14285714285714285
+        },
+        "spacy+rvss+brainvss": {
+          "messages": 1600,
+          "readings": 3047,
+          "accepted": 1456,
+          "L8": 454,
+          "L9": 909,
+          "L10": 93,
+          "linked": 0,
+          "rejected": 144,
+          "L0": 0,
+          "merged": 0,
+          "waiting": 0,
+          "top1": 0.868125,
+          "top1Waiting": 0,
+          "single": 601,
+          "singleAccepted": 586,
+          "singleWrong": 15,
+          "singleWaiting": 0,
+          "several": 999,
+          "goal": 0.91,
+          "atMost": 0.91,
+          "meanReadings": 1.904375,
+          "singleShare": 0.375625,
+          "singleWrongShare": 0.024958402662229616
         }
       }
     },
@@ -167,6 +271,7 @@
             "noCircuitMessages": 2
           }
         },
+        "brainvss": null,
         "spacy+rvss": {
           "messages": 160,
           "readings": 255,
@@ -191,7 +296,10 @@
           "meanReadings": 1.59375,
           "singleShare": 0.40625,
           "singleWrongShare": 0.06153846153846154
-        }
+        },
+        "spacy+brainvss": null,
+        "rvss+brainvss": null,
+        "spacy+rvss+brainvss": null
       }
     },
     "long": {
@@ -205,22 +313,22 @@
           "L9": 23,
           "L10": 58,
           "linked": 0,
-          "rejected": 129,
+          "rejected": 132,
           "L0": 1,
           "merged": 2,
-          "waiting": 49,
+          "waiting": 46,
           "top1": 0.311787072243346,
-          "top1Waiting": 49,
+          "top1Waiting": 46,
           "single": 260,
           "singleAccepted": 82,
-          "singleWrong": 129,
-          "singleWaiting": 49,
+          "singleWrong": 132,
+          "singleWaiting": 46,
           "several": 0,
           "goal": 0.311787072243346,
-          "atMost": 0.49809885931558934,
+          "atMost": 0.4866920152091255,
           "meanReadings": 0.9885931558935361,
           "singleShare": 0.9885931558935361,
-          "singleWrongShare": 0.49615384615384617,
+          "singleWrongShare": 0.5076923076923077,
           "spans": {
             "spans": 5,
             "messages": 48,
@@ -262,22 +370,22 @@
           "L9": 10,
           "L10": 7,
           "linked": 0,
-          "rejected": 145,
+          "rejected": 146,
           "L0": 37,
           "merged": 11,
-          "waiting": 53,
+          "waiting": 52,
           "top1": 0.06463878326996197,
-          "top1Waiting": 53,
+          "top1Waiting": 52,
           "single": 215,
           "singleAccepted": 17,
-          "singleWrong": 145,
-          "singleWaiting": 53,
+          "singleWrong": 146,
+          "singleWaiting": 52,
           "several": 0,
           "goal": 0.06463878326996197,
-          "atMost": 0.2661596958174905,
+          "atMost": 0.2623574144486692,
           "meanReadings": 0.8174904942965779,
           "singleShare": 0.8174904942965779,
-          "singleWrongShare": 0.6744186046511628,
+          "singleWrongShare": 0.6790697674418604,
           "spans": {
             "spans": 28,
             "messages": 91,
@@ -311,6 +419,7 @@
             "accepted": 16
           }
         },
+        "brainvss": null,
         "spacy+rvss": {
           "messages": 263,
           "readings": 459,
@@ -319,22 +428,22 @@
           "L9": 23,
           "L10": 60,
           "linked": 0,
-          "rejected": 120,
+          "rejected": 123,
           "L0": 0,
           "merged": 2,
-          "waiting": 57,
+          "waiting": 54,
           "top1": 0.3155893536121673,
-          "top1Waiting": 45,
+          "top1Waiting": 42,
           "single": 63,
           "singleAccepted": 24,
-          "singleWrong": 29,
-          "singleWaiting": 10,
+          "singleWrong": 31,
+          "singleWaiting": 8,
           "several": 198,
           "goal": 0.3193916349809886,
-          "atMost": 0.5361216730038023,
+          "atMost": 0.5247148288973384,
           "meanReadings": 1.7452471482889733,
           "singleShare": 0.23954372623574144,
-          "singleWrongShare": 0.4603174603174603,
+          "singleWrongShare": 0.49206349206349204,
           "texts": 100,
           "textsAccepted": 19,
           "cases": {
@@ -355,7 +464,10 @@
             "rows": 168,
             "accepted": 65
           }
-        }
+        },
+        "spacy+brainvss": null,
+        "rvss+brainvss": null,
+        "spacy+rvss+brainvss": null
       }
     },
     "longSeparate": {
@@ -369,22 +481,22 @@
           "L9": 24,
           "L10": 80,
           "linked": 0,
-          "rejected": 135,
+          "rejected": 139,
           "L0": 1,
           "merged": 0,
-          "waiting": 22,
+          "waiting": 18,
           "top1": 0.39923954372623577,
-          "top1Waiting": 22,
+          "top1Waiting": 18,
           "single": 262,
           "singleAccepted": 105,
-          "singleWrong": 135,
-          "singleWaiting": 22,
+          "singleWrong": 139,
+          "singleWaiting": 18,
           "several": 0,
           "goal": 0.39923954372623577,
-          "atMost": 0.4828897338403042,
+          "atMost": 0.467680608365019,
           "meanReadings": 0.9961977186311787,
           "singleShare": 0.9961977186311787,
-          "singleWrongShare": 0.5152671755725191,
+          "singleWrongShare": 0.5305343511450382,
           "texts": 100,
           "textsAccepted": 19,
           "cases": {
@@ -414,22 +526,22 @@
           "L9": 16,
           "L10": 14,
           "linked": 0,
-          "rejected": 182,
+          "rejected": 183,
           "L0": 31,
           "merged": 0,
-          "waiting": 20,
+          "waiting": 19,
           "top1": 0.11406844106463879,
-          "top1Waiting": 20,
+          "top1Waiting": 19,
           "single": 232,
           "singleAccepted": 30,
-          "singleWrong": 182,
-          "singleWaiting": 20,
+          "singleWrong": 183,
+          "singleWaiting": 19,
           "several": 0,
           "goal": 0.11406844106463879,
-          "atMost": 0.19011406844106463,
+          "atMost": 0.18631178707224336,
           "meanReadings": 0.8821292775665399,
           "singleShare": 0.8821292775665399,
-          "singleWrongShare": 0.7844827586206896,
+          "singleWrongShare": 0.7887931034482759,
           "texts": 100,
           "textsAccepted": 1,
           "cases": {
@@ -451,6 +563,7 @@
             "accepted": 29
           }
         },
+        "brainvss": null,
         "spacy+rvss": {
           "messages": 263,
           "readings": 468,
@@ -459,22 +572,22 @@
           "L9": 27,
           "L10": 82,
           "linked": 0,
-          "rejected": 131,
+          "rejected": 135,
           "L0": 0,
           "merged": 0,
-          "waiting": 22,
+          "waiting": 18,
           "top1": 0.39923954372623577,
-          "top1Waiting": 22,
+          "top1Waiting": 18,
           "single": 58,
           "singleAccepted": 22,
-          "singleWrong": 30,
-          "singleWaiting": 6,
+          "singleWrong": 33,
+          "singleWaiting": 3,
           "several": 205,
           "goal": 0.41825095057034223,
-          "atMost": 0.5019011406844106,
+          "atMost": 0.4866920152091255,
           "meanReadings": 1.779467680608365,
           "singleShare": 0.22053231939163498,
-          "singleWrongShare": 0.5172413793103449,
+          "singleWrongShare": 0.5689655172413793,
           "texts": 100,
           "textsAccepted": 19,
           "cases": {
@@ -495,27 +608,30 @@
             "rows": 168,
             "accepted": 91
           }
-        }
+        },
+        "spacy+brainvss": null,
+        "rvss+brainvss": null,
+        "spacy+rvss+brainvss": null
       }
     }
   },
   "judge": {
     "model": "gpt-6.2-sol",
     "mode": "full",
-    "items": 617,
+    "items": 1277,
     "newItems": 0,
     "newShort": 0,
     "newLong": 0,
-    "pendingPackets": 10,
-    "pendingRows": 106,
-    "pendingLongRows": 78,
-    "pendingSpanRows": 28,
+    "pendingPackets": 2,
+    "pendingRows": 660,
+    "pendingLongRows": 0,
+    "pendingSpanRows": 0,
     "onlySpans": false,
-    "fromPacket": 26,
-    "codexCalls": 10,
-    "promptChars": 602229,
-    "approxInputTokens": 150557,
-    "approxOutputTokens": 6360,
+    "fromPacket": 36,
+    "codexCalls": 2,
+    "promptChars": 384398,
+    "approxInputTokens": 96100,
+    "approxOutputTokens": 39600,
     "memory": {
       "registryLines": 0,
       "earlierRuns": {
@@ -541,8 +657,8 @@
         "readings": 214,
         "variant": 23,
         "earlierVerdict": 0,
-        "thisRun": 131,
-        "toJudge": 60
+        "thisRun": 171,
+        "toJudge": 20
       },
       "rvss.sample": {
         "readings": 1592,
@@ -562,8 +678,29 @@
         "readings": 139,
         "variant": 10,
         "earlierVerdict": 0,
-        "thisRun": 87,
-        "toJudge": 42
+        "thisRun": 117,
+        "toJudge": 12
+      },
+      "brainvss.sample": {
+        "readings": 1565,
+        "variant": 572,
+        "earlierVerdict": 331,
+        "thisRun": 2,
+        "toJudge": 660
+      },
+      "brainvss.concat": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
+      },
+      "brainvss.long": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
       },
       "spacy.concat linked spans": {
         "readings": 1,
@@ -576,8 +713,8 @@
         "readings": 4,
         "variant": 0,
         "earlierVerdict": 0,
-        "thisRun": 0,
-        "toJudge": 4
+        "thisRun": 3,
+        "toJudge": 1
       },
       "rvss.concat linked spans": {
         "readings": 11,
@@ -590,11 +727,25 @@
         "readings": 24,
         "variant": 0,
         "earlierVerdict": 0,
+        "thisRun": 16,
+        "toJudge": 8
+      },
+      "brainvss.concat linked spans": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
         "thisRun": 0,
-        "toJudge": 24
+        "toJudge": 0
+      },
+      "brainvss.long linked spans": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
       }
     }
   },
   "verdictProblems": 0,
-  "peakRssMb": 583
+  "peakRssMb": 617
 }
