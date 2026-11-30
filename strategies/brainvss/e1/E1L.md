@@ -68,6 +68,83 @@ at every such state (from the CLOSE record when the label closes; from the OPEN 
 it stays; with close masked where the gate is not asked), beside the per-gate losses. `decode.py` then takes the three
 decisions as one: close competes with place and with each open type, and branches within the same limit.
 
+## 4. Records v6: training and reading made to agree (`--parity2`), and the parity test
+
+Codex Astra and Sol listed, from the code, eight more places where the training records and the reader compute
+different things ([../REVIEW-PACK.md](../REVIEW-PACK.md) section 4, items 5-12). They were measured with one checker
+and fixed together.
+
+**The check** (`rootcause/parity_check.py`, standing test `tests/brainvss-e1-parity.test.mjs` on 200 dev messages).
+prep.py writes the records of a message (`walk_records`, unchanged except a hook). At every record the same state is
+handed to the reader's own code, which builds and scores it. The checker compares every context field the model reads,
+the decision's score and the legal options. It also reads the label through the reader's real loop (`step_word`,
+forced to the label's option at every decision). Every record must match a decision of the loop, with the same kind and
+rank, the same context and the same score. Reachability: the share of labels whose whole oracle path the reader's
+rules accept.
+
+**What v6 changes** (`prep.py --live --rp --mwire --parity2`; `train.py` and `decode.py` follow the records: a model
+trained on v6 has `parity2` in its arguments and reads with these rules):
+
+| Part | Before (v5) | v6 |
+| --- | --- | --- |
+| Legality | the reader's own rules in decode.py; the records had others | one set in `context.py` (`can_close`, `close_gate`, `end_asks_open`, `open_legal`), called by both |
+| Close records | a "stay" record wherever the wire had members | only where the reader asks the close gate (`can_close`) |
+| After the last word | every closable wire closed without a gate | the close gate is asked where a coordination could still open; after "stay" only a coordination; the message never ends with stars held aside |
+| Open records | softmax over options the reader may not allow | the reader's legal options stored per record (column 25, `C_OMASK`) |
+| A single-valued key (subject, to, ellipsis) | a second star refused | allowed while reading (conjuncts wait at their coordination's key, sometimes until a reopen); after the last word a coordination must gather them first |
+| Closed stars' kinds | compiled from the label's final rows (a reopened wire showed its later contents) | compiled from the members as they stood when the star closed (snapshot wires, no cosine) |
+| Soft receivers of "close one more level" | written on the holder without the closed star | written on the state with that close applied |
+| Station posteriors | float16 in the records, float32 in reading | reading rounds them as the records |
+| Gather key mask, coordination flag | different in reading | as `model.resolve` |
+| Close log-probability in reading | `log1p(exp(g))` | stable `logsigmoid` |
+
+Old defaults are unchanged: records without `--parity2` are byte-identical to v5 (300 fresh-f messages checked).
+
+**Results.** Reader model `e1rp-k3` (any model reads the same contexts; it only gives the scores). Before: records v5
+with the v5 reader (`--end-open`). After: records v6 (commit 8cc2b1a) with the reader's `--parity2` rules. Tolerances:
+1e-3 on a context field, 0.05 on a decision score.
+
+| Check | v5, fresh f (1,000) | v5, training set (1,000) | v6, fresh f (2,581) | v6, dev (2,443) |
+| --- | --- | --- | --- | --- |
+| context fields that differ | 3,731 | 5,464 | 0 | 0 |
+| decision scores that differ (largest) | 549 (6.1) | 1,199 (2.1) | 0 (0.005) | 0 |
+| legal options that differ | 40,884 | 57,949 | 0 | 0 |
+| records matched to a decision of the reader's own loop | - | - | 145,667, 0 differ | 154,622, 0 differ |
+| labels the real loop replays | - | - | 2,565 (99.38%) | 2,417 (98.94%) |
+
+The only other entries after: 2 open records on fresh f and 2 on dev whose oracle option is a coordination where the
+reader allows none (no candidate). prep adds that option to the record's mask, so the record trains on an option the
+reader cannot take. Examples: "Tray first, then Sink on the right of Tray"; "the person in yellow out, then a person in
+blue in the right spot". These labels are counted with the unreachable ones below. Free reading of 300 dev messages
+with these rules (`e1rp-k3`, greedy): 298 finish, 2 end with no finished reading, and the 200-step guard of a word cut
+13 times.
+
+Before, the largest groups were: open softmaxes over other options than the reader's (29,884 in the text, 1,110 after
+the last word), close records where the reader never asks the gate (5,272), ALTCLOSE records on states the reader does
+not ask (4,618), and kind fields of closed stars (child, last member, path; up to 0.44, a reopened wire's later contents
+or float16 posteriors). After, the forced loop and `reachable()` agree on every label.
+
+**Reachability** (labels whose whole oracle path the reader's rules accept):
+
+| Rules | Dev (2,443) | Fresh f (2,581) | Training set (first 1,000) |
+| --- | --- | --- | --- |
+| E1 without reopen and point | 87.6% | 92.4% | 88.6% |
+| v5 (reopen, point, open at the end, message level as a wire) | 96.5% | 98.5% | 100% |
+| v6 (`--parity2`) | 98.9% | 99.4% | 100% |
+
+What stays unreachable with v6 (dev / fresh f): a relation closed without `to` 7 / 7, a nominal closed without a head
+5 / 3, a clause form against its verb (fragment with a verb, or another form without one) 8 / 1, a coordination
+closed without two conjuncts of one type 2 / 1, a coordination opened where it has no candidate 2 / 2, a reopen target
+beyond the 12 candidates 1 / 1, a gather from a deeper entry 1 / 1. They break the schema's declared constraints in
+the labels; the constraints are kept. In the training set prep counts 1,441 oracle closes the reader cannot take and
+163 open options it does not allow (of 241,893 messages; such an option is added to its record's mask).
+
+Records v6 (`.local-data/brainvss/e1/v6/`, manifest there; written from the snapshot of 8cc2b1a by `rootcause/v6.sh`):
+training set 241,893 messages, 22,376,234 records (v5: 26,566,407), 634,418 snapshot wires; peak 7.8 GB, 8 minutes.
+Dev (2,443) and fresh f (2,581) records for teacher-forced tables; fresh f only for a stage's final measure.
+Checker outputs: `.local-data/brainvss/e1/parity/` (`before-v5-*.json`, `after-v6-*.json`).
+
+
 ## Results
 
 [RESULTS]
