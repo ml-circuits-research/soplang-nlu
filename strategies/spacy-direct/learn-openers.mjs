@@ -14,7 +14,7 @@
 // counted around the words are the only words named here.
 import {writeFileSync} from 'node:fs'
 import {wordsOf} from '../../lib/syntax.mjs'
-import {readLabels} from '../../tests/benchmark/syntax/lib.mjs'
+import {rawMessages} from './raw-messages.mjs'
 
 // determiners, possessive determiners and object pronouns, which open what a verb takes
 const OBJECT_OPENING = new Set(['the', 'a', 'an', 'this', 'that', 'these', 'those', 'every', 'each', 'all', 'both', 'some', 'any', 'another',
@@ -31,7 +31,7 @@ const LEAST_OPENINGS = 5
 const OPENER_SHARE = 0.5
 const LEAST_PAIRS = 2
 
-const texts = [...readLabels(process.argv[2]).files.keys()]
+const texts = [...rawMessages(process.argv[2])]
 const openings = new Map(), pairs = new Map()
 let sentences = 0
 for (const text of texts) {

@@ -19,7 +19,7 @@
 // the only words named here.
 import {writeFileSync} from 'node:fs'
 import {wordsOf} from '../../lib/syntax.mjs'
-import {readLabels} from '../../tests/benchmark/syntax/lib.mjs'
+import {rawMessages} from './raw-messages.mjs'
 
 // determiners, which open a nominal
 const DETERMINER = new Set(['the', 'a', 'an', 'this', 'that', 'these', 'those', 'every', 'each', 'some', 'any', 'no', 'another',
@@ -39,7 +39,7 @@ const SMALL = /^\p{Ll}[\p{Ll}-]*$/u
 // the fewest uses after a determiner for which a word is written out
 const LEAST_USES = 5
 
-const texts = [...readLabels(process.argv[2]).files.keys()]
+const texts = [...rawMessages(process.argv[2])]
 // word -> [after a determiner and before another small-lettered word, after a determiner and ending the
 // nominal, alone after an object pronoun or a form of "be", all uses, after a determiner, after a word
 // before a verb]
