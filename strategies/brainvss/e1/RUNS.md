@@ -108,9 +108,10 @@ evaluation fix; parity test 0 differences with the flag on and off).
 
 | Run | What differs | Result |
 | --- | --- | --- |
-| s1-k3 | - (the base: one more epoch) | running |
-| s1-k3-lex5 | `--lex 5`: a learned table per word over the 9 word keys, for the word and the next word (0.7 MB) | queued |
+| s1-k3 | - (the base: one more epoch) | every move right 1,011 (41.38%); key errors 611; close errors first / later 616 / 363; opens wrong 466; dev loss 0.8692 |
+| s1-k3-lex5 | `--lex 5`: a learned table per word over the 9 word keys, for the word and the next word (0.7 MB) | every move right 1,041 (42.61%, +30); key errors 521 (-15%); close errors 642 / 367 (+26 / +4); opens wrong 471; dev loss 0.8653 |
 | s1-k3-kindlex5 | `--kind-lex 5`: a learned row of kind scores per word, added to the window's kind scores (10,269 words, 2.6 MB) | queued |
+| e7-nost (chain 5, from scratch, pair of e5-k2) | `--no-stations`: the kinds without the station model (snapshot 0d46914) | queued |
 
 ## Lexical screens from e2-k5 (coordinator, 2026-11-30)
 
