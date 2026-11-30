@@ -5,20 +5,36 @@
 // Verdicts: accepted = the label or one of its variants, or a circuit the registry (fresh f) / the nlu run's Codex
 // verdicts (nlu) / a Codex judgement (--judged files) holds as accepted; rejected likewise; else unknown.
 //   node --max-old-space-size=8000 strategies/brainvss/e7b/readings.mjs <fresh-f|nlu> <inputs.jsonl> <decoded.jsonl>
-//        <hist.jsonl> <out.json> [--judged a.jsonl,b.jsonl] [--unknown-out <jsonl>] [--taus 0.5,0.7,0.8,0.9,0.95]
+//        <hist.jsonl> <out.json> [--judged a.jsonl,b.jsonl] [--unknown-out <jsonl>] [--taus 0.5,0.7,0.8,0.9,0.95] [--labels <label cores jsonl>]
 // unknown-out lines: {mid, text, core, sop, who: ["top1"] or ["readings"]} for a Codex sample (judge-sample in run.sh).
 import {readFileSync, writeFileSync} from 'node:fs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {readLabels, readRegistry, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
+const {emptyRegistry, addToRegistry, defaultRegistryDir, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
+const {readdirSync} = await import('node:fs')
 const {replay} = await import(root + 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs')
 const {validateSyntax} = await import(root + 'lib/syntax.mjs')
 const args = process.argv.slice(2), [mode, inFile, decFile, histFile, outFile] = args
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
-const taus = opt('--taus', '0.5,0.6,0.7,0.8,0.9,0.95').split(',').map(Number)
+const taus = opt('--taus', '0.5,0.6,0.7,0.8,0.9,0.95').split(',').map(Number), MAXR = +opt('--max', 3)   // --max 8 --taus 1.01: every circuit of the beam
 const jl = f => readFileSync(f, 'utf8').split('\n').filter(l => l.trim()).map(l => JSON.parse(l))
 const inputs = jl(inFile), dec = new Map(jl(decFile).map(o => [o.id, o])), hist = new Map(jl(histFile).map(o => [o.mid, o]))
-const labels = mode === 'nlu' ? readLabels(root + '../webmeet-dataset/nlu') : readLabels()
-const registry = mode === 'nlu' ? null : readRegistry()
+// the label cores of the set (E7's label-cores.mjs output, written when E7 built its pools: the same labels as E7's
+// comparison; the dataset's syntactic files no longer load in a 10 GB heap)
+const labCores = new Map()
+for (const o of jl(opt('--labels', root + '.local-data/brainvss/e7/labels-' + (mode === 'nlu' ? 'nlu' : 'fresh-f') + '.jsonl')))
+  (labCores.get(o.mid) ?? labCores.set(o.mid, new Set()).get(o.mid)).add(o.core)
+// the registry's lines for this set's texts only (the whole registry no longer fits in a 10 GB heap), with the
+// registry's own rules (addToRegistry: the newest line of a circuit counts)
+const texts = new Set(inputs.map(o => o.text))
+let registry = null
+if (mode !== 'nlu') {
+  registry = emptyRegistry()
+  for (const name of readdirSync(defaultRegistryDir).filter(f => f.endsWith('.jsonl')).sort())
+    for (const line of readFileSync(defaultRegistryDir + '/' + name, 'utf8').split('\n')) {
+      if (!line.trim()) continue
+      const row = JSON.parse(line); if (texts.has(row.text)) addToRegistry(registry, row, name)
+    }
+}
 const verdict = new Map()     // mid \0 core -> 1 / 0
 for (const f of (opt('--judged', '') || '').split(',').filter(Boolean))
   for (const o of jl(f)) verdict.set(o.mid + '\0' + o.core, o.verdict === 'accepted' ? 1 : 0)
@@ -29,7 +45,7 @@ for (const o of inputs) {
   const d = dec.get(o.mid) ?? dec.get(String(o.mid)), h = hist.get(o.mid)
   if (!d || !h || !d.nbest) continue
   res.messages++
-  const lab = new Set(labels.variants(o.text).map(l => normalForm(o.text, l.label)?.core).filter(Boolean))
+  const lab = labCores.get(o.mid) ?? new Set()
   const reg = registry?.byText.get(o.text) ?? new Map()
   const v = core => lab.has(core) ? 1 : verdict.has(o.mid + '\0' + core) ? verdict.get(o.mid + '\0' + core)
     : reg.get(core)?.verdict === 'accepted' ? 1 : reg.get(core)?.verdict === 'rejected' ? 0 : -1
@@ -52,7 +68,7 @@ for (const o of inputs) {
   } else T.rejected++
   for (const t of taus) {
     const R = res.readings[t]; let cum = 0, k = 0
-    while (k < Math.min(3, C.length)) { cum += C[k].w; k++; if (cum >= t) break }
+    while (k < Math.min(MAXR, C.length)) { cum += C[k].w; k++; if (cum >= t) break }
     const sel = C.slice(0, k).filter(c => c.core), vs = sel.map(c => v(c.core))
     R.messages++; R.readings += k; if (k === 1) R.single++
     if (sel.some(c => lab.has(c.core))) R['label among']++
