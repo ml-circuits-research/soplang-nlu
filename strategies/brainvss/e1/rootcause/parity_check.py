@@ -182,6 +182,7 @@ def main():
     ap.add_argument('--end-open', action='store_true', help='the reader runs with decode.py --end-open (on with --parity2)')
     ap.add_argument('--tol', type=float, default=1e-3); ap.add_argument('--score-tol', type=float, default=0.05)
     ap.add_argument('--text', default=None, help='check only this message (debugging)')
+    ap.add_argument('--shard', default='0/1', help='i/k: every k-th message from the i-th (several processes; merge with rootcause/parity_merge.py)')
     ap.add_argument('--reach', action='store_true'); ap.add_argument('--fail', action='store_true')
     ap.add_argument('--forced', action='store_true', help='also read every label through the reader\'s own loop (decode.step_word, forced to the label): '
                     'the label must be among the options the loop generates, and the context and scores the loop builds must equal the record\'s')
@@ -219,6 +220,7 @@ def main():
     order = list(range(len(texts)))
     if a_.limit: order = order[:a_.limit]
     if a_.text: order = [i for i in range(len(texts)) if texts[i] == a_.text]
+    si, sk = map(int, a_.shard.split('/')); order = order[si::sk]
     FD = collections.Counter(); FN = collections.Counter(); SD = collections.Counter(); SN = collections.Counter(); LG = collections.Counter()
     fmax = collections.defaultdict(float); smax = collections.defaultdict(float); ex = collections.defaultdict(list)
     done = 0
