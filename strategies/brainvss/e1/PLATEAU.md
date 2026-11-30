@@ -159,3 +159,32 @@ Reading: (ii) does not beat (i). It removes 3 errors of 833, and 4 in the single
    rate, one schedule with a short warm-up, as rVSS: the from-scratch pair of e4-k2.
 4. **Astra's section-5 gate change is dropped** on this evidence, as Astra itself advised if the frozen probe showed no
    gain.
+
+## Where E1 loses to rVSS under teacher forcing, by decision (coordinator, 2026-11-30)
+
+The same 2,581 fresh-f messages and the same count of decisions (rVSS's moves; `result.json`, "moves (as rVSS counts
+decisions)" for E1's `e1l-k4` on records v4; `.local-data/brainvss/b3/runs/heldout-e8/by-decision.json` for the
+held-out rVSS). Both read every decision on the label's own state.
+
+| Decision | n | E1 wrong | rVSS wrong | E1's excess |
+| --- | ---: | ---: | ---: | ---: |
+| all | 66,844 | 2,182 | 1,339 | +843 |
+| place (a word's key) | 27,232 | 579 | 270 | +309 |
+| close inside the text (with its atoms) | 10,410 | 512 | 359 | +153 |
+| close after the last word (with its atoms) | 8,412 | 213 | 107 | +106 |
+| coordination opened | 562 | 127 | 43 | +84 |
+| open | 18,164 | 595 | 521 | +74 |
+| reopen and point | 132 | 132 | 28 | +104 |
+| claim | 1,932 | 24 | 11 | +13 |
+
+Reading, with E1's own record table of the same run: its pure key errors on words are 459 (PLACE records), against
+at most 270 errors of any kind at rVSS's place moves; its close gate misses 347 of the 10,410 in-text closes, about
+what rVSS gets wrong there atoms included (359); its close atoms (clause form, relation ambiguity) are wrong 387
+times of 9,328, and after the last word every "close wrong" is an atom error (the close was forced). So under
+teacher forcing **the largest excess is the word keys, then the close atoms**; the timing of in-text closes is about
+level with rVSS. Reopen/point and coordinations were addressed by records v5/v6. In free reading a wrong head or
+dependent key then blocks or allows a close (267 of E1c's 1,031 first grouping divergences follow one of its own
+wrong keys; the key oracle alone gives +5.8 grouping), which is why the errors showed up as "grouping".
+The route book's key vote sees the opener, the previous member, the path, the beacon and the kind window, but not
+the next word; rVSS's pilot sees the kinds of the next four words at every decision. Head or dependent inside a
+nominal is exactly the choice that depends on what follows.
