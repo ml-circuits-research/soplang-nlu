@@ -135,6 +135,20 @@ its soft kind (a 64-way softmax of the normalised window), while the probe fed t
 The size of the noise of a from-scratch pair is not known yet: e5-k2-s2 (seed 2) is queued (chain 8), and until it
 is read, differences of 30 to 50 messages are not conclusive.
 
+## Second chance list (owner, 2026-11-30: a short screen must not sabotage an approach that works later)
+
+A variant that loses a 1-2 epoch screen is "lost at short budget", not rejected. The plausible ones get a run at the
+full budget, paired with the winner, before being dropped:
+
+| Variant | Why it deserves a second chance |
+| --- | --- |
+| `--dist-stars` (e8-dist, 929 vs 981 at 2 epochs) | the probe shows the vectors carry far more than the stations (key errors -60%); new inputs may need longer to be used |
+| general stations (e9-g, 950 vs 981) | 1.1% unknown words against 10.5% on the official sample; the readers trained 2 epochs on a re-drawn station map |
+| 512 word kinds (e6-k2, 961 vs 981) | keys improved (650 vs 665); a larger table may need more epochs |
+
+Also learned: the quick test overstated a 3-epoch model against a 9-epoch one on the official sample (exact label
+matches 525 vs 572), so models with different budgets are compared only by free reading.
+
 ## Lexical screens from e2-k5 (coordinator, 2026-11-30)
 
 470 steps from e2-k5 on v6, the old single learning rate, snapshot 9b13358; base is e3-base (same budget, default
