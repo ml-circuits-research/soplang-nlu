@@ -4,6 +4,7 @@
 #   e2.sh tf <run> <model dir> [train.py args]                     the teacher-forced dev table + dev loss of a model, no training
 #   e2.sh train <run> <init run> <steps|epoch> [train.py args]     fine-tune from <init run> on v6 (GPU queue), then its dev table + loss
 #   e2.sh decode <run> <dev500|dev|fresh-f> [decode.py args]       greedy decode (beam 1), 2 CPU processes, circuits, measures
+#   [RECS=v4] e2.sh cg <run> <model dir> [train.py args]       close errors in three groups + every-decision-right on a v4/v6 common footing (closegroups.py)
 #   e2.sh paired <set> <run A> <run B>                             messages fixed and broken between two decodes of a set
 #   e2.sh table <run> ...                                           the dev tables side by side
 # Base flags (E1V2.md): train --holder --stack --rp --mwire on v6 (parity2 is detected from the records); decode --end-open (reopen/point from the model's args).
@@ -59,6 +60,13 @@ decode)
   node --max-old-space-size=8000 $S/write.mjs $out-decoded.jsonl $out-outputs.jsonl --gold $GOLD > $out-write.json
   CUDA_VISIBLE_DEVICES= $PY $S/measure.py $out-decoded.jsonl $out-outputs.jsonl $GOLD $out-measure.json > /dev/null
   $PY -c "import json; d=json.load(open('$out-measure.json'))['all']; print('$run $set_', {k: d[k] for k in ('valid %', 'exact % (of decoded messages)', 'grouping exact %', 'label coordinations found exactly (conjuncts and holder) %')})" ;;
+cg)
+  run=$2; model=$3; shift 3; mkdir -p $E/runs/$run
+  if [ "${RECS:-v6}" = v4 ]; then B="--train $E/v4/train --eval $E/v4/fresh-f --holder --stack --tf-dev-only"; else B=$BASE; fi
+  cmd="tools/gpu-run.sh $PY $S/rootcause/closegroups.py $S $B --out $E/runs/$run --eval-only --result-name cg-result.json --init $model $*"
+  manifest $E/runs/$run closegroups "$model" "none (evaluation only), records ${RECS:-v6}" "$cmd"
+  $cmd > $E/runs/$run.cg.log 2>&1
+  $PY -c "import json; d=json.load(open('$E/runs/$run/closegroups.json')); print('$run', json.dumps(d))" ;;
 paired)
   set_=$2; a=$3; b=$4
   case $set_ in dev500) GOLD=$E/dev500.jsonl ;; dev) GOLD=$E/dev.jsonl ;; fresh-f) GOLD=.local-data/brainvss/b1/fresh-f.jsonl ;; esac
