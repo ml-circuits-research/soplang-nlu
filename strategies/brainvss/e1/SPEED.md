@@ -134,3 +134,47 @@ Use `e2.sh train` / `e2long.sh` with `TRAIN_ARGS="--fast-real --fast-votes"` (co
   autograd function that saves only the output and |v| would cut this further, with the same math.
 - `stack_gates` selects every context field of the gate records from full-batch tensors. Computing the stack fields
   of `resolve` only for the gate records would avoid the full-size zeros of the index backward (6% of the time).
+
+## Learning-rate groups (train.py `--lr-phase`, `--lr-scalar`, `--pct-start`; PLATEAU.md)
+
+rVSS trains its phase tables at peak learning rate 0.02 and its other parameters at 0.005, in two Adam groups, with
+one OneCycle schedule whose peaks are the groups' rates and a warm-up fraction (pct_start) of 0.05
+(`strategies/rvss/model/train.py`, `net.py` `phase_params` / `scalar_params`). E1 used one group at `--lr`. The flags
+below give E1 the same split; unset, the code path is the old one.
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--lr-phase` | unset (= `--lr`) | peak learning rate of `E1.phase_params()` |
+| `--lr-scalar` | unset (= `--lr`) | peak learning rate of `E1.scalar_params()` |
+| `--pct-start` | unset (= `min(0.3, max(0.05, 3 / steps))`) | OneCycle warm-up fraction |
+
+Setting either learning-rate flag makes two Adam groups, and OneCycle then takes `max_lr=[g['lr'] for g in
+opt.param_groups]`, as rVSS does.
+
+**Which tensor goes where** (the model of the runs: `--holder --stack --rp`). The rule is rVSS's: a tensor is a phase
+table when the model reads it through `polar()` as angles. rVSS puts its situation memory's values `SV` (phases) in the
+phase group, so B1's memory values `A.V`, `B.V`, `Lm.V`, which are phases too, go there as well. The gate memories' values
+`G1.V` … `G5.V` are real gate numbers and go with the scalars.
+
+| Group | Tensors | Numbers |
+| --- | --- | ---: |
+| phase (18 tensors) | kind stars `K`, `K2`, `KC`; path keys `thP`, `thPC`, `thT`; beacon keys `QB`; route-book memories (B1's `Mem`) keys and values `A.Q`, `A.V`, `B.Q`, `B.V`, `Lm.Q`, `Lm.V`; gate memories' keys `G1.Q` … `G5.Q`; with `--coord` `G6.Q`; with `--starread` the prototypes `SPr` | 3,281,920 |
+| scalar (33 tensors) | temperatures `beta`, `beta_k`, `beta_k2`, `beta_c`, `beta_b`, `A/B/Lm.beta`, `G1…G5.beta`; window weights `lam`, `lamh`, `lamg`, `lam2`, `g2`; beacon weights `b`, `VB`; the vote weights `g`; gate memories' values `G1.V` … `G5.V`; the linear layers `gl`, `fl`, `gs` (and `pl`, `SW`, `su`, `sbeta` when their flags are on) | 25,614 |
+
+**Proof that the default is unchanged** (CPU, `--threads 1`, 3 training steps of 16 messages from e2-k5 on the v6 dev
+records used as training data, `--fast-real --fast-votes --valid-rules 1`, every loss part recorded at full precision
+and a hash of the final parameters; `scratch harness` = train.main() with the evaluation skipped):
+
+| Check | Result |
+| --- | --- |
+| new code, flags unset, against the commit before (7c7128f) | the 27 loss values and the final parameters bit-identical |
+| new code, `--lr-phase 0.005 --lr-scalar 0.005 --pct-start 0.3` (two groups at the old rate and warm-up) | bit-identical to the single group |
+| new code, `--lr-phase 0.02 --lr-scalar 0.005 --pct-start 0.05` | groups 18 / 33 tensors; learning rates per step [0.02, 0.005] → [8e-8, 2e-8], as rVSS's schedule |
+| `node --test tests/brainvss-e1-parity.test.mjs` | passes |
+
+With 4 threads the old code is not bit-reproducible from run to run on the CPU (the loss parts differ by up to 3e-7
+after the first optimiser step, threaded reductions), so the comparison uses one thread.
+
+rVSS's optimiser setup for E1 (from scratch, as rVSS's first stage): `--lr 0.02 --lr-phase 0.02 --lr-scalar 0.005
+--pct-start 0.05` (`--lr` is then unused by the optimiser; it is set to the phase rate only so the manifest reads
+plainly).
