@@ -1,0 +1,272 @@
+{
+ "args": {
+  "train": ".local-data/brainvss/e7b/inst-pilot2-new",
+  "train_targets": ".local-data/brainvss/e7/targets-r1.npz",
+  "dev": ".local-data/brainvss/e7/inst-dev-e7a",
+  "dev_targets": ".local-data/brainvss/e7/targets-r1.npz",
+  "init": ".local-data/brainvss/e7/runs/e7a",
+  "out": ".local-data/brainvss/e7b/runs/p2-new-const",
+  "epochs": 1.0,
+  "bs": 24,
+  "lr": 0.002,
+  "margin": 0.05,
+  "tau": 0.02,
+  "w_var": 0.3,
+  "w_margin": 1.0,
+  "w_gate": 1.0,
+  "w_gate_end": 1.0,
+  "alpha": 1.0,
+  "hard_keys": false,
+  "no_gold_in_mix": false,
+  "eval_only": false,
+  "eval_every": 0,
+  "seed": 1,
+  "cpu": false,
+  "threads": 4,
+  "dev_limit": 0,
+  "w_hist": 0.0,
+  "w_prefix": 0.0,
+  "prefix_margin": 1.0,
+  "prefix_tau": 0.5,
+  "train_limit": 0
+ },
+ "init args": {
+  "train": ".local-data/brainvss/e1/v3/train",
+  "eval": ".local-data/brainvss/e1/v3/fresh-f",
+  "out": ".local-data/brainvss/e1/runs/e1b-cont-s1",
+  "epochs": 1.0,
+  "limit": 0,
+  "seed": 1,
+  "D": 1024,
+  "M": 256,
+  "bs": 256,
+  "lr": 0.005,
+  "no_gate_loss": false,
+  "beacon_phase": false,
+  "cpu": false,
+  "threads": 4,
+  "max_steps": 0,
+  "eval_limit": 0,
+  "holder": true,
+  "joint": false,
+  "stack": false,
+  "init": ".local-data/brainvss/e1/runs/e1b-s1"
+ },
+ "learned parameters": 2504327,
+ "dev, before training": {
+  "challenge (accepted + rejections + variants)": {
+   "messages": 1291,
+   "top-1 accepted": 0.5414,
+   "per-text pair ordering": 0.8249,
+   "pooled AUC": 0.6581,
+   "lowest accepted above the highest near miss": 0.5221,
+   "mean margin (lowest accepted - highest near miss)": 0.0045,
+   "mean cos to accepted / near misses": [
+    0.6449,
+    0.5122
+   ],
+   "top-1 by accepted readings (1, 2, 3+)": {
+    "1": [
+     0.5346,
+     1242
+    ],
+    "2": [
+     0.7381,
+     42
+    ],
+    "3": [
+     0.5714,
+     7
+    ]
+   }
+  },
+  "judged (accepted + rejections)": {
+   "messages": 341,
+   "top-1 accepted": 0.739,
+   "per-text pair ordering": 0.7411,
+   "pooled AUC": 0.6863,
+   "lowest accepted above the highest near miss": 0.7243,
+   "mean margin (lowest accepted - highest near miss)": 0.1932,
+   "mean cos to accepted / near misses": [
+    0.613,
+    0.4024
+   ],
+   "top-1 by accepted readings (1, 2, 3+)": {
+    "1": [
+     0.7309,
+     327
+    ],
+    "2": [
+     0.8889,
+     9
+    ],
+    "3": [
+     1.0,
+     5
+    ]
+   }
+  },
+  "mean retained norm of the mixture": 0.8671,
+  "mean histories per message": 7.65,
+  "beam coverage": {
+   "messages with an accepted reading": 1296,
+   "coverage, same moves as the forced accepted history": 0.4198,
+   "coverage, any accepted circuit (hard-key star = S*)": 0.4336,
+   "beam mass on accepted histories": 0.2006,
+   "top circuit accepted (reader top-1; histories of one circuit summed)": 0.2708,
+   "challenge top-1 where covered / not covered": [
+    0.871,
+    558,
+    0.2906,
+    733
+   ],
+   "1-3 readings (add circuits by weight until their mass reaches tau)": {
+    "0.5": {
+     "accepted among the readings": 0.3272,
+     "mean readings": 1.7299,
+     "single readings": 0.436,
+     "single readings wrong (of singles)": 0.5912
+    },
+    "0.6": {
+     "accepted among the readings": 0.3449,
+     "mean readings": 2.0054,
+     "single readings": 0.3071,
+     "single readings wrong (of singles)": 0.5578
+    },
+    "0.7": {
+     "accepted among the readings": 0.3627,
+     "mean readings": 2.267,
+     "single readings": 0.2083,
+     "single readings wrong (of singles)": 0.5
+    },
+    "0.8": {
+     "accepted among the readings": 0.375,
+     "mean readings": 2.4954,
+     "single readings": 0.1358,
+     "single readings wrong (of singles)": 0.4489
+    },
+    "0.9": {
+     "accepted among the readings": 0.3819,
+     "mean readings": 2.7253,
+     "single readings": 0.0702,
+     "single readings wrong (of singles)": 0.5275
+    },
+    "0.95": {
+     "accepted among the readings": 0.385,
+     "mean readings": 2.8395,
+     "single readings": 0.0332,
+     "single readings wrong (of singles)": 0.6512
+    }
+   }
+  }
+ },
+ "train seconds": 105,
+ "steps": 95,
+ "dev, after training": {
+  "challenge (accepted + rejections + variants)": {
+   "messages": 1291,
+   "top-1 accepted": 0.5469,
+   "per-text pair ordering": 0.8215,
+   "pooled AUC": 0.6592,
+   "lowest accepted above the highest near miss": 0.5244,
+   "mean margin (lowest accepted - highest near miss)": 0.0053,
+   "mean cos to accepted / near misses": [
+    0.6454,
+    0.5103
+   ],
+   "top-1 by accepted readings (1, 2, 3+)": {
+    "1": [
+     0.5403,
+     1242
+    ],
+    "2": [
+     0.7381,
+     42
+    ],
+    "3": [
+     0.5714,
+     7
+    ]
+   }
+  },
+  "judged (accepted + rejections)": {
+   "messages": 341,
+   "top-1 accepted": 0.7419,
+   "per-text pair ordering": 0.7409,
+   "pooled AUC": 0.6864,
+   "lowest accepted above the highest near miss": 0.7243,
+   "mean margin (lowest accepted - highest near miss)": 0.1917,
+   "mean cos to accepted / near misses": [
+    0.6086,
+    0.3975
+   ],
+   "top-1 by accepted readings (1, 2, 3+)": {
+    "1": [
+     0.7309,
+     327
+    ],
+    "2": [
+     1.0,
+     9
+    ],
+    "3": [
+     1.0,
+     5
+    ]
+   }
+  },
+  "mean retained norm of the mixture": 0.8843,
+  "mean histories per message": 7.65,
+  "beam coverage": {
+   "messages with an accepted reading": 1296,
+   "coverage, same moves as the forced accepted history": 0.4198,
+   "coverage, any accepted circuit (hard-key star = S*)": 0.4336,
+   "beam mass on accepted histories": 0.2121,
+   "top circuit accepted (reader top-1; histories of one circuit summed)": 0.277,
+   "challenge top-1 where covered / not covered": [
+    0.8763,
+    558,
+    0.296,
+    733
+   ],
+   "1-3 readings (add circuits by weight until their mass reaches tau)": {
+    "0.5": {
+     "accepted among the readings": 0.321,
+     "mean readings": 1.527,
+     "single readings": 0.5502,
+     "single readings wrong (of singles)": 0.6311
+    },
+    "0.6": {
+     "accepted among the readings": 0.3387,
+     "mean readings": 1.7909,
+     "single readings": 0.3974,
+     "single readings wrong (of singles)": 0.5942
+    },
+    "0.7": {
+     "accepted among the readings": 0.3634,
+     "mean readings": 2.0679,
+     "single readings": 0.2816,
+     "single readings wrong (of singles)": 0.5562
+    },
+    "0.8": {
+     "accepted among the readings": 0.3742,
+     "mean readings": 2.3194,
+     "single readings": 0.1914,
+     "single readings wrong (of singles)": 0.5524
+    },
+    "0.9": {
+     "accepted among the readings": 0.3804,
+     "mean readings": 2.6003,
+     "single readings": 0.0934,
+     "single readings wrong (of singles)": 0.595
+    },
+    "0.95": {
+     "accepted among the readings": 0.385,
+     "mean readings": 2.7469,
+     "single readings": 0.0586,
+     "single readings wrong (of singles)": 0.7237
+    }
+   }
+  }
+ }
+}

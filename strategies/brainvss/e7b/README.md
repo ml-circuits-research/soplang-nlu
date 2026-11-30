@@ -127,3 +127,14 @@ after the last word). Beam 8, n-best 8, model e7a, nothing retrained.
 | fresh f | an accepted circuit (known verdicts) among the beam's circuits | 73.0% | 74.9% |
 
 Decoding takes about 1.65 times as long (dev: 3.5 s against 2.1 s per message, mean, on a loaded machine).
+
+**But the reader does not weigh the new histories.** On dev, e7a's text star on the branched beam (`devba-e7a`)
+against its plain beam (`fix-e7a-own`):
+
+| Beam | Coverage (any accepted) | Challenge top-1 | Judged top-1 | Mass on accepted histories | Reader's top circuit accepted | Challenge top-1 covered / not |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| plain | 43.4% | 54.1% | 73.9% | 0.201 | 27.1% | 87.1% / 29.1% (558 / 733) |
+| branched | **50.4%** | 54.3% | 73.6% | 0.197 | 27.0% | 83.5% / 24.8% (649 / 642) |
+
+The 91 newly covered messages are the hard ones: there the accepted history enters the beam with little weight, so
+neither the text star nor the reader's top circuit changes. The weights, not the proposals, now limit choosing.
