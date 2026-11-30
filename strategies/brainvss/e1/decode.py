@@ -71,7 +71,7 @@ class Reader:
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
-                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0))
+                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0), no_stations=a.get('no_stations', False))
         self.widx = {w: i for i, w in enumerate(ck.get('words', []))}       # --lex: the model's vocabulary (word text -> index)
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)

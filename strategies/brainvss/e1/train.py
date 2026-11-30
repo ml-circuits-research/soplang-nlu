@@ -289,7 +289,7 @@ def evaluate(model, D, dev, bs=256, limit=0):
 
 
 # the arguments that fix the model's shape and inputs: an --eval-only run takes them from the --init model, not from the command line
-ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
+ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'no_stations', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
              'one_softmax', 'joint', 'joint_norm')
 
 
@@ -335,6 +335,7 @@ def main():
                     'incoming word and one for the next word, zero at the start; N: words seen fewer than N times in the training split share the unseen row (0: off)')
     ap.add_argument('--kind-lex', type=int, default=0, help='a learned index of words and their roles: a table with one row of C numbers per word, added to the word\'s '
                     'kind scores before the softmax, zero at the start; N: words seen fewer than N times in the training split share the unseen row (0: off)')
+    ap.add_argument('--no-stations', action='store_true', help='the kinds without the station model (its probabilities read as zero): a measurement of what the stations are worth; from scratch only')
     ap.add_argument('--look-lex', action='store_true', help='PLATEAU.md: the route book\'s lexical lookahead drawing: the word\'s own star and the next word\'s star, '
                     'each bound to a learned star of the wire type (zero at the start), join the key vote')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
@@ -375,7 +376,7 @@ def main():
     a.kind_rows = kind_rows
     model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
                 fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
-                C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows).to(dev)
+                C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows, no_stations=a.no_stations).to(dev)
     if a.kind_lex:      # --kind-lex N: rows for the words seen at least N times in the training split (the dev split excluded)
         model.kindrow.copy_(torch.as_tensor(kindrow)); print('kind-lex: rows for', kind_rows, 'words seen at least', a.kind_lex, 'times', flush=True)
     if a.lex:           # --lex N: rows for the words seen at least N times in the training split (the dev split excluded)
