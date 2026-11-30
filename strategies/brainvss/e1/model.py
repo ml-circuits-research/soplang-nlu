@@ -79,7 +79,7 @@ class GateMem(nn.Module):
 
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
-                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False):
+                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -185,6 +185,17 @@ class E1(nn.Module):
         # Made last, so the other parameters draw the same random numbers with or without it.
         self.look_lex = look_lex
         if look_lex: self.UL = nn.Parameter(torch.zeros(2, 5, D, 2))
+        # --lex N (PLATEAU.md, the owner's form (b)): learned evidence per word for the key vote. Two tables over the 9 word keys,
+        # one read by the incoming word, one by the word after it (the next word, or the word the reader stands on after a
+        # closed constellation), added to the route book's key logits: the evidence combines with the vote from the kinds and
+        # the drawings, it does not replace it. Words seen fewer than N times in the training split share one row ("unseen":
+        # they fall back to the kinds); lexrow maps a vocabulary index to its row (saved with the model; decode.py maps by
+        # the word's text). Zero at the start, so step 0 reads as the init. Made last (no random draws).
+        self.lex_rows = lex_rows
+        if lex_rows:
+            self.register_buffer('lexrow', torch.full((W.shape[0],), lex_rows, dtype=torch.long))     # set by train.py
+            self.TL = nn.Parameter(torch.zeros(2, lex_rows + 1, 9))                                 # row lex_rows: unseen
+            self.register_buffer('wkidx', torch.tensor([KEYS.index(k) for k in ('head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse')]), persistent=False)
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
@@ -314,7 +325,11 @@ class E1(nn.Module):
             addr = addr + U[0][c['xt']] * c['wl0'] + U[1][c['xt']] * c['wl1'][:, self.rho[5]]
         addr = addr / addr.abs().clamp_min(1e-6)
         sim = self._re(addr, self.R) / math.sqrt(D)
-        logits = (self.beta * sim).masked_fill(~c['allowed'], -1e9)
+        lg = self.beta * sim
+        if self.lex_rows and 'lw0' in c:        # --lex: the per-word evidence on the word keys (none from a constellation's own row)
+            ev = self.TL[0][c['lw0'].clamp(max=self.lex_rows)] * (c['lw0'] <= self.lex_rows)[:, None] + self.TL[1][c['lw1']]
+            lg = lg.index_add(1, self.wkidx, ev)
+        logits = lg.masked_fill(~c['allowed'], -1e9)
         return logits, addr, Dr, g, q1, q2, tX, qs
 
     def summary(self, xt, ko, last, child, empty, j):
@@ -517,6 +532,11 @@ class E1(nn.Module):
             wid = b['wid']; sw_ = stok.clamp_min(0)
             nxt = torch.where(isword, torch.where(b['right'][sw_] >= 1, sw_ + 1, sw_), rec[:, C_CUR])
             out.update(wl0=self.W[wid[sw_]] * isword[:, None], wl1=self.W[wid[nxt]])
+        if self.lex_rows:   # --lex: the rows of the incoming word (lex_rows + 1: a constellation, no row) and of the next word
+            wid = b['wid']; sw_ = stok.clamp_min(0); V_ = len(self.lexrow)
+            row = lambda t: torch.where(wid[t] < V_, self.lexrow[wid[t].clamp(max=V_ - 1)], torch.full_like(t, self.lex_rows))
+            nxt = torch.where(isword, torch.where(b['right'][sw_] >= 1, sw_ + 1, sw_), rec[:, C_CUR])
+            out.update(lw0=torch.where(isword, row(sw_), torch.full_like(sw_, self.lex_rows + 1)), lw1=row(nxt))
         if self.stack:
             ones = torch.ones(1, D, dtype=torch.complex64, device=dev)
             lc = b['lastchild']

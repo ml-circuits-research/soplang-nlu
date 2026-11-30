@@ -71,7 +71,8 @@ class Reader:
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
-                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64))
+                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0))
+        self.widx = {w: i for i, w in enumerate(ck.get('words', []))}       # --lex: the model's vocabulary (word text -> index)
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
         self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
@@ -96,6 +97,8 @@ class Reader:
         m = self.m; n = len(words)
         toks = list(words) + ['</s>']
         m.W = torch.as_tensor(word_stars(toks, self.D))
+        if m.lex_rows:       # --lex: each token's row by its text (unknown or rare words: the unseen row)
+            self.lexr = [int(m.lexrow[self.widx[w]]) if w in self.widx else m.lex_rows for w in toks]
         gv = {'': 0}; gb, ga = [], []
         for q in range(n + 1):
             gb.append(gv.setdefault(gap_atom(gaps[q]), len(gv))); ga.append(gv.setdefault(gap_atom(gaps[q + 1]) if q + 1 <= n else '', len(gv)))
@@ -159,6 +162,8 @@ class Reader:
                    picur=self.pi[cur], nheld=min(sum(len(E.held) for E in S.stack), 3), rank=rank, allowed=allowed)
         if m.look_lex:      # --look-lex: as model.resolve (the word's star, zero for a constellation; the next word's, or the current one)
             out.update(wl0=m.W[s[1]] if s[0] == 'w' else torch.zeros(D, dtype=torch.complex64), wl1=m.W[min(s[1] + 1, self.n) if s[0] == 'w' else cur])
+        if m.lex_rows:
+            out.update(lw0=self.lexr[s[1]] if s[0] == 'w' else m.lex_rows + 1, lw1=self.lexr[min(s[1] + 1, self.n) if s[0] == 'w' else cur])
         if m.stack:
             vx = self.view(H, h, p_s, mem); out['child_X'] = vx['child']
             if m.starread: out['star_X'] = vx['star']
@@ -206,6 +211,7 @@ class Reader:
                  dpos=tn('dpos'), dprev=tn('dprev'), pathpre=st('pathpre'), empty=st('empty'), claimed=tn('claimed', torch.float32),
                  picur=st('picur'), nheld=tn('nheld'), rank=tn('rank'), allowed=st('allowed'))
         if self.m.look_lex: c['wl0'] = st('wl0'); c['wl1'] = st('wl1')
+        if self.m.lex_rows: c['lw0'] = tn('lw0'); c['lw1'] = tn('lw1')
         if self.m.stack:
             if self.m.starread: c['star_X'] = st('star_X'); c['star_H'] = st('star_H')
             for k in ('child_X', 'ko_H', 'kprev_H', 'Rprev_H', 'pathpre_H', 'empty_H', 'child_H', 'ko_A', 'last_A', 'empty_A', 'child_A', 'kn1', 'kn2'): c[k] = st(k)

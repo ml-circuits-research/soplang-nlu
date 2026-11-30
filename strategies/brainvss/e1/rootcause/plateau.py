@@ -81,7 +81,7 @@ def build(run, D):
     model = E1(a['D'], W, G, M=a['M'], beacon_raw=not a.get('beacon_phase'), holder=a.get('holder'), stack=a.get('stack'), coord=a.get('coord'),
                gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=True, starread=a.get('starread', 0), fast_real=True, fast_votes=True,
                starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
-               C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64))
+               C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0))
     sd = ck['state']; own = model.state_dict()
     for k_, v_ in list(sd.items()):     # train.py --rp from a model without it (e1l-k4): the new gate outputs start rare
         if k_ in own and own[k_].dim() == v_.dim() and own[k_].shape != v_.shape:
@@ -90,6 +90,8 @@ def build(run, D):
                 nv = own[k_].clone(); nv.narrow(dims[0], 0, NG).copy_(v_)
                 if k_ == 'gl.bias': nv[NG:] = -4.0
                 sd[k_] = nv
+    if 'lexrow' in sd:        # --lex: the records' vocabulary is a prefix of the model's (train.py extends it with the eval words)
+        sd['lexrow'] = sd['lexrow'][:len(own['lexrow'])]
     sd = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape and k not in ('W', 'G')}
     missing = [k for k in own if k not in sd and k not in ('W', 'G') and not isinstance(getattr(model, k, None), torch.Tensor)]
     model.load_state_dict(sd, strict=False); model.eval()

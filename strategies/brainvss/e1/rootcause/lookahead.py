@@ -16,6 +16,15 @@ training records are memory-mapped (plateau.MapData).
                                   gold key decides the errors
   probe-place <train.npz> <dev.npz>   job 2a: zero-start corrections of the key logits fitted on the training dump
   probe-form <train.npz> <dev.npz>    job 2b: zero-start corrections of the form logits
+  lex <train.npz> <dev.npz>   the owner's comparison of lexical evidence for the key vote (zero-start corrections of the key
+                              logits, fit on the training dump, errors on dev), each with its size: (a) the drawing form, the
+                              fixed word stars of p and p+1 bound to a learned star per wire type, read against the key stars;
+                              (b) a learned table per word over the 9 word keys (the wire type follows from the key), for word
+                              p and word p+1, with a cutoff (words seen fewer than N times share one row); (b') the same over
+                              keys x wire types. Errors split by the word's count in the whole training split (<5, >=5)
+  kinds <dev.npz>             how concentrated the 64 word kinds are: effective number of kinds used (exp of the entropy
+                              of the mean posterior; and of the top-kind histogram), and over how many top kinds a
+                              frequent word spreads
 CPU only (CUDA_VISIBLE_DEVICES="")."""
 import argparse, json, os, sys
 os.environ['CUDA_VISIBLE_DEVICES'] = ''
@@ -251,15 +260,118 @@ def probe_form(a):
     return out
 
 
+WKEYS = ['head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse']
+
+
+def train_counts():
+    """every word id's count in the whole training split (msgs[:, 8] == 0) of the v6 records (memory-mapped)"""
+    from plateau import npz_memmap
+    z = npz_memmap(TRAIN + '.npz'); M = np.array(z['msgs']); toks = z['toks']
+    tr = M[M[:, 8] == 0]; cnt = np.zeros(int(len(json.load(open(TRAIN + '.vocab.json')))) + 1, np.int64)
+    for s0 in range(0, len(tr), 20000):
+        part = tr[s0:s0 + 20000]; idx = np.concatenate([np.arange(a, a + n) for a, n in zip(part[:, 0], part[:, 1])])
+        cnt += np.bincount(np.asarray(toks[idx]), minlength=len(cnt))[:len(cnt)]
+    return cnt
+
+
+def lex(a):
+    from plateau import word_stars
+    from stars import seeded
+    tr, dv = load(a.train), load(a.dev)
+    cnt = train_counts(); scnt = np.bincount(tr['P_w'][:, 1], minlength=len(cnt))
+    base = dv['P_logits'].argmax(1) != dv['P_lab']; lab = dv['P_lab']; xt = dv['P_xt']
+    rare = cnt[dv['P_w'][:, 1]] < 5
+    hd = (xt == 0) & np.isin(lab, [0, 1])
+    out = {'dev PLACE records': int(len(lab)), 'dev records whose word was seen < 5 times in the whole training split': int(rare.sum()),
+           'frozen dev errors (all / word seen < 5 / >= 5)': [int(base.sum()), int((base & rare).sum()), int((base & ~rare).sum())]}
+    y = torch.as_tensor(tr['P_lab']).long(); l0 = torch.as_tensor(tr['P_logits']); l0d = torch.as_tensor(dv['P_logits'])
+    wk = torch.as_tensor([KEYS.index(k) for k in WKEYS])
+    def report(name, zt, zd, size, extra=None):
+        wd = zd.argmax(1) != lab
+        r = {'dev errors (all / seen < 5 / >= 5)': [int(wd.sum()), int((wd & rare).sum()), int((wd & ~rare).sum())],
+             'fixed / broken': [int((base & ~wd).sum()), int((~base & wd).sum())], 'nominal head/dependent (of 347)': int((wd & hd).sum()),
+             'clause (of 148)': int((wd & (xt == 3)).sum()), 'train errors (of %d)' % int((tr['P_logits'].argmax(1) != tr['P_lab']).sum()): int((zt.argmax(1) != tr['P_lab']).sum()),
+             'learned numbers': int(size), 'size float32 / float16 (MB)': [round(size * 4 / 2 ** 20, 2), round(size * 2 / 2 ** 20, 2)]}
+        if extra: r.update(extra)
+        out[name] = r; print(name, json.dumps(r), flush=True)
+    def adam(params, lossf, iters, lr):
+        opt = torch.optim.Adam(params, lr=lr)
+        for _ in range(iters):
+            opt.zero_grad(); loss = lossf(); loss.backward(); opt.step()
+    # (b) tables per word: rows = word ids with count >= cut in the training sample (others share row 0)
+    for cut in ([] if a.only_a else (1, 5, 20)):
+        keep = np.nonzero(scnt >= cut)[0]; row = np.zeros(len(cnt), np.int64); row[keep] = np.arange(1, len(keep) + 1)
+        def rows(d, c): w = d['P_w'][:, c]; return torch.as_tensor(np.where(w >= 0, row[np.maximum(w, 0)], 0))
+        for full in (False, True):
+            if full and cut != 5: continue
+            ncol = len(KEYS) * 5 if full else len(WKEYS)
+            T_ = [torch.zeros(len(keep) + 1, ncol, requires_grad=True) for _ in range(2)]
+            def corr(d, l):
+                rr = [rows(d, 1), rows(d, 2)]; x = torch.as_tensor(d['P_xt']).long()
+                if full:
+                    v = sum(t[r].view(-1, 5, len(KEYS))[torch.arange(len(r)), x] for t, r in zip(T_, rr)); return l + v
+                v = sum(t[r] for t, r in zip(T_, rr)); return l.index_add(1, wk, v)
+            adam(T_, lambda: nn.functional.cross_entropy(corr(tr, l0), y) + a.l2w * sum((t ** 2).sum() for t in T_), a.iters, 0.02)
+            with torch.no_grad(): zt, zd = corr(tr, l0), corr(dv, l0d)
+            report(f"(b{'\'' if full else ''}) table per word, {'keys x wire types' if full else '9 word keys'}, words seen >= {cut} times in the sample ({len(keep)} rows)",
+                   zt.numpy(), zd.numpy(), 2 * (len(keep) + 1) * ncol)
+    # (a) the drawing form: corr = s * Re((U0[xt] W_p + U1[xt] rho W_p+1) . conj R) / sqrt(D), computed per unique (type, word)
+    Dm = 1024; voc = list(tr['vocab'])
+    R = torch.stack([torch.as_tensor(seeded('sop-stars-v1:key:' + k, Dm)) for k in KEYS])
+    for cols in ((1, 2),):
+        pairs = []
+        for d in (tr, dv):
+            pairs.append([np.stack([d['P_xt'], np.where(d['P_w'][:, c] >= 0, d['P_w'][:, c], -1)], 1) for c in cols])
+        allp = np.unique(np.concatenate([p for ps in pairs for p in ps]), axis=0)
+        key = {tuple(p): i for i, p in enumerate(allp)}
+        uw = allp[:, 1]; Wst = torch.as_tensor(word_stars([voc[w] if w >= 0 else '</none>' for w in uw], Dm)) * torch.as_tensor(uw >= 0)[:, None]
+        ux = torch.as_tensor(allp[:, 0]).long()
+        ix = [[torch.as_tensor([key[tuple(p)] for p in pp]) for pp in ps] for ps in pairs]
+        for l2a in [float(x) for x in a.l2a.split(',')]:
+            U = [torch.zeros(5, Dm, 2, requires_grad=True) for _ in cols]
+            def per_pair(j):
+                return (torch.view_as_complex(U[j])[ux] * Wst) @ R.conj().T
+            def corr(si, l):
+                v = 0
+                for j in range(len(cols)):
+                    pp = per_pair(j).real / Dm ** 0.5 * 10; v = v + pp[ix[si][j]]
+                return l + v
+            adam(U, lambda: nn.functional.cross_entropy(corr(0, l0), y) + l2a * sum((u ** 2).sum() for u in U), a.iters, 0.02)
+            with torch.no_grad(): zt, zd = corr(0, l0), corr(1, l0d)
+            report(f'(a) drawing form: word stars of p and p+1 bound to a learned star per wire type, L2 {l2a}', zt.numpy(), zd.numpy(), 2 * 5 * Dm * 2)
+    return out
+
+
+def kinds(path):
+    d = load(path); pi = d['P_pi'][:, 1].astype(np.float32); w = d['P_w'][:, 1]; voc = d['vocab']
+    m = pi.mean(0); H = -(m * np.log(m + 1e-12)).sum()
+    t = pi.argmax(1); h = np.bincount(t, minlength=pi.shape[1]) / len(t); Ht = -(h[h > 0] * np.log(h[h > 0])).sum()
+    Hrow = -(pi * np.log(pi + 1e-12)).sum(1)
+    out = {'records (dev PLACE words)': int(len(t)), 'kinds': int(pi.shape[1]),
+           'effective number of kinds, exp entropy of the mean posterior': round(float(np.exp(H)), 1),
+           'effective number of kinds, exp entropy of the top-kind histogram': round(float(np.exp(Ht)), 1),
+           'kinds that are the top kind of at least 0.1% of words': int((h >= 0.001).sum()),
+           'mean exp entropy of one word\'s posterior (how peaked a single reading is)': round(float(np.exp(Hrow).mean()), 2)}
+    c = np.bincount(w); freq = np.argsort(-c)[:200]
+    spread = []
+    for x in freq:
+        tt = t[w == x]; hh = np.bincount(tt) / len(tt); spread.append((str(voc[x]), int(len(tt)), int((hh > 0).sum()), round(float(np.exp(-(hh[hh > 0] * np.log(hh[hh > 0])).sum())), 2)))
+    out['200 most frequent words: median distinct top kinds / median effective number'] = [float(np.median([s_[2] for s_ in spread])), float(np.median([s_[3] for s_ in spread]))]
+    out['examples (word, occurrences, distinct top kinds, effective number)'] = spread[:25]
+    print(json.dumps(out, indent=1)); return out
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('cmd'); ap.add_argument('args', nargs='*')
     ap.add_argument('--set', default='dev'); ap.add_argument('--n', type=int, default=0); ap.add_argument('--threads', type=int, default=4)
     ap.add_argument('--bs', type=int, default=16); ap.add_argument('--l2', type=float, default=1e-4); ap.add_argument('--l2x', type=float, default=1e-3)
-    ap.add_argument('--iters', type=int, default=300); ap.add_argument('--json', default='')
+    ap.add_argument('--iters', type=int, default=300); ap.add_argument('--l2w', type=float, default=1e-5); ap.add_argument('--l2a', default='0'); ap.add_argument('--only-a', action='store_true'); ap.add_argument('--json', default='')
     a = ap.parse_args(); torch.set_num_threads(a.threads)
     res = None
     if a.cmd == 'dump': a.run, a.out = a.args; dump(a)
     elif a.cmd == 'table': res = table(a.args)
     elif a.cmd == 'probe-place': a.train, a.dev = a.args; res = probe_place(a)
     elif a.cmd == 'probe-form': a.train, a.dev = a.args; res = probe_form(a)
+    elif a.cmd == 'lex': a.train, a.dev = a.args; res = lex(a)
+    elif a.cmd == 'kinds': res = kinds(a.args[0])
     if a.json and res is not None: json.dump(res, open(a.json, 'w'), indent=1)
