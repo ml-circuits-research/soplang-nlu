@@ -100,3 +100,30 @@ stopped to free the CPU).
 | p-old-hist | 43.4 | 53.4 | 76.5 | 0.822 | 0.169 | 22.2 | 84.4 / 29.7 |
 | e1cc-on-e7a-devbeam | 43.4 | 53.0 | 70.1 | 0.819 | 0.265 | 30.5 | 88.3 / 26.1 |
 | p-e1cc-old | 43.4 | 55.5 | 76.2 | 0.825 | 0.239 | 29.0 | 90.0 / 29.3 |
+
+**What the pilots say.** On a fixed beam no variant moves the chooser by more than about one point. Another epoch, on
+the old beams or on beams read again by e7a (round 2), with the gate loss decaying or kept, ties e7a. Measured on
+their own beams (400 traced dev messages), they do not raise coverage: e7a 43.0%, `p-old-const` 42.2%,
+`p-old-decay` 41.5% (any accepted circuit). The prefix-survival hinge and the history-weight loss (`--w-prefix`,
+`--w-hist`: push the forced accepted history's prefix above the beam's weakest survivor at every word, or its
+mixture weight up) make the weighing of the fixed beam worse: the reader's top circuit is accepted 19.7% and 22.2% of the
+time, against 27.1%. Mixing the training star over the natural beam only (`p-old-natural`, Astra's point 4) ties.
+E1c's stack features (init `e1cc-s1`) weigh the histories better: mass on accepted histories 0.24–0.26 against 0.20,
+and the top circuit is accepted 29–30.5% of the time. After star training (`p-e1cc-old`, 4,000 messages) the
+challenge top-1 is 55.5% (best on this beam) and the top-1 where covered is 90.0%; on all 16,000 messages
+(`e7c-r1`) it gives no further gain (54.6%, 28.5%).
+
+## Branched decoding: coverage up (`decode.py --branch-atoms`)
+
+The trace's largest single loss was a decision the decoder never branches. With `--branch-atoms`, the close atoms
+(the clause form and the relation-ambiguity mark), the most uncertain gather decision of a coordination and the most
+uncertain claim also branch, each only when its second option is within the 4-nat branching limit (also in the closes
+after the last word). Beam 8, n-best 8, model e7a, nothing retrained.
+
+| Set | Coverage measure | Plain beam (E7) | Branched beam (E7b) |
+| --- | --- | ---: | ---: |
+| dev (1,288 messages) | the forced accepted history among the 8 (same moves) | 42.2% | **49.8%** (113 rescued, 16 lost) |
+| fresh f (2,592) | the label among the beam's circuits | 60.4% | **68.3%** |
+| fresh f | an accepted circuit (known verdicts) among the beam's circuits | 73.0% | 74.9% |
+
+Decoding takes about 1.65 times as long (dev: 3.5 s against 2.1 s per message, mean, on a loaded machine).
