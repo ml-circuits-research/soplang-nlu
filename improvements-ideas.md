@@ -200,6 +200,13 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- brainVSS E1v2 results (2026-11-30 morning; strategies/brainvss/e1/RUNS.md): records v6 give parity 0 differences
+  and reachability 98.9%, but two epochs on v6 do not beat the old model (full dev e2-k6 47.69 exact / 57.35 grouping
+  vs e1l-k4 48.30 / 58.33; coordinations found 70.8 vs 58.5); close errors inside the text stay ~830 on dev; key errors
+  rise 438 -> 540. Screens from e2-k5 (470 steps): star read (fixed, trained) 1,198 vs base 1,198 every move right;
+  lr 0.001: 1,209. Long run stopped. Running: e4, the same architecture from scratch on v6 (the lineage was trained 5
+  epochs on mismatched records); Astra review of the plateau (ASTRA-PLATEAU.md). Official benchmark: merged spans and
+  whole documents now go to the judge (in progress).
 - Disk (2026-11-30): the machine was at 9.4 GB free (99%). Deleted regenerable intermediates under
   .local-data/brainvss/ (21 GB): b3c/groups (span-critic features, parked), b3/leaky (the leaky B3 run), e1/v2 and
   e1/train.npz (records v1 and v2, superseded by v3-v5), e7b/inst-pilot*.npz and e7/inst-r1-train.npz (soft-star

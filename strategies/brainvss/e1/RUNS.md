@@ -26,3 +26,23 @@ as a wire (`--rp --mwire`), v6 = v5 + the parity fixes (`--parity2`, see [E1L.md
 | e1l-k4 fresh f (reference) | - | the previous stage's final model on fresh f, greedy `--end-open`, decoded once as a reference for the end of the E1v2 stage (not a selection) | none | fresh f (2,592 messages): valid 98.8%, exact 56.56%, grouping 66.02%, label coordinations 58.36%; class table against rVSS (grouping right): A1 needs reopen/point 0/111 (rVSS 35), A2 open after the last word 0/67 (5), B coordination inside a wire 65/153 (73), C a word with 2+ closes or opens 774/1,211 (875), D rest 850/1,033 (910), all 1,689/2,581 = 65.4% (rVSS 73.5%); `e2/decode/classes-e1l-k4-fresh-f.json` | a7e1033 |
 | e2-k5 dev300 `--valid-rules 1` | e2-k5 (decode only) | decode.py `--valid-rules 1` (job C, context.VALID: no close holding a repeated subject/ellipsis, nor a repeated to outside a relation or after the last word; an ellipsis points only to a clause with a verb; conjuncts of one type) | none | dev300 (the first 300 of dev500): invalid circuits 9 -> 0 (mixed-conjuncts 5, repeated subject 2, ellipsis of a clause without a verb 2), 1 reading now ends with no circuit (the repeated subject one); exact 49.33 -> 49.67%, grouping 58.0 -> 58.33% (1 fixed, 0 broken); reachability unchanged (dev 2,417/2,443, fresh f 2,565/2,581; level 2 would cost 17 dev labels); parity with the rules on both sides 0 differences | 3267abc |
 | e2-starlin | e2 base | `--starread-lin` (E1S repair: the four star parts read by a zero-start complex linear map per gate output) | not run (the coordinator schedules the pair) | step 0 = the init (loss parts bit-identical, other gradients within 2e-7); gradient of the new read 0.016-0.11 per batch of 16 (the old `--starread 4`: prototypes 0, part weights only); parity on 200 dev messages with the read switched on (random W): 0 differences | ad10b1a |
+
+## Long run on v6 and the E3 screens (coordinator, 2026-11-30)
+
+Dev = 2,443 messages. "Every move right" is train.py's teacher-forced count. Close errors are inside the text,
+first close at a word / later close at the same word. The long run used snapshot a7e1033; E3 and E4 use 4bac62f with
+`--fast-real --fast-votes --valid-rules 1` (exact speed-up, SPEED.md).
+
+| Run | Base run | What differs | Budget | Every move right | Close errors | Key errors | Free greedy decode |
+| --- | --- | --- | --- | ---: | --- | ---: | --- |
+| e2-k5 | e1l-k4 | records v6 | 1 epoch | 1,207 (49.41%) | 529 / 304 | 497 | dev500: exact 48.8, grouping 57.8 (e1l-k4 49.6 / 59.0; 29 fixed, 35 broken) |
+| e2-k6 | e2-k5 | none | 1 epoch | 1,151 (47.11%) | 536 / 291 | 540 | full dev: exact 47.69, grouping 57.35, coordinations found 70.8 (e1l-k4: 48.30 / 58.33 / 58.5); valid 97.3% |
+| e2-k7 | e2-k6 | none | stopped at its start | - | - | - | the chain was stopped by the coordinator: no gain in two epochs |
+| e3-base | e2-k5 | fast code, valid rules | 470 steps | 1,198 (49.04%) | 522 / 310 | 488 | - |
+| e3-starlin | e2-k5 | `--starread-lin` (gates read wire stars, zero-start linear read) | 470 steps | 1,198 (49.04%) | 521 / 311 | 486 | - (the read trained: weight norm 22.9; no effect) |
+| e3-lr1 | e2-k5 | peak learning rate 0.001 | 470 steps | 1,209 (49.49%) | 542 / 310 | 494 | - |
+| e4-k2 … e4-k4 | none (from scratch) | the same architecture trained from scratch on v6: 2 epochs at lr 0.01, then one epoch per stage | running | | | | tests whether the plateau comes from the fine-tuned lineage |
+
+Reading: on v6 the fixes raised the coordinations found (58.5% to 70.8%) and removed invalid circuits, but the
+close and open decisions inside the text did not move, and key errors rose with training. The star read and the
+learning rate make no difference at a quarter epoch.
