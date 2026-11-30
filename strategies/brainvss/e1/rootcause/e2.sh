@@ -2,7 +2,8 @@
 # brainVSS E1v2 (E1V2.md): the repaired base on records v6, run under RUN-PROTOCOL.md. Every command uses the code of a
 # snapshot (SNAP, default the one named below), never the working tree, and every run folder gets a manifest.json.
 #   e2.sh tf <run> <model dir> [train.py args]                     the teacher-forced dev table + dev loss of a model, no training
-#   e2.sh train <run> <init run> <steps|epoch> [train.py args]     fine-tune from <init run> on v6 (GPU queue), then its dev table + loss
+#   e2.sh train <run> <init run> <steps|epoch> [train.py args]     fine-tune from <init run> on v6 (GPU queue), then its dev table + loss;
+#                                                                  TRAIN_ARGS (env) adds train.py flags to every train, e.g. "--fast-real --fast-votes" (SPEED.md)
 #   e2.sh decode <run> <dev500|dev|fresh-f> [decode.py args]       greedy decode (beam 1), 2 CPU processes, circuits, measures
 #   [RECS=v4] e2.sh cg <run> <model dir> [train.py args]       close errors in three groups + every-decision-right on a v4/v6 common footing (closegroups.py)
 #   e2.sh paired <set> <run A> <run B>                             messages fixed and broken between two decodes of a set
@@ -21,12 +22,12 @@ manifest() {    # <run dir> <kind> <init> <budget> <command...>
 import json, sys, datetime, os
 d, k, i, b, h, snap, cmd = sys.argv[1:]
 m = {'run': os.path.basename(d), 'kind': k, 'commit': h, 'snapshot': snap, 'records': 'v6', 'init': i, 'seed': 1, 'budget': b,
-     'command': cmd, 'date': datetime.datetime.now().isoformat(timespec='seconds')}
+     'command': cmd, 'train_args': os.environ.get('TRAIN_ARGS', ''), 'date': datetime.datetime.now().isoformat(timespec='seconds')}
 f = os.path.join(d, 'manifest.json')
 old = json.load(open(f)) if os.path.exists(f) else {}
 old.setdefault('steps', []).append(m)
 old.update({x: m[x] for x in ('run', 'commit', 'snapshot', 'records', 'init', 'seed') if k == 'train' or x not in old})
-if k == 'train': old['budget'] = b; old['command'] = cmd
+if k == 'train': old['budget'] = b; old['command'] = cmd; old['train_args'] = m['train_args']
 json.dump(old, open(f, 'w'), indent=1)
 EOF
 }
@@ -40,7 +41,7 @@ tf)
 train)
   run=$2; init=$3; budget=$4; shift 4; mkdir -p $E/runs/$run
   if [ "$budget" = epoch ]; then lim=""; else lim="--max-steps $budget"; fi
-  cmd="tools/gpu-run.sh $PY $S/rootcause/tfeval.py $S $BASE --out $E/runs/$run --epochs 1 $lim --seed 1 --bs 128 --lr 0.005 --init $E/runs/$init $*"
+  cmd="tools/gpu-run.sh $PY $S/rootcause/tfeval.py $S $BASE --out $E/runs/$run --epochs 1 $lim --seed 1 --bs 128 --lr 0.005 --init $E/runs/$init ${TRAIN_ARGS:-} $*"
   manifest $E/runs/$run train "$E/runs/$init" "$budget" "$cmd"
   $cmd > $E/runs/$run.log 2>&1
   [ -f $E/runs/$run/model.pt ] && cp $E/runs/$run/result.json $E/runs/$run/tf-dev.json
