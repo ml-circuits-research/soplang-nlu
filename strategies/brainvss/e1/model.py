@@ -66,7 +66,7 @@ class GateMem(nn.Module):
 
 
 class E1(nn.Module):
-    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0):
         super().__init__()
         self.rp = rp; NG = NG_RP if rp else globals()['NG']; self.ng = NG
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
@@ -142,6 +142,16 @@ class E1(nn.Module):
         # gather decision, the candidate itself) bound with the incoming (or coordinating) word and the next word
         self.coord = coord
         if coord: self.G6 = GateMem(D, M, NG)
+        # E1S S1 (--starread P): the gates also read wire stars, bundles read linearly (rVSS's way of reading a view): the
+        # open wire's kind-track star so far (sum over its members of R_key (x) Zs(p_s - p_member) (x) kind, / sqrt(n)),
+        # bound with its type, alone and bound with the incoming word's kind; the holder's star the same way, bound with the
+        # incoming kind; the last closed wire's condensed star (bound with its key) bound with the incoming kind. Each part
+        # is scored against P learned prototype stars per gate output (log-sum-exp, rVSS DESIGN 8.5); the part weights start
+        # at 0, so the init reads as before. A star is a sum: similar wires share terms, so the evidence generalises.
+        self.starread = starread
+        if starread:
+            self.SPr = nn.Parameter(torch.rand(NG, 4, starread, D) * 6.283)
+            self.su = nn.Parameter(torch.zeros(4)); self.sbeta = nn.Parameter(torch.full((4,), 8.0))
 
     # ---- helpers
     def _pol(self, name):
@@ -287,7 +297,25 @@ class E1(nn.Module):
                 f = torch.cat([best[:, None] / 5, marg[:, None] / 5, ds], 1) * valid[:, None]
                 feats.append(f)
         g = g + self.gs(torch.cat(feats, 1))
+        if self.starread: g = g + self.star_gates(cc, t, q)
         return out.index_copy(0, gi, g)
+
+    def star_gates(self, cc, t, q):
+        """E1S S1: the wire stars read by prototypes (see __init__) -> (n, NG)"""
+        D = self.D; sx = cc['star_X'] * t
+        V = torch.stack([sx, sx * q, cc['star_H'] * self.TX6[cc['xt_H']] * q, cc['child_X'] * q], 1)
+        Pc = polar(self.SPr)                                      # (NG, 4, P, D)
+        out = 0
+        for j in range(4):
+            s = (V[:, j] @ Pc[:, j].reshape(-1, D).conj().T).real / math.sqrt(D)
+            s = s.view(len(V), Pc.shape[0], -1)
+            out = out + self.su[j] * torch.logsumexp(self.sbeta[j] * s, -1) / self.sbeta[j]
+        return out
+
+    def star_of(self, tsum, n, p_s):
+        """a wire's kind-track star seen from the incoming position: Zs(p_s) (x) sum_m R_key (x) conj Zs(p_m) (x) kind_m, / sqrt(n)"""
+        n = torch.as_tensor(n, device=tsum.device)
+        return self.Zs(torch.as_tensor(p_s, device=tsum.device).reshape(-1)) * tsum / n.float().clamp_min(1).sqrt().reshape(-1, 1)
 
     def form(self, piX, pinext, piopen, empty, xt, hold=None):
         x = [piX, pinext, piopen, empty.float(), nn.functional.one_hot(xt, 5).float()]
@@ -359,6 +387,9 @@ class E1(nn.Module):
         if self.stack:
             ones = torch.ones(1, D, dtype=torch.complex64, device=dev)
             lc = b['lastchild']
+            if self.starread:       # E1S S1: each row's term of its wire's star (positions bound in negatively; see star_of)
+                trow = self.R[y.clamp_min(0)] * self.Zs(b['p']).conj() * ks_row * (y >= 0)[:, None]
+                cst = torch.cumsum(trow, 0)
             def view(W, nb, xtw, opw, p_s):
                 isw = (W >= 0) & (nb > 0); Wc = W.clamp_min(0); wf_ = b['wfirst'][Wc]; pr = (wf_ + nb - 1).clamp_min(0); h_ = isw[:, None]
                 last = torch.where(h_, ks_row[pr], ones)
@@ -367,8 +398,11 @@ class E1(nn.Module):
                 fil = torch.where(h_, (co[pr] - co[wf_] + oh[wf_]) > 0.5, torch.zeros(1, NK, dtype=torch.bool, device=dev))
                 emp = self.dom6[xtw] & ~fil
                 ko_ = torch.where((opw >= 0)[:, None], kap[opw.clamp_min(0)], ones)
-                return dict(ko=ko_, last=last, Rprev=torch.where(h_, self.R[y[pr].clamp_min(0)], ones), dprev=torch.where(isw, p_s - b['p'][pr], torch.zeros_like(nb)),
-                            pathpre=self.thT[xtw.clamp_max(4)] + torch.where(h_, cs[pr] - cs[wf_] + step_row[wf_], torch.zeros(1, D, device=dev)), empty=emp, child=child)
+                v_ = dict(ko=ko_, last=last, Rprev=torch.where(h_, self.R[y[pr].clamp_min(0)], ones), dprev=torch.where(isw, p_s - b['p'][pr], torch.zeros_like(nb)),
+                          pathpre=self.thT[xtw.clamp_max(4)] + torch.where(h_, cs[pr] - cs[wf_] + step_row[wf_], torch.zeros(1, D, device=dev)), empty=emp, child=child)
+                if self.starread:
+                    v_['star'] = self.star_of(torch.where(h_, cst[pr] - cst[wf_] + trow[wf_], torch.zeros_like(ones)), torch.where(isw, nb, torch.zeros_like(nb)), p_s)
+                return v_
             p_s = rec[:, C_PS]
             vX = view(X, nb, xt, op, p_s); vH = view(rec[:, C_H], rec[:, C_HNB], rec[:, C_HXT], rec[:, C_HOPEN], p_s)
             vA = view(rec[:, C_A], rec[:, C_ANB], rec[:, C_AXT], rec[:, C_AOPEN], p_s)
@@ -379,6 +413,7 @@ class E1(nn.Module):
                        dpos_H=rec[:, C_HDPOS], pathpre_H=vH['pathpre'], empty_H=vH['empty'], child_H=vH['child'],
                        xt_A=rec[:, C_AXT], ko_A=vA['ko'], last_A=vA['last'], empty_A=vA['empty'], child_A=vA['child'],
                        kn1=kap[n1], kn2=kap[n2], gate=gate)
+            if self.starread: out.update(star_X=vX['star'], star_H=vH['star'])
             if self.coord:
                 lcr = torch.where(has, lc[prow], torch.full_like(prow, -1))
                 isg = kind == K['GATHER']
