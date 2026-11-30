@@ -316,6 +316,8 @@ def main():
     ap.add_argument('--starread', type=int, default=0, help='E1S S1: the gates also read wire stars (open wire, holder, last closed wire, bound with the incoming '
                     'kind) against this many prototype stars per gate output; part weights start at 0 (0: off)')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
+    ap.add_argument('--fast-real', action='store_true', help='SPEED.md: Re(x @ Y^H) and real-weighted mixes of complex stars as real matmuls (the same numbers up to float rounding)')
+    ap.add_argument('--fast-votes', action='store_true', help='SPEED.md: the stack parts\' eight route-book votes in one pass sharing the terms the type tried does not change (the same numbers up to float rounding)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -332,7 +334,8 @@ def main():
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
-    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread).to(dev)
+    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
+                fast_real=a.fast_real, fast_votes=a.fast_votes).to(dev)
     if a.init:
         sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
         own = model.state_dict()

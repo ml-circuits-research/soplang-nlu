@@ -184,6 +184,7 @@ def main():
     ap.add_argument('--text', default=None, help='check only this message (debugging)')
     ap.add_argument('--shard', default='0/1', help='i/k: every k-th message from the i-th (several processes; merge with rootcause/parity_merge.py)')
     ap.add_argument('--reach', action='store_true'); ap.add_argument('--fail', action='store_true')
+    ap.add_argument('--fast', action='store_true', help='SPEED.md: the records\' side computed with train.py --fast-real --fast-votes (the reader reads as decode.py)')
     ap.add_argument('--forced', action='store_true', help='also read every label through the reader\'s own loop (decode.step_word, forced to the label): '
                     'the label must be among the options the loop generates, and the context and scores the loop builds must equal the record\'s')
     ap.add_argument('--free', type=int, default=0, help='also read this many messages freely (greedy) and count the silent cuts: the 200-step guard, '
@@ -212,6 +213,12 @@ def main():
            gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0))
     m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
     R = Dc.Reader(a_.run); R.branch_lim = 3; R.parity2 = rpar; R.end_open = a_.end_open or rpar
+    if a_.fast:         # SPEED.md: the exact speed-ups on the records' side (training's code); the reader reads as decode.py does
+        from model import GateMem
+        for mm in (m,):
+            mm.fast_real = mm.fast_votes = True
+            for x in mm.modules():
+                if isinstance(x, GateMem): x.fast = True
     post = {}
     for f in a_.stations.split(','):
         for l in open(f):
