@@ -1,0 +1,499 @@
+n,text,sop
+1,I tried to use my card to top up but all of the money has disappeared.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""tried"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""use"" modifier=""up"" complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""card""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal head=""top""
+@r3 syntax.relation marker=""but"" from=$n3 to=$n4
+@n4 syntax.nominal head=""all""
+@r4 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""money""
+@c3 syntax.clause form=declarative auxiliary=""has"" verb=""disappeared""
+@r5 syntax.relation from=$c2 to=$c3"
+2,"I would like to activate my card to use now, can you help me?","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""would"" verb=""like"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""activate"" complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""card""
+@r2 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""use"" modifier=""now""
+@c4 syntax.clause form=interrogative auxiliary=""can"" verb=""help"" subject=$n3 complement=$n4
+@n3 syntax.nominal head=""you""
+@n4 syntax.nominal head=""me""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c4"
+3,Let the woman drink wine.,"@c1 syntax.clause form=imperative verb=""Let""
+@n1 syntax.nominal dependent=""the"" head=""woman""
+@c2 syntax.clause form=nonfinite verb=""drink"" modifier=""wine"" subject=$n1
+@r1 syntax.relation from=$c1 to=$c2"
+4,Replace the cherub with a monkey.,"@c1 syntax.clause form=imperative verb=""Replace"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""cherub""
+@r1 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""monkey"""
+5,send email to emilia saying i will be late please don't wait with dinner,"@c1 syntax.clause form=imperative verb=""send"" complement=$n1
+@n1 syntax.nominal head=""email""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""emilia""
+@c2 syntax.clause form=nonfinite verb=""saying""
+@n3 syntax.nominal head=""i""
+@c3 syntax.clause form=declarative auxiliary=""will"" verb=""be"" modifier=""late"" subject=$n3
+@c4 syntax.clause form=imperative discourse=""please"" auxiliary=""do"" negation=""n't"" verb=""wait""
+@r2 syntax.relation marker=""with"" from=$c4 to=$n4
+@n4 syntax.nominal head=""dinner""
+@r3 syntax.relation from=$c1 to=$c2
+@r4 syntax.relation from=$c2 to=$c4
+@r5 syntax.relation from=$c4 to=$c3"
+6,please find all name start with alphabetic of a and create a list,"@c1 syntax.clause form=imperative discourse=""please"" verb=""find"" complement=$n1
+@n1 syntax.nominal dependent=""all"" head=""name""
+@c2 syntax.clause form=nonfinite verb=""start""
+@r1 syntax.relation marker=""with"" from=$c2 to=$n2
+@n2 syntax.nominal head=""alphabetic""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""a""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""create"" complement=$n4
+@n4 syntax.nominal dependent=""a"" head=""list""
+@r3 syntax.relation from=$n1 to=$c2"
+7,when is my brunch with jennifer,"@c1 syntax.clause form=declarative modifier=""when"" verb=""is"" subject=$n1
+@n1 syntax.nominal dependent=""my"" head=""brunch""
+@r1 syntax.relation marker=""with"" from=$n1 to=$n2
+@n2 syntax.nominal head=""jennifer"""
+8,has sally fields ever won an academy award,"@c1 syntax.clause form=declarative auxiliary=""has"" modifier=""ever"" verb=""won"" subject=$n1 complement=$n2
+@n1 syntax.nominal dependent=""sally"" head=""fields""
+@n2 syntax.nominal dependent=""an"" dependent=""academy"" head=""award"""
+9,what do i have to do on monday,"@n1 syntax.nominal head=""what""
+@c1 syntax.clause form=interrogative auxiliary=""do"" verb=""have"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""i""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""do""
+@r2 syntax.relation marker=""on"" from=$c2 to=$n3
+@n3 syntax.nominal head=""monday"""
+10,is this program is scheduled,"@c1 syntax.clause form=interrogative auxiliary=""is"" verb=""is"" modifier=""scheduled"" subject=$n1
+@n1 syntax.nominal dependent=""this"" head=""program"""
+11,what's the recipe for fish soup,"@n1 syntax.nominal head=""what""
+@c1 syntax.clause form=interrogative verb=""'s"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""recipe""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""fish"" head=""soup"""
+12,how many weeks are left for christmas,"@n1 syntax.nominal dependent=""how"" dependent=""many"" head=""weeks""
+@c1 syntax.clause form=declarative auxiliary=""are"" verb=""left"" subject=$n1
+@r1 syntax.relation marker=""for"" from=$c1 to=$n2
+@n2 syntax.nominal head=""christmas"""
+13,how big is japan,"@c1 syntax.clause form=declarative modifier=""how"" modifier=""big"" verb=""is"" subject=$n1
+@n1 syntax.nominal head=""japan"""
+14,how much is a train ticket to chicago,"@c1 syntax.clause form=declarative modifier=""how"" modifier=""much"" verb=""is"" subject=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""train"" head=""ticket""
+@r1 syntax.relation marker=""to"" from=$n1 to=$n2
+@n2 syntax.nominal head=""chicago"""
+15,is it raining outside,"@c1 syntax.clause form=declarative verb=""is"" modifier=""raining"" modifier=""outside"" subject=$n1
+@n1 syntax.nominal head=""it"""
+16,why is the earth round,"@c1 syntax.clause form=interrogative modifier=""why"" verb=""is"" subject=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""earth""
+@n2 syntax.nominal head=""round"""
+17,why is the earth round,"@c1 syntax.clause form=declarative modifier=""why"" verb=""is"" modifier=""round"" subject=$n1
+@n1 syntax.nominal dependent=""the"" head=""earth"""
+18,i want to know everything that breaks about the dam breaking in california,"@n1 syntax.nominal head=""i""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""know"" complement=$n2
+@n2 syntax.nominal head=""everything""
+@r2 syntax.relation marker=""that"" from=$n2 to=$c3
+@c3 syntax.clause form=declarative verb=""breaks""
+@r3 syntax.relation marker=""about"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""dam""
+@c4 syntax.clause form=nonfinite verb=""breaking""
+@r4 syntax.relation marker=""in"" from=$c4 to=$n4
+@n4 syntax.nominal head=""california""
+@r5 syntax.relation from=$c3 to=$c4"
+19,remind me about my biology test at fsu on friday,"@c1 syntax.clause form=imperative verb=""remind"" complement=$n1
+@n1 syntax.nominal head=""me""
+@r1 syntax.relation marker=""about"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" dependent=""biology"" head=""test""
+@r2 syntax.relation marker=""at"" from=$n2 to=$n3
+@n3 syntax.nominal head=""fsu""
+@r3 syntax.relation marker=""on"" from=$n2 to=$n4
+@n4 syntax.nominal head=""friday"""
+20,book my chair class a. c. train ticket from manhattan to new york,"@c1 syntax.clause form=imperative verb=""book"" complement=$n1
+@n1 syntax.nominal dependent=""my"" dependent=""chair"" dependent=""class"" dependent=""a"" dependent=""c"" dependent=""train"" head=""ticket""
+@r1 syntax.relation marker=""from"" from=$n1 to=$n2
+@n2 syntax.nominal head=""manhattan""
+@r2 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""new"" head=""york"""
+21,book my chair class a. c. train ticket from manhattan to new york,"@c1 syntax.clause form=imperative verb=""book"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""my"" dependent=""chair"" head=""class""
+@n2 syntax.nominal dependent=""a"" dependent=""c"" dependent=""train"" head=""ticket""
+@r1 syntax.relation marker=""from"" from=$n2 to=$n3
+@n3 syntax.nominal head=""manhattan""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""new"" head=""york"""
+22,what mistakes do you usually make,"@n1 syntax.nominal dependent=""what"" head=""mistakes""
+@c1 syntax.clause form=declarative auxiliary=""do"" modifier=""usually"" verb=""make"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""you"""
+23,i want you to make alert in the evening about upcoming meeting,"@n1 syntax.nominal head=""i""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@n2 syntax.nominal head=""you""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""make"" modifier=""alert"" subject=$n2
+@r2 syntax.relation marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""evening""
+@r3 syntax.relation attachment=ambiguous marker=""about"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""upcoming"" head=""meeting"""
+24,is there any news,"@c1 syntax.clause form=declarative verb=""is"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""there""
+@n2 syntax.nominal dependent=""any"" head=""news"""
+25,what will be the temperature today for miami florida,"@n1 syntax.nominal head=""what""
+@c1 syntax.clause form=interrogative auxiliary=""will"" verb=""be"" modifier=""today"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""temperature""
+@r1 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""miami"" head=""florida"""
+26,Please remind me of Billy's doctor appointment today at 2:15 this afternoon.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""remind"" complement=$n1 complement=$n6
+@n1 syntax.nominal head=""me""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n3
+@n2 syntax.nominal head=""Billy""
+@r2 syntax.relation marker=""'s"" from=$n3 to=$n2
+@n3 syntax.nominal dependent=""doctor"" head=""appointment""
+@n4 syntax.nominal head=""today""
+@r3 syntax.relation attachment=ambiguous marker=""at"" from=$c1 to=$n5
+@n5 syntax.nominal head=""2:15""
+@n6 syntax.nominal dependent=""this"" head=""afternoon""
+@r4 syntax.relation from=$n3 to=$n4"
+27,What can I do tonight that doesn't involve drinking,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative auxiliary=""can"" verb=""do"" modifier=""tonight"" subject=$n2 complement=$n1
+@n2 syntax.nominal head=""I""
+@n3 syntax.nominal head=""that""
+@c2 syntax.clause form=declarative auxiliary=""does"" negation=""n't"" verb=""involve"" modifier=""drinking"" subject=$n3"
+28,"Visualize a bar chart about the distribution of Start_from and the sum of Employee_ID , and group by attribute Is_full_time and bin start_from by weekday, rank by the total number from high to low please.","@c1 syntax.clause form=imperative verb=""Visualize"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""about"" from=$n1 to=$k1
+@n2 syntax.nominal dependent=""the"" head=""distribution""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Start_from""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n4
+@n4 syntax.nominal dependent=""the"" head=""sum""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal head=""Employee_ID""
+@k2 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""group""
+@r4 syntax.relation marker=""by"" from=$c2 to=$k3
+@n6 syntax.nominal head=""attribute""
+@n7 syntax.nominal head=""Is_full_time""
+@k3 syntax.coordination conjunction=""and"" conjunct=$n6 conjunct=$n8
+@n8 syntax.nominal head=""bin""
+@n9 syntax.nominal head=""start_from""
+@r5 syntax.relation marker=""by"" from=$n8 to=$n10
+@n10 syntax.nominal head=""weekday""
+@c3 syntax.clause form=imperative verb=""rank"" discourse=""please""
+@r6 syntax.relation marker=""by"" from=$c3 to=$n11
+@n11 syntax.nominal dependent=""the"" dependent=""total"" head=""number""
+@r7 syntax.relation marker=""from"" from=$n11 to=$n12
+@n12 syntax.nominal head=""high""
+@r8 syntax.relation marker=""to"" from=$n11 to=$n13
+@n13 syntax.nominal head=""low""
+@r9 syntax.relation from=$n6 to=$n7
+@r10 syntax.relation from=$n8 to=$n9"
+29,"Visualize a bar chart about the distribution of Start_from and the sum of Employee_ID , and group by attribute Is_full_time and bin start_from by weekday, rank by the total number from high to low please.","@c1 syntax.clause form=imperative verb=""Visualize"" complement=$k1
+@n1 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""distribution""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Start_from""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$n1 conjunct=$n4 conjunct=$n6
+@n4 syntax.nominal dependent=""the"" head=""sum""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal head=""Employee_ID""
+@n6 syntax.nominal head=""group""
+@r4 syntax.relation marker=""by"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""attribute"" head=""Is_full_time""
+@k2 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""bin"" discourse=""please"" complement=$n8 complement=$n10
+@n8 syntax.nominal head=""start_from""
+@r5 syntax.relation marker=""by"" from=$c2 to=$n9
+@n9 syntax.nominal head=""weekday""
+@n10 syntax.nominal head=""rank""
+@r6 syntax.relation marker=""by"" from=$n10 to=$n11
+@n11 syntax.nominal dependent=""the"" dependent=""total"" head=""number""
+@r7 syntax.relation marker=""from"" from=$n11 to=$n12
+@n12 syntax.nominal head=""high""
+@r8 syntax.relation marker=""to"" from=$n10 to=$n13
+@n13 syntax.nominal head=""low"""
+30,"Return the date of birth for all the guests with gender code ""Male"", and count them by a line chart, and display from high to low by the X.","@c1 syntax.clause form=imperative verb=""Return"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""date""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""birth""
+@r2 syntax.relation marker=""for"" from=$n1 to=$n3
+@n3 syntax.nominal dependent=""all"" dependent=""the"" head=""guests""
+@r3 syntax.relation marker=""with"" from=$n1 to=$n4
+@n4 syntax.nominal dependent=""gender"" head=""code""
+@n5 syntax.nominal head=""Male""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""count"" complement=$n6
+@n6 syntax.nominal head=""them""
+@r4 syntax.relation marker=""by"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@c3 syntax.clause form=imperative verb=""display""
+@r5 syntax.relation marker=""from"" from=$c3 to=$n8
+@n8 syntax.nominal head=""high""
+@r6 syntax.relation marker=""to"" from=$c3 to=$n9
+@n9 syntax.nominal head=""low""
+@r7 syntax.relation marker=""by"" from=$c3 to=$n10
+@n10 syntax.nominal dependent=""the"" head=""X""
+@r8 syntax.relation from=$n4 to=$n5"
+31,"Return the date of birth for all the guests with gender code ""Male"", and count them by a line chart, and display from high to low by the X.","@c1 syntax.clause form=imperative verb=""Return"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""date""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""birth""
+@r2 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""all"" dependent=""the"" head=""guests""
+@r3 syntax.relation marker=""with"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""gender"" head=""code""
+@n5 syntax.nominal head=""Male""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""count"" complement=$n6
+@n6 syntax.nominal head=""them""
+@r4 syntax.relation marker=""by"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@c3 syntax.clause form=imperative verb=""display""
+@r5 syntax.relation marker=""from"" from=$c3 to=$n8
+@n8 syntax.nominal head=""high""
+@r6 syntax.relation marker=""to"" from=$c3 to=$n9
+@n9 syntax.nominal head=""low""
+@r7 syntax.relation marker=""by"" from=$n9 to=$n10
+@n10 syntax.nominal dependent=""the"" head=""X""
+@r8 syntax.relation from=$n4 to=$n5"
+32,"For those records from the products and each product's manufacturer, return a scatter chart about the correlation between code and code , and group by attribute name.","@r1 syntax.relation marker=""For"" from=$c1 to=$k1
+@n1 syntax.nominal dependent=""those"" head=""records""
+@r2 syntax.relation marker=""from"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""products""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n3
+@n3 syntax.nominal dependent=""each"" head=""product"" dependent=""'s"" dependent=""manufacturer""
+@c1 syntax.clause form=imperative verb=""return"" complement=$n4
+@n4 syntax.nominal dependent=""a"" dependent=""scatter"" head=""chart""
+@r3 syntax.relation marker=""about"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""correlation""
+@r4 syntax.relation marker=""between"" from=$n5 to=$k2
+@n6 syntax.nominal head=""code""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n6 conjunct=$n7
+@n7 syntax.nominal head=""code""
+@k3 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n8 syntax.nominal head=""group""
+@r5 syntax.relation marker=""by"" from=$n8 to=$n9
+@n9 syntax.nominal dependent=""attribute"" head=""name""
+@c2 syntax.clause form=fragment complement=$n8"
+33,"Show the average share count of transactions each each investor, ordered by average share count. Visualize by scatter chart.","@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n3
+@n1 syntax.nominal dependent=""the"" dependent=""average"" dependent=""share"" head=""count""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""transactions""
+@n3 syntax.nominal dependent=""each"" dependent=""each"" head=""investor""
+@c2 syntax.clause form=nonfinite verb=""ordered""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""average"" dependent=""share"" head=""count""
+@c3 syntax.clause form=imperative verb=""Visualize""
+@r3 syntax.relation marker=""by"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""scatter"" head=""chart""
+@r4 syntax.relation from=$n1 to=$c2"
+34,"Show the average share count of transactions each each investor, ordered by average share count. Visualize by scatter chart.","@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n4
+@n1 syntax.nominal dependent=""the"" dependent=""average"" dependent=""share"" head=""count""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""transactions""
+@n3 syntax.nominal head=""each""
+@n4 syntax.nominal dependent=""each"" head=""investor""
+@c2 syntax.clause form=nonfinite verb=""ordered""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""average"" head=""share""
+@c3 syntax.clause form=nonfinite verb=""count""
+@c4 syntax.clause form=imperative verb=""Visualize""
+@r3 syntax.relation marker=""by"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""scatter"" head=""chart""
+@r4 syntax.relation from=$c1 to=$c3
+@r5 syntax.relation from=$n2 to=$n3
+@r6 syntax.relation from=$n4 to=$c2"
+35,"I want to see trend of count(*) over binning year by semester, order by the x axis from high to low.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""see"" complement=$n2
+@n2 syntax.nominal head=""trend""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""count"" dependent=""*""
+@r3 syntax.relation marker=""over"" from=$n2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""binning"" complement=$n4
+@n4 syntax.nominal head=""year""
+@r4 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal head=""semester""
+@n6 syntax.nominal head=""order""
+@r5 syntax.relation marker=""by"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@r6 syntax.relation attachment=ambiguous marker=""from"" from=$c2 to=$n8
+@n8 syntax.nominal head=""high""
+@r7 syntax.relation marker=""to"" from=$n6 to=$n9
+@n9 syntax.nominal head=""low""
+@r8 syntax.relation from=$n2 to=$n6"
+36,"Show the trend about salary change over hire date using a line chart, and show x axis in descending order.","@c1 syntax.clause form=imperative verb=""Show"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""trend""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""salary"" head=""change""
+@r2 syntax.relation marker=""over"" from=$n1 to=$n3
+@n3 syntax.nominal dependent=""hire"" head=""date""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n4
+@n4 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""show"" complement=$n5
+@n5 syntax.nominal dependent=""x"" head=""axis""
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c3 to=$n6
+@n6 syntax.nominal dependent=""descending"" head=""order""
+@r4 syntax.relation from=$c1 to=$c2"
+37,"Find me a good deal on a bicycle online, no wait I mean in person.","@c1 syntax.clause form=imperative verb=""Find"" modifier=""online"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""a"" dependent=""good"" head=""deal""
+@r1 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""a"" head=""bicycle""
+@c2 syntax.clause form=imperative negation=""no"" verb=""wait""
+@n4 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""mean"" subject=$n4
+@r2 syntax.relation marker=""in"" from=$c2 to=$n5
+@n5 syntax.nominal head=""person""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2 conjunct=$c3"
+38,Add Sugar at the top spot of the list called To Do wait no Shopping.,"@c1 syntax.clause form=imperative verb=""Add"" complement=$n1
+@n1 syntax.nominal head=""Sugar""
+@r1 syntax.relation marker=""at"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""top"" head=""spot""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""list""
+@c2 syntax.clause form=nonfinite verb=""called""
+@r3 syntax.relation marker=""To"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""Do"" dependent=""wait"" dependent=""no"" head=""Shopping""
+@r4 syntax.relation from=$n2 to=$c2"
+39,"Get online discounts, for laptop, no, for beverage.","@c1 syntax.clause form=imperative verb=""Get"" discourse=""no"" complement=$n1
+@n1 syntax.nominal dependent=""online"" head=""discounts""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""laptop""
+@r2 syntax.relation marker=""for"" from=$n1 to=$n3
+@n3 syntax.nominal head=""beverage"""
+40,Pull up gas stations in Metro Atlanta for me now.,"@c1 syntax.clause form=imperative verb=""Pull"" modifier=""up"" modifier=""now"" complement=$n1
+@n1 syntax.nominal dependent=""gas"" head=""stations""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""Metro"" head=""Atlanta""
+@r2 syntax.relation marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal head=""me"""
+41,"Let's log the 30 minute yoga workout, I mean cycling workout.","@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""log"" complement=$n2 complement=$n3
+@n2 syntax.nominal dependent=""the"" dependent=""30"" head=""minute""
+@n3 syntax.nominal dependent=""yoga"" head=""workout""
+@n4 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""mean"" modifier=""workout"" subject=$n4 complement=$n5
+@n5 syntax.nominal head=""cycling""
+@r1 syntax.relation from=$c1 to=$c2"
+42,start up subway surfers on my iphone,"@c1 syntax.clause form=imperative verb=""start"" modifier=""up"" complement=$n1
+@n1 syntax.nominal dependent=""subway"" head=""surfers""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" head=""iphone"""
+43,Take a um groupie.,"@c1 syntax.clause form=imperative verb=""Take"" modifier=""groupie"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""um"""
+44,Log using Sparkpeople what my calcium intake is.,"@n1 syntax.nominal head=""Log""
+@c1 syntax.clause form=nonfinite verb=""using"" complement=$n2
+@n2 syntax.nominal head=""Sparkpeople""
+@n3 syntax.nominal head=""what""
+@n4 syntax.nominal dependent=""my"" dependent=""calcium"" head=""intake""
+@c2 syntax.clause form=declarative verb=""is"" subject=$n4 complement=$n3
+@c3 syntax.clause form=fragment complement=$n1
+@r1 syntax.relation from=$c3 to=$c1
+@r2 syntax.relation from=$c1 to=$c2"
+45,Well make a new event tomorrow,"@c1 syntax.clause form=imperative modifier=""Well"" verb=""make"" modifier=""tomorrow"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""new"" head=""event"""
+46,Could you update the time to 10 to 10:30 AM?,"@c1 syntax.clause form=interrogative auxiliary=""Could"" verb=""update"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" head=""time""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n3
+@n3 syntax.nominal head=""10""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""10:30"" head=""AM"""
+47,Make me an event early in the day for tomorrow,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""early"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""an"" head=""event""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""day""
+@r2 syntax.relation marker=""for"" from=$c1 to=$n4
+@n4 syntax.nominal head=""tomorrow"""
+48,Make me an event early in the day for tomorrow,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""early"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""an"" head=""event""
+@r1 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""day""
+@r2 syntax.relation marker=""for"" from=$n2 to=$n4
+@n4 syntax.nominal head=""tomorrow"""
+49,Change that meeting to be in conference room D.,"@c1 syntax.clause form=imperative verb=""Change""
+@n1 syntax.nominal head=""that""
+@c2 syntax.clause form=declarative verb=""meeting"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""be""
+@r2 syntax.relation marker=""in"" from=$c3 to=$n2
+@n2 syntax.nominal dependent=""conference"" dependent=""room"" head=""D""
+@r3 syntax.relation from=$c1 to=$c2"
+50,Add take kids to tutoring at 3 pm today.,"@c1 syntax.clause form=imperative verb=""Add""
+@c2 syntax.clause form=imperative verb=""take"" modifier=""today"" complement=$n1
+@n1 syntax.nominal head=""kids""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n2
+@n2 syntax.nominal head=""tutoring""
+@r2 syntax.relation marker=""at"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""3"" head=""pm""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2"
+51,Please reschedule today's oncology appointment for next Friday at 2:30.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""reschedule"" complement=$n2
+@n1 syntax.nominal head=""today""
+@r1 syntax.relation marker=""'s"" from=$n2 to=$n1
+@n2 syntax.nominal dependent=""oncology"" head=""appointment""
+@r2 syntax.relation marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""next"" head=""Friday""
+@r3 syntax.relation marker=""at"" from=$n3 to=$n4
+@n4 syntax.nominal head=""2:30"""
+52,Can you schedule a workout with my trainer tomorrow at 10 am?,"@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""schedule"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""a"" head=""workout""
+@r1 syntax.relation marker=""with"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""trainer""
+@n4 syntax.nominal head=""tomorrow""
+@r2 syntax.relation attachment=ambiguous marker=""at"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""10"" head=""am""
+@r3 syntax.relation from=$n2 to=$n4"
+53,move training to 7pm today,"@c1 syntax.clause form=imperative verb=""move"" complement=$n1
+@n1 syntax.nominal head=""training""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""7pm"" dependent=""today"""
+54,move training to 7pm today,"@c1 syntax.clause form=imperative verb=""move"" modifier=""today""
+@c2 syntax.clause form=nonfinite verb=""training""
+@r1 syntax.relation marker=""to"" from=$c2 to=$n1
+@n1 syntax.nominal head=""7pm""
+@r2 syntax.relation from=$c1 to=$c2"
+55,Put a trip on my calendar for 2 days to alaska starting next monday,"@c1 syntax.clause form=imperative verb=""Put"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""trip""
+@r1 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""my"" head=""calendar""
+@r2 syntax.relation marker=""for"" from=$n1 to=$n3
+@n3 syntax.nominal dependent=""2"" head=""days""
+@r3 syntax.relation marker=""to"" from=$n3 to=$n4
+@n4 syntax.nominal head=""alaska""
+@r4 syntax.relation marker=""starting"" from=$n3 to=$n5
+@n5 syntax.nominal dependent=""next"" head=""monday"""
+56,Also delete the clerk meeting I scheduled last Monday.,"@c1 syntax.clause form=imperative modifier=""Also"" verb=""delete"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""clerk"" head=""meeting""
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=nonfinite verb=""scheduled"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""last"" head=""Monday""
+@r1 syntax.relation from=$n1 to=$c2"
+57,Can you tell me what meeting I have next Tuesday afternoon?,"@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""tell"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""me""
+@n3 syntax.nominal head=""what""
+@c2 syntax.clause form=declarative verb=""meeting"" subject=$n3
+@n4 syntax.nominal head=""I""
+@c3 syntax.clause form=declarative verb=""have"" subject=$n4 complement=$n5
+@n5 syntax.nominal dependent=""next"" dependent=""Tuesday"" head=""afternoon""
+@r1 syntax.relation from=$c1 to=$c2
+@r2 syntax.relation from=$c2 to=$c3"
+58,I need to get 2 tickets for Shazam! tonight.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" modifier=""tonight"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal dependent=""2"" head=""tickets""
+@r2 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Shazam"""

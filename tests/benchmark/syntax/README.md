@@ -11,6 +11,8 @@ A circuit that the registry already holds needs no judge again. Neither does a c
 
 All commands are run from the folder `soplang-nlu`. No tool here reads the knowledge repository or the `nlu` schema, except `convert-nlu.mjs`.
 
+**The official benchmark** (held-out `webmeet-dataset/nlu/`: a fresh 10% per seed, joined texts, the 100 long texts) has its own script, `official/run-official.mjs`, built on the tools below; how to run it is in `docs/validation/official-benchmark.md`.
+
 ## The sample
 
 A sample is a gzipped JSON array of `{id, text}`. Only the `id` and the `text` of a message are read.

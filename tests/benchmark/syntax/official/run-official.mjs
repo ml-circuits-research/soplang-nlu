@@ -1,0 +1,549 @@
+// The official benchmark of the SOP Lang syntax readers (owner's definition of 2026-11-29; docs/validation/official-benchmark.md).
+// One run, one seed, one folder eval-results/<date>-official-<seed>/, three parts:
+//   sample  a fresh random 10% of webmeet-dataset/nlu/ (16,000 held-out messages, Codex labels, never trained on)
+//   concat  10% of that sample joined into about 8 long texts of 15-25 messages, read by streaming with safe cuts
+//   long    the 100 fixed held-out long texts of nlu/long-texts/ (263 rows, one circuit per row)
+// Score: GOAL, the share of messages (rows) with an acceptable reading: L9 equal to a variant of the label (sop, sop2,
+// sop3), L10 judged acceptable in this run and different from every variant, L8 accepted earlier or for a message with
+// no label. A reader gives 1-3 readings; a message counts when one of them is acceptable.
+//
+//   node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs <step> --seed <s> [options]
+// Steps (each can be run again; what exists is kept):
+//   prepare   draw the sample and the joined texts, list the long texts, keep the labels before the run
+//   read      the readers' outputs: taken from files (--from) or run here (spaCy, rVSS; one process at a time)
+//   judge     the circuits no judge has seen: packets and Codex parts, an estimate of the rows; Codex only with --judge
+//   publish   every circuit judged acceptable in this run that is no variant yet becomes a variant of its message (L10)
+//   report    README.md and results.json: per reader and per part, GOAL with L8/L9/L10, readings, single readings
+//   all       prepare, read, judge (no Codex without --judge), report
+// Options:
+//   --seed <s>                 required; the run folder is eval-results/<date>-official-<seed>
+//   --date <yyyy-mm-dd>        default today; --run <folder> names the folder instead
+//   --readers spacy,rvss       the readers (prepare records them; later steps take them from official.json)
+//   --combine spacy+rvss       combinations of readers scored as one reader with their readings together (two-reading rule)
+//   --from <reader>.<part>=<file>   a reader's output made elsewhere (several, comma-separated): for sample and long,
+//                              JSONL {id?, text, sop, readings?}; for concat, JSONL per joined text {id, parts: [{a, b, sop}]}
+//                              or {id, sop}, or stream.py's own lines (parts with rVSS nodes)
+//   --stream-config "k=2,m=0"  the rVSS streaming setting (chosen on the dev half, eval-results/2026-11-29-longtext-cuts)
+//   --memory <run,...>         earlier run folders whose verdicts count as known (default: 2026-11-29-nlu-benchmark and
+//                              every other eval-results/*-official-* folder)
+//   --judge                    call Codex (gpt-6.2-sol, judge-batch.mjs --mode full); --max-rows <n> (default 2000)
+//                              refuses when more rows wait; --effort <e> passes to judge-batch.mjs
+//   --packet <n> / --packet-long <n>   rows per Codex call for messages (400) and for long-text rows (20)
+// Memory: the registry is read only for the run's messages (readRegistry {texts}); the labels only from nlu/.
+// Files: heavy inputs (station posteriors, raw stream lines) go to .local-data/official/<run name>/, never to git.
+import {spawnSync} from 'node:child_process'
+import {readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, copyFileSync} from 'node:fs'
+import {join, resolve, dirname, basename, relative} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {gzipSync} from 'node:zlib'
+import {homedir} from 'node:os'
+import {createHash} from 'node:crypto'
+import {readArguments, readJsonl, writeJsonl, readJson, writeJson, readSample, readLabels, readRegistry, addToRegistry, emptyRegistry,
+  defaultRegistryDir, packageRoot, levelOf, keepLabelsBefore, readLabelsBefore, readItems, readRunVerdicts, collectItems, writeJudging,
+  isVariant, lookup, labelLine, writeLabels, writeCsv, readCsv, GOAL_LEVELS, normalForm} from '../lib.mjs'
+import {quotesTheMessage} from '../check.mjs'
+import {wordsOf, validateSyntax} from '../../../../lib/syntax.mjs'
+import {writeNodes} from '../../../../strategies/rvss/writer.mjs'
+import {concatCircuits} from '../longtext/gold-cuts.mjs'
+import {strategyModules} from './strategies.mjs'
+import {addNluVariant, PARTS, nluMessages, longTexts, drawShare, sopsOfRow, readingsOf, messagesOfJoined, combineReadings, emptyScore, addToScore, sharesOf} from './official-lib.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const syntaxDir = join(here, '..'), longtextDir = join(syntaxDir, 'longtext')
+const dataset = resolve(packageRoot, '../webmeet-dataset'), nluDir = join(dataset, 'nlu')
+const PYTHON = process.env.OFFICIAL_PYTHON ?? '/home/salboaie/nlp-venv/bin/python'
+const SHARE = 0.1, CONCAT_SHARE = 0.1, CONCAT_MIN = 15, CONCAT_MAX = 25
+const JUDGE_MODEL = 'gpt-6.2-sol'
+const PART_NAMES = {sample: 'Fresh 10% of NLU', concat: 'Joined texts (from 10% of the sample)', long: 'The 100 held-out long texts (rows)'}
+
+const {words, named} = readArguments(process.argv.slice(2))
+const step = words[0]
+if (!['prepare', 'read', 'judge', 'publish', 'report', 'all'].includes(step) || (!named.seed && !named.run)) {
+  console.error('Usage: node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs <prepare|read|judge|publish|report|all> --seed <s> [--readers spacy,rvss] [--combine spacy+rvss] [--from reader.part=file] [--judge]')
+  process.exit(2)
+}
+const today = new Date().toISOString().slice(0, 10)
+const runDir = resolve(named.run ?? join(packageRoot, 'eval-results', `${named.date ?? today}-official-${named.seed}`))
+const runName = basename(runDir), local = join(packageRoot, '.local-data/official', runName)
+const stateFile = join(runDir, 'official.json')
+mkdirSync(runDir, {recursive: true}); mkdirSync(local, {recursive: true})
+const state = existsSync(stateFile) ? readJson(stateFile) : {}
+const list = value => typeof value === 'string' ? value.split(',').map(s => s.trim()).filter(Boolean) : null
+const seed = String(named.seed ?? state.seed)
+const readers = list(named.readers) ?? state.readers ?? ['spacy', 'rvss']
+const combos = list(named.combine) ?? state.combine ?? []
+const streamConfig = named['stream-config'] ?? state.streamConfig ?? 'k=2,m=0'
+const fromFiles = Object.fromEntries((list(named.from) ?? []).map(spec => { const [key, file] = spec.split('='); return [key, resolve(file)] }))
+const log = (...args) => console.log(...args)
+const peak = {rss: 0}
+const noteMemory = () => { peak.rss = Math.max(peak.rss, process.memoryUsage().rss) }
+
+const files = {
+  sample: join(runDir, 'sample.json.gz'), lock: join(runDir, 'sample.lock.json'),
+  concatSample: join(runDir, 'concat/sample.json.gz'), concatTexts: join(runDir, 'concat/texts.json'), concatLocal: join(local, 'concat-texts.jsonl'),
+  longRows: join(runDir, 'long/rows.json'), longLocal: join(local, 'long-texts.jsonl'),
+  reader: (reader, part) => join(runDir, 'readers', `${reader}.${part}.jsonl`),
+  estimate: join(runDir, 'judging/estimate.json'), codex: join(runDir, 'judging/codex')
+}
+const writeState = extra => { Object.assign(state, extra); writeJson(stateFile, state) }
+const run = (command, args, options = {}) => {
+  log(`$ ${command} ${args.map(a => /\s/u.test(a) ? JSON.stringify(a) : a).join(' ')}`)
+  const result = spawnSync(command, args, {stdio: 'inherit', ...options, env: {...process.env, CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '1', ...options.env}})
+  if (result.status !== 0) throw new Error(`${command} ${args[0]} ended with ${result.status ?? result.signal}`)
+}
+const datasetCommit = () => spawnSync('git', ['-C', dataset, 'log', '-1', '--format=%H', '--', 'nlu'], {encoding: 'utf8'}).stdout.trim()
+
+// ---------------------------------------------------------------- prepare
+function prepare() {
+  if (!existsSync(files.sample)) {
+    const all = nluMessages(nluDir)
+    const sample = drawShare(all, SHARE, `official\0${seed}`)
+    writeFileSync(files.sample, gzipSync(JSON.stringify(sample.map(({id, text}) => ({id, text})))))
+    const bySource = {}
+    for (const m of sample) bySource[m.source] = (bySource[m.source] ?? 0) + 1
+    writeJson(files.lock, {seed, share: SHARE, messages: sample.length, of: all.length, bySource, dataset: 'webmeet-dataset/nlu (every folder but long-texts)', commit: datasetCommit(),
+      drawn: today, how: `the first ${SHARE * 100}% of the messages ordered by sha256("official\\0<seed>\\0<text>"), kept in folder and file order`,
+      sampleSha256: createHash('sha256').update(JSON.stringify(sample.map(m => m.id))).digest('hex'), tool: 'tests/benchmark/syntax/official/run-official.mjs'})
+    log(`sample: ${sample.length} of ${all.length} messages`)
+  } else log('sample.json.gz exists: kept')
+  const sample = readSample(files.sample)
+  if (!existsSync(files.concatSample)) {
+    mkdirSync(dirname(files.concatSample), {recursive: true})
+    writeFileSync(files.concatSample, gzipSync(JSON.stringify(drawShare(sample, CONCAT_SHARE, `concat\0${seed}`))))
+  }
+  if (!existsSync(files.concatLocal)) {
+    run('node', [join(longtextDir, 'make-texts.mjs'), 'sample', files.concatLocal, '--run', runDir, '--sample', files.concatSample, '--labels', nluDir,
+      '--name', `${runName}/concat`, '--seed', `official-${seed}`, '--min', String(CONCAT_MIN), '--max', String(CONCAT_MAX)])
+  }
+  if (!existsSync(files.concatTexts)) {
+    const idOf = new Map(readSample(files.concatSample).map(m => [m.text, m.id]))
+    const texts = readJsonl(files.concatLocal).map(t => ({id: t.id, words: t.words.length, text: t.text,
+      messages: t.messages.map(m => ({id: idOf.get(m.original), text: m.original, a: m.a, b: m.b}))}))
+    writeJson(files.concatTexts, texts)
+    log(`concat: ${texts.length} texts, ${texts.reduce((n, t) => n + t.messages.length, 0)} messages, ${texts.reduce((n, t) => n + t.words, 0)} words`)
+  }
+  if (!existsSync(files.longRows)) {
+    const {rows, units} = longTexts(nluDir)
+    writeJson(files.longRows, {rows: rows.map(({id, text, unit}) => ({id, text, unit})), units})
+    log(`long: ${rows.length} rows in ${units.length} texts`)
+  }
+  if (!existsSync(files.longLocal)) run('node', [join(longtextDir, 'make-texts.mjs'), 'rows', files.longLocal, '--dir', join(nluDir, 'long-texts'), '--prefix', 'nlu/long-texts'])
+  const labels = readLabels(nluDir)
+  keepLabelsBefore(runDir, labels, () => [...sample.map(m => m.text), ...readJson(files.longRows).rows.map(r => r.text)])
+  writeState({seed, date: state.date ?? named.date ?? today, readers, combine: combos, streamConfig, share: SHARE, concatShare: CONCAT_SHARE, concatMessages: [CONCAT_MIN, CONCAT_MAX], judgeModel: JUDGE_MODEL})
+  noteMemory()
+}
+
+// ---------------------------------------------------------------- read
+const messagesOfPart = part => part === 'sample' ? readSample(files.sample)
+  : part === 'concat' ? readJson(files.concatTexts).flatMap(t => t.messages)
+  : readJson(files.longRows).rows
+
+/** A strategy of strategies.mjs over a list of {id, text}, by run.mjs in a folder of .local-data; its rows. */
+function runStrategy(reader, items, name) {
+  const folder = join(local, `run-${name}`), sampleFile = join(folder, 'input.json')
+  mkdirSync(folder, {recursive: true})
+  writeFileSync(sampleFile, JSON.stringify(items))
+  const trf = join(homedir(), 'models/sop-nlu-trf')
+  const env = {SOP_NLU_SYNTAX_PYTHON: process.env.SOP_NLU_SYNTAX_PYTHON ?? join(trf, 'python-trf-one'),
+    SOP_NLU_SYNTAX_MODEL: process.env.SOP_NLU_SYNTAX_MODEL ?? join(trf, 'venv/lib/python3.12/site-packages/en_core_web_trf/en_core_web_trf-3.8.0')}
+  run('node', [join(syntaxDir, 'run.mjs'), folder, '--sample', sampleFile, '--strategies', join(here, 'strategies.mjs'), '--only', reader, '--jobs', '1', '--timeout', '600',
+    '--reuse', folder], {env})
+  return readJsonl(join(folder, `${reader}.jsonl`))
+}
+
+/** stream.py over a texts file; its lines. */
+function stream(textsFile, name, mode = 'stream') {
+  const out = join(local, `${name}.jsonl`)
+  if (!existsSync(out)) run(PYTHON, [join(longtextDir, 'stream.py'), textsFile, out + '.part', '--mode', mode, ...mode === 'stream' ? ['--configs', streamConfig] : []])
+  if (existsSync(out + '.part')) copyFileSync(out + '.part', out)
+  return readJsonl(out)
+}
+
+/** stream.py lines (parts with rVSS nodes) as parts with circuits: {id, text, parts: [{a, b, sop}], error, ms, words}. */
+function partsOfStream(record, text) {
+  if (!record || record.error || !record.parts) return {id: record?.id, text, parts: null, error: record?.error ?? 'missing', ms: record?.ms ?? null}
+  const W = wordsOf(text)
+  const parts = record.parts.map(p => { let sop = null; try { sop = p.nodes ? writeNodes(text.slice(W[p.a].start, W[p.b - 1].end), p.nodes) : null } catch { sop = null } return {a: p.a, b: p.b, sop} })
+  return {id: record.id, text, parts, error: null, ms: record.ms, words: record.words, config: record.config}
+}
+
+/** A message-level output (sample, long) from rows made elsewhere or by run.mjs, in the order of the part, found by id or text. */
+function messageRows(part, rows) {
+  const byId = new Map(rows.filter(r => r.id).map(r => [r.id, r])), byText = new Map(rows.map(r => [r.text, r]))
+  return messagesOfPart(part).map(({id, text}) => {
+    const row = byText.get(text) ?? (byId.get(id)?.text === text ? byId.get(id) : null)
+    if (!row) return {id, text, sop: null, error: 'missing: the reader gave no line for this message', ms: null}
+    return {id, text, sop: row.sop ?? null, ...Array.isArray(row.readings) ? {readings: row.readings} : {}, error: row.error ?? null, ms: row.ms ?? null, ...row.from ? {from: row.from} : {}}
+  })
+}
+
+/** Long-text rows from stream.py lines: the parts' circuits joined, checked on the row's own text. */
+function longRowsOfStream(lines) {
+  const byId = new Map(lines.map(l => [l.id, l])), joined = new Map(readJsonl(files.longLocal).map(t => [t.id, t.text]))
+  return messagesOfPart('long').map(({id, text}) => {
+    const record = byId.get(id)
+    if (!record) return {id, text, sop: null, error: 'missing', ms: null}
+    const converted = partsOfStream(record, joined.get(id) ?? text)
+    if (!converted.parts) return {id, text, sop: null, error: converted.error, ms: converted.ms}
+    const bad = converted.parts.filter(p => !p.sop).length
+    const sop = bad ? null : concatCircuits(converted.parts)
+    const valid = !!sop && validateSyntax(text, sop).valid
+    return {id, text, sop: valid ? sop : null, error: valid ? null : bad ? `${bad} of ${converted.parts.length} parts with no circuit` : 'the joined circuit is not valid', ms: converted.ms, parts: converted.parts.length}
+  })
+}
+
+function readOne(reader, part) {
+  const target = files.reader(reader, part), from = fromFiles[`${reader}.${part}`]
+  if (existsSync(target) && !from) { log(`${reader}.${part}: kept`); return true }
+  const texts = part === 'concat' ? readJson(files.concatTexts) : null
+  let rows, how
+  if (from) {
+    how = `taken from \`${relative(packageRoot, from)}\``
+    const lines = readJsonl(from)
+    if (part !== 'concat') rows = part === 'long' && lines.some(l => l.parts?.some(p => p.nodes)) ? longRowsOfStream(lines) : messageRows(part, lines)
+    else {
+      const byId = new Map(lines.map(l => [l.id, l]))
+      rows = texts.map(t => { const l = byId.get(t.id); return l?.parts?.some(p => p.nodes) ? partsOfStream(l, t.text) : l ? {id: t.id, text: t.text, ...l.parts ? {parts: l.parts} : {sop: l.sop ?? null}, error: l.error ?? null, ms: l.ms ?? null} : {id: t.id, text: t.text, parts: null, error: 'missing'} })
+    }
+    log(`${reader}.${part}: taken from ${relative(packageRoot, from)}`)
+  } else if (part === 'sample' && strategyModules[reader]) {
+    rows = messageRows(part, runStrategy(reader, readSample(files.sample), `${reader}-sample`)); how = 'run here (run.mjs, one message at a time)'
+  } else if (part === 'concat' && reader === 'rvss') {
+    const byId = new Map(stream(files.concatLocal, 'rvss-concat-stream').map(l => [l.id, l]))
+    rows = texts.map(t => partsOfStream(byId.get(t.id), t.text)); how = `run here (stream.py, safe cuts, ${streamConfig})`
+    // the cut measures of eval-results/2026-11-29-longtext-cuts on these texts: against the labels and against rVSS's own per-message reading
+    stream(files.concatLocal, 'rvss-concat-separate', 'separate')
+    run('node', ['--max-old-space-size=4000', join(longtextDir, 'measure.mjs'), '--texts', files.concatLocal, '--separate', join(local, 'rvss-concat-separate.jsonl'),
+      '--runs', join(local, 'rvss-concat-stream.jsonl'), '--out', join(runDir, 'concat/rvss-cuts'), '--title', `rVSS streaming on the joined texts of ${runName}`])
+  } else if (part === 'concat' && strategyModules[reader]) {
+    const byId = new Map(runStrategy(reader, texts.map(t => ({id: t.id, text: t.text})), `${reader}-concat`).map(r => [r.id, r]))
+    rows = texts.map(t => ({id: t.id, text: t.text, sop: byId.get(t.id)?.sop ?? null, error: byId.get(t.id)?.error ?? null, ms: byId.get(t.id)?.ms ?? null, read: 'whole'}))
+    how = 'run here (run.mjs, each joined text read whole)'
+  } else if (part === 'long' && reader === 'rvss') {
+    rows = longRowsOfStream(stream(files.longLocal, 'rvss-long-stream')); how = `run here (stream.py, safe cuts, ${streamConfig}; the parts' circuits joined per row)`
+  } else if (part === 'long' && strategyModules[reader]) {
+    rows = messageRows(part, runStrategy(reader, messagesOfPart('long').map(({id, text}) => ({id, text})), `${reader}-long`)); how = 'run here (run.mjs, each row read whole)'
+  } else {
+    log(`${reader}.${part}: MISSING. This reader is not run here: give its output with --from ${reader}.${part}=<file>`)
+    return false
+  }
+  writeJsonl(target, rows)
+  writeState({sources: {...state.sources, [`${reader}.${part}`]: how}})
+  noteMemory()
+  return true
+}
+
+function read() {
+  const missing = []
+  for (const reader of readers) for (const part of PARTS) if (!readOne(reader, part)) missing.push(`${reader}.${part}`)
+  if (missing.length) log(`Missing outputs: ${missing.join(', ')}`)
+  return missing
+}
+
+// ---------------------------------------------------------------- what is known: labels, earlier verdicts
+/** The readings of every message of a part for one reader: Map text -> {readings: [{sop, core}], status}. */
+function readerMessages(reader, part) {
+  const file = files.reader(reader, part)
+  if (!existsSync(file)) return null
+  const lines = readJsonl(file), found = new Map()
+  if (part === 'concat') {
+    const byId = new Map(lines.map(l => [l.id, l]))
+    for (const t of readJson(files.concatTexts)) {
+      messagesOfJoined(t, byId.get(t.id)).forEach(m => found.set(m.text, {readings: m.sop ? readingsOf(m.text, [m.sop]) : [], status: m.status}))
+    }
+  } else for (const row of lines) found.set(row.text, {readings: readingsOf(row.text, sopsOfRow(row)), status: row.sop || row.readings?.length ? 'ok' : 'error'})
+  return found
+}
+function allReaderMessages() {
+  const out = {}
+  for (const reader of readers) { out[reader] = {}; for (const part of PARTS) out[reader][part] = readerMessages(reader, part) }
+  for (const combo of combos) {
+    const members = combo.split('+')
+    out[combo] = {}
+    for (const part of PARTS) {
+      if (members.some(m => !out[m]?.[part])) { out[combo][part] = null; continue }
+      const found = new Map()
+      for (const {text} of messagesOfPart(part)) {
+        const of = members.map(m => out[m][part].get(text) ?? {readings: [], status: 'error'})
+        const readings = combineReadings(of.map(x => x.readings))
+        found.set(text, {readings, status: readings.length ? 'ok' : of.some(x => x.status === 'merged') ? 'merged' : 'error'})
+      }
+      out[combo][part] = found
+    }
+  }
+  return out
+}
+const runTexts = () => new Set([...readSample(files.sample).map(m => m.text), ...readJson(files.longRows).rows.map(r => r.text)])
+
+/**
+ * What earlier judges decided of the run's messages, as one registry: the dataset's registry (only the lines of these
+ * messages; nlu messages are normally not in it, since nlu is held out) and the verdicts of earlier runs on nlu (the
+ * first NLU benchmark, earlier official runs), which stay in their run folders.
+ */
+function memoryOf(texts) {
+  const memory = readRegistry(defaultRegistryDir, {texts})
+  const fromRegistry = memory.rows
+  const runs = list(named.memory) ?? ['2026-11-29-nlu-benchmark', ...readdirSync(join(packageRoot, 'eval-results')).filter(n => /-official-/u.test(n))]
+  const used = {}
+  for (const name of runs.filter(n => n !== runName)) {
+    const dir = join(packageRoot, 'eval-results', name)
+    if (!existsSync(join(dir, 'key/items.jsonl'))) continue
+    const {verdicts} = readRunVerdicts(dir)
+    let n = 0
+    for (const [text, byCore] of verdicts) {
+      if (!texts.has(text)) continue
+      for (const v of byCore.values()) {
+        if (v.by !== 'judge') continue
+        if (addToRegistry(memory, {text, sop: v.sop, verdict: v.grade === 'L8' ? 'accepted' : 'rejected', grade: v.grade, note: v.note, judge: JUDGE_MODEL, run: name, source: (v.sources ?? []).join('+')}, `run:${name}`)) n++
+      }
+    }
+    used[name] = n
+  }
+  noteMemory()
+  return {memory, fromRegistry, runs: used}
+}
+
+// ---------------------------------------------------------------- judge
+function judge() {
+  const texts = runTexts()
+  const labelsBefore = readLabelsBefore(runDir)
+  const {memory, fromRegistry, runs} = memoryOf(texts)
+  const byReader = allReaderMessages()
+  const longTextsSet = new Set(readJson(files.longRows).rows.map(r => r.text))
+  // every reading of every base reader, as the rows collectItems reads (combinations add no circuit of their own)
+  const outputs = readers.map(reader => ({strategy: reader, rows: PARTS.flatMap(part => [...byReader[reader][part] ?? new Map()].flatMap(([text, m]) => m.readings.map(r => ({text, core: r.core, normal: r.sop}))))}))
+  const earlier = readItems(runDir)
+  const {items, added} = collectItems(outputs, memory, {earlier, labels: labelsBefore})
+  const {verdicts} = readRunVerdicts(runDir)
+  // how the readings were settled before any judge of this run, per reader and part
+  const settled = {}
+  for (const reader of readers) for (const part of PARTS) {
+    const counts = settled[`${reader}.${part}`] = {readings: 0, variant: 0, earlierVerdict: 0, thisRun: 0, toJudge: 0}
+    for (const [text, m] of byReader[reader][part] ?? []) for (const r of m.readings) {
+      counts.readings++
+      if (isVariant(labelsBefore, text, r.core)) counts.variant++
+      else if (verdicts.get(text)?.get(r.core)) counts.thisRun++
+      else if (lookup(memory, text, r.core)) counts.earlierVerdict++
+      else counts.toJudge++
+    }
+  }
+  const short = added.filter(item => !longTextsSet.has(item.text)), long = added.filter(item => longTextsSet.has(item.text))
+  const size = Number(named.packet ?? 400), sizeLong = Number(named['packet-long'] ?? 20)
+  const packets = [...writeJudging(runDir, items, short, size), ...long.length ? writeJudging(runDir, items, long, sizeLong) : []]
+  if (!added.length && !existsSync(join(runDir, 'key/items.jsonl'))) writeJsonl(join(runDir, 'key/items.jsonl'), items)
+  mkdirSync(files.codex, {recursive: true})
+  for (const [name] of packets) {
+    const k = /packet-(\d+)/u.exec(name)[1]
+    const rows = readJsonl(join(runDir, 'judging', name))
+    writeFileSync(join(files.codex, `part-${k}.csv`), writeCsv(['n', 'text', 'sop'], rows.map(r => [r.n, r.text, r.sop])))
+  }
+  // the estimate: every packet that has no verdicts yet
+  const rulesChars = readFileSync(join(syntaxDir, 'rules.md'), 'utf8').length
+  const pending = pendingPackets()
+  const rowChars = pending.reduce((n, p) => n + p.rows.reduce((m, r) => m + JSON.stringify(r).length, 0), 0)
+  const promptChars = pending.length * (rulesChars + 900) + rowChars
+  const estimate = {model: JUDGE_MODEL, mode: 'full', items: items.length, newItems: added.length, newShort: short.length, newLong: long.length,
+    pendingPackets: pending.length, pendingRows: pending.reduce((n, p) => n + p.rows.length, 0), pendingLongRows: pending.filter(p => p.long).reduce((n, p) => n + p.rows.length, 0),
+    codexCalls: pending.length, promptChars, approxInputTokens: Math.round(promptChars / 4), approxOutputTokens: Math.round(pending.reduce((n, p) => n + p.rows.length, 0) * 60),
+    memory: {registryLines: fromRegistry, earlierRuns: runs}, settled}
+  writeJson(files.estimate, estimate)
+  log(`judge: ${estimate.pendingRows} rows wait for Codex in ${estimate.codexCalls} calls (${estimate.pendingLongRows} of them long-text rows); about ${estimate.approxInputTokens} input tokens`)
+  log(JSON.stringify(settled))
+  noteMemory()
+  if (!named.judge) { log('No Codex call (dry): give --judge to judge them.'); return estimate }
+  const max = Number(named['max-rows'] ?? 2000)
+  if (estimate.pendingRows > max) { log(`Refused: ${estimate.pendingRows} rows is more than --max-rows ${max}.`); return estimate }
+  for (const p of pending) {
+    const part = join(files.codex, `part-${p.k}.csv`)
+    run('node', [join(syntaxDir, 'codex/judge-batch.mjs'), part, '--mode', 'full', '--model', JUDGE_MODEL, '--rows', String(p.size), ...named.effort ? ['--effort', named.effort] : []])
+    const made = convertVerdicts(p.k)
+    if (!made) { log(`Codex gave no verdict for part ${p.k}: stopped (usage limit?).`); break }
+  }
+  return estimate
+}
+/**
+ * The packets with rows Codex has not answered yet (no line in codex/part-<k>.verdicts.jsonl, which judge-batch.mjs
+ * appends to and resumes from): [{k, rows: the rows still to judge, size: the packet's rows, long}].
+ */
+function pendingPackets() {
+  const folder = join(runDir, 'judging')
+  if (!existsSync(folder)) return []
+  const longSet = new Set(readJson(files.longRows).rows.map(r => r.text))
+  return readdirSync(folder).map(f => /^packet-(\d+)\.jsonl$/u.exec(f)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b)
+    .map(k => {
+      const all = readJsonl(join(folder, `packet-${k}.jsonl`)), raw = join(files.codex, `part-${k}.verdicts.jsonl`)
+      const answered = new Set(existsSync(raw) ? readJsonl(raw).map(v => v.n) : [])
+      return {k, rows: all.filter(r => !answered.has(r.n)), size: all.length, long: all.some(r => longSet.has(r.text))}
+    })
+    .filter(p => p.rows.length)
+}
+/**
+ * Codex's verdicts of one part (judge-batch.mjs: {n, grade, note[, sop]}) as the run's judging files: verdicts-<k>.jsonl
+ * ({n, grade, note}, what check.mjs checks) and corrections-<k>.jsonl ({n, sop}, Codex's corrected circuit of a
+ * rejection). A rejection whose note quotes no words of the message is left out (its circuit stays waiting).
+ */
+function convertVerdicts(k) {
+  const folder = join(runDir, 'judging'), source = join(files.codex, `part-${k}.verdicts.jsonl`)
+  if (!existsSync(source)) return 0
+  const packet = new Map(readJsonl(join(folder, `packet-${k}.jsonl`)).map(r => [r.n, r]))
+  const verdicts = [], corrections = []
+  for (const v of readJsonl(source)) {
+    const row = packet.get(v.n)
+    if (!row || (v.grade !== 'L8' && !quotesTheMessage(v.note ?? '', row.text))) continue
+    verdicts.push({n: v.n, grade: v.grade, note: v.note ?? ''})
+    if (v.grade !== 'L8' && v.sop) corrections.push({n: v.n, sop: v.sop})
+  }
+  if (!verdicts.length) return 0
+  writeJsonl(join(folder, `verdicts-${k}.jsonl`), verdicts.sort((a, b) => a.n - b.n))
+  writeJsonl(join(folder, `corrections-${k}.jsonl`), corrections.sort((a, b) => a.n - b.n))
+  return verdicts.length
+}
+
+// ---------------------------------------------------------------- publish
+/**
+ * Every circuit a judge of this run accepted, for a message that had a label before the run and that is no variant of
+ * it (L10), becomes a variant of the message in its nlu/ file by addVariant: appended as sop2 or sop3 while the
+ * message has fewer than three variants. The nlu labels (accepted_by "codex": written by Codex and checked by a second
+ * Codex pass) count as judged, so they always stay primary. A message with no label gets nothing (its accepted circuit
+ * stays in the run's verdicts, which later runs read). Nothing is committed.
+ */
+function publish() {
+  const {items, verdicts} = readRunVerdicts(runDir)
+  if (!verdicts.size) { log('publish: this run has no verdicts yet (judge --judge first); nothing published.'); return }
+  const before = readLabelsBefore(runDir), labels = readLabels(nluDir)
+  const changes = new Map()
+  let added = 0, full = 0, unlabelled = 0
+  for (const item of items) {
+    const verdict = verdicts.get(item.text)?.get(item.core)
+    if (verdict?.by !== 'judge' || verdict.grade !== 'L8' || verdict.n !== item.n) continue
+    if (!before.has(item.text)) { unlabelled++; continue }
+    const now = changes.has(item.text) ? labelLine(changes.get(item.text)) : labels.get(item.text)
+    const {change, how} = addNluVariant(item.text, now, {label: item.sop, source: item.sources.join('+'), accepted_by: 'judge'})
+    if (how === 'full') full++
+    if (!change) continue
+    changes.set(item.text, change)
+    added++
+  }
+  const written = changes.size ? writeLabels(labels, changes) : {rows: 0, files: [], missing: []}
+  const report = {published: today, added, full, unlabelled, rows: written.rows, files: written.files.map(f => 'nlu/' + f), missing: written.missing.length}
+  writeJson(join(runDir, 'judging/published.json'), report)
+  log(`publish: ${added} variants added in ${written.files.length} files of nlu/ (${full} messages already had three variants; ${unlabelled} accepted circuits of unlabelled messages kept in the run only).`)
+  if (written.files.length) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu && git commit)')
+}
+
+// ---------------------------------------------------------------- report
+function report() {
+  const texts = runTexts()
+  const labelsBefore = readLabelsBefore(runDir)
+  const {memory} = memoryOf(texts)
+  const {verdicts, problems} = readRunVerdicts(runDir)
+  let labelsNow = null
+  const now = () => labelsNow ??= readLabels(nluDir)
+  const level = (text, core) => levelOf({text, core}, memory, verdicts, labelsBefore, now)
+  const byReader = allReaderMessages()
+  const names = [...readers, ...combos]
+  const results = {run: runName, seed, date: state.date, readers, combine: combos, parts: {}, judge: existsSync(files.estimate) ? readJson(files.estimate) : null, verdictProblems: problems.length}
+  const longRows = readJson(files.longRows)
+  for (const part of PARTS) {
+    const messages = messagesOfPart(part)
+    results.parts[part] = {messages: messages.length, readers: {}}
+    for (const name of names) {
+      const found = byReader[name][part]
+      if (!found) { results.parts[part].readers[name] = null; continue }
+      const score = emptyScore(), outcomeOfText = new Map()
+      for (const {text} of messages) {
+        const m = found.get(text) ?? {readings: [], status: 'error'}
+        outcomeOfText.set(text, addToScore(score, m.readings.map(r => level(text, r.core)), m.status))
+      }
+      const entry = {...score, ...sharesOf(score)}
+      if (part === 'long') {
+        const textOf = new Map(longRows.rows.map(r => [r.id, r.text]))
+        entry.texts = longRows.units.length
+        entry.textsAccepted = longRows.units.filter(u => u.rows.every(id => outcomeOfText.get(textOf.get(id)) === 'accepted')).length
+      }
+      results.parts[part].readers[name] = entry
+    }
+  }
+  noteMemory()
+  results.peakRssMb = Math.round(peak.rss / 2 ** 20)
+  writeJson(join(runDir, 'results.json'), results)
+  writeFileSync(join(runDir, 'README.md'), renderReadme(results))
+  log(renderTables(results).join('\n'))
+}
+
+const pct = x => x === null || x === undefined ? '—' : (100 * x).toFixed(1) + '%'
+function renderTables(results) {
+  const out = []
+  for (const part of PARTS) {
+    const p = results.parts[part]
+    out.push(`### ${PART_NAMES[part]}`, '', `${p.messages} ${part === 'long' ? 'rows' : 'messages'}.`, '',
+      `| Reader | GOAL | L9 | L10 | L8 | Rejected (L1-L6) | No circuit (L0) |${part === 'concat' ? ' Merged across a junction |' : ''} Waiting | GOAL if every waiting reading is accepted |${part === 'long' ? ' Whole texts accepted |' : ''}`,
+      `| --- | ---: | ---: | ---: | ---: | ---: | ---: |${part === 'concat' ? ' ---: |' : ''} ---: | ---: |${part === 'long' ? ' ---: |' : ''}`)
+    for (const [name, s] of Object.entries(p.readers)) {
+      if (!s) { out.push(`| ${name} | no output |`); continue }
+      out.push(`| ${name} | ${pct(s.goal)} | ${s.L9} | ${s.L10} | ${s.L8} | ${s.rejected} | ${s.L0} |${part === 'concat' ? ` ${s.merged} |` : ''} ${s.waiting} | ${pct(s.atMost)} |${part === 'long' ? ` ${s.textsAccepted} of ${s.texts} |` : ''}`)
+    }
+    out.push('', '| Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for (const [name, s] of Object.entries(p.readers)) {
+      if (!s) continue
+      out.push(`| ${name} | ${s.meanReadings?.toFixed(2) ?? '—'} | ${pct(s.top1)} | ${s.single} (${pct(s.singleShare)}) | ${s.singleAccepted} | ${s.singleWrong} (${pct(s.singleWrongShare)} of single readings) | ${s.singleWaiting} |`)
+    }
+    out.push('')
+  }
+  return out
+}
+function renderReadme(results) {
+  const lock = readJson(files.lock), concat = readJson(files.concatTexts), j = results.judge
+  const judged = readItems(runDir).length
+  const lines = [`# Official benchmark, seed ${seed} (${results.date})`, '',
+    'The official benchmark of the SOP Lang syntax readers (owner\'s definition of 2026-11-29; how it works:',
+    '[docs/validation/official-benchmark.md](../../docs/validation/official-benchmark.md)). The target is GOAL 98% on NLU.', '',
+    '## What was measured', '',
+    '| Part | What |', '| --- | --- |',
+    `| Fresh 10% of NLU | ${lock.messages} of the ${lock.of} held-out messages of \`webmeet-dataset/nlu/\` (Codex labels, never trained on), drawn with the seed "${seed}" (dataset commit ${lock.commit.slice(0, 9)}; \`sample.lock.json\`) |`,
+    `| Joined texts | ${concat.reduce((n, t) => n + t.messages.length, 0)} messages of the sample (10%, seeded) joined in a random order into ${concat.length} texts of ${CONCAT_MIN}-${CONCAT_MAX} messages (${concat.reduce((n, t) => n + t.words, 0)} words; \`concat/texts.json\`); rVSS reads them by streaming with safe cuts (\`${results.readers.includes('rvss') ? streamConfig : '—'}\`), spaCy reads each whole text; a message is scored on the part of the reading that covers it |`,
+    `| The 100 held-out long texts | the ${readJson(files.longRows).rows.length} rows of \`nlu/long-texts/\` (95 paragraphs and 5 documents), one circuit per row; "whole texts accepted" counts the 100 texts whose every row is accepted |`, '',
+    '## Results', '',
+    'GOAL is the share of messages (rows) with an acceptable reading. **L9**: the reading equals a variant of the label (`sop`, `sop2`, `sop3`), no judge needed. **L10**: a judge (Codex Sol, `gpt-6.2-sol`) accepted it in this run and it differs from every variant; published, it becomes a variant. **L8**: accepted earlier (an earlier run\'s verdict) or by a judge for a message with no label. Rejected: a judge graded every reading L1-L6. A message whose readings still wait for a judge counts as not accepted; the next column gives GOAL if every waiting reading were accepted.',
+    'A reader may give 1-3 readings; a message counts when one of them is acceptable. A combination such as `spacy+rvss` is the two-reading rule: one reading when both readers write the same circuit, both otherwise.',
+    'In the joined texts a message whose circuit crosses its start or end (a wire joining it to the next message) has no circuit of its own: "merged across a junction".', '',
+    ...renderTables(results)]
+  if (state.sources) lines.push('Where each reader\'s output comes from:', '', '| Reader and part | Output |', '| --- | --- |', ...Object.entries(state.sources).map(([k, v]) => `| ${k} | ${v} |`), '')
+  if (existsSync(join(runDir, 'concat/rvss-cuts.md'))) lines.push('The cut measures of rVSS on the joined texts (safe cuts, junctions found, stability against its own per-message reading): [concat/rvss-cuts.md](concat/rvss-cuts.md).', '')
+  lines.push('## Judging', '')
+  if (j) {
+    lines.push(`| Item | Count |`, '| --- | ---: |',
+      `| Circuits sent to the judge in this run (items) | ${judged} |`,
+      `| Rows waiting for Codex | ${j.pendingRows} (${j.pendingLongRows} long-text rows) in ${j.codexCalls} calls, about ${j.approxInputTokens.toLocaleString('en')} input tokens |`,
+      `| Earlier verdicts used | ${Object.entries(j.memory.earlierRuns).map(([k, v]) => `${k}: ${v}`).join(', ') || 'none'}; registry lines: ${j.memory.registryLines} |`, '')
+    const waiting = pendingPackets().reduce((n, p) => n + p.rows.length, 0)
+    if (waiting) lines.push(`**${waiting} rows still wait for Codex**, so GOAL above is a lower bound; \`judge --judge\` judges them, \`report\` counts them.`, '')
+    lines.push('Readings per reader and part before this run\'s judge: equal to a variant (L9), known from an earlier verdict, judged in this run, still to judge.', '',
+      '| Reader and part | Readings | Variant | Earlier verdict | This run | To judge |', '| --- | ---: | ---: | ---: | ---: | ---: |',
+      ...Object.entries(j.settled).map(([k, c]) => `| ${k} | ${c.readings} | ${c.variant} | ${c.earlierVerdict} | ${c.thisRun} | ${c.toJudge} |`), '')
+  }
+  if (existsSync(join(runDir, 'judging/published.json'))) { const p = readJson(join(runDir, 'judging/published.json')); lines.push(`Published ${p.published}: ${p.added} variants added to ${p.files.length} files of nlu/.`, '') }
+  lines.push('## Files', '', '| File | What |', '| --- | --- |',
+    '| `official.json` | seed, readers, combinations, settings |', '| `sample.json.gz`, `sample.lock.json` | the 10% sample and how it was drawn |',
+    '| `concat/sample.json.gz`, `concat/texts.json` | the messages joined and the joined texts (word positions of every message) |',
+    '| `long/rows.json` | the long-text rows and the 100 texts they form |', '| `readers/<reader>.<part>.jsonl` | every reader\'s output, per part |',
+    '| `key/labels-before.jsonl`, `key/items.jsonl` | the labels before the run; the circuits sent to the judge |',
+    '| `judging/` | packets, Codex parts (`codex/part-<k>.csv`), verdicts, corrections, `estimate.json` |', '| `results.json` | every number of this page |', '',
+    'Commands (from `soplang-nlu`):', '', '```sh',
+    `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''} --readers ${results.readers.join(',')}${results.combine.length ? ` --combine ${results.combine.join(',')}` : ''}`,
+    `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''} --judge`,
+    `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs publish --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''}`,
+    `node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs report --seed ${seed}${results.date !== today ? ` --date ${results.date}` : ''}`, '```', '')
+  return lines.join('\n')
+}
+
+// ---------------------------------------------------------------- main
+const started = Date.now()
+if (step === 'prepare' || step === 'all') prepare()
+if (step === 'read' || step === 'all') read()
+if (step === 'judge' || step === 'all') judge()
+if (step === 'publish') publish()
+if (step === 'report' || step === 'all') report()
+noteMemory()
+log(`${step}: ${Math.round((Date.now() - started) / 1000)} s, peak RSS of this process ${Math.round(peak.rss / 2 ** 20)} MB`)

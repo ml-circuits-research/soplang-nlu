@@ -1,0 +1,27 @@
+{
+  "seed": "1",
+  "date": "2026-11-30",
+  "readers": [
+    "spacy",
+    "rvss"
+  ],
+  "combine": [
+    "spacy+rvss"
+  ],
+  "streamConfig": "k=2,m=0",
+  "share": 0.1,
+  "concatShare": 0.1,
+  "concatMessages": [
+    15,
+    25
+  ],
+  "judgeModel": "gpt-6.2-sol",
+  "sources": {
+    "spacy.sample": "taken from `eval-results/2026-11-29-nlu-benchmark/spacy.jsonl`",
+    "spacy.concat": "run here (run.mjs, each joined text read whole)",
+    "spacy.long": "run here (run.mjs, each row read whole)",
+    "rvss.sample": "taken from `eval-results/2026-11-29-nlu-benchmark/rvss.jsonl`",
+    "rvss.concat": "run here (stream.py, safe cuts, k=2,m=0)",
+    "rvss.long": "run here (stream.py, safe cuts, k=2,m=0; the parts' circuits joined per row)"
+  }
+}

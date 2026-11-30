@@ -173,6 +173,17 @@ Weakest source for all: nvBench chart requests (spaCy 57.1%). Sol-Astra agreemen
 on NLU is far: spaCy needs +12 points; the readers' data (varied general corpora being labelled) and the text star (E7)
 are the levers.
 
+**Official benchmark script (2026-11-30):** `tests/benchmark/syntax/official/run-official.mjs` (steps prepare, read,
+judge, publish, report) makes one run per seed in `eval-results/<date>-official-<seed>/`: fresh 10% of nlu (1,600),
+joined texts from 10% of it (8 texts, 160 messages, rVSS streaming with safe cuts, spaCy whole), the 100 held-out long
+texts (263 rows); GOAL with L8/L9/L10 (L8 accepted earlier, L9 equal to a variant, L10 judged acceptable in this run),
+1-3 readings, single readings and how many are wrong; Codex Sol only with `--judge`, after an estimate; readers that
+decode elsewhere hand in files (`--from`). The registry is read only for the run's messages (`readRegistry {texts}`).
+Dry run seed 1 (`eval-results/2026-11-30-official-1/`, sample outputs from the 2026-11-29 NLU run, no Codex call):
+499 circuits wait for Codex (58 message circuits of the joined texts, 441 long-text rows) in 24 calls, about 470k input
+tokens; sample GOAL spaCy 86.8%, rVSS 73.8%, both readings 90.5% (all known from earlier verdicts); joined and long
+texts are lower bounds until judged. Next: judge it when the Codex budget allows, then a run per reader change.
+
 **Running on 2026-11-29 night (pick up here, newest):**
 - Running agents (commit only; the coordinator pushes both repos after each report): (1) bulk general labelling (rule b
   auto-labels + one Codex pass in 50k steps; ModernBERT scoring the new circuits on the GPU; fresh 400 check pending);
