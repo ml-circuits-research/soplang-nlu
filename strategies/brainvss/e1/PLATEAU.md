@@ -188,3 +188,124 @@ wrong keys; the key oracle alone gives +5.8 grouping), which is why the errors s
 The route book's key vote sees the opener, the previous member, the path, the beacon and the kind window, but not
 the next word; rVSS's pilot sees the kinds of the next four words at every decision. Head or dependent inside a
 nominal is exactly the choice that depends on what follows.
+
+## Word keys and close atoms: the lookahead (2026-11-30)
+
+The question from the section above: does E1 lose the word keys and the close atoms because its key vote does not see
+the next word? Frozen e2-k5, v6 records, teacher forcing, CPU only. Tool: `rootcause/lookahead.py` (commits 515290f and
+9b13358). Dumps and results are in `.local-data/brainvss/e1/lookahead/`. Fits use the 8,000 training
+messages of section c (97,878 PLACE records, 31,997 FORM records); errors are counted on dev (29,379 PLACE, 9,681 FORM).
+
+Short names used here:
+
+| Name | Meaning |
+| --- | --- |
+| p, p+1, p+2, p-1 | the word being placed, the next word, the one after it, the previous word |
+| kind posterior | the 64 probabilities of a word's kinds (`pi`, B1's first level) |
+| zero-start correction | a learned term added to the frozen model's logits, zero before fitting (as in section c) |
+| form (a), form (b) | the two forms of per-word evidence the owner asked to compare (below) |
+
+### Job 1. Where the errors are
+
+| Decision (dev) | Errors | Largest groups |
+| --- | ---: | --- |
+| PLACE (a word's key) | 497 of 29,379 | nominal dependent→head 184, head→dependent 163; clause auxiliary→verb 33, modifier→verb 27, discourse→modifier 25, verb→auxiliary 16 |
+| FORM (close atoms) | 453 of 9,681 | relation ambiguity 353 (ambiguous→none 249, none→ambiguous 104); clause form 100; 227 at the close after the last word, 226 inside the text |
+
+- **The next word is almost always there.** Of the 497 PLACE errors, 17 sit on the last word (next word </s>); 480 have
+  a next word. The head/dependent errors spread over many top kinds of p+1, with no cluster.
+- **A lookup from the kinds does not decide them.** Map (wire type, top kind of p, top kind of p+1) to its majority
+  gold key on the training sample. It is right on 155 of the frozen model's 469 seen errors, but wrong on 1,510 seen
+  records overall, against the frozen model's 469. Adding p+2 or p-1 makes it worse.
+- **The close atoms are mostly relation ambiguity**, not clause form. Their errors spread over the punctuation after
+  the wire and the next word's kind.
+- **rVSS's errors at place moves by (gold, predicted) were not split.** Its evaluator keeps only right/wrong per
+  family, so the split would need a change to b3/train.py and a CPU run. Not cheap; skipped.
+
+### Job 2. Probes (zero-start corrections, fit on training messages, errors on dev)
+
+| Probe | Dev errors (frozen) | Training errors (frozen) |
+| --- | --- | --- |
+| a. key logits + kind posteriors of p+1 (per wire type) | 495 (497) | 1,688 (1,698) |
+| + p+2 | 496 | 1,687 |
+| + p-1 | 497 | 1,688 |
+| + a crossed table (top kind of p x top kind of p+1, per wire type) | 497 | 1,676 |
+| the same, long fit, light regularisation | 489 / 495 | 1,546 / 1,400 |
+| the same fit on dev itself (a memorising bound) | 239 | - |
+| b. form logits + kind of the word before the close | 457 (453) | 1,480 (1,480) |
+| + first word of the wire | 457 | 1,485 |
+| + punctuation after the wire, end flag | 459 | 1,478 |
+| + last word member, word after next | 461 | 1,477 |
+
+Reading:
+
+- **The next words' kinds add nothing that generalises.** The corrections can fit (the dev-fitted bound reaches 239),
+  but what they fit on training messages does not transfer. The kind-addressed lookahead drawing of the brief is not
+  justified and was not built. FORM gets no flag: nothing tried moves it.
+- **But the words themselves do.** The same correction with learned tables per word, for words p and p+1, takes dev
+  from 497 to 439 (-58, 11.7%; 93 fixed, 35 broken; nominal head/dependent 347 → 313). Word p alone: 463; word p+1
+  alone: 463.
+- **Why the kinds lose it.** The trained kind window gives the neighbouring words' own stars almost no weight:
+  `lam` = -0.05, 0.04, 0.09, [the word itself 1.87], 0.13, 0.10, 0.01. The neighbours enter mostly through their
+  station posteriors (`lamh` 0.95 for p±1). So the next word's identity barely reaches the key vote, and the word's own
+  identity reaches it only through a soft 64-way kind.
+
+### The kinds are soft (the owner's question on their number)
+
+Measured on the dev PLACE words of frozen e2-k5 (`lookahead.py kinds`):
+
+| Measure | Value |
+| --- | ---: |
+| effective number of kinds (exp of the entropy of the mean posterior) | 62.3 of 64 |
+| effective number of kinds by the top-kind histogram | 42.2 |
+| kinds that are the top kind of at least 0.1% of words | 63 |
+| spread of one word's own posterior (mean exp entropy) | 38.4 kinds; median top probability 0.10 |
+| 200 most frequent words: median distinct top kinds / effective number | 5.5 / 3.0 ("the": 14 / 4.5; "on": 10 / 1.4) |
+
+Reading:
+
+- **Every kind is used**, so 64 is not too many.
+- **The temperature `beta_k` stayed at 30 from its init.** Each word's reading is a broad mix of about 38 kinds, not a
+  choice. A word is spread over several top kinds by its context, which is the intended behaviour.
+- **Whether 512 kinds help is the from-scratch pair** (flags `--C`, `--C2`, `--CK`, below).
+
+### The owner's comparison: forms of per-word evidence for the key vote
+
+Zero-start corrections of the key logits, fit on the training sample, errors on dev (frozen 497). "Seen" means the
+word's count in the whole training split. 365 dev PLACE records have a word seen fewer than 5 times; the frozen model
+makes 27 errors there and 470 on the rest.
+
+| Form | Learned numbers | Size float32 | Dev errors: all / seen < 5 / seen ≥ 5 | Fixed / broken | Nominal head/dependent (347) |
+| --- | ---: | ---: | --- | --- | ---: |
+| (b) table per word over the 9 word keys, words p and p+1, every word of the sample (6,749 rows) | 121,500 | 0.46 MB | 432 / 27 / 405 | 99 / 34 | 309 |
+| (b) the same, words seen ≥ 5 times in the sample (1,764 rows) | 31,770 | 0.12 MB | 444 / 28 / 416 | 92 / 39 | 317 |
+| (b') the same over keys x wire types | 300,050 | 1.14 MB | 444 / 28 / 416 | 92 / 39 | 317 |
+| (b) words seen ≥ 20 times (608 rows) | 10,962 | 0.04 MB | 464 / 29 / 435 | 74 / 41 | 328 |
+| (a) drawing form: fixed word stars of p and p+1 bound to a learned star per wire type, no L2 | 20,480 | 0.08 MB | 645 / 46 / 599 | 244 / 392 | 493 |
+| (a) the same, L2 0.001 | 20,480 | 0.08 MB | 446 / 29 / 417 | 102 / 51 | 319 |
+| (a) L2 0.01 / 0.1 / 1 | 20,480 | 0.08 MB | 479 / 486 / 495 | 33 / 15, 11 / 0, 2 / 0 | 337 / 341 / 345 |
+
+Reading:
+
+- **Rare words fall back to the kinds.** On words seen fewer than 5 times every form stays at 27-29 errors (frozen 27):
+  no gain, no harm. The gain is on the other words (470 → 405-417). The evidence adds to the vote from the kinds; it
+  does not replace it.
+- **Form (a) keeps most of the gain with the fewest numbers.** With mild regularisation it is level with a 1,764-row
+  table (446 against 444). Unregularised, its capacity (one complex star per wire type, read through 1,024 random
+  directions) memorises the 8,000 messages: training errors 332, dev 645. In training, the full data (about ten times
+  more) and the short budget should regularise it. The L2 was chosen on dev, so 446 is a mild upper bound.
+- **Form (b) is a little stronger (432 with every word) and still small.** On the full training vocabulary with cutoff
+  5 it has 10,269 rows, 0.7 MB.
+- **Wire types in the table add nothing.** The key already names its wire type.
+- **Both forms are far under the 50 MB target.** A full learned star per word is not needed.
+
+### Job 3. Built (flags, off by default)
+
+| Flag | What it does | Checks |
+| --- | --- | --- |
+| `--C`, `--C2`, `--CK` (commit dd23e60) | numbers of word kinds, second-level kinds, constellation kinds (default 64, from scratch only); saved in the args and read back by decode.py, parity_check, plateau, context_check | C=512 / C2=128 / CK=96 builds, a step gives a non-zero gradient on the kinds, decode.Reader reads it back; parity test with that model: 0 / 0 / 0 / 0, 100% of labels replayed |
+| `--look-lex` (form (a), commit a35aad7) | the route book's sixth drawing, the lexical lookahead drawing: addr += U0[X type] (x) W_p + U1[X type] (x) rho5(W_next); U starts at zero; a closed constellation gets only the next-word part (the word the reader stands on) | step 0 equals e2-k5 exactly (keys, gates, forms); gradient on U non-zero (0.197 on 16 messages); parity test with a random non-zero U (key logits move by up to 6.5): fields / scores / legality / loop 0 / 0 / 0 / 0, 100% replayed |
+| `--lex N` (form (b), commit 9b13358) | two learned tables over the 9 word keys, read by the incoming word and by the next word, added to the key logits; words seen fewer than N times in the training split share the unseen row; the word-to-row map is saved with the model and decode.py maps by the word's text; zero at the start | step 0 equals e2-k5 exactly; gradient on the tables non-zero; parity test with N = 5 (10,269 rows, 0.7 MB) and random tables (key logits move by up to 5.7, 8 of 234 choices change): fields / scores / legality / loop 0 / 0 / 0 / 0, 100% replayed |
+
+The kind-addressed sixth drawing (`--look N`) was drafted, and dropped when the probe showed no gain. A FORM flag was
+not built.
