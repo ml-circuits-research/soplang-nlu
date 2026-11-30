@@ -75,3 +75,17 @@ Frozen e2-k5, v6 records, teacher forcing; zero-start corrections fit on 8,000 t
 | par-c512 | random C=512 model | parity test with `--C 512 --C2 128 --CK 96` | none | - | - | 0 / 0 / 0 / 0 differences, 100% replayed | dd23e60 |
 | par-looklex | e2-k5 + random U | parity test with `--look-lex` | none | - | - | 0 / 0 / 0 / 0, 100% replayed (key logits move by up to 6.5) | a35aad7 |
 | par-lex | e2-k5 + random tables | parity test with `--lex 5` (10,269 rows) | none | - | - | 0 / 0 / 0 / 0, 100% replayed (key logits move by up to 5.7) | 9b13358 |
+
+## From scratch on v6: the optimiser pair (coordinator, 2026-11-30)
+
+Both: no init, records v6, 2 epochs in one OneCycle, seed 1, batch 128, fast exact code, valid rules. Dev = 2,443
+messages, teacher forcing. Close errors inside the text: first / later close at a word.
+
+| Run | What differs | Every move right | Close errors | Premature / missed (all closes) | Open wrong where the label opens | Key errors | Dev loss | Snapshot |
+| --- | --- | ---: | --- | --- | ---: | ---: | ---: | --- |
+| e4-k2 | one learning rate, 0.01 (as every E1 run so far) | 905 (37.04%) | 719 / 428 | 687 / 462 | 542 | 752 | 1.0869 | 4bac62f |
+| e5-k2 | rVSS's optimiser setup: phase tables at 0.02, scalars at 0.005, pct-start 0.05 | 981 (40.16%) | 645 / 387 | 610 / 424 | 512 | 665 | 0.9705 | 1713363 |
+
+Reading: the optimiser setup alone gives +76 messages with every move right at the same budget, with fewer errors
+of every kind (closes -10%, keys -12%). It becomes the base for the from-scratch runs that follow (e6-k2: 512 word
+kinds). For reference, the old lineage after 9 epochs is at 1,207; these runs are at 2.
