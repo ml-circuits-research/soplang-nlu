@@ -158,7 +158,20 @@ def joint_loss(out, b, wins=False, norm=False):
     return loss, covered
 
 
-def losses(out, b, no_gate_loss=False, joint=False, norm=False):
+def one_logits(out, b):
+    """--one-softmax (variant b): close, place (open nothing) and every open type in one softmax at a state. Rows: the CLOSE
+    records whose label closes (target 0) and every OPEN record (target 1 + its label); close competes where the reader
+    asked the close gate at that state (an OPEN record paired with its "stay" record), else it is masked"""
+    rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; g = out['gates']; ol = out['open']
+    cl1 = torch.nonzero((kind == K['CLOSE']) & (lab == 1))[:, 0]; op = torch.nonzero(kind == K['OPEN'])[:, 0]
+    paired = b['stay_pair'][op] >= 0
+    lc = torch.cat([g[cl1, 0], torch.where(paired, g[op, 0], torch.full_like(g[op, 0], -1e9))])
+    lg = torch.cat([lc[:, None], torch.cat([ol[cl1], ol[op]])], 1)
+    tg = torch.cat([torch.zeros_like(cl1), 1 + lab[op]])
+    return torch.cat([cl1, op]), lg, tg
+
+
+def losses(out, b, no_gate_loss=False, joint=False, norm=False, one=False):
     rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; w = b['rweight']
     def wmean(v, m):
         m = m.float() * w; return (v * m).sum() / m.sum().clamp_min(1e-6)
@@ -180,6 +193,9 @@ def losses(out, b, no_gate_loss=False, joint=False, norm=False):
         tl = out['open'][:, 1:]
         L['open type'] = wmean(nn.functional.cross_entropy(tl, (lab - 1).clamp(0, 3), reduction='none'), om & (lab > 0))
     L['gather'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 6], lab.float().clamp(0, 1), reduction='none'), gm)
+    if one:             # --one-softmax, beside the per-gate cross-entropies
+        ri, lg, tg = one_logits(out, b); ww = w[ri]
+        L['one'] = (nn.functional.cross_entropy(lg, tg, reduction='none') * ww).sum() / ww.sum().clamp_min(1e-6)
     if 'point' in out:      # --rp
         L['reopen'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, G_RCHOICE], lab.float().clamp(0, 1), reduction='none'), kind == K['REOPEN'])
         L['point'] = wmean(nn.functional.cross_entropy(out['point'], lab.clamp(0, 4), reduction='none'), kind == K['POINT'])
@@ -226,6 +242,9 @@ def evaluate(model, D, dev, bs=256, limit=0):
                 m = (kind == K[kn]) & (lab >= 0)
                 for an, am in (('all', m), ('webmeet', m & (area == 0)), ('general', m & (area == 1))):
                     add(f'{kn} | {an}', int((right & am).sum()), int(am.sum()))
+            if 'stay_pair' in b:        # --one-softmax: the state's decision (close, place or an open type) right as one softmax
+                ri, lg, tg = one_logits(out, b); ok_ = lg.argmax(1) == tg
+                add('one softmax (close / place / open type) | all', int(ok_.sum()), len(tg))
             xtr = rec[:, C_XT]
             for xn, xi in (('nominal', 0), ('relation', 1), ('clause', 3), ('coordination', 2)):
                 cm_ = (kind == K['CLOSE']) & (xtr == xi)
@@ -272,6 +291,8 @@ def main():
     ap.add_argument('--eval-only', action='store_true', help='no training: evaluate the --init model (its own settings) under teacher forcing')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
     ap.add_argument('--gm', type=int, default=0, help='slots of the pair memories G1, G2 (0: --M); from a smaller --init, the trained slots are repeated with a little noise on the keys, so the start reads as the init')
+    ap.add_argument('--one-softmax', action='store_true', help='variant b (ROOT-CAUSE.md fix 3): close, place and every open type also scored in one softmax '
+                    'at each state, beside the per-gate losses; decode.py then takes the three decisions as one')
     ap.add_argument('--mwire', action='store_true', help='records from prep.py --mwire (the message level described like a wire): only noted in the run\'s '
                     'arguments, so that decode.py builds the same contexts')
     ap.add_argument('--rp', action='store_true', help='ROOT-CAUSE.md cause 2b: rVSS\'s reopen and point moves (needs records from prep.py --rp); from an --init without them, '
@@ -282,10 +303,12 @@ def main():
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     t0 = time.time()
     TR = Data(a.train)
+    if a.one_softmax: TR.stay_pairs()
     vocab = {w: i for i, w in enumerate(TR.vocab)}; gvoc = {g: i for i, g in enumerate(TR.gvocab)}
     for w in json.load(open(a.eval + '.vocab.json')): vocab.setdefault(w, len(vocab))
     for g in json.load(open(a.eval + '.gaps.json')): gvoc.setdefault(g, len(gvoc))
     EV = Data(a.eval, vocab, gvoc)
+    if a.one_softmax: EV.stay_pairs()
     words, gaps = list(vocab), list(gvoc)
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
@@ -327,7 +350,7 @@ def main():
             if step >= steps_total: break
             b = TR.batch(order[s:s + a.bs], dev)
             out = forward(model, b)
-            L = losses(out, b, a.no_gate_loss, a.joint, a.joint_norm)
+            L = losses(out, b, a.no_gate_loss, a.joint, a.joint_norm, a.one_softmax)
             loss = sum(L.values())
             opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             step += 1
