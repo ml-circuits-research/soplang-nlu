@@ -135,6 +135,19 @@ its soft kind (a 64-way softmax of the normalised window), while the probe fed t
 The size of the noise of a from-scratch pair is not known yet: e5-k2-s2 (seed 2) is queued (chain 8), and until it
 is read, differences of 30 to 50 messages are not conclusive.
 
+## The noise of a from-scratch pair (coordinator, 2026-11-30 evening)
+
+| Run | Result |
+| --- | --- |
+| e5-k2 (seed 1) | every move right 981; key errors 665; dev loss 0.9705 |
+| e5-k2-s2 (seed 2, same code, data and budget) | every move right 883 (-98); key errors 755; close errors 734 / 504; dev loss 1.0413 |
+
+Reading: two seeds of the same from-scratch 2-epoch run differ by about 100 messages with every move right. So
+e6-k2 (961), e8-dist (929) and e9-g (950) are inside the noise of e5-k2: not lost, not won. Only e7-nost (770,
+without stations) is clearly below both seeds. Arms that start from the same trained model (stage s1) share the
+start and should vary less; their noise is not measured yet. From-scratch comparisons need two seeds or the full
+budget.
+
 ## Second chance list (owner, 2026-11-30: a short screen must not sabotage an approach that works later)
 
 A variant that loses a 1-2 epoch screen is "lost at short budget", not rejected. The plausible ones get a run at the
