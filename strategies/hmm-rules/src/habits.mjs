@@ -204,7 +204,7 @@ export function learnNumber(legend, messages, kinds, nominal = {}) {
   const plural = legend.forms.find(form => form.name === 'plural')?.endings ?? []
   const inS = token => token?.shape === 'lower' && /[^s]s$/u.test(token.word) && !legend.places.has(token.word)
   const verbInS = token => inS(token) && [...stemsOf(token.word, plural), ...plural.filter(ending => token.word.length === ending.length + 2 && token.word.endsWith(ending)).map(ending => token.word.slice(0, -ending.length))]
-    .some(stem => { const [verb, thing] = kinds[stem] ?? [0, 0, 0]; return verb >= 3 && verb >= thing })
+    .some(stem => { const [verb, thing] = (Object.hasOwn(kinds, stem) ? kinds[stem] : null) ?? [0, 0, 0]; return verb >= 3 && verb >= thing })
   const named = token => token && ['lower', 'initial', 'capital'].includes(token.shape) && !legend.places.has(token.word)
   const counts = {}
   for (const tokens of messages) for (let t = 0; t + 1 < tokens.length; t++) {
@@ -250,7 +250,7 @@ export function learnIng(legend, messages, kinds) {
   for (const tokens of messages) for (let t = 0; t + 2 < tokens.length; t++) {
     const verb = tokens[t], form = tokens[t + 1]
     if (verb.shape !== 'lower' && verb.shape !== 'initial' || legend.places.get(verb.word)?.confined) continue
-    const [asVerb, asThing] = kinds[verb.word] ?? [0, 0, 0]
+    const [asVerb, asThing] = (Object.hasOwn(kinds, verb.word) ? kinds[verb.word] : null) ?? [0, 0, 0]   // own key only: "constructor" is a word too
     if (asVerb < 3 || asVerb <= asThing) continue
     if (form.shape !== 'lower' || !endings.some(ending => form.word.length >= ending.length + 2 && form.word.endsWith(ending)) || legend.places.has(form.word)) continue
     if (!object(tokens[t + 2]) || !leads(tokens[t - 1])) continue
