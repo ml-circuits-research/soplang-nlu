@@ -315,7 +315,9 @@ def main():
                 dvo = gates[j, 1:6]
                 if m.rp: dvo = torch.cat([dvo, gates[j, G_REOPEN:G_REOPEN + 1]])
                 lg = torch.tensor(e['legal']); tro = out['open'][i]; trl = tro > -1e8
-                if not torch.equal(trl, lg):
+                lab_ = int(rec[i, P.C_LAB]); gold_added = lg.clone()
+                if 0 <= lab_ < len(lg): gold_added[lab_] = True      # prep adds an impossible oracle option to the mask (counted below as impossible)
+                if not torch.equal(trl, lg) and not (kind == 'OPEN' and rpar and torch.equal(trl, gold_added)):
                     LG[('open options differ: training softmax vs reader', 'after the last word' if int(rec[i, P.C_CUR]) >= len(o['words']) else 'in the text')] += 1
                     if len(ex[('open options', kind)]) < 6: ex[('open options', kind)].append(dict(text=o['text'][:120], train=trl.int().tolist(), reader=lg.int().tolist(), label=int(rec[i, P.C_LAB])))
                 rawt = out['gates'][i, 1:6]
