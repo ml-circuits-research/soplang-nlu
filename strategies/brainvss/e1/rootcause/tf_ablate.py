@@ -27,7 +27,7 @@ from prep import K, C_KIND, C_LAB
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('run'); ap.add_argument('out'); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--only', default='')
-    ap.add_argument('--threads', type=int, default=2)
+    ap.add_argument('--threads', type=int, default=2); ap.add_argument('--no-signals', action='store_true', help='only the variants (the signal statistics and the per-class pass were run before)')
     a_ = ap.parse_args()
     torch.set_num_threads(a_.threads)
     E = '.local-data/brainvss/e1'
@@ -95,39 +95,40 @@ def main():
     res = {}
     # ---- how sharp the signals are (first 160 messages)
     with torch.no_grad():
-        b = EV.batch(np.arange(0, min(160, EV.n)), "cpu")
-        out = T.forward(m, b, want_cos=True)
-        pi = out['pi']; kap = out['kap']; c = out['c']; rec = b['rec']; kind = rec[:, C_KIND]
-        gate = (kind == K['CLOSE']) | (kind == K['OPEN'])
-        tX = m.TX[c['xt']]; qs = c['ks'][:, m.qperm]
-        q1 = tX * c['ko'] * qs * m.Zs(c['dpos']); q2 = tX * c['kprev'] * qs * m.Zs(c['dprev'])
-        def att(mem, q):
-            s = (q @ polar(mem.Q).conj().T).real / math.sqrt(m.D)
-            al = torch.softmax(mem.beta * s, -1); top = al.max(1).values
-            return dict(top_weight_mean=float(top.mean()), share_top_over_0_9=float((top > 0.9).float().mean()),
-                        best_key_similarity_mean=float((s.max(1).values / (q.abs().pow(2).sum(1).sqrt())).mean() * 1.0),
-                        beta=float(mem.beta))
-        sharp = {'word kind posterior: mean of the largest probability': float(pi.max(1).values.mean()),
-                 'word kind posterior: share of words with largest probability over 0.9': float((pi.max(1).values > 0.9).float().mean()),
-                 'word kind posterior: share under 0.5': float((pi.max(1).values < 0.5).float().mean()),
-                 'kind star modulus per dimension: mean, 5th and 95th percentile': [float(kap.abs().mean()), float(kap.abs().flatten().quantile(0.05)), float(kap.abs().flatten().quantile(0.95))],
-                 'constellation kind posterior: mean of the largest probability': float(out['piY'].max(1).values.mean()),
-                 'constellation kind posterior: share over 0.9': float((out['piY'].max(1).values > 0.9).float().mean()),
-                 'gate memory G1 (opener, incoming) attention on gate records': att(m.G1, q1[gate]),
-                 'gate memory G2 (previous member, incoming) attention on gate records': att(m.G2, q2[gate])}
-        # the voted address against the named key star, on placements with a label
-        key = ((kind == K['PLACE']) | (kind == K['CHILD'])) & (rec[:, C_LAB] >= 0) & (rec[:, C_LAB] < 16)
-        Rg = m.R[rec[key, C_LAB].clamp(0, 15)]
-        sim = (out['addr'][key] * Rg.conj()).real.sum(1) / m.D
-        sharp['voted address against the label key star (placements): mean similarity'] = float(sim.mean())
-        sharp['voted address: share with similarity over 0.5'] = float((sim > 0.5).float().mean())
-        res['signals'] = sharp
-        print(json.dumps(sharp, indent=1), flush=True)
+      if not a_.no_signals:
+          b = EV.batch(np.arange(0, min(160, EV.n)), "cpu")
+          out = T.forward(m, b, want_cos=True)
+          pi = out['pi']; kap = out['kap']; c = out['c']; rec = b['rec']; kind = rec[:, C_KIND]
+          gate = (kind == K['CLOSE']) | (kind == K['OPEN'])
+          tX = m.TX[c['xt']]; qs = c['ks'][:, m.qperm]
+          q1 = tX * c['ko'] * qs * m.Zs(c['dpos']); q2 = tX * c['kprev'] * qs * m.Zs(c['dprev'])
+          def att(mem, q):
+              s = (q @ polar(mem.Q).conj().T).real / math.sqrt(m.D)
+              al = torch.softmax(mem.beta * s, -1); top = al.max(1).values
+              return dict(top_weight_mean=float(top.mean()), share_top_over_0_9=float((top > 0.9).float().mean()),
+                          best_key_similarity_mean=float((s.max(1).values / (q.abs().pow(2).sum(1).sqrt())).mean() * 1.0),
+                          beta=float(mem.beta))
+          sharp = {'word kind posterior: mean of the largest probability': float(pi.max(1).values.mean()),
+                   'word kind posterior: share of words with largest probability over 0.9': float((pi.max(1).values > 0.9).float().mean()),
+                   'word kind posterior: share under 0.5': float((pi.max(1).values < 0.5).float().mean()),
+                   'kind star modulus per dimension: mean, 5th and 95th percentile': [float(kap.abs().mean()), float(kap.abs().flatten().quantile(0.05)), float(kap.abs().flatten().quantile(0.95))],
+                   'constellation kind posterior: mean of the largest probability': float(out['piY'].max(1).values.mean()),
+                   'constellation kind posterior: share over 0.9': float((out['piY'].max(1).values > 0.9).float().mean()),
+                   'gate memory G1 (opener, incoming) attention on gate records': att(m.G1, q1[gate]),
+                   'gate memory G2 (previous member, incoming) attention on gate records': att(m.G2, q2[gate])}
+          # the voted address against the named key star, on placements with a label
+          key = ((kind == K['PLACE']) | (kind == K['CHILD'])) & (rec[:, C_LAB] >= 0) & (rec[:, C_LAB] < 16)
+          Rg = m.R[rec[key, C_LAB].clamp(0, 15)]
+          sim = (out['addr'][key] * Rg.conj()).real.sum(1) / m.D
+          sharp['voted address against the label key star (placements): mean similarity'] = float(sim.mean())
+          sharp['voted address: share with similarity over 0.5'] = float((sim > 0.5).float().mean())
+          res['signals'] = sharp
+          print(json.dumps(sharp, indent=1), flush=True)
     # ---- teacher forcing, every move of a message right, by class of message (message-class.json of this folder's data)
     mc = json.load(open('.local-data/brainvss/rootcause/message-class.json')); texts = json.load(open(E + '/v3/fresh-f.texts.json'))
     cls = {}
     with torch.no_grad():
-        for s0 in range(0, EV.n, 64):
+        for s0 in range(0, 0 if a_.no_signals else EV.n, 64):
             ms = np.arange(s0, min(EV.n, s0 + 64)); b = EV.batch(ms, 'cpu', evals=True)
             out = T.forward(m, b); right = T.record_right(out, b)
             qr = b['q_rec']; ok = torch.where(qr >= 0, right[qr.clamp_min(0)], torch.zeros_like(qr, dtype=torch.bool))
