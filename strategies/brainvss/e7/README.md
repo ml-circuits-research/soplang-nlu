@@ -61,6 +61,12 @@ Forcing the moves oracle2 derives for an accepted circuit (dev messages, E1b-con
 
 ## Dev split (`results/dev-runs.json`)
 
+**Correction (E7b, 2026-11-30).** The dev numbers in this section are too low. The dev mixtures left out the beam's
+own history whenever it equalled the forced accepted history. Corrected values: step0 52.8% / 61.0% (challenge /
+judged top-1); e7a 53.4% / 71.0%; e7a on its own beam 54.1% / 73.9%. Where the beam holds the accepted history, the
+top-1 is 87%, not 48%. The held-out sets and the short-text beam table are not affected. See
+[../e7b/README.md](../e7b/README.md).
+
 The dev split is the 1,296 messages E1 never trained on (E1's own dev rule, sha1 = 0 mod 100). Its histories are E1b-cont's
 beam unless noted. Two pools are used. The challenge pool holds the accepted readings, the judged rejections and up to
 6 one-edit variants per accepted reading (1,291 messages). The judged pool holds the accepted readings and the judged
