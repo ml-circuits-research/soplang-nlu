@@ -26,3 +26,17 @@ accepted 15 of 17 whole circuits of 150–400 words and 8 of 19 cut ones (3 and 
 rejections in both were an "and" between two modifiers of one noun ("political and economic differences") written as
 a discourse word. Codex wrote about 4.6 words a second whole and 3.8 cut. Decision: texts of up to 250 words are
 written whole; longer ones are cut into parts of about 150 words at points no wire crosses.
+
+## Run (2026-11-29/30)
+
+| Count | What |
+| ---: | --- |
+| 6,364 | texts (6,101 training rows, 263 held-out rows) in 6,419 parts; 36 texts over 250 words cut |
+| 6,325 | texts with a valid circuit after up to three attempts (99.4%); 722 invalid answers were seen on the way |
+| 335 | Codex calls, 31 process-hours, at most 4 processes |
+| 258 / 262 | held-out circuits judged: 230 accepted, 28 corrected |
+| 289 / 298 | circuits of the 300-row training sample judged: 246 accepted, 43 corrected |
+
+Validity by length and by sentences is in `summary.json` (`analyse.py`) and in the dataset's
+`syntactic/general/long-texts/README.md`. A judge part, once written, is never rewritten (`long-label.mjs combine`);
+rows that got a circuit later are in the `*-late-NN.csv` parts.
