@@ -181,6 +181,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
     nopen = 0                 # opens (open, coord, reopen) since the last placed word, as decode.py's Hyp.nopen
     kdone = {}                # --parity2: closed wire -> its kind wire (valid while it stays closed: a closed subtree is frozen)
     hyp = [False]             # --parity2: records written on a hypothetical state (not cached)
+    reop = set()              # --parity2: wires reopened so far (they close again at their key, with no CHILD decision)
     R, terms, factors, evals, reqs = [], [], [], [], []
     conflicts = {}
     def conflict(k): conflicts[k] = conflicts.get(k, 0) + 1
@@ -300,7 +301,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
         nonlocal nopen
         if spy is not None: spy('apply', m, S)
         if parity2 and m['op'] == 'reopen':
-            for x in m['chain']: kdone.pop(x, None)
+            for x in m['chain']: kdone.pop(x, None); reop.add(x)
         S.apply(m)
         if m['op'] in ('open', 'coord', 'reopen'): nopen += 1
         elif m['op'] == 'place': nopen = 0
@@ -355,6 +356,10 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
             below = S.stack[-2].h
             lab = ASIDE if E.at == 'held' else (KEYS.index(E.at) if E.at in KEYS else -1)
             row = rowof.get((below, ('c', h)), -1) if lab != ASIDE else -1
+            if parity2 and h in reop:       # a reopened wire closes again at the key it had: the reader asks nothing (decode.py do_close)
+                if want_eval: ev('close', need)
+                apply(m); i += 1
+                continue
             cr = rec('CHILD', below, s_wire=kindwire(h), p_s=sub_min(h) if sub_min(h) < 10 ** 9 else S.p, label=lab, row=row, sh=h)
             child_rec[h] = cr
             for (ei, hh) in [x for x in pending_child if x[1] == h]: reqs[ei].append(cr)
