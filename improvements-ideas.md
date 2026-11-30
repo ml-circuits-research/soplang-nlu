@@ -200,6 +200,12 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- brainVSS night results (dev split, greedy, exact / grouping / label coordinations found): e1c-s1 42.45 / 51.74 /
+  40.4; e1l-s1 (live records, +1 epoch) 46.09 / 55.46 / 56.1; e1l-k3 (+1 more epoch, matched chain) 47.48 / 57.31 /
+  57.5; e1rp-k3 (from e1l-s1, records v5 with reopen/point and the message level as a wire, decoded --end-open) 46.3 /
+  55.83 / 65.3: coordinations much better, overall grouping 1.5 below its pair e1l-k3. Capacity (gm1024) and
+  --relax-head gave nothing; the control (+1 epoch on old records) cut close errors 829 -> 742. Matched chain goes on
+  (e1l-k4...); e1one-k3 (one softmax) training. Official benchmark seed 1: dry run done, Codex judging 499 rows.
 - Owner 2026-11-30 (keep in view): word categories and the schema should be linked mechanically; the schema will need
   to grow for inputs with more dimensions (formulas, notations, serialised diagrams, code), after the readers work on
   text. Recorded in docs/project/later-work.md with the kinds-vs-schema probe (Opus agent, results pending).
