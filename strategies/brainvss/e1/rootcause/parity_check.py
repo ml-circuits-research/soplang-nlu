@@ -28,7 +28,7 @@ sys.path.insert(0, ROOT + '/strategies/rvss/model'); sys.path.insert(0, ROOT + '
 import importlib.util
 import train as T
 _sp = importlib.util.spec_from_file_location('e1decode', ROOT + '/strategies/brainvss/e1/decode.py'); Dc = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(Dc)
-from model import E1, Data, word_stars, gap_stars, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE, REFT
+from model import E1, Data, word_stars, gap_stars, dist_lookup, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE, REFT
 import prep as P
 from context import close_gate, end_asks_open, open_legal, can_close, closable, gather_cands, dup_single, set_valid
 from core import State
@@ -219,8 +219,10 @@ def main():
     m = E1(a['D'], W, G, M=a['M'], beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
            gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
-           C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0), no_stations=a.get('no_stations', False))
-    sd_ = {k: v for k, v in ck['state'].items() if k not in ('W', 'G')}
+           C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0), no_stations=a.get('no_stations', False),
+           dist_dim=a.get('dist_dim', 64) if a.get('dist_stars') else 0, dist_scale=a.get('dist_scale', 2.0))
+    sd_ = {k: v for k, v in ck['state'].items() if k not in ('W', 'G', 'DV')}
+    if a.get('dist_stars'): m.DV = torch.as_tensor(dist_lookup(list(EV.vocab), ck['dist']))     # --dist-stars: by the records' vocabulary
     if 'lexrow' in sd_:       # --lex: the extended vocabulary's new words have no row
         lr_ = torch.full((W.shape[0],), a['lex_rows'], dtype=torch.long); lr_[:len(sd_['lexrow'])] = sd_['lexrow']; sd_['lexrow'] = lr_
     if 'kindrow' in sd_:      # --kind-lex: the same for the kind table's rows
