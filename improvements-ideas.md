@@ -434,6 +434,14 @@ Goal: see how spaCy and rvss handle simple texts of thousands of words, not only
 
 Constraints: spelling is a separate step (texts spelled correctly); messages found by text; every GPU job through `tools/gpu-run.sh`.
 
+Status (2026-11-30): step 1 done at a larger scale (owner, 2026-11-29: a few thousand longer texts). 6,101 training rows in
+`webmeet-dataset/syntactic/general/long-texts/` (3,705 paragraphs of 40-400 words, 41 documents of 1,000-3,000 words)
+and exactly 100 held-out texts in `nlu/long-texts/` (95 paragraphs, 5 documents; fixed benchmark part, chosen by a
+diversity criterion stated in advance), from oasst2, Dolly, AMI, DOCCI, Wikipedia, Simple Wikipedia, Wikinews,
+Wikibooks and Gutenberg. Codex circuits for 99.4% (texts over 250 words cut where no wire crosses: `long-cuts.py`,
+`long-label.mjs`); judged: held out 230/258 accepted, training sample 246/289. Validity hardly falls with length; the
+main rejection is a coordination of two modifiers of one noun. Next: steps 2-5 (spaCy and rVSS on these texts).
+
 Whole books (owner, 2026-11-29): the readers must be able to formalize whole documents and books, solidly. Streaming
 reading with safe cuts (a cut where the reader's stack is empty, nothing held aside, no beacon waiting, a confident close
 agreed by the whole beam, and a lookahead that sees no reopen/point/gather across it; the atlas of the previous part kept
