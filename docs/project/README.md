@@ -24,6 +24,7 @@ The living plan is the journal, [improvements-ideas.md](../../improvements-ideas
 | [Decisions D1–D15](decisions.md) | The owner's decisions of 2026-11-27, each with its reason, consequence and commits. The only page that gives their reasons. |
 | [Tool choices T1–T4](tool-decisions.md) | Choices written in the code rather than made by the owner, and the choices whose reason is not recorded. |
 | [Tried and dropped](tried-and-dropped.md) | What was tried and set aside, each with its evidence, so that nobody repeats it unknowingly. |
+| [The station model](station-model.md) | The unsupervised word-class model the readers take as input: the two models, their numbers, the commands, and what is still to do. |
 
 ## History
 
