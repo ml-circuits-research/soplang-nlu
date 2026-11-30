@@ -1,0 +1,167 @@
+{
+ "messages": 1600,
+ "accepted": {
+  "spacy": 1389,
+  "rvss": 1180,
+  "brainvss": 968,
+  "hmm-rules": 901
+ },
+ "levelsOfHmmRules": {
+  "L9": 524,
+  "L1": 373,
+  "L3": 296,
+  "L10": 271,
+  "waiting": 3,
+  "L8": 106,
+  "L5": 20,
+  "L2": 3,
+  "L6": 4
+ },
+ "onlyHmmRules": 15,
+ "onlyHmmRulesAgainstSpacyAndRvss": 17,
+ "onlyHmmRulesExamples": [
+  {
+   "text": "Have there be a model posing next to the sheep",
+   "sop": "@c1 syntax.clause form=imperative verb=\"Have\" complement=$n1\n@n1 syntax.nominal head=\"there\"\n@c2 syntax.clause form=nonfinite verb=\"be\" subject=$n1 complement=$n2\n@n2 syntax.nominal dependent=\"a\" head=\"model\"\n@c3 syntax.clause form=nonfinite verb=\"posing\"\n@r1 syntax.relation marker=\"next to\" from=$c3 to=$n3\n@n3 syntax.nominal dependent=\"the\" head=\"sheep\"\n@r2 syntax.relation from=$c1 to=$c2\n@r3 syntax.relation from=$n2 to=$c3",
+   "level": "L10"
+  },
+  {
+   "text": "get rid of the cat",
+   "sop": "@c1 syntax.clause form=imperative verb=\"get rid\"\n@r1 syntax.relation marker=\"of\" from=$c1 to=$n1\n@n1 syntax.nominal dependent=\"the\" head=\"cat\"",
+   "level": "L10"
+  },
+  {
+   "text": "summarize week's weather details",
+   "sop": "@c1 syntax.clause form=imperative verb=\"summarize\" complement=$n2\n@n1 syntax.nominal head=\"week\"\n@r1 syntax.relation marker=\"'s\" from=$n2 to=$n1\n@n2 syntax.nominal dependent=\"weather\" head=\"details\"",
+   "level": "L9"
+  },
+  {
+   "text": "i'm starving what's good to eat in cincinnati",
+   "sop": "@n1 syntax.nominal head=\"i\"\n@c1 syntax.clause form=declarative verb=\"'m\" modifier=\"starving\" subject=$n1\n@n2 syntax.nominal head=\"what\"\n@c2 syntax.clause form=interrogative verb=\"'s\" modifier=\"good\" subject=$n2\n@r1 syntax.relation marker=\"to\" from=$c2 to=$c3\n@c3 syntax.clause form=nonfinite verb=\"eat\"\n@r2 syntax.relation marker=\"in\" from=$c3 to=$n3\n@n3 syntax.nominal head=\"cincinnati\"",
+   "level": "L10"
+  },
+  {
+   "text": "tweet complaint to samsung",
+   "sop": "@c1 syntax.clause form=imperative verb=\"tweet\" complement=$n1\n@n1 syntax.nominal head=\"complaint\"\n@r1 syntax.relation marker=\"to\" from=$c1 to=$n2\n@n2 syntax.nominal head=\"samsung\"",
+   "level": "L9"
+  },
+  {
+   "text": "tweet complaint to at",
+   "sop": "@c1 syntax.clause form=imperative verb=\"tweet\" modifier=\"to\" modifier=\"at\" complement=$n1\n@n1 syntax.nominal head=\"complaint\"",
+   "level": "L10"
+  },
+  {
+   "text": "answer for three times four",
+   "sop": "@n1 syntax.nominal head=\"answer\"\n@r1 syntax.relation marker=\"for\" from=$n1 to=$n2\n@n2 syntax.nominal dependent=\"three\" head=\"times\" dependent=\"four\"\n@c1 syntax.clause form=fragment complement=$n1",
+   "level": "L10"
+  },
+  {
+   "text": "how to make vegan meatballs",
+   "sop": "@c1 syntax.clause form=fragment modifier=\"how\"\n@r1 syntax.relation marker=\"to\" from=$c1 to=$c2\n@c2 syntax.clause form=nonfinite verb=\"make\" complement=$n1\n@n1 syntax.nominal dependent=\"vegan\" head=\"meatballs\"",
+   "level": "L9"
+  },
+  {
+   "text": "Let Mary know that Madonna's concert will be in El Paso in September",
+   "sop": "@c1 syntax.clause form=imperative verb=\"Let\" complement=$n1\n@n1 syntax.nominal head=\"Mary\"\n@c2 syntax.clause form=nonfinite verb=\"know\" subject=$n1\n@r1 syntax.relation marker=\"that\" from=$c2 to=$c3\n@n2 syntax.nominal head=\"Madonna\"\n@r2 syntax.relation marker=\"'s\" from=$n3 to=$n2\n@n3 syntax.nominal head=\"concert\"\n@c3 syntax.clause form=declarative auxiliary=\"will\" verb=\"be\" subject=$n3\n@r3 syntax.relation marker=\"in\" from=$c3 to=$n4\n@n4 syntax.nominal head=\"El Paso\"\n@r4 syntax.relation attachment=ambiguous marker=\"in\" from=$c3 to=$n5\n@n5 syntax.nominal head=\"September\"\n@r5 syntax.relation from=$c1 to=$c2",
+   "level": "L10"
+  },
+  {
+   "text": "video message Bryson",
+   "sop": "@n1 syntax.nominal dependent=\"video\" head=\"message\" dependent=\"Bryson\"\n@c1 syntax.clause form=fragment complement=$n1",
+   "level": "L10"
+  },
+  {
+   "text": "List the states of all votes, group states and count them in a bar chart, display y-axis in desc order please.",
+   "sop": "@c1 syntax.clause form=imperative verb=\"List\" complement=$n1\n@n1 syntax.nominal dependent=\"the\" head=\"states\"\n@r1 syntax.relation marker=\"of\" from=$n1 to=$n2\n@n2 syntax.nominal dependent=\"all\" head=\"votes\"\n@c2 syntax.clause form=imperative verb=\"group\" complement=$n3\n@n3 syntax.nominal head=\"states\"\n@k1 syntax.coordination conjunction=\"and\" conjunct=$c1 conjunct=$c2 conjunct=$c3\n@c3 syntax.clause form=imperative verb=\"count\" complement=$n4\n@n4 syntax.nominal head=\"them\"\n@r2 syntax.relation marker=\"in\" from=$c3 to=$n5\n@n5 syntax.nominal dependent=\"a\" dependent=\"bar\" head=\"chart\"\n@c4 syntax.clause form=imperative verb=\"display\" discourse=\"please\" complement=$n6\n@n6 syntax.nominal head=\"y-axis\"\n@r3 syntax.relation marker=\"in\" from=$c4 to=$n7\n@n7 syntax.nominal dependent=\"desc\" head=\"order\"\n@k2 syntax.coordination conjunct=$c3 conjunct=$c4",
+   "level": "L10"
+  },
+  {
+   "text": "I need to will you open Games App.",
+   "sop": "@n1 syntax.nominal head=\"I\"\n@c1 syntax.clause form=declarative verb=\"need\" subject=$n1\n@r1 syntax.relation marker=\"to\" from=$c1 to=$c2\n@c2 syntax.clause form=interrogative auxiliary=\"will\" verb=\"open\" subject=$n2 complement=$n3\n@n2 syntax.nominal head=\"you\"\n@n3 syntax.nominal head=\"Games App\"",
+   "level": "L10"
+  },
+  {
+   "text": "Hey Waze, get gyms near 8th street.",
+   "sop": "@c1 syntax.clause form=fragment discourse=\"Hey\" complement=$n1\n@n1 syntax.nominal head=\"Waze\"\n@c2 syntax.clause form=imperative verb=\"get\" complement=$n2\n@n2 syntax.nominal head=\"gyms\"\n@r1 syntax.relation attachment=ambiguous marker=\"near\" from=$c2 to=$n3\n@n3 syntax.nominal head=\"8th street\"\n@r2 syntax.relation from=$c2 to=$c1",
+   "level": "L10"
+  },
+  {
+   "text": "Hey, what up, need to call Sophie tonight, what's her number?",
+   "sop": "@c1 syntax.clause form=fragment discourse=\"Hey\" modifier=\"up\" complement=$n1\n@n1 syntax.nominal head=\"what\"\n@c2 syntax.clause form=imperative verb=\"need\"\n@r1 syntax.relation marker=\"to\" from=$c2 to=$c3\n@c3 syntax.clause form=nonfinite verb=\"call\" modifier=\"tonight\" complement=$n2\n@n2 syntax.nominal head=\"Sophie\"\n@n3 syntax.nominal head=\"what\"\n@c4 syntax.clause form=interrogative verb=\"'s\" subject=$n4 complement=$n3\n@n4 syntax.nominal dependent=\"her\" head=\"number\"\n@k1 syntax.coordination conjunct=$c2 conjunct=$c4",
+   "level": "L10"
+  },
+  {
+   "text": "Move the ski trip to not be held on a day that would fall on the weekend.",
+   "sop": "@c1 syntax.clause form=imperative verb=\"Move\" complement=$n1\n@n1 syntax.nominal dependent=\"the\" dependent=\"ski\" head=\"trip\"\n@r1 syntax.relation marker=\"to\" from=$n1 to=$c2\n@c2 syntax.clause form=nonfinite negation=\"not\" auxiliary=\"be\" verb=\"held\"\n@r2 syntax.relation marker=\"on\" from=$c2 to=$n2\n@n2 syntax.nominal dependent=\"a\" head=\"day\"\n@r3 syntax.relation marker=\"that\" from=$n2 to=$c3\n@c3 syntax.clause form=declarative auxiliary=\"would\" verb=\"fall\"\n@r4 syntax.relation marker=\"on\" from=$c3 to=$n3\n@n3 syntax.nominal dependent=\"the\" head=\"weekend\"",
+   "level": "L10"
+  }
+ ],
+ "noneOfTheFourAccepted": 129,
+ "allFourAccepted": 689,
+ "hmmRulesRejected": 696,
+ "hmmRulesWaiting": 3,
+ "sameCircuitAs": {
+  "spacy": 510,
+  "rvss": 493,
+  "brainvss": 483
+ },
+ "hmmRulesRejectedBySource": {},
+ "acceptedBySource": {
+  "banking77": {
+   "messages": 171,
+   "spacy": 153,
+   "rvss": 113,
+   "brainvss": 79,
+   "hmm-rules": 71
+  },
+  "magicbrush": {
+   "messages": 139,
+   "spacy": 130,
+   "rvss": 125,
+   "brainvss": 115,
+   "hmm-rules": 116
+  },
+  "massive": {
+   "messages": 410,
+   "spacy": 360,
+   "rvss": 319,
+   "brainvss": 276,
+   "hmm-rules": 243
+  },
+  "mtop": {
+   "messages": 199,
+   "spacy": 180,
+   "rvss": 152,
+   "brainvss": 135,
+   "hmm-rules": 115
+  },
+  "nvbench": {
+   "messages": 90,
+   "spacy": 54,
+   "rvss": 35,
+   "brainvss": 24,
+   "hmm-rules": 20
+  },
+  "presto": {
+   "messages": 279,
+   "spacy": 234,
+   "rvss": 197,
+   "brainvss": 162,
+   "hmm-rules": 157
+  },
+  "smcalflow": {
+   "messages": 258,
+   "spacy": 235,
+   "rvss": 197,
+   "brainvss": 148,
+   "hmm-rules": 153
+  },
+  "taskmaster-1": {
+   "messages": 54,
+   "spacy": 43,
+   "rvss": 42,
+   "brainvss": 29,
+   "hmm-rules": 26
+  }
+ }
+}
