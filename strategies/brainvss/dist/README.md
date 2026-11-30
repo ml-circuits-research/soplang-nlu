@@ -240,6 +240,12 @@ the table, float16 at 64 dims: 30k words = 3.84 MB, 100k words = 12.8 MB (this r
 double it); within the ~50 MB budget. The probe is per word and teacher-free; it does not show what E1 would gain as a
 whole reader, only that the information is there and that the stations lack it.
 
+## Next (coordinator)
+
+Word stars made from these vectors in E1 (`--dist-stars`): a fixed random phase projection of the vector (a
+fractional power encoding, Frady, Kleyko and Sommer), so similar words get similar stars, added to the kind window
+beside the identity stars and the stations; paired against the same run without it.
+
 ## Limits
 
 - The fitting set is a quarter of E1's training set (60k of 239k messages); with the full set the identity reference
