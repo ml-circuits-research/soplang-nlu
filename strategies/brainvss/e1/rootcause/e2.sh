@@ -4,7 +4,8 @@
 #   e2.sh tf <run> <model dir> [train.py args]                     the teacher-forced dev table + dev loss of a model, no training
 #   e2.sh train <run> <init run> <steps|epoch> [train.py args]     fine-tune from <init run> on v6 (GPU queue), then its dev table + loss;
 #                                                                  TRAIN_ARGS (env) adds train.py flags to every train, e.g. "--fast-real --fast-votes" (SPEED.md)
-#   e2.sh decode <run> <dev500|dev|fresh-f> [decode.py args]       greedy decode (beam 1), 2 CPU processes, circuits, measures
+#   e2.sh decode <run> <dev300|dev500|dev|fresh-f> [decode.py args]  greedy decode (beam 1), 2 CPU processes, circuits, measures, invalid
+#                                                                  circuits by validateSyntax code (dev300 = the first 300 of dev500: the standing number)
 #   [RECS=v4] e2.sh cg <run> <model dir> [train.py args]       close errors in three groups + every-decision-right on a v4/v6 common footing (closegroups.py)
 #   e2.sh paired <set> <run A> <run B>                             messages fixed and broken between two decodes of a set
 #   e2.sh table <run> ...                                           the dev tables side by side
@@ -49,6 +50,7 @@ train)
 decode)
   run=$2; set_=$3; shift 3; out=$O/$run-$set_; mkdir -p $O
   case $set_ in
+    dev300) IN=$E/dev300.jsonl; GOLD=$IN ;;
     dev500) IN=$E/dev500.jsonl; GOLD=$IN ;;
     dev) IN=$E/dev.jsonl; GOLD=$IN ;;
     fresh-f) IN=$R/fresh-f-inputs.jsonl; GOLD=.local-data/brainvss/b1/fresh-f.jsonl ;;
@@ -60,7 +62,8 @@ decode)
   cat $out.part0 $out.part1 > $out-decoded.jsonl; rm -f $out.part0 $out.part1
   node --max-old-space-size=8000 $S/write.mjs $out-decoded.jsonl $out-outputs.jsonl --gold $GOLD > $out-write.json
   CUDA_VISIBLE_DEVICES= $PY $S/measure.py $out-decoded.jsonl $out-outputs.jsonl $GOLD $out-measure.json > /dev/null
-  $PY -c "import json; d=json.load(open('$out-measure.json'))['all']; print('$run $set_', {k: d[k] for k in ('valid %', 'exact % (of decoded messages)', 'grouping exact %', 'label coordinations found exactly (conjuncts and holder) %')})" ;;
+  $PY -c "import json; d=json.load(open('$out-measure.json'))['all']; print('$run $set_', {k: d[k] for k in ('valid %', 'exact % (of decoded messages)', 'grouping exact %', 'label coordinations found exactly (conjuncts and holder) %')})"
+  [ -f $S/rootcause/invalid.mjs ] && node $S/rootcause/invalid.mjs $out-decoded.jsonl $out-invalid.json | $PY -c "import json,sys; d=json.load(sys.stdin); print('$run $set_ invalid', d['invalid'], 'no circuit', d['no circuit'], d['by code, wire type and key'])" ;;
 cg)
   run=$2; model=$3; shift 3; mkdir -p $E/runs/$run
   if [ "${RECS:-v6}" = v4 ]; then B="--train $E/v4/train --eval $E/v4/fresh-f --holder --stack --tf-dev-only"; else B=$BASE; fi
@@ -70,7 +73,7 @@ cg)
   $PY -c "import json; d=json.load(open('$E/runs/$run/closegroups.json')); print('$run', json.dumps(d))" ;;
 paired)
   set_=$2; a=$3; b=$4
-  case $set_ in dev500) GOLD=$E/dev500.jsonl ;; dev) GOLD=$E/dev.jsonl ;; fresh-f) GOLD=.local-data/brainvss/b1/fresh-f.jsonl ;; esac
+  case $set_ in dev300) GOLD=$E/dev300.jsonl ;; dev500) GOLD=$E/dev500.jsonl ;; dev) GOLD=$E/dev.jsonl ;; fresh-f) GOLD=.local-data/brainvss/b1/fresh-f.jsonl ;; esac
   CUDA_VISIBLE_DEVICES= $PY $S/rootcause/paired.py $GOLD $O/$a-$set_ $O/$b-$set_ ;;
 table)
   shift; $PY $S/rootcause/tftable.py $(for r in "$@"; do echo $E/runs/$r; done) ;;
