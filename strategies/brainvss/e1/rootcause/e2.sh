@@ -6,7 +6,7 @@
 #   e2.sh decode <run> <dev500|dev|fresh-f> [decode.py args]       greedy decode (beam 1), 2 CPU processes, circuits, measures
 #   e2.sh paired <set> <run A> <run B>                             messages fixed and broken between two decodes of a set
 #   e2.sh table <run> ...                                           the dev tables side by side
-# Base flags (E1V2.md): train --holder --stack --rp --mwire on v6 (parity2 is detected from the records); decode --rp --end-open.
+# Base flags (E1V2.md): train --holder --stack --rp --mwire on v6 (parity2 is detected from the records); decode --end-open (reopen/point from the model's args).
 set -uo pipefail
 cd /home/salboaie/work/sopworlds/soplang-nlu
 E=.local-data/brainvss/e1; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
@@ -51,7 +51,7 @@ decode)
     dev) IN=$E/dev.jsonl; GOLD=$IN ;;
     fresh-f) IN=$R/fresh-f-inputs.jsonl; GOLD=.local-data/brainvss/b1/fresh-f.jsonl ;;
   esac
-  args="--beam 1 --rp --end-open $*"
+  args="--beam 1 --end-open $*"     # the reopen/point moves come from the model's own args (--rp); parity2 from records v6
   manifest $E/runs/$run decode "" "-" "decode.py $E/runs/$run $IN $ST $out.part{0,1} --shard i/2 $args"
   for i in 0 1; do CUDA_VISIBLE_DEVICES= $PY $S/decode.py $E/runs/$run $IN $ST $out.part$i --shard $i/2 $args > $out.part$i.log 2>&1 & done
   wait
