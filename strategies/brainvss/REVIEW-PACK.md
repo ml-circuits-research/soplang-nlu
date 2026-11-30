@@ -35,9 +35,17 @@ Measures (`e1/measure.py`):
 - **skeleton:** every structural move right (the class tables in `e1/rootcause/classes.py`).
 - **GOAL:** judge-accepted, used on the official benchmark only.
 
-**Question for the reviewer (unverified):** do the E1 records and the held-out rVSS train on the same message set
-and labels? The held-out rVSS used d19nf, "a19b's recipe on d19nf, 8 epochs, dag12 roll-in left out"
-(`README.md`, `b3/heldout.sh`). E1 used distill19s.
+**Training sets (checked by the coordinator on 2026-11-30).** The two readers train on nearly the same messages.
+
+| Set | Messages | Overlap |
+| --- | --- | --- |
+| held-out rVSS: d19nf | 244,479 | its own split files, `d19nf.train.npz` and `d19nf.fresh-f.npz`; fresh f is the dev split (`--dev-split fresh-f`), so not trained on |
+| E1: distill19s | 244,488 | trains on it minus fresh f (`prep.py --exclude`) and minus its dev (2,443 messages) |
+| between the two | | d19nf and distill19s differ by 3 and 12 texts; 2,586 of the 2,592 fresh-f texts are in d19nf, as its dev split; E1's dev is inside the held-out rVSS's training data |
+
+The labels come from the same distillation.
+
+**Checked:** `d19nf.train.words.json` holds 241,896 messages. 44 of the 2,579 fresh-f word sequences appear in it, probably short duplicate texts such as greetings that occur in other files. That is a 1.7% overlap, so the held-out rVSS's fresh-f numbers may be very slightly optimistic. Whether E1's `--exclude` (by text) leaves the same duplicates is unchecked.
 
 ## 3. Everything tried, with results
 
