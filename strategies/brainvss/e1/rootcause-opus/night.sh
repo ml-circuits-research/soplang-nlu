@@ -22,6 +22,8 @@ decode() {   # run, set (dev | fresh-f), tag, extra args
 }
 decodes() { local run=$1; [ -f $O/decode/$run-dev-b1-measure.json ] || decode $run dev b1; [ -f $O/decode/$run-fresh-f-b1-measure.json ] || decode $run fresh-f b1; }
 dpid=
+# the baseline e1c-s1 decoded with the same decode.py as the new runs (decode.py's contexts changed since e1c's own decodes)
+[ -f $O/decode/e1c-s1-fresh-f-b1-measure.json ] || { decodes e1c-s1 & dpid=$!; }
 for run in "${runs[@]}"; do
   if [ ! -f $E/runs/$run/result.json ]; then
     echo "$(date +%T) train $run ${ARGS[$run]}"
