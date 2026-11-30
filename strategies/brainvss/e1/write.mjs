@@ -31,7 +31,7 @@ const out = []
 for (const o of readJsonl(decFile)) {
   let sop = null, error = o.error
   if (!error) {
-    try { sop = replay(o.text, o.moves); const v = validateSyntax(o.text, sop); if (!v.valid) { error = 'invalid circuit: ' + (v.errors?.[0]?.code ?? v.errors?.[0] ?? 'invalid'); } }
+    try { sop = replay(o.text, o.moves); const v = validateSyntax(o.text, sop); if (!v.valid) { error = 'invalid circuit: ' + (v.findings?.[0]?.code ?? 'invalid'); } }
     catch (e) { error = 'replay: ' + e.message; sop = null }
   }
   const valid = !error

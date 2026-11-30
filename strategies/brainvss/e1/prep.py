@@ -38,7 +38,7 @@ import numpy as np
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from context import live_members, can_close, close_gate, end_asks_open, open_legal
+from context import live_members, can_close, close_gate, end_asks_open, open_legal, point_ok, set_valid
 
 TYP =['nominal', 'relation', 'coordination', 'clause', 'word']
 XT = ['nominal', 'relation', 'coordination', 'clause', 'M']
@@ -96,7 +96,7 @@ def reopen_cands(S):
 def point_cands(S, key):
     """the wires the wire on top may point to with key (a type the key takes), newest first"""
     th = S.top().h
-    return sorted([h for h, nd in S.nodes.items() if h != th and nd.t in POINT_T[key]], key=lambda h: -h)[:RP_MAX]
+    return sorted([h for h, nd in S.nodes.items() if h != th and nd.t in POINT_T[key] and point_ok(S, key, h)], key=lambda h: -h)[:RP_MAX]
 
 
 def norm(t):
@@ -528,11 +528,14 @@ def main():
     ap.add_argument('--mwire', action='store_true', help='with --live: the message level described like a wire (its top wires as members), so that the open '
                     'gate after the last word can see what a coordination would gather (decode.py --end-open)')
     ap.add_argument('--rp', action='store_true', help='records for rVSS\'s reopen and point moves (OPEN label REOPEN_LAB, REOPEN, POINT, POINTC records)')
+    ap.add_argument('--valid-rules', type=int, default=0, help='job C (context.py VALID): the reader cannot build the states behind invalid circuits; '
+                    'the records follow (no close record where a repeat forbids the close, no ellipsis point candidate without a verb). 0: off')
     ap.add_argument('--parity2', action='store_true', help='records v6 (with --live --rp --mwire): the records ask what decode.py asks over the options it allows '
                     '(context.py legality: can_close, the end-of-message close gate, the open options as column C_OMASK), closed stars\' kinds as they stood when '
                     'they closed (snapshot wires), soft receivers of "close one more level" on that state (REVIEW-PACK.md section 4, items 5-12)')
     a = ap.parse_args()
     if a.parity2: assert a.live, '--parity2 needs --live'
+    set_valid(a.valid_rules)
     post = {}
     for f in a.stations.split(','):
         for l in open(f):

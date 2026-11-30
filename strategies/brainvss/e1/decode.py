@@ -29,7 +29,7 @@ import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from model import E1, word_stars, gap_stars, polar, NK, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
 from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code, XNONE, REOPEN_LAB, POINT_KEYS, reopen_cands, point_cands
-from context import live_members, can_close as ctx_can_close, closable as ctx_closable, close_gate, end_asks_open, open_legal
+from context import live_members, can_close as ctx_can_close, closable as ctx_closable, close_gate, end_asks_open, open_legal, conjunct_ok, set_valid
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
 
@@ -74,6 +74,7 @@ class Reader:
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
         self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
+        set_valid(a.get('valid_rules', 0))               # job C (context.VALID): from the model's records, or decode.py --valid-rules
         self.parity2 = bool(a.get('parity2', False))     # records v6 (prep.py --parity2): the end-of-message close gate and coordination
         # forced reading (rootcause/parity_check.py --forced): the label's moves; at every decision the loop takes the label's
         # option when it is among the options it generates, and every hypothesis that leaves the label is dropped
@@ -333,6 +334,7 @@ class Reader:
         lp = lp[0].clone()
         if below != 'M' and not self.parity2:          # --parity2: a second star at a single-valued key waits for its coordination (context.close_gate)
             for k in self.filled_refs(S, below) & SINGLE_REF: lp[KI[k]] = -1e9
+        if below != 'M' and not conjunct_ok(S, below, h): lp[KI['conjunct']] = -1e9      # --valid-rules: conjuncts of one type
         opts = torch.argsort(lp, descending=True)[:2 if branch else 1].tolist()
         if self.oracle is not None:          # forced: the label's key (its open move's at), if the reader allows it
             oat = self.oracle[H.openidx[h]].get('at') if H.openidx.get(h, len(self.oracle)) < len(self.oracle) else None
@@ -373,6 +375,7 @@ class Reader:
             gl = gates[:, 6]
             pick = [c for c, v in zip(cands, gl.tolist()) if v > 0]
             if not pick: pick = [cands[int(gl.argmax())]]
+            pick = self.one_type(S, pick, cands, gl)          # --valid-rules (context.VALID): the gathered stars are of one type
             nm = self.oracle_next(G)
             if nm is not None:                # forced: the label's gathered stars, when they are candidates
                 if nm['op'] != 'coord' or any(g not in cands for g in nm['gather']): return []
@@ -395,6 +398,7 @@ class Reader:
             order = sorted(range(len(held)), key=lambda i: -float(lp[i].max()))
             for i in order:
                 l = lp[i].clone()
+                if not conjunct_ok(S, nh, held[i][0]): l[KI['conjunct']] = -1e9      # --valid-rules: conjuncts of one type
                 if not self.parity2:
                     for k in used & SINGLE_REF: l[KI[k]] = -1e9
                 top2 = torch.argsort(l, descending=True)[:2].tolist()
@@ -429,6 +433,13 @@ class Reader:
                 except Exception: pass
         return out
 
+    def one_type(self, S, pick, cands, gl):
+        """--valid-rules: a coordination gathers stars of one type, the type of its best-scored pick"""
+        from context import VALID
+        if not VALID[0] or len({S.nodes[c].t for c in pick}) < 2: return pick
+        best = max(pick, key=lambda c: float(gl[cands.index(c)]))
+        return [c for c in pick if S.nodes[c].t == S.nodes[best].t]
+
     def do_point(self, G, nh):
         """--rp: the point gate of the new wire nh after its claims (none, or a key of POINT_KEYS), then the wire it points
         to (greedy; the choice among candidates is a softmax over their choice scores)"""
@@ -439,7 +450,7 @@ class Reader:
         cands = {}
         for j, k in enumerate(POINT_KEYS):
             ok = k in DOM.get(nd.t, []) and not (k in SINGLE_REF and k in filled)
-            cands[k] = point_cands(S, k) if ok else []
+            cands[k] = [c for c in point_cands(S, k) if k != 'conjunct' or conjunct_ok(S, nh, c)] if ok else []
             if not cands[k]: ol[1 + j] = -1e9
         lo = torch.log_softmax(ol, -1); i = int(lo.argmax())
         nm = self.oracle_next(G)
@@ -633,6 +644,8 @@ def main():
                     'head-like word is already re-keyed as the head, so the gate decides on the wire, not on "head still empty"')
     ap.add_argument('--end-open', action='store_true', help='ROOT-CAUSE.md cause 2: after the last word the open gate is asked at the message level even when '
                     'nothing is held aside, so a coordination can open over the closed top wires (the training records hold this decision)')
+    ap.add_argument('--valid-rules', type=int, default=0, help='job C (context.VALID): the reader cannot build the states behind invalid circuits (repeated single-valued keys, '
+                    'an ellipsis of a clause without a verb, mixed conjuncts); 0: as the model\'s records')
     ap.add_argument('--parity2', action='store_true', help='REVIEW-PACK items 6-7 (records v6, prep.py --parity2): after the last word the close gate is asked '
                     'where a coordination could still open (else forced), and after a stay only a coordination; implies --end-open (also on when the model was trained with --parity2)')
     a = ap.parse_args()
@@ -642,6 +655,7 @@ def main():
             o = json.loads(l); post[o['key']] = o['post']
     R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head; R.rekey_head = a.rekey_head; R.end_open = a.end_open
     if a.parity2: R.parity2 = True
+    if a.valid_rules: set_valid(a.valid_rules)
     if R.parity2: R.end_open = True
     si, sk = map(int, a.shard.split('/'))
     rows = [json.loads(l) for l in open(a.inputs)]
