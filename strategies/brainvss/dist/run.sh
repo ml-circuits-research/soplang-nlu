@@ -17,3 +17,4 @@ for seed in 1 2 3; do for t in key first last opens closes; do for s in $SETS; d
   echo "--feat ${s%%:*} --dim ${s##*:} --target $t --seed $seed"
 done; done; done | xargs -P 4 -L 1 $PY $S/probe.py $D > $D/probes/log.txt 2>&1
 $PY $S/tables.py $D > $D/tables.md
+cp $D/tables.md $D/probes/results.jsonl $D/vectors.json $D/neighbours.txt $D/probe-data.json $D/tokens.count.json $S/results/
