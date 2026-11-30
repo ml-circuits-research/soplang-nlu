@@ -12,7 +12,8 @@
 //       -> <work-dir>/combined.jsonl {id, text, dir, sop, cuts: [{at, before, after}]}: `at` the character offset of the
 //       cut, `before`/`after` the last wire of the part before it and the first wire of the part after it, so a later
 //       pass can read the two neighbouring parts together and add the ties across the cut. Also <work-dir>/judge/*.csv
-//       (n, text, sop) for judge-batch.mjs --mode full (all held-out rows; --sample N training rows per --train-prefix).
+//       (n, text, sop) for judge-batch.mjs --mode full (all held-out rows; a seeded sample of --sample training rows);
+//       a judge part is never rewritten, later texts go to <name>-late-NN.csv.
 //   node tests/benchmark/syntax/codex/long-label.mjs publish <work-dir> [--dataset ../webmeet-dataset]
 //       the circuits into the dataset files, found by text (source "codex", accepted_by "codex"); a judged circuit that
 //       the judge rejected is replaced by its valid correction, also when it was published before the verdict; the cuts go to cuts.jsonl beside the files
@@ -119,15 +120,23 @@ if (command === 'prepare') {
     out.push({id, text: row.text, dir: row.dir, sop, ...(cuts.length ? {cuts} : {})})
   }
   writeFileSync(join(work, 'combined.jsonl'), out.map(o => JSON.stringify(o)).join('\n') + '\n')
-  // judge parts: every held-out row (nlu/), and a seeded sample of the training rows
+  // judge parts: every held-out row (nlu/), and a seeded sample of --sample training rows (ranked over all training
+  // texts, so the sample does not depend on which have a circuit yet). A judge part, once written, is never rewritten
+  // (its verdicts are keyed by row number): texts not in an existing part go to new parts <name>-late-NN.csv.
   const judgeDir = join(work, 'judge'); mkdirSync(judgeDir, {recursive: true})
   const sample = Number(named.sample ?? 300)
-  const rank = o => createHash('sha256').update('judge-sample\0' + o.id).digest('hex')
-  const held = out.filter(o => o.dir.startsWith('nlu/')), train = out.filter(o => !o.dir.startsWith('nlu/')).sort((a, b) => rank(a) < rank(b) ? -1 : 1).slice(0, sample)
+  const rank = id => createHash('sha256').update('judge-sample\0' + id).digest('hex')
+  const sampleIds = new Set([...rows.values()].filter(r => !r.dir.startsWith('nlu/')).map(r => r.id).sort((a, b) => rank(a) < rank(b) ? -1 : 1).slice(0, sample))
+  const held = out.filter(o => o.dir.startsWith('nlu/')), train = out.filter(o => sampleIds.has(o.id))
   const rowsPer = Number(named.per ?? 100)
-  for (const [name, list] of [['heldout', held], ['training-sample', train]])
-    for (let i = 0, f = 1; i < list.length; i += rowsPer, f++)
-      writeFileSync(join(judgeDir, `${name}-${String(f).padStart(2, '0')}.csv`), csv([['n', 'text', 'sop'], ...list.slice(i, i + rowsPer).map((o, j) => [String(j + 1), o.text, o.sop])]))
+  for (const [name, list] of [['heldout', held], ['training-sample', train]]) {
+    const existing = readdirSync(judgeDir).filter(f => f.startsWith(name + '-') && f.endsWith('.csv') && !f.includes('.verdicts'))
+    const judged = new Set(existing.flatMap(f => { const [h, ...b] = readCsv(readFileSync(join(judgeDir, f), 'utf8')); return b.map(r => r[h.indexOf('text')]) }))
+    const rest = list.filter(o => !judged.has(o.text)), prefix = existing.length ? `${name}-late` : name
+    let f = 1 + readdirSync(judgeDir).filter(x => new RegExp(`^${prefix}-\\d\\d\\.csv$`, 'u').test(x)).length
+    for (let i = 0; i < rest.length; i += rowsPer, f++)
+      writeFileSync(join(judgeDir, `${prefix}-${String(f).padStart(2, '0')}.csv`), csv([['n', 'text', 'sop'], ...rest.slice(i, i + rowsPer).map((o, j) => [String(j + 1), o.text, o.sop])]))
+  }
   console.log(JSON.stringify({...stats, judgeHeldOut: held.length, judgeTrainingSample: train.length}))
 } else {
   const combined = jsonl(join(work, 'combined.jsonl')), label = new Map(combined.map(o => [o.text, o]))
