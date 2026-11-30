@@ -22,14 +22,14 @@ point moves: ROOT-CAUSE.md cause 2b); otherwise never.
   python decode.py <model dir> <inputs.jsonl> <stations.jsonl,...> <out.jsonl> [--beam 4] [--limit N] [--shard i/k]
 inputs: lines {text, id?, words, gaps} (rvss io.mjs format); out: lines {id, text, moves, logp, ms, error}
 """
-import argparse, json, math, os, sys, time
+import argparse, collections, json, math, os, sys, time
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from model import E1, word_stars, gap_stars, polar, NK, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
 from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code, XNONE, REOPEN_LAB, POINT_KEYS, reopen_cands, point_cands
-from context import live_members
+from context import live_members, can_close as ctx_can_close, closable as ctx_closable, close_gate, end_asks_open, open_legal
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
 
@@ -73,6 +73,11 @@ class Reader:
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
         self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
+        self.parity2 = bool(a.get('parity2', False))     # records v6 (prep.py --parity2): the end-of-message close gate and coordination
+        # forced reading (rootcause/parity_check.py --forced): the label's moves; at every decision the loop takes the label's
+        # option when it is among the options it generates, and every hypothesis that leaves the label is dropped
+        self.oracle = None; self.onorm = None
+        self.cuts = collections.Counter()               # silent cuts of free reading (the 200-step guard), counted
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
         m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
@@ -96,6 +101,7 @@ class Reader:
         if post is not None and len(post) == n:
             for q, lst in enumerate(post):
                 for j, v in lst: P[q, j] = v
+        P = P.astype(np.float16).astype(np.float32)     # as the training records store them (prep.py: float16); found by rootcause/parity_check.py
         L = torch.arange(n + 1)
         with torch.no_grad():
             kap, pi = m.kinds(torch.arange(n + 1), L, n - L, torch.as_tensor(P), torch.as_tensor(gb), torch.as_tensor(ga))
@@ -139,10 +145,11 @@ class Reader:
             kprev, Rprev, dprev, pre, filled = self.ones, self.ones, 0, torch.zeros(D), torch.zeros(NK, dtype=torch.bool)
         ko = self.kap[S.opener(S.node(h))] if h != 'M' else self.ones
         dpos = p_s - (self.origin(S, h) if kind != 'CLAIM' else S.p)
-        if kind == 'PLACE': allowed = m.dom[xt] & m.wkey
-        else:
+        # the keys a record may choose, as model.resolve gives them to the training records (REVIEW-PACK item 8: a gather
+        # record had every key here); only the key records (PLACE, CHILD, CLAIM) read them
+        if kind in ('CHILD', 'CLAIM', 'CONJ'):
             allowed = (m.dom[xt] & m.comp[min(st, 3)]).clone(); allowed[ASIDE] = kind in ('CHILD', 'CLAIM')
-            if kind == 'GATHER': allowed = m.dom[xt] | True
+        else: allowed = (m.dom[xt] & m.wkey).clone(); allowed[ASIDE] = False
         cur = min(S.p, self.n)
         out = dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=dpos, dprev=dprev,
                    pathpre=self.thT[xt] + pre, empty=m.dom[xt] & ~filled, claimed=1.0 if kind == 'CLAIM' else 0.0,
@@ -161,14 +168,15 @@ class Reader:
             out.update(kn1=self.kap[min(cur + 1, self.n)], kn2=self.kap[min(cur + 2, self.n)], gate=kind in ('PLACE', 'REOPEN', 'POINT', 'POINTC'))
             if m.coord:
                 ch = [x for x in mem if x[1] == 1]
-                out.update(lcks_X=ch[-1][3] if ch else self.ones, kcur=self.kap[cur], isgather=kind == 'GATHER', coordrec=kind in ('PLACE', 'GATHER'))
+                out.update(lcks_X=ch[-1][3] if ch else self.ones, kcur=self.kap[cur], isgather=kind == 'GATHER', coordrec=kind in ('PLACE', 'GATHER', 'REOPEN', 'POINT', 'POINTC'))
         return out
 
     def view(self, H, g, p_s, mem=None):
         """the state of an open constellation g ('M', a node, or None) for the E1c gates"""
         m = self.m; S = H.S; D = self.D
         if g is None:
-            return dict(xt=XNONE, ko=self.ones, last=self.ones, Rprev=self.ones, dprev=0, dpos=0, pathpre=torch.zeros(D),
+            # no wire: pathpre as model.resolve's view gives it (th_T of the message type, no members); unread, as no key is allowed there
+            return dict(xt=XNONE, ko=self.ones, last=self.ones, Rprev=self.ones, dprev=0, dpos=0, pathpre=self.thT[4].clone(),
                         empty=torch.zeros(NK, dtype=torch.bool), child=self.ones, star=torch.zeros(D, dtype=torch.complex64))
         xt = XT.index(S.node(g).t)
         if mem is None: mem = self.members(H, g) if (g != 'M' or self.mwire) else []
@@ -203,19 +211,44 @@ class Reader:
             logits, addr, gates, _, _ = self.m.core(c)
         return torch.log_softmax(logits, -1), gates
 
+    # ---- forced reading
+    @staticmethod
+    def norm_moves(moves):
+        """moves without the parts the reader writes later (the key of an open wire) or in another order (a run of claims,
+        the gathered stars), so that a reading can be compared with the label move by move"""
+        out = []
+        for m in moves:
+            op = m['op']
+            if op == 'open': out.append(('open', m['t'], m['h']))
+            elif op == 'coord': out.append(('coord', m['h'], tuple(sorted(m['gather']))))
+            elif op == 'place': out.append(('place', m['key']))
+            elif op == 'close': out.append(('close', tuple(sorted(tuple(a) for a in m['atoms']))))
+            elif op == 'claim': out.append(('claim', m['item'], m['key']))
+            elif op == 'reopen': out.append(('reopen', tuple(m['chain'])))
+            elif op == 'point': out.append(('point', m['key'], m['target']))
+            else: out.append((op,))
+        i = 0
+        while i < len(out):          # a run of claims as a set
+            j = i
+            while j < len(out) and out[j][0] == 'claim': j += 1
+            if j > i + 1: out[i:j] = sorted(out[i:j])
+            i = max(j, i + 1)
+        return out
+
+    def oracle_ok(self, H):
+        k = len(H.moves)
+        return k <= len(self.onorm) and self.norm_moves(H.moves) == self.onorm[:k]
+
+    def oracle_next(self, H):
+        k = len(H.moves)
+        return self.oracle[k] if self.oracle is not None and k < len(self.oracle) else None
+
     # ---- the schema's declared constraints
-    def can_close(self, S, h):
-        nd = S.node(h)
-        if nd.t == 'nominal': return any(k == 'head' for _, k in nd.words)
-        if nd.t == 'relation': return any(S.nodes[c].key == 'to' for c in nd.children)
-        if nd.t == 'coordination':
-            cj = [S.nodes[c].t for c in nd.children if S.nodes[c].key == 'conjunct']
-            return len(cj) >= 2 and len(set(cj)) == 1
-        return bool(nd.words or nd.children)
+    def can_close(self, S, h):          # context.py: the same rules as the training records (prep.py --parity2)
+        return ctx_can_close(S, h)
 
     def closable(self, S):
-        E = S.top()
-        return E.h != 'M' and not E.held and bool(S.node(E.h).words or S.node(E.h).children)
+        return ctx_closable(S)
 
     def filled_refs(self, S, h):
         return {S.nodes[c].key for c in S.node(h).children}
@@ -241,15 +274,22 @@ class Reader:
         nd.words = [(q, 'head' if q == p else k) for q, k in nd.words]
         mv = dict(G.moves[mi]); mv['key'] = 'head'; G.moves[mi] = mv
 
-    def do_close(self, H, branch):
-        """close the top: its form, its kind star, its place below (key or aside). Returns successor hyps."""
-        S = H.S; E = S.top(); h = E.h; nd = S.node(h); m = self.m
-        mem = self.members(H, h); aY = self.sub_min(S, h)
+    def wire_kind(self, H, h, mem=None):
+        """the condensed kind of wire h from its members as they stand (B1's kind track): (piY, kind star, step)"""
+        m = self.m; S = H.S
+        if mem is None: mem = self.members(H, h)
+        aY = self.sub_min(S, h)
         with torch.no_grad():
             terms = torch.stack([m.R[KI[x[2]]] * m.Zs(torch.tensor([x[0] - aY]))[0] * x[3] for x in mem]).sum(0, keepdim=True)
             piY = m.const_kind(terms)[0]
+        return piY, m.T[TYP.index(S.node(h).t)] * (piY.to(torch.complex64) @ self.KC), piY @ m.thPC
+
+    def do_close(self, H, branch):
+        """close the top: its form, its kind star, its place below (key or aside). Returns successor hyps."""
+        S = H.S; E = S.top(); h = E.h; nd = S.node(h); m = self.m
+        mem = self.members(H, h)
+        piY, ksY, stepY = self.wire_kind(H, h, mem)
         t = nd.t
-        ksY = m.T[TYP.index(t)] * (piY.to(torch.complex64) @ self.KC); stepY = piY @ m.thPC
         # form
         atoms_opts = [([], 0.0)]
         if t in ('clause', 'relation'):
@@ -273,6 +313,15 @@ class Reader:
                 if self.branch_atoms and float(lf[1 - best]) > float(lf[best]) - self.branch_lim:   # E7b: both ambiguity marks
                     atoms_opts.append(([['attachment', 'ambiguous']] if best == 0 else [], float(lf[1 - best])))
         H.kind[h] = (piY, ksY, stepY)
+        if self.oracle is not None and t in ('clause', 'relation'):    # forced: the label's close atoms, when the reader can write them
+            nm = self.oracle_next(H)
+            if nm is not None and nm['op'] == 'close':
+                if t == 'clause':
+                    f = dict((k, v) for k, v in nm['atoms']).get('form')
+                    if f in FORMS and FORMS.index(f) in opts: atoms_opts = [([['form', f]], float(lf[FORMS.index(f)]))]
+                else:
+                    amb = any(k == 'attachment' for k, _ in nm['atoms'])
+                    atoms_opts = [([['attachment', 'ambiguous']] if amb else [], float(lf[int(amb)]))]
         if h in H.reop:                  # --rp: a reopened wire closes again at the key it had (as rVSS's replay)
             out = []
             for atoms, alp in atoms_opts:
@@ -284,6 +333,13 @@ class Reader:
         if below != 'M':
             for k in self.filled_refs(S, below) & SINGLE_REF: lp[KI[k]] = -1e9
         opts = torch.argsort(lp, descending=True)[:2 if branch else 1].tolist()
+        if self.oracle is not None:          # forced: the label's key (its open move's at), if the reader allows it
+            oat = self.oracle[H.openidx[h]].get('at') if H.openidx.get(h, len(self.oracle)) < len(self.oracle) else None
+            ki = ASIDE if oat == 'held' else KI.get(oat, -1)
+            opts = [ki] if ki >= 0 and lp[ki] > -1e8 else []
+            nm = self.oracle_next(H)
+            want = tuple(sorted(tuple(a) for a in nm['atoms'])) if nm is not None and nm['op'] == 'close' else None
+            atoms_opts = [x for x in atoms_opts if tuple(sorted(tuple(a) for a in x[0])) == want] or atoms_opts
         out = []
         for j, ki in enumerate(opts):
             if lp[ki] < -1e8 or (j > 0 and lp[ki] < lp[opts[0]] - self.branch_lim): continue
@@ -316,6 +372,10 @@ class Reader:
             gl = gates[:, 6]
             pick = [c for c, v in zip(cands, gl.tolist()) if v > 0]
             if not pick: pick = [cands[int(gl.argmax())]]
+            nm = self.oracle_next(G)
+            if nm is not None:                # forced: the label's gathered stars, when they are candidates
+                if nm['op'] != 'coord' or any(g not in cands for g in nm['gather']): return []
+                pick = list(nm['gather'])
             if alt is not None and alt[0] == 'gather':
                 c = cands[alt[1]]; pick = [x for x in pick if x != c] if c in pick else pick + [c]
                 if not pick: return []
@@ -337,6 +397,14 @@ class Reader:
                 for k in used & SINGLE_REF: l[KI[k]] = -1e9
                 top2 = torch.argsort(l, descending=True)[:2].tolist()
                 ki = top2[0]
+                if self.oracle is not None:      # forced: the label's claim of this star (or aside), when the reader allows it
+                    run_ = []
+                    for mv in self.oracle[len(G.moves):]:          # the run of claims right after this open
+                        if mv['op'] != 'claim': break
+                        run_.append(mv)
+                    ok_ = [mv for mv in run_ if mv['item'] == held[i][0]]
+                    ki = KI[ok_[0]['key']] if ok_ and ok_[0]['key'] in KI else ASIDE
+                    if l[ki] < -1e8: return []
                 if alt is not None and alt[0] == 'claim' and alt[1] == i: ki = alt[2]
                 elif alt is None and self.branch_atoms and len(top2) > 1 and float(l[top2[1]]) > -1e8:
                     second.append((float(l[top2[0]] - l[top2[1]]), 'claim', i, top2[1]))
@@ -371,11 +439,18 @@ class Reader:
             ok = k in DOM.get(nd.t, []) and not (k in SINGLE_REF and k in filled)
             cands[k] = point_cands(S, k) if ok else []
             if not cands[k]: ol[1 + j] = -1e9
-        lo = torch.log_softmax(ol, -1); i = int(lo.argmax()); G.logp += float(lo[i])
+        lo = torch.log_softmax(ol, -1); i = int(lo.argmax())
+        nm = self.oracle_next(G)
+        if self.oracle is not None:          # forced: the label's point (or none), when the reader allows it
+            i = 1 + POINT_KEYS.index(nm['key']) if nm is not None and nm['op'] == 'point' and nm['key'] in POINT_KEYS else 0
+            if lo[i] < -1e8: i = int(lo.argmax())
+        G.logp += float(lo[i])
         if i == 0: return
         k = POINT_KEYS[i - 1]; cs = cands[k]
         _, g2 = self.run([self.ctx(G, c, ('w', min(S.p, self.n)), 'POINTC', rank=min(r, 7)) for r, c in enumerate(cs)])
-        lc = torch.log_softmax(g2[:, G_PCHOICE], -1); b = int(lc.argmax()); G.logp += float(lc[b])
+        lc = torch.log_softmax(g2[:, G_PCHOICE], -1); b = int(lc.argmax())
+        if self.oracle is not None and nm is not None and nm['op'] == 'point' and nm['target'] in cs: b = cs.index(nm['target'])
+        G.logp += float(lc[b])
         mv = {'op': 'point', 'key': k, 'target': cs[b]}; S.apply(mv); G.moves.append(mv)
 
     def do_reopen(self, H, branch_lim):
@@ -384,7 +459,12 @@ class Reader:
         S = H.S; cs = reopen_cands(S)
         _, g = self.run([self.ctx(H, c, ('w', S.p), 'REOPEN', rank=min(r, 7)) for r, c in enumerate(cs)])
         lc = torch.log_softmax(g[:, G_RCHOICE], -1); out = []
-        for j, b in enumerate(torch.argsort(lc, descending=True)[:2].tolist()):
+        order = torch.argsort(lc, descending=True)[:2].tolist()
+        nm = self.oracle_next(H)
+        if self.oracle is not None:          # forced: the label's reopened wire, when it is a candidate
+            if nm is None or nm['op'] != 'reopen' or nm['chain'][-1] not in cs: return []
+            order = [cs.index(nm['chain'][-1])]
+        for j, b in enumerate(order):
             if j > 0 and float(lc[b]) < float(lc.max()) - branch_lim: break
             G = H.clone(); chain = G.S.chain_to(cs[b])
             if chain is None: continue
@@ -398,21 +478,26 @@ class Reader:
         out = []; todo = [(H0, 'C')]; n = self.n; guard = 0
         while todo:
             guard += 1
-            if guard > 200: break
+            if guard > 200: self.cuts['the 200-step guard of a word'] += 1; break
             H, phase = todo.pop()
+            if self.oracle is not None and not self.oracle_ok(H): continue      # forced: the hypothesis left the label
             S = H.S; at_end = S.p >= n; E = S.top(); h = E.h
             if phase == 'C':
-                if at_end:
-                    if self.closable(S): todo += [(G, 'C') for G in self.do_close(H, branch=False)]; continue
+                # context.close_gate: the same rule as the training records (inside the text: the gate when closable and
+                # can_close; after the last word forced, or with --parity2 the gate when a coordination could still open)
+                cg = close_gate(S, H.nopen, self.parity2)
+                if cg == 'forced': todo += [(G, 'C') for G in self.do_close(H, branch=False)]; continue
+                if at_end and cg is None:
                     # --end-open (ROOT-CAUSE.md, cause 2): the message level may still open a coordination over its closed
                     # wires (the open gate is asked there, as in the training records); else the message ends here
-                    if h == 'M' and not E.held and not (getattr(self, 'end_open', False) and H.nopen < 3 and S.node(h).children): H.done = True; out.append(H); continue
+                    if not end_asks_open(S, H.nopen, getattr(self, 'end_open', False)): H.done = True; out.append(H); continue
                     todo.append((H, 'O')); continue
-                if self.one and self.closable(S) and self.can_close(S, h):
+                if self.one and cg == 'gate':
                     todo.append((H, 'J')); continue          # --one-softmax: close competes with place and the opens
-                if self.closable(S) and self.can_close(S, h):
-                    lp, gates = self.run([self.ctx(H, h, ('w', S.p), 'PLACE')])
-                    g = float(gates[0, 0]); lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
+                if cg == 'gate':
+                    lp, gates = self.run([self.ctx(H, h, ('w', min(S.p, n)), 'PLACE')])
+                    # stable log-sigmoids, as train.py (REVIEW-PACK item 12: log1p(exp(g)) overflows for a large g)
+                    g = float(gates[0, 0]); lc, ls = float(torch.nn.functional.logsigmoid(torch.tensor(g))), float(torch.nn.functional.logsigmoid(torch.tensor(-g)))
                     J = self.joint
                     if lc > ls - branch_lim:
                         G = H.clone()
@@ -434,7 +519,7 @@ class Reader:
                         if self.rekey_head:   # E1S S2: the close gate asked on the state with the head re-keyed (its beacon no longer says "head empty")
                             R_ = H.clone(); self.apply_repair(R_, h, rep)
                         lp, gates = self.run([self.ctx(R_, h, ('w', S.p), 'PLACE')])
-                        g = float(gates[0, 0]); lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
+                        g = float(gates[0, 0]); lc, ls = float(torch.nn.functional.logsigmoid(torch.tensor(g))), float(torch.nn.functional.logsigmoid(torch.tensor(-g)))
                         if lc + rep[0] > ls - branch_lim:
                             G = R_.clone() if self.rekey_head else H.clone()
                             if not self.rekey_head: self.apply_repair(G, h, rep)
@@ -446,36 +531,39 @@ class Reader:
             s = ('w', min(S.p, n))
             lp, gates = self.run([self.ctx(H, h, s, 'PLACE')])
             ol = gates[0, 1:6].clone()
-            if h == 'M' and not at_end: ol[0] = -1e9
-            if at_end and E.held: ol[0] = -1e9
-            if at_end and h != 'M' and not E.held: ol[1:] = -1e9
-            if at_end and h == 'M' and not E.held: ol[1:4] = -1e9          # --end-open: nothing held, so only "end" or a coordination
-            X = S.node(h)
-            cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')] + list(E.held)
-            if not cands: ol[4] = -1e9
-            if self.m.rp:            # --rp: the sixth option, reopen (not after the last word, not twice in a row)
-                ro = gates[0, G_REOPEN:G_REOPEN + 1].clone()
-                if at_end or (H.moves and H.moves[-1]['op'] == 'reopen') or not reopen_cands(S): ro[0] = -1e9
-                ol = torch.cat([ol, ro])
-            if H.nopen >= 3: ol[1:] = -1e9
-            if ol.max() < -1e8: ol[0] = 0.0
+            if self.m.rp: ol = torch.cat([ol, gates[0, G_REOPEN:G_REOPEN + 1].clone()])     # --rp: the sixth option, reopen
+            # context.open_legal: the options the reader allows (the same function writes the training records' masks with
+            # --parity2): at the message level no "none" before the end; after the last word with stars held aside no "none";
+            # with nothing held only "end" or a coordination; a coordination needs candidates; reopen not after the last word,
+            # not twice in a row; at most 3 opens before a word; when nothing is left, "none"
+            legal = open_legal(S, H.nopen, self.m.rp, not (H.moves and H.moves[-1]['op'] == 'reopen') and bool(reopen_cands(S)), self.parity2)
+            ol = ol.masked_fill(~torch.tensor(legal), -1e9)
             lo = torch.log_softmax(ol, -1)
             best = float(lo.max())
             if phase == 'J':             # --one-softmax (variant b): one softmax over close, place and the open types
                 lf = torch.log_softmax(torch.cat([gates[0, :1], ol]), -1); lo = lf[1:]; best = float(lf.max())
                 if float(lf[0]) >= best - branch_lim:
                     G = H.clone(); G.logp += float(lf[0]); todo += [(K, 'C') for K in self.do_close(G, branch=True)]
+            onext = None
+            if self.oracle is not None:          # forced: only the label's option of the open gate
+                nm = self.oracle_next(H)
+                if nm is not None: onext = {'place': 0, 'coord': 4, 'reopen': REOPEN_LAB}.get(nm['op'], OPEN_LAB.index(nm['t']) if nm['op'] == 'open' else -1)
+                if nm is None and at_end: onext = 0
             for i in torch.argsort(lo, descending=True).tolist():
-                if lo[i] < -1e8 or lo[i] < best - branch_lim: break
+                if onext is not None and i != onext: continue
+                if lo[i] < -1e8 or (onext is None and lo[i] < best - branch_lim): break
                 if i == 0:
-                    if at_end:
-                        if h == 'M': G = H.clone(); G.logp += float(lo[0]); G.done = True; out.append(G)
+                    if at_end:          # the message ends (never with stars still held aside: State.done())
+                        if h == 'M' and not E.held: G = H.clone(); G.logp += float(lo[0]); G.done = True; out.append(G)
                         continue
                     # place the word
                     l = lp[0].clone()
                     for k in SINGLE_WORD:
                         if not self.place_ok(S, h, k): l[KI[k]] = -1e9
                     kb = torch.argsort(l, descending=True)[:2].tolist()
+                    nm = self.oracle_next(H)
+                    if self.oracle is not None:      # forced: the label's key, when the reader allows it
+                        kb = [KI[nm['key']]] if nm is not None and nm['op'] == 'place' and nm['key'] in KI and l[KI[nm['key']]] > -1e8 else []
                     for j, ki in enumerate(kb):
                         if l[ki] < -1e8 or (j > 0 and l[ki] < l[kb[0]] - branch_lim): continue
                         G = H.clone()
@@ -494,6 +582,7 @@ class Reader:
                     todo += [(K, 'C') for K in self.do_open(G, OPEN_LAB[i], force_claim=at_end)]
             if len(todo) > 4 * beam:
                 todo.sort(key=lambda x: x[0].logp + x[0].raw); todo = todo[-4 * beam:]
+        if self.oracle is not None: out = [G for G in out if self.oracle_ok(G)]
         if self.joint and out and H0.S.p < self.n:          # the word's local softmax over the alternatives reached (E1c step 2, --joint)
             mx = max(G.raw for G in out); lse = mx + math.log(sum(math.exp(G.raw - mx) for G in out))
             for G in out: G.logp += G.raw - lse; G.raw = 0.0
@@ -542,12 +631,16 @@ def main():
                     'head-like word is already re-keyed as the head, so the gate decides on the wire, not on "head still empty"')
     ap.add_argument('--end-open', action='store_true', help='ROOT-CAUSE.md cause 2: after the last word the open gate is asked at the message level even when '
                     'nothing is held aside, so a coordination can open over the closed top wires (the training records hold this decision)')
+    ap.add_argument('--parity2', action='store_true', help='REVIEW-PACK items 6-7 (records v6, prep.py --parity2): after the last word the close gate is asked '
+                    'where a coordination could still open (else forced), and after a stay only a coordination; implies --end-open (also on when the model was trained with --parity2)')
     a = ap.parse_args()
     post = {}
     for f in a.stations.split(','):
         for l in open(f):
             o = json.loads(l); post[o['key']] = o['post']
     R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head; R.rekey_head = a.rekey_head; R.end_open = a.end_open
+    if a.parity2: R.parity2 = True
+    if R.parity2: R.end_open = True
     si, sk = map(int, a.shard.split('/'))
     rows = [json.loads(l) for l in open(a.inputs)]
     if a.limit: rows = rows[:a.limit]

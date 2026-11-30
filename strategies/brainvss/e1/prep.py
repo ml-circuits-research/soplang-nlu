@@ -38,7 +38,7 @@ import numpy as np
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from context import live_members
+from context import live_members, can_close, close_gate, end_asks_open, open_legal
 
 TYP =['nominal', 'relation', 'coordination', 'clause', 'word']
 XT = ['nominal', 'relation', 'coordination', 'clause', 'M']
@@ -78,6 +78,14 @@ POINT_KEYS = ['ellipsis', 'conjunct', 'subject', 'to']
 POINT_T = {'ellipsis': {'clause'}, 'conjunct': {'clause', 'nominal', 'relation'}, 'subject': {'nominal', 'coordination'},
            'to': {'clause', 'nominal', 'coordination'}}
 RP_MAX = 12        # at most this many candidates for a reopen or a point (newest first)
+# --parity2 (records v6, REVIEW-PACK.md section 4 items 5-12): the records ask exactly what the reader asks, over the
+# options it allows (context.py's close_gate / open_legal / end_asks_open, the functions decode.py calls): a stay record
+# only where can_close lets the reader ask the close gate; after the last word the close gate where a coordination could
+# still open; the open records carry the reader's legal options (column C_OMASK, a bit per option); a closed star's kind
+# is compiled from its members as they stood when it closed (a snapshot wire, when they differ from its final rows: a
+# reopened wire); the soft receivers of "close one more level" are written on the state with that close applied
+C_OMASK = 25
+SNAP_PAR = -2      # wires table: the parent column of a snapshot wire (no star of its own, no cosine)
 
 
 def reopen_cands(S):
@@ -161,12 +169,18 @@ def final_tree(o):
     return wires, rows, wid, rowof, items_of
 
 
-def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=False):
+def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=False, parity2=False, spy=None):
     """the second replay: one record per decision of E1's reader, the soft-receiver terms, the per-move requirements.
-    live = {'wires', 'rows'} (final_tree's lists, extended here): every context is the wire's members as they stand"""
+    live = {'wires', 'rows'} (final_tree's lists, extended here): every context is the wire's members as they stand.
+    spy (rootcause/parity_check.py): called as spy('rec', index, kind, h, star, rank, S, nopen) at every record,
+    spy('apply', move, S) before every move is applied (also the hypothetical closes of --parity2), and
+    spy('ctest', op, S, nopen) where the walk tests the close of the wire on top before an oracle move"""
     words, gaps, moves = o['words'], o['gaps'], o['moves']
     n = len(words)
     S = State(words, gaps)
+    nopen = 0                 # opens (open, coord, reopen) since the last placed word, as decode.py's Hyp.nopen
+    kdone = {}                # --parity2: closed wire -> its kind wire (valid while it stays closed: a closed subtree is frozen)
+    hyp = [False]             # --parity2: records written on a hypothetical state (not cached)
     R, terms, factors, evals, reqs = [], [], [], [], []
     conflicts = {}
     def conflict(k): conflicts[k] = conflicts.get(k, 0) + 1
@@ -178,7 +192,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
         if h == 'M':
             if not mwire: return -1, 0
             # --mwire: the message level described like a wire, its members the top wires it holds now (key top)
-            L = [(pos if pos < 10 ** 9 else min(S.nodes[x].o, n - 1), TYP.index(S.nodes[x].t), TOP, wid.get(x, -1)) for pos, isc, k, x in live_members(S, 'M') if isc]
+            L = [(pos if pos < 10 ** 9 else min(S.nodes[x].o, n - 1), TYP.index(S.nodes[x].t), TOP, kindwire(x) if parity2 else wid.get(x, -1)) for pos, isc, k, x in live_members(S, 'M') if isc]
             if not L: return -1, 0
             key = ('M', tuple(L)); v = vcache.get(key)
             if v is None:
@@ -192,7 +206,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
         nd = S.node(h); L = []
         for pos, isc, k, x in live_members(S, h):
             kk = KEYS.index(k) if k in DOM[nd.t] else -1
-            if isc: cn = S.nodes[x]; L.append((pos if pos < 10 ** 9 else min(cn.o, n - 1), TYP.index(cn.t), kk, wid.get(x, -1)))
+            if isc: cn = S.nodes[x]; L.append((pos if pos < 10 ** 9 else min(cn.o, n - 1), TYP.index(cn.t), kk, kindwire(x) if parity2 else wid.get(x, -1)))
             else: L.append((pos, 4, kk, -1))
         if L == fin.get(X, [])[:len(L)]: return X, len(L)
         key = (X, tuple(L)); v = vcache.get(key)
@@ -203,6 +217,32 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
             for i, (p_, styp_, k_, cw_) in enumerate(L): live['rows'].append((v, p_, styp_, k_, i, first + i - 1 if i else -1, cw_, 0))
             conflict('context wires (members not a prefix of the final rows)')
         return v, len(L)
+    def kindwire(h):
+        """--parity2: the wire whose rows give h's kind as the reader compiles it when h closes (decode.wire_kind): h's
+        members as they stand, a child by its own kind wire; h's final wire when they are its final rows, else a snapshot"""
+        if not parity2: return wid[h]
+        nd = S.nodes[h]
+        if nd.status == 'closed' and not hyp[0] and h in kdone: return kdone[h]
+        X = wid[h]; L = []
+        for pos, isc, k, x in live_members(S, h):
+            kk = KEYS.index(k) if k in DOM[nd.t] else -1
+            if isc: cn = S.nodes[x]; L.append((pos if pos < 10 ** 9 else min(cn.o, n - 1), TYP.index(cn.t), kk, kindwire(x)))
+            else: L.append((pos, 4, kk, -1))
+        v = X
+        if L != fin.get(X, []):
+            key = ('K', X, tuple(L)); v = vcache.get(key)
+            if v is None:
+                fw = live['wires'][X]
+                d = min([fw[1]] + [live['wires'][c][1] - 1 for _, _, _, c in L if c >= 0])
+                if d < 1: conflict('snapshot wire without a depth (final kind used)'); v = X
+                else:
+                    a0 = min([q for q, _, _, _ in L] + [10 ** 9])
+                    v = vcache[key] = len(live['wires']); live['wires'].append((SNAP_PAR, d, fw[2], fw[3], a0 if a0 < 10 ** 9 else fw[4], S.opener(nd), 0))
+                    first = len(live['rows'])
+                    for i_, (p_, styp_, k_, cw_) in enumerate(L): live['rows'].append((v, p_, styp_, k_, i_, first + i_ - 1 if i_ else -1, cw_, 0))
+                    conflict('snapshot wires (a kind compiled from members that are not the final rows)')
+        if nd.status == 'closed' and not hyp[0]: kdone[h] = v
+        return v
     def member(h, it):
         if it[0] == 'w': return it[1] < S.p
         c = S.nodes.get(it[1]); return c is not None and c.parent == h
@@ -225,7 +265,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
         return sum(len(E.held) for E in S.stack)
     def opener_tok(h):
         return -1 if h == 'M' else S.opener(S.node(h))
-    def rec(kind, h, s_tok=-1, s_wire=-1, p_s=None, label=-1, row=-1, rank=0, nb=None, org=None):
+    def rec(kind, h, s_tok=-1, s_wire=-1, p_s=None, label=-1, row=-1, rank=0, nb=None, org=None, sh=None, omask=None):
         X = -1 if h == 'M' else wid.get(h, -2)
         if X == -2: conflict('a wire not in the final tree'); X = -1
         if p_s is None: p_s = S.p
@@ -243,9 +283,39 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
             else:
                 r += [-1, 0] + ([0] if d == 1 else []) + [XNONE, -1]
         if live is not None: r.append(CX)
-        R.append(r); return len(R) - 1
+        if parity2: r.append(omask_of(h, label) if kind in ('OPEN', 'ALTOPEN') else 0)
+        R.append(r)
+        if spy is not None: spy('rec', len(R) - 1, kind, h, ('c', sh) if sh is not None else ('w', s_tok if s_tok >= 0 else min(S.p, n)), rank, S, nopen)
+        return len(R) - 1
+    def omask_of(h, label):
+        """--parity2: the reader's legal open options at this state as bits (context.open_legal); an oracle option the
+        reader does not allow is added (and counted), so that training never sees an impossible label"""
+        lg = open_legal(S, nopen, rp, (not last_reopen[0]) and bool(reopen_cands(S)), True)
+        if 0 <= label < len(lg) and not lg[label]: conflict('oracle open option the reader does not allow (added to the mask)'); lg[label] = True
+        return sum(1 << i for i, x in enumerate(lg) if x)
+    last_reopen = [False]
     def closable(E):
         return E.h != 'M' and not E.held
+    def apply(m):
+        nonlocal nopen
+        if spy is not None: spy('apply', m, S)
+        if parity2 and m['op'] == 'reopen':
+            for x in m['chain']: kdone.pop(x, None)
+        S.apply(m)
+        if m['op'] in ('open', 'coord', 'reopen'): nopen += 1
+        elif m['op'] == 'place': nopen = 0
+        last_reopen[0] = m['op'] == 'reopen'
+    def alt_close(h, at):
+        """--parity2: the soft receivers' "close h one level more" state: a copy of S with h closed at the key it takes"""
+        nonlocal S
+        S0 = S; S = S0.clone(); S.top().at = at; hyp[0] = True
+        mv = {'op': 'close', 'atoms': []}
+        if spy is not None: spy('apply', mv, S)
+        S.apply(mv)
+        return S0
+    def alt_restore(S0):
+        nonlocal S
+        S = S0; hyp[0] = False
     def bucket():
         E = S.top()
         if S.p >= n or E.h == 'M': return 5
@@ -263,10 +333,15 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
     while i < len(moves):
         m = moves[i]; op = m['op']; E = S.top(); h = E.h; at_end = S.p >= n
         cur = S.p
+        cg = close_gate(S, nopen, True) if parity2 else None
+        if spy is not None and (op == 'close' or phase == 'C') and not (op == 'claim'): spy('ctest', op, S, nopen)
         if op == 'close':
             if phase == 'O': phase = 'C'
             need = list(pending); pending = []
-            if not at_end:
+            if parity2 and cg is None: conflict('oracle close the reader cannot take (can_close)')
+            if parity2 and cg == 'gate' and at_end:          # after the last word, where a coordination could still open
+                r = rec('CLOSE', h, s_tok=n, label=1); need.append(r); step_gates.append((r, 1))
+            elif (not at_end) and (cg == 'gate' or not parity2):
                 if not closable(E): conflict('gold close not allowed')
                 r = rec('CLOSE', h, s_tok=cur, label=1); need.append(r)
                 # soft receivers: the word could have stayed in h (not closed, nothing opened)
@@ -276,21 +351,35 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
                 step_gates.append((r, 1))
             nd = S.node(h)
             if nd.t in ('clause', 'relation'):
-                need.append(rec('FORM', h, s_tok=cur, label=form_label(nd.t, m['atoms']), rank=holder_code(S, S.stack[-2].h)))
+                need.append(rec('FORM', h, s_tok=cur, label=form_label(nd.t, m['atoms']), rank=holder_code(S, S.stack[-2].h), s_wire=kindwire(h) if parity2 else -1))
             below = S.stack[-2].h
             lab = ASIDE if E.at == 'held' else (KEYS.index(E.at) if E.at in KEYS else -1)
             row = rowof.get((below, ('c', h)), -1) if lab != ASIDE else -1
-            cr = rec('CHILD', below, s_wire=wid[h], p_s=sub_min(h) if sub_min(h) < 10 ** 9 else S.p, label=lab, row=row)
+            cr = rec('CHILD', below, s_wire=kindwire(h), p_s=sub_min(h) if sub_min(h) < 10 ** 9 else S.p, label=lab, row=row, sh=h)
             child_rec[h] = cr
             for (ei, hh) in [x for x in pending_child if x[1] == h]: reqs[ei].append(cr)
             pending_child = [x for x in pending_child if x[1] != h]
             ev('close', need)
-            S.apply(m); i += 1
+            apply(m); i += 1
             continue
         # any other move: the close test of the reader says "stay" first (when the gate is asked)
         if phase == 'C':
             last_stay = None
-            if not at_end and closable(E) and (S.node(h).words or S.node(h).children):
+            if parity2:
+                if cg == 'forced': conflict('oracle move after the last word where the reader forces a close')
+                if cg == 'gate':
+                    last_stay = rec('CLOSE', h, s_tok=min(cur, n), label=0); step_gates.append((last_stay, 0))
+                    below = S.stack[-2] if len(S.stack) > 1 else None
+                    if cur < n and below is not None and below.h != 'M':
+                        # soft receivers: h closed too (at the key it takes), the word stays in the one below: written on
+                        # that state, so the holder holds h and its gates are asked only where the reader asks them
+                        S0 = alt_close(h, E.at); f = step_gates[:-1] + [(last_stay, 1)]
+                        a = rec('ALT', below.h, s_tok=cur)
+                        if close_gate(S, nopen, True) == 'gate': f.append((rec('ALTCLOSE', below.h, s_tok=cur, label=0), 0))
+                        f.append((rec('ALTOPEN', below.h, s_tok=cur, label=0), 0))
+                        alt_restore(S0)
+                        alts.append((a, f))
+            elif not at_end and closable(E) and (S.node(h).words or S.node(h).children):
                 last_stay = rec('CLOSE', h, s_tok=cur, label=0); step_gates.append((last_stay, 0))
                 # soft receivers: the word could have closed h too and stayed in the one below
                 below = S.stack[-2] if len(S.stack) > 1 else None
@@ -306,6 +395,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
         if op in ('open', 'coord'):
             lab = OPEN_LAB.index(m['t']) if op == 'open' else OPEN_LAB.index('coordination')
             if at_end and closable(E): conflict('open after the last word while a constellation can close')
+            if parity2 and at_end and S.top().h == 'M' and not S.top().held and not end_asks_open(S, nopen, True): conflict('oracle open after the last word where the reader ends')
             r = rec('OPEN', h, s_tok=cur, label=lab)
             if cur < n and h != 'M':
                 a = rec('ALT', h, s_tok=cur); alts.append((a, step_gates + [(r, 0)]))
@@ -320,12 +410,12 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
                     if g not in cands: conflict('gather from a deeper entry')
                 cands.sort(key=lambda c: -sub_min(c))
                 for rank, c in enumerate(cands):
-                    need.append(rec('GATHER', h, s_wire=wid[c], p_s=sub_min(c), label=int(c in m['gather']), rank=min(rank, 7)))
-            S.apply(m); i += 1
+                    need.append(rec('GATHER', h, s_wire=kindwire(c), p_s=sub_min(c), label=int(c in m['gather']), rank=min(rank, 7), sh=c))
+            apply(m); i += 1
             nh = S.top().h
             if op == 'coord':
                 for g in m['gather']:
-                    rec('CONJ', nh, s_wire=wid[g], p_s=sub_min(g), label=KEYS.index('conjunct'), row=rowof.get((nh, ('c', g)), -1), nb=0)
+                    rec('CONJ', nh, s_wire=kindwire(g), p_s=sub_min(g), label=KEYS.index('conjunct'), row=rowof.get((nh, ('c', g)), -1), nb=None if parity2 else 0, sh=g)
             # claims: every star held aside below the new constellation is offered to it (the backward drawing)
             claims = {}
             j = i
@@ -338,15 +428,15 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
                 lab = KEYS.index(k) if k is not None else ASIDE
                 # --live: the new wire as the reader sees it at the offer (a coordination already holds what it gathered;
                 # the distance is counted from the current word, as decode.py's ctx does for a claim)
-                cl_recs[hh] = rec('CLAIM', nh, s_wire=wid[hh], p_s=sub_min(hh), label=lab, row=rowof.get((nh, ('c', hh)), -1) if k else -1,
-                                  nb=None if live is not None else 0, org=S.p if live is not None else org)
+                cl_recs[hh] = rec('CLAIM', nh, s_wire=kindwire(hh), p_s=sub_min(hh), label=lab, row=rowof.get((nh, ('c', hh)), -1) if k else -1,
+                                  nb=None if live is not None else 0, org=S.p if live is not None else org, sh=hh)
             for hh in claims:
                 if hh not in cl_recs: conflict('claim of a star not held below')
             pending_child.append((len(evals), nh)) if want_eval else None
             ev('coord' if op == 'coord' else 'open', need, bk)
             for jj in range(i, j):
                 ev('claim', [cl_recs[moves[jj]['item']]] if moves[jj]['item'] in cl_recs else [-1])
-                S.apply(moves[jj])
+                apply(moves[jj])
             pending = [r for hh, r in cl_recs.items() if hh not in claims]
             if rp:          # --rp: the point gate of the new wire, after its claims
                 pm = moves[j] if j < len(moves) and moves[j]['op'] == 'point' and moves[j]['key'] in POINT_KEYS else None
@@ -356,21 +446,21 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
                     if pm['target'] not in cands: conflict('point target not a candidate')
                     pcs = [rec('POINTC', c, s_tok=S.p, label=int(c == pm['target']), rank=min(k, 7)) for k, c in enumerate(cands)]
                     ev('point', [pr] + pcs if pm['target'] in cands else [-1])
-                    S.apply(pm); j += 1
+                    apply(pm); j += 1
             i = j
             phase = 'C'
             continue
         if op == 'claim':
-            conflict('claim not right after an open'); ev('claim', [-1]); S.apply(m); i += 1; continue
+            conflict('claim not right after an open'); ev('claim', [-1]); apply(m); i += 1; continue
         if op == 'reopen' and rp:      # --rp: the open gate's reopen option, then the choice of the wire reopened
             r = rec('OPEN', h, s_tok=cur, label=REOPEN_LAB)
             cands = reopen_cands(S); tg = m['chain'][-1]
             if tg not in cands: conflict('reopen target not a candidate')
             rr = [rec('REOPEN', c, s_tok=cur, label=int(c == tg), rank=min(k, 7)) for k, c in enumerate(cands)]
             ev('reopen', need + stay + [r] + rr if tg in cands else [-1])
-            S.apply(m); i += 1; phase = 'O'; continue      # then the open gate on the wire reopened (no close in between)
+            apply(m); i += 1; phase = 'O'; continue      # then the open gate on the wire reopened (no close in between)
         if op in ('reopen', 'point'):
-            ev(op, [-1]); S.apply(m); i += 1; phase = 'C'; continue
+            ev(op, [-1]); apply(m); i += 1; phase = 'C'; continue
         if op == 'place':
             r = rec('OPEN', h, s_tok=cur, label=0); step_gates.append((r, 0))
             row = rowof.get((h, ('w', cur)), -1)
@@ -381,11 +471,12 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
             for a, f in alts:
                 terms.append((a, len(factors), len(f))); factors.extend(f)
             step_gates, alts = [], []
-            S.apply(m); i += 1; phase = 'C'
+            apply(m); i += 1; phase = 'C'
             continue
         raise ValueError(op)
-    # after the last move: the reader's open gate at the message level says "none" (the message ends)
-    if S.top().h == 'M': rec('OPEN', 'M', s_tok=n, label=0)
+    # after the last move: the reader's open gate at the message level says "none" (the message ends); --parity2: only
+    # where the reader asks it (context.end_asks_open, as decode.py --end-open)
+    if S.top().h == 'M' and (not parity2 or end_asks_open(S, nopen, True)): rec('OPEN', 'M', s_tok=n, label=0)
     if pending and want_eval and reqs: reqs[-1].extend(pending)
     for ei, hh in pending_child:
         if hh in child_rec: reqs[ei].append(child_rec[hh])
@@ -393,11 +484,11 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
 
 
 def proc(args):
-    line, want_eval, live, rp, mwire = args
+    line, want_eval, live, rp, mwire = args[:5]; parity2 = args[5] if len(args) > 5 else False
     o = json.loads(line)
     try:
         wires, rows, wid, rowof, items_of = final_tree(o)
-        R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval, dict(wires=wires, rows=rows) if live else None, rp, mwire)
+        R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval, dict(wires=wires, rows=rows) if live else None, rp, mwire, parity2)
     except Exception as e:
         return {'error': type(e).__name__ + ': ' + str(e)[:80], 'text': o['text']}
     return dict(o=o, wires=wires, rows=rows, R=R, terms=terms, factors=factors, evals=evals, reqs=reqs, conflicts=conf)
@@ -432,7 +523,11 @@ def main():
     ap.add_argument('--mwire', action='store_true', help='with --live: the message level described like a wire (its top wires as members), so that the open '
                     'gate after the last word can see what a coordination would gather (decode.py --end-open)')
     ap.add_argument('--rp', action='store_true', help='records for rVSS\'s reopen and point moves (OPEN label REOPEN_LAB, REOPEN, POINT, POINTC records)')
+    ap.add_argument('--parity2', action='store_true', help='records v6 (with --live --rp --mwire): the records ask what decode.py asks over the options it allows '
+                    '(context.py legality: can_close, the end-of-message close gate, the open options as column C_OMASK), closed stars\' kinds as they stood when '
+                    'they closed (snapshot wires), soft receivers of "close one more level" on that state (REVIEW-PACK.md section 4, items 5-12)')
     a = ap.parse_args()
+    if a.parity2: assert a.live, '--parity2 needs --live'
     post = {}
     for f in a.stations.split(','):
         for l in open(f):
@@ -456,7 +551,7 @@ def main():
     vocab, gvocab = {}, {'': 0}
     toks, gb, ga, msgs, W, RW, TERMS, FACT, EVALS, REQ = (Buf() for _ in range(10)); REC = Buf(np.int32); posts, texts = [], []
     with Pool(a.workers) as pool:
-        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text']), a.live, a.rp, a.mwire) for l in lines), chunksize=64)
+        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text']), a.live, a.rp, a.mwire, a.parity2) for l in lines), chunksize=64)
         for res in it:
             if 'error' in res:
                 count['replay error'] += 1; count['errors'][res['error'][:40]] = count['errors'].get(res['error'][:40], 0) + 1; continue
@@ -480,7 +575,7 @@ def main():
             dev = int(is_train and dev_of(o['text'])); count['dev split'] += dev
             msgs.append((t0, n + 1, w0, len(res['wires']), r0, len(res['rows']), weight, area, dev, c0, len(res['R']), e0, len(res['evals'])))
             texts.append(o['text'])
-            for par, d, t, tf, s, op, amb in res['wires']: W.append((mi, -1 if par < 0 else w0 + par, d, t, tf, s, op, amb))
+            for par, d, t, tf, s, op, amb in res['wires']: W.append((mi, par if par < 0 else w0 + par, d, t, tf, s, op, amb))     # -1 none, SNAP_PAR a snapshot
             for X, p, styp, k, idx, prev, cw, cl in res['rows']:
                 RW.append((mi, w0 + X, p, styp, k, idx, -1 if prev < 0 else r0 + prev, -1 if cw < 0 else w0 + cw, cl))
             for r in res['R']:
@@ -504,7 +599,7 @@ def main():
             count['kept'] += 1
     count.update(wires=len(W), rows=len(RW), tokens=len(toks), records=len(REC), terms=len(TERMS), factors=len(FACT), evals=len(EVALS))
     np.savez(a.out + '.npz', msgs=msgs.array(13), wires=W.array(8), rows=RW.array(9), toks=toks.array(), gb=gb.array(), ga=ga.array(),
-             post=np.concatenate(posts), rec=REC.array(NCOL + int(a.live)), terms=TERMS.array(3), fact=FACT.array(2),
+             post=np.concatenate(posts), rec=REC.array(NCOL + int(a.live) + int(a.parity2)), terms=TERMS.array(3), fact=FACT.array(2),
              evals=EVALS.array(5), req=REQ.array())
     json.dump(list(vocab), open(a.out + '.vocab.json', 'w'))
     json.dump(list(gvocab), open(a.out + '.gaps.json', 'w'))

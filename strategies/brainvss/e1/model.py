@@ -492,7 +492,7 @@ class Data:
         wire = Rw[:, 1] + wsh[rloc]
         out = dict(wid=g(self.toks[tidx]), left=g(left), right=g(right), post=g(self.post[tidx].astype(np.float32)), gb=g(self.gb[tidx]), ga=g(self.ga[tidx]),
                    tok0=g(tb[wloc]), wt=g(Wr[:, 3]), wtf=g(Wr[:, 4]), wdepth=g(Wr[:, 2]), wa=g(Wr[:, 5]), wamb=g(Wr[:, 7].astype(np.float32)),
-                   wweight=g((M[wloc, 6] * (Wr[:, 2] > 0)).astype(np.float32)),       # a context wire (depth 0, prep.py --live) has no star of its own: no cosine
+                   wweight=g((M[wloc, 6] * (Wr[:, 2] > 0) * (Wr[:, 1] != -2)).astype(np.float32)),       # a context wire (depth 0, prep.py --live) or a snapshot wire (parent -2, --parity2) has no star of its own: no cosine
                    wfirst=g(self.wfirst[widx] + rsh[wloc]),
                    lastchild=g(np.where(self.lastchild[ridx] >= 0, self.lastchild[ridx] + rsh[rloc], -1)),
                    wire=g(wire), p=g(Rw[:, 2]), st=g(Rw[:, 3]), y=g(Rw[:, 4]), cw=g(np.where(Rw[:, 7] >= 0, Rw[:, 7] + wsh[rloc], -1)),
