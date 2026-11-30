@@ -19,7 +19,8 @@ from net import VSA, LogReg
 
 L = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/rvss/model/'
 TYPES = ['M', 'nominal', 'relation', 'clause', 'coordination']
-WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntactic/general), plausible
+WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntactic/general), plausible, codex, pick (d20: accepted_by)
+ORIGINS = ['spacy', 'agreement', 'judge', 'written', 'general', 'plausible', 'codex', 'pick']   # prep.py's origin codes
 
 
 def load(name, split, maxw):
@@ -106,8 +107,9 @@ STATIONS = None     # key (words joined by U+0001) -> per word [[station, p], ..
 def load_stations(path):
     global STATIONS
     STATIONS = {}
-    for line in open(path):
-        o = json.loads(line); STATIONS[o['key']] = o['post']
+    for f in path.split(','):       # one file, or a comma list of station files (as brainvss/b3/train.py reads them)
+        for line in open(f):
+            o = json.loads(line); STATIONS[o['key']] = o['post']
 
 
 def post_rows(words):
@@ -181,7 +183,7 @@ def group_loss(logits, b):
     pad[g[~gat], pos[~gat]] = logits[~gat]
     gpad = torch.zeros((ng, mx), device=dev); gpad[g, pos] = gold
     sel = b['gkind'] != 3
-    w = torch.tensor([WEIGHT[i] for i in range(6)], device=dev)
+    w = torch.tensor([WEIGHT[i] for i in range(len(ORIGINS))], device=dev)
     loss = 0; ptr = (0, 0); gth = (0, 0)
     if sel.any():
         tgt = gpad[sel].argmax(1)
@@ -208,9 +210,13 @@ def main():
     ap.add_argument('--dev-limit', type=int, default=4000); ap.add_argument('--triples', action='store_true'); ap.add_argument('--sit', type=int, default=0); ap.add_argument('--lex', action='store_true'); ap.add_argument('--dev', default=''); ap.add_argument('--k2', type=int, default=0); ap.add_argument('--eval-train', type=int, default=0); ap.add_argument('--by-decision', action='store_true'); ap.add_argument('--hmm', default='', help='station posteriors (data/stations.mjs output)')
     ap.add_argument('--init', default=''); ap.add_argument('--data-weight', default=''); ap.add_argument('--dev-split', default='dev-B'); ap.add_argument('--rb', type=int, default=0, help='route book memory slots (DESIGN 7)'); ap.add_argument('--path', type=int, default=0, help='path drawing memory slots (DESIGN 7.2)')
     ap.add_argument('--focus', default='', help='weights of the weak kinds of message, e.g. len25=2,coord=1.5,reopen=2,rel3=1.5 (multiplied, at most 4)')
+    ap.add_argument('--origin-weight', default='', help='loss weight by origin (accepted_by in d20), overriding WEIGHT, e.g. pick=0.5 or pick=0.5,codex=2')
     ap.add_argument('--eval-only', action='store_true'); ap.add_argument('--replace', action='store_true'); ap.add_argument('--confusion', action='store_true')
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
+    for k, v in (x.split('=') for x in a.origin_weight.split(',') if x):
+        WEIGHT[ORIGINS.index(k)] = float(v)
+    if a.origin_weight: print('origin weights', {o: WEIGHT[i] for i, o in enumerate(ORIGINS)}, flush=True)
     os.makedirs(a.out, exist_ok=True)
     dev = torch.device(os.environ.get('RVSS_TRAIN_DEVICE', 'cuda'))   # cpu for a small --eval-only check
     meta = json.load(open(L + a.data.split(',')[0] + '.meta.json')); a.view = meta.get('view', 1)
@@ -313,7 +319,7 @@ def main():
         copy_from(a.init); print('init from', a.init, flush=True)
     T = Data(tr, vocab, aid, dev); Dv = Data(dv, vocab, aid, dev)
     print('on gpu', f'{time.time()-t0:.0f}s', flush=True)
-    w_or = torch.tensor([WEIGHT[i] for i in range(6)], device=dev)
+    w_or = torch.tensor([WEIGHT[i] for i in range(len(ORIGINS))], device=dev)
 
     # route book: the receiver below the top, read from the parent part's terms ('opener:<type>' with its token; 'type:M')
     if a.rb:
