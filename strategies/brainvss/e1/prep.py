@@ -53,7 +53,7 @@ TFORMS = ['nominal', 'relation', 'coordination', 'clause', 'clause.imperative', 
           'clause.fragment', 'clause.nonfinite']
 OPEN_LAB = ['none', 'nominal', 'relation', 'clause', 'coordination']
 FORMS = ['none', 'ambiguous', 'imperative', 'declarative', 'interrogative', 'fragment', 'nonfinite']
-KINDS = ['PLACE', 'CHILD', 'CLAIM', 'CLOSE', 'OPEN', 'FORM', 'GATHER', 'CONJ', 'ALT', 'ALTCLOSE', 'ALTOPEN']
+KINDS = ['PLACE', 'CHILD', 'CLAIM', 'CLOSE', 'OPEN', 'FORM', 'GATHER', 'CONJ', 'ALT', 'ALTCLOSE', 'ALTOPEN', 'REOPEN', 'POINT', 'POINTC']
 K = {k: i for i, k in enumerate(KINDS)}
 FAM = ['place', 'close', 'open', 'claim', 'coord', 'reopen', 'point']
 BUCKETS = ['0', '1', '2-3', '4-7', '8+', 'after the last word, or no wire open']
@@ -68,6 +68,27 @@ XNONE = 5          # holder / ancestor type when there is none
 # (X itself when they are a prefix of its final rows, else a context wire of depth 0 written for that state); with it,
 # C_NB, C_H / C_HNB and C_A / C_ANB also describe the live members (context.py, the function decode.py reads with)
 C_CX = 24
+# --rp (ROOT-CAUSE.md, cause 2b): rVSS's reopen and point moves. Reopen is a sixth option of the open gate (OPEN label
+# REOPEN_LAB), then a choice among the closed wires that hang from the wire on top (REOPEN records, one per candidate,
+# label 1 for the one reopened: the context is the candidate, as if open, and the word). Point is asked once after every
+# open and its claims (POINT record on the new wire: none or one of POINT_KEYS), then a choice of the wire it points to
+# (POINTC records, one per candidate of a type the key takes). Candidates are ranked newest first (rank capped at 7).
+REOPEN_LAB = 5
+POINT_KEYS = ['ellipsis', 'conjunct', 'subject', 'to']
+POINT_T = {'ellipsis': {'clause'}, 'conjunct': {'clause', 'nominal', 'relation'}, 'subject': {'nominal', 'coordination'},
+           'to': {'clause', 'nominal', 'coordination'}}
+RP_MAX = 12        # at most this many candidates for a reopen or a point (newest first)
+
+
+def reopen_cands(S):
+    """the closed wires a reopen can unfold from the wire on top (rVSS's closed_reachable, depth 0), newest first"""
+    return sorted([h for h, d, _ in S.closed_reachable() if d == 0], key=lambda h: -h)[:RP_MAX]
+
+
+def point_cands(S, key):
+    """the wires the wire on top may point to with key (a type the key takes), newest first"""
+    th = S.top().h
+    return sorted([h for h, nd in S.nodes.items() if h != th and nd.t in POINT_T[key]], key=lambda h: -h)[:RP_MAX]
 
 
 def norm(t):
@@ -140,7 +161,7 @@ def final_tree(o):
     return wires, rows, wid, rowof, items_of
 
 
-def walk_records(o, wid, rowof, items_of, want_eval, live=None):
+def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=False):
     """the second replay: one record per decision of E1's reader, the soft-receiver terms, the per-move requirements.
     live = {'wires', 'rows'} (final_tree's lists, extended here): every context is the wire's members as they stand"""
     words, gaps, moves = o['words'], o['gaps'], o['moves']
@@ -154,7 +175,18 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None):
         for (X_, p_, styp_, k_, idx_, prev_, cw_, cl_) in live['rows']: fin.setdefault(X_, []).append((p_, styp_, k_, cw_))
     def ctxwire(h):
         """--live: the wire whose rows are h's members now (context.live_members, as decode.py), and their number"""
-        if h == 'M': return -1, 0
+        if h == 'M':
+            if not mwire: return -1, 0
+            # --mwire: the message level described like a wire, its members the top wires it holds now (key top)
+            L = [(pos if pos < 10 ** 9 else min(S.nodes[x].o, n - 1), TYP.index(S.nodes[x].t), TOP, wid.get(x, -1)) for pos, isc, k, x in live_members(S, 'M') if isc]
+            if not L: return -1, 0
+            key = ('M', tuple(L)); v = vcache.get(key)
+            if v is None:
+                v = vcache[key] = len(live['wires']); live['wires'].append((-1, 0, TYP.index('clause'), TFORMS.index('clause'), 0, 0, 0))
+                first = len(live['rows'])
+                for i_, (p_, styp_, k_, cw_) in enumerate(L): live['rows'].append((v, p_, styp_, k_, i_, first + i_ - 1 if i_ else -1, cw_, 0))
+                conflict('context wires of the message level')
+            return v, len(L)
         X = wid.get(h, -2)
         if X == -2: return -1, 0
         nd = S.node(h); L = []
@@ -316,11 +348,27 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None):
                 ev('claim', [cl_recs[moves[jj]['item']]] if moves[jj]['item'] in cl_recs else [-1])
                 S.apply(moves[jj])
             pending = [r for hh, r in cl_recs.items() if hh not in claims]
+            if rp:          # --rp: the point gate of the new wire, after its claims
+                pm = moves[j] if j < len(moves) and moves[j]['op'] == 'point' and moves[j]['key'] in POINT_KEYS else None
+                pr = rec('POINT', nh, s_tok=S.p, label=0 if pm is None else 1 + POINT_KEYS.index(pm['key']))
+                if pm is not None:
+                    cands = point_cands(S, pm['key'])
+                    if pm['target'] not in cands: conflict('point target not a candidate')
+                    pcs = [rec('POINTC', c, s_tok=S.p, label=int(c == pm['target']), rank=min(k, 7)) for k, c in enumerate(cands)]
+                    ev('point', [pr] + pcs if pm['target'] in cands else [-1])
+                    S.apply(pm); j += 1
             i = j
             phase = 'C'
             continue
         if op == 'claim':
             conflict('claim not right after an open'); ev('claim', [-1]); S.apply(m); i += 1; continue
+        if op == 'reopen' and rp:      # --rp: the open gate's reopen option, then the choice of the wire reopened
+            r = rec('OPEN', h, s_tok=cur, label=REOPEN_LAB)
+            cands = reopen_cands(S); tg = m['chain'][-1]
+            if tg not in cands: conflict('reopen target not a candidate')
+            rr = [rec('REOPEN', c, s_tok=cur, label=int(c == tg), rank=min(k, 7)) for k, c in enumerate(cands)]
+            ev('reopen', need + stay + [r] + rr if tg in cands else [-1])
+            S.apply(m); i += 1; phase = 'O'; continue      # then the open gate on the wire reopened (no close in between)
         if op in ('reopen', 'point'):
             ev(op, [-1]); S.apply(m); i += 1; phase = 'C'; continue
         if op == 'place':
@@ -345,14 +393,35 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None):
 
 
 def proc(args):
-    line, want_eval, live = args
+    line, want_eval, live, rp, mwire = args
     o = json.loads(line)
     try:
         wires, rows, wid, rowof, items_of = final_tree(o)
-        R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval, dict(wires=wires, rows=rows) if live else None)
+        R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval, dict(wires=wires, rows=rows) if live else None, rp, mwire)
     except Exception as e:
         return {'error': type(e).__name__ + ': ' + str(e)[:80], 'text': o['text']}
     return dict(o=o, wires=wires, rows=rows, R=R, terms=terms, factors=factors, evals=evals, reqs=reqs, conflicts=conf)
+
+
+class Buf:
+    """a growing table kept as numpy chunks (Python lists of the 26 M training records took 20+ GB): append rows, len,
+    array() at the end"""
+    def __init__(self, dtype=np.int64):
+        self.dtype, self.chunks, self.buf, self.n = dtype, [], [], 0
+    def append(self, x):
+        self.buf.append(x); self.n += 1
+        if len(self.buf) >= 200000: self.flush()
+    def extend(self, xs):
+        for x in xs: self.append(x)
+    def flush(self):
+        if self.buf: self.chunks.append(np.array(self.buf, self.dtype)); self.buf = []
+    def __len__(self):
+        return self.n
+    def array(self, w=None):
+        self.flush()
+        a = np.concatenate(self.chunks) if self.chunks else np.zeros(0, self.dtype)
+        self.chunks = []
+        return a.reshape(-1, w) if w else a
 
 
 def main():
@@ -360,6 +429,9 @@ def main():
     ap.add_argument('--exclude', default=None); ap.add_argument('--workers', type=int, default=3); ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--live', action='store_true', help='contexts from the members as they stand at each decision (context.py, shared with decode.py), not '
                     'from the prefix of the final rows: a conjunct waiting in its holder is shown (ROOT-CAUSE.md, cause 1); records get the column C_CX')
+    ap.add_argument('--mwire', action='store_true', help='with --live: the message level described like a wire (its top wires as members), so that the open '
+                    'gate after the last word can see what a coordination would gather (decode.py --end-open)')
+    ap.add_argument('--rp', action='store_true', help='records for rVSS\'s reopen and point moves (OPEN label REOPEN_LAB, REOPEN, POINT, POINTC records)')
     a = ap.parse_args()
     post = {}
     for f in a.stations.split(','):
@@ -382,9 +454,9 @@ def main():
     is_train = a.kind == 'train'
     dev_of = lambda t: int(hashlib.sha1(t.encode()).hexdigest()[:8], 16) % 100 == 0
     vocab, gvocab = {}, {'': 0}
-    toks, gb, ga, posts, msgs, W, RW, REC, TERMS, FACT, EVALS, REQ, texts = [], [], [], [], [], [], [], [], [], [], [], [], []
+    toks, gb, ga, msgs, W, RW, TERMS, FACT, EVALS, REQ = (Buf() for _ in range(10)); REC = Buf(np.int32); posts, texts = [], []
     with Pool(a.workers) as pool:
-        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text']), a.live) for l in lines), chunksize=64)
+        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text']), a.live, a.rp, a.mwire) for l in lines), chunksize=64)
         for res in it:
             if 'error' in res:
                 count['replay error'] += 1; count['errors'][res['error'][:40]] = count['errors'].get(res['error'][:40], 0) + 1; continue
@@ -430,14 +502,13 @@ def main():
                 EVALS.append((mi, fam, bk, len(REQ), len(need)))
                 REQ.extend([(x + c0) if x >= 0 else -1 for x in need])
             count['kept'] += 1
-    I = lambda x, w=None: np.array(x, np.int64).reshape(-1, w) if w else np.array(x, np.int64)
-    np.savez(a.out + '.npz', msgs=I(msgs, 13), wires=I(W, 8), rows=I(RW, 9), toks=I(toks), gb=I(gb), ga=I(ga),
-             post=np.concatenate(posts), rec=np.array(REC, np.int32).reshape(-1, NCOL + int(a.live)), terms=I(TERMS, 3), fact=I(FACT, 2),
-             evals=I(EVALS, 5), req=I(REQ))
+    count.update(wires=len(W), rows=len(RW), tokens=len(toks), records=len(REC), terms=len(TERMS), factors=len(FACT), evals=len(EVALS))
+    np.savez(a.out + '.npz', msgs=msgs.array(13), wires=W.array(8), rows=RW.array(9), toks=toks.array(), gb=gb.array(), ga=ga.array(),
+             post=np.concatenate(posts), rec=REC.array(NCOL + int(a.live)), terms=TERMS.array(3), fact=FACT.array(2),
+             evals=EVALS.array(5), req=REQ.array())
     json.dump(list(vocab), open(a.out + '.vocab.json', 'w'))
     json.dump(list(gvocab), open(a.out + '.gaps.json', 'w'))
     json.dump(texts, open(a.out + '.texts.json', 'w'))
-    count.update(wires=len(W), rows=len(RW), tokens=len(toks), records=len(REC), terms=len(TERMS), factors=len(FACT), evals=len(EVALS))
     json.dump(count, open(a.out + '.count.json', 'w'), indent=1)
     print(json.dumps(count))
 

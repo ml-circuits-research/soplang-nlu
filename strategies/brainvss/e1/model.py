@@ -42,6 +42,10 @@ REFT = {'subject': {'nominal', 'coordination'}, 'complement': {'nominal', 'coord
         'conjunct': {'clause', 'nominal', 'relation'}, 'ellipsis': {'clause'}, 'rel': {'relation', 'coordination'},
         'top': {'clause', 'nominal', 'relation', 'coordination'}}
 NG = 7          # gate outputs: close, open x 5, gather
+# --rp (rVSS's reopen and point): 7 more gate outputs after these: the open gate's reopen option, the reopen choice
+# (one candidate), the point gate's four keys (prep.POINT_KEYS; "none" is a fixed 0), the point choice (one candidate)
+G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE = 7, 8, 9, 13
+NG_RP = 14
 
 
 def gap_stars(gvocab, D):
@@ -62,8 +66,9 @@ class GateMem(nn.Module):
 
 
 class E1(nn.Module):
-    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False):
         super().__init__()
+        self.rp = rp; NG = NG_RP if rp else globals()['NG']; self.ng = NG
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
         self.register_buffer('W', W); self.register_buffer('G', G)
         rng = np.random.default_rng(20261127); phi_s = rng.normal(0, 0.5, D).astype(np.float32); qperm = rng.permutation(D)
@@ -242,7 +247,7 @@ class E1(nn.Module):
 
     def coord_gates(self, c):
         ci = torch.nonzero(c['coordrec'])[:, 0]
-        out = torch.zeros(len(c['xt']), NG, device=c['ks'].device)
+        out = torch.zeros(len(c['xt']), self.ng, device=c['ks'].device)
         if not len(ci): return out
         ig = c['isgather'][ci][:, None]
         A = torch.where(ig, c['ks'][ci], c['lcks_X'][ci])
@@ -251,7 +256,7 @@ class E1(nn.Module):
 
     def stack_gates(self, c, tX, qs):
         D = self.D; gi = torch.nonzero(c['gate'])[:, 0]
-        out = torch.zeros(len(c['xt']), NG, device=qs.device)
+        out = torch.zeros(len(c['xt']), self.ng, device=qs.device)
         if not len(gi): return out
         sel = lambda d: {k: v[gi] for k, v in d.items() if torch.is_tensor(v) and v.dim() >= 1 and len(v) == len(c['xt'])}
         cc = sel(c)
@@ -369,6 +374,7 @@ class E1(nn.Module):
             vA = view(rec[:, C_A], rec[:, C_ANB], rec[:, C_AXT], rec[:, C_AOPEN], p_s)
             cur = rec[:, C_CUR]; n1 = torch.where(b['right'][cur] >= 1, cur + 1, cur); n2 = torch.where(b['right'][n1] >= 1, n1 + 1, n1)
             gate = (kind == K['CLOSE']) | (kind == K['OPEN']) | (kind == K['ALTCLOSE']) | (kind == K['ALTOPEN'])
+            if self.rp: gate = gate | (kind == K['REOPEN']) | (kind == K['POINT']) | (kind == K['POINTC'])
             out.update(child_X=vX['child'], xt_H=rec[:, C_HXT], ko_H=vH['ko'], kprev_H=vH['last'], Rprev_H=vH['Rprev'], dprev_H=vH['dprev'],
                        dpos_H=rec[:, C_HDPOS], pathpre_H=vH['pathpre'], empty_H=vH['empty'], child_H=vH['child'],
                        xt_A=rec[:, C_AXT], ko_A=vA['ko'], last_A=vA['last'], empty_A=vA['empty'], child_A=vA['child'],

@@ -23,7 +23,7 @@ import argparse, json, math, os, sys, time
 import numpy as np
 import torch, torch.nn as nn
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from model import E1, Data, word_stars, gap_stars, polar, NK, DRAW
+from model import E1, Data, word_stars, gap_stars, polar, NK, DRAW, NG, NG_RP, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
 from prep import KINDS, K, FAM, BUCKETS, KEYS, OPEN_LAB, FORMS, ASIDE
 from prep import C_KIND, C_X, C_STOK, C_SWIRE, C_PS, C_CUR, C_LAB, C_ROW, C_XT, C_OPEN, C_RANK
 
@@ -62,6 +62,10 @@ def open_mask(b):
     return m
 
 
+def rec_cur(b):
+    return b['rec'][:, C_CUR]
+
+
 def forward(model, b, want_cos=True):
     kap, pi = model.kinds(b['wid'], b['left'], b['right'], b['post'], b['gb'], b['ga'])
     piY = model.child_kinds(b, kap)
@@ -69,7 +73,12 @@ def forward(model, b, want_cos=True):
     logits, addr, gates, Dr, g = model.core(c)
     rec = b['rec']; kind = rec[:, C_KIND]
     out = dict(kap=kap, pi=pi, piY=piY, c=c, logits=logits, addr=addr, gates=gates)
-    ol = gates[:, 1:6].masked_fill(~open_mask(b), -1e9); out['open'] = ol
+    ol = gates[:, 1:6].masked_fill(~open_mask(b), -1e9)
+    if model.rp:        # --rp: the open gate's sixth option, reopen (not after the last word)
+        isend = b['right'][rec_cur(b)] == 0
+        ol = torch.cat([ol, gates[:, G_REOPEN:G_REOPEN + 1].masked_fill(isend[:, None], -1e9)], 1)
+        out['point'] = torch.cat([torch.zeros_like(gates[:, :1]), gates[:, G_POINT:G_POINT + 4]], 1)
+    out['open'] = ol
     fr = torch.nonzero(kind == K['FORM'])[:, 0]
     X = rec[fr, C_X].clamp_min(0); op = rec[fr, C_OPEN]
     out['form_idx'] = fr
@@ -110,7 +119,7 @@ def joint_loss(out, b, wins=False, norm=False):
     open: the open option's logit) plus the word's key log-probability where it lands (the gold key for the gold path,
     the best key for the others). -> mean of -log p(gold) over words, the records the softmax covers"""
     rec = b['rec']; kind = rec[:, C_KIND]; dev = rec.device
-    cl = out['gates'][:, 0]; ol = out['open']; lsm = torch.log_softmax(out['logits'], -1)
+    cl = out['gates'][:, 0]; ol = out['open'][:, :5]; lsm = torch.log_softmax(out['logits'], -1)      # (--rp: not the reopen option)
     fo, frec, ft = b['f_out'], b['f_rec'], b['f_term']
     isclose = (kind[frec] == K['CLOSE']) | (kind[frec] == K['ALTCLOSE'])
     if norm:      # each gate decision as its local log-probability: bounded, so paths of different lengths stay comparable
@@ -166,11 +175,15 @@ def losses(out, b, no_gate_loss=False, joint=False, norm=False):
         cm = cm & ~covered; om = om & ~covered          # the gate decisions no word's softmax covers (after the last word)
     if not no_gate_loss:
         L['close'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 0], lab.float().clamp(0, 1), reduction='none'), cm)
-        L['open'] = wmean(nn.functional.cross_entropy(out['open'], lab.clamp(0, 4), reduction='none'), om)
+        L['open'] = wmean(nn.functional.cross_entropy(out['open'], lab.clamp(0, out['open'].shape[1] - 1), reduction='none'), om)
     else:   # the type of what opens, given that something opens
         tl = out['open'][:, 1:]
         L['open type'] = wmean(nn.functional.cross_entropy(tl, (lab - 1).clamp(0, 3), reduction='none'), om & (lab > 0))
     L['gather'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 6], lab.float().clamp(0, 1), reduction='none'), gm)
+    if 'point' in out:      # --rp
+        L['reopen'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, G_RCHOICE], lab.float().clamp(0, 1), reduction='none'), kind == K['REOPEN'])
+        L['point'] = wmean(nn.functional.cross_entropy(out['point'], lab.clamp(0, 4), reduction='none'), kind == K['POINT'])
+        L['pointc'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, G_PCHOICE], lab.float().clamp(0, 1), reduction='none'), kind == K['POINTC'])
     fr = out['form_idx']
     if len(fr):
         fw = w[fr]; L['form'] = (nn.functional.cross_entropy(out['form'], lab[fr].clamp_min(0), reduction='none') * fw).sum() / fw.sum()
@@ -187,6 +200,10 @@ def record_right(out, b):
     right = torch.where(kind == K['CLOSE'], (g[:, 0] > 0).long() == lab, right)
     right = torch.where(kind == K['GATHER'], (g[:, 6] > 0).long() == lab, right)
     right = torch.where(kind == K['OPEN'], out['open'].argmax(1) == lab, right)
+    if 'point' in out:
+        right = torch.where(kind == K['REOPEN'], (g[:, G_RCHOICE] > 0).long() == lab, right)
+        right = torch.where(kind == K['POINTC'], (g[:, G_PCHOICE] > 0).long() == lab, right)
+        right = torch.where(kind == K['POINT'], out['point'].argmax(1) == lab, right)
     fr = out['form_idx']
     right[fr] = out['form'].argmax(1) == lab[fr]
     return right
@@ -205,7 +222,7 @@ def evaluate(model, D, dev, bs=256, limit=0):
             out = forward(model, b)
             right = record_right(out, b)
             rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; area = b['rarea']
-            for kn in ('PLACE', 'CHILD', 'CLAIM', 'CLOSE', 'OPEN', 'FORM', 'GATHER', 'CONJ'):
+            for kn in ('PLACE', 'CHILD', 'CLAIM', 'CLOSE', 'OPEN', 'FORM', 'GATHER', 'CONJ') + (('REOPEN', 'POINT', 'POINTC') if model.rp else ()):
                 m = (kind == K[kn]) & (lab >= 0)
                 for an, am in (('all', m), ('webmeet', m & (area == 0)), ('general', m & (area == 1))):
                     add(f'{kn} | {an}', int((right & am).sum()), int(am.sum()))
@@ -255,6 +272,10 @@ def main():
     ap.add_argument('--eval-only', action='store_true', help='no training: evaluate the --init model (its own settings) under teacher forcing')
     ap.add_argument('--init', default='', help='start from this run\'s model.pt (new parameters start fresh)')
     ap.add_argument('--gm', type=int, default=0, help='slots of the pair memories G1, G2 (0: --M); from a smaller --init, the trained slots are repeated with a little noise on the keys, so the start reads as the init')
+    ap.add_argument('--mwire', action='store_true', help='records from prep.py --mwire (the message level described like a wire): only noted in the run\'s '
+                    'arguments, so that decode.py builds the same contexts')
+    ap.add_argument('--rp', action='store_true', help='ROOT-CAUSE.md cause 2b: rVSS\'s reopen and point moves (needs records from prep.py --rp); from an --init without them, '
+                    'the trained gate outputs are kept and the new ones start fresh')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     dev = torch.device('cpu' if a.cpu else 'cuda'); torch.set_num_threads(a.threads)
@@ -269,7 +290,7 @@ def main():
     W = torch.as_tensor(word_stars(words, a.D)).to(dev); G = torch.as_tensor(gap_stars(gaps, a.D)).to(dev)
     devsplit = np.nonzero(TR.msgs[:, 8] == 1)[0]; trainset = np.nonzero(TR.msgs[:, 8] == 0)[0]
     print(f'data: train {len(trainset)} messages (dev split {len(devsplit)} left out), {len(TR.rec)} records; eval {EV.n} messages; vocab {len(words)}; {time.time()-t0:.0f}s', flush=True)
-    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin).to(dev)
+    model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp).to(dev)
     if a.init:
         sd = torch.load(os.path.join(a.init, 'model.pt'), map_location=dev, weights_only=False)['state']
         own = model.state_dict()
@@ -279,6 +300,14 @@ def main():
                 r = own[gname + '.Q'].shape[0] // q.shape[0]
                 sd[gname + ".Q"] = q.repeat(r, 1) + 0.3 * torch.randn(r * q.shape[0], q.shape[1], device=q.device) * (torch.arange(r * q.shape[0], device=q.device) >= q.shape[0])[:, None]
                 sd[gname + '.V'] = v.repeat(r, 1)
+        if a.rp:          # --rp from a model without it: the gate tensors grow from NG to NG_RP outputs; keep the trained ones
+            for k_, v_ in list(sd.items()):
+                if k_ in own and own[k_].dim() == v_.dim() and own[k_].shape != v_.shape:
+                    dims = [d for d in range(v_.dim()) if own[k_].shape[d] != v_.shape[d]]
+                    if len(dims) == 1 and v_.shape[dims[0]] == NG and own[k_].shape[dims[0]] == NG_RP:
+                        nv = own[k_].clone().to(v_.device); nv.narrow(dims[0], 0, NG).copy_(v_)
+                        if k_ == 'gl.bias': nv[NG:] = -4.0       # the new options start rare
+                        sd[k_] = nv
         sd = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape and k not in ('W', 'G')}
         print('init from', a.init, ':', len(sd), 'of', len(own), 'tensors', flush=True)
         model.load_state_dict(sd, strict=False)
