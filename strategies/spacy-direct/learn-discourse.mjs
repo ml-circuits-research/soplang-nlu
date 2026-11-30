@@ -16,7 +16,7 @@
 // around the words (determiners, pronouns, modals, "to") are the only words named here.
 import {writeFileSync} from 'node:fs'
 import {wordsOf} from '../../lib/syntax.mjs'
-import {readLabels} from '../../tests/benchmark/syntax/lib.mjs'
+import {rawMessages} from './raw-messages.mjs'
 
 // determiners, which open a nominal; the words after which a verb stands
 const DETERMINER = new Set(['the', 'a', 'an', 'this', 'that', 'these', 'those', 'every', 'each', 'some', 'any', 'no', 'another',
@@ -32,7 +32,7 @@ const EDGE_SHARE = 0.9
 const LEAST_APART = 3, APART_SHARE = 0.05
 const MOST_PLACED = 4
 
-const texts = [...readLabels(process.argv[2]).files.keys()]
+const texts = [...rawMessages(process.argv[2])]
 // word -> [all uses, set off on both sides (or alone), opening a sentence before other words, ending the message
 // after other words, after a determiner, after "to", a subject pronoun or a modal]
 const counts = new Map()
