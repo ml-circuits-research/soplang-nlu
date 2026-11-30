@@ -29,6 +29,52 @@ def live_members(S, h):
 
 SINGLE_REF = {'subject', 'ellipsis', 'to'}       # reference keys that hold one value in a finished circuit
 
+# --valid-rules (job C, E1V2.md; prep.py and decode.py set it, off by default): the reader may not build the states
+# behind the invalid circuits seen on records v6. 0: off. 1: a wire holding a repeated subject or ellipsis cannot close
+# (the labels never do), nor a non-relation holding a repeated to, nor anything holding a repeat after the last word;
+# an ellipsis points only to a clause with a verb; a coordination's conjuncts are of one type. 2: as 1, and a relation
+# holding a repeated to cannot close either (the labels do that 20 times on dev, then reopen it: 2 costs those labels).
+VALID = [0]
+
+
+def set_valid(level):
+    VALID[0] = int(level or 0)
+
+
+def dup_keys(S, h):
+    """the single-valued reference keys wire h holds more than once now (children and points)"""
+    nd = S.node(h)
+    ks = [S.nodes[c].key for c in nd.children if S.nodes[c].key in SINGLE_REF] + [k for k, _ in getattr(nd, 'refs', []) if k in SINGLE_REF]
+    return {k for k in ks if ks.count(k) > 1}
+
+
+def close_ok(S, h):
+    """--valid-rules: may wire h close with the repeats it holds"""
+    if not VALID[0]: return True
+    d = dup_keys(S, h)
+    if not d: return True
+    if S.p >= S.n or d & {'subject', 'ellipsis'} or VALID[0] >= 2: return False
+    return S.node(h).t == 'relation'          # the labels' pattern: a relation with two to's, reopened later
+
+
+def point_ok(S, key, h):
+    """--valid-rules: an ellipsis names a clause that has a verb (validateSyntax: ellipsis-of-a-clause-without-verb)"""
+    return not (VALID[0] and key == 'ellipsis' and not any(k == 'verb' for _, k in S.nodes[h].words))
+
+
+def conjunct_type(S, h):
+    """the type of coordination h's conjuncts so far (None: none yet)"""
+    nd = S.node(h)
+    ts = [S.nodes[c].t for c in nd.children if S.nodes[c].key == 'conjunct'] + [S.nodes[t].t for k, t in getattr(nd, 'refs', []) if k == 'conjunct']
+    return ts[0] if ts else None
+
+
+def conjunct_ok(S, coord, star):
+    """--valid-rules: may star join coordination coord as a conjunct (validateSyntax: mixed-conjuncts)"""
+    if not VALID[0] or S.node(coord).t != 'coordination': return True
+    t = conjunct_type(S, coord)
+    return t is None or S.nodes[star].t == t
+
 
 def dup_single(S, h):
     """a single-valued reference key of wire h holds more than one star now (conjuncts waiting for their coordination:
@@ -71,6 +117,7 @@ def close_gate(S, nopen, parity2=False):
     coordination at the end, inside a still-open clause)"""
     if not closable(S): return None
     h = S.top().h
+    if not close_ok(S, h): return None
     # parity2: a single-valued key may hold several stars during reading (conjuncts waiting for their coordination, which
     # may open later or after a reopen of the wire: the late oracle's convention); the reader's old rule refused the
     # second star instead, which made 57 dev labels unreadable. After the last word a wire with such a key must let a

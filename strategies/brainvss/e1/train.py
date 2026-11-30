@@ -317,6 +317,8 @@ def main():
                     'kind) against this many prototype stars per gate output; part weights start at 0 (0: off)')
     ap.add_argument('--starread-lin', action='store_true', help='E1S repair: the wire-star parts read by a complex linear map per gate output that starts at zero '
                     '(in place of the prototypes; the gradient is the star bundle itself, so the module learns from step 0)')
+    ap.add_argument('--valid-rules', type=int, default=0, help='job C: the records were written with prep.py --valid-rules N: only noted in the run\'s arguments, so that '
+                    'decode.py reads with the same rules (context.VALID)')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     ap.add_argument('--fast-real', action='store_true', help='SPEED.md: Re(x @ Y^H) and real-weighted mixes of complex stars as real matmuls (the same numbers up to float rounding)')
     ap.add_argument('--fast-votes', action='store_true', help='SPEED.md: the stack parts\' eight route-book votes in one pass sharing the terms the type tried does not change (the same numbers up to float rounding)')
