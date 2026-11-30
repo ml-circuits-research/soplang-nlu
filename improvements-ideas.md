@@ -248,6 +248,11 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   lr 0.001: 1,209. Long run stopped. Running: e4, the same architecture from scratch on v6 (the lineage was trained 5
   epochs on mismatched records); Astra review of the plateau (ASTRA-PLATEAU.md). Official benchmark: merged spans and
   whole documents now go to the judge (in progress).
+- brainVSS e2-k5 on the official benchmark (seed 1 NLU sample, 1,600; greedy, --valid-rules 1, CPU; 660 new circuits
+  judged by Codex Sol): GOAL 60.5% (L9 572, L10 167, L8 229; rejected 597, no circuit 35 = 16 no finished reading + 19
+  invalid) vs spaCy 86.8%, rVSS 73.8%; spacy+brainvss 89.4%, rvss+brainvss 77.3%, all three 91.0% (vs spacy+rvss 90.5%);
+  only 8 messages right for brainVSS alone; 93 of its 597 rejected circuits equal rVSS's or spaCy's
+  (eval-results/2026-11-30-official-1/README.md).
 - Disk, second cleanup (2026-11-30 noon): deleted .local-data/brainvss/e1/v3/train.npz and v5/train.npz (training
   records of the old versions, 7.6 GB; regenerable with prep.py without flags and with --live --rp --mwire; their
   dev and fresh-f records and all models are kept) and e1/smoke (0.8 GB of old smoke runs). Records v4 and v6 kept.

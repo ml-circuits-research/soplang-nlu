@@ -26,13 +26,21 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | spacy | 86.8% | 787 | 0 | 602 | 211 | 0 | 0 | 86.8% |
 | rvss | 73.8% | 678 | 0 | 502 | 412 | 8 | 0 | 73.8% |
+| brainvss | 60.5% | 572 | 167 | 229 | 597 | 35 | 0 | 60.5% |
 | spacy+rvss | 90.5% | 875 | 0 | 573 | 152 | 0 | 0 | 90.5% |
+| spacy+brainvss | 89.4% | 863 | 105 | 463 | 169 | 0 | 0 | 89.4% |
+| rvss+brainvss | 77.3% | 759 | 113 | 365 | 363 | 0 | 0 | 77.3% |
+| spacy+rvss+brainvss | 91.0% | 909 | 93 | 454 | 144 | 0 | 0 | 91.0% |
 
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | spacy | 1.00 | 86.8% | 1600 (100.0%) | 1389 | 211 (13.2% of single readings) | 0 |
 | rvss | 0.99 | 73.8% | 1592 (99.5%) | 1180 | 412 (25.9% of single readings) | 0 |
+| brainvss | 0.98 | 60.5% | 1565 (97.8%) | 968 | 597 (38.1% of single readings) | 0 |
 | spacy+rvss | 1.46 | 86.8% | 858 (53.6%) | 830 | 28 (3.3% of single readings) | 0 |
+| spacy+brainvss | 1.55 | 86.8% | 723 (45.2%) | 687 | 36 (5.0% of single readings) | 0 |
+| rvss+brainvss | 1.49 | 73.8% | 812 (50.7%) | 696 | 116 (14.3% of single readings) | 0 |
+| spacy+rvss+brainvss | 1.90 | 86.8% | 601 (37.6%) | 586 | 15 (2.5% of single readings) | 0 |
 
 ### Joined texts (from 10% of the sample)
 
@@ -42,7 +50,11 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | spacy | 81.9% | 75 | 15 | 41 | 0 | 29 | 0 | 0 | 0 | 81.9% |
 | rvss | 54.4% | 54 | 6 | 27 | 0 | 71 | 1 | 1 | 0 | 54.4% |
+| brainvss | no output |
 | spacy+rvss | 84.4% | 81 | 14 | 40 | 0 | 25 | 0 | 0 | 0 | 84.4% |
+| spacy+brainvss | no output |
+| rvss+brainvss | no output |
+| spacy+rvss+brainvss | no output |
 
 Linked spans (maximal runs of consecutive messages that a reader tied together across the junctions), judged as one text each:
 
@@ -63,9 +75,13 @@ Linked spans (maximal runs of consecutive messages that a reader tied together a
 
 | Reader | GOAL | L9 | L10 | L8 | Accepted as part of a linked span | Rejected (L1-L6) | No circuit (L0) | Merged, span with no valid circuit | Waiting | GOAL if every waiting reading is accepted | Whole texts accepted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 31.2% | 23 | 58 | 1 | 0 | 129 | 1 | 2 | 49 | 49.8% | 19 of 100 |
-| rvss | 6.5% | 10 | 7 | 0 | 0 | 145 | 37 | 11 | 53 | 26.6% | 1 of 100 |
-| spacy+rvss | 31.9% | 23 | 60 | 1 | 0 | 120 | 0 | 2 | 57 | 53.6% | 19 of 100 |
+| spacy | 31.2% | 23 | 58 | 1 | 0 | 132 | 1 | 2 | 46 | 48.7% | 19 of 100 |
+| rvss | 6.5% | 10 | 7 | 0 | 0 | 146 | 37 | 11 | 52 | 26.2% | 1 of 100 |
+| brainvss | no output |
+| spacy+rvss | 31.9% | 23 | 60 | 1 | 0 | 123 | 0 | 2 | 54 | 52.5% | 19 of 100 |
+| spacy+brainvss | no output |
+| rvss+brainvss | no output |
+| spacy+rvss+brainvss | no output |
 
 Per case (a case is accepted when every row of it is accepted, a row of a linked span by the span's verdict): 95 paragraph cases (11,138 words, one row each) and 5 document cases (168 rows, 7,089 words).
 
@@ -84,9 +100,9 @@ Linked spans (maximal runs of consecutive rows of a document that a reader tied 
 
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 0.99 | 31.2% | 260 (98.9%) | 82 | 129 (49.6% of single readings) | 49 |
-| rvss | 0.82 | 6.5% | 215 (81.7%) | 17 | 145 (67.4% of single readings) | 53 |
-| spacy+rvss | 1.75 | 31.6% | 63 (24.0%) | 24 | 29 (46.0% of single readings) | 10 |
+| spacy | 0.99 | 31.2% | 260 (98.9%) | 82 | 132 (50.8% of single readings) | 46 |
+| rvss | 0.82 | 6.5% | 215 (81.7%) | 17 | 146 (67.9% of single readings) | 52 |
+| spacy+rvss | 1.75 | 31.6% | 63 (24.0%) | 24 | 31 (49.2% of single readings) | 8 |
 
 ### The 100 held-out long texts, rows given separately (for comparison)
 
@@ -94,9 +110,13 @@ Linked spans (maximal runs of consecutive rows of a document that a reader tied 
 
 | Reader | GOAL | L9 | L10 | L8 | Rejected (L1-L6) | No circuit (L0) | Waiting | GOAL if every waiting reading is accepted | Whole texts accepted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 39.9% | 24 | 80 | 1 | 135 | 1 | 22 | 48.3% | 19 of 100 |
-| rvss | 11.4% | 16 | 14 | 0 | 182 | 31 | 20 | 19.0% | 1 of 100 |
-| spacy+rvss | 41.8% | 27 | 82 | 1 | 131 | 0 | 22 | 50.2% | 19 of 100 |
+| spacy | 39.9% | 24 | 80 | 1 | 139 | 1 | 18 | 46.8% | 19 of 100 |
+| rvss | 11.4% | 16 | 14 | 0 | 183 | 31 | 19 | 18.6% | 1 of 100 |
+| brainvss | no output |
+| spacy+rvss | 41.8% | 27 | 82 | 1 | 135 | 0 | 18 | 48.7% | 19 of 100 |
+| spacy+brainvss | no output |
+| rvss+brainvss | no output |
+| spacy+rvss+brainvss | no output |
 
 Per case (a case is accepted when every row of it is accepted): 95 paragraph cases (11,138 words, one row each) and 5 document cases (168 rows, 7,089 words).
 
@@ -108,9 +128,9 @@ Per case (a case is accepted when every row of it is accepted): 95 paragraph cas
 
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 1.00 | 39.9% | 262 (99.6%) | 105 | 135 (51.5% of single readings) | 22 |
-| rvss | 0.88 | 11.4% | 232 (88.2%) | 30 | 182 (78.4% of single readings) | 20 |
-| spacy+rvss | 1.78 | 39.9% | 58 (22.1%) | 22 | 30 (51.7% of single readings) | 6 |
+| spacy | 1.00 | 39.9% | 262 (99.6%) | 105 | 139 (53.1% of single readings) | 18 |
+| rvss | 0.88 | 11.4% | 232 (88.2%) | 30 | 183 (78.9% of single readings) | 19 |
+| spacy+rvss | 1.78 | 39.9% | 58 (22.1%) | 22 | 33 (56.9% of single readings) | 3 |
 
 Where each reader's output comes from:
 
@@ -124,6 +144,7 @@ Where each reader's output comes from:
 | rvss.long | run here (stream.py, safe cuts, k=2,m=0; the parts' circuits joined per row) |
 | spacy.docs | run here (run.mjs, each document read whole) |
 | rvss.docs | run here (stream.py, safe cuts, k=2,m=0; each document read whole) |
+| brainvss.sample | taken from `.local-data/official/2026-11-30-official-1/brainvss-outputs.jsonl` (brainVSS E1 e2-k5, snapshot snap-1713363, greedy beam 1, --end-open --valid-rules 1, CPU; .local-data/official/2026-11-30-official-1/decode.sh) |
 
 The linked spans judged in this run, with the numbers before and after they were judged: [concat/linked-spans.md](concat/linked-spans.md).
 
@@ -133,11 +154,11 @@ The cut measures of rVSS on the joined texts (safe cuts, junctions found, stabil
 
 | Item | Count |
 | --- | ---: |
-| Circuits sent to the judge in this run (items) | 617 |
-| Rows waiting for Codex when `judge` last ran | 106 (78 long-text rows, 28 linked spans) in 10 calls, about 150,557 input tokens |
+| Circuits sent to the judge in this run (items) | 1277 |
+| Rows waiting for Codex when `judge` last ran | 660 (0 long-text rows, 0 linked spans) in 2 calls, about 96,100 input tokens |
 | Earlier verdicts used | 2026-11-29-nlu-benchmark: 1840; registry lines: 0 |
 
-**63 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
+**58 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
 
 Readings per reader and part before this run's judge: equal to a variant (L9), known from an earlier verdict, judged in this run, still to judge.
 
@@ -145,14 +166,19 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | --- | ---: | ---: | ---: | ---: | ---: |
 | spacy.sample | 1600 | 787 | 813 | 0 | 0 |
 | spacy.concat | 158 | 75 | 55 | 28 | 0 |
-| spacy.long | 214 | 23 | 0 | 131 | 60 |
+| spacy.long | 214 | 23 | 0 | 171 | 20 |
 | rvss.sample | 1592 | 678 | 914 | 0 | 0 |
 | rvss.concat | 135 | 54 | 49 | 32 | 0 |
-| rvss.long | 139 | 10 | 0 | 87 | 42 |
+| rvss.long | 139 | 10 | 0 | 117 | 12 |
+| brainvss.sample | 1565 | 572 | 331 | 2 | 660 |
+| brainvss.concat | 0 | 0 | 0 | 0 | 0 |
+| brainvss.long | 0 | 0 | 0 | 0 | 0 |
 | spacy.concat linked spans | 1 | 0 | 0 | 1 | 0 |
-| spacy.long linked spans | 4 | 0 | 0 | 0 | 4 |
+| spacy.long linked spans | 4 | 0 | 0 | 3 | 1 |
 | rvss.concat linked spans | 11 | 0 | 0 | 11 | 0 |
-| rvss.long linked spans | 24 | 0 | 0 | 0 | 24 |
+| rvss.long linked spans | 24 | 0 | 0 | 16 | 8 |
+| brainvss.concat linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss.long linked spans | 0 | 0 | 0 | 0 | 0 |
 
 Published 2026-11-30: 108 variants added to 27 files of nlu/.
 
@@ -172,7 +198,7 @@ Published 2026-11-30: 108 variants added to 27 files of nlu/.
 Commands (from `soplang-nlu`):
 
 ```sh
-node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --readers spacy,rvss --combine spacy+rvss
+node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --readers spacy,rvss,brainvss --combine spacy+rvss,spacy+brainvss,rvss+brainvss,spacy+rvss+brainvss
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed 1 --judge   # --only-spans: the linked spans only
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs publish --seed 1
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs report --seed 1
