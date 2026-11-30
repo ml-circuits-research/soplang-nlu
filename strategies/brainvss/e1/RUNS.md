@@ -111,6 +111,7 @@ evaluation fix; parity test 0 differences with the flag on and off).
 | s1-k3 | - (the base: one more epoch) | every move right 1,011 (41.38%); key errors 611; close errors first / later 616 / 363; opens wrong 466; dev loss 0.8692 |
 | s1-k3-lex5 | `--lex 5`: a learned table per word over the 9 word keys, for the word and the next word (0.7 MB) | every move right 1,041 (42.61%, +30); key errors 521 (-15%); close errors 642 / 367 (+26 / +4); opens wrong 471; dev loss 0.8653 |
 | s1-k3-kindlex5 | `--kind-lex 5`: a learned row of kind scores per word, added to the window's kind scores (10,269 words, 2.6 MB) | every move right 1,078 (44.13%, +67); key errors 528 (-14%); close errors 600 / 355 (-16 / -8); opens wrong 447 (-19); dev loss 0.8448 |
+| s1-k3-both | `--kind-lex 5 --lex 5` together (snapshot 72b5584, chain 8) | every move right 1,097 (44.90%, +86 over s1-k3, +19 over kind-lex alone); key errors 457 (-25%); close errors 599 / 363; opens wrong 431; dev loss 0.8735 |
 
 Reading: both per-word tables help; the index of words and roles (`--kind-lex`) helps every decision (keys, closes, opens), the key table (`--lex`) mostly keys and costs a little on closes. It supports the diagnosis that the kinds were too soft because a word's own identity barely reached them. Next: the from-scratch pairs (no stations, vector stars, general stations), then the winners combined.
 
