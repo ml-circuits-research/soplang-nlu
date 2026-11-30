@@ -26,6 +26,22 @@ from stars import seeded, phase
 _spec = importlib.util.spec_from_file_location('b1train', os.path.join(os.path.dirname(HERE), 'b1', 'train.py'))
 b1train = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(b1train)
 Mem, polar, word_stars = b1train.Mem, b1train.polar, b1train.word_stars     # B1's key-value memory, polar, word stars (imported)
+
+
+_DIST_INDEX = {}
+
+
+def dist_lookup(words, table):
+    """--dist-stars: the distributional vector of each word (strategies/brainvss/dist: learned from raw text only), by its
+    own form, else its lower-cased form, else zeros (no vector). table = {'words': [...], 'vec': (n, dim) float16}"""
+    key = id(table)
+    if key not in _DIST_INDEX: _DIST_INDEX[key] = {w: i for i, w in enumerate(table['words'])}
+    ix = _DIST_INDEX[key]; vec = np.asarray(table['vec'], dtype=np.float32)
+    out = np.zeros((len(words), vec.shape[1]), np.float32)
+    for i, w in enumerate(words):
+        j = ix.get(w, ix.get(w.lower()))
+        if j is not None: out[i] = vec[j]
+    return out
 sys.path.insert(0, HERE)
 from prep import KEYS, DOM, TYP, XT, TFORMS, OPEN_LAB, FORMS, KINDS, K, NST, TOP, ASIDE
 from prep import C_MSG, C_KIND, C_X, C_NB, C_STOK, C_SWIRE, C_PS, C_DPOS, C_CUR, C_LAB, C_NHELD, C_ROW, C_XT, C_OPEN, C_RANK
@@ -79,7 +95,7 @@ class GateMem(nn.Module):
 
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
-                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0, kind_rows=0, no_stations=False):
+                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0, kind_rows=0, no_stations=False, dist_dim=0, dist_scale=2.0):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -212,6 +228,18 @@ class E1(nn.Module):
         if kind_rows:
             self.register_buffer('kindrow', torch.full((W.shape[0],), kind_rows, dtype=torch.long))   # set by train.py
             self.TK = nn.Parameter(torch.zeros(kind_rows + 1, C))                                     # row kind_rows: unseen
+        # --dist-stars (strategies/brainvss/dist/README.md): word stars made from distributional vectors learned from raw text
+        # (no label, no dictionary). A word's vector v (unit length, dist_dim numbers) becomes a star by a fixed random phase
+        # projection, exp(i * s * R v) with R Gaussian (D, dist_dim): a fractional power encoding (Frady, Kleyko and Sommer),
+        # whose stars' similarity is about exp(-s^2 |v - u|^2 / 2), so similar words get similar stars. These stars join the
+        # kind window beside the identity stars and the stations, with their own weights per offset (lamd). A word with no
+        # vector adds nothing. DV holds the vectors of the vocabulary (set by train.py; decode.py sets it per message from the
+        # table saved with the model). Made last (no torch random draws: R comes from a seeded numpy generator).
+        self.dist_dim, self.dist_scale = dist_dim, dist_scale
+        if dist_dim:
+            self.register_buffer('DV', torch.zeros(W.shape[0], dist_dim))
+            self.register_buffer('RP', torch.as_tensor(np.random.default_rng(20261130).normal(0, 1, (D, dist_dim)).astype(np.float32)), persistent=False)
+            self.lamd = nn.Parameter(torch.tensor([0.35, 0.6, 1.0, 2.0, 1.0, 0.6, 0.35]))
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
@@ -273,10 +301,13 @@ class E1(nn.Module):
         hv = self._mix(post, self.Hs)
         n = len(wid); ar = torch.arange(n, device=wid.device)
         x = self.lamg[0] * self.G[gb][:, self.rho[2]] + self.lamg[1] * self.G[ga][:, self.rho[4]]
+        if self.dist_dim:       # --dist-stars: the distributional stars of the run's tokens (zero for a word with no vector)
+            dv = self.DV[wid]; dstar = polar(self.dist_scale * (dv @ self.RP.T)) * (dv.abs().sum(-1) > 0)[:, None]
         for j, d in enumerate(range(-3, 4)):
             ok = ((left >= -d) if d < 0 else (right >= d) if d > 0 else torch.ones_like(left, dtype=torch.bool))[:, None]
             idx = (ar + d).clamp(0, n - 1)
             x = x + self.lam[j] * self.W[wid[idx]][:, self.rho[j]] * ok + self.lamh[j] * hv[idx][:, self.rho[j]] * ok
+            if self.dist_dim: x = x + self.lamd[j] * dstar[idx][:, self.rho[j]] * ok
         x = x / x.abs().clamp_min(1e-6)
         Kc = polar(self.K)
         if self.kind_rows:      # --kind-lex: the word's own row joins the window's scores

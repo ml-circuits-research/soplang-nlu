@@ -23,7 +23,7 @@ import argparse, json, math, os, sys, time
 import numpy as np
 import torch, torch.nn as nn
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from model import E1, Data, word_stars, gap_stars, polar, NK, DRAW, NG, NG_RP, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
+from model import E1, Data, word_stars, gap_stars, dist_lookup, polar, NK, DRAW, NG, NG_RP, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
 from prep import KINDS, K, FAM, BUCKETS, KEYS, OPEN_LAB, FORMS, ASIDE
 from prep import C_KIND, C_X, C_STOK, C_SWIRE, C_PS, C_CUR, C_LAB, C_ROW, C_XT, C_OPEN, C_RANK
 try: from prep import C_OMASK
@@ -289,7 +289,7 @@ def evaluate(model, D, dev, bs=256, limit=0):
 
 
 # the arguments that fix the model's shape and inputs: an --eval-only run takes them from the --init model, not from the command line
-ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'no_stations', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
+ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'no_stations', 'dist_stars', 'dist_dim', 'dist_scale', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
              'one_softmax', 'joint', 'joint_norm')
 
 
@@ -336,6 +336,10 @@ def main():
     ap.add_argument('--kind-lex', type=int, default=0, help='a learned index of words and their roles: a table with one row of C numbers per word, added to the word\'s '
                     'kind scores before the softmax, zero at the start; N: words seen fewer than N times in the training split share the unseen row (0: off)')
     ap.add_argument('--no-stations', action='store_true', help='the kinds without the station model (its probabilities read as zero): a measurement of what the stations are worth; from scratch only')
+    ap.add_argument('--dist-stars', default='', help='strategies/brainvss/dist: the folder of the distributional vectors (vocab.json, vec<dim>.f16.npy); their stars '
+                    'join the kind window (model.py); the table is saved with the model; from scratch only (empty: off)')
+    ap.add_argument('--dist-dim', type=int, default=64, help='with --dist-stars: the vectors\' size (64 or 128)')
+    ap.add_argument('--dist-scale', type=float, default=2.0, help='with --dist-stars: s in exp(i s R v): star similarity about exp(-s^2 |v-u|^2 / 2)')
     ap.add_argument('--look-lex', action='store_true', help='PLATEAU.md: the route book\'s lexical lookahead drawing: the word\'s own star and the next word\'s star, '
                     'each bound to a learned star of the wire type (zero at the start), join the key vote')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
@@ -376,7 +380,16 @@ def main():
     a.kind_rows = kind_rows
     model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
                 fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
-                C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows, no_stations=a.no_stations).to(dev)
+                C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows, no_stations=a.no_stations,
+                dist_dim=a.dist_dim if a.dist_stars else 0, dist_scale=a.dist_scale).to(dev)
+    dtab = None
+    if a.dist_stars:    # the vectors table: the --init model's own when it has one (an evaluation reads what was trained), else the folder's
+        if a.init: dtab = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('dist')
+        if dtab is None:
+            dtab = {'words': json.load(open(os.path.join(a.dist_stars, 'vocab.json'))), 'vec': np.load(os.path.join(a.dist_stars, 'vec%d.f16.npy' % a.dist_dim)),
+                    'source': os.path.abspath(a.dist_stars)}
+        model.DV.copy_(torch.as_tensor(dist_lookup(words, dtab)))
+        print('dist-stars: %d of %d words of the vocabulary have a vector (%s)' % (int((model.DV.abs().sum(-1) > 0).sum()), len(words), dtab.get('source')), flush=True)
     if a.kind_lex:      # --kind-lex N: rows for the words seen at least N times in the training split (the dev split excluded)
         model.kindrow.copy_(torch.as_tensor(kindrow)); print('kind-lex: rows for', kind_rows, 'words seen at least', a.kind_lex, 'times', flush=True)
     if a.lex:           # --lex N: rows for the words seen at least N times in the training split (the dev split excluded)
@@ -398,7 +411,7 @@ def main():
                         nv = own[k_].clone().to(v_.device); nv.narrow(dims[0], 0, NG).copy_(v_)
                         if k_ == 'gl.bias': nv[NG:] = -4.0       # the new options start rare
                         sd[k_] = nv
-        sd = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape and k not in ('W', 'G')}
+        sd = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape and k not in ('W', 'G', 'DV')}
         print('init from', a.init, ':', len(sd), 'of', len(own), 'tensors', flush=True)
         model.load_state_dict(sd, strict=False)
     nparam = {n_: int(p_.numel()) for n_, p_ in model.named_parameters()}
@@ -435,7 +448,7 @@ def main():
                 line = f'step {step}/{steps_total} ' + ' '.join(f'{k} {v.item():.4f}' for k, v in L.items()) + ' | ' + ' '.join(f'{k} {v:.3f}' for k, v in accs.items()) + f' | {time.time()-t1:.0f}s'
                 print(line, flush=True); log.append(line)
     train_s = time.time() - t1
-    if not a.eval_only: torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps}, a.out + '/model.pt')
+    if not a.eval_only: torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps, **({'dist': dtab} if dtab is not None else {})}, a.out + '/model.pt')
     res = {'args': vars(a), 'learned parameters': sum(nparam.values()), 'parameters by tensor': nparam, 'train messages': int(len(order)),
            'steps': step, 'train seconds': round(train_s), 'log': log[-5:]}
     t2 = time.time()

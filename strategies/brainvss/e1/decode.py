@@ -27,7 +27,7 @@ os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from model import E1, word_stars, gap_stars, polar, NK, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
+from model import E1, word_stars, gap_stars, dist_lookup, polar, NK, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
 from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code, XNONE, REOPEN_LAB, POINT_KEYS, reopen_cands, point_cands
 from context import live_members, can_close as ctx_can_close, closable as ctx_closable, close_gate, end_asks_open, open_legal, conjunct_ok, set_valid
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
@@ -71,7 +71,9 @@ class Reader:
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
-                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0), no_stations=a.get('no_stations', False))
+                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0), no_stations=a.get('no_stations', False),
+                    dist_dim=a.get('dist_dim', 64) if a.get('dist_stars') else 0, dist_scale=a.get('dist_scale', 2.0))
+        self.dtab = ck.get('dist')                     # --dist-stars: the vectors table saved with the model
         self.widx = {w: i for i, w in enumerate(ck.get('words', []))}       # --lex: the model's vocabulary (word text -> index)
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
@@ -97,6 +99,7 @@ class Reader:
         m = self.m; n = len(words)
         toks = list(words) + ['</s>']
         m.W = torch.as_tensor(word_stars(toks, self.D))
+        if m.dist_dim: m.DV = torch.as_tensor(dist_lookup(toks, self.dtab))     # --dist-stars: the message's vectors by text
         if m.lex_rows:       # --lex: each token's row by its text (unknown or rare words: the unseen row)
             self.lexr = [int(m.lexrow[self.widx[w]]) if w in self.widx else m.lex_rows for w in toks]
         # --kind-lex: each token's row of the kind table by its text (unknown or rare words: the unseen row)
