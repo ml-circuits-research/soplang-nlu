@@ -225,6 +225,18 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   rootcause/e2.sh with SNAP and TRAIN_ARGS), teacher-forced dev table after each; test --lex 5 and a sharper kind
   assignment as from-scratch pairs; then free decode, fresh f, the official sample again (decode recipe in
   .local-data/official/2026-11-30-official-1/decode.sh).
+- Results 13:00-14:00: e6-k2 (512 word kinds) 961 every move right vs e5-k2 981: not adopted, 64 stays (keys 650 vs 665,
+  but closes +14%). New flag `--kind-lex N` (commit 72b5584; a learned row of kind scores per word, the owner's
+  "index of words and roles"; parity 0 differences) and a fix: `--eval-only` takes the model's shape from its saved
+  arguments. Found: the kind temperature beta_k never moves from 30 in any run; every decision reads a word only
+  through its soft kind. NOW on the GPU, stage s1 (RUNS.md "Stage s1"): s1-k3 (e5-k2 + one epoch, stage learning rates
+  0.005 / 0.002), then s1-k3-lex5, then s1-k3-kindlex5 (chain3.sh, chain4.sh; lines in e2/scratch.log; ~35 min each).
+  NEXT: pick the arm(s) that win, continue epoch by epoch to 8, then free decode on dev and the official sample.
+  Other work started: READMEs of both repos rewritten as clear maps (which formalizers are active; what the dataset
+  holds); hmm-rules is being measured on the official sample (agent); the owner decided contractions are read as
+  macros ("can't" = "can not", "it's" = "it is"; possessive 's stays): an agent prepares the cutter, the migration
+  tool and a dry run in a worktree, to apply when no labelling job writes (docs/project/later-work.md); punctuation
+  is weak evidence: measure each reader with commas removed.
 - Running agents: only the bulk general labelling supervisor (Codex Sol judging,
   cap 289,700 rows after step 02; all 940k general messages labelled: judged, rule b, or provisional pick).
 - Official benchmark now judges linked spans and reads the 5 documents whole (seed 1: no linked span accepted;

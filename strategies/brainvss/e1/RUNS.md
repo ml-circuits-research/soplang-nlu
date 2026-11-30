@@ -85,10 +85,32 @@ messages, teacher forcing. Close errors inside the text: first / later close at 
 | --- | --- | ---: | --- | --- | ---: | ---: | ---: | --- |
 | e4-k2 | one learning rate, 0.01 (as every E1 run so far) | 905 (37.04%) | 719 / 428 | 687 / 462 | 542 | 752 | 1.0869 | 4bac62f |
 | e5-k2 | rVSS's optimiser setup: phase tables at 0.02, scalars at 0.005, pct-start 0.05 | 981 (40.16%) | 645 / 387 | 610 / 424 | 512 | 665 | 0.9705 | 1713363 |
+| e6-k2 | e5-k2's setup with 512 word kinds (`--C 512`; second-level and constellation kinds stay 64) | 961 (39.34%) | 730 / 449 | 670 / 511 | 545 | 650 | 0.9744 | 9b13358 |
 
 Reading: the optimiser setup alone gives +76 messages with every move right at the same budget, with fewer errors
 of every kind (closes -10%, keys -12%). It becomes the base for the from-scratch runs that follow (e6-k2: 512 word
 kinds). For reference, the old lineage after 9 epochs is at 1,207; these runs are at 2.
+
+Reading of e6-k2 (the owner's question whether 64 word kinds are too few): at the same budget 512 kinds do not help.
+Word-key errors fall a little (665 to 650) and close-atom errors too (589 to 580), but the gates get worse (close
+errors +14%, opens wrong 512 to 545), and 20 fewer messages have every move right. The number of kinds is not the
+limit at this budget; 64 stays. Not tested: more epochs with 512, and 512 for the second-level kinds. Note: chain 2
+evaluated e6-k2's close groups without `--C 512` (snapshot 9b13358 built the default shape and dropped the kind
+stars silently); the numbers above are the redone ones. From commit 72b5584 an evaluation takes the model's shape
+from its saved arguments.
+
+## Stage s1: epoch 3 from e5-k2, three arms (coordinator, 2026-11-30 afternoon)
+
+All from e5-k2, one epoch, rVSS's later-stage learning rates (phase tables 0.005, scalars 0.002, warm-up 0.05),
+records v6, seed 1, batch 128. One difference per arm against s1-k3. Scripts: `.local-data/brainvss/e1/e2/chain3.sh`
+(snapshot 9b13358) and `chain4.sh` (snapshot 72b5584 = 9b13358 + the `--kind-lex` flag, off by default, and the
+evaluation fix; parity test 0 differences with the flag on and off).
+
+| Run | What differs | Result |
+| --- | --- | --- |
+| s1-k3 | - (the base: one more epoch) | running |
+| s1-k3-lex5 | `--lex 5`: a learned table per word over the 9 word keys, for the word and the next word (0.7 MB) | queued |
+| s1-k3-kindlex5 | `--kind-lex 5`: a learned row of kind scores per word, added to the window's kind scores (10,269 words, 2.6 MB) | queued |
 
 ## Lexical screens from e2-k5 (coordinator, 2026-11-30)
 
