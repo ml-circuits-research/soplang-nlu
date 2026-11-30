@@ -3135,5 +3135,34 @@ export function repairWords(units) {
     changed++
   }
 
+  // 87. "do" never supports the "have" of a perfect: English says "what have I scheduled" or "what do I have", never "do I
+  //     have scheduled" as one verb. So where "do" and "have" are both auxiliaries of one participle ("What do I have
+  //     scheduled this week?", "what days do i have booked"), "have" is the main verb that "do" supports: it takes the
+  //     words before it (the question word, "do", the subject), and the participle, with the words after it, is a
+  //     clause that says how the object of "have" stands: it describes that object, or completes "have" when no object
+  //     is written.
+  for (const have of units) {
+    if (!have.word || have.quoted || have.lower !== 'have' || !['aux', 'auxpass'].includes(have.dep) || have.head === have.index) continue
+    const participle = units[have.head]
+    if (!['VBN', 'VBD'].includes(participle.tag) || participle.index < have.index) continue
+    // (the parser hangs "do" and the subject on the participle or on "have")
+    const parts = [...under(participle), ...under(have)]
+    const support = parts.find(part => ['do', 'does', 'did'].includes(part.lower) && part.dep === 'aux' && part.index < have.index)
+    // (only the subject stands between them)
+    const subject = parts.find(part => SUBJECT.has(part.dep) && part.index > support?.index && part.index < have.index)
+    if (!support || !subject || units.slice(support.index + 1, have.index).some(part => part.word && !within(part, subject))) continue
+    have.head = participle.head === participle.index ? have.index : participle.head
+    have.dep = participle.head === participle.index ? 'ROOT' : participle.dep
+    have.pos = 'VERB'
+    have.tag = 'VB'
+    for (const part of parts) if (part.index < have.index) part.head = have.index
+    // the participle says how the object of "have" stands ("have X scheduled"): it describes that object, or completes
+    // "have" when the object is not written
+    const object = under(have).find(part => part.dep === 'dobj' && part !== participle)
+    participle.head = object ? object.index : have.index
+    participle.dep = object ? 'acl' : 'xcomp'
+    changed++
+  }
+
   return changed
 }
