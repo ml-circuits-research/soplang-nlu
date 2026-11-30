@@ -413,6 +413,22 @@ class Data:
         self.tstart = np.searchsorted(tm, np.arange(self.n + 1))
         em = self.evals[:, 0] if len(self.evals) else np.zeros(0, np.int64)
         self.estart = np.searchsorted(em, np.arange(self.n + 1))
+        self._stay = None
+
+    def stay_pairs(self):
+        """--one-softmax (variant b): for every OPEN record, the index of the CLOSE record that said "stay" for the same
+        wire before the same word (the same state: close competed with this open decision), else -1"""
+        if self._stay is None:
+            rec = self.rec; kind = rec[:, C_KIND]
+            idx = np.nonzero(((kind == K['CLOSE']) & (rec[:, C_LAB] == 0)) | (kind == K['OPEN']))[0]
+            o = np.lexsort((idx, rec[idx, C_CUR], rec[idx, C_X], rec[idx, C_MSG])); s = idx[o]
+            same = np.zeros(len(s), bool)
+            same[1:] = (rec[s[1:], C_MSG] == rec[s[:-1], C_MSG]) & (rec[s[1:], C_X] == rec[s[:-1], C_X]) & (rec[s[1:], C_CUR] == rec[s[:-1], C_CUR])
+            pair = np.full(len(rec), -1, np.int64)
+            ok = np.zeros(len(s), bool); ok[1:] = same[1:] & (kind[s[1:]] == K['OPEN']) & (kind[s[:-1]] == K['CLOSE'])
+            pair[s[ok]] = s[np.nonzero(ok)[0] - 1]
+            self._stay = pair
+        return self._stay
 
     def batch(self, ms, dev, evals=False):
         ms = np.sort(np.asarray(ms)); M = self.msgs[ms]; nm = len(ms)
@@ -448,6 +464,8 @@ class Data:
                    rec=g(rec), rweight=g(M[cloc, 6].astype(np.float32)), rarea=g(M[cloc, 7]), rmsg=g(cloc),
                    term_rec=g(T[:, 0] + csh[tml]), f_rec=g(F[:, 0] + csh[f_msg]), f_out=g(F[:, 1]), f_term=g(f_term), nmsg=nm,
                    marea=g(M[:, 7]))
+        if self._stay is not None:          # --one-softmax: the paired stay record of each OPEN record, local to the batch
+            sp = self._stay[cidx]; out['stay_pair'] = g(np.where(sp >= 0, sp + csh[cloc], -1))
         if evals:
             es = self.estart[ms]; ee = self.estart[ms + 1]
             eid = ar(es, ee - es); eml = np.repeat(np.arange(nm), ee - es)

@@ -70,7 +70,8 @@ class Reader:
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False))
-        self.mwire = bool(a.get('mwire', False))       # prep.py --mwire: the message level has members (its top wires)
+        self.mwire = bool(a.get('mwire', False))
+        self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
         self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
@@ -400,6 +401,8 @@ class Reader:
                     # wires (the open gate is asked there, as in the training records); else the message ends here
                     if h == 'M' and not E.held and not (getattr(self, 'end_open', False) and H.nopen < 3 and S.node(h).children): H.done = True; out.append(H); continue
                     todo.append((H, 'O')); continue
+                if self.one and self.closable(S) and self.can_close(S, h):
+                    todo.append((H, 'J')); continue          # --one-softmax: close competes with place and the opens
                 if self.closable(S) and self.can_close(S, h):
                     lp, gates = self.run([self.ctx(H, h, ('w', S.p), 'PLACE')])
                     g = float(gates[0, 0]); lc, ls = -math.log1p(math.exp(-g)), -math.log1p(math.exp(g))
@@ -446,6 +449,10 @@ class Reader:
             if ol.max() < -1e8: ol[0] = 0.0
             lo = torch.log_softmax(ol, -1)
             best = float(lo.max())
+            if phase == 'J':             # --one-softmax (variant b): one softmax over close, place and the open types
+                lf = torch.log_softmax(torch.cat([gates[0, :1], ol]), -1); lo = lf[1:]; best = float(lf.max())
+                if float(lf[0]) >= best - branch_lim:
+                    G = H.clone(); G.logp += float(lf[0]); todo += [(K, 'C') for K in self.do_close(G, branch=True)]
             for i in torch.argsort(lo, descending=True).tolist():
                 if lo[i] < -1e8 or lo[i] < best - branch_lim: break
                 if i == 0:
