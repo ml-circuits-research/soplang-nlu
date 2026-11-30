@@ -48,6 +48,17 @@ G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE = 7, 8, 9, 13
 NG_RP = 14
 
 
+def re_mm(x, Y):
+    """Re(x @ Y.conj().T) for complex x (n, D) and Y (M, D), as one real matmul on the interleaved views (SPEED.md: half the
+    arithmetic of the complex product, of which the imaginary part was thrown away)"""
+    return torch.view_as_real(x).flatten(-2) @ torch.view_as_real(Y).flatten(-2).T
+
+
+def mix_mm(a, Y):
+    """a.to(complex) @ Y for real a (n, M) and complex Y (M, D), as one real matmul (SPEED.md)"""
+    return torch.view_as_complex((a @ torch.view_as_real(Y).flatten(-2)).unflatten(-1, (-1, 2)))
+
+
 def gap_stars(gvocab, D):
     out = np.zeros((len(gvocab), D), np.complex64)
     for i, g in enumerate(gvocab):
@@ -59,15 +70,21 @@ class GateMem(nn.Module):
     """a key-value memory over pair codes whose values are gate numbers (attention over M learned key stars)"""
     def __init__(self, D, M, nout):
         super().__init__(); self.Q = nn.Parameter(torch.rand(M, D) * 6.283); self.V = nn.Parameter(torch.zeros(M, nout))
-        self.beta = nn.Parameter(torch.tensor(20.0)); self.D = D
+        self.beta = nn.Parameter(torch.tensor(20.0)); self.D = D; self.fast = False
     def forward(self, q):
-        a = torch.softmax(self.beta * (q @ polar(self.Q).conj().T).real / math.sqrt(self.D), -1)
+        if self.fast: a = torch.softmax(self.beta * re_mm(q, polar(self.Q)) / math.sqrt(self.D), -1)        # --fast-real
+        else: a = torch.softmax(self.beta * (q @ polar(self.Q).conj().T).real / math.sqrt(self.D), -1)
         return a @ self.V
 
 
 class E1(nn.Module):
-    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0):
+    def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
+                 fast_real=False, fast_votes=False):
         super().__init__()
+        # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
+        # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
+        # in one pass, sharing the terms that do not depend on the type tried
+        self.fast_real, self.fast_votes = fast_real, fast_votes
         self.rp = rp; NG = NG_RP if rp else globals()['NG']; self.ng = NG
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
         self.register_buffer('W', W); self.register_buffer('G', G)
@@ -152,8 +169,25 @@ class E1(nn.Module):
         if starread:
             self.SPr = nn.Parameter(torch.rand(NG, 4, starread, D) * 6.283)
             self.su = nn.Parameter(torch.zeros(4)); self.sbeta = nn.Parameter(torch.full((4,), 8.0))
+        for m_ in self.modules():
+            if isinstance(m_, GateMem): m_.fast = fast_real
 
     # ---- helpers
+    def _re(self, x, Y):
+        """Re(x @ Y^H)"""
+        return re_mm(x, Y) if self.fast_real else (x @ Y.conj().T).real
+
+    def _mix(self, a, Y):
+        """real weights a (n, M) mixing complex stars Y (M, D)"""
+        return mix_mm(a, Y) if self.fast_real else a.to(torch.complex64) @ Y
+
+    def _mem(self, m, q):
+        """B1's key-value memory m (b1 Mem) on q; with fast_real its two products as real matmuls"""
+        if not self.fast_real or not hasattr(m, 'Q'): return m(q)          # (decode.py's FastMem: its own frozen tables)
+        a = torch.softmax(m.beta * re_mm(q, polar(m.Q)) / math.sqrt(m.D), -1)
+        v = mix_mm(a, polar(m.V))
+        return v / v.abs().clamp_min(1e-6)
+
     def _pol(self, name):
         """polar() of a learned phase table; cached once frozen for reading (decode.py)"""
         c = getattr(self, '_frozen', None)
@@ -173,7 +207,7 @@ class E1(nn.Module):
 
     def kinds(self, wid, left, right, post, gb, ga):
         """kinds of a run of messages' tokens (left/right: tokens to the message's start/end)"""
-        hv = post.to(torch.complex64) @ self.Hs
+        hv = self._mix(post, self.Hs)
         n = len(wid); ar = torch.arange(n, device=wid.device)
         x = self.lamg[0] * self.G[gb][:, self.rho[2]] + self.lamg[1] * self.G[ga][:, self.rho[4]]
         for j, d in enumerate(range(-3, 4)):
@@ -182,8 +216,8 @@ class E1(nn.Module):
             x = x + self.lam[j] * self.W[wid[idx]][:, self.rho[j]] * ok + self.lamh[j] * hv[idx][:, self.rho[j]] * ok
         x = x / x.abs().clamp_min(1e-6)
         Kc = polar(self.K)
-        pi = torch.softmax(self.beta_k * (x @ Kc.conj().T).real / self.D, -1)
-        kap = pi.to(torch.complex64) @ Kc
+        pi = torch.softmax(self.beta_k * self._re(x, Kc) / self.D, -1)
+        kap = self._mix(pi, Kc)
         x2 = 0
         for j, d in enumerate(range(-3, 4)):
             ok = ((left >= -d) if d < 0 else (right >= d) if d > 0 else torch.ones_like(left, dtype=torch.bool))[:, None]
@@ -191,14 +225,14 @@ class E1(nn.Module):
             x2 = x2 + self.lam2[j] * kap[idx][:, self.rho[j]] * ok
         x2 = x2 / x2.abs().clamp_min(1e-6)
         K2c = polar(self.K2)
-        pi2 = torch.softmax(self.beta_k2 * (x2 @ K2c.conj().T).real / self.D, -1)
-        return kap + self.g2 * (pi2.to(torch.complex64) @ K2c), pi
+        pi2 = torch.softmax(self.beta_k2 * self._re(x2, K2c) / self.D, -1)
+        return kap + self.g2 * self._mix(pi2, K2c), pi
 
     def const_kind(self, terms):
         """terms: (n, D) the members' R_key (x) Zs(p - a_Y) (x) kind, summed per constellation by the caller -> pi over the
         64 constellation kinds"""
         ck = (terms / terms.abs().clamp_min(1e-6))[:, self.cperm]
-        return torch.softmax(self.beta_c * (ck @ self._pol('KC').conj().T).real / self.D, -1)
+        return torch.softmax(self.beta_c * self._re(ck, self._pol('KC')) / self.D, -1)
 
     # ---- every decision from its context
     def core(self, c):
@@ -227,29 +261,29 @@ class E1(nn.Module):
         qs = c['ks'][:, self.qperm]
         q1 = tX * c['ko'] * qs * self.Zs(c['dpos'])
         q2 = tX * c['kprev'] * qs * self.Zs(c['dprev'])
-        Dr = [self.A(q1), self.B(q2) * c['Rprev']]
+        Dr = [self._mem(self.A, q1), self._mem(self.B, q2) * c['Rprev']]
         step = c['pis'] @ self.thP + c['piYs'] @ self.thPC
         Dr.append(polar(c['pathpre'] + step))
         back = torch.zeros_like(q1); cl = torch.nonzero(c['claimed'] > 0)[:, 0]
-        if len(cl): back = back.index_copy(0, cl, self.Lm(q1[cl]))
+        if len(cl): back = back.index_copy(0, cl, self._mem(self.Lm, q1[cl]))
         Dr.append(back)
-        att = torch.softmax(self.beta_b * (tX * self.Zs(c['dpos']) @ self._pol('QB').conj().T).real / math.sqrt(D), -1)
+        att = torch.softmax(self.beta_b * self._re(tX * self.Zs(c['dpos']), self._pol('QB')) / math.sqrt(D), -1)
         wk = self.b[c['xt']] + att @ self.VB
-        bv = (c['empty'].float() * wk).to(torch.complex64) @ self.R
+        bv = self._mix(c['empty'].float() * wk, self.R)
         Dr.append(bv if self.beacon_raw else bv / bv.abs().clamp_min(1e-6))
         Dr = torch.stack(Dr, 1)
         oh_x = nn.functional.one_hot(c['xt'], 5).float(); oh_s = nn.functional.one_hot(c['st'], 5).float()
         g = torch.softmax(self.g(torch.cat([c['pis'], c['piYs'], oh_x, oh_s], 1)), -1)
         addr = (g.to(torch.complex64)[:, :, None] * Dr).sum(1)
         addr = addr / addr.abs().clamp_min(1e-6)
-        sim = (addr @ self.R.conj().T).real / math.sqrt(D)
+        sim = self._re(addr, self.R) / math.sqrt(D)
         logits = (self.beta * sim).masked_fill(~c['allowed'], -1e9)
         return logits, addr, Dr, g, q1, q2, tX, qs
 
     def summary(self, xt, ko, last, child, empty, j):
         """a wire's state as one star: role stars bound to its type, opener kind, last member, last condensed child (bound
         to its key) and beacon (its empty keys), normalised, bound to the depth star j; zero when there is no wire"""
-        bv = empty.float().to(torch.complex64) @ self.R
+        bv = self._mix(empty.float(), self.R)
         bv = torch.where(empty.any(1)[:, None], bv / bv.abs().clamp_min(1e-6), torch.zeros_like(bv))
         s = self.ROLE[0] * self.TX6[xt] + self.ROLE[1] * ko + self.ROLE[2] * last + self.ROLE[3] * child + self.ROLE[4] * bv
         s = s / s.abs().clamp_min(1e-6) * self.DEPTH[j]
@@ -280,7 +314,7 @@ class E1(nn.Module):
         kap_s = cc['ks'] * self.T[4].conj()
         feats = []
         Rc = self.R.conj().T / math.sqrt(D)
-        for dest in ('X', 'H'):
+        for dest in (() if self.fast_votes else ('X', 'H')):
             sfx = '' if dest == 'X' else '_H'
             xt = cc['xt' + sfx]; ok = xt != XNONE; xtc = torch.where(ok, xt, torch.full_like(xt, 4))
             base = dict(ko=cc['ko' + sfx], kprev=cc['kprev' + sfx], Rprev=cc['Rprev' + sfx], dpos=cc['dpos' + sfx], dprev=cc['dprev' + sfx],
@@ -296,9 +330,64 @@ class E1(nn.Module):
                 ds = ((Dr @ Rc).real.masked_fill(~al[:, None, :], -10)).max(-1).values.clamp(min=-1)
                 f = torch.cat([best[:, None] / 5, marg[:, None] / 5, ds], 1) * valid[:, None]
                 feats.append(f)
+        if self.fast_votes: feats = self.votes(cc, kap_s)
         g = g + self.gs(torch.cat(feats, 1))
         if self.starread: g = g + self.star_gates(cc, t, q)
         return out.index_copy(0, gi, g)
+
+    def votes(self, cc, kap_s):
+        """--fast-votes: the same features as the loop in stack_gates (eight route() calls: the incoming word tried as a word
+        and as the opener of a nominal, relation, clause, in the top and in the holder) in one pass per destination. Shared by
+        the four types tried: the distance stars, the path drawing, the beacon drawing, the vote weights' inputs but the type;
+        the opener and pair drawings of the four types come from one product each, the type moved from the query onto the
+        memory's keys (Re(u (x) T_tau . conj(Q)) = Re(u . conj(Q (x) conj(T_tau)))). The backward drawing is zero (no claim).
+        -> eight (n, 7) features in the loop's order"""
+        D = self.D; sq = math.sqrt(D); taus = (4, 0, 1, 3); n4 = len(taus)
+        Tq = self.T[list(taus)][:, self.qperm]                       # (4, D): qs = (T_tau * kap_s)[:, qperm] = Tq[tau] * kq
+        kq = kap_s[:, self.qperm]
+        mems = []
+        for m in (self.A, self.B):
+            Qp = polar(m.Q)
+            mems.append(((Qp[None] * Tq[:, None].conj()).reshape(-1, D), polar(m.V), m))
+        Rn = self.R / sq                                             # as stack_gates' Rc = R^H / sqrt(D)
+        feats = []
+        for dest in ('X', 'H'):
+            sfx = '' if dest == 'X' else '_H'
+            xt = cc['xt' + sfx]; ok = xt != XNONE; xtc = torch.where(ok, xt, torch.full_like(xt, 4)); n = len(xt)
+            tX = self.TX[xtc]; Zp = self.Zs(cc['dpos' + sfx])
+            u = [tX * cc['ko' + sfx] * kq * Zp, tX * cc['kprev' + sfx] * kq * self.Zs(cc['dprev' + sfx])]
+            Dm = []
+            for (Kt, Vp, m), uj in zip(mems, u):
+                a = torch.softmax(m.beta * self._re(uj, Kt).view(n, n4, -1) / math.sqrt(m.D), -1)
+                v = self._mix(a.reshape(n * n4, -1), Vp).view(n, n4, D)
+                Dm.append(v / v.abs().clamp_min(1e-6))
+            Dm[1] = Dm[1] * cc['Rprev' + sfx][:, None]
+            # shared: the path drawing, the beacon drawing (piYs and claimed are zero for every type tried)
+            path = polar(cc['pathpre' + sfx] + cc['pis'] @ self.thP)
+            att = torch.softmax(self.beta_b * self._re(tX * Zp, self._pol('QB')) / sq, -1)
+            wk = self.b[xtc] + att @ self.VB
+            empty = cc['empty' + sfx] & ok[:, None]
+            bv = self._mix(empty.float() * wk, self.R)
+            bv = bv if self.beacon_raw else bv / bv.abs().clamp_min(1e-6)
+            oh_x = nn.functional.one_hot(xtc, 5).float(); pz = torch.zeros_like(cc['piYs'])
+            gin = torch.cat([torch.cat([cc['pis'], pz, oh_x, nn.functional.one_hot(torch.full_like(xtc, tau), 5).float()], 1) for tau in taus])
+            g = torch.softmax(self.g(gin), -1).view(n4, n, 5).transpose(0, 1).to(torch.complex64)      # (n, 4, 5)
+            addr = g[:, :, 0, None] * Dm[0] + g[:, :, 1, None] * Dm[1] + g[:, :, 2, None] * path[:, None] + g[:, :, 4, None] * bv[:, None]
+            addr = addr / addr.abs().clamp_min(1e-6)
+            sim = self._re(addr.reshape(n * n4, D), self.R).view(n, n4, -1) / sq
+            dsm = [self._re(x.reshape(-1, D), Rn).view(n, -1, self.R.shape[0]) for x in (Dm[0], Dm[1])]
+            dss = self._re(torch.stack([path, bv], 1).reshape(-1, D), Rn).view(n, 2, -1)
+            zero = torch.zeros_like(dss[:, 0])
+            for j, tau in enumerate(taus):
+                al = (self.dom[xtc] & (self.wkey[None] if tau == 4 else self.comp[tau][None])) & ok[:, None]
+                lg = (self.beta * sim[:, j]).masked_fill(~al, -1e9)
+                valid = al.any(1)
+                lsm = torch.log_softmax(lg, -1); top = lsm.topk(2, -1).values
+                best = top[:, 0]; marg = (top[:, 0] - top[:, 1]).clamp(max=10)
+                dr = torch.stack([dsm[0][:, j], dsm[1][:, j], dss[:, 0], zero, dss[:, 1]], 1)
+                ds = dr.masked_fill(~al[:, None, :], -10).max(-1).values.clamp(min=-1)
+                feats.append(torch.cat([best[:, None] / 5, marg[:, None] / 5, ds], 1) * valid[:, None])
+        return feats
 
     def star_gates(self, cc, t, q):
         """E1S S1: the wire stars read by prototypes (see __init__) -> (n, NG)"""
@@ -335,7 +424,7 @@ class E1(nn.Module):
             r = torch.nonzero(rdepth == lvl)[:, 0]
             if not len(r): continue
             kw = self.T[4] * kap[b['tok0'][X[r]] + p[r]]
-            kc = self.T[st[r].clamp_max(3)] * (piY[cw[r].clamp_min(0)].to(torch.complex64) @ KCc)
+            kc = self.T[st[r].clamp_max(3)] * self._mix(piY[cw[r].clamp_min(0)], KCc)
             ks = torch.where(ischild[r][:, None], kc, kw)
             term = self.R[y[r].clamp_min(0)] * self.Zs(dpos[r]) * ks * (y[r] >= 0)[:, None]
             Kx = torch.zeros(NW, D, dtype=torch.complex64, device=dev).index_add(0, X[r], term)
@@ -353,7 +442,7 @@ class E1(nn.Module):
         KCc = polar(self.KC); CK = KCc.shape[0]
         piYc = piY[swire.clamp_min(0)]
         st = torch.where(isword, torch.full_like(xt, 4), b['wt'][swire.clamp_min(0)])
-        ks = torch.where(isword[:, None], self.T[4] * kap[stok.clamp_min(0)], self.T[st.clamp_max(3)] * (piYc.to(torch.complex64) @ KCc))
+        ks = torch.where(isword[:, None], self.T[4] * kap[stok.clamp_min(0)], self.T[st.clamp_max(3)] * self._mix(piYc, KCc))
         pis = pi[stok.clamp_min(0)] * isword[:, None]
         piYs = piYc * (~isword)[:, None]
         op = rec[:, C_OPEN]
@@ -361,7 +450,7 @@ class E1(nn.Module):
         # rows: star kinds, steps, keys
         rch = b['cw'] >= 0; rtok = b['tok0'][b['wire']] + b['p']
         piYr = piY[b['cw'].clamp_min(0)]
-        ks_row = torch.where(rch[:, None], self.T[b['st'].clamp_max(3)] * (piYr.to(torch.complex64) @ KCc), self.T[4] * kap[rtok])
+        ks_row = torch.where(rch[:, None], self.T[b['st'].clamp_max(3)] * self._mix(piYr, KCc), self.T[4] * kap[rtok])
         step_row = torch.where(rch[:, None], piYr @ self.thPC, pi[rtok] @ self.thP)
         cs = torch.cumsum(step_row, 0)
         y = b['y']; oh = nn.functional.one_hot(y.clamp_min(0), NK).float() * (y >= 0)[:, None]; co = torch.cumsum(oh, 0)
