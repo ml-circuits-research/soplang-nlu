@@ -37,3 +37,9 @@ First application: 456,616 picks (agreed 209,038, spaCy 149,037, rVSS 98,541), d
 | Step | Kind | Rows | Judged | Accepted | Corrected | No valid answer | Calls | Process time | Wall time | Dataset commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 04 | judge (scores 0.255-0.752; 4 parallel; replaces picks: 28,321 confirmed, 21,554 replaced) | 50,000 | 49,875 | 34,359 | 15,516 | 125 | 411 | 24.7 h | 00:22-06:44 | ca9565529 |
+| 03 | judge (scores 0.000005-0.255; 6 parallel; picks: 17,588 confirmed, 32,146 replaced) | 50,000 | 49,734 | 18,698 | 31,036 | 266 | 459 | 41.0 h | 00:10-07:02 | b1b516964 |
+| 05 | judge (scores 0.00002-0.78, newly read chunks first; 6 parallel) | 50,000 | running | | | | | | 07:05- | |
+| 06 | judge (scores 0.78-0.835; 4 parallel) | 19,700 | running | | | | | | 07:07- | |
+
+Owner 2026-11-30 (later): budget raised to ~290,000 judge rows after step 02 (289,700 with the pick check); the
+supervisor was restarted with BUDGET=289700.
