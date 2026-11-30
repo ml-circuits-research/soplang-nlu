@@ -10,6 +10,9 @@
 //   node ... make-texts.mjs rows <out.jsonl> --dir <folder> --prefix <id prefix>
 //     every row of every CSV file under <folder> as one text of one message, with its label (the official benchmark's
 //     100 held-out long texts: --dir webmeet-dataset/nlu/long-texts --prefix nlu/long-texts); id <prefix>/<file>#<row>
+//   node ... make-texts.mjs units <out.jsonl> --rows <long/rows.json of an official run> [--kind document]
+//     every text (unit) of that kind as one text, its rows joined in order (the official benchmark's 5 held-out
+//     documents, read whole: the rows of documents.jsonl, paragraphs with row false left out); id = the unit
 //   node ... make-texts.mjs long <out.jsonl>
 //     the long texts of syntactic/general/long-texts/ (read only), one text per file, rows joined (no labels yet)
 //
@@ -139,7 +142,14 @@ if (mode === 'files') {
       if (t) lines.push(t); else console.log('skipped', rel, k + 1)
     })
   }
-} else throw new Error('mode: files | sample | long | rows')
+} else if (mode === 'units') {
+  const {rows, units} = JSON.parse(readFileSync(resolve(opt('rows')), 'utf8')), kind = opt('kind', 'document')
+  const byId = new Map(rows.map(r => [r.id, r]))
+  for (const unit of units.filter(u => u.kind === kind)) {
+    const t = build(unit.unit, {set: 'units', kind, half: 'test'}, unit.rows.map(id => ({text: byId.get(id).text, id})), false)
+    if (t) lines.push(t); else console.log('skipped', unit.unit)
+  }
+} else throw new Error('mode: files | sample | long | rows | units')
 
 function walkLong(dir) {
   if (!existsSync(dir)) return []

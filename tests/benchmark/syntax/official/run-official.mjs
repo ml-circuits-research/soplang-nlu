@@ -2,7 +2,9 @@
 // One run, one seed, one folder eval-results/<date>-official-<seed>/, three parts:
 //   sample  a fresh random 10% of webmeet-dataset/nlu/ (16,000 held-out messages, Codex labels, never trained on)
 //   concat  10% of that sample joined into about 8 long texts of 15-25 messages, read by streaming with safe cuts
-//   long    the 100 fixed held-out long texts of nlu/long-texts/ (263 rows, one circuit per row)
+//   long    the 100 fixed held-out long texts of nlu/long-texts/ (263 rows): the 95 paragraphs one row each; the 5
+//           documents (168 rows) read whole like a joined text (rows joined in order, mapped back to the rows, linked
+//           spans judged); every row also read alone, reported as "rows given separately" for comparison
 // Score: GOAL, the share of messages (rows) with an acceptable reading: L9 equal to a variant of the label (sop, sop2,
 // sop3), L10 judged acceptable in this run and different from every variant, L8 accepted earlier or for a message with
 // no label. A reader gives 1-3 readings; a message counts when one of them is acceptable.
@@ -29,7 +31,8 @@
 //   --judge                    call Codex (gpt-6.2-sol, judge-batch.mjs --mode full); --max-rows <n> (default 2000)
 //                              refuses when more rows wait; --effort <e> passes to judge-batch.mjs
 //   --only-spans               judge only the packets of linked spans (see below), not the other waiting rows
-//   --packet-span <n>          rows per Codex call for linked spans (20)
+//   --from-packet <k>          judge only the packets numbered k or more (the ones a later step wrote)
+//   --packet-span <n> / --packet-span-long <n>   rows per Codex call for linked spans of joined texts (20) and of documents (5)
 // Linked spans: in the joined texts, a run of consecutive messages whose circuits a reader tied together across the
 // junctions has no circuit per message; the span (its text and the reader's sub-circuit) goes to the same judge with
 // one more rule (linked-span-rule.md). Accepted, every message of it counts as accepted ("linked"); rejected or
@@ -61,7 +64,8 @@ const dataset = resolve(packageRoot, '../webmeet-dataset'), nluDir = join(datase
 const PYTHON = process.env.OFFICIAL_PYTHON ?? '/home/salboaie/nlp-venv/bin/python'
 const SHARE = 0.1, CONCAT_SHARE = 0.1, CONCAT_MIN = 15, CONCAT_MAX = 25
 const JUDGE_MODEL = 'gpt-6.2-sol'
-const PART_NAMES = {sample: 'Fresh 10% of NLU', concat: 'Joined texts (from 10% of the sample)', long: 'The 100 held-out long texts (rows)'}
+const PART_NAMES = {sample: 'Fresh 10% of NLU', concat: 'Joined texts (from 10% of the sample)', long: 'The 100 held-out long texts (rows; the 5 documents read whole)',
+  longSeparate: 'The 100 held-out long texts, rows given separately (for comparison)'}
 
 const {words, named} = readArguments(process.argv.slice(2))
 const step = words[0]
@@ -89,6 +93,7 @@ const files = {
   sample: join(runDir, 'sample.json.gz'), lock: join(runDir, 'sample.lock.json'),
   concatSample: join(runDir, 'concat/sample.json.gz'), concatTexts: join(runDir, 'concat/texts.json'), concatLocal: join(local, 'concat-texts.jsonl'),
   longRows: join(runDir, 'long/rows.json'), longLocal: join(local, 'long-texts.jsonl'),
+  docs: join(runDir, 'long/documents.json'), docsLocal: join(local, 'long-documents.jsonl'),
   reader: (reader, part) => join(runDir, 'readers', `${reader}.${part}.jsonl`),
   estimate: join(runDir, 'judging/estimate.json'), codex: join(runDir, 'judging/codex')
 }
@@ -135,6 +140,15 @@ function prepare() {
     log(`long: ${rows.length} rows in ${units.length} texts`)
   }
   if (!existsSync(files.longLocal)) run('node', [join(longtextDir, 'make-texts.mjs'), 'rows', files.longLocal, '--dir', join(nluDir, 'long-texts'), '--prefix', 'nlu/long-texts'])
+  // the 5 documents as whole texts: their rows joined in order, as the joined texts
+  if (!existsSync(files.docsLocal)) run('node', [join(longtextDir, 'make-texts.mjs'), 'units', files.docsLocal, '--rows', files.longRows, '--kind', 'document'])
+  if (!existsSync(files.docs)) {
+    const idOf = new Map(readJson(files.longRows).rows.map(r => [r.text, r.id]))
+    const docs = readJsonl(files.docsLocal).map(t => ({id: t.id, words: t.words.length, text: t.text,
+      messages: t.messages.map(m => ({id: idOf.get(m.original), text: m.original, a: m.a, b: m.b}))}))
+    writeJson(files.docs, docs)
+    log(`documents: ${docs.length} texts, ${docs.reduce((n, t) => n + t.messages.length, 0)} rows, ${docs.reduce((n, t) => n + t.words, 0)} words`)
+  }
   const labels = readLabels(nluDir)
   keepLabelsBefore(runDir, labels, () => [...sample.map(m => m.text), ...readJson(files.longRows).rows.map(r => r.text)])
   writeState({seed, date: state.date ?? named.date ?? today, readers, combine: combos, streamConfig, share: SHARE, concatShare: CONCAT_SHARE, concatMessages: [CONCAT_MIN, CONCAT_MAX], judgeModel: JUDGE_MODEL})
@@ -203,12 +217,12 @@ function longRowsOfStream(lines) {
 function readOne(reader, part) {
   const target = files.reader(reader, part), from = fromFiles[`${reader}.${part}`]
   if (existsSync(target) && !from) { log(`${reader}.${part}: kept`); return true }
-  const texts = part === 'concat' ? readJson(files.concatTexts) : null
+  const texts = part === 'concat' ? readJson(files.concatTexts) : part === 'docs' ? readJson(files.docs) : null
   let rows, how
   if (from) {
     how = `taken from \`${relative(packageRoot, from)}\``
     const lines = readJsonl(from)
-    if (part !== 'concat') rows = part === 'long' && lines.some(l => l.parts?.some(p => p.nodes)) ? longRowsOfStream(lines) : messageRows(part, lines)
+    if (part !== 'concat' && part !== 'docs') rows = part === 'long' && lines.some(l => l.parts?.some(p => p.nodes)) ? longRowsOfStream(lines) : messageRows(part, lines)
     else {
       const byId = new Map(lines.map(l => [l.id, l]))
       rows = texts.map(t => { const l = byId.get(t.id); return l?.parts?.some(p => p.nodes) ? partsOfStream(l, t.text) : l ? {id: t.id, text: t.text, ...l.parts ? {parts: l.parts} : {sop: l.sop ?? null}, error: l.error ?? null, ms: l.ms ?? null} : {id: t.id, text: t.text, parts: null, error: 'missing'} })
@@ -216,6 +230,13 @@ function readOne(reader, part) {
     log(`${reader}.${part}: taken from ${relative(packageRoot, from)}`)
   } else if (part === 'sample' && strategyModules[reader]) {
     rows = messageRows(part, runStrategy(reader, readSample(files.sample), `${reader}-sample`)); how = 'run here (run.mjs, one message at a time)'
+  } else if (part === 'docs' && reader === 'rvss') {
+    const byId = new Map(stream(files.docsLocal, 'rvss-docs-stream').map(l => [l.id, l]))
+    rows = texts.map(t => partsOfStream(byId.get(t.id), t.text)); how = `run here (stream.py, safe cuts, ${streamConfig}; each document read whole)`
+  } else if (part === 'docs' && strategyModules[reader]) {
+    const byId = new Map(runStrategy(reader, texts.map(t => ({id: t.id, text: t.text})), `${reader}-docs`).map(r => [r.id, r]))
+    rows = texts.map(t => ({id: t.id, text: t.text, sop: byId.get(t.id)?.sop ?? null, error: byId.get(t.id)?.error ?? null, ms: byId.get(t.id)?.ms ?? null, read: 'whole'}))
+    how = 'run here (run.mjs, each document read whole)'
   } else if (part === 'concat' && reader === 'rvss') {
     const byId = new Map(stream(files.concatLocal, 'rvss-concat-stream').map(l => [l.id, l]))
     rows = texts.map(t => partsOfStream(byId.get(t.id), t.text)); how = `run here (stream.py, safe cuts, ${streamConfig})`
@@ -243,36 +264,48 @@ function readOne(reader, part) {
 
 function read() {
   const missing = []
-  for (const reader of readers) for (const part of PARTS) if (!readOne(reader, part)) missing.push(`${reader}.${part}`)
+  for (const reader of readers) for (const part of [...PARTS, 'docs']) if (!readOne(reader, part)) missing.push(`${reader}.${part}`)
   if (missing.length) log(`Missing outputs: ${missing.join(', ')}`)
   return missing
 }
 
 // ---------------------------------------------------------------- what is known: labels, earlier verdicts
-/** The readings of every message of a part for one reader: Map text -> {readings: [{sop, core}], status}. */
+/** The rows of the 5 documents read whole (readers/<reader>.docs.jsonl) override their rows read alone, unless 'longSeparate'. */
+const docsRead = reader => existsSync(files.docs) && existsSync(files.reader(reader, 'docs'))
+/**
+ * The readings of every message of a part for one reader: Map text -> {readings: [{sop, core}], status, spans}.
+ * Part 'long': the paragraphs' rows, and the documents' rows from the documents read whole (when read); part
+ * 'longSeparate': every long-text row read alone.
+ */
 function readerMessages(reader, part) {
-  const file = files.reader(reader, part)
+  const file = files.reader(reader, part === 'longSeparate' ? 'long' : part)
   if (!existsSync(file)) return null
   const lines = readJsonl(file), found = new Map()
-  if (part === 'concat') {
-    const byId = new Map(lines.map(l => [l.id, l]))
-    for (const t of readJson(files.concatTexts)) {
+  const joinedTexts = (texts, records) => {
+    const byId = new Map(records.map(l => [l.id, l]))
+    for (const t of texts) {
       messagesOfJoined(t, byId.get(t.id)).forEach(m => found.set(m.text, {readings: m.sop ? readingsOf(m.text, [m.sop]) : [], status: m.status, spans: []}))
       for (const span of mergedSpans(t, byId.get(t.id))) for (const text of span.texts) found.get(text).spans.push(span)
     }
-  } else for (const row of lines) found.set(row.text, {readings: readingsOf(row.text, sopsOfRow(row)), status: row.sop || row.readings?.length ? 'ok' : 'error'})
+  }
+  if (part === 'concat') joinedTexts(readJson(files.concatTexts), lines)
+  else {
+    for (const row of lines) found.set(row.text, {readings: readingsOf(row.text, sopsOfRow(row)), status: row.sop || row.readings?.length ? 'ok' : 'error', spans: []})
+    if (part === 'long' && docsRead(reader)) joinedTexts(readJson(files.docs), readJsonl(files.reader(reader, 'docs')))
+  }
   return found
 }
 function allReaderMessages() {
   const out = {}
-  for (const reader of readers) { out[reader] = {}; for (const part of PARTS) out[reader][part] = readerMessages(reader, part) }
+  const parts = [...PARTS, 'longSeparate']
+  for (const reader of readers) { out[reader] = {}; for (const part of parts) out[reader][part] = readerMessages(reader, part) }
   for (const combo of combos) {
     const members = combo.split('+')
     out[combo] = {}
-    for (const part of PARTS) {
+    for (const part of parts) {
       if (members.some(m => !out[m]?.[part])) { out[combo][part] = null; continue }
       const found = new Map()
-      for (const {text} of messagesOfPart(part)) {
+      for (const {text} of messagesOfPart(part === 'longSeparate' ? 'long' : part)) {
         const of = members.map(m => out[m][part].get(text) ?? {readings: [], status: 'error'})
         const readings = combineReadings(of.map(x => x.readings))
         // the linked spans of the members, each once (a span is one more reading of the message)
@@ -284,8 +317,8 @@ function allReaderMessages() {
   }
   return out
 }
-/** The linked spans of a reader on the joined texts, each once: [{text, sop, core, texts, first, last}]. */
-const spansOfReader = reader => [...new Map([...readerMessages(reader, 'concat') ?? new Map()].flatMap(([, m]) => m.spans ?? []).map(sp => [sp.text + '\0' + sp.first + '\0' + sp.texts[0], sp])).values()]
+/** The linked spans of a reader on the joined texts (part 'concat') or the documents read whole ('long'), each once: [{text, sop, core, texts, first, last}]. */
+const spansOfReader = (reader, part = 'concat') => [...new Map([...readerMessages(reader, part) ?? new Map()].flatMap(([, m]) => m.spans ?? []).map(sp => [sp.text + '\0' + sp.first + '\0' + sp.texts[0], sp])).values()]
 const runTexts = () => new Set([...readSample(files.sample).map(m => m.text), ...readJson(files.longRows).rows.map(r => r.text)])
 
 /**
@@ -325,10 +358,12 @@ function judge() {
   const longTextsSet = new Set(readJson(files.longRows).rows.map(r => r.text))
   // every reading of every base reader, as the rows collectItems reads (combinations add no circuit of their own)
   const outputs = readers.map(reader => ({strategy: reader, rows: PARTS.flatMap(part => [...byReader[reader][part] ?? new Map()].flatMap(([text, m]) => m.readings.map(r => ({text, core: r.core, normal: r.sop}))))}))
+  const longSpanTexts = new Set(readers.flatMap(reader => spansOfReader(reader, 'long').map(sp => sp.text)))
   const earlier = readItems(runDir)
   const first = collectItems(outputs, memory, {earlier, labels: labelsBefore})
-  // the linked spans of the joined texts, with a valid sub-circuit: items of their own, marked `span`, never published
-  const spanOutputs = readers.map(reader => ({strategy: reader, rows: spansOfReader(reader).filter(sp => sp.core).map(sp => ({text: sp.text, core: sp.core, normal: normalForm(sp.text, sp.sop).sop}))}))
+  // the linked spans of the joined texts and of the documents read whole, with a valid sub-circuit: items of their own,
+  // marked `span`, never published
+  const spanOutputs = readers.map(reader => ({strategy: reader, rows: ['concat', 'long'].flatMap(part => spansOfReader(reader, part)).filter(sp => sp.core).map(sp => ({text: sp.text, core: sp.core, normal: normalForm(sp.text, sp.sop).sop}))}))
   const second = collectItems(spanOutputs, memory, {earlier: first.items, labels: labelsBefore})
   for (const item of second.added) item.span = true
   const items = second.items, added = [...first.added, ...second.added]
@@ -345,15 +380,15 @@ function judge() {
       else counts.toJudge++
     }
   }
-  for (const reader of readers) {
-    const counts = settled[`${reader}.concat linked spans`] = {readings: 0, variant: 0, earlierVerdict: 0, thisRun: 0, toJudge: 0}
-    for (const sp of spansOfReader(reader).filter(sp => sp.core)) { counts.readings++; if (verdicts.get(sp.text)?.get(sp.core)) counts.thisRun++; else counts.toJudge++ }
+  for (const reader of readers) for (const part of ['concat', 'long']) {
+    const counts = settled[`${reader}.${part} linked spans`] = {readings: 0, variant: 0, earlierVerdict: 0, thisRun: 0, toJudge: 0}
+    for (const sp of spansOfReader(reader, part).filter(sp => sp.core)) { counts.readings++; if (verdicts.get(sp.text)?.get(sp.core)) counts.thisRun++; else counts.toJudge++ }
   }
-  const spanItems = added.filter(item => item.span)
+  const spanShort = added.filter(item => item.span && !longSpanTexts.has(item.text)), spanLong = added.filter(item => item.span && longSpanTexts.has(item.text))
   const short = added.filter(item => !item.span && !longTextsSet.has(item.text)), long = added.filter(item => !item.span && longTextsSet.has(item.text))
-  const size = Number(named.packet ?? 400), sizeLong = Number(named['packet-long'] ?? 20), sizeSpan = Number(named['packet-span'] ?? 20)
+  const size = Number(named.packet ?? 400), sizeLong = Number(named['packet-long'] ?? 20), sizeSpan = Number(named['packet-span'] ?? 20), sizeSpanLong = Number(named['packet-span-long'] ?? 5)
   const packets = [...writeJudging(runDir, items, short, size), ...long.length ? writeJudging(runDir, items, long, sizeLong) : [],
-    ...spanItems.length ? writeJudging(runDir, items, spanItems, sizeSpan) : []]
+    ...spanShort.length ? writeJudging(runDir, items, spanShort, sizeSpan) : [], ...spanLong.length ? writeJudging(runDir, items, spanLong, sizeSpanLong) : []]
   copyFileSync(join(here, 'linked-span-rule.md'), join(runDir, 'judging/RULES-linked-spans.md'))
   if (!added.length && !existsSync(join(runDir, 'key/items.jsonl'))) writeJsonl(join(runDir, 'key/items.jsonl'), items)
   mkdirSync(files.codex, {recursive: true})
@@ -364,12 +399,12 @@ function judge() {
   }
   // the estimate: every packet that has no verdicts yet
   const rulesChars = readFileSync(join(syntaxDir, 'rules.md'), 'utf8').length
-  const pending = pendingPackets().filter(p => !named['only-spans'] || p.span)
+  const pending = pendingPackets().filter(p => (!named['only-spans'] || p.span) && p.k >= Number(named['from-packet'] ?? 0))
   const rowChars = pending.reduce((n, p) => n + p.rows.reduce((m, r) => m + JSON.stringify(r).length, 0), 0)
   const promptChars = pending.length * (rulesChars + 900) + rowChars
   const estimate = {model: JUDGE_MODEL, mode: 'full', items: items.length, newItems: added.length, newShort: short.length, newLong: long.length,
     pendingPackets: pending.length, pendingRows: pending.reduce((n, p) => n + p.rows.length, 0), pendingLongRows: pending.filter(p => p.long).reduce((n, p) => n + p.rows.length, 0),
-    pendingSpanRows: pending.filter(p => p.span).reduce((n, p) => n + p.rows.length, 0), onlySpans: !!named['only-spans'],
+    pendingSpanRows: pending.filter(p => p.span).reduce((n, p) => n + p.rows.length, 0), onlySpans: !!named['only-spans'], fromPacket: named['from-packet'] ? Number(named['from-packet']) : null,
     codexCalls: pending.length, promptChars, approxInputTokens: Math.round(promptChars / 4), approxOutputTokens: Math.round(pending.reduce((n, p) => n + p.rows.length, 0) * 60),
     memory: {registryLines: fromRegistry, earlierRuns: runs}, settled}
   writeJson(files.estimate, estimate)
@@ -474,8 +509,17 @@ function report() {
   const names = [...readers, ...combos]
   const results = {run: runName, seed, date: state.date, readers, combine: combos, parts: {}, judge: existsSync(files.estimate) ? readJson(files.estimate) : null, verdictProblems: problems.length}
   const longRows = readJson(files.longRows)
-  for (const part of PARTS) {
-    const messages = messagesOfPart(part)
+  const wordsOfRow = new Map(longRows.rows.map(r => [r.id, wordsOf(r.text).length]))
+  const textOfId = new Map(longRows.rows.map(r => [r.id, r.text]))
+  /** The 100 cases of the long part by kind: cases, words, accepted (every row accepted). */
+  const casesOf = outcomeOfText => Object.fromEntries(['paragraph', 'document'].map(kind => {
+    const units = longRows.units.filter(u => u.kind === kind)
+    return [kind, {cases: units.length, rows: units.reduce((n, u) => n + u.rows.length, 0), words: units.reduce((n, u) => n + u.rows.reduce((m, id) => m + wordsOfRow.get(id), 0), 0),
+      accepted: units.filter(u => u.rows.every(id => outcomeOfText.get(textOfId.get(id)) === 'accepted')).length}]
+  }))
+  for (const part of [...PARTS, 'longSeparate']) {
+    const messages = messagesOfPart(part === 'longSeparate' ? 'long' : part)
+    if (part === 'longSeparate' && !readers.some(docsRead)) continue
     results.parts[part] = {messages: messages.length, readers: {}}
     for (const name of names) {
       const found = byReader[name][part]
@@ -487,14 +531,16 @@ function report() {
         outcomeOfText.set(text, addToScore(score, m.readings.map(r => level(text, r.core)), m.status, (m.spans ?? []).map(spanLevel).filter(Boolean)))
       }
       const entry = {...score, ...sharesOf(score)}
-      if (part === 'concat' && readers.includes(name)) {
+      if ((part === 'concat' || part === 'long') && readers.includes(name)) {
         entry.spans = emptySpanScore()
-        for (const sp of spansOfReader(name)) addSpanToScore(entry.spans, spanLevel(sp), sp.texts.length)
+        for (const sp of spansOfReader(name, part)) addSpanToScore(entry.spans, spanLevel(sp), sp.texts.length)
       }
-      if (part === 'long') {
-        const textOf = new Map(longRows.rows.map(r => [r.id, r.text]))
+      if (part === 'long' || part === 'longSeparate') {
         entry.texts = longRows.units.length
-        entry.textsAccepted = longRows.units.filter(u => u.rows.every(id => outcomeOfText.get(textOf.get(id)) === 'accepted')).length
+        entry.textsAccepted = longRows.units.filter(u => u.rows.every(id => outcomeOfText.get(textOfId.get(id)) === 'accepted')).length
+        entry.cases = casesOf(outcomeOfText)
+        const docRows = new Set(longRows.units.filter(u => u.kind === 'document').flatMap(u => u.rows.map(id => textOfId.get(id))))
+        entry.documentRows = {rows: docRows.size, accepted: [...docRows].filter(text => outcomeOfText.get(text) === 'accepted').length}
       }
       results.parts[part].readers[name] = entry
     }
@@ -509,17 +555,31 @@ function report() {
 const pct = x => x === null || x === undefined ? '—' : (100 * x).toFixed(1) + '%'
 function renderTables(results) {
   const out = []
-  for (const part of PARTS) {
+  for (const part of [...PARTS, 'longSeparate']) {
     const p = results.parts[part]
-    out.push(`### ${PART_NAMES[part]}`, '', `${p.messages} ${part === 'long' ? 'rows' : 'messages'}.`, '',
-      `| Reader | GOAL | L9 | L10 | L8 |${part === 'concat' ? ' Accepted as part of a linked span |' : ''} Rejected (L1-L6) | No circuit (L0) |${part === 'concat' ? ' Merged, span with no valid circuit |' : ''} Waiting | GOAL if every waiting reading is accepted |${part === 'long' ? ' Whole texts accepted |' : ''}`,
-      `| --- | ---: | ---: | ---: | ---: |${part === 'concat' ? ' ---: |' : ''} ---: | ---: |${part === 'concat' ? ' ---: |' : ''} ---: | ---: |${part === 'long' ? ' ---: |' : ''}`)
+    if (!p) continue
+    const isLong = part === 'long' || part === 'longSeparate', linked = part === 'concat' || part === 'long'
+    out.push(`### ${PART_NAMES[part]}`, '', `${p.messages} ${isLong ? 'rows' : 'messages'}.`, '',
+      `| Reader | GOAL | L9 | L10 | L8 |${linked ? ' Accepted as part of a linked span |' : ''} Rejected (L1-L6) | No circuit (L0) |${linked ? ' Merged, span with no valid circuit |' : ''} Waiting | GOAL if every waiting reading is accepted |${isLong ? ' Whole texts accepted |' : ''}`,
+      `| --- | ---: | ---: | ---: | ---: |${linked ? ' ---: |' : ''} ---: | ---: |${linked ? ' ---: |' : ''} ---: | ---: |${isLong ? ' ---: |' : ''}`)
     for (const [name, s] of Object.entries(p.readers)) {
       if (!s) { out.push(`| ${name} | no output |`); continue }
-      out.push(`| ${name} | ${pct(s.goal)} | ${s.L9} | ${s.L10} | ${s.L8} |${part === 'concat' ? ` ${s[LINKED] ?? 0} |` : ''} ${s.rejected} | ${s.L0} |${part === 'concat' ? ` ${s.merged} |` : ''} ${s.waiting} | ${pct(s.atMost)} |${part === 'long' ? ` ${s.textsAccepted} of ${s.texts} |` : ''}`)
+      out.push(`| ${name} | ${pct(s.goal)} | ${s.L9} | ${s.L10} | ${s.L8} |${linked ? ` ${s[LINKED] ?? 0} |` : ''} ${s.rejected} | ${s.L0} |${linked ? ` ${s.merged} |` : ''} ${s.waiting} | ${pct(s.atMost)} |${isLong ? ` ${s.textsAccepted} of ${s.texts} |` : ''}`)
     }
-    if (part === 'concat' && Object.values(p.readers).some(s => s?.spans)) {
-      out.push('', 'Linked spans (maximal runs of consecutive messages that a reader tied together across the junctions), judged as one text each:', '',
+    if (isLong && Object.values(p.readers).some(s => s?.cases)) {
+      const sep = results.parts.longSeparate?.readers ?? {}
+      const c0 = Object.values(p.readers).find(s => s?.cases).cases
+      out.push('', `Per case (a case is accepted when every row of it is accepted${part === 'long' ? ', a row of a linked span by the span\'s verdict' : ''}): ${c0.paragraph.cases} paragraph cases (${c0.paragraph.words.toLocaleString('en')} words, one row each) and ${c0.document.cases} document cases (${c0.document.rows} rows, ${c0.document.words.toLocaleString('en')} words).`, '',
+        `| Reader | Paragraph cases accepted | Document cases accepted | All cases accepted | Document rows accepted |${part === 'long' && Object.keys(sep).length ? ' Document rows accepted, rows given separately |' : ''}`,
+        `| --- | ---: | ---: | ---: | ---: |${part === 'long' && Object.keys(sep).length ? ' ---: |' : ''}`)
+      for (const [name, s] of Object.entries(p.readers)) {
+        if (!s?.cases) continue
+        const c = s.cases, o = sep[name]?.documentRows
+        out.push(`| ${name} | ${c.paragraph.accepted} of ${c.paragraph.cases} | ${c.document.accepted} of ${c.document.cases} | ${c.paragraph.accepted + c.document.accepted} of ${c.paragraph.cases + c.document.cases} | ${s.documentRows.accepted} of ${s.documentRows.rows} |${part === 'long' && Object.keys(sep).length ? ` ${o ? `${o.accepted} of ${o.rows}` : '—'} |` : ''}`)
+      }
+    }
+    if (linked && Object.values(p.readers).some(s => s?.spans)) {
+      out.push('', `Linked spans (maximal runs of consecutive ${part === 'long' ? 'rows of a document' : 'messages'} that a reader tied together across the junctions), judged as one text each:`, '',
         '| Reader | Linked spans | Messages in them | Spans accepted (messages) | Spans rejected or corrected (messages) | Spans waiting (messages) | Spans with no valid circuit (messages) |',
         '| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
       for (const [name, s] of Object.entries(p.readers)) {
@@ -547,11 +607,12 @@ function renderReadme(results) {
     '| Part | What |', '| --- | --- |',
     `| Fresh 10% of NLU | ${lock.messages} of the ${lock.of} held-out messages of \`webmeet-dataset/nlu/\` (Codex labels, never trained on), drawn with the seed "${seed}" (dataset commit ${lock.commit.slice(0, 9)}; \`sample.lock.json\`) |`,
     `| Joined texts | ${concat.reduce((n, t) => n + t.messages.length, 0)} messages of the sample (10%, seeded) joined in a random order into ${concat.length} texts of ${CONCAT_MIN}-${CONCAT_MAX} messages (${concat.reduce((n, t) => n + t.words, 0)} words; \`concat/texts.json\`); rVSS reads them by streaming with safe cuts (\`${results.readers.includes('rvss') ? streamConfig : '—'}\`), spaCy reads each whole text; a message is scored on the part of the reading that covers it |`,
-    `| The 100 held-out long texts | the ${readJson(files.longRows).rows.length} rows of \`nlu/long-texts/\` (95 paragraphs and 5 documents), one circuit per row; "whole texts accepted" counts the 100 texts whose every row is accepted |`, '',
+    `| The 100 held-out long texts | the ${readJson(files.longRows).rows.length} rows of \`nlu/long-texts/\` (95 paragraphs and 5 documents), one circuit per row; "whole texts accepted" counts the 100 texts (cases) whose every row is accepted |`,
+    ...existsSync(files.docs) ? [`| The 5 documents, read whole | a case is one text: each document's ${readJson(files.docs).reduce((n, t) => n + t.messages.length, 0)} rows joined in order (\`long/documents.json\`, ${readJson(files.docs).reduce((n, t) => n + t.words, 0).toLocaleString('en')} words; paragraphs of documents.jsonl that are no row left out) and read like a joined text: rVSS streams with its own safe cuts, spaCy reads each document whole; the reading is mapped back to the rows, rows tied across their boundaries form linked spans. The row boundaries are the source's own: the speaker turns of the AMI transcript and the paragraphs of the Gutenberg chapters and Wikipedia articles (\`webmeet-dataset/tools/long-texts/extract.py\`, \`syntactic/general/long-texts/README.md\`); nobody checked that no wire crosses them. The table "rows given separately" keeps every row read alone, for comparison |`] : [], '',
     '## Results', '',
     'GOAL is the share of messages (rows) with an acceptable reading. **L9**: the reading equals a variant of the label (`sop`, `sop2`, `sop3`), no judge needed. **L10**: a judge (Codex Sol, `gpt-6.2-sol`) accepted it in this run and it differs from every variant; published, it becomes a variant. **L8**: accepted earlier (an earlier run\'s verdict) or by a judge for a message with no label. Rejected: a judge graded every reading L1-L6. A message whose readings still wait for a judge counts as not accepted; the next column gives GOAL if every waiting reading were accepted.',
     'A reader may give 1-3 readings; a message counts when one of them is acceptable. A combination such as `spacy+rvss` is the two-reading rule: one reading when both readers write the same circuit, both otherwise.',
-    'In the joined texts a message whose circuit crosses its start or end (a wire or reference joining it to a neighbouring message) has no circuit of its own. The maximal run of messages tied together that way is a **linked span**: its text and the reader\'s sub-circuit for it go to the same judge with one more rule (`judging/RULES-linked-spans.md`: a link between the messages is acceptable only when it is a plausible reading of the text as written). Accepted, every message of the span counts as accepted, level "accepted as part of a linked span"; rejected or corrected, they count as rejected. A span counts as one reading of each of its messages. Linked spans are never published to nlu/. "Merged, span with no valid circuit": the span\'s sub-circuit is not valid on its own text.', '',
+    'In the joined texts (and in the 5 documents read whole) a message (row) whose circuit crosses its start or end (a wire or reference joining it to a neighbouring message) has no circuit of its own. The maximal run of messages tied together that way is a **linked span**: its text and the reader\'s sub-circuit for it go to the same judge with one more rule (`judging/RULES-linked-spans.md`: a link between the messages is acceptable only when it is a plausible reading of the text as written). Accepted, every message of the span counts as accepted, level "accepted as part of a linked span"; rejected or corrected, they count as rejected. A span counts as one reading of each of its messages. Linked spans are never published to nlu/. "Merged, span with no valid circuit": the span\'s sub-circuit is not valid on its own text.', '',
     ...renderTables(results)]
   if (state.sources) lines.push('Where each reader\'s output comes from:', '', '| Reader and part | Output |', '| --- | --- |', ...Object.entries(state.sources).map(([k, v]) => `| ${k} | ${v} |`), '')
   if (existsSync(join(runDir, 'concat/linked-spans.md'))) lines.push('The linked spans judged in this run, with the numbers before and after they were judged: [concat/linked-spans.md](concat/linked-spans.md).', '')
