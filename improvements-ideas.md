@@ -466,6 +466,14 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   CSV standard may carry one or more SOP columns (acceptable variants); today one `sop` column plus accepted
   alternatives in the registry; extra columns (sop2, sop3) need every tool that rewrites CSVs to keep them: planned.
   nlu/: 15,983 Codex labels; an independent gpt-6.2-astra check of 300 random ones accepted all 300.
+- Done 2026-11-30 (bulk labelling of syntactic/general, eval-results/2026-11-29-bulk-general/): all 937,166 unlabelled
+  general messages read by spaCy and rVSS a19b and scored by ModernBERT. Calibration on these corpora (1,587 Codex
+  verdicts) shows agreement is weaker than on webmeet (49.6% agree; agree 91.6%, differ 67.0% acceptable). Rule b (the
+  agreeing cells per corpus, sgd raised to 0.995 after a fresh check of 400: 95.8%) labelled 87,422 messages. Codex
+  (Sol, full mode, lowest score first, ~289,700 rows plus steps 01-02) judged 364,101 of them: 241,097 accepted,
+  123,004 corrected. 41,331 more were written by Codex. The other 444,312 carry provisional picks (accepted_by pick,
+  ~88% acceptable) for a later Codex window. Second-phase cleaning: the clock-time head convention ('5 PM': both
+  readers make 'PM' the head, the judge's rules make the hour the head).
 - Done 2026-11-29 (owner decision D15, docs/project/decisions.md): variants in the syntactic CSVs. Optional columns
   `sop2,source2,accepted_by2,sop3,source3,accepted_by3` (up to 3 per row, `sop` primary, the six columns only in files
   that need them); `labels.variants(text)`; L9 = equal to any variant before the run, L10 = judged acceptable and

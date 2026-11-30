@@ -16,6 +16,7 @@ label them. Most labels come from the current readers. Where the readers are dou
 | spaCy circuits right | all 79.2% (77.3%-81.1%); agree 91.6% (90.1%-93.0%); disagree 67.0% (63.5%-70.3%) |
 | Rule (owner: option b) | spaCy and rVSS agree and the score reaches the corpus threshold (`rule.json`): ~149k messages, estimated right 98.2%, one-sided 95% lower bound 97.1% |
 | Fresh check | 400 random auto-labels judged by Codex: 383 accepted, 95.8% (93.4%-97.4%), lower bound 93.8%; sgd 182/195 failed, so its threshold was raised from 0.9 to 0.995 (237/243 = 97.5% of the sample then pass) and 17,281 sgd auto-labels under it were taken back for Codex (`fresh-check/`) |
+| End state (2026-11-30) | all 937,166 messages labelled: Codex judge 241,097 / written 123,004 / codex-written 41,331, rule b 87,422, provisional pick 444,312 (`steps.md`) |
 | The rest | Codex, one pass, no self-check: `judge-batch --mode full` (accept or correct) where spaCy's circuit is ready; `write-batch` (Codex writes the circuit, only valid ones kept) for messages the readers have not reached; steps of at most 50,000 rows |
 
 ## Pipeline
@@ -64,4 +65,4 @@ accepted now). A routing rule naming those words would break the rule that word 
 
 ## Codex steps
 
-`steps.md` and `.local-data/bulk-general/codex/steps.log` / `supervise.log`; `supervise.sh` runs them from step 02 on.
+`steps.md` (per step: rows, accepted, corrected, Codex time) and `.local-data/bulk-general/codex/supervise.log`; `supervise.sh` ran them from step 02 on, with provisional picks (`pick.mjs`) from 2026-11-30.
