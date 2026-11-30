@@ -59,3 +59,19 @@ samples are fixed draws (seed 20261130) of messages e2-k5 trained on.
 | pl-b | e1l-k4, e2-k5, e2-k6 | PLACE flips on v6 dev | none | - | 438 / 497 / 540 | e1l-k4→e2-k6: 185 right→wrong, 83 wrong→right; 60% of the net rise is head/dependent in nominal wires | 1713363 |
 | pl-c-i | e2-k5 frozen | zero-start linear close-logit correction on the 56 vote features (fit on 8,000 training messages) | none | 527 / 305 (832) | - | no gain | 1713363 |
 | pl-c-ii | pl-c-i | + best legal absolute `sim` and a validity bit per trial (16 features) | none | 526 / 303 (829) | - | no gain over (i): Astra's gate change not built | 1713363 |
+
+## Word keys and close atoms: lookahead and lexical probes (CPU, no training; PLATEAU.md)
+
+Frozen e2-k5, v6 records, teacher forcing; zero-start corrections fit on 8,000 training messages, errors on dev
+(PLACE 497 of 29,379, FORM 453 of 9,681 frozen). Tool `rootcause/lookahead.py` (snapshot 515290f for the dumps).
+
+| Run | Base run | What differs | Budget | PLACE errors (dev) | FORM errors (dev) | Reading | Commit |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| la-1 | e2-k5 | errors by gold/predicted key and the next word | none | 497 | 453 | head/dependent 347; ambiguity 353 of the FORM errors | 515290f |
+| la-2a | e2-k5 frozen | + kind posteriors of p+1, p+2, p-1, crossed kinds | none | 495-497 | - | no gain: the next words' kinds are not the missing piece | 515290f |
+| la-2b | e2-k5 frozen | form logits + last / first word, punctuation, end | none | - | 457-461 | no gain: no FORM flag | 515290f |
+| la-lex-b | e2-k5 frozen | + learned table per word, 9 word keys, words p and p+1 (cutoff 1 / 5 / 20) | none | 432 / 444 / 464 | - | -65 / -53 / -33; no change on words seen < 5 times | 9b13358 |
+| la-lex-a | e2-k5 frozen | + word stars of p and p+1 bound to a learned star per wire type (L2 0 / 0.001 / 0.01) | none | 645 / 446 / 479 | - | 20,480 numbers keep most of the gain when regularised | 9b13358 |
+| par-c512 | random C=512 model | parity test with `--C 512 --C2 128 --CK 96` | none | - | - | 0 / 0 / 0 / 0 differences, 100% replayed | dd23e60 |
+| par-looklex | e2-k5 + random U | parity test with `--look-lex` | none | - | - | 0 / 0 / 0 / 0, 100% replayed (key logits move by up to 6.5) | a35aad7 |
+| par-lex | e2-k5 + random tables | parity test with `--lex 5` (10,269 rows) | none | - | - | 0 / 0 / 0 / 0, 100% replayed (key logits move by up to 5.7) | 9b13358 |
