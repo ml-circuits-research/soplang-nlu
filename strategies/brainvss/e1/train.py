@@ -255,6 +255,13 @@ def evaluate(model, D, dev, bs=256, limit=0):
                            ('CHILD, gold aside', (kind == K['CHILD']) & (lab == ASIDE)), ('CLAIM, gold aside', (kind == K['CLAIM']) & (lab == ASIDE)),
                            ('CLAIM, gold claimed', (kind == K['CLAIM']) & (lab != ASIDE) & (lab >= 0))):
                 add(nm_, int((right & m).sum()), int(m.sum()))
+            # E1S: the stay after one or more closes at the same word (the previous CLOSE record: same message, same word, closed)
+            ci = torch.nonzero(kind == K['CLOSE'])[:, 0]
+            if len(ci) > 1:
+                pm = torch.zeros(len(ci), dtype=torch.bool, device=ci.device)
+                pm[1:] = (b['rmsg'][ci[1:]] == b['rmsg'][ci[:-1]]) & (rec[ci[1:], C_CUR] == rec[ci[:-1], C_CUR]) & (lab[ci[:-1]] == 1)
+                for nm_, m in (('CLOSE, gold stay after a close at the word', pm & (lab[ci] == 0)), ('CLOSE, gold close after a close at the word', pm & (lab[ci] == 1))):
+                    add(nm_, int((right[ci] & m).sum()), int(m.sum()))
             cosv.append(out['cos'][b['wdepth'] > 0].cpu())          # not the context wires of prep.py --live (depth 0)
             gw, ga_ = joint_loss(out, b, wins=True)
             for an, am in (('all', torch.ones_like(gw)), ('webmeet', ga_ == 0), ('general', ga_ == 1)):
@@ -283,6 +290,8 @@ def main():
     ap.add_argument('--beacon-phase', action='store_true', help='phase-normalise the beacon (B1 as designed); default: its pull at the learned size (B1 --beacon-raw)')
     ap.add_argument('--cpu', action='store_true'); ap.add_argument('--threads', type=int, default=4); ap.add_argument('--max-steps', type=int, default=0)
     ap.add_argument('--eval-limit', type=int, default=0)
+    ap.add_argument('--tf-dev-only', action='store_true', help='E1S: the teacher-forced evaluation on the dev split only (selection on dev; fresh f is for the end)')
+    ap.add_argument('--result-name', default='result.json', help='file name of the result in --out (e.g. a later --eval-only table beside the training result)')
     ap.add_argument('--holder', action='store_true', help='close atoms also see the holder (its type, its last member\'s type): chosen on dev, where relation ambiguity was the main form error')
     ap.add_argument('--joint', action='store_true', help='E1c step 2: a local softmax over the structural alternatives at every word in place of the per-gate cross-entropies')
     ap.add_argument('--joint-norm', action='store_true', help='with --joint: score each gate decision by its local log-probability, not its raw logit (raw logits are shift-free per decision, so paths with more opens gain arbitrary offsets)')
@@ -368,10 +377,10 @@ def main():
            'steps': step, 'train seconds': round(train_s), 'log': log[-5:]}
     t2 = time.time()
     res['dev split (teacher forcing)'] = evaluate(model, Sub(TR, devsplit), dev, limit=a.eval_limit)
-    res['fresh f (teacher forcing)'] = evaluate(model, EV, dev, limit=a.eval_limit)
+    if not a.tf_dev_only: res['fresh f (teacher forcing)'] = evaluate(model, EV, dev, limit=a.eval_limit)
     res['eval seconds'] = round(time.time() - t2)
     print(json.dumps({k: v for k, v in res.items() if k != 'parameters by tensor'}, indent=1)[:6000])
-    json.dump(res, open(a.out + '/result.json', 'w'), indent=1)
+    json.dump(res, open(os.path.join(a.out, a.result_name), 'w'), indent=1)
 
 
 class Sub:
