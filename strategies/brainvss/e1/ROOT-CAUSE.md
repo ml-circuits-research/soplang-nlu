@@ -59,7 +59,7 @@ code, named reopen and point, and left the rest unallocated, as we do.
 
 Against the control: 81 more messages grouped right (3.1 points), 2.6 points of exact circuits. Coordination at the
 message level keeps its count (174 right, 169 before) but its rate falls from 96.6% to 92.1% (rVSS 93.6%): some
-coordinations that belong at the message level now open lower. [DEV-RESULT] Under teacher forcing on the repaired
+coordinations that belong at the message level now open lower. On the dev split (2,443 training messages never trained on, greedy) the same run against the same control: grouping 55.5% against 53.0%, exact circuits 46.1% against 44.3%, the label's coordinations found exactly 56.1% against 40.5%, valid circuits 98.7% against 95.6%. Under teacher forcing on the repaired
 records, where the record shows what the reader sees, the coordination moves inside a wire are right 0.76, 0.72 and
 0.71 at 2-3, 4-7 and 8+ words from the opener (rVSS 0.83, 0.79, 0.88); the 0.95, 0.91, 0.85 of E1c on the old records
 were the leak. Remaining gap to rVSS: 225 messages (classes A1 and A2 40, B 23, C 88, D 74).
