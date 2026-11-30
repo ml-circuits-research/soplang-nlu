@@ -39,15 +39,15 @@ In the joined texts a message whose circuit crosses its start or end (a wire joi
 
 | Reader | GOAL | L9 | L10 | L8 | Rejected (L1-L6) | No circuit (L0) | Merged across a junction | Waiting | GOAL if every waiting reading is accepted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 72.5% | 75 | 0 | 41 | 14 | 0 | 2 | 28 | 90.0% |
-| rvss | 50.6% | 54 | 0 | 27 | 22 | 1 | 24 | 32 | 70.6% |
-| spacy+rvss | 80.0% | 81 | 0 | 47 | 9 | 0 | 0 | 23 | 94.4% |
+| spacy | 81.9% | 75 | 15 | 41 | 27 | 0 | 2 | 0 | 81.9% |
+| rvss | 54.4% | 54 | 6 | 27 | 48 | 1 | 24 | 0 | 54.4% |
+| spacy+rvss | 84.4% | 81 | 14 | 40 | 25 | 0 | 0 | 0 | 84.4% |
 
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 0.99 | 72.5% | 158 (98.8%) | 116 | 14 (8.9% of single readings) | 28 |
-| rvss | 0.84 | 50.6% | 135 (84.4%) | 81 | 22 (16.3% of single readings) | 32 |
-| spacy+rvss | 1.44 | 72.5% | 90 (56.3%) | 77 | 5 (5.6% of single readings) | 8 |
+| spacy | 0.99 | 81.9% | 158 (98.8%) | 131 | 27 (17.1% of single readings) | 0 |
+| rvss | 0.84 | 54.4% | 135 (84.4%) | 87 | 48 (35.6% of single readings) | 0 |
+| spacy+rvss | 1.44 | 81.9% | 90 (56.3%) | 81 | 9 (10.0% of single readings) | 0 |
 
 ### The 100 held-out long texts (rows)
 
@@ -55,15 +55,15 @@ In the joined texts a message whose circuit crosses its start or end (a wire joi
 
 | Reader | GOAL | L9 | L10 | L8 | Rejected (L1-L6) | No circuit (L0) | Waiting | GOAL if every waiting reading is accepted | Whole texts accepted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 9.1% | 24 | 0 | 0 | 0 | 1 | 238 | 99.6% | 0 of 100 |
-| rvss | 6.1% | 16 | 0 | 0 | 0 | 31 | 216 | 88.2% | 0 of 100 |
-| spacy+rvss | 10.3% | 27 | 0 | 0 | 0 | 0 | 236 | 100.0% | 0 of 100 |
+| spacy | 39.9% | 24 | 80 | 1 | 135 | 1 | 22 | 48.3% | 19 of 100 |
+| rvss | 11.4% | 16 | 14 | 0 | 182 | 31 | 20 | 19.0% | 1 of 100 |
+| spacy+rvss | 41.8% | 27 | 82 | 1 | 131 | 0 | 22 | 50.2% | 19 of 100 |
 
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 1.00 | 9.1% | 262 (99.6%) | 24 | 0 (0.0% of single readings) | 238 |
-| rvss | 0.88 | 6.1% | 232 (88.2%) | 16 | 0 (0.0% of single readings) | 216 |
-| spacy+rvss | 1.78 | 9.1% | 58 (22.1%) | 13 | 0 (0.0% of single readings) | 45 |
+| spacy | 1.00 | 39.9% | 262 (99.6%) | 105 | 135 (51.5% of single readings) | 22 |
+| rvss | 0.88 | 11.4% | 232 (88.2%) | 30 | 182 (78.4% of single readings) | 20 |
+| spacy+rvss | 1.78 | 39.9% | 58 (22.1%) | 22 | 30 (51.7% of single readings) | 6 |
 
 Where each reader's output comes from:
 
@@ -86,7 +86,7 @@ The cut measures of rVSS on the joined texts (safe cuts, junctions found, stabil
 | Rows waiting for Codex | 499 (441 long-text rows) in 24 calls, about 472,117 input tokens |
 | Earlier verdicts used | 2026-11-29-nlu-benchmark: 1840; registry lines: 0 |
 
-**499 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
+**42 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
 
 Readings per reader and part before this run's judge: equal to a variant (L9), known from an earlier verdict, judged in this run, still to judge.
 
