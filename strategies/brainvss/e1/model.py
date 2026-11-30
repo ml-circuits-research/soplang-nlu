@@ -79,7 +79,7 @@ class GateMem(nn.Module):
 
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
-                 fast_real=False, fast_votes=False):
+                 fast_real=False, fast_votes=False, starread_lin=False):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -165,8 +165,14 @@ class E1(nn.Module):
         # incoming kind; the last closed wire's condensed star (bound with its key) bound with the incoming kind. Each part
         # is scored against P learned prototype stars per gate output (log-sum-exp, rVSS DESIGN 8.5); the part weights start
         # at 0, so the init reads as before. A star is a sum: similar wires share terms, so the evidence generalises.
-        self.starread = starread
-        if starread:
+        # --starread-lin (E1S, the repair): each part read by a complex linear map that starts at zero, score_o = sum_j
+        # Re(V_j . conj(W_o,j)) / sqrt(D), in place of the prototypes: step 0 reads as the init, and the gradient of W is the
+        # bundle V_j itself (never zero), so the module learns from the first step
+        self.starread_lin = starread_lin
+        self.starread = starread or (1 if starread_lin else 0)
+        if starread_lin:
+            self.SW = nn.Parameter(torch.zeros(NG, 4, D, 2))         # W as real and imaginary parts
+        elif starread:
             self.SPr = nn.Parameter(torch.rand(NG, 4, starread, D) * 6.283)
             self.su = nn.Parameter(torch.zeros(4)); self.sbeta = nn.Parameter(torch.full((4,), 8.0))
         for m_ in self.modules():
@@ -393,6 +399,9 @@ class E1(nn.Module):
         """E1S S1: the wire stars read by prototypes (see __init__) -> (n, NG)"""
         D = self.D; sx = cc['star_X'] * t
         V = torch.stack([sx, sx * q, cc['star_H'] * self.TX6[cc['xt_H']] * q, cc['child_X'] * q], 1)
+        if self.starread_lin:
+            Wc = torch.view_as_complex(self.SW)                       # (NG, 4, D)
+            return sum((V[:, j] @ Wc[:, j].conj().T).real for j in range(4)) / math.sqrt(D)
         Pc = polar(self.SPr)                                      # (NG, 4, P, D)
         out = 0
         for j in range(4):
