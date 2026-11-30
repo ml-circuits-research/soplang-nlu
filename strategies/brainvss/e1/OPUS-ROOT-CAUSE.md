@@ -382,7 +382,23 @@ baseline decoded the same way reproduces the README's numbers. `compare_night.py
 `.local-data/brainvss/rootcause-opus/night-compare.md`. The linear readout of the pair codes (`--pairlin`) was dropped
 before it ran, because both agents' probes found that it adds nothing.
 
-NIGHT_TABLE
+| run | split | premature | missed | close wrong | open wrong (gold none / gold opens) | moves right | messages with every move right | free: exact | free: grouping | free: word keys |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| e1c-s1 | dev | 490 | 412 | 902 | 108 / 474 | 0.9597 | 0.4445 | 42.45 | 51.74 | 95.24 |
+| e1c-s1 | fresh-f | 461 | 368 | 829 | 91 / 353 | 0.963 | 0.5343 | 52.08 | 60.79 | 94.63 |
+| e1c-cont-s1 | dev | 463 | 388 | 851 | 95 / 439 | 0.9625 | 0.4638 | 44.29 | 53.01 | 95.71 |
+| e1c-cont-s1 | fresh-f | 417 | 325 | 742 | 83 / 310 | 0.9662 | 0.5486 | 53.2 | 62.15 | 95.12 |
+| e1c-gm1024-s1 | dev | 461 | 376 | 837 | 92 / 440 | 0.9623 | 0.463 | 44.0 | 52.89 | 95.6 |
+| e1c-gm1024-s1 | fresh-f | 396 | 340 | 736 | 80 / 314 | 0.9655 | 0.5366 | 52.51 | 61.88 | 95.16 |
+
+(Teacher forcing: close and open errors counted on the label's moves; "moves right" and "messages with every move right"
+as rVSS counts decisions. Free: greedy, exact circuit, grouping exact and word keys right, `measure.py`.)
+
+- **The control (one more epoch, nothing new)** improves everything: close errors −87 on fresh f and −51 on dev; exact
+  +1.1 on fresh f and +1.8 on dev.
+- **gm1024 (four times the pair-memory slots)** is level with the control. Close errors are 736 vs 742 on fresh f and
+  837 vs 851 on dev. It is slightly worse in free running: fresh f 52.51% vs 53.2% exact and 61.88% vs 62.15% grouping;
+  dev 44.0% vs 44.29% and 52.89% vs 53.01%. Not landed; `--gm` stays an option, default off.
 
 ## Fixes
 
@@ -426,4 +442,10 @@ $P strategies/brainvss/e1/rootcause-opus/gradcheck.py $R .local-data/brainvss/e1
 $P strategies/brainvss/e1/rootcause-opus/h3count.py .local-data/brainvss/b1/fresh-f.jsonl $O/h3count.json \
   e1c=.local-data/brainvss/e1/decode/e1c-s1-fresh-f-b8n-decoded.jsonl rvss=.local-data/brainvss/rootcause/rvss-nf.moves.jsonl
 $P strategies/brainvss/e1/rootcause-opus/probe2.py $R .local-data/brainvss/e1/v3/train .local-data/brainvss/e1/v3/fresh-f $O/probe2-e1c.json --train-msgs 2500
+$P strategies/brainvss/e1/rootcause-opus/kinds_compare.py $R .local-data/brainvss/b3/runs/heldout-e8/model.pt .local-data/brainvss/e1/v3/fresh-f $O/kinds-compare.json
+$P strategies/brainvss/e1/rootcause-opus/kindprobe.py $R .local-data/brainvss/e1/v3/fresh-f $O/kindprobe-e1c.json
+$P strategies/brainvss/e1/rootcause-opus/drift.py .local-data/rvss/model/distill19s.jsonl .local-data/brainvss/b1/fresh-f.jsonl $O/drift.json
+strategies/brainvss/e1/rootcause-opus/night.sh e1c-cont-s1 e1c-gm1024-s1     # GPU via tools/gpu-run.sh, then greedy decodes
+strategies/brainvss/e1/rootcause-opus/relax.sh e1c-s1                        # decode.py --relax-head
+$P strategies/brainvss/e1/rootcause-opus/compare_night.py $O/night-compare.md e1c-s1 e1c-cont-s1 e1c-gm1024-s1
 ```
