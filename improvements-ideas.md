@@ -184,6 +184,27 @@ Dry run seed 1 (`eval-results/2026-11-30-official-1/`, sample outputs from the 2
 tokens; sample GOAL spaCy 86.8%, rVSS 73.8%, both readings 90.5% (all known from earlier verdicts); joined and long
 texts are lower bounds until judged. Next: judge it when the Codex budget allows, then a run per reader change.
 
+**Running on 2026-11-30 afternoon (pick up here, newest; the noon block below still holds the rules of work):**
+- Account changed at ~15:00 (the old one hit its weekly limit); commits now carry the Opus 5.5 trailer. Two agents
+  stopped mid-way and were taken over: the station-model door (reviewed, committed) and the word-vector probe
+  (finished, committed, strategies/brainvss/dist/README.md).
+- Owner's decisions today: hmm-rules stays in the official suite as the baseline; the station model is a separate
+  shared component (lib/stations.mjs, models/stations/<name>/; default webmeet-2026-11-27 = the old file, identical
+  output on 3,000 texts); retrain the station model on all syntactic/ text, then the readers, THEN the benchmark;
+  measure brainVSS without stations; contractions become full words (branch contractions-expand, apply after the
+  Codex labelling steps; watch per-zone scores); punctuation is weak evidence (measure readers without commas).
+- Key evidence: the word-vector probe (PPMI + SVD vectors from 1.12M messages, 64 dims, 4.4 MB) cuts key errors 60%
+  (1,570 -> 624) and close errors 48% against stations alone; random per-word vectors only reach identity (817 vs 832),
+  so the gain is similarity between words; vectors alone (873) beat stations alone (1,570).
+- Stage s1 (RUNS.md): s1-k3 1,011 every move right; s1-k3-lex5 1,041, key errors 611 -> 521. GPU queue:
+  s1-k3-kindlex5 (chain4) -> e7-nost (chain5, from scratch, --no-stations, pair of e5-k2) -> e8-dist (chain6,
+  from scratch, --dist-stars .local-data/brainvss/dist, pair of e5-k2; queued once its parity test passes).
+- Agent a0cbc1bb (CPU): trains station model general-2026-11-30, writes .general station files, brainVSS records
+  v6g (.local-data/brainvss/e1/v6g, prep snapshot 8cc2b1a), the rVSS retraining recipe, docs/project/station-model.md.
+- NEXT: read the three arms; combine the winners (lex5, kind-lex, dist-stars, stations general or none) into one
+  base; long training to 8 epochs; free decode on dev; then retrain rVSS with the general stations; then the
+  official benchmark for all four readers (hmm-rules retrained too).
+
 **Running on 2026-11-30 noon (pick up here, newest):**
 - Owner's direction: brainVSS must become the reader that clearly beats spaCy and rVSS (it is the one with semantic
   sense); learned per-word evidence is allowed; model under ~50 MB if possible, quality first; step-by-step
