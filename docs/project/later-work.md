@@ -1,0 +1,39 @@
+[Home](../README.md) › [Project](README.md) › Later work: richer inputs and the schema
+
+# Later work: richer inputs, and how word categories meet the schema
+
+This page records work the owner asked to keep in view (2026-11-30). It is for after the readers work on plain text.
+Kind: Explanation (plan).
+
+## 1. Word categories and the schema: is there a mechanical link?
+
+The owner's intuition: the categories (roles) of words that a reader discovers and the formalisation schema must be
+linked mechanically. Where the input has more dimensions (equations, notations, serialised diagrams, code), the
+schema will have to grow with the categories.
+
+| Point | What we know |
+| --- | --- |
+| How brainVSS gets word categories | 64 kind stars are learned with the reader. Each word is softly cleaned against them from its ±3 word window, and a second level reads the window of kinds. The posteriors of a station HMM (hidden Markov model) are also an input. That HMM was learned unsupervised before training, and its legend names only function words. The number 64 is fixed in advance; no dictionary or tagger is used (owner decision). See [brainVSS design](../../strategies/brainvss/DESIGN.md). |
+| What the kinds are good for | Key placement: word keys 95-97% right; with the gold grouping, GOAL 90.6%. |
+| What the schema also needs | Wire boundaries (when a wire opens and closes) are a property of the wire, not of one word: what the wire already holds, which wire holds it, what comes next. The book's gate was one number per word category, which is a level mismatch. Measured: E1c's close errors do not depend on how sure its word kind is. They depend on its pair memories (5.4% vs 0.3% by memory sharpness), and the top kind gets only 0.11 of the probability on average. |
+| Test running (night of 2026-11-30, Opus agent) | Purity of the kinds against gold keys, head vs dependent, and opens/closes at the word. An oracle-kind upper bound: how many of the 829 close and 444 open errors disappear if the gates see the gold key. How often training labels disagree on boundaries for the same pattern. Results go into [Changes against the book](../brainvss/book-changes.md) and here. |
+| Values of several words | The schema already lets a key's value hold several words (a clock time such as "5 PM", names, dates). The convention for which word is the head ("5" or "PM") is not settled: both readers make "PM" the head, while Codex's rules make the hour the head. To decide in the second cleaning phase. |
+
+## 2. Inputs beyond plain text (after the readers work on text)
+
+| Input | What it would need |
+| --- | --- |
+| Formulas and equations | Tokens that are not words, nested structure (operators, arguments), probably new wire types or keys |
+| Notations (units, times, dates, identifiers) | Multi-word or multi-symbol key values with a fixed inner structure |
+| Serialised diagrams | Nodes and edges as wires; references back to earlier elements (the reader's point and reopen moves) |
+| Code | Nested blocks, identifiers bound across lines, long-distance references; streaming over safe cuts as for long texts |
+
+## 3. Punctuation and layout today
+
+| Point | State |
+| --- | --- |
+| Punctuation | Kept and used. The readers place words; each gap between words keeps its punctuation (",", "?", "." ...). It is evidence in the kind window and for the clause form, never a fixed rule. The datasets keep it in the messages. |
+| Coordination with commas | Read as coordination wires; the commas are evidence in the gaps. |
+| Line breaks | Invisible to the readers: a gap keeps only punctuation. The long-text tools add a "." where a message has no final mark (`tests/benchmark/syntax/longtext/`). Layout (lists, tables, code indentation) will need its own evidence. |
+
+Up: [Project](README.md)

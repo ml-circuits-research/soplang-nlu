@@ -61,6 +61,7 @@ Questions that only the owner can settle, such as whether conversion rounds shou
 - [What is new here](what-is-new.md): what this project designed, piece by piece.
 - [Decisions D1–D15](decisions.md): the owner's decisions, with their reasons.
 - [Tool choices T1–T4](tool-decisions.md): what the code decides, and what has no recorded reason.
+- [Later work: richer inputs and the schema](later-work.md): word categories vs the schema, formulas, notations, diagrams, code, punctuation and layout.
 
 ---
 

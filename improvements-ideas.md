@@ -189,6 +189,9 @@ are the levers.
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- Owner 2026-11-30 (keep in view): word categories and the schema should be linked mechanically; the schema will need
+  to grow for inputs with more dimensions (formulas, notations, serialised diagrams, code), after the readers work on
+  text. Recorded in docs/project/later-work.md with the kinds-vs-schema probe (Opus agent, results pending).
 - Night plan 2026-11-30 (owner: make the changes the data supports, pre-approved within the book's spirit; document
   every change vs the book in docs/brainvss/book-changes.md; on failure Fable + Astra review; on gains analyse the
   remaining failures and iterate). Root cause (Astra, Sol, Fable, Opus agree): gate decisions open/close, not bundling.
