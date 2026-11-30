@@ -70,7 +70,7 @@ class Reader:
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
-                    starread_lin=a.get('starread_lin', False))
+                    starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False))
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
         self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
@@ -156,6 +156,8 @@ class Reader:
         out = dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=dpos, dprev=dprev,
                    pathpre=self.thT[xt] + pre, empty=m.dom[xt] & ~filled, claimed=1.0 if kind == 'CLAIM' else 0.0,
                    picur=self.pi[cur], nheld=min(sum(len(E.held) for E in S.stack), 3), rank=rank, allowed=allowed)
+        if m.look_lex:      # --look-lex: as model.resolve (the word's star, zero for a constellation; the next word's, or the current one)
+            out.update(wl0=m.W[s[1]] if s[0] == 'w' else torch.zeros(D, dtype=torch.complex64), wl1=m.W[min(s[1] + 1, self.n) if s[0] == 'w' else cur])
         if m.stack:
             vx = self.view(H, h, p_s, mem); out['child_X'] = vx['child']
             if m.starread: out['star_X'] = vx['star']
@@ -202,6 +204,7 @@ class Reader:
         c = dict(ks=st('ks'), pis=st('pis'), piYs=st('piYs'), st=tn('st'), xt=tn('xt'), ko=st('ko'), kprev=st('kprev'), Rprev=st('Rprev'),
                  dpos=tn('dpos'), dprev=tn('dprev'), pathpre=st('pathpre'), empty=st('empty'), claimed=tn('claimed', torch.float32),
                  picur=st('picur'), nheld=tn('nheld'), rank=tn('rank'), allowed=st('allowed'))
+        if self.m.look_lex: c['wl0'] = st('wl0'); c['wl1'] = st('wl1')
         if self.m.stack:
             if self.m.starread: c['star_X'] = st('star_X'); c['star_H'] = st('star_H')
             for k in ('child_X', 'ko_H', 'kprev_H', 'Rprev_H', 'pathpre_H', 'empty_H', 'child_H', 'ko_A', 'last_A', 'empty_A', 'child_A', 'kn1', 'kn2'): c[k] = st(k)
