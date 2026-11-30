@@ -4,6 +4,19 @@ This page: what E1 is (the reader of "Meaning as a Path" and of the original rep
 constellations), what is learned, every simplification, the commands, and the measures on fresh sample f against the
 held-out rVSS. Kind: Reference. Read with [../PLAN.md](../PLAN.md), [../DESIGN.md](../DESIGN.md), [../README.md](../README.md).
 
+## Root cause of the grouping errors, and the first repair (2026-11-30)
+
+[ROOT-CAUSE.md](ROOT-CAUSE.md) has the diagnosis: where E1c loses against the held-out rVSS (348 messages of fresh f)
+and why. In short: (1) the gates were trained on the label's final tree, in which a conjunct waiting in its holder is
+not shown, while the reader shows it, so a coordination inside a clause or relation was read right at 3 of 111 words;
+(2) the walk cannot make some moves (reopen, point, an open after the last word: 184 labels); (3) the remaining 236
+messages are weaker single decisions at nominal boundaries. The repair of (1) is `prep.py --live` (records `v4`:
+every context from the wire's members as they stand, through `context.py`, the function `decode.py` reads with). Run
+`e1l-s1` (E1c plus one epoch on `v4`) against the control `e1c-cont-s1` (E1c plus one epoch on the old records), fresh
+f, greedy: those coordination words 90 of 120 against 4 of 118, grouping 64.8% against 61.7%, exact circuits 55.8%
+against 53.2% (rVSS 73.5% and 67.1 / 72.3%). Commands: `rootcause/night.sh`. The handover (what to run next) is section
+9 of ROOT-CAUSE.md. Sections below describe E1 and E1c as they were before this repair.
+
 ## E1c in one paragraph (2026-11-29, evening)
 
 Following Codex gpt-6.2-astra's advice (section "E1c" below): giving the gates the holder, the next ancestor, the route
