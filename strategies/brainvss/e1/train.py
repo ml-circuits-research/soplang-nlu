@@ -294,6 +294,10 @@ def main():
     ap.add_argument('--epochs', type=float, default=2); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--D', type=int, default=1024); ap.add_argument('--M', type=int, default=256); ap.add_argument('--bs', type=int, default=256)
     ap.add_argument('--lr', type=float, default=0.01); ap.add_argument('--no-gate-loss', action='store_true')
+    ap.add_argument('--lr-phase', type=float, default=None, help='PLATEAU.md: peak learning rate of the phase tables (model.phase_params: kind stars, '
+                    'path keys, memory keys, B1 memory values); set with or without --lr-scalar it makes two Adam groups, as rVSS (0.02 / 0.005); unset: --lr')
+    ap.add_argument('--lr-scalar', type=float, default=None, help='PLATEAU.md: peak learning rate of every other parameter (model.scalar_params); unset: --lr')
+    ap.add_argument('--pct-start', type=float, default=None, help='OneCycle warm-up fraction (rVSS: 0.05); unset: min(0.3, max(0.05, 3 / steps))')
     ap.add_argument('--beacon-phase', action='store_true', help='phase-normalise the beacon (B1 as designed); default: its pull at the learned size (B1 --beacon-raw)')
     ap.add_argument('--cpu', action='store_true'); ap.add_argument('--threads', type=int, default=4); ap.add_argument('--max-steps', type=int, default=0)
     ap.add_argument('--eval-limit', type=int, default=0)
@@ -362,13 +366,20 @@ def main():
         model.load_state_dict(sd, strict=False)
     nparam = {n_: int(p_.numel()) for n_, p_ in model.named_parameters()}
     print('learned parameters:', sum(nparam.values()), flush=True)
-    opt = torch.optim.Adam(model.parameters(), lr=a.lr)
+    if a.lr_phase is None and a.lr_scalar is None: opt = torch.optim.Adam(model.parameters(), lr=a.lr)
+    else:           # two groups, as rVSS: the phase tables and everything else, each with its own peak
+        opt = torch.optim.Adam([{'params': model.phase_params(), 'lr': a.lr if a.lr_phase is None else a.lr_phase},
+                                {'params': model.scalar_params(), 'lr': a.lr if a.lr_scalar is None else a.lr_scalar}])
+        print('lr groups: phase', len(opt.param_groups[0]['params']), 'tensors at', opt.param_groups[0]['lr'], '; scalar',
+              len(opt.param_groups[1]['params']), 'tensors at', opt.param_groups[1]['lr'], flush=True)
     order = trainset.copy()
     if a.limit: order = np.random.permutation(trainset)[:a.limit]
     steps_total = int(math.ceil(len(order) / a.bs) * a.epochs)
     if a.max_steps: steps_total = min(steps_total, a.max_steps)
     if a.eval_only: steps_total = 0
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps_total, pct_start=min(0.3, max(0.05, 3 / steps_total))) if steps_total else None
+    max_lr = a.lr if len(opt.param_groups) == 1 else [g['lr'] for g in opt.param_groups]
+    pct = min(0.3, max(0.05, 3 / steps_total)) if a.pct_start is None and steps_total else a.pct_start
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=max_lr, total_steps=steps_total, pct_start=pct) if steps_total else None
     step = 0; t1 = time.time(); log = []
     while step < steps_total:
         np.random.shuffle(order)

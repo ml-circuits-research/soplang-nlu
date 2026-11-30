@@ -178,6 +178,24 @@ class E1(nn.Module):
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
+    # ---- parameter groups (train.py --lr-phase / --lr-scalar, as rVSS's net.py phase_params / scalar_params)
+    def phase_names(self):
+        """the parameters that are tables of phases (angles read through polar()): kind stars K, K2, KC, the path keys
+        thP, thPC, thT, the beacon keys QB, every memory's keys Q, B1's memory values V (phases: A, B, Lm) and the star
+        read's prototypes SPr. GateMem's V (real gate numbers) is not a phase table"""
+        names = [n for n in ('K', 'K2', 'KC', 'thP', 'thPC', 'thT', 'QB', 'SPr') if isinstance(getattr(self, n, None), nn.Parameter)]
+        for mn, m in self.named_modules():
+            if isinstance(m, Mem): names += [mn + '.Q', mn + '.V']
+            elif isinstance(m, GateMem): names.append(mn + '.Q')
+        return names
+
+    def phase_params(self):
+        ph = set(self.phase_names()); return [p for n, p in self.named_parameters() if n in ph]
+
+    def scalar_params(self):
+        """everything else: temperatures beta, mixing weights lam, the linear layers, GateMem values V, biases b, SW, ..."""
+        ph = set(self.phase_names()); return [p for n, p in self.named_parameters() if n not in ph]
+
     # ---- helpers
     def _re(self, x, Y):
         """Re(x @ Y^H)"""
