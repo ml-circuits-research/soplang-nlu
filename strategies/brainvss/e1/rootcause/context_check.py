@@ -26,7 +26,7 @@ def main():
     E = '.local-data/brainvss/e1'; md = a_.run
     ck = torch.load(md + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
     EV = Data(a_.data + '/fresh-f'); W = torch.as_tensor(word_stars(EV.vocab, 1024)); G = torch.as_tensor(gap_stars(EV.gvocab, 1024))
-    m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
+    m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False), rp=a.get('rp', False))
     m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
     R = Dc.Reader(md); R.branch_lim = 3
     post = {}
@@ -64,6 +64,8 @@ def main():
             b = EV.batch(np.array([mi]), 'cpu'); out = T.forward(m, b, want_cos=False)
         rec = b['rec']; kind = rec[:, C_KIND]
         gate_recs = [i for i in range(len(rec)) if int(kind[i]) in (K['CLOSE'], K['OPEN'])]
+        rp_recs = [i for i in range(len(rec)) if int(kind[i]) in (K['REOPEN'], K['POINT'], K['POINTC'])] if m.rp else []
+        qr = 0
         R.prepare(o['words'], o['gaps'], post.get('\u0001'.join(o['words'])))
         H = Dc.Hyp(); H.S = State(o['words'], o['gaps']); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0; H.nopen = 0; H.done = False; H.raw = 0
         S = H.S; n = S.n; q = 0; phase = 'C'
@@ -73,16 +75,28 @@ def main():
             i = gate_recs[q]; q += 1
             assert int(kind[i]) == K[kindname] and int(rec[i, C_LAB]) == label, (kindname, label, int(kind[i]), int(rec[i, C_LAB]))
             _, g = R.run([R.ctx(H, h, ('w', min(S.p, n)), 'PLACE')])
-            nmem = len(R.members(H, h)) if h != 'M' else 0
+            nmem = len(R.members(H, h)) if (h != 'M' or R.mwire) else 0
             same = nmem == int(rec[i, C_NB])
             if kindname == 'CLOSE':
                 tr, de = float(out['gates'][i, 0]), float(g[0, 0])
                 d = abs(tr - de); r_tr, r_de = (tr > 0) == (label == 1), (de > 0) == (label == 1)
             else:
                 trv = out['open'][i]; dev_ = g[0, 1:6].clone()
+                if m.rp: dev_ = torch.cat([dev_, g[0, Dc.G_REOPEN:Dc.G_REOPEN + 1]])
                 if h == 'M' and S.p < n: dev_[0] = -1e9
                 d = float((trv - dev_).abs().masked_fill(trv < -1e8, 0).max()); r_tr, r_de = int(trv.argmax()) == label, int(dev_.argmax()) == label
             return i, same, d, r_tr, r_de
+        def rp_check(kindname, cands, col, target):
+            """--rp records: the training forward's score against the decoder's, for each candidate (or the point gate)"""
+            nonlocal qr
+            for h_, s_, r_ in cands:
+                i = rp_recs[qr]; qr += 1
+                assert int(kind[i]) == K[kindname], (kindname, int(kind[i]))
+                _, g = R.run([R.ctx(H, h_, s_, kindname, rank=min(r_, 7))])
+                if col is None: d = float((out['point'][i, 1:] - g[0, Dc.G_POINT:Dc.G_POINT + 4]).abs().max())
+                else: d = abs(float(out['gates'][i, col]) - float(g[0, col]))
+                cls = (kindname + ' records', 'all', '-')
+                C[cls + ('n',)] += 1; C[cls + ('score differs by more than 0.05',)] += int(d > 0.05); maxdiff_same.append(d)
         for j, mv in enumerate(moves):
             op = mv['op']; E_ = S.top(); h = E_.h; at_end = S.p >= n
             nxt_coord = False
@@ -112,6 +126,9 @@ def main():
                     # claims follow at once
                 elif op == 'place':
                     res.append(('open gate, label none',) + take('OPEN', h, 0)); phase = 'C'
+                elif op == 'reopen' and m.rp:
+                    res.append(('open gate, label reopen',) + take('OPEN', h, Dc.REOPEN_LAB)); phase = 'O'
+                    rp_check('REOPEN', [(c, ('w', S.p), r) for r, c in enumerate(Dc.reopen_cands(S))], Dc.G_RCHOICE, mv['chain'][-1])
                 elif op in ('reopen', 'point'): phase = 'C'
                 elif op == 'claim': phase = 'C'
             for name, i, same, d, r_tr, r_de in res:
@@ -123,8 +140,12 @@ def main():
                     w = o['words']; pp = min(S.p, n - 1)
                     examples[('members differ, no coordination next' if not same else 'same members, score differs') + ' | ' + name].append(
                         dict(text=' '.join(w[:pp]) + ' >>' + w[pp] + '<< ' + ' '.join(w[pp + 1:]), wire=S.node(h).t, diff=round(d, 3), move=mv['op']))
+            if op == 'point' and m.rp and j > 0 and moves[j - 1]['op'] in ('open', 'coord', 'claim') and mv['key'] in Dc.POINT_KEYS:
+                rp_check('POINTC', [(c, ('w', min(S.p, n)), r) for r, c in enumerate(Dc.point_cands(S, mv['key']))], Dc.G_PCHOICE, mv['target'])
             S.apply(mv)
             if op in ('open', 'coord'): H.openidx[mv['h']] = j
+            if m.rp and op in ('open', 'coord', 'claim') and not (j + 1 < len(moves) and moves[j + 1]['op'] == 'claim'):   # claims follow an open
+                rp_check('POINT', [(S.top().h, ('w', min(S.p, n)), 0)], None, None)
         done += 1
         if done % 100 == 0: print(done, n_msg, flush=True); dump()
     res = dump()

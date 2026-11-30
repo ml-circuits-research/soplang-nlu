@@ -16,7 +16,8 @@ book's placement of a condensed star), and written back into its open move for r
 Declared constraints of the syntax schema (core.REFT, can_close, can_place; not learned): reference keys take only the
 wire types the schema allows, single-valued keys (subject, to, ellipsis; verb and head unless adjacent) hold one value,
 a nominal closes with a head, a relation with a to, a coordination with two conjuncts of one type, a clause without a
-verb is a fragment and one with a verb is not. Never reopens or points (rVSS's reopen and point moves are not built).
+verb is a fragment and one with a verb is not. Reopens and points only for a model trained with --rp (rVSS's reopen and
+point moves: ROOT-CAUSE.md cause 2b); otherwise never.
 
   python decode.py <model dir> <inputs.jsonl> <stations.jsonl,...> <out.jsonl> [--beam 4] [--limit N] [--shard i/k]
 inputs: lines {text, id?, words, gaps} (rvss io.mjs format); out: lines {id, text, moves, logp, ms, error}
@@ -26,8 +27,8 @@ os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from model import E1, word_stars, gap_stars, polar, NK
-from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code, XNONE
+from model import E1, word_stars, gap_stars, polar, NK, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
+from prep import KEYS, DOM, TYP, XT, OPEN_LAB, FORMS, NST, ASIDE, TOP, gap_atom, holder_code, XNONE, REOPEN_LAB, POINT_KEYS, reopen_cands, point_cands
 from context import live_members
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
 from core import State
@@ -52,11 +53,11 @@ class FastMem(torch.nn.Module):
 
 
 class Hyp:
-    __slots__ = ('S', 'moves', 'openidx', 'kind', 'logp', 'nopen', 'done', 'raw', 'klp')
+    __slots__ = ('S', 'moves', 'openidx', 'kind', 'logp', 'nopen', 'done', 'raw', 'klp', 'reop')
     def clone(self):
         h = Hyp(); h.S = self.S.clone(); h.moves = list(self.moves); h.openidx = dict(self.openidx); h.kind = dict(self.kind)
         h.logp, h.nopen, h.done, h.raw = self.logp, self.nopen, self.done, self.raw
-        h.klp = dict(self.klp)
+        h.klp = dict(self.klp); h.reop = set(self.reop)
         return h
 
 
@@ -68,7 +69,8 @@ class Reader:
         st = ck['state']
         self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
-                    gm=a.get('gm', 0), pairlin=a.get('pairlin', False))
+                    gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False))
+        self.mwire = bool(a.get('mwire', False))       # prep.py --mwire: the message level has members (its top wires)
         self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False
         m = self.m
         m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
@@ -126,7 +128,7 @@ class Reader:
             ks = self.ksw[s[1]]; pis = self.pi[s[1]]; piYs = torch.zeros(m.KC.shape[0]); st = 4; p_s = s[1]
         else:
             piY, ks, _ = H.kind[s[1]]; pis = torch.zeros(self.pi.shape[1]); piYs = piY; st = TYP.index(S.nodes[s[1]].t); p_s = self.sub_min(S, s[1])
-        mem = self.members(H, h) if h != 'M' else []
+        mem = self.members(H, h) if (h != 'M' or self.mwire) else []
         if mem:
             last = mem[-1]; kprev, Rprev, dprev = last[3], m.R[KI[last[2]]], p_s - last[0]
             pre = torch.stack([x[4] for x in mem]).sum(0)
@@ -153,7 +155,7 @@ class Reader:
                 out.update({'xt' + sfx: v['xt'], 'ko' + sfx: v['ko'], 'empty' + sfx: v['empty'], 'child' + sfx: v['child']})
                 if sfx == '_H': out.update(kprev_H=v['last'], Rprev_H=v['Rprev'], dprev_H=v['dprev'], dpos_H=v['dpos'], pathpre_H=v['pathpre'])
                 else: out['last_A'] = v['last']
-            out.update(kn1=self.kap[min(cur + 1, self.n)], kn2=self.kap[min(cur + 2, self.n)], gate=kind == 'PLACE')
+            out.update(kn1=self.kap[min(cur + 1, self.n)], kn2=self.kap[min(cur + 2, self.n)], gate=kind in ('PLACE', 'REOPEN', 'POINT', 'POINTC'))
             if m.coord:
                 ch = [x for x in mem if x[1] == 1]
                 out.update(lcks_X=ch[-1][3] if ch else self.ones, kcur=self.kap[cur], isgather=kind == 'GATHER', coordrec=kind in ('PLACE', 'GATHER'))
@@ -166,7 +168,7 @@ class Reader:
             return dict(xt=XNONE, ko=self.ones, last=self.ones, Rprev=self.ones, dprev=0, dpos=0, pathpre=torch.zeros(D),
                         empty=torch.zeros(NK, dtype=torch.bool), child=self.ones)
         xt = XT.index(S.node(g).t)
-        if mem is None: mem = self.members(H, g) if g != 'M' else []
+        if mem is None: mem = self.members(H, g) if (g != 'M' or self.mwire) else []
         filled = torch.zeros(NK, dtype=torch.bool)
         for x in mem: filled[KI[x[2]]] = True
         ch = [x for x in mem if x[1] == 1]
@@ -263,6 +265,11 @@ class Reader:
                 if self.branch_atoms and float(lf[1 - best]) > float(lf[best]) - self.branch_lim:   # E7b: both ambiguity marks
                     atoms_opts.append(([['attachment', 'ambiguous']] if best == 0 else [], float(lf[1 - best])))
         H.kind[h] = (piY, ksY, stepY)
+        if h in H.reop:                  # --rp: a reopened wire closes again at the key it had (as rVSS's replay)
+            out = []
+            for atoms, alp in atoms_opts:
+                G = H.clone(); mv2 = {'op': 'close', 'atoms': atoms}; G.S.apply(mv2); G.moves.append(mv2); G.logp += alp; out.append(G)
+            return out
         below = S.stack[-2].h
         lp, _ = self.run([self.ctx(H, below, ('c', h), 'CHILD')])
         lp = lp[0].clone()
@@ -334,6 +341,7 @@ class Reader:
             for i in sorted(choice, key=lambda i: self.sub_min(S, held[i][0])):
                 if choice[i] != ASIDE:
                     cm = {'op': 'claim', 'item': held[i][0], 'key': KEYS[choice[i]]}; S.apply(cm); G.moves.append(cm)
+        if self.m.rp: self.do_point(G, nh)
         G.nopen += 1
         out = [G]
         if second:
@@ -341,6 +349,39 @@ class Reader:
             if best[0] < self.branch_lim:
                 try: out += self.do_open(H, t, force_claim, alt=best[1:])
                 except Exception: pass
+        return out
+
+    def do_point(self, G, nh):
+        """--rp: the point gate of the new wire nh after its claims (none, or a key of POINT_KEYS), then the wire it points
+        to (greedy; the choice among candidates is a softmax over their choice scores)"""
+        S = G.S; nd = S.node(nh)
+        _, gates = self.run([self.ctx(G, nh, ('w', min(S.p, self.n)), 'POINT')])
+        ol = torch.cat([torch.zeros(1), gates[0, G_POINT:G_POINT + 4]])
+        filled = self.filled_refs(S, nh) | {k for k, _ in nd.refs}
+        cands = {}
+        for j, k in enumerate(POINT_KEYS):
+            ok = k in DOM.get(nd.t, []) and not (k in SINGLE_REF and k in filled)
+            cands[k] = point_cands(S, k) if ok else []
+            if not cands[k]: ol[1 + j] = -1e9
+        lo = torch.log_softmax(ol, -1); i = int(lo.argmax()); G.logp += float(lo[i])
+        if i == 0: return
+        k = POINT_KEYS[i - 1]; cs = cands[k]
+        _, g2 = self.run([self.ctx(G, c, ('w', min(S.p, self.n)), 'POINTC', rank=min(r, 7)) for r, c in enumerate(cs)])
+        lc = torch.log_softmax(g2[:, G_PCHOICE], -1); b = int(lc.argmax()); G.logp += float(lc[b])
+        mv = {'op': 'point', 'key': k, 'target': cs[b]}; S.apply(mv); G.moves.append(mv)
+
+    def do_reopen(self, H, branch_lim):
+        """--rp: reopen a closed wire hanging from the wire on top (the chain down to it goes back onto the stack); returns
+        hyps (the best candidate, and the second when within the branching limit)"""
+        S = H.S; cs = reopen_cands(S)
+        _, g = self.run([self.ctx(H, c, ('w', S.p), 'REOPEN', rank=min(r, 7)) for r, c in enumerate(cs)])
+        lc = torch.log_softmax(g[:, G_RCHOICE], -1); out = []
+        for j, b in enumerate(torch.argsort(lc, descending=True)[:2].tolist()):
+            if j > 0 and float(lc[b]) < float(lc.max()) - branch_lim: break
+            G = H.clone(); chain = G.S.chain_to(cs[b])
+            if chain is None: continue
+            mv = {'op': 'reopen', 'chain': chain}; G.S.apply(mv); G.moves.append(mv); G.reop |= set(chain); G.logp += float(lc[b]); G.nopen += 1
+            out.append(G)
         return out
 
     def step_word(self, H0, beam):
@@ -397,6 +438,10 @@ class Reader:
             X = S.node(h)
             cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')] + list(E.held)
             if not cands: ol[4] = -1e9
+            if self.m.rp:            # --rp: the sixth option, reopen (not after the last word, not twice in a row)
+                ro = gates[0, G_REOPEN:G_REOPEN + 1].clone()
+                if at_end or (H.moves and H.moves[-1]['op'] == 'reopen') or not reopen_cands(S): ro[0] = -1e9
+                ol = torch.cat([ol, ro])
             if H.nopen >= 3: ol[1:] = -1e9
             if ol.max() < -1e8: ol[0] = 0.0
             lo = torch.log_softmax(ol, -1)
@@ -420,6 +465,9 @@ class Reader:
                         G.klp[S.p] = (len(G.moves), l)       # the word's key log-probabilities (for --relax-head)
                         mv = {'op': 'place', 'key': KEYS[ki]}; G.S.apply(mv); G.moves.append(mv); G.nopen = 0
                         out.append(G)
+                elif i == REOPEN_LAB:
+                    G = H.clone(); G.logp += float(lo[i])
+                    todo += [(K, 'O') for K in self.do_reopen(G, branch_lim)]
                 else:
                     G = H.clone()
                     if self.joint and not at_end: G.raw += float(lo[i]) if self.jnorm else float(ol[i])
@@ -434,7 +482,7 @@ class Reader:
 
     def read(self, words, gaps, post, beam=4):
         self.prepare(words, gaps, post)
-        H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False; H.raw = 0.0; H.klp = {}
+        H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False; H.raw = 0.0; H.klp = {}; H.reop = set()
         beamset = [H]
         for _ in range(self.n + 1):
             nxt = []
