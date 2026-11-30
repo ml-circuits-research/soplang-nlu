@@ -212,8 +212,20 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   errors 488) -> e6-k2 (from scratch, 512 word kinds, owner's question whether 64 is too few). Then: take the
   winners, long training to rVSS's budget (8 epochs), free decode on dev, fresh f with the class table against rVSS,
   the official benchmark, and the text star (E7) on the result (strategies/brainvss/e7b/HANDOVER.md).
-- Running agents: brainVSS e2-k5 through the official benchmark's NLU sample (seed 1, eval-results/
-  2026-11-30-official-1/; spaCy 86.8, rVSS 73.8, both 90.5); bulk general labelling supervisor (Codex Sol judging,
+- Results since the block was written (12:00-13:00): e5-k2 (rVSS's learning-rate groups) 981 every move right vs
+  e4-k2 905 at 2 epochs from scratch, fewer errors of every kind (closes -10%, keys -12%): the optimiser setup is now
+  the base (TRAIN flags `--lr-phase 0.02 --lr-scalar 0.005 --pct-start 0.05` for the scratch stage; rVSS's later
+  stages used 0.005 / 0.002). Lexical screens from e2-k5 (470 steps): key errors 488 -> 476 (--look-lex) and 458
+  (--lex 5), every move right inside the noise: candidates, to test from scratch. brainVSS e2-k5 on the official NLU
+  sample: GOAL 60.5% (spaCy 86.8, rVSS 73.8); all three readers 91.0% at 1.90 readings, wrong singles 2.5%; 8
+  messages right for brainVSS alone; 35 with no usable circuit. NOW on the GPU: e6-k2 (from scratch, 512 word kinds,
+  base e5-k2; started 12:56 by e2/chain2.sh, ends ~14:00; result line in .local-data/brainvss/e1/e2/scratch.log,
+  tables in runs/e6-k2/). NEXT: compare e6-k2 with e5-k2 (981; close 645/387; keys 665); continue the winner one
+  epoch per stage with `--lr-phase 0.005 --lr-scalar 0.002` (script pattern: e2/e4-scratch.sh, driver
+  rootcause/e2.sh with SNAP and TRAIN_ARGS), teacher-forced dev table after each; test --lex 5 and a sharper kind
+  assignment as from-scratch pairs; then free decode, fresh f, the official sample again (decode recipe in
+  .local-data/official/2026-11-30-official-1/decode.sh).
+- Running agents: only the bulk general labelling supervisor (Codex Sol judging,
   cap 289,700 rows after step 02; all 940k general messages labelled: judged, rule b, or provisional pick).
 - Official benchmark now judges linked spans and reads the 5 documents whole (seed 1: no linked span accepted;
   documents 0 of 5; paragraph cases spaCy 19 of 95, rVSS 1 of 95). Astra check of 60 long-text labels: 54 accepted,
