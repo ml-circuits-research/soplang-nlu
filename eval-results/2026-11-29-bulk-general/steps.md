@@ -40,6 +40,8 @@ First application: 456,616 picks (agreed 209,038, spaCy 149,037, rVSS 98,541), d
 | 03 | judge (scores 0.000005-0.255; 6 parallel; picks: 17,588 confirmed, 32,146 replaced) | 50,000 | 49,734 | 18,698 | 31,036 | 266 | 459 | 41.0 h | 00:10-07:02 | b1b516964 |
 | 05 | judge (scores 0.00002-0.78, newly read chunks first; 6 parallel; picks: 24,796 confirmed, 25,022 replaced) | 50,000 | 49,818 (+4 rVSS rows) | 28,540 | 21,278 | 178 | 426 | 31.2 h | 07:05-12:20 | 36f0bb36c |
 | 07 | judge (scores 0-0.845; 4 parallel) | 50,000 | running | | | | | | 09:17- | |
+| 08 | judge (scores 0.845-0.903; 6 parallel; picks: 36,290 confirmed, 13,639 replaced) | 50,000 | 49,930 | 42,269 | 7,660 | 70 | 355 | 16.9 h | 12:48-15:39 | f6d4db3c6 |
+| 09 | judge (scores 0.903-0.918; 6 parallel; the last rows of the budget) | 20,000 | running | | | | | | 16:07- | |
 | 06 | judge (scores 0.78-0.835; 4 parallel; picks: 13,419 confirmed, 6,246 replaced) | 19,700 | 19,665 | 15,736 | 3,929 | 35 | 147 | 7.6 h | 07:07-09:02 | 30094652a |
 
 Owner 2026-11-30 (later): budget raised to ~290,000 judge rows after step 02 (289,700 with the pick check); the

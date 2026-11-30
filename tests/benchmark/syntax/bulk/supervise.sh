@@ -14,7 +14,7 @@
 BUDGET=${BUDGET:-170000}
 R=/home/salboaie/work/sopworlds/soplang-nlu; W=$R/../webmeet-dataset; D=$R/.local-data/bulk-general; C=$D/codex; B=$R/tests/benchmark/syntax/bulk
 LOG=$C/supervise.log; NODE="node --max-old-space-size=24000"
-TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01VCvMG5zonkWHcttafDP2X7'
+TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 cd $R
 say() { echo "$(date +%FT%T) $*" >> $LOG; }
 alive() { [ -s "$1/pid" ] && kill -0 $(cat "$1/pid") 2>/dev/null; }
