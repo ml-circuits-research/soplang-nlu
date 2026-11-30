@@ -144,20 +144,38 @@ Found and fixed (they show the kind of error that happens here):
 4. **E7's dev measure dropped the beam's own accepted history** from the mixture, so dev top-1 was understated by
    about 17 points. Held-out sets were unaffected.
 
-Still open (Astra and Sol listed these from the code; counts not measured unless stated):
+Items 5-12 (Astra and Sol listed them from the code) were measured and fixed together on 2026-11-30 by records v6
+(`prep.py --live --rp --mwire --parity2`, commit 5c2976a) and the standing parity test
+(`e1/rootcause/parity_check.py`, `tests/brainvss-e1-parity.test.mjs`). The test hands every record's state to the
+reader's own code (its context builder, and its real loop forced to the label) and compares every context field, every
+decision score and the legal options. Before: v5 records, reader of v5 (`--end-open`), 1,000 fresh-f messages. After:
+v6 records, reader with `--parity2`. Details: `e1/E1L.md` section 4.
 
-5. **Claim contexts after a gather differ:** prep uses `nb=0, origin_now(nh)`, the decoder uses the real members and
-   `S.p`.
-6. **Close legality differs:** `can_close` is applied in decoding, not in the training stay records.
-7. **End-of-message control:** the decoder forces closes and finishes at an empty `M`, so some legal oracle moves
-   are impossible.
-8. **Gather key mask:** `allowed = m.dom[xt] | True` admits every key in decoding, unlike `resolve` in training.
-9. **`child_kinds` can see the future:** it is compiled from a child's final descendants and keys, so it can show
-   contents a reopened wire gets later.
-10. **Lookahead index:** training uses `b['right']`, decoding clamps to `self.n`; this may differ near the end.
-11. **Score scale:** `GateMem` and route scoring divide by sqrt(D) where the similarity uses D, a 32x logit scale.
-    A learned temperature may absorb it, or not.
-12. **Overflow:** `log1p(exp(±g))` in the close decoder can overflow, while training uses stable `logsigmoid`.
+| Item | Before (v5, 1,000 fresh-f messages) | After (v6) | State |
+| --- | --- | --- | --- |
+| 5. Claim contexts after a gather | 0 (already fixed by `--live`, records v4: claims are read on the live members, distance from the word) | 0 | fixed since v4 |
+| 6. Close legality (`can_close`) | 5,272 close records where the reader never asks the gate; 4,618 ALTCLOSE records on states the reader does not ask | 0 | fixed: `context.close_gate`, one rule for both |
+| 7. End-of-message control | 6 oracle coordinations after the last word inside an open clause impossible (forced close); 1,110 end-of-message open softmaxes over other options than the reader's; the message could end with stars held aside | 0; the close gate is asked after the last word where a coordination could still open; no end with stars held | fixed: `context.close_gate`, `end_asks_open`, `open_legal` |
+| 8. Gather key mask | every gather record (404) had all keys allowed in reading | 0 (masks as `model.resolve`; the gather gate never read them) | fixed |
+| 9. `child_kinds` future leak | closed stars' kinds from their final rows: kind fields (child, last member, path) differed up to 0.44 on about 400 records per field | 0: a closed star's kind is compiled from its members as they stood when it closed (snapshot wires) | fixed |
+| 10. Lookahead index | 0 beyond floating point (`b['right']` and the clamp give the same tokens) | 0 | not a mismatch |
+| 11. Score scale (sqrt(D)) | the same code in both paths (`GateMem` / `FastMem`): 0 | 0 | not a mismatch (a calibration question, left as is) |
+| 12. Overflow of `log1p(exp(g))` | no overflow seen | stable `logsigmoid` in reading | fixed |
+| new: open options of the training softmax | 29,884 open softmaxes in the text over other options than the reader's (the 3-open cap, no coordination without candidates, no reopen twice) | 0: the records carry the reader's legal options (column `C_OMASK`) | fixed |
+| new: station posteriors | float16 in the records, float32 in reading: kind differences up to 0.003, gate scores up to 0.19 | 0: reading rounds them as the records | fixed |
+| new: soft receivers of "close one more level" | written on the holder before the close (without the closed star) | written on the state with that close applied | fixed |
+| new: a second star at a single-valued key | refused by the reader (57 dev labels unreadable), allowed in the records | allowed while reading; after the last word a coordination gathers them first | fixed |
+| new: a reopened wire closing again | a CHILD record, while the reader asks nothing | no record | fixed |
+
+Totals on 1,000 fresh-f messages: context fields differing above 1e-3: 3,731 before, 0 after; decision scores
+differing above 0.05: 549 before (largest 6.1), 0 after (largest 0.001); legal options differing: 40,884 before, 0
+after (all 2,581: 0 / 0 / 0, and the reader's own loop, forced to the label, matches 145,667 records with 0
+differences). On 1,000 training messages: 5,464 / 1,199 / 57,949 before. Reachability of the labels by the reader's
+rules: dev 87.6% without reopen/point, 96.5% with v5, 98.9% with v6; fresh f 92.4 / 98.5 / 99.4%. v6 also lets a
+single-valued key (subject, to, ellipsis) hold conjuncts waiting for their coordination (the reader refused the second
+one: 57 dev labels). The 26 dev and 16 fresh-f labels left break the schema's declared constraints (a relation
+without `to`, a nominal without head, a clause form against its verb, and a few others).
+
 13. **Counts that do not reconcile:** the E1 dev first-error rows sum to 1,455 while failures are 1,427. ROOT-CAUSE
     sections 8 and 9 give 58.1% vs 1,357 all-right; Astra noted this.
 14. **Unequal training budgets:** E1c had about 5 epochs vs rVSS 8. The question to Astra and Sol wrongly said rVSS

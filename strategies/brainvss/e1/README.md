@@ -17,6 +17,17 @@ f, greedy: those coordination words 90 of 120 against 4 of 118, grouping 64.8% a
 against 53.2% (rVSS 73.5% and 67.1 / 72.3%). Commands: `rootcause/night.sh`. The handover (what to run next) is section
 9 of ROOT-CAUSE.md. Sections below describe E1 and E1c as they were before this repair.
 
+## Parity check: training records against reading (standing test, 2026-11-30)
+
+Run it after every change to `prep.py`, `decode.py`, `model.py`, `train.py` or `context.py`:
+`node --test tests/brainvss-e1-parity.test.mjs` (200 dev messages, about 5 minutes, CPU). It writes records v6 for them
+with the current code and runs `rootcause/parity_check.py`. Every record's state is handed to the reader's own code:
+its context builder, and its real loop (`step_word`) forced to the label. The test fails on any difference in a context
+field (above 0.005), a decision score (above 0.05), the legal options, or the kind and rank of the loop's decision.
+The full check on a set: `parity_check.py <run> <records prefix> <labels.jsonl> <out.json> --rp --mwire --parity2
+--forced --reach [--free N]`; `--reach` adds the share of labels the reader's rules can replay, `--free N` the silent
+cuts of free reading. Results and what v6 fixed: [E1L.md](E1L.md) section 4; the run log: [RUNS.md](RUNS.md).
+
 ## E1c in one paragraph (2026-11-29, evening)
 
 Following Codex gpt-6.2-astra's advice (section "E1c" below): giving the gates the holder, the next ancestor, the route
