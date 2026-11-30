@@ -1,6 +1,6 @@
 [Home](../README.md) › [brainVSS](README.md) › What works
 
-# What works: B0, B1, B2
+# What works: B0, B1, B2, E7's chooser
 
 This page: the three brainVSS experiments that worked and are kept (B0 blocks for long texts, B1 placement with
 the grouping given, B2 the verifier) and what was learned about the beacon. Kind: Reference.
@@ -75,6 +75,31 @@ logistic regression. To avoid seen-data features, the route book was retrained w
 **Result.** Real signal (0.778 against 0.657 for size alone); weaker than ModernBERT alone but complementary; 9-17
 ms per circuit on the CPU, 10-20 times faster. The strongest single feature is the lowest key log-probability (AUC
 0.761). How B2 is used beside the other checks: [The verifiers](../validation/verifiers.md).
+
+## E7 and E7b: the text's star by soft reading
+
+**What it is.** The owner's direction (2026-11-29). brainVSS gives a text one star, built from the text alone: its
+reader keeps a weighted set of coherent stack histories (beam 8) and mixes their circuit stars by probability. The star
+is trained to land near the star S* of the accepted circuit (B0's compile) and far from near misses. A chooser picks the
+candidate circuit closest to the text's star. Records: [strategies/brainvss/e7/README.md](../../strategies/brainvss/e7/README.md),
+[strategies/brainvss/e7b/README.md](../../strategies/brainvss/e7b/README.md).
+
+| Fresh f (2,592 texts held out) | E7b | ModernBERT | always spaCy |
+| --- | ---: | ---: | ---: |
+| The label, among about 39 near misses | 54.0% | 30.0% | 80.3% |
+| Accepted, between spaCy and the held-out rVSS | 90.4% | 92.9% | 92.8% |
+| Verifier AUC (spaCy/rVSS) | 0.766 | 0.847 | |
+| Its own reading: top-1 is the label; 1–3 readings hold it | 45.0%; 60.6% | | |
+
+**Result.** It works as a chooser among near misses: it finds the exact label about twice as often as ModernBERT,
+the case the guided verifier B2 could not handle. It does not beat always taking spaCy, and as a verifier it is weaker
+than ModernBERT.
+
+**Why: the reader.** When the reader's beam holds an accepted circuit, the text star picks right 87% of the time;
+when it does not, 29%. Branching the decoder's greedy decisions (`decode.py --branch-atoms`) raised coverage by 7–10
+points, but the choice did not follow, because the reader puts little weight on the histories it newly finds. More
+star training did not change that. The next step re-runs the star on the repaired E1 reader
+([handover](../../strategies/brainvss/e7b/HANDOVER.md)).
 
 ## Missing parts of B1 and B2
 

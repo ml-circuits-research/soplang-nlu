@@ -77,6 +77,24 @@ margin) from S* of near misses (judged rejections, corrections' originals, one-e
 as a verifier (distance as a score, AUC), on held-out texts; later as an embedding for long texts. Astra advises on the
 how; the direction does not change without the owner.
 
+**E7b (2026-11-30, `e7b/README.md`): make the soft reader hold the right circuit.**
+- **Dev correction.** E7's dev measures dropped the beam's own accepted history; corrected, e7a's dev challenge top-1
+  is 54.1% (reported 38.6%). Where the beam holds an accepted circuit, the text star picks right 87% of the time;
+  where it does not, 29%.
+- **Coverage is the limit.** The beam holds an accepted circuit for 43% of dev messages.
+- **Where it is lost** (Astra's trace, 400 dev messages): 34% are moves the decoder never proposes, mostly greedy
+  close atoms, gathers and claims, plus reopen/point (6%); 19% are evictions just below the 8th, mostly opens and closes.
+- **Star training does not raise coverage.** Round 2 on re-read beams, a constant gate loss, more data, a
+  natural-beam mixture, a prefix-survival hinge, a history-weight loss: each ties or does worse. E1c's stack features
+  weigh slightly better.
+- **Branching raises coverage.** `decode.py --branch-atoms` (greedy decisions branch): dev 43.4% → 50.4%; label in
+  the beam on fresh f 60.4% → 68.3% and on nlu 42.4% → 52.4%.
+- **But the choice hardly moves**, because the new histories get little weight. Fresh f S2 accepted 90.4%
+  (spaCy 92.8%); pool label 54.0% (ModernBERT 30.0%).
+- **As a reader**, top-1 exact 45.0% / 29.4% (fresh f / nlu); 1–3 readings hold the label 60.6% / 44.1%.
+- **Next.** Re-run the soft star on the repaired E1 reader (`e7b/HANDOVER.md`); the first readout is the mass on
+  accepted histories (0.20 now).
+
 ## After E1d (2026-11-29, `e1d/README.md`)
 
 Astra's four measurements are done. (1) On fresh f's spaCy/held-out-rVSS disagreements, no verifier picks better than

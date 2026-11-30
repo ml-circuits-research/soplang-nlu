@@ -7,7 +7,24 @@ design, then measures the best model on the locked held-out pools as E7 did, and
 Codex gpt-6.2-astra reviewed E7's shortfall first ([ASTRA-REVIEW.md](ASTRA-REVIEW.md)); its order of experiments was
 followed. Kind: Reference. Read with [../e7/README.md](../e7/README.md), [../PLAN.md](../PLAN.md).
 
-<!-- RESULTS -->
+## Results in short (2026-11-30)
+
+| Question | Answer |
+| --- | --- |
+| Were E7's dev numbers right? | No. E7's dev measures dropped the beam's own accepted history from the mixture whenever the beam held it. Corrected, e7a's dev challenge top-1 is 54.1% (reported 38.6%) and its judged top-1 73.9% (69.5%). Where the beam holds an accepted circuit the text star picks right 87% of the time; where it does not, 29%. The held-out numbers were not affected. |
+| How often does the beam hold an accepted circuit (coverage)? | e7a on dev: 43.4% (any accepted circuit among the 8 histories). One epoch of star training did not raise it (E1b-cont 44.2%). |
+| Why does the accepted history leave the beam? | On 400 traced dev messages: 41% kept; 34% never proposed (the decoder never makes the accepted move: mostly the relation-ambiguity close atom, chosen greedily, then gathers and claims; 6% need reopen/point, moves E1 lacks); 19% evicted just below the 8th (median gap 0.8 nats, opens and closes the largest group); 4% cut by the 4-nat branching filter. |
+| Does more star training raise coverage? | No. Round 2 on beams read again by e7a, constant or decaying gate loss, more data (16,000 messages), a natural-beam mixture: all tie within about 1 point on a fixed beam and do not raise coverage on their own beams (42–43%). A prefix-survival hinge and a history-weight loss make the weighing worse. E1c's stack features weigh slightly better (challenge 55.5%, reader top circuit 29–30% against 27%). |
+| Does branching the greedy decisions raise coverage? | Yes, without retraining. `decode.py --branch-atoms`: dev coverage 43.4% → **50.4%**, the label among the beam on fresh f 60.4% → **68.3%** and on nlu 42.4% → **52.4%**; decoding about 1.65 times slower. |
+| Does the chooser improve with it? | Hardly. The new histories enter the beam with little weight. Fresh f, between spaCy and the held-out rVSS: accepted 90.4% (E7 90.3%, always spaCy 92.8%), AUC 0.766. Among about 39 near misses: the label 54.0% (E7 53.6%, ModernBERT 30.0%), accepted estimated 77.7% (ModernBERT 78.2%). nlu: S2 accepted 78.1% (spaCy 85.9%), pool label 35.1% (E7 34.4%). |
+| Margin as confidence | Fresh f pool, by quartile of the margin: 38.9 / 72.2 / 87.4 / 94.8% accepted (E7 31.9 / 68.1 / 84.4 / 93.5%). nlu: 29.3 / 55.3 / 71.5 / 83.9%. |
+| How far is brainVSS from being a reader? | Its top-1 circuit (highest mixture weight) is the label for 45.0% of fresh-f texts and 29.4% of nlu texts; about 70% / 57% of top-1 circuits are acceptable (Sol sample). Its 1–3 readings (circuits added by weight up to 90% of the mass) hold the label for 60.6% / 44.1% at 2.6–2.7 readings. When one circuit holds 90% of the mass (15% / 9% of texts) it is wrong in 2–3% of the known cases. |
+
+**What it says.** Branching the decoder's greedy decisions is a clean gain in coverage, and E7b keeps it as an option.
+The choice did not follow, because the reader's weights put little mass on the histories it now finds. Within this
+design, the remaining lever is the reader's own decisions (its weights). The coordinator's breakdown and the root-cause
+work on E1 point the same way: 13.6 of the 15-point gap to rVSS is grouping, i.e. opens and closes. The soft star should be
+re-run on the repaired reader ([HANDOVER.md](HANDOVER.md)). No change of direction is proposed.
 
 ## A measurement error in E7's dev numbers (fixed)
 
@@ -185,3 +202,38 @@ How far brainVSS is from being a reader: its top-1 circuit is the label for 45% 
 (the held-out rVSS: 67–72% exact on fresh f; spaCy 80% / 47%). Its 1–3 readings hold the label for 61% / 44% at a mean
 of 2.6–2.7 readings. The mixture's mass is a usable uncertainty signal: when one circuit holds 90% of the mass (15% /
 9% of texts) it is wrong in only 2–3% of the known cases, but such confident texts are few.
+
+## Simplifications and limits (none silent)
+
+| Part of the plan or of Astra's advice | In E7b |
+| --- | --- |
+| Coverage of "the accepted circuit" | two definitions: the forced history of the first accepted circuit (same moves) and any accepted reading whose S* equals a beam history's hard-key star (cos > 0.999). E1 never points, so circuits with pointers (4%) are never matched; on held-out sets, "the label among the beam's circuits" (normal-form core) |
+| Astra's trace: every derivable accepted history | only the first accepted circuit's forced history; the classification uses the decoder's own steps (eviction, a lifted word cap, a lifted branching limit); "not proposed" lumps greedy decisions, the top-two limit and missing moves (named by the accepted move) |
+| Astra's experiment 2 on 4,000 messages | 4,000 for the old-beam arms; 2,262 for the old/new comparison, because the CPU was needed for the held-out decodes; one seed each |
+| Astra's experiment 3, the prefix hinge "at the first eviction, against the competing survivor" | a surrogate: at every word, the forced history's prefix score against the weakest prefix of the beam's own final histories (each of which survived every pruning); decoder masks are not in the records. It made the weighing worse on a fixed beam, so its own-beam test was not completed (`dev400-p-old-prefix` decoded, its eval not run) |
+| Branching the proposals | only the close atoms, the single most uncertain gather decision and the single most uncertain claim, each to its second option, within the 4-nat limit; not every legal continuation; reopen and point remain missing moves |
+| Score parity | measured, not fixed: the decoder scores with masks, the mixture without; 16% of histories differ by more than 1 nat, and the top history agrees in 90% of messages |
+| Round 2 and all groups (the owner's a and b) | round 2 tested on 2,262 messages (no gain on a fixed beam); all 37,531 groups not trained, because neither more epochs nor more data (4,000 → 16,000 with E1c) helped |
+| E1c inside the soft reader (c of the task) | E1c's stack features as the reader that weighs and builds the star, on the beams of e7a's decoder (`p-e1cc-old`, `e7c-r1`); E1c's own decoding of dev was not run (about 5 times slower, and the CPU was needed) |
+| The held-out model | e7a weighs the histories (E7's model); E1c-star re-scoring of the held-out beams was not run |
+| Held-out decoding code | the held-out sets were decoded with a snapshot of `e1/decode.py`, `model.py` and `prep.py` at commit 6c71f84 (`.local-data/brainvss/e7b/snap-6c71f84/`), because other agents are changing those files |
+| Labels in the reader's measures | E7's saved label cores (`labels-*.jsonl`), the same labels as E7's comparison; the dataset's syntactic files and the whole registry no longer load in a 10 GB node heap, so `readings.mjs` reads only the registry lines of the set's texts |
+| Sol sample | 300 pool picks + 150 top-1 + 150 other readings per set, `--mode verdict`; the estimates extend a sample's acceptance rate (36% / 34% on fresh f, 38% / 26% on nlu) to the circuits still unknown |
+| Never trained or tuned on fresh f or nlu | kept: every choice was made on dev |
+
+## Files
+
+| File | What |
+| --- | --- |
+| `trace.py` | Astra's experiment 1: where the forced accepted history leaves the beam, and why |
+| `parity.py` | decoder vs teacher-forced history scores |
+| `dev400.sh` | a model's own beam on the 400 traced dev messages, records, dev measures |
+| `heldout.sh` | text stars on a held-out beam, E7's chooser comparison, the reader's readings |
+| `readings.mjs` | the reader's top-1 and 1–3 readings on a held-out set, with verdicts |
+| `judge-sample.py` | the Sol sample of unjudged circuits and the verdicts mapped back |
+| `table.py`, `summ.py` | dev measures as table rows |
+| `run.sh` | the commands (decode, records, train, eval, trace, parity, held-out) |
+| `../e7/train.py` | (changed) dev mixtures keep the beam's own accepted history; coverage and reader measures; `--w-hist`, `--w-prefix`, `--train-limit`, natural-beam fix |
+| `../e7/e7lib.py`, `../e7/score.py` | (changed) per-record log-probabilities, prefix scores, beam ranks; `--hist-out` |
+| `../e1/decode.py` | (changed) `--branch-atoms`, off by default |
+| `results/` | `trace-e7a-dev400.json`, `parity-dev-e7a.json`, `dev/*.json` (every dev run), `heldout/` (comparisons, readings, beam coverage, Sol verdicts) |
