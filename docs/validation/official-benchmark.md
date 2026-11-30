@@ -41,6 +41,26 @@ criterion was fixed before any of them had a circuit
   single readings are wrong (rejected by the judge) ([How a circuit is judged](judging-a-circuit.md#readers-may-return-1-3-circuits)).
   A combination such as `spacy+rvss` is scored as one reader: the two-reading rule, one reading when both write the
   same circuit, both otherwise ([The two-reading rule](two-readings.md)).
+- **Linked spans in the joined texts.** When a reader's wire or reference crosses a junction (for example a
+  coordination or a relation that ties "… Thanks." to "Could you create …"), the messages it ties have no circuit
+  of their own: they are **merged**. A link between neighbouring messages is not wrong by itself, so it is judged,
+  not counted as a failure. Every maximal run of consecutive messages tied together this way is a **linked span**:
+  its text (the messages joined exactly as in the joined text) and the reader's sub-circuit for it (wire ids
+  renamed, valid on the span's text) go to the same judge, with one rule added for these rows
+  (`tests/benchmark/syntax/official/linked-span-rule.md`: the text is several messages written one after another; a
+  link between them is acceptable only when it is a plausible reading of the text as written, such as a real
+  coordination or a relation the words support).
+
+  | Verdict on the span | Every message of the span counts as |
+  | --- | --- |
+  | Accepted (L8) | accepted, level "accepted as part of a linked span" (in GOAL) |
+  | Rejected or corrected (L1-L6) | rejected |
+  | Not judged yet | waiting |
+  | The span's sub-circuit is not valid | merged (not accepted) |
+
+  A span counts as one reading of each of its messages. The report gives, per reader, the linked spans, the
+  messages in them, and how many were accepted and rejected. Linked spans are never published to `nlu/`: they are
+  not circuits of single messages (their items carry `span: true`).
 - **The judge is Codex Sol** (`gpt-6.2-sol`, `judge-batch.mjs --mode full`). Codex Astra is never used for judging.
   A circuit equal to the label or a variant needs no judge (L9); a circuit an earlier run judged keeps that verdict
   (L8 when accepted).
@@ -64,8 +84,8 @@ node --max-old-space-size=8000 $S report --seed 7             # README.md and re
 | --- | --- |
 | `prepare` | Draws the 10% sample (seeded order of the texts), draws 10% of it for the joined texts (`make-texts.mjs sample`), lists the 263 long-text rows (`make-texts.mjs rows`), keeps the labels before the run. |
 | `read` | Runs spaCy (`run.mjs`) and rVSS (`run.mjs` on the sample, `stream.py` with safe cuts on the joined and long texts), one process at a time, or takes a reader's output from a file (`--from brainvss.sample=<file>`), so that brainVSS and rVSS can decode on another machine. |
-| `judge` | Collects the readings that are no variant and have no earlier verdict, writes packets and Codex parts, prints how many rows and calls Codex would take. Calls Codex only with `--judge`. |
-| `publish` | Adds every circuit judged acceptable in the run to its message's variants (`addVariant`: `sop2`, `sop3`); the Codex label stays primary. Commit the dataset after `tools/layers.mjs check`. |
+| `judge` | Collects the readings that are no variant and have no earlier verdict, and the linked spans of the joined texts (packets of their own, judged with the added rule), writes packets and Codex parts, prints how many rows and calls Codex would take. Calls Codex only with `--judge`; `--only-spans` sends only the linked spans. |
+| `publish` | Adds every circuit judged acceptable in the run to its message's variants (`addVariant`: `sop2`, `sop3`); the Codex label stays primary; linked spans are skipped. Commit the dataset after `tools/layers.mjs check`. |
 | `report` | Writes the folder's README: per part and per reader, GOAL with L8/L9/L10, rejected, waiting, readings, single readings. |
 
 | Input format of `--from` | Lines |
@@ -89,8 +109,9 @@ Known limits:
 
 - joined messages have no ties across sentences (pronouns, ellipsis, lists over lines), so real long texts are
   still needed for structure above the sentence;
-- at a junction a merged reading can be genuinely plausible ("open the file" + "report it"), so junction merges are
-  counted apart, and messages without a final mark are joined with a sentence boundary.
+- at a junction a merged reading can be genuinely plausible ("open the file" + "report it"), so a merge is judged
+  as a linked span (above), not counted as a failure; messages without a final mark are joined with a sentence
+  boundary.
 
 ## Splitting long texts
 
@@ -112,8 +133,10 @@ atlas first. The same idea is in brainVSS B0's blocks and the book's "structures
 
 The first NLU runs read all 16,000 messages (`eval-results/2026-11-29-nlu-benchmark/`: GOAL spaCy 86.3%, rVSS 71.5%).
 The official run script exists; its first dry run (seed 1, spaCy and rVSS, no Codex call) is
-`eval-results/2026-11-30-official-1/`: 499 circuits wait for Codex (441 of them long-text rows, 24 calls). No official
-GOAL is reported until a run is judged.
+`eval-results/2026-11-30-official-1/`, since judged by Codex Sol. Its linked spans were judged on 2026-11-30 with the
+added rule: spaCy 1 span (2 messages), rVSS 12 spans (25 messages; one has no valid sub-circuit); the judge accepted
+none, so the joined-texts GOAL did not change (spaCy 81.9%, rVSS 54.4%); the 24 rVSS messages counted as merged
+before are now 23 rejected and 1 still merged.
 
 ---
 

@@ -15,7 +15,7 @@ The official benchmark of the SOP Lang syntax readers (owner's definition of 202
 
 GOAL is the share of messages (rows) with an acceptable reading. **L9**: the reading equals a variant of the label (`sop`, `sop2`, `sop3`), no judge needed. **L10**: a judge (Codex Sol, `gpt-6.2-sol`) accepted it in this run and it differs from every variant; published, it becomes a variant. **L8**: accepted earlier (an earlier run's verdict) or by a judge for a message with no label. Rejected: a judge graded every reading L1-L6. A message whose readings still wait for a judge counts as not accepted; the next column gives GOAL if every waiting reading were accepted.
 A reader may give 1-3 readings; a message counts when one of them is acceptable. A combination such as `spacy+rvss` is the two-reading rule: one reading when both readers write the same circuit, both otherwise.
-In the joined texts a message whose circuit crosses its start or end (a wire joining it to the next message) has no circuit of its own: "merged across a junction".
+In the joined texts a message whose circuit crosses its start or end (a wire or reference joining it to a neighbouring message) has no circuit of its own. The maximal run of messages tied together that way is a **linked span**: its text and the reader's sub-circuit for it go to the same judge with one more rule (`judging/RULES-linked-spans.md`: a link between the messages is acceptable only when it is a plausible reading of the text as written). Accepted, every message of the span counts as accepted, level "accepted as part of a linked span"; rejected or corrected, they count as rejected. A span counts as one reading of each of its messages. Linked spans are never published to nlu/. "Merged, span with no valid circuit": the span's sub-circuit is not valid on its own text.
 
 ### Fresh 10% of NLU
 
@@ -37,17 +37,24 @@ In the joined texts a message whose circuit crosses its start or end (a wire joi
 
 160 messages.
 
-| Reader | GOAL | L9 | L10 | L8 | Rejected (L1-L6) | No circuit (L0) | Merged across a junction | Waiting | GOAL if every waiting reading is accepted |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 81.9% | 75 | 15 | 41 | 27 | 0 | 2 | 0 | 81.9% |
-| rvss | 54.4% | 54 | 6 | 27 | 48 | 1 | 24 | 0 | 54.4% |
-| spacy+rvss | 84.4% | 81 | 14 | 40 | 25 | 0 | 0 | 0 | 84.4% |
+| Reader | GOAL | L9 | L10 | L8 | Accepted as part of a linked span | Rejected (L1-L6) | No circuit (L0) | Merged, span with no valid circuit | Waiting | GOAL if every waiting reading is accepted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| spacy | 81.9% | 75 | 15 | 41 | 0 | 29 | 0 | 0 | 0 | 81.9% |
+| rvss | 54.4% | 54 | 6 | 27 | 0 | 71 | 1 | 1 | 0 | 54.4% |
+| spacy+rvss | 84.4% | 81 | 14 | 40 | 0 | 25 | 0 | 0 | 0 | 84.4% |
+
+Linked spans (maximal runs of consecutive messages that a reader tied together across the junctions), judged as one text each:
+
+| Reader | Linked spans | Messages in them | Spans accepted (messages) | Spans rejected or corrected (messages) | Spans waiting (messages) | Spans with no valid circuit (messages) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| spacy | 1 | 2 | 0 (0) | 1 (2) | 0 (0) | 0 (0) |
+| rvss | 12 | 25 | 0 (0) | 11 (23) | 0 (0) | 1 (2) |
 
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| spacy | 0.99 | 81.9% | 158 (98.8%) | 131 | 27 (17.1% of single readings) | 0 |
-| rvss | 0.84 | 54.4% | 135 (84.4%) | 87 | 48 (35.6% of single readings) | 0 |
-| spacy+rvss | 1.44 | 81.9% | 90 (56.3%) | 81 | 9 (10.0% of single readings) | 0 |
+| spacy | 1.00 | 81.9% | 160 (100.0%) | 131 | 29 (18.1% of single readings) | 0 |
+| rvss | 0.99 | 54.4% | 158 (98.8%) | 87 | 71 (44.9% of single readings) | 0 |
+| spacy+rvss | 1.59 | 81.9% | 65 (40.6%) | 61 | 4 (6.2% of single readings) | 0 |
 
 ### The 100 held-out long texts (rows)
 
@@ -76,14 +83,16 @@ Where each reader's output comes from:
 | rvss.concat | run here (stream.py, safe cuts, k=2,m=0) |
 | rvss.long | run here (stream.py, safe cuts, k=2,m=0; the parts' circuits joined per row) |
 
+The linked spans judged in this run, with the numbers before and after they were judged: [concat/linked-spans.md](concat/linked-spans.md).
+
 The cut measures of rVSS on the joined texts (safe cuts, junctions found, stability against its own per-message reading): [concat/rvss-cuts.md](concat/rvss-cuts.md).
 
 ## Judging
 
 | Item | Count |
 | --- | ---: |
-| Circuits sent to the judge in this run (items) | 499 |
-| Rows waiting for Codex | 499 (441 long-text rows) in 24 calls, about 472,117 input tokens |
+| Circuits sent to the judge in this run (items) | 511 |
+| Rows waiting for Codex when `judge` last ran (--only-spans: the linked spans only) | 1 (0 long-text rows, 1 linked spans) in 1 calls, about 5,161 input tokens |
 | Earlier verdicts used | 2026-11-29-nlu-benchmark: 1840; registry lines: 0 |
 
 **42 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
@@ -93,11 +102,15 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | Reader and part | Readings | Variant | Earlier verdict | This run | To judge |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | spacy.sample | 1600 | 787 | 813 | 0 | 0 |
-| spacy.concat | 158 | 75 | 55 | 0 | 28 |
-| spacy.long | 262 | 24 | 0 | 0 | 238 |
+| spacy.concat | 158 | 75 | 55 | 28 | 0 |
+| spacy.long | 262 | 24 | 0 | 216 | 22 |
 | rvss.sample | 1592 | 678 | 914 | 0 | 0 |
-| rvss.concat | 135 | 54 | 49 | 0 | 32 |
-| rvss.long | 232 | 16 | 0 | 0 | 216 |
+| rvss.concat | 135 | 54 | 49 | 32 | 0 |
+| rvss.long | 232 | 16 | 0 | 196 | 20 |
+| spacy.concat linked spans | 1 | 0 | 0 | 1 | 0 |
+| rvss.concat linked spans | 11 | 0 | 0 | 10 | 1 |
+
+Published 2026-11-30: 108 variants added to 27 files of nlu/.
 
 ## Files
 
@@ -109,14 +122,14 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | `long/rows.json` | the long-text rows and the 100 texts they form |
 | `readers/<reader>.<part>.jsonl` | every reader's output, per part |
 | `key/labels-before.jsonl`, `key/items.jsonl` | the labels before the run; the circuits sent to the judge |
-| `judging/` | packets, Codex parts (`codex/part-<k>.csv`), verdicts, corrections, `estimate.json` |
+| `judging/` | packets, Codex parts (`codex/part-<k>.csv`), verdicts, corrections, `estimate.json`; `RULES-linked-spans.md`, the rule added for the packets of linked spans (items with `span: true` in `key/items.jsonl`) |
 | `results.json` | every number of this page |
 
 Commands (from `soplang-nlu`):
 
 ```sh
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --readers spacy,rvss --combine spacy+rvss
-node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed 1 --judge
+node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed 1 --judge   # --only-spans: the linked spans only
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs publish --seed 1
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs report --seed 1
 ```
