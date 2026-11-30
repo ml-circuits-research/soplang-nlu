@@ -4,8 +4,12 @@
 //   node --max-old-space-size=24000 tests/benchmark/syntax/longtext/make-texts.mjs files <out.jsonl> [--seed s] [--per-area 15] [--general 60]
 //     consecutive labelled messages (10 to 60) of one dataset file of syntactic/ (calendar, diagram, document, drawing:
 //     --per-area files each; general/: --general files); half = dev | test by a hash of the file
-//   node ... make-texts.mjs sample <out.jsonl> --run <run folder> [--seed s] [--min 40] [--max 60]
-//     the run's fresh random sample (sample.json.gz), messages in a random order, 40 to 60 per text; labels found by text
+//   node ... make-texts.mjs sample <out.jsonl> --run <run folder> [--seed s] [--min 40] [--max 60] [--sample <file>] [--labels <dir>] [--name <id prefix>]
+//     the run's fresh random sample (sample.json.gz, or --sample <file>), messages in a random order, 40 to 60 per text;
+//     labels found by text in the syntactic files (or in --labels <dir>, such as webmeet-dataset/nlu: only that folder is read)
+//   node ... make-texts.mjs rows <out.jsonl> --dir <folder> --prefix <id prefix>
+//     every row of every CSV file under <folder> as one text of one message, with its label (the official benchmark's
+//     100 held-out long texts: --dir webmeet-dataset/nlu/long-texts --prefix nlu/long-texts); id <prefix>/<file>#<row>
 //   node ... make-texts.mjs long <out.jsonl>
 //     the long texts of syntactic/general/long-texts/ (read only), one text per file, rows joined (no labels yet)
 //
@@ -94,10 +98,12 @@ if (mode === 'files') {
   }
 } else if (mode === 'sample') {
   const run = resolve(opt('run'))
-  const sample = JSON.parse(gunzipSync(readFileSync(join(run, 'sample.json.gz'))).toString())
+  const sampleFile = opt('sample') ? resolve(opt('sample')) : join(run, 'sample.json.gz')
+  const bytes = readFileSync(sampleFile)
+  const sample = JSON.parse((bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes).toString())
   const want = new Set(sample.map(m => m.text))
   const label = new Map()
-  for (const file of csvFiles(defaultSyntacticDir)) for (const r of rowsOf(file)) if (want.has(r.text) && r.label && !label.has(r.text)) label.set(r.text, r)
+  for (const file of csvFiles(opt('labels') ? resolve(opt('labels')) : defaultSyntacticDir)) for (const r of rowsOf(file)) if (want.has(r.text) && r.label && !label.has(r.text)) label.set(r.text, r)
   const lo = Number(opt('min', 40)), hi = Number(opt('max', 60))
   const order = sample.map(m => ({m, r: rnd(m.text)})).sort((a, b) => a.r - b.r).map(x => x.m)
   let i = 0, k = 0
@@ -109,7 +115,7 @@ if (mode === 'files') {
       const ok = r && validateSyntax(closed(m.text), r.label).valid
       return {text: m.text, id: m.id, label: ok ? r.label : null, accepted_by: ok ? r.accepted_by : null}
     })
-    const t = build(`${run.split('/').pop()}#${k + 1}`, {set: 'sample', run: relative(packageRoot, run), half: 'test'}, msgs)
+    const t = build(`${opt('name', run.split('/').pop())}#${k + 1}`, {set: 'sample', run: relative(packageRoot, run), half: 'test'}, msgs)
     if (t) lines.push(t); else console.log('skipped text', k + 1)
     i += len; k++
   }
@@ -122,7 +128,18 @@ if (mode === 'files') {
     const t = build(rel, {set: 'long', file: rel, half: 'test'}, rows, false)
     if (t) lines.push(t); else console.log('skipped', rel)
   }
-} else throw new Error('mode: files | sample | long')
+} else if (mode === 'rows') {
+  const dir = resolve(opt('dir')), prefix = opt('prefix', relative(packageRoot, dir))
+  const walk = d => readdirSync(d).sort().flatMap(e => { const p = join(d, e); return statSync(p).isDirectory() ? walk(p) : e.endsWith('.csv') ? [p] : [] })
+  for (const file of walk(dir)) {
+    const rel = relative(dir, file)
+    rowsOf(file).forEach((r, k) => {
+      if (!r.text.trim()) return
+      const t = build(`${prefix}/${rel}#${k + 1}`, {set: 'rows', file: rel, half: 'test'}, [r], false)
+      if (t) lines.push(t); else console.log('skipped', rel, k + 1)
+    })
+  }
+} else throw new Error('mode: files | sample | long | rows')
 
 function walkLong(dir) {
   if (!existsSync(dir)) return []

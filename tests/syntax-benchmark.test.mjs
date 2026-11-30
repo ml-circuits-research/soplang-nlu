@@ -1412,6 +1412,9 @@ test('the registry: a line that supersedes another counts, whatever the order of
   assert.deepEqual([lookup(registry, 'move it', core).verdict, lookup(registry, 'move it', core).grade, lookup(registry, 'drop it', normalForm('drop it', full('drop')).core).verdict], ['rejected', 'L1', 'accepted'])
   assert.deepEqual(registry.history.get('move it\0' + core).map(line => line.file), ['again.jsonl', 'fixed.jsonl'], 'every line is kept')
   assert.doesNotMatch(JSON.stringify(lookup(registry, 'move it', core)), /"file"/u, 'the file of a line is never written out with it')
+  // only the lines of some messages: the others are never kept
+  const some = readRegistry(dir, {texts: new Set(['drop it'])})
+  assert.deepEqual([some.rows, lookup(some, 'move it', core), lookup(some, 'drop it', normalForm('drop it', full('drop')).core).verdict], [1, undefined, 'accepted'])
 })
 
 test('a label the judge now rejects is replaced by another accepted circuit, or emptied', () => {

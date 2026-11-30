@@ -280,13 +280,23 @@ export function newestLine(lines) {
   // lines that replace each other in a circle are all replaced: then rules 2 and 3 choose among them all
   return (standing.length ? standing : lines).reduce((best, line) => chain(line) > chain(best) ? line : best)
 }
-/** Reads every *.jsonl of the folder, in the order of their names. The core is computed again from the circuit. */
-export function readRegistry(dir = defaultRegistryDir) {
+/**
+ * Reads every *.jsonl of the folder, in the order of their names. The core is computed again from the circuit.
+ * @param texts when given (a Set of messages), only the lines of these messages are kept: the registry of a whole
+ *   dataset (about 1M lines) then never stands in memory at once, since each file is read, filtered and dropped in turn.
+ *   `rows`, `older` and `ignored` count the lines kept only.
+ */
+export function readRegistry(dir = defaultRegistryDir, {texts = null} = {}) {
   const registry = emptyRegistry()
   if (!existsSync(dir)) return registry
   for (const name of readdirSync(dir).filter(file => file.endsWith('.jsonl')).sort()) {
     registry.files.push(name)
-    for (const row of readJsonl(join(dir, name))) addToRegistry(registry, row, name)
+    if (!texts) { for (const row of readJsonl(join(dir, name))) addToRegistry(registry, row, name); continue }
+    for (const line of readFileSync(join(dir, name), 'utf8').split('\n')) {
+      if (!line.trim()) continue
+      const row = JSON.parse(line)
+      if (texts.has(row.text)) addToRegistry(registry, row, name)
+    }
   }
   return registry
 }
