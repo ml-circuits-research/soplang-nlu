@@ -200,6 +200,12 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Coordinator to-do: variants backfill when no agent writes labels; 174 hard webmeet messages for Opus; the official
   benchmark script (fresh 10% of nlu + concatenated long texts + 100 fixed long texts) after agents 2 and 3 report;
   retrain rVSS (and B1/B2) on the varied data once labelled, then measure on NLU.
+- Method (owner 2026-11-30): settle brainVSS's architecture with equal-budget screens and learning curves (1/8, 1/4,
+  1/2 epoch on a fixed 500-message dev subset) before long training; no training on the new large dataset until the
+  architecture is fixed, so that more data does not hide which architecture is right. One softmax (e1one-k3) 46.7 /
+  56.65 vs its pair e1l-k3 47.48 / 57.31: dropped. Official benchmark seed 1 (eval-results/2026-11-30-official-1):
+  NLU sample spaCy 86.8%, rVSS 73.8%, both 90.5%; joined texts 81.9 / 54.4 / 84.4%; long-text rows 39.9 / 11.4 /
+  41.8%, whole long texts 19 / 1 / 19 of 100.
 - brainVSS night results (dev split, greedy, exact / grouping / label coordinations found): e1c-s1 42.45 / 51.74 /
   40.4; e1l-s1 (live records, +1 epoch) 46.09 / 55.46 / 56.1; e1l-k3 (+1 more epoch, matched chain) 47.48 / 57.31 /
   57.5; e1rp-k3 (from e1l-s1, records v5 with reopen/point and the message level as a wire, decoded --end-open) 46.3 /
