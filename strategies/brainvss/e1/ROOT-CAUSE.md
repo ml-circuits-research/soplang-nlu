@@ -553,6 +553,22 @@ runs are read exactly as before.
 
 **What the next agent must run, in this order.**
 
+First, side by side (one needs the GPU, the other only the CPU):
+
+- **A matched-budget run** (the main cause not yet tested: the amount of training). E1 has had 5 epochs in all and one
+  single epoch with its stack parts; the held-out rVSS had 8 epochs (`../b3/heldout.sh`: 2 epochs from scratch, then one
+  epoch per stage at lr 0.005; teacher forcing only: the roll-in data of rVSS's dag12 stage was left out of the held-out
+  run, so roll-in is not part of the match). Run: E1 with the stack parts on the live records (v4), continued from
+  `e1l-s1` one epoch at a time to 8 epochs with the stack parts (`rootcause/night.sh train <run> --init <previous run>`
+  needs its `--init` made a parameter), each epoch decoded greedy on the dev split (`night.sh decode <run> dev b1`) and
+  the last one on fresh f. Readouts: dev grouping and exact per epoch, and the class table on fresh f at the end. Every
+  extra epoch has given about a point so far (README), and with G3 switched off the close gate loses 0.07 points: the
+  stack parts are barely trained. Roll-in (training on the reader's own states) can be added after, as a separate step;
+  E1 has none, and its teacher-forced and free-running results were within a point before the records were repaired.
+- **The probe with rVSS's kinds** (item 0 below).
+
+Then:
+
 0. **The probe with rVSS's kinds** (hours, CPU): `rootcause/probe.py` with the kind posteriors of the held-out rVSS
    (`.local-data/brainvss/b3/runs/heldout-e8`, same kind mechanism, `strategies/rvss/model/net.py` `kinds`) in place of
    E1c's. If the close decision then reads clearly better than 2.99% wrong, the kinds are the limit, and the first
