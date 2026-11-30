@@ -46,3 +46,16 @@ first close at a word / later close at the same word. The long run used snapshot
 Reading: on v6 the fixes raised the coordinations found (58.5% to 70.8%) and removed invalid circuits, but the
 close and open decisions inside the text did not move, and key errors rose with training. The star read and the
 learning rate make no difference at a quarter epoch.
+
+## Plateau checks on frozen checkpoints (CPU, no training; PLATEAU.md)
+
+Teacher forcing with `rootcause/plateau.py` (snapshot 1713363); in-text close errors are first / later; the training
+samples are fixed draws (seed 20261130) of messages e2-k5 trained on.
+
+| Run | Base run | What differs | Budget | Close errors in the text | PLACE errors | Reading | Commit |
+| --- | --- | --- | --- | --- | ---: | --- | --- |
+| pl-a-dev | e2-k5 | dev, 2,443 messages | none | 529 / 304 (833 of 25,310) | 497 | reproduces RUNS | 1713363 |
+| pl-a-train | e2-k5 | 2,443 training messages instead of dev | none | 517 / 298 (815 of 25,520) | 479 | train = dev: underfitting | 1713363 |
+| pl-b | e1l-k4, e2-k5, e2-k6 | PLACE flips on v6 dev | none | - | 438 / 497 / 540 | e1l-k4→e2-k6: 185 right→wrong, 83 wrong→right; 60% of the net rise is head/dependent in nominal wires | 1713363 |
+| pl-c-i | e2-k5 frozen | zero-start linear close-logit correction on the 56 vote features (fit on 8,000 training messages) | none | 527 / 305 (832) | - | no gain | 1713363 |
+| pl-c-ii | pl-c-i | + best legal absolute `sim` and a validity bit per trial (16 features) | none | 526 / 303 (829) | - | no gain over (i): Astra's gate change not built | 1713363 |

@@ -14,7 +14,8 @@ evaluates); the training sample is a fixed random draw (seed 20261130) of the me
   groups <a.npz> ...          close errors in the three groups and PLACE errors
   flips <a.npz> <b.npz> ...   PLACE errors per gold key and per wire type, right->wrong and wrong->right between neighbours
   probe <train.npz> <dev.npz> zero-start linear correction of the close logit fitted on the training sample's in-text
-                              CLOSE records: (i) the vote features, (ii) the same plus the 16 absolute-match features;
+                              CLOSE records: (i) the vote features, (ii) the same plus the 16 absolute-match features,
+                              (iii), (iv) the same with every feature taken once per top wire type;
                               in-text close errors on dev (first / later, missed / premature), by top wire type and by
                               single-legal-key cases
 CPU only (CUDA_VISIBLE_DEVICES="")."""
@@ -268,8 +269,14 @@ def probe(a):
     out = {'train records (in-text CLOSE)': len(A['y']), 'dev records (in-text CLOSE)': len(B['y'])}
     base_tr, _ = errs(A, A['logit']); base_dv, wb = errs(B, B['logit'])
     out['frozen e2-k5'] = {'train': base_tr, 'dev': base_dv}
-    for name, keys in (('(i) vote features', ('vf',)), ('(ii) vote features + absolute matches', ('vf', 'abs'))):
-        X = np.concatenate([A[k] for k in keys], 1).astype(np.float64); Xd = np.concatenate([B[k] for k in keys], 1).astype(np.float64)
+    def inter(r, keys, by):
+        X = np.concatenate([r[k] for k in keys], 1).astype(np.float64)
+        if not by: return X
+        oh = np.eye(5)[r['xt']]                # every feature once per top wire type (and a bias per type)
+        return np.concatenate([(X[:, None, :] * oh[:, :, None]).reshape(len(X), -1), oh], 1)
+    for name, keys, by in (('(i) vote features', ('vf',), False), ('(ii) vote features + absolute matches', ('vf', 'abs'), False),
+                           ('(iii) = (i) per top wire type', ('vf',), True), ('(iv) = (ii) per top wire type', ('vf', 'abs'), True)):
+        X = inter(A, keys, by); Xd = inter(B, keys, by)
         mu, sd = X.mean(0), X.std(0) + 1e-6
         Xt = torch.as_tensor((X - mu) / sd, dtype=torch.float64); Xv = torch.as_tensor((Xd - mu) / sd, dtype=torch.float64)
         l0 = torch.as_tensor(A['logit'], dtype=torch.float64); y = torch.as_tensor(A['y'], dtype=torch.float64)
@@ -287,7 +294,7 @@ def probe(a):
         fixed = int((wb & ~wn).sum()); broken = int((~wb & wn).sum())
         out[name] = {'features': int(X.shape[1]), 'train': et, 'dev': ed, 'train loss': round(lt, 5), 'dev loss': round(ld, 5),
                      'dev records fixed / broken against frozen': [fixed, broken], '|w|': round(float(w.norm()), 3)}
-        if 'abs' in keys:
+        if 'abs' in keys and not by:
             nv = A['vf'].shape[1]; out[name]['largest weights on the absolute features (standardised)'] = {
                 f"{'XH'[j // 4]} {('word', 'nominal', 'relation', 'clause')[j % 4]} {'match' if q == 0 else 'valid'}": round(float(w[nv + q * 8 + j]), 3)
                 for q in (0, 1) for j in range(8)}
