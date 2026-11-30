@@ -71,7 +71,7 @@ class Reader:
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
-                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0))
+                    C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0))
         self.widx = {w: i for i, w in enumerate(ck.get('words', []))}       # --lex: the model's vocabulary (word text -> index)
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
@@ -99,6 +99,8 @@ class Reader:
         m.W = torch.as_tensor(word_stars(toks, self.D))
         if m.lex_rows:       # --lex: each token's row by its text (unknown or rare words: the unseen row)
             self.lexr = [int(m.lexrow[self.widx[w]]) if w in self.widx else m.lex_rows for w in toks]
+        # --kind-lex: each token's row of the kind table by its text (unknown or rare words: the unseen row)
+        krow = torch.as_tensor([int(m.kindrow[self.widx[w]]) if w in self.widx else m.kind_rows for w in toks]) if m.kind_rows else None
         gv = {'': 0}; gb, ga = [], []
         for q in range(n + 1):
             gb.append(gv.setdefault(gap_atom(gaps[q]), len(gv))); ga.append(gv.setdefault(gap_atom(gaps[q + 1]) if q + 1 <= n else '', len(gv)))
@@ -110,7 +112,7 @@ class Reader:
         P = P.astype(np.float16).astype(np.float32)     # as the training records store them (prep.py: float16); found by rootcause/parity_check.py
         L = torch.arange(n + 1)
         with torch.no_grad():
-            kap, pi = m.kinds(torch.arange(n + 1), L, n - L, torch.as_tensor(P), torch.as_tensor(gb), torch.as_tensor(ga))
+            kap, pi = m.kinds(torch.arange(n + 1), L, n - L, torch.as_tensor(P), torch.as_tensor(gb), torch.as_tensor(ga), krow=krow)
             self.kap, self.pi = kap, pi
             self.ksw = m.T[4] * kap; self.stepw = pi @ m.thP
         self.n = n
