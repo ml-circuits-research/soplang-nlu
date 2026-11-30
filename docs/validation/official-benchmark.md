@@ -22,7 +22,7 @@ Why: a sample of the dataset is not fresh for a reader that trains on every data
 | --- | --- |
 | Short messages (`sample`) | A fresh random 10% of NLU's 16,000 messages (1,600), with a new seed every run: GOAL on held-out short messages, the number the 98% target is about. |
 | Joined texts (`concat`) | 10% of that sample (160 messages) joined in a random order into about 8 texts of 15-25 messages: whether a reader keeps its accuracy when the message ends are not given, and where it cuts. |
-| Real long texts (`long`) | The fixed 100 very diverse real long texts of `nlu/long-texts/` (263 rows): structure above the sentence, paragraphs of 40-400 words and 5 whole documents. |
+| Real long texts (`long`) | The fixed 100 very diverse real long texts of `nlu/long-texts/` (263 rows): structure above the sentence, paragraphs of 40-400 words and 5 whole documents. A case is one text: the 95 paragraphs are one row each; each of the 5 documents (168 rows) is read whole, like a joined text (below). |
 
 The other long texts of the same import go to `syntactic/general/long-texts/` for training. The 100 held-out ones
 are 95 paragraphs of 40 to 400 words in fixed quotas by kind (requests, meeting notes and transcripts, how-tos,
@@ -61,6 +61,15 @@ criterion was fixed before any of them had a circuit
   A span counts as one reading of each of its messages. The report gives, per reader, the linked spans, the
   messages in them, and how many were accepted and rejected. Linked spans are never published to `nlu/`: they are
   not circuits of single messages (their items carry `span: true`).
+- **The 5 documents are read whole.** A benchmark case is one text (owner, 2026-11-30). The rows of a document are
+  its source's paragraphs, or the speaker turns of the AMI (meeting corpus) transcript; given row by row, they would
+  hand the reader ready-made cuts that nobody checked. So each document's rows are joined in order
+  (`long/documents.json`; paragraphs of `documents.jsonl` that are no row are left out) and read like a joined text:
+  rVSS streams with its own safe cuts, spaCy reads the whole document. The reading is mapped back to the rows; a
+  row with a circuit of its own is scored as before (a label variant is L9, otherwise the judge), rows tied across
+  their boundaries form linked spans, judged as above (in packets of 5, since they are long). The rows read one by
+  one stay in the report as "rows given separately", for comparison. The long part is also reported per case: the
+  95 paragraph cases and the 5 document cases apart, with their words; a case is accepted when every row of it is.
 - **The judge is Codex Sol** (`gpt-6.2-sol`, `judge-batch.mjs --mode full`). Codex Astra is never used for judging.
   A circuit equal to the label or a variant needs no judge (L9); a circuit an earlier run judged keeps that verdict
   (L8 when accepted).
@@ -136,7 +145,10 @@ The official run script exists; its first dry run (seed 1, spaCy and rVSS, no Co
 `eval-results/2026-11-30-official-1/`, since judged by Codex Sol. Its linked spans were judged on 2026-11-30 with the
 added rule: spaCy 1 span (2 messages), rVSS 12 spans (25 messages; one has no valid sub-circuit); the judge accepted
 none, so the joined-texts GOAL did not change (spaCy 81.9%, rVSS 54.4%); the 24 rVSS messages counted as merged
-before are now 23 rejected and 1 still merged.
+before are now 23 rejected and 1 still merged. The 5 documents were then read whole (7,089 words, 168 rows): document rows
+accepted fell from 86 to 63 of 168 for spaCy and from 29 to 16 for rVSS, against the rows given separately; no
+document case is accepted either way; 33 linked spans (spaCy 5, rVSS 28) were judged, none accepted, and 21 rows
+(12 document rows, 9 long spans) still wait because the judge's corrected circuit was not valid twice.
 
 ---
 
