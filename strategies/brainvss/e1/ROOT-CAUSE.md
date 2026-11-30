@@ -43,7 +43,26 @@ boundary; H3 (several closes or opens at one word) partly, such words are the ha
 E1c's excess, the simple words 47%. Codex Astra and Codex Sol, asked without our conclusion, each found cause 1 in the
 code, named reopen and point, and left the rest unallocated, as we do.
 
-[E1L-RESULT]
+**The first repair, measured** (section 9): `e1l-s1`, E1c plus one epoch on the repaired records, against the control
+`e1c-cont-s1` (E1c plus one epoch on the old records), fresh f, greedy:
+
+| Readout | E1c | Control | `e1l-s1` | rVSS |
+| --- | ---: | ---: | ---: | ---: |
+| words where a coordination opens inside a clause or relation, read right | 3 / 112 | 4 / 118 | 90 / 120 | 120 / 148 |
+| class B messages grouped right | 1 / 153 | 1 / 153 | 50 / 153 | 73 / 153 |
+| words where a coordination opens at the message level, read right | 162 / 169 | 169 / 175 | 174 / 189 | 191 / 204 |
+| class C grouped right (of 1,211) | 724 | 751 | 787 | 875 |
+| class D grouped right (of 1,033) | 833 | 840 | 836 | 910 |
+| grouping, all messages | 1,558 (60.4%) | 1,592 (61.7%) | 1,673 (64.8%) | 1,898 (73.5%) |
+| exact circuits (of the 2,592 decoded) | 52.1% | 53.2% | 55.8% | 67.1 / 72.3% |
+| the label's coordinations found exactly (conjuncts and holder) | 35.9% | 37.0% | 57.8% | 66.6% |
+
+Against the control: 81 more messages grouped right (3.1 points), 2.6 points of exact circuits. Coordination at the
+message level keeps its count (174 right, 169 before) but its rate falls from 96.6% to 92.1% (rVSS 93.6%): some
+coordinations that belong at the message level now open lower. [DEV-RESULT] Under teacher forcing on the repaired
+records, where the record shows what the reader sees, the coordination moves inside a wire are right 0.76, 0.72 and
+0.71 at 2-3, 4-7 and 8+ words from the opener (rVSS 0.83, 0.79, 0.88); the 0.95, 0.91, 0.85 of E1c on the old records
+were the leak. Remaining gap to rVSS: 225 messages (classes A1 and A2 40, B 23, C 88, D 74).
 
 ## 1. Where the lost messages are
 
@@ -471,7 +490,7 @@ smaller gaps of the same kind that Astra and Sol list (claim contexts after a co
 the reader applies and training does not). Then one epoch from `e1c`. What to measure: the stay before a coordination
 inside a wire (now 81 / 87 wrong; rVSS 13 / 117); such coordination words read right (3 / 111; rVSS 120 / 148); class B
 (1 / 153; rVSS 73); coordination at the message level must not fall (167 / 173); `rootcause/context_check.py` must show
-no decision whose members differ. Expected: the oracle at those words alone recovers 1.8 points of grouping; rVSS's rate on class B would be 72 messages (2.8 points). Result of the first run: [E1L-RESULT].
+no decision whose members differ. Expected: the oracle at those words alone recovers 1.8 points of grouping; rVSS's rate on class B would be 72 messages (2.8 points). Result of the first run: the in-wire coordination words read right go from 4 of 118 (control) to 90 of 120, class B from 1 to 50 of 153, grouping +3.1 points, exact +2.6 (table in the bottom line).
 
 **Fix 2. Let the walk write what the labels contain (repair).** (a) After the last word, the open gate is asked at the
 message level even when nothing is held aside, so a coordination can open over the closed top wires (60 labels; the
@@ -538,7 +557,7 @@ arguments); `b1` = greedy decode (beam 1, branching 3 nats inside a word); `b1eo
 
 | Change | Flag (default) | Commit | Records, runs | State |
 | --- | --- | --- | --- | --- |
-| contexts from the live state, one function for records and reader | `prep.py --live` (off); `context.py` `live_members` is always used by `decode.py` `members()` (same output as before) | 0f55c06 (and 5652acd for the lines in `model.py`, `train.py`, `decode.py`) | records v4: fresh f 2,581 messages, 515 context wires; train 241,893 messages, 74,440 context wires. Run `e1l-s1` | [E1L-STATE] |
+| contexts from the live state, one function for records and reader | `prep.py --live` (off); `context.py` `live_members` is always used by `decode.py` `members()` (same output as before) | 0f55c06 (and 5652acd for the lines in `model.py`, `train.py`, `decode.py`) | records v4: fresh f 2,581 messages, 515 context wires; train 241,893 messages, 74,440 context wires. Run `e1l-s1` | landed and measured: `e1l-s1` against `e1c-cont-s1` on fresh f (greedy): in-wire coordination words 90 / 120 against 4 / 118, class B 50 against 1 of 153, grouping 64.8% against 61.7%, exact 55.8% against 53.2%. Records v4 and `e1l-s1` are the base to build on |
 | the open gate asked at the message level after the last word | `decode.py --end-open` (off) | 3efd058 | no training needed (the records already hold the decision); decodes `rootcause/decode/*-b1eo-*` | landed; measured on `e1c-s1` (fresh f, greedy): not one of the 2,592 readings changes. The move is now reachable, but the open gate never chooses it: at the message level its context has no members (the message level has no rows), so it cannot see the top wires it would gather. The gate needs the message level described like a wire (its closed top wires as members); rVSS sees their number and the last closed wire and still groups only 5 of the 67 right |
 | reopen and point | not built | | | to do |
 | variant (a), the gates with rVSS's view parts | not built | | | to do |
