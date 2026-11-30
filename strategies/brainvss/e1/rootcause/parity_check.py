@@ -381,6 +381,10 @@ def main():
                 if d > a_.score_tol: FR['loop: scores that differ'] += 1
         done += 1
         if done % 200 == 0: print(done, len(order), 'fields', sum(FD.values()), 'scores', sum(SD.values()), 'legality', sum(LG.values()), flush=True)
+    import subprocess
+    git = lambda *x: subprocess.run(['git', '-C', ROOT] + list(x), capture_output=True, text=True).stdout.strip()
+    res.update(commit=git('rev-parse', '--short', 'HEAD'), code_dirty=bool(git('status', '--short', 'strategies/brainvss/e1', 'strategies/rvss/model')),
+               records_manifest=json.load(open(os.path.dirname(a_.records) + '/manifest.json')) if os.path.exists(os.path.dirname(a_.records) + '/manifest.json') else None)
     res.update(messages=done, records=a_.records, run=a_.run, reader_parity2=rpar, tol=a_.tol, score_tol=a_.score_tol,
                fields_differ={' | '.join(k): dict(n=FN[k], differ=v, max=round(fmax[k], 4)) for k, v in sorted(FD.items())},
                scores={k: dict(n=SN[k], differ=SD[k], max=round(smax[k], 4)) for k in sorted(SN)},
