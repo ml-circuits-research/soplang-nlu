@@ -4,13 +4,16 @@
   "readers": [
     "spacy",
     "rvss",
-    "brainvss"
+    "brainvss",
+    "hmm-rules"
   ],
   "combine": [
     "spacy+rvss",
     "spacy+brainvss",
     "rvss+brainvss",
-    "spacy+rvss+brainvss"
+    "spacy+rvss+brainvss",
+    "spacy+hmm-rules",
+    "rvss+hmm-rules"
   ],
   "streamConfig": "k=2,m=0",
   "share": 0.1,
@@ -29,6 +32,7 @@
     "rvss.long": "run here (stream.py, safe cuts, k=2,m=0; the parts' circuits joined per row)",
     "spacy.docs": "run here (run.mjs, each document read whole)",
     "rvss.docs": "run here (stream.py, safe cuts, k=2,m=0; each document read whole)",
-    "brainvss.sample": "taken from `.local-data/official/2026-11-30-official-1/brainvss-outputs.jsonl` (brainVSS E1 e2-k5, snapshot snap-1713363, greedy beam 1, --end-open --valid-rules 1, CPU; .local-data/official/2026-11-30-official-1/decode.sh)"
+    "brainvss.sample": "taken from `.local-data/official/2026-11-30-official-1/brainvss-outputs.jsonl` (brainVSS E1 e2-k5, snapshot snap-1713363, greedy beam 1, --end-open --valid-rules 1, CPU; .local-data/official/2026-11-30-official-1/decode.sh)",
+    "hmm-rules.sample": "taken from `.local-data/official/2026-11-30-official-1/hmm-rules-outputs.jsonl` (hmm-rules as it is in the repository: strategies/hmm-rules/model/model.json, learned from the text of the WebMeet messages only; read through createReader of lib/index.mjs, Node.js, CPU, median 0.62 ms per message; .local-data/official/2026-11-30-official-1/hmm-rules-read.mjs)"
   }
 }

@@ -5,13 +5,16 @@
   "readers": [
     "spacy",
     "rvss",
-    "brainvss"
+    "brainvss",
+    "hmm-rules"
   ],
   "combine": [
     "spacy+rvss",
     "spacy+brainvss",
     "rvss+brainvss",
-    "spacy+rvss+brainvss"
+    "spacy+rvss+brainvss",
+    "spacy+hmm-rules",
+    "rvss+hmm-rules"
   ],
   "parts": {
     "sample": {
@@ -91,6 +94,31 @@
           "meanReadings": 0.978125,
           "singleShare": 0.978125,
           "singleWrongShare": 0.3814696485623003
+        },
+        "hmm-rules": {
+          "messages": 1600,
+          "readings": 1600,
+          "accepted": 901,
+          "L8": 106,
+          "L9": 524,
+          "L10": 271,
+          "linked": 0,
+          "rejected": 696,
+          "L0": 0,
+          "merged": 0,
+          "waiting": 3,
+          "top1": 0.563125,
+          "top1Waiting": 3,
+          "single": 1600,
+          "singleAccepted": 901,
+          "singleWrong": 696,
+          "singleWaiting": 3,
+          "several": 0,
+          "goal": 0.563125,
+          "atMost": 0.565,
+          "meanReadings": 1,
+          "singleShare": 1,
+          "singleWrongShare": 0.435
         },
         "spacy+rvss": {
           "messages": 1600,
@@ -191,6 +219,56 @@
           "meanReadings": 1.904375,
           "singleShare": 0.375625,
           "singleWrongShare": 0.024958402662229616
+        },
+        "spacy+hmm-rules": {
+          "messages": 1600,
+          "readings": 2690,
+          "accepted": 1436,
+          "L8": 372,
+          "L9": 893,
+          "L10": 171,
+          "linked": 0,
+          "rejected": 162,
+          "L0": 0,
+          "merged": 0,
+          "waiting": 2,
+          "top1": 0.868125,
+          "top1Waiting": 0,
+          "single": 510,
+          "singleAccepted": 494,
+          "singleWrong": 16,
+          "singleWaiting": 0,
+          "several": 1090,
+          "goal": 0.8975,
+          "atMost": 0.89875,
+          "meanReadings": 1.68125,
+          "singleShare": 0.31875,
+          "singleWrongShare": 0.03137254901960784
+        },
+        "rvss+hmm-rules": {
+          "messages": 1600,
+          "readings": 2699,
+          "accepted": 1254,
+          "L8": 264,
+          "L9": 806,
+          "L10": 184,
+          "linked": 0,
+          "rejected": 344,
+          "L0": 0,
+          "merged": 0,
+          "waiting": 2,
+          "top1": 0.74,
+          "top1Waiting": 0,
+          "single": 501,
+          "singleAccepted": 466,
+          "singleWrong": 35,
+          "singleWaiting": 0,
+          "several": 1099,
+          "goal": 0.78375,
+          "atMost": 0.785,
+          "meanReadings": 1.686875,
+          "singleShare": 0.313125,
+          "singleWrongShare": 0.06986027944111776
         }
       }
     },
@@ -272,6 +350,7 @@
           }
         },
         "brainvss": null,
+        "hmm-rules": null,
         "spacy+rvss": {
           "messages": 160,
           "readings": 255,
@@ -299,7 +378,9 @@
         },
         "spacy+brainvss": null,
         "rvss+brainvss": null,
-        "spacy+rvss+brainvss": null
+        "spacy+rvss+brainvss": null,
+        "spacy+hmm-rules": null,
+        "rvss+hmm-rules": null
       }
     },
     "long": {
@@ -420,6 +501,7 @@
           }
         },
         "brainvss": null,
+        "hmm-rules": null,
         "spacy+rvss": {
           "messages": 263,
           "readings": 459,
@@ -467,7 +549,9 @@
         },
         "spacy+brainvss": null,
         "rvss+brainvss": null,
-        "spacy+rvss+brainvss": null
+        "spacy+rvss+brainvss": null,
+        "spacy+hmm-rules": null,
+        "rvss+hmm-rules": null
       }
     },
     "longSeparate": {
@@ -564,6 +648,7 @@
           }
         },
         "brainvss": null,
+        "hmm-rules": null,
         "spacy+rvss": {
           "messages": 263,
           "readings": 468,
@@ -611,27 +696,29 @@
         },
         "spacy+brainvss": null,
         "rvss+brainvss": null,
-        "spacy+rvss+brainvss": null
+        "spacy+rvss+brainvss": null,
+        "spacy+hmm-rules": null,
+        "rvss+hmm-rules": null
       }
     }
   },
   "judge": {
     "model": "gpt-6.2-sol",
     "mode": "full",
-    "items": 1277,
+    "items": 2161,
     "newItems": 0,
     "newShort": 0,
     "newLong": 0,
-    "pendingPackets": 2,
-    "pendingRows": 660,
+    "pendingPackets": 3,
+    "pendingRows": 3,
     "pendingLongRows": 0,
     "pendingSpanRows": 0,
     "onlySpans": false,
-    "fromPacket": 36,
-    "codexCalls": 2,
-    "promptChars": 384398,
-    "approxInputTokens": 96100,
-    "approxOutputTokens": 39600,
+    "fromPacket": 38,
+    "codexCalls": 3,
+    "promptChars": 60452,
+    "approxInputTokens": 15113,
+    "approxOutputTokens": 180,
     "memory": {
       "registryLines": 0,
       "earlierRuns": {
@@ -685,8 +772,8 @@
         "readings": 1565,
         "variant": 572,
         "earlierVerdict": 331,
-        "thisRun": 2,
-        "toJudge": 660
+        "thisRun": 662,
+        "toJudge": 0
       },
       "brainvss.concat": {
         "readings": 0,
@@ -696,6 +783,27 @@
         "toJudge": 0
       },
       "brainvss.long": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
+      },
+      "hmm-rules.sample": {
+        "readings": 1600,
+        "variant": 524,
+        "earlierVerdict": 151,
+        "thisRun": 922,
+        "toJudge": 3
+      },
+      "hmm-rules.concat": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
+      },
+      "hmm-rules.long": {
         "readings": 0,
         "variant": 0,
         "earlierVerdict": 0,
@@ -743,9 +851,23 @@
         "earlierVerdict": 0,
         "thisRun": 0,
         "toJudge": 0
+      },
+      "hmm-rules.concat linked spans": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
+      },
+      "hmm-rules.long linked spans": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
       }
     }
   },
   "verdictProblems": 0,
-  "peakRssMb": 617
+  "peakRssMb": 631
 }
