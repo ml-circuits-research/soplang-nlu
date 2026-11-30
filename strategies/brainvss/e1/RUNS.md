@@ -89,3 +89,18 @@ messages, teacher forcing. Close errors inside the text: first / later close at 
 Reading: the optimiser setup alone gives +76 messages with every move right at the same budget, with fewer errors
 of every kind (closes -10%, keys -12%). It becomes the base for the from-scratch runs that follow (e6-k2: 512 word
 kinds). For reference, the old lineage after 9 epochs is at 1,207; these runs are at 2.
+
+## Lexical screens from e2-k5 (coordinator, 2026-11-30)
+
+470 steps from e2-k5 on v6, the old single learning rate, snapshot 9b13358; base is e3-base (same budget, default
+code path identical). Dev, teacher forcing.
+
+| Run | What differs | Size added | Every move right | Key errors | Close errors (first / later) | Dev loss |
+| --- | --- | --- | ---: | ---: | --- | ---: |
+| e3-base | - | - | 1,198 (49.04%) | 488 | 522 / 310 | 0.5938 |
+| e3-looklex | `--look-lex`: the word stars of p and p+1 as a sixth drawing | 0.08 MB | 1,213 (49.65%) | 476 | 522 / 321 | 0.5854 |
+| e3-lex5 | `--lex 5`: a table per word over the 9 word keys (words seen 5+ times) | 0.7 MB | 1,202 (49.20%) | 458 | 522 / 311 | 0.6204 |
+
+Reading: both move the key errors the right way (-12 and -30 of 488), less than the frozen probe promised (-51 to
+-65), and the every-move-right count stays inside the noise of a quarter epoch. Kept as candidates; to be tested
+from scratch on the new optimiser setup, where the model is not stuck.
