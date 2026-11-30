@@ -79,7 +79,7 @@ class GateMem(nn.Module):
 
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
-                 fast_real=False, fast_votes=False, starread_lin=False):
+                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -175,6 +175,16 @@ class E1(nn.Module):
         elif starread:
             self.SPr = nn.Parameter(torch.rand(NG, 4, starread, D) * 6.283)
             self.su = nn.Parameter(torch.zeros(4)); self.sbeta = nn.Parameter(torch.full((4,), 8.0))
+        # --look-lex (PLATEAU.md, "Word keys and close atoms: the lookahead"): the route book's sixth drawing, the lexical
+        # lookahead drawing. A word's key also hears the word itself and the word after it, by their fixed word stars (not
+        # their kinds: the kind of a word is already made from the window p-3..p+3, and a frozen probe found no gain in the
+        # next words' kinds, but a clear one in the two words' identities). Each star is bound to a learned star of X's type
+        # (U[0] for the word, U[1] for the next word, permuted by rho5) and the sum joins the vote: addr += U0[xt] (x) W_p +
+        # U1[xt] (x) rho5(W_next). U starts at zero, so step 0 reads as the init; its gradient is the word stars (never zero).
+        # For a closed constellation (no word of its own) only the next word's part: the word the reader stands on.
+        # Made last, so the other parameters draw the same random numbers with or without it.
+        self.look_lex = look_lex
+        if look_lex: self.UL = nn.Parameter(torch.zeros(2, 5, D, 2))
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
@@ -299,6 +309,9 @@ class E1(nn.Module):
         oh_x = nn.functional.one_hot(c['xt'], 5).float(); oh_s = nn.functional.one_hot(c['st'], 5).float()
         g = torch.softmax(self.g(torch.cat([c['pis'], c['piYs'], oh_x, oh_s], 1)), -1)
         addr = (g.to(torch.complex64)[:, :, None] * Dr).sum(1)
+        if self.look_lex and 'wl0' in c:        # --look-lex: the lexical lookahead drawing (zero at the start)
+            U = torch.view_as_complex(self.UL)
+            addr = addr + U[0][c['xt']] * c['wl0'] + U[1][c['xt']] * c['wl1'][:, self.rho[5]]
         addr = addr / addr.abs().clamp_min(1e-6)
         sim = self._re(addr, self.R) / math.sqrt(D)
         logits = (self.beta * sim).masked_fill(~c['allowed'], -1e9)
@@ -500,6 +513,10 @@ class E1(nn.Module):
         out = dict(ks=ks, pis=pis, piYs=piYs, st=st, xt=xt, ko=ko, kprev=kprev, Rprev=Rprev, dpos=rec[:, C_DPOS], dprev=dprev,
                    pathpre=self.thT[xt] + pre, empty=empty, claimed=(kind == K['CLAIM']).float(), picur=pi[rec[:, C_CUR]],
                    nheld=rec[:, C_NHELD].long(), rank=rec[:, C_RANK].long(), allowed=allowed)
+        if self.look_lex:   # --look-lex: the word's own star (zero for a constellation) and the next word's star
+            wid = b['wid']; sw_ = stok.clamp_min(0)
+            nxt = torch.where(isword, torch.where(b['right'][sw_] >= 1, sw_ + 1, sw_), rec[:, C_CUR])
+            out.update(wl0=self.W[wid[sw_]] * isword[:, None], wl1=self.W[wid[nxt]])
         if self.stack:
             ones = torch.ones(1, D, dtype=torch.complex64, device=dev)
             lc = b['lastchild']
