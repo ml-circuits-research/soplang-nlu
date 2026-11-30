@@ -109,7 +109,7 @@ Rounds, the batch conversion and the fixer: [Converting the dataset](conversion.
 The semantic files hold circuits of the `w.request` schema, defined in the sibling repository
 `sop-knowledge-worlds`: what the message asks the application to do. A row may hold alternative
 readings in extra columns `sop1`, `sop2`, … of the same row. That layer is written by its own
-rules, in `webmeet-dataset/README.md`: a circuit formalises what is said, not what makes sense, and
+rules, in `webmeet-dataset/legacy/semantic/README.md`: a circuit formalises what is said, not what makes sense, and
 judging sense is the job of the later interpretation. This project writes only the syntactic layer;
 from the semantic files, its sampling and conversion tools take the messages.
 

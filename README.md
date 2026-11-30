@@ -4,11 +4,30 @@ soplang-nlu reads one English message typed to an application and writes how the
 **circuit** in the SOP Lang notation, in the `syntax` schema (`schemas/syntax/schema.sop`). It uses only the
 words of the message. Several formalizers (the code says *strategies*, one folder each under `strategies/`) do
 this from different sources of knowledge; their circuits are judged and become the labels of the WebMeet
-dataset. spaCy is the one formalizer being improved; hmm-rules (called vss until 2026-11-27),
-DistilBERT, Prolog and Z3 are experimental; rvss, a vector-symbolic reader, is being built.
+dataset. Three formalizers are worked on now: spaCy, rVSS and brainVSS. The others are frozen, on hold or
+retired: see the table below.
+
+## Which formalizers are active (2026-11-30)
+
+GOAL is the share of messages whose circuit a judge accepts. "Official" is the official benchmark
+([docs/validation/official-benchmark.md](docs/validation/official-benchmark.md)), a fresh 10% sample of the NLU
+part of the dataset (run of 2026-11-30, seed 1). "Old benchmark" is the 1,831 WebMeet messages used until
+2026-11-27; the two are not comparable.
+
+| Formalizer | State |
+| --- | --- |
+| spaCy (`strategies/spacy`, with the repair files of `strategies/spacy-direct`) | **Active.** A pretrained transformer parser plus the layer that writes its circuits. Official GOAL 86.8%. |
+| rVSS (`strategies/rvss`) | **Active.** A trained vector-symbolic reader: one decision per step over a stack of open wires. Official GOAL 73.8%; spaCy and rVSS together (both readings when they differ) 90.5%. |
+| brainVSS (`strategies/brainvss`) | **Active, the priority.** The reader of the owner's book made recursive, trained on the same labels. Research code in Python, not yet behind the library API. Official GOAL 60.5% (model e2-k5, 2026-11-30). |
+| hmm-rules (`strategies/hmm-rules`, called vss until 2026-11-27) | **Frozen as a reader** since 2026-11-28. It is not rVSS: it is an HMM (hidden Markov model, 25 stations) learned from raw text, plus hand-written general rules. Old benchmark 79.0%; not measured on the official one. Still in use in two ways: its station HMM is an input of rVSS and brainVSS, and it is the only formalizer that needs only Node.js. |
+| DistilBERT, Prolog, Z3 (`strategies/distilbert`, `prolog`, `z3`) | **On hold** since 2026-11-27. They run, write the `syntax` schema, and took part in the conversion rounds that made the first labels. Old benchmark 76.8%, 61.6%, 59.0%. Not improved and not in the official benchmark. |
+| spacy-direct, spacy-beam, neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer | **Retired** ([docs/formalizers/retired.md](docs/formalizers/retired.md)): each is too close to one of the above. The code stays and runs by name. |
+
+The numbers in [docs/STATUS.md](docs/STATUS.md) were built on 2026-11-27 on the old benchmark; the current work is
+recorded in `improvements-ideas.md` and `eval-results/2026-11-30-official-1/`.
 
 **Documentation: [docs/README.md](docs/README.md)**: what the project is, reading paths, and sections from the
-concepts to the reference. Current numbers: [docs/STATUS.md](docs/STATUS.md).
+concepts to the reference.
 
 ## Use
 
