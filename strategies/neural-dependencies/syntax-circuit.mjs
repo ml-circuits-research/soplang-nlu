@@ -494,9 +494,11 @@ export function wiresOf(units) {
     const then = beside ? openingThen(early, late) : null
     if (then) reserved.add(then.index)
     // an adverb directly before the word that introduces the clause grades that word ("exactly as I
-    // said", "right where it was"): as a word that grades a marker, it modifies the clause the relation stands in
+    // said", "right where it was"): as a word that grades a marker, it modifies the clause the relation stands in. A question
+    // word there grades nothing: it belongs to the clause its "to" opens ("tell me how to cancel it", "learn when to stop")
     const opening = Math.min(...markers.map(marker => marker.index))
-    const grading = !beside && home.type === 'clause' ? under(unit).find(part => part.index === opening - 1 && part.dep === 'advmod' && !under(part).length && !taken(part)) : null
+    const grading = !beside && home.type === 'clause' ? under(unit).find(part => part.index === opening - 1 && part.dep === 'advmod' && !under(part).length && !taken(part) &&
+      !INTERROGATIVE.has(part.tag)) : null
     if (grading) put(home, 'modifier', grading)
     const wire = clause(unit)
     if (!beside) return void relation(from, wire, markers, home)
