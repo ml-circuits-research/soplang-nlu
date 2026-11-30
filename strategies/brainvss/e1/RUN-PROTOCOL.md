@@ -17,7 +17,8 @@ and some results could not be tied to an exact code version. They apply to every
 1. A run starts only from a committed tree: `git status --short strategies/brainvss/e1 strategies/rvss/model` is
    empty.
 2. The code of that commit is copied to `.local-data/brainvss/e1/snap-<short hash>/` (`git archive <hash>
-   strategies/brainvss/e1 strategies/rvss/model | tar -x -C <snap>`). Training and decoding of the run use the
+   strategies/brainvss/e1 strategies/brainvss/b1 strategies/brainvss/stars.py strategies/rvss/model | tar -x -C <snap>`;
+   `model.py` imports `stars.py` and B1's code, as `rootcause/v6.sh` does). Training and decoding of the run use the
    snapshot, not the working tree, so later edits cannot change a running or queued job.
 3. Each run folder holds `manifest.json`: the commit hash, the full command line with every flag, the records
    version (v4, v5, v6), the model it starts from, the seed, the steps or epochs, and the date.
