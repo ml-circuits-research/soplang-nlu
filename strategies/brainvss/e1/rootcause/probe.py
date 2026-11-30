@@ -191,24 +191,24 @@ def main():
     ap.add_argument('--epochs', type=int, default=4); ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--kinds-from', default=''); ap.add_argument('--no-piy', action='store_true'); ap.add_argument('--verify', type=int, default=0)
     a_ = ap.parse_args(); torch.set_num_threads(a_.threads)
-    E = '.local-data/brainvss/e1'
+    E = '.local-data/brainvss/e1'; RV = {}
     ck = torch.load(a_.run + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
     def load(prefix):
         D = Data(prefix); W = torch.as_tensor(word_stars(D.vocab, 1024)); G = torch.as_tensor(gap_stars(D.gvocab, 1024))
         m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
         m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
-        m.R = load_rvss(a_.kinds_from, D.vocab) if a_.kinds_from else None
+        RV['v'] = load_rvss(a_.kinds_from, D.vocab) if a_.kinds_from else None     # not an attribute of m: E1 has its own R (key stars)
         return D, m
     def collect(D, m, ids, gate):
         P = [[] for _ in range(6)]
         for s in range(0, len(ids), 128):
-            f = feats(m, D.batch(ids[s:s + 128], 'cpu'), gate, m.R, a_.no_piy)
+            f = feats(m, D.batch(ids[s:s + 128], 'cpu'), gate, RV['v'], a_.no_piy)
             for i, x in enumerate(f): P[i].append(x)
             if (s // 128) % 20 == 0: print('   ', s, len(ids), flush=True)
         return [torch.cat(x) for x in P]
     t0 = time.time()
     EV, m = load(E + '/v3/fresh-f')
-    ver = verify(m.R, a_.kinds_from, EV, a_.verify) if a_.verify and m.R is not None else None
+    ver = verify(RV['v'], a_.kinds_from, EV, a_.verify) if a_.verify and RV['v'] is not None else None
     te = collect(EV, m, np.arange(EV.n), True); print('fresh f records', len(te[2]), round(time.time() - t0), 's', flush=True)
     del EV, m
     TR, m = load(E + '/v3/train')
