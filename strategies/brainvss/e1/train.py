@@ -8,6 +8,9 @@ Losses (summed, weights 1; judged circuits weigh 3, as B1):
           plus its terms in the constellations where other gate decisions would have dropped it (ALT records)
   gates   the oracle's opens and closes: close gate (binary), open gate (none or a type), gather gate (binary)
   form    the close atoms (clause form, relation ambiguity)
+--loss-share: each term weighted by its share of the batch's weighted records (key, close, open, gather, reopen, point,
+pointc, form records; cos: wires), so the total is one weighted mean over every decision, not nine means with weight 1.
+--skip-forbidden: key records whose gold key the key mask forbids are left out of the key loss (counted in the log).
 --no-gate-loss (DESIGN's B4): the close gate and the open-or-not part of the open gate get no cross-entropy; they learn
 only through the cosine's soft receivers. The type of a constellation that opens (given that one opens) keeps its
 cross-entropy, as do the gather gate and the forms (they are not open/close gates).
@@ -178,41 +181,58 @@ def one_logits(out, b):
     return torch.cat([cl1, op]), lg, tg
 
 
-def losses(out, b, no_gate_loss=False, joint=False, norm=False, one=False):
+def losses(out, b, no_gate_loss=False, joint=False, norm=False, one=False, skip_forbidden=False, counts=None):
+    """the loss terms, each a weighted mean over its own records. counts (a dict, optional) receives each term's weighted
+    number of records (its mean's denominator; total_loss --loss-share) and, under 'forbidden key records', the key records
+    whose gold key the key mask forbids (rootcause/v7-forbidden-gold-keys.md; --skip-forbidden leaves them out of the key loss)"""
     rec = b['rec']; kind = rec[:, C_KIND]; lab = rec[:, C_LAB]; w = b['rweight']
-    def wmean(v, m):
-        m = m.float() * w; return (v * m).sum() / m.sum().clamp_min(1e-6)
+    N = counts if counts is not None else {}
+    def wmean(name, v, m):
+        m = m.float() * w; d = m.sum(); N[name] = d.detach(); return (v * m).sum() / d.clamp_min(1e-6)
     L = {}
     km = torch.zeros_like(lab, dtype=torch.bool)
     for kk in KEYREC: km |= kind == kk
     km &= lab >= 0
-    L['key'] = wmean(nn.functional.cross_entropy(out['logits'], lab.clamp(0, NK - 1), reduction='none'), km)
+    forb = km & ~out['c']['allowed'].gather(1, lab.clamp(0, NK - 1)[:, None])[:, 0]
+    N['forbidden key records'] = forb.sum().detach()       # a tensor: no device sync per step
+    if skip_forbidden: km &= ~forb
+    L['key'] = wmean('key', nn.functional.cross_entropy(out['logits'], lab.clamp(0, NK - 1), reduction='none'), km)
     cm = kind == K['CLOSE']
     om = kind == K['OPEN']
     gm = kind == K['GATHER']
     if joint:
         L['joint'], covered = joint_loss(out, b, norm=norm)
+        tr = b['term_rec']; N['joint'] = w[tr[kind[tr] == K['PLACE']]].sum().detach()
         cm = cm & ~covered; om = om & ~covered          # the gate decisions no word's softmax covers (after the last word)
     if not no_gate_loss:
-        L['close'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 0], lab.float().clamp(0, 1), reduction='none'), cm)
-        L['open'] = wmean(nn.functional.cross_entropy(out['open'], lab.clamp(0, out['open'].shape[1] - 1), reduction='none'), om)
+        L['close'] = wmean('close', nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 0], lab.float().clamp(0, 1), reduction='none'), cm)
+        L['open'] = wmean('open', nn.functional.cross_entropy(out['open'], lab.clamp(0, out['open'].shape[1] - 1), reduction='none'), om)
     else:   # the type of what opens, given that something opens
         tl = out['open'][:, 1:]
-        L['open type'] = wmean(nn.functional.cross_entropy(tl, (lab - 1).clamp(0, 3), reduction='none'), om & (lab > 0))
-    L['gather'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 6], lab.float().clamp(0, 1), reduction='none'), gm)
+        L['open type'] = wmean('open type', nn.functional.cross_entropy(tl, (lab - 1).clamp(0, 3), reduction='none'), om & (lab > 0))
+    L['gather'] = wmean('gather', nn.functional.binary_cross_entropy_with_logits(out['gates'][:, 6], lab.float().clamp(0, 1), reduction='none'), gm)
     if one:             # --one-softmax, beside the per-gate cross-entropies
         ri, lg, tg = one_logits(out, b); ww = w[ri]
-        L['one'] = (nn.functional.cross_entropy(lg, tg, reduction='none') * ww).sum() / ww.sum().clamp_min(1e-6)
+        L['one'] = (nn.functional.cross_entropy(lg, tg, reduction='none') * ww).sum() / ww.sum().clamp_min(1e-6); N['one'] = ww.sum().detach()
     if 'point' in out:      # --rp
-        L['reopen'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, G_RCHOICE], lab.float().clamp(0, 1), reduction='none'), kind == K['REOPEN'])
-        L['point'] = wmean(nn.functional.cross_entropy(out['point'], lab.clamp(0, 4), reduction='none'), kind == K['POINT'])
-        L['pointc'] = wmean(nn.functional.binary_cross_entropy_with_logits(out['gates'][:, G_PCHOICE], lab.float().clamp(0, 1), reduction='none'), kind == K['POINTC'])
+        L['reopen'] = wmean('reopen', nn.functional.binary_cross_entropy_with_logits(out['gates'][:, G_RCHOICE], lab.float().clamp(0, 1), reduction='none'), kind == K['REOPEN'])
+        L['point'] = wmean('point', nn.functional.cross_entropy(out['point'], lab.clamp(0, 4), reduction='none'), kind == K['POINT'])
+        L['pointc'] = wmean('pointc', nn.functional.binary_cross_entropy_with_logits(out['gates'][:, G_PCHOICE], lab.float().clamp(0, 1), reduction='none'), kind == K['POINTC'])
     fr = out['form_idx']
     if len(fr):
-        fw = w[fr]; L['form'] = (nn.functional.cross_entropy(out['form'], lab[fr].clamp_min(0), reduction='none') * fw).sum() / fw.sum()
+        fw = w[fr]; L['form'] = (nn.functional.cross_entropy(out['form'], lab[fr].clamp_min(0), reduction='none') * fw).sum() / fw.sum(); N['form'] = fw.sum().detach()
     if 'cos' in out:
-        ww = b['wweight']; L['cos'] = ((1 - out['cos']) * ww).sum() / ww.sum()
+        ww = b['wweight']; L['cos'] = ((1 - out['cos']) * ww).sum() / ww.sum(); N['cos'] = ww.sum().detach()
     return L
+
+
+def total_loss(L, N, share=False):
+    """the training loss: the terms' sum (each term a mean over its own records, weight 1), or with --loss-share each term
+    weighted by its share of the batch's weighted records, so that the total is one weighted mean over every decision
+    (rootcause/rvss-d20-vs-k14.md, hypothesis 2)"""
+    if not share: return sum(L.values())
+    tot = sum(N[k] for k in L)
+    return sum(L[k] * N[k] for k in L) / tot.clamp_min(1e-6)
 
 
 def record_right(out, b):
@@ -345,6 +365,10 @@ def main():
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     ap.add_argument('--fast-real', action='store_true', help='SPEED.md: Re(x @ Y^H) and real-weighted mixes of complex stars as real matmuls (the same numbers up to float rounding)')
     ap.add_argument('--fast-votes', action='store_true', help='SPEED.md: the stack parts\' eight route-book votes in one pass sharing the terms the type tried does not change (the same numbers up to float rounding)')
+    ap.add_argument('--loss-share', action='store_true', help='rootcause/rvss-d20-vs-k14.md hypothesis 2: weight each loss term by its share of the batch\'s weighted '
+                    'records, so that the total is one mean over every decision (default: the terms\' means added with weight 1)')
+    ap.add_argument('--skip-forbidden', action='store_true', help='rootcause/v7-forbidden-gold-keys.md: leave out of the key loss the key records whose gold key the key '
+                    'mask forbids (their cross-entropy is 1e9 with no gradient to the gold key); they are counted in the log either way')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     if a.eval_only and a.init:          # an evaluation builds the model the run trained: its architecture comes from the saved arguments
         saved = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('args', {})
@@ -448,27 +472,29 @@ def main():
     max_lr = a.lr if len(opt.param_groups) == 1 else [g['lr'] for g in opt.param_groups]
     pct = min(0.3, max(0.05, 3 / steps_total)) if a.pct_start is None and steps_total else a.pct_start
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=max_lr, total_steps=steps_total, pct_start=pct) if steps_total else None
-    step = 0; t1 = time.time(); log = []
+    step = 0; t1 = time.time(); log = []; nforb = 0
     while step < steps_total:
         np.random.shuffle(order)
         for s in range(0, len(order), a.bs):
             if step >= steps_total: break
             b = TR.batch(order[s:s + a.bs], dev)
             out = forward(model, b)
-            L = losses(out, b, a.no_gate_loss, a.joint, a.joint_norm, a.one_softmax)
-            loss = sum(L.values())
+            N = {}
+            L = losses(out, b, a.no_gate_loss, a.joint, a.joint_norm, a.one_softmax, a.skip_forbidden, N)
+            loss = total_loss(L, N, a.loss_share); nforb = nforb + N['forbidden key records']
             opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             step += 1
             if step % 50 == 0 or step == steps_total:
                 with torch.no_grad():
                     r = record_right(out, b); kind = b['rec'][:, C_KIND]; lab = b['rec'][:, C_LAB]
                     accs = {kn: float((r & (kind == K[kn]) & (lab >= 0)).sum() / ((kind == K[kn]) & (lab >= 0)).sum().clamp_min(1)) for kn in ('PLACE', 'CLOSE', 'OPEN', 'CHILD')}
-                line = f'step {step}/{steps_total} ' + ' '.join(f'{k} {v.item():.4f}' for k, v in L.items()) + ' | ' + ' '.join(f'{k} {v:.3f}' for k, v in accs.items()) + f' | {time.time()-t1:.0f}s'
+                line = f'step {step}/{steps_total} ' + ' '.join(f'{k} {v.item():.4f}' for k, v in L.items()) + ' | ' + ' '.join(f'{k} {v:.3f}' for k, v in accs.items()) + f' | forbidden key records {int(nforb)}' + f' | {time.time()-t1:.0f}s'
                 print(line, flush=True); log.append(line)
     train_s = time.time() - t1
     if not a.eval_only: torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps, **({'dist': dtab} if dtab is not None else {})}, a.out + '/model.pt')
     res = {'args': vars(a), 'learned parameters': sum(nparam.values()), 'parameters by tensor': nparam, 'train messages': int(len(order)),
-           'steps': step, 'train seconds': round(train_s), 'log': log[-5:]}
+           'steps': step, 'train seconds': round(train_s), 'log': log[-5:],
+           'forbidden key records seen': int(nforb)}
     t2 = time.time()
     res['dev split (teacher forcing)'] = evaluate(model, Sub(TR, devsplit), dev, limit=a.eval_limit)
     if not a.tf_dev_only: res['fresh f (teacher forcing)'] = evaluate(model, EV, dev, limit=a.eval_limit)

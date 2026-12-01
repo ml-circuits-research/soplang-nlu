@@ -21,7 +21,8 @@ def evaluate(model, D, dev, bs=256, limit=0):
     with torch.no_grad():
         for s in range(0, n, bs):
             b = D.batch(T.np.arange(s, min(n, s + bs)), dev, evals=True)
-            L = T.losses(T.forward(model, b), b, a.no_gate_loss, a.joint, a.joint_norm, a.one_softmax)
+            L = T.losses(T.forward(model, b), b, a.no_gate_loss, a.joint, a.joint_norm, a.one_softmax,
+                         **({'skip_forbidden': True} if getattr(a, 'skip_forbidden', False) else {}))
             for k, v in L.items(): tot[k] = tot.get(k, 0.0) + float(v)
             nb += 1
     model.train()
