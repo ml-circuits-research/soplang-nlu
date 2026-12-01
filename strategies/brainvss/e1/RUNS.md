@@ -231,3 +231,38 @@ Parity (`.local-data/brainvss/e1/parity/v8/run.sh`, run s1-k3-both): dev200 0 di
 nvbench200 0 differences, 199/200 replayed (1 label: an oracle close the reader cannot take, the known can_close
 conflict). Training flags for v8: v7c-k14's flags with `--train .local-data/brainvss/e1/v8/train --eval
 .local-data/brainvss/e1/v8/dev`; `--skip-forbidden` changes nothing on v8; `--loss-share` is the hypothesis-2 arm.
+
+## Whole-message context, `--msg-star` (E1 editor, 2026-12-01)
+
+The question (rootcause/k14-official-errors.md, rvss-d20-vs-k14.md): the remaining errors depend on words after the
+decision (auxiliary or main verb, verb or noun, where a compound ends, clause form), so does the reader gain from a
+star of the whole message? Built (commit 4560267, snapshot `.local-data/brainvss/e1/snap-4560267`): `--msg-star`
+(off by default; `--msg-star-decay` 0.8, `--msg-star-max` 0). `model.msg_context` makes, per token, from the fixed word
+stars (and the punctuation after each word, permuted): the right context (sum over following words of
+decay^(j-1) Zs(j) (x) X_{p+j}), the left context (the same with Zs(-j)) and the message star, each normalised. It is
+called inside `kinds()`, the one function training and reading share, so the records need nothing new (no v9). Learned:
+UM, UM2 (3 x C x D complex, 0.79 M numbers, 3.1 MB), zero-start reads of the three stars into the first and second
+level kind scores. Checks: step 0 from v8a-ls equals v8a-ls exactly (keys, gates, open, forms, kinds: max difference 0);
+parity with random UM (gates move by up to 2.5): dev200 0/0/0/0, 200/200 replayed; nvbench200 0/0/0/0, 199/200 (the
+known can_close label). Step time on CPU (128 messages): kinds 0.35 s -> 1.35 s, the whole step about +5% (within
+noise); on the GPU expected +3-5%.
+
+Probes on v8a-ls, dev split (5,612 messages, teacher forcing), `.local-data/brainvss/e1/msgstar/`:
+
+| Probe | What is fitted | Dev errors, all records (frozen 4,667) | Groups |
+| --- | --- | --- | --- |
+| through the kinds (`rootcause/msgstar_probe.py`), full context | UM, UM2 only, 126 steps on 4,000 training messages, real losses | 4,745 (+457 / -535) | messages all right 3,301 -> 3,268; clause forms 194 -> 186; nominal closes 968 -> 995 |
+| the same, offsets capped at 3 (local control) | the same | 4,798 (+520 / -651) | worse than full everywhere |
+| direct, read into each decision (`rootcause/msgstar_linprobe.py`), 6,000 training messages, L2 1e-3 / 1e-2 | logits + bias per X type + linear read of the stars | close 1,575 -> 1,575 / 1,567 (bias only 1,567); open 1,050 -> 1,047 / 1,045 (bias only 1,041); key 856 -> 867 (bias only 868); form 674 -> 681 (bias only 683) | auxiliary/verb 204 -> 204; nominal head/dependent 490 -> 501; 21+ word messages no change |
+
+Reading: no gain. Read straight into the decisions, the whole-message stars predict nothing beyond a bias
+recalibration, the same as the 3-word control; through the frozen kinds they hurt. A linear read of a bundle of
+fixed word stars cannot express what these errors need (which word after the decision, combined with what comes
+between). The flag stays as a built, checked option; a GPU pair (command below) would only test whether joint training
+finds a use the frozen probes cannot show, and is not recommended ahead of the rVSS-gap causes. Next candidate for
+whole-message context: a learned one (the kind level iterated over the whole message, or a small bidirectional pass
+over the kind stars), measured the same way.
+
+Pair if scheduled (base = v8b-ls, the coordinator's v8a-ls + 1 epoch, snapshot a055119; the flag-off path of
+4560267 is the same code):
+`tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python .local-data/brainvss/e1/snap-4560267/strategies/brainvss/e1/rootcause/tfeval.py .local-data/brainvss/e1/snap-4560267/strategies/brainvss/e1 --train .local-data/brainvss/e1/v8/train --eval .local-data/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --msg-star --out .local-data/brainvss/e1/runs/v8b-ms --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init .local-data/brainvss/e1/runs/v8a-ls`
