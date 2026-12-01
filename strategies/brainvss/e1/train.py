@@ -312,7 +312,8 @@ def evaluate(model, D, dev, bs=256, limit=0):
 
 # the arguments that fix the model's shape and inputs: an --eval-only run takes them from the --init model, not from the command line
 ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'no_stations', 'dist_stars', 'dist_dim', 'dist_scale', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
-             'one_softmax', 'joint', 'joint_norm', 'msg_star', 'msg_star_decay', 'msg_star_max')
+             'one_softmax', 'joint', 'joint_norm', 'msg_star', 'msg_star_decay', 'msg_star_max',
+             'kind_attn', 'kind_attn_dk', 'kind_attn_passes')
 
 
 def main():
@@ -368,6 +369,10 @@ def main():
                     'left context, message star: fixed stars of the message\'s words), read by learned maps that start at zero (model.msg_context)')
     ap.add_argument('--msg-star-decay', type=float, default=0.8, help='with --msg-star: the weight decay^(j-1) of the word j positions away in the right and left contexts')
     ap.add_argument('--msg-star-max', type=int, default=0, help='with --msg-star: cap the contexts\' offsets at this many words (a local control; 0: the whole message)')
+    ap.add_argument('--kind-attn', type=int, default=0, help='RUNS.md "Learned whole-message context": N heads of learned attention over all words of the message '
+                    'on the first-level kind distributions, added to the kind logits by a map that starts at zero (model.kind_attend; 0: off)')
+    ap.add_argument('--kind-attn-dk', type=int, default=16, help='with --kind-attn: query and key numbers per head')
+    ap.add_argument('--kind-attn-passes', type=int, default=1, help='with --kind-attn: attention passes, each with its own tables, each on the updated kinds')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     ap.add_argument('--fast-real', action='store_true', help='SPEED.md: Re(x @ Y^H) and real-weighted mixes of complex stars as real matmuls (the same numbers up to float rounding)')
     ap.add_argument('--fast-votes', action='store_true', help='SPEED.md: the stack parts\' eight route-book votes in one pass sharing the terms the type tried does not change (the same numbers up to float rounding)')
@@ -424,7 +429,8 @@ def main():
                 fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
                 C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows, no_stations=a.no_stations,
                 dist_dim=a.dist_dim if a.dist_stars else 0, dist_scale=a.dist_scale,
-                msg_star=a.msg_star, msg_decay=a.msg_star_decay, msg_max=a.msg_star_max).to(dev)
+                msg_star=a.msg_star, msg_decay=a.msg_star_decay, msg_max=a.msg_star_max,
+                kind_attn=a.kind_attn, kind_attn_dk=a.kind_attn_dk, kind_attn_passes=a.kind_attn_passes).to(dev)
     dtab = None
     if a.dist_stars:    # the vectors table: the --init model's own when it has one (an evaluation reads what was trained), else the folder's
         if a.init: dtab = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('dist')

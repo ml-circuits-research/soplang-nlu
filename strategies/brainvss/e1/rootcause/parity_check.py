@@ -225,7 +225,8 @@ def main():
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
            C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0), no_stations=a.get('no_stations', False),
            dist_dim=a.get('dist_dim', 64) if a.get('dist_stars') else 0, dist_scale=a.get('dist_scale', 2.0),
-                    msg_star=a.get('msg_star', False), msg_decay=a.get('msg_star_decay', 0.8), msg_max=a.get('msg_star_max', 0))
+                    msg_star=a.get('msg_star', False), msg_decay=a.get('msg_star_decay', 0.8), msg_max=a.get('msg_star_max', 0),
+                    kind_attn=a.get('kind_attn', 0), kind_attn_dk=a.get('kind_attn_dk', 16), kind_attn_passes=a.get('kind_attn_passes', 1))
     sd_ = {k: v for k, v in ck['state'].items() if k not in ('W', 'G', 'DV')}
     if a.get('dist_stars'): m.DV = torch.as_tensor(dist_lookup(list(EV.vocab), ck['dist']))     # --dist-stars: by the records' vocabulary
     if 'lexrow' in sd_:       # --lex: the extended vocabulary's new words have no row
