@@ -64,14 +64,21 @@ G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE = 7, 8, 9, 13
 NG_RP = 14
 
 
+# train.py --amp-bf16 (SPEED.md): the real matmuls of re_mm and mix_mm (the --fast-real products, the large ones) take their
+# inputs in this dtype and give float32 back; everything else, the losses included, stays float32. None: float32 (default)
+LOWP = None
+
+
 def re_mm(x, Y):
     """Re(x @ Y.conj().T) for complex x (n, D) and Y (M, D), as one real matmul on the interleaved views (SPEED.md: half the
     arithmetic of the complex product, of which the imaginary part was thrown away)"""
+    if LOWP is not None: return (torch.view_as_real(x).flatten(-2).to(LOWP) @ torch.view_as_real(Y).flatten(-2).T.to(LOWP)).float()
     return torch.view_as_real(x).flatten(-2) @ torch.view_as_real(Y).flatten(-2).T
 
 
 def mix_mm(a, Y):
     """a.to(complex) @ Y for real a (n, M) and complex Y (M, D), as one real matmul (SPEED.md)"""
+    if LOWP is not None: return torch.view_as_complex((a.to(LOWP) @ torch.view_as_real(Y).flatten(-2).to(LOWP)).float().unflatten(-1, (-1, 2)))
     return torch.view_as_complex((a @ torch.view_as_real(Y).flatten(-2)).unflatten(-1, (-1, 2)))
 
 
@@ -528,15 +535,16 @@ class E1(nn.Module):
         NW = len(b['wt']); KCc = polar(self.KC)
         piY = torch.zeros(NW, KCc.shape[0], device=dev)
         rdepth = b['wdepth'][X]; ischild = cw >= 0; dpos = p - b['wa'][X]
-        for lvl in range(int(rdepth.max().item()), 0, -1):
-            r = torch.nonzero(rdepth == lvl)[:, 0]
-            if not len(r): continue
+        lv = b.get('levels')            # train.py --fast-levels: the levels' indices made on the host (Data.batch), no device sync
+        for lvl in (range(int(rdepth.max().item()), 0, -1) if lv is None else lv['lvls']):
+            r = torch.nonzero(rdepth == lvl)[:, 0] if lv is None else lv['r'][lvl]
+            if (len(r) if lv is None else lv['nr'][lvl]) == 0: continue
             kw = self.T[4] * kap[b['tok0'][X[r]] + p[r]]
             kc = self.T[st[r].clamp_max(3)] * self._mix(piY[cw[r].clamp_min(0)], KCc)
             ks = torch.where(ischild[r][:, None], kc, kw)
             term = self.R[y[r].clamp_min(0)] * self.Zs(dpos[r]) * ks * (y[r] >= 0)[:, None]
             Kx = torch.zeros(NW, D, dtype=torch.complex64, device=dev).index_add(0, X[r], term)
-            wl = torch.nonzero(b['wdepth'] == lvl)[:, 0]
+            wl = torch.nonzero(b['wdepth'] == lvl)[:, 0] if lv is None else lv['w'][lvl]
             piY = piY.index_copy(0, wl, self.const_kind(Kx[wl]))
         return piY
 
@@ -705,6 +713,13 @@ class Data:
                    rec=g(rec), rweight=g(M[cloc, 6].astype(np.float32)), rarea=g(M[cloc, 7]), rmsg=g(cloc),
                    term_rec=g(T[:, 0] + csh[tml]), f_rec=g(F[:, 0] + csh[f_msg]), f_out=g(F[:, 1]), f_term=g(f_term), nmsg=nm,
                    marea=g(M[:, 7]))
+        if getattr(self, 'levels', False):   # train.py --fast-levels: each depth level's rows and wires (as torch.nonzero gives them), one copy
+            rdep = Wr[:, 2][wire]; mx = int(rdep.max()) if len(rdep) else 0; lvls = list(range(mx, 0, -1))
+            rs = [np.nonzero(rdep == l)[0] for l in lvls]; ws = [np.nonzero(Wr[:, 2] == l)[0] for l in lvls]
+            cat = g(np.concatenate(rs + ws + [np.zeros(0, np.int64)]).astype(np.int64)); o = 0; lr, lw = {}, {}
+            for l, x in zip(lvls, rs): lr[l] = cat[o:o + len(x)]; o += len(x)
+            for l, x in zip(lvls, ws): lw[l] = cat[o:o + len(x)]; o += len(x)
+            out['levels'] = {'lvls': lvls, 'r': lr, 'w': lw, 'nr': {l: len(x) for l, x in zip(lvls, rs)}}
         if self._stay is not None:          # --one-softmax: the paired stay record of each OPEN record, local to the batch
             sp = self._stay[cidx]; out['stay_pair'] = g(np.where(sp >= 0, sp + csh[cloc], -1))
         if evals:

@@ -26,6 +26,7 @@ import argparse, json, math, os, sys, time
 import numpy as np
 import torch, torch.nn as nn
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from model import GateMem as GateMemT
 from model import E1, Data, word_stars, gap_stars, dist_lookup, polar, NK, DRAW, NG, NG_RP, G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE
 from prep import KINDS, K, FAM, BUCKETS, KEYS, OPEN_LAB, FORMS, ASIDE
 from prep import C_KIND, C_X, C_STOK, C_SWIRE, C_PS, C_CUR, C_LAB, C_ROW, C_XT, C_OPEN, C_RANK
@@ -47,12 +48,13 @@ def compile_star(model, b):
         Zr = model.Z(p - b['wa'][X])
         rdepth = b['wdepth'][X]
         E = torch.zeros(len(X), D, dtype=torch.complex64, device=dev)
-        for lvl in range(int(rdepth.max().item()), 0, -1):
-            r = torch.nonzero(rdepth == lvl)[:, 0]
+        lv = b.get('levels')            # --fast-levels: the levels' indices made on the host (Data.batch), no device sync
+        for lvl in (range(int(rdepth.max().item()), 0, -1) if lv is None else lv['lvls']):
+            r = torch.nonzero(rdepth == lvl)[:, 0] if lv is None else lv['r'][lvl]
             star = torch.where(ischild[r][:, None], cstar[cw[r].clamp_min(0)], model.W[b['wid'][tok[r]]])
             E[r] = Tr[r] * Zr[r] * star * ok[r]
             C = torch.zeros(NW, D, dtype=torch.complex64, device=dev).index_add(0, X[r], model.R[y[r].clamp_min(0)] * E[r])
-            wl = torch.nonzero(b['wdepth'] == lvl)[:, 0]
+            wl = torch.nonzero(b['wdepth'] == lvl)[:, 0] if lv is None else lv['w'][lvl]
             C = C[wl] + b['wamb'][wl][:, None] * model.AMB
             cstar[wl] = (C / C.abs().clamp_min(1e-6))[:, model.cperm]
         Cs = torch.zeros(NW, D, dtype=torch.complex64, device=dev).index_add(0, X, model.R[y.clamp_min(0)] * E) + b['wamb'][:, None] * model.AMB
@@ -369,7 +371,18 @@ def main():
                     'records, so that the total is one mean over every decision (default: the terms\' means added with weight 1)')
     ap.add_argument('--skip-forbidden', action='store_true', help='rootcause/v7-forbidden-gold-keys.md: leave out of the key loss the key records whose gold key the key '
                     'mask forbids (their cross-entropy is 1e9 with no gradient to the gold key); they are counted in the log either way')
+    ap.add_argument('--amp-bf16', action='store_true', help='SPEED.md: the large real matmuls (model.re_mm, mix_mm: needs --fast-real) in bfloat16, '
+                    'their results and everything else (losses included) in float32 (not exact: bfloat16 rounding)')
+    ap.add_argument('--tf32', action='store_true', help='SPEED.md: float32 matmuls on the GPU\'s TF32 tensor cores (not exact: TF32 rounding)')
+    ap.add_argument('--compile', action='store_true', help='SPEED.md: torch.compile (mode default, dynamic shapes) of the model\'s hot functions: '
+                    'kinds, resolve, route, votes, summary and the gate memories (fused kernels; the same math up to float rounding)')
+    ap.add_argument('--fast-levels', action='store_true', help='SPEED.md: the depth levels of compile_star and child_kinds indexed on the host '
+                    '(Data.batch), without a device sync per level (the same numbers)')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    if a.amp_bf16:
+        assert a.fast_real, '--amp-bf16 acts on the --fast-real products: pass --fast-real'
+        import model as _m; _m.LOWP = torch.bfloat16
+    if a.tf32: torch.backends.cuda.matmul.allow_tf32 = True; torch.backends.cudnn.allow_tf32 = True
     if a.eval_only and a.init:          # an evaluation builds the model the run trained: its architecture comes from the saved arguments
         saved = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('args', {})
         for k in ARCH_ARGS:
@@ -379,6 +392,7 @@ def main():
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     t0 = time.time()
     TR = Data(a.train)
+    if a.fast_levels: TR.levels = True
     a.parity2 = bool(TR.rec.shape[1] > C_OMASK)     # records v6 (prep.py --parity2): saved in the args, so decode.py reads with the same rules
     if a.one_softmax: TR.stay_pairs()
     vocab = {w: i for i, w in enumerate(TR.vocab)}; gvoc = {g: i for i, g in enumerate(TR.gvocab)}
@@ -456,6 +470,10 @@ def main():
         sd = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape and k not in ('W', 'G', 'DV')}
         print('init from', a.init, ':', len(sd), 'of', len(own), 'tensors', flush=True)
         model.load_state_dict(sd, strict=False)
+    if a.compile and not a.eval_only:     # after the init is loaded; the module keeps its parameters (model.pt unchanged)
+        for nm in ('kinds', 'resolve', 'route', 'votes', 'summary'): setattr(model, nm, torch.compile(getattr(model, nm), dynamic=True))
+        for m_ in model.modules():
+            if isinstance(m_, GateMemT): m_.forward = torch.compile(m_.forward, dynamic=True)
     nparam = {n_: int(p_.numel()) for n_, p_ in model.named_parameters()}
     print('learned parameters:', sum(nparam.values()), flush=True)
     if a.lr_phase is None and a.lr_scalar is None: opt = torch.optim.Adam(model.parameters(), lr=a.lr)
