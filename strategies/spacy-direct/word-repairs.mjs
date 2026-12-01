@@ -3230,5 +3230,26 @@ export function repairWords(units) {
     changed++
   }
 
+  // 91. A preposition governs the word right after it. A word that describes, which the parser hung on the preposition and
+  //     which takes nothing itself ("display from high to low"), names the thing the preposition governs: its object. A
+  //     particle that governs an object is a preposition ("sort in desc by the date"). (A verb form ending in -ing after
+  //     a preposition is left as the parser read it: the labels write "for cooking", "from saving" as a clause.)
+  for (const mark of units) {
+    if (!mark.word || mark.quoted || !['prep', 'prt'].includes(mark.dep) || !['ADP', 'PART'].includes(mark.pos) && mark.tag !== 'RP') continue
+    const next = units[mark.index + 1]
+    if (!next?.word || next.quoted || next.head !== mark.index || under(next).length || under(mark).some(part => part !== next && GOVERNED.has(part.dep))) continue
+    const bare = next.dep === 'pobj' ? mark.dep === 'prt' : ['amod', 'advmod', 'acomp'].includes(next.dep) && next.pos === 'ADJ'
+    if (!bare) continue
+    mark.dep = 'prep'
+    mark.pos = 'ADP'
+    mark.tag = 'IN'
+    if (next.dep !== 'pobj') {
+      next.dep = 'pobj'
+      next.pos = 'NOUN'
+      next.tag = 'NN'
+    }
+    changed++
+  }
+
   return changed
 }
