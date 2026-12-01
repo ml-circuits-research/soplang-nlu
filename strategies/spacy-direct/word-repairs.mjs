@@ -3202,5 +3202,33 @@ export function repairWords(units) {
     changed++
   }
 
+  // 90. "like" after a form of "be" and its subject, with a question word in front, is the preposition of "what is it
+  //     like" ("what's the weather like tomorrow"), not a verb: one verb form does not help another across the subject
+  //     with no verb between. The parser makes "like" the verb and the form of "be" its auxiliary, or hangs that form on
+  //     it as a preposition. The form of "be" is the verb, "like" its preposition, and the question word what "like"
+  //     governs (rule 89).
+  for (const like of units) {
+    if (!like.word || like.quoted || like.lower !== 'like' || under(like).some(part => GOVERNED.has(part.dep) && part.index > like.index)) continue
+    const be = under(like).find(part => part.lemma === 'be' && ['aux', 'prep'].includes(part.dep) && part.index < like.index)
+    const asks = be && units.slice(0, be.index).find(unit => unit.word)
+    if (!be || !asks || asks.head !== like.index || !['WP', 'WDT'].includes(asks.tag)) continue
+    const subject = units.slice(be.index + 1, like.index).filter(unit => unit.word)
+    if (!subject.length || !subject.every(unit => within(unit, units[subject.at(-1).index]) || unit.head === be.index || unit.head === like.index)) continue
+    be.head = like.head === like.index ? be.index : like.head
+    be.dep = like.head === like.index ? 'ROOT' : like.dep
+    be.pos = 'AUX'
+    for (const part of [...under(like), ...under(be)]) if (part !== be) part.head = be.index
+    const noun = subject.find(unit => !subject.includes(units[unit.head]) || unit.head === unit.index) ?? subject.at(-1)
+    noun.head = be.index
+    noun.dep = 'nsubj'
+    like.head = be.index
+    like.dep = 'prep'
+    like.pos = 'ADP'
+    like.tag = 'IN'
+    asks.head = like.index
+    asks.dep = 'pobj'
+    changed++
+  }
+
   return changed
 }
