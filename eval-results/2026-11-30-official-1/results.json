@@ -12,7 +12,8 @@
     "brainvss-k14gb",
     "rvss-d20",
     "brainvss-k15",
-    "brainvss-v8a"
+    "brainvss-v8a",
+    "brainvss-v8agb"
   ],
   "combine": [
     "spacy+rvss",
@@ -276,6 +277,31 @@
           "singleShare": 0.99125,
           "singleWrongShare": 0.17150063051702397
         },
+        "brainvss-v8agb": {
+          "messages": 1600,
+          "readings": 2373,
+          "accepted": 1403,
+          "L8": 305,
+          "L9": 816,
+          "L10": 282,
+          "linked": 0,
+          "rejected": 124,
+          "L0": 0,
+          "merged": 0,
+          "waiting": 73,
+          "top1": 0.8225,
+          "top1Waiting": 5,
+          "single": 1038,
+          "singleAccepted": 955,
+          "singleWrong": 83,
+          "singleWaiting": 0,
+          "several": 562,
+          "goal": 0.876875,
+          "atMost": 0.9225,
+          "meanReadings": 1.483125,
+          "singleShare": 0.64875,
+          "singleWrongShare": 0.07996146435452794
+        },
         "spacy+rvss": {
           "messages": 1600,
           "readings": 2342,
@@ -513,6 +539,7 @@
         "rvss-d20": null,
         "brainvss-k15": null,
         "brainvss-v8a": null,
+        "brainvss-v8agb": null,
         "spacy+rvss": {
           "messages": 160,
           "readings": 255,
@@ -670,6 +697,7 @@
         "rvss-d20": null,
         "brainvss-k15": null,
         "brainvss-v8a": null,
+        "brainvss-v8agb": null,
         "spacy+rvss": {
           "messages": 263,
           "readings": 459,
@@ -823,6 +851,7 @@
         "rvss-d20": null,
         "brainvss-k15": null,
         "brainvss-v8a": null,
+        "brainvss-v8agb": null,
         "spacy+rvss": {
           "messages": 263,
           "readings": 468,
@@ -879,20 +908,20 @@
   "judge": {
     "model": "gpt-6.2-sol",
     "mode": "full",
-    "items": 3959,
-    "newItems": 0,
-    "newShort": 0,
+    "items": 4209,
+    "newItems": 250,
+    "newShort": 250,
     "newLong": 0,
-    "pendingPackets": 26,
-    "pendingRows": 71,
+    "pendingPackets": 27,
+    "pendingRows": 321,
     "pendingLongRows": 49,
     "pendingSpanRows": 9,
     "onlySpans": false,
     "fromPacket": null,
-    "codexCalls": 26,
-    "promptChars": 901769,
-    "approxInputTokens": 225442,
-    "approxOutputTokens": 4260,
+    "codexCalls": 27,
+    "promptChars": 1113115,
+    "approxInputTokens": 278279,
+    "approxOutputTokens": 19260,
     "memory": {
       "registryLines": 0,
       "earlierRuns": {
@@ -1110,6 +1139,27 @@
         "thisRun": 0,
         "toJudge": 0
       },
+      "brainvss-v8agb.sample": {
+        "readings": 2373,
+        "variant": 816,
+        "earlierVerdict": 544,
+        "thisRun": 762,
+        "toJudge": 251
+      },
+      "brainvss-v8agb.concat": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
+      },
+      "brainvss-v8agb.long": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
+      },
       "spacy.concat linked spans": {
         "readings": 1,
         "variant": 0,
@@ -1249,9 +1299,23 @@
         "earlierVerdict": 0,
         "thisRun": 0,
         "toJudge": 0
+      },
+      "brainvss-v8agb.concat linked spans": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
+      },
+      "brainvss-v8agb.long linked spans": {
+        "readings": 0,
+        "variant": 0,
+        "earlierVerdict": 0,
+        "thisRun": 0,
+        "toJudge": 0
       }
     }
   },
   "verdictProblems": 0,
-  "peakRssMb": 640
+  "peakRssMb": 642
 }
