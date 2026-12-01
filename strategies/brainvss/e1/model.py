@@ -64,6 +64,7 @@ G_REOPEN, G_RCHOICE, G_POINT, G_PCHOICE = 7, 8, 9, 13
 NG_RP = 14
 
 
+KA_EXACT, KA_NB = 8, 15   # --kind-attn: relative positions up to 8 words exact, then 2 buckets per doubling, 15 buckets each side
 # train.py --amp-bf16 (SPEED.md): the real matmuls of re_mm and mix_mm (the --fast-real products, the large ones) take their
 # inputs in this dtype and give float32 back; everything else, the losses included, stays float32. None: float32 (default)
 LOWP = None
@@ -103,7 +104,7 @@ class GateMem(nn.Module):
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
                  fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0, kind_rows=0, no_stations=False, dist_dim=0, dist_scale=2.0,
-                 msg_star=False, msg_decay=0.8, msg_max=0):
+                 msg_star=False, msg_decay=0.8, msg_max=0, kind_attn=0, kind_attn_dk=16, kind_attn_passes=1):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -262,6 +263,23 @@ class E1(nn.Module):
         if msg_star:
             self.register_buffer('mperm', torch.as_tensor(np.random.default_rng(20261201).permutation(D)), persistent=False)
             self.UM = nn.Parameter(torch.zeros(3, C, D, 2)); self.UM2 = nn.Parameter(torch.zeros(3, C2, D, 2))
+        # --kind-attn N (RUNS.md, "Learned whole-message context"; docs/brainvss/book-changes.md): after the first-level kind
+        # distribution pi of every token is made (window, --msg-star, --kind-lex), kind_attend() lets every token look at all
+        # tokens of its message: N heads, queries and keys pi @ KAq, pi @ KAk (kind_attn_dk numbers per head) plus a learned
+        # bias per head and signed relative-position bucket (exact up to 8 words, then logarithmic up to 15 buckets each
+        # side), values the kind distributions pi themselves; the heads' outputs (N x C) go through KAo (N C x C) into the
+        # first-level kind logits before their softmax. kind_attn_passes passes, each with its own tables, each re-reading
+        # the updated distributions. KAo starts at zero, so a model started from an init reads exactly as the init at step 0
+        # (KAo's gradient is the attention output, never zero; KAq, KAk, KAr learn once KAo moves). Inside kinds(), the
+        # function training and reading share, on the messages padded to (messages, longest, C): no loop over words.
+        # Made last, from a seeded numpy generator (no torch random draws).
+        self.kind_attn, self.ka_dk, self.ka_passes = kind_attn, kind_attn_dk, kind_attn_passes if kind_attn else 0
+        if kind_attn:
+            H, dk, P_ = kind_attn, kind_attn_dk, self.ka_passes; rng_ = np.random.default_rng(20261202)
+            self.KAq = nn.Parameter(torch.as_tensor(rng_.normal(0, 1, (P_, C, H * dk)).astype(np.float32)))
+            self.KAk = nn.Parameter(torch.as_tensor(rng_.normal(0, 1, (P_, C, H * dk)).astype(np.float32)))
+            self.KAr = nn.Parameter(torch.zeros(P_, H, 2 * KA_NB + 1))
+            self.KAo = nn.Parameter(torch.zeros(P_, H * C, C))
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
@@ -340,6 +358,27 @@ class E1(nn.Module):
         Uc = torch.view_as_complex(U)
         return sum(self._re(F[k], Uc[k]) for k in range(3)) / math.sqrt(self.D)
 
+    def kind_attend(self, pi, left, right, p):
+        """--kind-attn, pass p: every token's attention over all tokens of its message (left/right: tokens to the message's
+        start/end, as kinds() gets them; a run of whole messages) on the kind distributions pi (n, C) -> (n, C) logits to add"""
+        n, C = pi.shape; dev = pi.device; H, dk = self.kind_attn, self.ka_dk
+        if n == 0: return torch.zeros_like(pi)
+        seg = torch.cumsum((left == 0).long(), 0) - 1
+        B = int(seg[-1].item()) + 1; L = int((left + right).max().item()) + 1
+        Pd = pi.new_zeros(B, L, C); Pd[seg, left] = pi
+        valid = torch.zeros(B, L, dtype=torch.bool, device=dev); valid[seg, left] = True
+        q = (Pd @ self.KAq[p]).view(B, L, H, dk).transpose(1, 2)
+        k = (Pd @ self.KAk[p]).view(B, L, H, dk).transpose(1, 2)
+        ar = torch.arange(L, device=dev); d = ar[None, :] - ar[:, None]              # key position - query position
+        a_ = d.abs()
+        bk = torch.where(a_ <= KA_EXACT, a_, (KA_EXACT + 1 + (torch.log2(a_.clamp(min=1).float() / KA_EXACT) * 2).long()).clamp(max=KA_NB))
+        rel = self.KAr[p][:, torch.sign(d) * bk + KA_NB]                              # (H, L, L)
+        s = (q @ k.transpose(-1, -2)) / math.sqrt(dk) + rel[None]
+        s = s.masked_fill(~valid[:, None, None, :], float('-inf'))
+        o = torch.softmax(s, -1) @ Pd[:, None]                                       # (B, H, L, C)
+        o = o.transpose(1, 2).reshape(B, L, H * C)[seg, left]
+        return o @ self.KAo[p]
+
     def kinds(self, wid, left, right, post, gb, ga, krow=None):
         """kinds of a run of messages' tokens (left/right: tokens to the message's start/end); krow: with --kind-lex, each
         token's row of TK when wid does not index the model's vocabulary (decode.py: by the word's text)"""
@@ -364,6 +403,10 @@ class E1(nn.Module):
                 V_ = len(self.kindrow); krow = torch.where(wid < V_, self.kindrow[wid.clamp(max=V_ - 1)], torch.full_like(wid, self.kind_rows))
             pi = torch.softmax(sc + self.TK[krow], -1)
         else: pi = torch.softmax(sc, -1)
+        if self.kind_attn:      # --kind-attn: the kind distributions of the whole message, attended, join the logits (zero at the start)
+            z = sc + self.TK[krow] if self.kind_rows else sc
+            for p_ in range(self.ka_passes):
+                z = z + self.kind_attend(pi, left, right, p_); pi = torch.softmax(z, -1)
         kap = self._mix(pi, Kc)
         x2 = 0
         for j, d in enumerate(range(-3, 4)):
