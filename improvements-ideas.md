@@ -162,6 +162,7 @@ messages, where it does worse.
   its 94 rejections (`.local-data/brainvss/v8als-review/rejected.txt`) found the judge right on most; 4-6 borderline
   ("Help." as an exclamation, a trailing "Why?" as its own fragment, a declarative ending in "?", question words
   left in place) that a convention decision could settle.
+- At the end of the work: commit the best brainVSS model (slim file, ~24 MB) and decide on installing rVSS d20 (owner, 2026-12-01).
 - brainVSS on the GPU (2026-12-01 evening): --loss-share is the base now (v8a-ls); v8b-ls (one more epoch), then
   v8a-ls-srl and v8a-ls-os (full-budget second chances of --starread-lin and --one-softmax). RUNS.md has the rows.
 
