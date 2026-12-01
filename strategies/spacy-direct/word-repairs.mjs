@@ -3187,5 +3187,20 @@ export function repairWords(units) {
     changed++
   }
 
+  // 89. English may leave a preposition at the end of a question without its object, when the object is the question
+  //     word in front ("what is the weather going to be like", "what did you pay for"). A preposition that governs nothing,
+  //     on the verb a question word before it was hung on as an object, governs that word: the question word is not also
+  //     an object of the verb.
+  for (const asks of units) {
+    if (!asks.word || asks.quoted || !['WP', 'WDT'].includes(asks.tag) || !['dobj', 'attr'].includes(asks.dep) || asks.head <= asks.index || under(asks).length) continue
+    const verb = units[asks.head]
+    if (!verbal(verb)) continue
+    const stranded = under(verb).filter(part => part.index > verb.index && part.dep === 'prep' && part.pos === 'ADP' && !under(part).length)
+    if (stranded.length !== 1 || under(verb).some(part => part !== asks && ['dobj', 'attr'].includes(part.dep))) continue
+    asks.head = stranded[0].index
+    asks.dep = 'pobj'
+    changed++
+  }
+
   return changed
 }
