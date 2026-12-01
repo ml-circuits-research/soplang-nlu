@@ -152,6 +152,7 @@ the verdicts known so far (no new judging: Codex stopped at its usage limit):
 | v7c-k12 (+ 3 epochs; v7 dev every move right 2,961 = 53.06%) | equal 712; accepted 381; rejected 86; not judged 404; no circuit 17; GOAL at least 68.3%, at most 93.6% |
 | v7c-k13 (+ 4 epochs; v7 dev every move right 3,005 = 53.85%) | equal 723; accepted 379; rejected 78; not judged 399; no circuit 21; GOAL at least 68.9%, at most 93.8% |
 | v7c-k14 (+ 5 epochs; v7 dev every move right 3,127 = 56.04%) | equal 731; accepted 564; rejected 287; not judged 6; no circuit 12; **GOAL 80.9% judged** (Codex, 2026-12-01), at most 81.3%; with spaCy 92.8%, with spaCy and rVSS 93.7% |
+| v7c-k14, 1-3 readings (same model; greedy reading first, then the distinct valid circuits of a beam-8 n-best within 1 nat of the best, at most 3; 1.51 readings per message) | equal 808; accepted 585; rejected 202; not judged 5; no circuit 0; **GOAL 87.1% judged** (spaCy 86.8% with one reading); one reading only: 1,022 messages, 8.2% of them wrong; with spaCy 94.5% |
 
 v7c-k10 against s1-both-k9: 969 identical circuits; 167 messages move to accepted, 3 move away. One epoch of the
 large set (with the benchmark's domains) gives the largest step of the day. Note: v7's dev split (5,580 messages,

@@ -30,10 +30,11 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | hmm-rules | 56.3% | 524 | 271 | 106 | 696 | 0 | 3 | 56.5% |
 | brainvss-k9 | 66.0% | 610 | 195 | 251 | 521 | 23 | 0 | 66.0% |
 | brainvss-k14 | 80.9% | 731 | 227 | 337 | 287 | 12 | 6 | 81.3% |
+| brainvss-k14gb | 87.1% | 808 | 292 | 293 | 202 | 0 | 5 | 87.4% |
 | spacy+rvss | 90.5% | 875 | 0 | 573 | 152 | 0 | 0 | 90.5% |
 | spacy+brainvss-k14 | 92.8% | 890 | 172 | 422 | 114 | 0 | 2 | 92.9% |
-| rvss+brainvss-k14 | 86.3% | 824 | 190 | 366 | 216 | 0 | 4 | 86.5% |
-| spacy+rvss+brainvss-k14 | 93.7% | 929 | 162 | 408 | 99 | 0 | 2 | 93.8% |
+| spacy+brainvss-k14gb | 94.5% | 922 | 229 | 361 | 86 | 0 | 2 | 94.6% |
+| spacy+rvss+brainvss-k14gb | 93.8% | 944 | 197 | 360 | 97 | 0 | 2 | 93.9% |
 
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -43,10 +44,11 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | hmm-rules | 1.00 | 56.3% | 1600 (100.0%) | 901 | 696 (43.5% of single readings) | 3 |
 | brainvss-k9 | 0.99 | 66.0% | 1577 (98.6%) | 1056 | 521 (33.0% of single readings) | 0 |
 | brainvss-k14 | 0.99 | 80.9% | 1588 (99.3%) | 1295 | 287 (18.1% of single readings) | 6 |
+| brainvss-k14gb | 1.51 | 81.0% | 1022 (63.9%) | 938 | 84 (8.2% of single readings) | 0 |
 | spacy+rvss | 1.46 | 86.8% | 858 (53.6%) | 830 | 28 (3.3% of single readings) | 0 |
 | spacy+brainvss-k14 | 1.43 | 86.8% | 918 (57.4%) | 900 | 18 (2.0% of single readings) | 0 |
-| rvss+brainvss-k14 | 1.45 | 74.1% | 883 (55.2%) | 835 | 48 (5.4% of single readings) | 0 |
-| spacy+rvss+brainvss-k14 | 1.79 | 86.8% | 715 (44.7%) | 710 | 5 (0.7% of single readings) | 0 |
+| spacy+brainvss-k14gb | 1.75 | 86.8% | 789 (49.3%) | 782 | 7 (0.9% of single readings) | 0 |
+| spacy+rvss+brainvss-k14gb | 1.92 | 86.8% | 660 (41.3%) | 657 | 3 (0.5% of single readings) | 0 |
 
 ### Joined texts (from 10% of the sample)
 
@@ -60,10 +62,11 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | hmm-rules | no output |
 | brainvss-k9 | no output |
 | brainvss-k14 | no output |
+| brainvss-k14gb | no output |
 | spacy+rvss | 84.4% | 81 | 14 | 40 | 0 | 25 | 0 | 0 | 0 | 84.4% |
 | spacy+brainvss-k14 | no output |
-| rvss+brainvss-k14 | no output |
-| spacy+rvss+brainvss-k14 | no output |
+| spacy+brainvss-k14gb | no output |
+| spacy+rvss+brainvss-k14gb | no output |
 
 Linked spans (maximal runs of consecutive messages that a reader tied together across the junctions), judged as one text each:
 
@@ -90,10 +93,11 @@ Linked spans (maximal runs of consecutive messages that a reader tied together a
 | hmm-rules | no output |
 | brainvss-k9 | no output |
 | brainvss-k14 | no output |
+| brainvss-k14gb | no output |
 | spacy+rvss | 31.9% | 23 | 60 | 1 | 0 | 123 | 0 | 2 | 54 | 52.5% | 19 of 100 |
 | spacy+brainvss-k14 | no output |
-| rvss+brainvss-k14 | no output |
-| spacy+rvss+brainvss-k14 | no output |
+| spacy+brainvss-k14gb | no output |
+| spacy+rvss+brainvss-k14gb | no output |
 
 Per case (a case is accepted when every row of it is accepted, a row of a linked span by the span's verdict): 95 paragraph cases (11,138 words, one row each) and 5 document cases (168 rows, 7,089 words).
 
@@ -128,10 +132,11 @@ Linked spans (maximal runs of consecutive rows of a document that a reader tied 
 | hmm-rules | no output |
 | brainvss-k9 | no output |
 | brainvss-k14 | no output |
+| brainvss-k14gb | no output |
 | spacy+rvss | 41.8% | 27 | 82 | 1 | 135 | 0 | 18 | 48.7% | 19 of 100 |
 | spacy+brainvss-k14 | no output |
-| rvss+brainvss-k14 | no output |
-| spacy+rvss+brainvss-k14 | no output |
+| spacy+brainvss-k14gb | no output |
+| spacy+rvss+brainvss-k14gb | no output |
 
 Per case (a case is accepted when every row of it is accepted): 95 paragraph cases (11,138 words, one row each) and 5 document cases (168 rows, 7,089 words).
 
@@ -163,6 +168,7 @@ Where each reader's output comes from:
 | hmm-rules.sample | taken from `.local-data/official/2026-11-30-official-1/hmm-rules-outputs.jsonl` (hmm-rules as it is in the repository: strategies/hmm-rules/model/model.json, learned from the text of the WebMeet messages only; read through createReader of lib/index.mjs, Node.js, CPU, median 0.62 ms per message; .local-data/official/2026-11-30-official-1/hmm-rules-read.mjs) |
 | brainvss-k9.sample | taken from `.local-data/official/2026-11-30-official-1/k9-outputs.jsonl` |
 | brainvss-k14.sample | taken from `.local-data/official/2026-11-30-official-1/k14-outputs.jsonl` |
+| brainvss-k14gb.sample | taken from `.local-data/official/2026-11-30-official-1/k14g-d1-outputs.jsonl` |
 
 The linked spans judged in this run, with the numbers before and after they were judged: [concat/linked-spans.md](concat/linked-spans.md).
 
@@ -172,11 +178,11 @@ The cut measures of rVSS on the joined texts (safe cuts, junctions found, stabil
 
 | Item | Count |
 | --- | ---: |
-| Circuits sent to the judge in this run (items) | 3030 |
-| Rows waiting for Codex when `judge` last ran | 67 (49 long-text rows, 9 linked spans) in 24 calls, about 215,077 input tokens |
+| Circuits sent to the judge in this run (items) | 3536 |
+| Rows waiting for Codex when `judge` last ran | 70 (49 long-text rows, 9 linked spans) in 25 calls, about 220,203 input tokens |
 | Earlier verdicts used | 2026-11-29-nlu-benchmark: 1840; registry lines: 0 |
 
-**67 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
+**70 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
 
 Readings per reader and part before this run's judge: equal to a variant (L9), known from an earlier verdict, judged in this run, still to judge.
 
@@ -200,6 +206,9 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | brainvss-k14.sample | 1588 | 731 | 385 | 466 | 6 |
 | brainvss-k14.concat | 0 | 0 | 0 | 0 | 0 |
 | brainvss-k14.long | 0 | 0 | 0 | 0 | 0 |
+| brainvss-k14gb.sample | 2414 | 808 | 537 | 1060 | 9 |
+| brainvss-k14gb.concat | 0 | 0 | 0 | 0 | 0 |
+| brainvss-k14gb.long | 0 | 0 | 0 | 0 | 0 |
 | spacy.concat linked spans | 1 | 0 | 0 | 1 | 0 |
 | spacy.long linked spans | 4 | 0 | 0 | 3 | 1 |
 | rvss.concat linked spans | 11 | 0 | 0 | 11 | 0 |
@@ -212,6 +221,8 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | brainvss-k9.long linked spans | 0 | 0 | 0 | 0 | 0 |
 | brainvss-k14.concat linked spans | 0 | 0 | 0 | 0 | 0 |
 | brainvss-k14.long linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-k14gb.concat linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-k14gb.long linked spans | 0 | 0 | 0 | 0 | 0 |
 
 Published 2026-11-30: 432 variants added to 152 files of nlu/.
 
@@ -231,7 +242,7 @@ Published 2026-11-30: 432 variants added to 152 files of nlu/.
 Commands (from `soplang-nlu`):
 
 ```sh
-node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --date 2026-11-30 --readers spacy,rvss,brainvss,hmm-rules,brainvss-k9,brainvss-k14 --combine spacy+rvss,spacy+brainvss-k14,rvss+brainvss-k14,spacy+rvss+brainvss-k14
+node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --date 2026-11-30 --readers spacy,rvss,brainvss,hmm-rules,brainvss-k9,brainvss-k14,brainvss-k14gb --combine spacy+rvss,spacy+brainvss-k14,spacy+brainvss-k14gb,spacy+rvss+brainvss-k14gb
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed 1 --date 2026-11-30 --judge   # --only-spans: the linked spans only
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs publish --seed 1 --date 2026-11-30
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs report --seed 1 --date 2026-11-30
