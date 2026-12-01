@@ -1,7 +1,7 @@
 """brainVSS worker for the library strategy (index.mjs): loads the E1 reader once (e1/decode.py Reader) and answers one
 JSON line per request on stdin with one JSON line on stdout.
 
-  python worker.py --model <dir> [--device cpu] [--valid-rules 1]
+  python worker.py --model <dir> [--device cpu] [--valid-rules 1] [--fast 1]
 
 Request:  {id, words, gaps, stations, greedy: true, beam: 8, nbest: 8, branch: 4, greedyBranch: 3}
           words and gaps as strategies/rvss/model/io.mjs input(); stations: per word [[station, p], ...] from
@@ -12,6 +12,10 @@ The two decodes are the ones of the official benchmark (.local-data/official/202
 decode-v8a-ls.sh (decode.py --beam 1 --end-open --valid-rules 1, branch 3 by default) and the n-best as
 decode-v8alsnb.sh (--beam 8 --nbest 8 --branch 4 --end-open --valid-rules 1). The moves become circuits on the JS side
 (oracle2.mjs replay, as e1/write.mjs). The reader runs on the CPU only, one thread.
+
+--fast 1 (default; 0: the old path): decode.py --fast, the same readings up to float rounding, several times faster
+(e1/SPEED.md "Reading"). A reading that reaches a dead end ("no finished reading") is read again with --end-gather
+(the answer then says greedy.endGather / nbestEndGather).
 """
 import json, os, sys, time
 os.environ.setdefault('OMP_NUM_THREADS', '1')
@@ -23,15 +27,27 @@ def main():
     a = sys.argv[1:]
     opt = lambda k, d: a[a.index(k) + 1] if k in a else d
     model, device, valid = opt('--model', None), opt('--device', 'cpu'), int(opt('--valid-rules', '1'))
+    fast = opt('--fast', '1') != '0'          # decode.py --fast (e1/SPEED.md "Reading"): the same readings up to float rounding
     if device != 'cpu': raise SystemExit('brainvss worker: only the CPU is supported (device %r)' % device)
     from decode import Reader
     from context import set_valid
     t = time.time()
-    R = Reader(model, 1)
+    R = Reader(model, 1, fast=fast)
     R.branch_atoms = False; R.relax_head = False; R.rekey_head = False; R.end_open = True     # decode.py --end-open
     if valid: set_valid(valid)                                                             # decode.py --valid-rules
     if R.parity2: R.end_open = True
-    print(json.dumps({'ready': True, 'device': 'cpu', 'model': model, 'ms_load': round((time.time() - t) * 1000)}), flush=True)
+    print(json.dumps({'ready': True, 'device': 'cpu', 'model': model, 'fast': fast, 'ms_load': round((time.time() - t) * 1000)}), flush=True)
+
+    def read(words, gaps, post, beam):
+        """R.read; a reading that reaches a dead end ('no finished reading': a wire left with two stars at a single-valued
+        key after the last word, which the coordinations opened there did not gather) is read again with
+        --end-gather (decode.py Reader.dup_gather), so every message that reads without it keeps its reading"""
+        try: return R.read(words, gaps, post, beam), False
+        except RuntimeError as e:
+            if 'no finished reading' not in str(e): raise
+        R.end_gather = True
+        try: return R.read(words, gaps, post, beam), True
+        finally: R.end_gather = False
     for line in sys.stdin:
         req = json.loads(line); out = {'id': req.get('id')}
         words, gaps, post = req['words'], req['gaps'], req.get('stations')
@@ -39,8 +55,9 @@ def main():
             if req.get('greedy', True):
                 t = time.time(); R.branch_lim = float(req.get('greedyBranch', 3.0))
                 try:
-                    H = R.read(words, gaps, post, 1)[0]
+                    fin, again = read(words, gaps, post, 1); H = fin[0]
                     out['greedy'] = {'moves': H.moves, 'logp': round(H.logp, 3)}
+                    if again: out['greedy']['endGather'] = True
                 except Exception as e:
                     out['greedy'] = {'error': type(e).__name__ + ': ' + str(e)[:200]}
                 out['ms_greedy'] = round((time.time() - t) * 1000, 1)
@@ -49,7 +66,9 @@ def main():
                 t = time.time(); R.branch_lim = float(req.get('branch', 4.0)); nmax = int(req.get('nbest', 8))
                 try:
                     seen, nb = set(), []
-                    for F in R.read(words, gaps, post, beam):      # as decode.py main --nbest: distinct circuits, best first
+                    fin, again = read(words, gaps, post, beam)
+                    if again: out['nbestEndGather'] = True
+                    for F in fin:      # as decode.py main --nbest: distinct circuits, best first
                         sg = R.signature(F.S)
                         if sg in seen: continue
                         seen.add(sg); nb.append({'moves': F.moves, 'logp': round(F.logp, 3)})
