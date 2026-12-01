@@ -146,6 +146,8 @@ const SEQUENCE = new Set(['then', 'next'])
 // in the nominal it opens is in label-conflicts.jsonl)
 const CONJUNCTS = new Set([...SEQUENCE, 'finally', 'again', 'instead', 'also'])
 // the ordinal numerals, words of order
+// the indefinite pronouns of "some", "any", "no" and "every"
+const INDEFINITE_PRONOUN = /^(?:some|any|no|every)(?:thing|one|body)$/u
 const ORDINAL = new Set(['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'])
 const TERMINAL = new Set(['.', '!', '?'])
 const BOUNDARY = new Set([';', ':', '—', '–', '.', '!', '?'])
@@ -747,7 +749,11 @@ export function wiresOf(units) {
     // "more" right after a numeral it counts on from is a word of that nominal ("one more in the same style", as "something
     // else"; the judges reject it as a modifier of the clause; a label that writes it so is in label-conflicts.jsonl)
     const countsOn = part.lower === 'more' && part.index === head.index + 1 && head.pos === 'NUM' && !under(part).length
-    if (WITHIN.has(dep) && (before || dep === 'det' || dep === 'predet' || dep === 'case' || part.lower === 'else' || countsOn)) return inside(wire, part)
+    // An adjective stands after an indefinite pronoun of "some", "any", "no", "every" ("something", "anyone", "nobody"),
+    // never before it: one the parser hung on such a pronoun right after it describes it ("play something happy",
+    // "anything good happening this weekend"), a word of its nominal, not of the clause (Rule 5 below)
+    const afterIndefinite = dep === 'amod' && part.pos === 'ADJ' && part.index === head.index + 1 && INDEFINITE_PRONOUN.test(head.lower)
+    if (WITHIN.has(dep) && (before || dep === 'det' || dep === 'predet' || dep === 'case' || part.lower === 'else' || countsOn || afterIndefinite)) return inside(wire, part)
     // before the head, hung on it by no relation of a nominal ("no shed, no car — a barn"): a nominal of its own in the clause
     if (before) return nominalHere(part) ? complement(home, nominal(part, home, 'complement')) : inside(wire, part)
     // A nominal of time or manner with a determiner of its own that the parser hung on a noun as an adverbial ("make a
