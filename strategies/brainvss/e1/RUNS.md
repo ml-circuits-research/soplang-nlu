@@ -288,3 +288,11 @@ messages (1,986 tokens, 4 threads): forward 0.255 s -> 0.254 s, forward + backwa
 
 Arm (base v8b-ls, snapshot a055119; the flag-off path of 550735c is the same code):
 `tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python .local-data/brainvss/e1/snap-550735c/strategies/brainvss/e1/rootcause/tfeval.py .local-data/brainvss/e1/snap-550735c/strategies/brainvss/e1 --train .local-data/brainvss/e1/v8/train --eval .local-data/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --kind-attn 4 --out .local-data/brainvss/e1/runs/v8b-ka --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init .local-data/brainvss/e1/runs/v8a-ls`
+
+## Reading speed, `decode.py --fast` (E1 editor, 2026-12-02)
+
+Not a training run: the reader made faster with the same readings (SPEED.md "Reading"). Decodes made with `--fast`
+from commit 6bdba8a on give the same moves as before up to float rounding (checked: official sample greedy 1,600/1,600,
+beam 300/300 n-best lists, long texts greedy 263/263 and beam 33/33; log-scores within 7e-5). Decode scripts may add
+`--fast`; the library worker uses it by default. `--end-gather` (off by default) changes readings that would otherwise
+end with no reading; the worker uses it only as a second try for those.
