@@ -181,3 +181,48 @@ So the general writer layer can still reach about 1 to 2 more points; most of th
 
 None of the 30 is a clear judge or label mistake; 4 are arguable (12, 18, 74, 204). Estimate for the 211: **about 15
 to 30 arguable (7-14%), and few or no clear judge or label mistakes**: the rejections are, by and large, spaCy's.
+
+## Follow-up (2026-12-01): repairs of the writer for the "general writer repairs" group
+
+The group "general writer repairs not yet made" above (about 37 messages) was worked through. Each repair was made in
+its own commit and measured the same way as the four above, with `measure.mjs` over the recorded parses: on the
+development set against the step before, and on the official sample against the label variants and every circuit a
+judge accepted (L8) or wrote. "Broken" means a message whose circuit equalled a label variant (L9) or an accepted
+circuit before, and no longer does. `node --test` of the spaCy tests gave the same result after each (64 pass, the
+same two `spacy-beam` failures as at the start). Every repair names only function words; none names a noun or an
+adjective.
+
+| Commit | Type | Repair | Sample: fixed | Sample: broken | Sample: changed otherwise | Dev: fixed | Dev: broken | Dev: changed otherwise |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `325c94e` | T11 | An adjective right after an indefinite pronoun ("something", "anything", "nobody" …) describes it, a word of its nominal ("Play something happy for me") (`syntax-circuit.mjs`) | 3 | 0 | 1 | 8 | 1 | 2 |
+| `5d65c0a` | T7 | Rule 88: the noun after a greeting ("hey", "hi", "hello"), or a capitalised name that opens the message before a comma, is said to the listener ("Hey Waze, get gyms …", "Gina, could please …") | 4 | 0 | 0 | 4 | 0 | 4 |
+| `c3511c0` | T4 | A base form that opens its sentence with no subject and no auxiliary stays a command when a question mark closes it ("Show me weather in UK?"), except the verbs of a question said without "do you": "mind", "know", "want", "need", "care" (`syntax-circuit.mjs`) | 2 | 0 | 2 | 4 | 1 | 2 |
+| `2de539c` | T6 | Rule 89: a question word hung on a verb as its object is the object of a preposition on that verb that governs nothing ("what is the weather going to be like on October 31") | 2 | 0 | 0 | 2 | 0 | 1 |
+| `a687259` | T6 | Rule 90: in "what's the weather like", the form of "be" is the verb and "like" the preposition of the question word | 1 | 0 | 1 | 0 | 0 | 0 |
+| `7fad713` | T12 | Rule 91: a preposition governs the describing word right after it ("from high to low"); a particle that governs an object is a preposition ("sort in desc by") | 2 | 0 | 0 | 0 | 0 | 0 |
+| `2ce280f` | T2 | Rule 92: a base form, or a word the raw text shows opening commands, right after ", and" and joined by the parser to a noun, is the verb of a joined command (", and group by attribute C") | 1 | 0 | 2 | 0 | 0 | 0 |
+| | | **All seven, against the four repairs above** | **15** | **0** | **6** | **18** | **2** | **9** |
+
+The two broken on the development set: "Search for event without anybody that is called "Team meeting"?" (its label
+writes the command as a question) and "Can you recommend anything else? Something unisex, …" (its label keeps
+"unisex" apart from "Something", against the other labels of the set, which write such an adjective inside the
+nominal). Development set after the seven: **1,335 of 2,000 (66.75%)**, up from 1,319.
+
+Tried and dropped: rule 91 at first also made an -ing word after a preposition its object ("show in descending by
+the x axis"); it broke 3 labels of the development set that write "for cooking", "from saving into", "for freezing"
+as clauses, so -ing words are left as the parser reads them. Rule 92 at first used only the learned openers, which
+do not hold "group" or "bin" (fewer than half of the sentences they open go on with a determiner): it fixed nothing.
+
+Of the 15 sample messages fixed: T11 3, T7 4, T4 2, T6 3, T12 2, T2 1. Not fixed from this group: T16 (4; the order of
+lines, which the exact-core measure does not see), the rest of T2 (~16; most need "group", "bin", "order" read as
+verbs where nothing but the word tells it), T7 with small letters and no comma ("alexa give me …", 6), T6 "what is
+that for" and "how late … until" (the parser gives the preposition two objects or none), T12 "in descending" and
+"as well as" (3), and "Assistant, are there …" (a common noun opening the message cannot be told from a time word
+such as "Tonight, …").
+
+**Expected GOAL** of the next run with the same sample: the four repairs above gave about 1,400 of 1,600; the seven
+add 15 accepted circuits and take none away, so about **1,415 of 1,600 (88.4%)**, up from 86.8% judged (87.5% expected
+after the four). The 6 sample messages changed otherwise were all rejected before and are not judged yet; any of
+them the judge accepts adds to this. `measure.mjs` on the sample now counts 1,417 of 1,600 exact or accepted (88.6%);
+it counted 1,402 before the seven (two more than the 1,400 above, from circuits a judge accepted in the earlier run
+`2026-11-29-nlu-benchmark`).
