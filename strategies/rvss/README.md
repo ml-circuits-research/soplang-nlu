@@ -747,3 +747,10 @@ valid (12 invalid circuits), 42.3 ms per message; `rvss.jsonl` and the `rvss` en
 a19b 91.5% (webmeet 92.0%, general 90.0%). On webmeet the two are level; rVSS is still behind on the general corpora
 (CLINC150, SGD, SNIPS). Recomputed with today's registry, fresh e gives webmeet spaCy 88.6%, rVSS a17 90.9%. `current`
 now points to a19b.
+
+### d20 installed (2026-12-01)
+
+`.local-data/rvss/model/current` now points to `vsa2k2hmm-d20-e8` (recipe a of `eval-results/2026-11-30-rvss-d20/`,
+8 epochs on d20 = the large set distill20s): official GOAL 88.7% against 73.8% for a19b, on the seed-1 official
+sample. Checked through the library (`createReader({strategy: rvss})`). Not yet measured: streaming of long texts
+(`stream.py`) with this model. To go back: `ln -sfn vsa2k2hmm-a19b current` in that folder.
