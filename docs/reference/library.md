@@ -11,8 +11,8 @@ To run a formalizer step by step: [Run a formalizer](../guides/run-a-formalizer.
 ## The package
 
 - Name `soplang-nlu`, version 0.1.0, ES modules, `"private": true` in package.json: it is not published. Run code from inside a checkout, where a module can import the package by its own name, or install the package from a local path.
-- Exports: `.` is `lib/index.mjs`; `./strategies/<name>` exists for hmm-rules (also under its old name, `./strategies/vss`), distilbert, prolog, z3, spacy-beam, spacy-direct, selector-distilbert, neuro-z3, neuro-selector, neuro-prolog and prolog-example-transfer.
-- There is no export for `strategies/spacy`, nor for `strategies/neural-dependencies`. The benchmark imports spacy by its file path (`tests/benchmark/syntax/strategies.mjs`).
+- Exports: `.` is `lib/index.mjs`; `./strategies/<name>` exists for spacy, rvss, brainvss, hmm-rules (also under its old name, `./strategies/vss`), distilbert, prolog, z3, spacy-beam, spacy-direct, selector-distilbert, neuro-z3, neuro-selector, neuro-prolog and prolog-example-transfer.
+- There is no export for `strategies/neural-dependencies`.
 - `npm test` runs `node --test tests/*.test.mjs`. `npm run benchmark` runs `tests/benchmark/port-run.mjs`, not the syntax benchmark ([Benchmark tools](run-tools.md)).
 
 ## The reader
@@ -26,7 +26,7 @@ To run a formalizer step by step: [Run a formalizer](../guides/run-a-formalizer.
 | `schemaPaths` | extra schema files for the old checker; used only on the legacy path |
 | other keys | passed to `strategy.open(configuration)`, for example the path of a model |
 
-For a strategy that declares `schema: 'syntax'`, `reader.propose(text)` calls `engine.analyse(text)`, takes the first circuit only, and checks it with `validateSyntax`. It returns `{engine, schema, text, candidates, candidateCount, rejected, error}`:
+For a strategy that declares `schema: 'syntax'`, `reader.propose(text)` calls `engine.analyse(text)`, takes the first circuit only (up to `maxReadings` of the opened engine when it declares one: brainvss gives 1-3 readings, best first), and checks each with `validateSyntax`. It returns `{engine, schema, text, candidates, candidateCount, rejected, error}`:
 
 | Field | Meaning |
 | --- | --- |
@@ -34,7 +34,7 @@ For a strategy that declares `schema: 'syntax'`, `reader.propose(text)` calls `e
 | `schema` | `'syntax'` |
 | `text` | the message |
 | `candidates` | `[{sop, check, …}]` when the circuit is valid; else empty |
-| `candidateCount` | 0 or 1 |
+| `candidateCount` | 0 or 1 (up to 3 for brainvss) |
 | `rejected` | `[{sop, check, …}]` when the circuit failed the check; else empty |
 | `error` | null, or why there is no candidate |
 
@@ -125,6 +125,8 @@ The file is not among the package's exports; code inside the checkout imports it
 - `SOP_NLU_DISTILBERT_MODEL`: the DistilBERT checkpoint; without it, the one `retrain.mjs` installed under `.local-models/distilbert/syntax-v1`. A checkpoint trained on the older nlu annotations is refused.
 - `SOP_NLU_DISTILBERT_PYTHON`: the Python for DistilBERT; default `python3`.
 - `SOP_NLU_DISTILBERT_DEVICE`: the device for DistilBERT; default `auto`.
+- `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON`, `SOP_NLU_RVSS_DEVICE`: rVSS's model folder, Python and device (`strategies/rvss/index.mjs`).
+- `SOP_NLU_BRAINVSS_MODEL`, `SOP_NLU_BRAINVSS_PYTHON`, `SOP_NLU_BRAINVSS_DEVICE`, `SOP_NLU_BRAINVSS_READINGS`, `SOP_NLU_BRAINVSS_DELTA`, `SOP_NLU_BRAINVSS_BEAM`: brainVSS's model folder (default `.local-data/brainvss/model/current`), Python with PyTorch, device (CPU only), readings (1-3, default 3), margin (default 1 nat) and beam (default 8) ([strategies/brainvss/README.md](../../strategies/brainvss/README.md#use-from-the-library)).
 - `SWIPL`: the SWI-Prolog program for prolog; without it, `swipl` on the path, else a copy in the sibling folder `prolog-formaliser/tools/swipl`.
 - `SOP_KNOWLEDGE_DIR`: in the library, read only on the legacy path of the reader; some tools of the nlu period read it too. `run.mjs` removes it, and drops a `knowledgeDir` option, before a strategy loads.
 

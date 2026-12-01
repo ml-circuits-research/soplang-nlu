@@ -12,7 +12,7 @@
 //   node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs <step> --seed <s> [options]
 // Steps (each can be run again; what exists is kept):
 //   prepare   draw the sample and the joined texts, list the long texts, keep the labels before the run
-//   read      the readers' outputs: taken from files (--from) or run here (spaCy, rVSS; one process at a time)
+//   read      the readers' outputs: taken from files (--from) or run here (spaCy, rVSS, brainVSS; one process at a time)
 //   judge     the circuits no judge has seen: packets and Codex parts, an estimate of the rows; Codex only with --judge
 //   publish   every circuit judged acceptable in this run that is no variant yet becomes a variant of its message (L10)
 //   report    README.md and results.json: per reader and per part, GOAL with L8/L9/L10, readings, single readings

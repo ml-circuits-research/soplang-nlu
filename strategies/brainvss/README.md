@@ -4,10 +4,89 @@ This page: the state of brainVSS ([DESIGN.md](DESIGN.md)) milestone by milestone
 results, and every part of the design that is simplified or missing. Kind: Reference. rVSS (`../rvss/`) is not
 changed: code from it is imported (`core.State`, `oracle2.mjs`) or copied into this folder.
 
+## Use from the library
+
+The E1 reader (`e1/`) runs behind the library API like rVSS. `index.mjs` keeps one Python worker (`worker.py`) that
+loads the model once and decodes each message with `e1/decode.py`; the moves become circuits with the same code as
+`e1/write.mjs`, and the readings are chosen as the official benchmark does (`nbest-readings.mjs`).
+
+```js
+import {createReader} from 'soplang-nlu'
+import {brainvss} from 'soplang-nlu/strategies/brainvss'
+
+const reader = await createReader({strategy: brainvss})          // or {strategy: brainvss, readings: 1}
+try {
+  const {candidates, error} = await reader.propose('I deposited a check but my balance is still the same.')
+  for (const {sop} of candidates) console.log(sop)                 // 1-3 circuits, the greedy one first
+} finally { await reader.close() }
+```
+
+How a message is read:
+
+| Step | What |
+| --- | --- |
+| Words and gaps | `wordsOf` of `lib/syntax.mjs` (as `strategies/rvss/model/io.mjs` `input`) |
+| Station posteriors | `lib/stations.mjs`, default station model `webmeet-2026-11-27`, computed per message: the same numbers as the precomputed `stations-fresh.jsonl` files (checked, below) |
+| Greedy decode | `decode.py --beam 1 --end-open --valid-rules 1` (branch 3): the first reading |
+| Beam decode | `decode.py --beam 8 --nbest 8 --branch 4 --end-open --valid-rules 1`, only when more than one reading is asked |
+| Readings | the greedy circuit, then every other valid circuit of the n-best whose log-score is within `delta` of the n-best's best, each circuit once (by its normal-form core), at most `readings` |
+
+Options (or environment variables):
+
+| Option | Meaning |
+| --- | --- |
+| `modelPath` (`SOP_NLU_BRAINVSS_MODEL`) | a folder with `model.pt`; default `.local-data/brainvss/model/current` |
+| `python` (`SOP_NLU_BRAINVSS_PYTHON`) | Python with PyTorch and numpy; default `python3` when it can import torch, else `~/nlp-venv/bin/python` (on this machine `python3` has no torch) |
+| `device` (`SOP_NLU_BRAINVSS_DEVICE`) | `cpu`, the only one supported; the worker runs with `CUDA_VISIBLE_DEVICES` empty and one thread |
+| `readings` (`SOP_NLU_BRAINVSS_READINGS`) | 1 (greedy only, fast) to 3; default 3 |
+| `delta` (`SOP_NLU_BRAINVSS_DELTA`) | the margin in nats for the extra readings; default 1 |
+| `beam` (`SOP_NLU_BRAINVSS_BEAM`) | beam width and n-best size; default 8 |
+| `timeoutMs` | per message; default 600000 |
+
+`createReader` passes up to 3 valid circuits for this strategy (the engine declares `maxReadings`), and
+`tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
+directly (`tests/benchmark/syntax/official/strategies.mjs`).
+
+**The installed model.** `.local-data/brainvss/model/current` is a symbolic link; now `v8a-ls-slim`, the run
+`e1/runs/v8a-ls` (official GOAL 89.1-94.1% with 1-3 readings, 2026-12-01) without its fixed star tables. To switch:
+
+```sh
+cd .local-data/brainvss/model
+python ../../../strategies/brainvss/export-slim.py ../e1/runs/<run> <run>-slim    # optional: 602 MB -> 24 MB
+ln -sfn <run>-slim current                                                         # or ln -sfn ../e1/runs/<run> current
+```
+
+or give `modelPath` / `SOP_NLU_BRAINVSS_MODEL` for one reader. A full `model.pt` from training works as it is.
+
+**The slim model file.** 577 MB of the 602 MB of `model.pt` is `W`, the word stars of the training vocabulary, and
+2.6 MB is `G`, the gap stars: both fixed (made from each word's text by `stars.py` `seeded`), never learned. The reader
+makes them again for every message from the message's own words (`decode.py` `prepare`), so the saved tables are never
+read. `export-slim.py` writes the model without them (24 MB; their shapes stay in the file), and `decode.py` `Reader`
+puts zero views without memory in their place. Training cannot start from a slim file.
+
+**Checked against the official run** (`verify-official.mjs`; `.local-data/official/2026-11-30-official-1`, whose
+brainVSS outputs were decoded from precomputed files): on the first 240 messages of the sample, with
+the slim model, every message gives the same words and gaps, the same station posteriors, the same greedy circuit as
+`v8a-ls-outputs.jsonl` and the same 1-3 readings as `v8alsg-d1-outputs.jsonl` (56 of the 240 have more than one
+reading; the 2 messages with no greedy circuit match too). The full 602 MB model gives the same on the first 100. The
+words, gaps and station posteriors match on all 1,600 messages. Results: `.local-data/brainvss/model/verify-*.jsonl`.
+
+```sh
+node strategies/brainvss/verify-official.mjs --count 240 --jobs 4 --model .local-data/brainvss/model/v8a-ls-slim
+```
+
+**Speed** (CPU, one thread per worker, 4 workers side by side while training ran on the machine): greedy decode
+median 0.76 s per message (mean 0.95 s); the beam for 3 readings adds median 3.5 s (mean 6.0 s); 3 readings in all
+median 4.2 s, mean 7.0 s, the longest 70 s. Start-up about 2 s. A worker takes about 0.6 GB of memory with the slim
+model.
+
 ## Files
 
 | File | What |
 | --- | --- |
+| `index.mjs`, `worker.py` | the library strategy (`soplang-nlu/strategies/brainvss`) and its Python worker: [Use from the library](#use-from-the-library) |
+| `export-slim.py` | a model file without the fixed star tables W and G (602 MB -> 24 MB), for reading only |
+| `verify-official.mjs` | the strategy against the official run's brainVSS outputs: inputs, station posteriors, greedy circuit, readings |
 | `stars.py` | the fixed stars (word stars, named key stars, type stars, exact and smooth positions, condensing), copied from rVSS `m1star.py` and `core.py` |
 | `b0/export-trees.mjs` | every labelled message as its holding tree, in file and row order |
 | `b0/b0.py` | B0: compile S* with blocks for long texts, read back, compare |
