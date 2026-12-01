@@ -110,6 +110,9 @@ class E1(nn.Module):
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
         # in one pass, sharing the terms that do not depend on the type tried
         self.fast_real, self.fast_votes = fast_real, fast_votes
+        # decode.py --fast sets batch_votes: stack_gates' eight route() calls as one call on the eight copies stacked (every
+        # operation of route() is per record), the same features up to float rounding; off: the loop as written
+        self.batch_votes = False
         self.rp = rp; NG = NG_RP if rp else globals()['NG']; self.ng = NG
         self.D, self.beacon_raw, self.dist = D, beacon_raw, dist
         self.register_buffer('W', W); self.register_buffer('G', G)
@@ -513,6 +516,7 @@ class E1(nn.Module):
         kap_s = cc['ks'] * self.T[4].conj()
         feats = []
         Rc = self.R.conj().T / math.sqrt(D)
+        ds_ = []
         for dest in (() if self.fast_votes else ('X', 'H')):
             sfx = '' if dest == 'X' else '_H'
             xt = cc['xt' + sfx]; ok = xt != XNONE; xtc = torch.where(ok, xt, torch.full_like(xt, 4))
@@ -522,6 +526,7 @@ class E1(nn.Module):
             for tau in (4, 0, 1, 3):
                 al = (self.dom[xtc] & (self.wkey[None] if tau == 4 else self.comp[tau][None])) & ok[:, None]
                 d = dict(base, ks=self.T[tau] * kap_s, st=torch.full_like(xtc, tau), allowed=al)
+                if self.batch_votes: ds_.append(d); continue
                 lg, _, Dr, _, _, _, _, _ = self.route(d)
                 valid = al.any(1)
                 lsm = torch.log_softmax(lg, -1); top = lsm.topk(2, -1).values
@@ -529,6 +534,15 @@ class E1(nn.Module):
                 ds = ((Dr @ Rc).real.masked_fill(~al[:, None, :], -10)).max(-1).values.clamp(min=-1)
                 f = torch.cat([best[:, None] / 5, marg[:, None] / 5, ds], 1) * valid[:, None]
                 feats.append(f)
+        if ds_:             # batch_votes: the same eight calls, stacked, in the loop's order
+            d = {k: torch.cat([x[k] for x in ds_]) for k in ds_[0]}; al = d['allowed']
+            lg, _, Dr, _, _, _, _, _ = self.route(d)
+            valid = al.any(1)
+            lsm = torch.log_softmax(lg, -1); top = lsm.topk(2, -1).values
+            best = top[:, 0]; marg = (top[:, 0] - top[:, 1]).clamp(max=10)
+            ds = ((Dr @ Rc).real.masked_fill(~al[:, None, :], -10)).max(-1).values.clamp(min=-1)
+            f = torch.cat([best[:, None] / 5, marg[:, None] / 5, ds], 1) * valid[:, None]
+            feats = list(f.split(len(gi)))
         if self.fast_votes: feats = self.votes(cc, kap_s)
         g = g + self.gs(torch.cat(feats, 1))
         if self.starread: g = g + self.star_gates(cc, t, q)
