@@ -353,6 +353,10 @@ function memoryOf(texts) {
 
 // ---------------------------------------------------------------- judge
 function judge() {
+  // Codex parts judged outside this step (judge-batch.mjs run directly, e.g. several parts in parallel) become the
+  // run's verdict files here too, before the pending rows are counted.
+  const judgingDir = join(runDir, 'judging')
+  if (existsSync(judgingDir)) for (const f of readdirSync(judgingDir)) { const k = /^packet-(\d+)\.jsonl$/u.exec(f)?.[1]; if (k) convertVerdicts(Number(k)) }
   const texts = runTexts()
   const labelsBefore = readLabelsBefore(runDir)
   const {memory, fromRegistry, runs} = memoryOf(texts)
