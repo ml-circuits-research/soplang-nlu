@@ -120,3 +120,19 @@ memory map, rebuilt the key mask exactly as `model.py` `resolve` does (`dom`, `w
 CHILD and CLAIM), and listed every key record (PLACE, CHILD, CLAIM, CONJ with a label) whose gold key is not allowed.
 Code: snapshot `snap-5fc3380` (the code of run v7c-k14); records built with `snap-72b5584` (`v7/make.sh`). The batch
 arithmetic used the dev split order of `train.py` (`np.nonzero(msgs[:, 8] == 1)`, batches of 256 as `evaluate`).
+
+## Fix applied (2026-12-01)
+
+| Part | What | Default |
+| --- | --- | --- |
+| `prep.py --held-conjuncts` (fix 1) | `prep.held_conjuncts`: before both replays, an `open` move whose key does not take the opened type (`MASK_REFT`, the key mask's REFT) and whose star a later `coord` move gathers is rewritten to `at: held`. The final circuit is the same; the conjunct closes into its holder's held list (CHILD label `aside`) and the coordination gathers it from there. Counted in `*.count.json` as "conjunct opened held ..." | off |
+| `prep.py` counter (fix 3) | "gold key the key mask forbids (PLACE / CHILD / CLAIM / CONJ)" in the conflicts of `*.count.json` (`prep.key_ok`, the rule of `model.py` `resolve`); count only, the records do not change | always |
+| `train.py --skip-forbidden` (fix 2) | such records left out of the key loss; their number is logged in every step line and in the result | off |
+| `parity_check.py --held-conjuncts` | the labels' moves rewritten the same way before both sides use them | off |
+
+Checks on the 7 messages (`distill20s.jsonl`, found again by the rewrite itself: 7 messages, 17 opens): without the flag the
+counter gives 17 CHILD records and the parity check's forced loop replays 0 of 7 (reachability 0 of 7: "close: a clause
+at complement" 5, "a relation at complement" 1, "a clause at subject" 1); with the flag the counter gives 0, 17 opens
+rewritten, records 1,527 → 1,594, and the parity check gives 0 differences (fields, scores, legality, loop), 7 of 7
+labels replayed by the reader's loop, reachability 7 of 7 (run `s1-k3-both`, `--valid-rules 1`, the v7 flags).
+Records v8 are built with the flag (`.local-data/brainvss/e1/v8/make.sh`).
