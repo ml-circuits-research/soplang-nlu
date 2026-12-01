@@ -75,10 +75,18 @@ words, gaps and station posteriors match on all 1,600 messages. Results: `.local
 node strategies/brainvss/verify-official.mjs --count 240 --jobs 4 --model .local-data/brainvss/model/v8a-ls-slim
 ```
 
-**Speed** (CPU, one thread per worker, 4 workers side by side while training ran on the machine): greedy decode
-median 0.76 s per message (mean 0.95 s); the beam for 3 readings adds median 3.5 s (mean 6.0 s); 3 readings in all
-median 4.2 s, mean 7.0 s, the longest 70 s. Start-up about 2 s. A worker takes about 0.6 GB of memory with the slim
-model.
+**Speed** (CPU, one thread per worker, 4 workers side by side while training ran on the machine; before decode.py
+`--fast`): greedy decode median 0.76 s per message (mean 0.95 s); the beam for 3 readings adds median 3.5 s (mean
+6.0 s); 3 readings in all median 4.2 s, mean 7.0 s, the longest 70 s. Start-up about 2 s. A worker takes about 0.6 GB of
+memory with the slim model.
+
+Since 2026-12-02 the worker reads with `decode.py --fast` (`worker.py --fast 0` for the old path): the same readings
+up to float rounding (1,600/1,600 greedy and 300/300 n-best lists identical on the official sample), on long texts
+34.8 ms/word greedy (was 57.5) and 229 ms/word for the beam (was 984), one process alone; the official long-text part
+(263 rows, 17,684 words) takes about 10 min with 1 reading and 1.3 h with 3 (was 17 min and 5.1 h). A message whose
+reading reaches a dead end after the last word ("no finished reading") is read again with `--end-gather`; 25 of the 263
+long rows have no greedy reading (6 read with the retry), and with 3 readings 4 end with none. Details, profile and
+checks: [e1/SPEED.md](e1/SPEED.md#reading-decodepy---fast-2026-12-02).
 
 ## Files
 

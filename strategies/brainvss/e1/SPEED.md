@@ -205,3 +205,81 @@ Batch size and learning rate: `--bs` does not scale the learning rate. OneCycle'
 epochs, so a larger batch makes fewer steps (and a shorter warm-up, pct_start is a fraction) at the same peak rates. With
 Adam the usual rule is the square root: at `--bs 256` pass `--lr-phase 0.0071 --lr-scalar 0.0028` (0.005 and 0.002 x
 sqrt 2), at `--bs 512` `--lr-phase 0.01 --lr-scalar 0.004`; a larger batch is a different run and needs its own dev check.
+
+## Reading (decode.py `--fast`, 2026-12-02)
+
+The library strategy (`../worker.py`) and `decode.py` read one message at a time on one CPU thread. Profile of the
+installed model (`v8a-ls-slim`) on long texts, before the change: about 50 ms per word greedy and about 1 s per word
+with the beam of 3 readings (beam 8, n-best 8, branch 4).
+
+**Where the time went.** Almost all of it was the model's memory products: every scored context reads the key and value
+tables of the pair memories A, B (and Lm) and the gate memories G1-G5, about 2 MB each, and the stack gates' eight votes
+call `route()` eight times, each reading A and B again. On this machine (GB10, aarch64, PyTorch with NVPL) the tables of
+one context (about 20 MB) do not stay in the 16 MB cache, so each product streams its table from memory: about 0.4 ms per
+product, and 64% of the greedy time was one function (`FastMem.forward`). Complex products and products with 2-8 rows
+are several times slower here than a real one-row product (numpy's is 2-3 times faster than torch's for a few rows).
+The beam scored every live hypothesis alone, one context per call, and 62% of its contexts were exact repeats (the same
+context reached by different hypotheses, or the close gate and the open gate asked on the same state).
+
+**The change** (`decode.py --fast`, `Reader(..., fast=True)`; off: the reading as before, bit for bit):
+
+| Part | What it does |
+| --- | --- |
+| Real products | `FastMem` scores and mixes with real matrix products on the interleaved real/imaginary views (as `--fast-real`), tables laid out once per model, products by numpy |
+| Votes in one call | `model.E1.batch_votes` (set by the reader only): `stack_gates`' eight `route()` calls as one call on the eight copies stacked; every operation of `route()` is per record |
+| Hypotheses side by side | the moves are generators (`g_step_word`, `g_close`, `g_open`, `g_point`, `g_reopen`) that yield their model requests; `read()` runs the beam's hypotheses side by side (`drive_many`) and answers each round's requests in one `run()`. Each hypothesis keeps its own order of decisions, its pruning and its 200-step guard, so the search is the same; `step_word`, `do_close`, ... keep their old interface (`drive1`) |
+| Context cache | within a message, a context equal to one already scored (SHA-256 of every field) takes that row's numbers |
+
+The decisions and their order are unchanged; only float rounding differs (a row scored inside a batch, real instead
+of complex products).
+
+**Checked** against the code before the change (commit 61ddffe, the same model, the worker's settings), CPU:
+
+| Set | Result |
+| --- | --- |
+| official sample, greedy, 1,600 messages | 1,600 identical moves; largest log-score difference 2.1e-5; the 2 messages with no reading the same |
+| official sample, beam, first 300 messages | 300 identical n-best lists (1,590 readings, same moves, same order); largest log-score difference 6.9e-5 |
+| long texts, greedy, 263 rows | 263 identical (the 25 with no reading the same); largest difference 3.9e-5 |
+| long texts, beam, 33 rows (every 8th, 1,840 words) | 33 identical n-best lists (226 readings); largest difference 4.7e-5 |
+| parity test (`tests/brainvss-e1-parity.test.mjs`, the old path through the new generator code) | pass |
+
+**Speed** (one process, one thread, nothing else of ours running; 12 long rows, every 22nd, 8 to 260 words, 1,055
+words in all; the worker's settings):
+
+| Decode | Before | After | Faster |
+| --- | ---: | ---: | ---: |
+| greedy (1 reading) | 57.5 ms/word (61 s) | 34.8 ms/word (37 s) | 1.65x |
+| beam (the n-best of 3 readings) | 984 ms/word (1,038 s) | 229 ms/word (242 s) | 4.3x |
+| beam / greedy | 17x | 6.6x | |
+
+3 readings run both decodes: 1,042 ms/word before, 264 ms/word after. For the official long-text part (263 rows,
+17,684 words, one process): greedy about 17 min before and 10 min after; 3 readings about 5.1 h before and 1.3 h
+after. The beam is still 6.6 times the greedy decode: its model calls now take about 60% of its time (rounds of about
+8 contexts), the rest is Python (building contexts, hashing them, copying states). Greedy is bound by memory traffic
+(one context per call, every table read from memory); more threads made it slower here.
+
+**No finished reading.** 25 of the 263 long rows (and 2 of the 1,600 official messages) end with no reading: the
+search reaches a dead end after the last word. Every one is an end-of-message state with no legal move, by the reader's
+rules (`context.py` `close_gate`, `open_legal`), not a model score:
+
+1. A wire holds two stars at a single-valued key (two subjects: a conjunct waiting for its coordination, as records v6
+   allow). After the last word it cannot close until a coordination gathers them (`close_gate` returns None), but the
+   coordination's gather gate may pick other stars; after three opens nothing is legal. The first long row ("They have
+   not decided what functions the remote can have, but they have discussed ...") is this case: the clause of "can
+   have" holds both "what functions" and "the remote" as subject, and the three coordinations gather the clause's
+   relations (one of them a single star) instead.
+   `--end-gather` (`Reader.dup_gather`, off by default) makes the coordination opened there gather those stars. The
+   worker reads a message again with it only when the first reading ends with no reading, so every message that reads
+   without it keeps its reading: 6 of the 25 long rows then read (4 with a valid circuit).
+2. Stars held aside at the end that the wires opened after the last word cannot take (a relation opened to claim a star
+   whose keys it does not allow stays empty, cannot close and has no legal open), or a wire left with a star held
+   aside when the opens are used up (at most three opens before a word). 19 of the 25 long rows.
+
+With 3 readings the beam finds a finished reading for 15 of those 19 (14 with a valid circuit), and the strategy takes
+its readings from the n-best when the greedy reading fails; so 4 of the 263 long rows end with no reading at all, and 19
+with 1 reading (greedy only).
+
+The second kind needs a change of the end-of-message legality, which the training records share (`open_legal` writes
+their masks), so it is left for a flagged change with its own parity check. The strategy does not crash on these: the
+worker answers `{greedy: {error: 'RuntimeError: no finished reading'}}` and `analyse()` returns
+`{analyses: [], error: ...}` when no reading has a circuit.
