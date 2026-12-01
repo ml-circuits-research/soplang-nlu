@@ -148,6 +148,7 @@ the verdicts known so far (no new judging: Codex stopped at its usage limit):
 | e2-k5 (the morning model, 9 epochs, no tables) | equal to a label variant 572; accepted earlier 396; rejected 597; not judged 0; GOAL 60.5% |
 | s1-both-k9 (9 epochs on v6, both tables) | equal 610; accepted 311; rejected 138; not judged 518; GOAL at least 57.6% |
 | v7c-k10 (+ 1 epoch of the large set) | equal 673; accepted 354; rejected 95; not judged 457; GOAL at least 64.2%, at most 92.8% |
+| v7c-k11 (+ 2 epochs of the large set; v7 dev every move right 2,856 of 5,580 = 51.18%, k10 47.37%) | equal 694; accepted 365; rejected 82; not judged 446; no circuit 13; GOAL at least 66.2%, at most 94.1% |
 
 v7c-k10 against s1-both-k9: 969 identical circuits; 167 messages move to accepted, 3 move away. One epoch of the
 large set (with the benchmark's domains) gives the largest step of the day. Note: v7's dev split (5,580 messages,
