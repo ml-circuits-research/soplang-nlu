@@ -4,7 +4,7 @@
 
 This page: the exact facts of the spaCy formalizer: its Python transport, the steps that write a circuit, every repair, the repair rounds by commit, and the tests. Kind: Reference.
 
-**This page describes the code at commit `fa4452c`**, the last commit that changed the writer, the repairs and the word lists (checked at `97a1b83`). Other agents change these files; the header comment of each file states its current rules.
+**This page describes the code at commit `2ce280f`** (2026-12-01). The corrections of word classes are listed in full up to rule 20 (the state at `fa4452c`) and from rule 86 on (the repairs of 2026-11-30 and 2026-12-01); rules 21 to 85, added in the fifth to fifteenth rounds, are stated in the comment above each rule in `word-repairs.mjs` and are not repeated here. Other agents change these files; the header comment of each file states its current rules.
 
 The grammar terms used below (clause, nominal, complement, subordinator, marker, apposition and so on) are explained in [Grammar: the clause](../concepts/grammar-clause.md) and [Grammar: phrases](../concepts/grammar-phrases.md).
 
@@ -64,6 +64,16 @@ From `word-repairs.mjs`, numbered as in the code:
 19. A word the raw text writes far more often after a determiner than after "to", a pronoun or a modal is a noun. Read as a verb after a nominal's nouns, it ends that nominal.
 20. A preposition followed by a conjunction governs nothing: it is an adverb of its verb.
 
+Rules 21 to 85: see the comments in `word-repairs.mjs`.
+
+86. A hesitation ("um", "uh", "er", "hmm") belongs to no phrase. It is a word said to the listener (`discourse`) on the verb of its clause, never a word of a nominal or the object of a preposition: "Take a um groupie", "in um Instagram". It runs last, because other rules read a hesitation inside a nominal as a word of it.
+87. "do" never helps the "have" of a perfect tense. In "what do I have scheduled", "have" is the main verb that "do" helps, and the participle ("scheduled") describes the object of "have", or completes "have" when no object is written.
+88. A noun right after a greeting ("hey", "hi", "hello") at the head of the message names the one spoken to: "Hey Waze, get gyms near 8th street". So does a capitalised name that opens the message and that a comma sets off from its verb: "Gina, could please arrange a ride for me?". That name is said to the listener (`discourse`), not a complement. A name in small letters with no comma ("alexa give me …") cannot be told from a noun and is left as parsed.
+89. English may leave a preposition at the end of a question, its object the question word in front ("what is the weather going to be like", "what did you pay for"). A question word hung on a verb as its object, where a preposition on that verb governs nothing, is that preposition's object, and no longer also an object of the verb.
+90. In "what's the weather like", "like" is a preposition, not a verb. The parser makes "like" the verb and the form of "be" its auxiliary (or hangs that form on it as a preposition). The form of "be" becomes the verb, the noun between them its subject, and "like" the preposition that governs the question word.
+91. A preposition governs the word right after it. A describing word that the parser hung on the preposition, and that takes nothing itself, is its object: "display from high to low". A particle that governs an object is a preposition: "sort in desc by the date". A word in -ing after a preposition is left as a clause ("for cooking", "from saving"), as the labels write it.
+92. A command joined after ", and" opens with its verb. A word right after ", and" that the parser tagged as a base form, or that the raw text shows opening commands, and that the parser joined to a noun before it, is the verb of a command joined to the verb of the sentence: "return a scatter chart about …, and group by attribute C". A word with a determiner or an adjective of its own stays a noun.
+
 ## Corrections of clause boundaries
 
 From `clause-repairs.mjs`, numbered as in the code:
@@ -90,8 +100,8 @@ Both lists are counted over the text of the dataset's messages only: no label, n
 
 | List | Fact |
 | --- | --- |
-| Openers | `learn-openers.mjs` writes `command-openers.mjs` (`730c906`). A word opens commands when, of at least 5 sentences it opens, a determiner or object pronoun follows it in at least half. |
-| Describing | `learn-describing.mjs` writes `describing-words.mjs` (`fa4452c`). A word is an adjective when it stands before the noun in at least 9 of 10 uses after a determiner (of at least 5 such uses), has a plural in at most 1 of 20 uses, and stands alone after "it", "them" or "be" at least 3 times. |
+| Openers | `learn-openers.mjs` writes `command-openers.mjs`. A word opens commands when, of at least 5 sentences it opens, a determiner or object pronoun follows it in at least half. First learned at `730c906` from 183,497 messages of the drawing and chart sets, where "play", "mute", "pause", "resume" never open a sentence. Learned again at `29e1301` from the raw text of all 1,125,892 syntactic messages, the general corpora included (`nlu/` is never read); the learners now read the files one at a time (`raw-messages.mjs`), to stay within memory. |
+| Describing | `learn-describing.mjs` writes `describing-words.mjs` (`fa4452c`; learning it again from all messages was tried on 2026-11-30 and not kept: 8 fixed, 14 broken on the development set). A word is an adjective when it stands before the noun in at least 9 of 10 uses after a determiner (of at least 5 such uses), has a plural in at most 1 of 20 uses, and stands alone after "it", "them" or "be" at least 3 times. |
 | Rerun | `node strategies/spacy-direct/learn-describing.mjs`, and the same for `learn-openers.mjs`, each with an optional folder of syntactic files. |
 
 ## The form of a clause
@@ -103,7 +113,9 @@ From `syntax-circuit.mjs`:
 - A question mark between a capitalised word and words that go on belongs to a name: "connect Valid? to it".
 - A joined verb with "please" before it is a command of its own: "…, so please reset it".
 - A bare infinitive that completes a verb is nonfinite also with an auxiliary: "let limousines be parked".
-- A word that grades a subordinator modifies the clause: "make it red exactly as I said".
+- A word that grades a subordinator modifies the clause: "make it red exactly as I said". A question word right before the "to" of an infinitive is not such a word: it belongs to the infinitive's clause, not to the clause above ("tell me how to cancel it", "learn when to stop"; `64a3d81`).
+- An adjective right after an indefinite pronoun ("something", "anything", "nobody", "everyone" …) describes it: it is a word of that nominal, not a modifier of the clause ("play something happy", "anything good happening this weekend"; `325c94e`). Without this, Rule 5 (a describing word after the complement says how the thing is made, as in "make it red") applied.
+- A question mark does not turn a command into a question. A base form that opens its sentence with no subject and no auxiliary, with at most words said to the listener before it, keeps the imperative form: "Show me weather in UK?", "Please schedule a date night for me?" (`c3511c0`). The common verbs of a question said without its "do you" ("mind", "know", "want", "need", "care": "mind helping me?") still ask.
 - With no subject, a base form commands ("move it"); a modal or tensed form states ("would love a tree").
 
 ## Repair rounds by commit
@@ -144,6 +156,26 @@ Each round was checked by rewriting circuits from cached parses, then judged on 
 | Checked | Of 150 rejected benchmark circuits 31 change; 15 accepted change; 3,000 wide messages: 7 change. |
 | Judged | Packet 54 (`95cb2a4`). |
 
+### 2026-11-30 and 2026-12-01: repairs from the errors of the official benchmark
+
+The rounds above were followed by eleven more (fifth to fifteenth, up to `3f13f69`), which added rules 21 to 85. The repairs below come from an analysis of the 211 circuits the judge rejected in the official benchmark of 2026-11-30 ([the analysis](../../eval-results/2026-11-30-spacy-errors/README.md)). Each was measured by writing circuits again from recorded parses: on a development set of 2,000 messages outside `nlu/`, and on the 1,600 messages of the official sample against the label variants and every circuit a judge accepted or wrote.
+
+| Commit | Repair | Sample: fixed / broken | Dev: fixed / broken |
+| --- | --- | --- | --- |
+| `64a3d81` | A question word before the "to" of an infinitive belongs to the infinitive's clause | 4 / 0 (with the next three) | 6 / 0 |
+| `29e1301` | The command openers learned again from all messages | (above) | 4 / 1 |
+| `be1fcc2` | Rule 86, hesitations | (above) | 4 / 1 |
+| `93ec3bf` | Rule 87, "do … have" | (above) | 2 / 0 |
+| `325c94e` | An adjective after an indefinite pronoun | 3 / 0 | 8 / 1 |
+| `5d65c0a` | Rule 88, the name spoken to | 4 / 0 | 4 / 0 |
+| `c3511c0` | A command with a question mark | 2 / 0 | 4 / 1 |
+| `2de539c` | Rule 89, a stranded preposition takes the question word | 2 / 0 | 2 / 0 |
+| `a687259` | Rule 90, "what's X like" | 1 / 0 | 0 / 0 |
+| `7fad713` | Rule 91, a describing word after a preposition | 2 / 0 | 0 / 0 |
+| `2ce280f` | Rule 92, a command after ", and" | 1 / 0 | 0 / 0 |
+
+The first four together fixed 11 of the 211 rejected sample messages; the last seven 15 more. None of the circuits the judge had accepted on the sample changed to one nobody accepted. These counts are of circuits written again, not judged; the next judged run gives the real result.
+
 ## Tests
 
 ```sh
@@ -155,7 +187,7 @@ The test replays parses recorded once from the parser, so it needs neither Pytho
 
 ## Known limits
 
-Still open at `fa4452c`: the beam keeps the greedy word classes; "book design review" stays a noun phrase; "two measures, total sales and total profit" stays an apposition ([spaCy](spacy.md#known-limits)).
+Still open at `fa4452c` (and at `2ce280f`): the beam keeps the greedy word classes; "book design review" stays a noun phrase; "two measures, total sales and total profit" stays an apposition ([spaCy](spacy.md#known-limits)).
 
 Recorded as limits at `a55e33f` and addressed by later rules, whose judged effect is in the packets named above: "plot sales by month" (rule 2 with the openers, `730c906`); "make Cake orange" (rule 11, `0a7bb62`; rule 9 with describing words, `fa4452c`); "drop in a box" (rule 16, `fa4452c`); "two boxes, a circle and a triangle" (rule 13, `730c906`).
 
