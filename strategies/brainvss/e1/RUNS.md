@@ -266,3 +266,23 @@ over the kind stars), measured the same way.
 Pair if scheduled (base = v8b-ls, the coordinator's v8a-ls + 1 epoch, snapshot a055119; the flag-off path of
 4560267 is the same code):
 `tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python .local-data/brainvss/e1/snap-4560267/strategies/brainvss/e1/rootcause/tfeval.py .local-data/brainvss/e1/snap-4560267/strategies/brainvss/e1 --train .local-data/brainvss/e1/v8/train --eval .local-data/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --msg-star --out .local-data/brainvss/e1/runs/v8b-ms --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init .local-data/brainvss/e1/runs/v8a-ls`
+
+## Learned whole-message context, `--kind-attn` (E1 editor, 2026-12-01)
+
+The learned version `--msg-star`'s probes asked for. Built (commit 550735c, snapshot `.local-data/brainvss/e1/snap-550735c`):
+`--kind-attn N` (off by default; `--kind-attn-dk` 16, `--kind-attn-passes` 1). In `kinds()` (the function training and
+reading share), after the first-level kind distribution pi of every word is made (window, `--msg-star`, `--kind-lex`),
+`model.kind_attend` lets every word attend to all words of its message: N heads, queries pi @ KAq and keys pi @ KAk
+(16 numbers per head), plus a learned bias per head and signed relative distance (exact up to 8 words, then 2 buckets per
+doubling, 15 each side); the values are the kind distributions pi; the heads' outputs go through KAo (N C x C, zero at
+the start) into the kind logits, and pi is recomputed. The messages are padded to (messages, longest, C) and masked: no
+loop over words. With `--kind-attn 4`: 24,700 numbers, 0.09 MB.
+
+Checks (`rootcause/kindattn_check.py`, `.local-data/brainvss/e1/kindattn/`): step 0 from v8a-ls equals v8a-ls exactly
+(keys, gates, open, forms, kinds pi and kap: max difference 0, parity/v8 dev200); batched equals one message at a time
+(max 7e-7, two passes); parity with random KAo, KAr (gates move by up to 7.5, the top kind changes on 13% of records):
+dev200 0/0/0, 200/200 replayed; nvbench200 0/0/0, 199/200 (the known can_close label). CPU time of `kinds()` on 128
+messages (1,986 tokens, 4 threads): forward 0.255 s -> 0.254 s, forward + backward 0.71 s -> 0.74 s (within noise).
+
+Arm (base v8b-ls, snapshot a055119; the flag-off path of 550735c is the same code):
+`tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python .local-data/brainvss/e1/snap-550735c/strategies/brainvss/e1/rootcause/tfeval.py .local-data/brainvss/e1/snap-550735c/strategies/brainvss/e1 --train .local-data/brainvss/e1/v8/train --eval .local-data/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --kind-attn 4 --out .local-data/brainvss/e1/runs/v8b-ka --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init .local-data/brainvss/e1/runs/v8a-ls`
