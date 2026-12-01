@@ -36,7 +36,7 @@ import argparse, hashlib, json, os, sys
 from multiprocessing import Pool
 import numpy as np
 sys.path.insert(0, '/home/salboaie/work/sopworlds/soplang-nlu/strategies/rvss/model')
-from core import State
+from core import State, REFT as CORE_REFT
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from context import live_members, can_close, close_gate, end_asks_open, open_legal, point_ok, set_valid
 
@@ -85,6 +85,33 @@ RP_MAX = 12        # at most this many candidates for a reopen or a point (newes
 # is compiled from its members as they stood when it closed (a snapshot wire, when they differ from its final rows: a
 # reopened wire); the soft receivers of "close one more level" are written on the state with that close applied
 C_OMASK = 25
+# the key mask of model.py (resolve): a word takes a word key of its holder's domain; a closed star a key of its holder's
+# domain whose reference types take its type (model.REFT: the schema's REFT plus 'top'), or 'aside' (CHILD, CLAIM)
+MASK_REFT = dict(CORE_REFT, top={'clause', 'nominal', 'relation', 'coordination'})
+WKEYS = {'head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse'}
+
+
+def key_ok(xt, st, key):
+    """does the key mask allow key for a star of type st ('word' for a word) in a holder of type xt (XT name)"""
+    if key not in DOM[xt]: return False
+    return key in WKEYS if st == 'word' else st in MASK_REFT.get(key, ())
+
+
+def held_conjuncts(moves):
+    """--held-conjuncts (rootcause/v7-forbidden-gold-keys.md fix 1): the late oracle opens a conjunct that a coordination
+    gathers later at the coordination's key in its holder; where that key does not take the conjunct's type (a clause or
+    relation at complement or subject), the intermediate state is one the reader cannot build (the key mask forbids the
+    close there). Such a conjunct is opened held (aside) instead: it closes into the holder's held list and the
+    coordination gathers it from there, as the reader does. The final circuit is the same. -> (moves, number rewritten)"""
+    gathered = {g for m in moves if m['op'] == 'coord' for g in m['gather']}
+    out, k = [], 0
+    for m in moves:
+        if m['op'] == 'open' and m['h'] in gathered and m['at'] != 'held' and m['t'] not in MASK_REFT.get(m['at'], ()):
+            m = dict(m, at='held'); k += 1
+        out.append(m)
+    return out, k
+
+
 SNAP_PAR = -2      # wires table: the parent column of a snapshot wire (no star of its own, no cosine)
 
 
@@ -360,6 +387,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
                 if want_eval: ev('close', need)
                 apply(m); i += 1
                 continue
+            if lab >= 0 and lab != ASIDE and not key_ok(S.node(below).t, nd.t, KEYS[lab]): conflict('gold key the key mask forbids (CHILD)')
             cr = rec('CHILD', below, s_wire=kindwire(h), p_s=sub_min(h) if sub_min(h) < 10 ** 9 else S.p, label=lab, row=row, sh=h)
             child_rec[h] = cr
             for (ei, hh) in [x for x in pending_child if x[1] == h]: reqs[ei].append(cr)
@@ -420,6 +448,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
             nh = S.top().h
             if op == 'coord':
                 for g in m['gather']:
+                    if not key_ok('coordination', S.nodes[g].t, 'conjunct'): conflict('gold key the key mask forbids (CONJ)')
                     rec('CONJ', nh, s_wire=kindwire(g), p_s=sub_min(g), label=KEYS.index('conjunct'), row=rowof.get((nh, ('c', g)), -1), nb=None if parity2 else 0, sh=g)
             # claims: every star held aside below the new constellation is offered to it (the backward drawing)
             claims = {}
@@ -431,6 +460,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
             for hh, d in held:
                 k = claims.get(hh)
                 lab = KEYS.index(k) if k is not None else ASIDE
+                if k is not None and not key_ok(S.node(nh).t, S.nodes[hh].t, k): conflict('gold key the key mask forbids (CLAIM)')
                 # --live: the new wire as the reader sees it at the offer (a coordination already holds what it gathered;
                 # the distance is counted from the current word, as decode.py's ctx does for a claim)
                 cl_recs[hh] = rec('CLAIM', nh, s_wire=kindwire(hh), p_s=sub_min(hh), label=lab, row=rowof.get((nh, ('c', hh)), -1) if k else -1,
@@ -469,6 +499,7 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
         if op == 'place':
             r = rec('OPEN', h, s_tok=cur, label=0); step_gates.append((r, 0))
             row = rowof.get((h, ('w', cur)), -1)
+            if m['key'] in KEYS and not key_ok(S.node(h).t, 'word', m['key']): conflict('gold key the key mask forbids (PLACE)')
             pr = rec('PLACE', h, s_tok=cur, label=KEYS.index(m['key']) if m['key'] in KEYS else -1, row=row)
             ev('place', need + stay + [r, pr])
             terms.append((pr, len(factors), len(step_gates)))
@@ -489,11 +520,13 @@ def walk_records(o, wid, rowof, items_of, want_eval, live=None, rp=False, mwire=
 
 
 def proc(args):
-    line, want_eval, live, rp, mwire = args[:5]; parity2 = args[5] if len(args) > 5 else False
-    o = json.loads(line)
+    line, want_eval, live, rp, mwire = args[:5]; parity2 = args[5] if len(args) > 5 else False; held = args[6] if len(args) > 6 else False
+    o = json.loads(line); nheld_ = 0
+    if held: o['moves'], nheld_ = held_conjuncts(o['moves'])
     try:
         wires, rows, wid, rowof, items_of = final_tree(o)
         R, terms, factors, evals, reqs, conf = walk_records(o, wid, rowof, items_of, want_eval, dict(wires=wires, rows=rows) if live else None, rp, mwire, parity2)
+        if nheld_: conf['conjunct opened held, not at a key that does not take its type (--held-conjuncts)'] = nheld_
     except Exception as e:
         return {'error': type(e).__name__ + ': ' + str(e)[:80], 'text': o['text']}
     return dict(o=o, wires=wires, rows=rows, R=R, terms=terms, factors=factors, evals=evals, reqs=reqs, conflicts=conf)
@@ -533,6 +566,8 @@ def main():
     ap.add_argument('--parity2', action='store_true', help='records v6 (with --live --rp --mwire): the records ask what decode.py asks over the options it allows '
                     '(context.py legality: can_close, the end-of-message close gate, the open options as column C_OMASK), closed stars\' kinds as they stood when '
                     'they closed (snapshot wires), soft receivers of "close one more level" on that state (REVIEW-PACK.md section 4, items 5-12)')
+    ap.add_argument('--held-conjuncts', action='store_true', help='rootcause/v7-forbidden-gold-keys.md fix 1 (prep.held_conjuncts): a conjunct the late oracle opens at '
+                    'a key that does not take its type, gathered later by a coordination, is opened held (aside) instead, as the reader can build it')
     a = ap.parse_args()
     if a.parity2: assert a.live, '--parity2 needs --live'
     set_valid(a.valid_rules)
@@ -559,7 +594,7 @@ def main():
     vocab, gvocab = {}, {'': 0}
     toks, gb, ga, msgs, W, RW, TERMS, FACT, EVALS, REQ = (Buf() for _ in range(10)); REC = Buf(np.int32); posts, texts = [], []
     with Pool(a.workers) as pool:
-        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text']), a.live, a.rp, a.mwire, a.parity2) for l in lines), chunksize=64)
+        it = pool.imap(proc, ((l, (not is_train) or dev_of(json.loads(l)['text']), a.live, a.rp, a.mwire, a.parity2, a.held_conjuncts) for l in lines), chunksize=64)
         for res in it:
             if 'error' in res:
                 count['replay error'] += 1; count['errors'][res['error'][:40]] = count['errors'].get(res['error'][:40], 0) + 1; continue

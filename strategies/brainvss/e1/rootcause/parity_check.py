@@ -185,6 +185,8 @@ def main():
     ap.add_argument('--shard', default='0/1', help='i/k: every k-th message from the i-th (several processes; merge with rootcause/parity_merge.py)')
     ap.add_argument('--reach', action='store_true'); ap.add_argument('--fail', action='store_true')
     ap.add_argument('--valid-rules', type=int, default=0, help='job C (context.VALID): the rules against invalid circuits, on both sides (the records must be written with prep.py --valid-rules too)')
+    ap.add_argument('--held-conjuncts', action='store_true', help='the records were written with prep.py --held-conjuncts: the labels\' moves are rewritten '
+                    'the same way (prep.held_conjuncts) before both sides use them')
     ap.add_argument('--fast', action='store_true', help='SPEED.md: the records\' side computed with train.py --fast-real --fast-votes (the reader reads as decode.py)')
     ap.add_argument('--forced', action='store_true', help='also read every label through the reader\'s own loop (decode.step_word, forced to the label): '
                     'the label must be among the options the loop generates, and the context and scores the loop builds must equal the record\'s')
@@ -196,7 +198,9 @@ def main():
     rpar = a_.parity2 or a_.reader_parity2
     labels = {}
     for l in open(a_.labels):
-        o = json.loads(l); labels.setdefault(o['text'], o)
+        o = json.loads(l)
+        if a_.held_conjuncts: o['moves'] = P.held_conjuncts(o['moves'])[0]
+        labels.setdefault(o['text'], o)
     res = {}
     if a_.reach:
         Rc = collections.Counter(); why = {k: collections.Counter() for k in ('no rp', 'v5', 'v6')}
