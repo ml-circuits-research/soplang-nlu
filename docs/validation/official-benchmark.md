@@ -155,3 +155,7 @@ document case is accepted either way; 33 linked spans (spaCy 5, rVSS 28) were ju
 ---
 
 Next: [rVSS: the current model](../rvss/current-model.md) · Up: [Validating circuits](README.md)
+
+Note (2026-12-01): since brainVSS is a library strategy, `run-official.mjs read --readers brainvss` runs it on every
+part that has no output yet, including the long texts and the documents (hours on the CPU). When only extra sample
+outputs are added with `--from`, leave `brainvss` out of `--readers` or give its other parts with `--from`.
