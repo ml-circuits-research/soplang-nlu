@@ -3,7 +3,8 @@
 //        [--timeout <seconds>] [--jobs n] [--options <file>] [--strategies <file>]
 // --sample <file>: a JSON array of {id, text}, gzipped or not, such as sample.mjs writes. Without it,
 // the earlier fixed sample eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz.
-// <run-folder>/<strategy>.jsonl   one line per message: {id, text, sop, error, ms}
+// <run-folder>/<strategy>.jsonl   one line per message: {id, text, sop, readings?, error, ms} (readings: a strategy that
+//                                  gives more than one valid circuit, brainvss; the first is sop)
 // <run-folder>/summary.json       per strategy: messages, valid circuits, errors by kind, median ms
 // A strategy takes part when its exported object declares `schema: 'syntax'`; the others are
 // reported as "not ported". Each strategy runs in a process of its own, so one that crashes or
@@ -69,7 +70,7 @@ async function child() {
     try {
       const result = await reader.propose(sample[index].text)
       const circuit = result.candidates?.[0]?.sop
-      if (typeof circuit === 'string') row = {sop: circuit, error: null}
+      if (typeof circuit === 'string') row = {sop: circuit, error: null, ...result.candidates.length > 1 ? {readings: result.candidates.map(candidate => candidate.sop)} : {}}
       else if (result.rejected?.length) row = {sop: null, error: 'invalid circuit: ' + [...new Set(result.rejected[0].check.findings.map(finding => finding.code))].join(', ')}
       else row = {sop: null, error: 'no circuit: ' + (result.error ?? 'The strategy returned no circuit.')}
     } catch (error) { row = {sop: null, error: 'crash: ' + messageOf(error)} }
@@ -156,7 +157,7 @@ async function parent() {
     try { result = await runStrategy(name) } catch (error) { result = {status: 'failed to start', error: messageOf(error)} }
     const {rows, ...entry} = result
     if (rows) {
-      writeJsonl(join(runDir, name + '.jsonl'), rows.map((row, index) => ({id: sample[index].id, text: sample[index].text, sop: row.sop, error: row.error, ms: row.ms})))
+      writeJsonl(join(runDir, name + '.jsonl'), rows.map((row, index) => ({id: sample[index].id, text: sample[index].text, sop: row.sop, ...row.readings ? {readings: row.readings} : {}, error: row.error, ms: row.ms})))
       const errors = {}
       for (const row of rows) if (!row.sop) errors[errorKind(row.error) ?? 'other'] = (errors[errorKind(row.error) ?? 'other'] ?? 0) + 1
       Object.assign(entry, {file: name + '.jsonl', messages: rows.length, valid: rows.filter(row => row.sop).length, errors, medianMs: median(rows.map(row => row.ms))})
@@ -190,6 +191,7 @@ export function takeOver(existing, sample) {
     const ms = Number.isFinite(row.ms) ? row.ms : null
     if (typeof row.sop !== 'string') return {sop: null, error: errorKind(row.error) && errorKind(row.error) !== 'other' ? row.error : 'no circuit: ' + (row.error ?? 'the reused file holds no circuit'), ms}
     const check = validateSyntax(text, row.sop)
-    return check.valid ? {sop: row.sop, error: null, ms} : {sop: null, error: 'invalid circuit: ' + [...new Set(check.findings.map(finding => finding.code))].join(', '), ms}
+    const readings = Array.isArray(row.readings) ? row.readings.filter(sop => typeof sop === 'string' && validateSyntax(text, sop).valid) : []
+    return check.valid ? {sop: row.sop, error: null, ms, ...readings.length > 1 ? {readings} : {}} : {sop: null, error: 'invalid circuit: ' + [...new Set(check.findings.map(finding => finding.code))].join(', '), ms}
   })
 }

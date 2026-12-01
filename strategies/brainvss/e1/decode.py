@@ -67,7 +67,12 @@ class Reader:
         ck = torch.load(os.path.join(model_dir, 'model.pt'), map_location='cpu', weights_only=False)
         a = ck['args']; self.D = D = a['D']
         st = ck['state']
-        self.m = E1(D, torch.zeros(st['W'].shape, dtype=torch.complex64), torch.zeros(st['G'].shape, dtype=torch.complex64), M=a['M'],
+        # a slim model file (strategies/brainvss/export-slim.py) leaves out the fixed tables W (word stars) and G (gap stars):
+        # prepare() makes both per message from the words' text (model.word_stars, gap_stars), so the saved ones are never
+        # read here. Their shapes are kept in ck['slim'] and they stand as zero views that take no memory.
+        slim = ck.get('slim') or {}
+        fixed = lambda k: torch.zeros(st[k].shape, dtype=torch.complex64) if k in st else torch.zeros(1, slim[k][1], dtype=torch.complex64).expand(*slim[k])
+        self.m = E1(D, fixed('W'), fixed('G'), M=a['M'],
                     beacon_raw=not a.get('beacon_phase', False), holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False),
                     gm=a.get('gm', 0), pairlin=a.get('pairlin', False), rp=a.get('rp', False), starread=a.get('starread', 0),
                     starread_lin=a.get('starread_lin', False), look_lex=a.get('look_lex', False),
@@ -77,7 +82,11 @@ class Reader:
         self.widx = {w: i for i, w in enumerate(ck.get('words', []))}       # --lex: the model's vocabulary (word text -> index)
         self.mwire = bool(a.get('mwire', False))
         self.one = bool(a.get('one_softmax', False))  # train.py --one-softmax (variant b): close, place, opens as one decision       # prep.py --mwire: the message level has members (its top wires)
-        self.m.load_state_dict(st); self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
+        if slim:
+            r = self.m.load_state_dict(st, strict=False)
+            if set(r.missing_keys) - set(slim) or r.unexpected_keys: raise RuntimeError('slim model: unexpected state keys %s %s' % (r.missing_keys, r.unexpected_keys))
+        else: self.m.load_state_dict(st)
+        self.m.eval(); self.joint = bool(a.get('joint', False)); self.jnorm = bool(a.get('joint_norm', False)); self.branch_atoms = False; self.relax_head = False; self.rekey_head = False
         set_valid(a.get('valid_rules', 0))               # job C (context.VALID): from the model's records, or decode.py --valid-rules
         self.parity2 = bool(a.get('parity2', False))     # records v6 (prep.py --parity2): the end-of-message close gate and coordination
         # forced reading (rootcause/parity_check.py --forced): the label's moves; at every decision the loop takes the label's
