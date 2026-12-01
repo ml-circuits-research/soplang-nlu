@@ -35,6 +35,8 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | brainvss-k15 | 80.9% | 735 | 214 | 345 | 288 | 14 | 4 | 81.1% |
 | brainvss-v8a | 82.1% | 731 | 236 | 347 | 272 | 14 | 0 | 82.1% |
 | brainvss-v8agb | 87.7% | 816 | 282 | 305 | 124 | 0 | 73 | 92.3% |
+| brainvss-v8als | no output |
+| brainvss-v8alsgb | 89.1% | 846 | 264 | 315 | 94 | 1 | 80 | 94.1% |
 | spacy+rvss | 90.5% | 875 | 0 | 573 | 152 | 0 | 0 | 90.5% |
 | spacy+brainvss | 89.4% | 863 | 105 | 463 | 169 | 0 | 0 | 89.4% |
 | rvss+brainvss | 77.3% | 759 | 113 | 365 | 363 | 0 | 0 | 77.3% |
@@ -55,6 +57,7 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | brainvss-k15 | 0.99 | 80.9% | 1586 (99.1%) | 1294 | 288 (18.2% of single readings) | 4 |
 | brainvss-v8a | 0.99 | 82.1% | 1586 (99.1%) | 1314 | 272 (17.2% of single readings) | 0 |
 | brainvss-v8agb | 1.48 | 82.3% | 1038 (64.9%) | 955 | 83 (8.0% of single readings) | 0 |
+| brainvss-v8alsgb | 1.44 | 83.9% | 1088 (68.0%) | 1010 | 71 (6.5% of single readings) | 7 |
 | spacy+rvss | 1.46 | 86.8% | 858 (53.6%) | 830 | 28 (3.3% of single readings) | 0 |
 | spacy+brainvss | 1.55 | 86.8% | 723 (45.2%) | 687 | 36 (5.0% of single readings) | 0 |
 | rvss+brainvss | 1.49 | 73.8% | 812 (50.7%) | 696 | 116 (14.3% of single readings) | 0 |
@@ -79,6 +82,8 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | brainvss-k15 | no output |
 | brainvss-v8a | no output |
 | brainvss-v8agb | no output |
+| brainvss-v8als | no output |
+| brainvss-v8alsgb | no output |
 | spacy+rvss | 84.4% | 81 | 14 | 40 | 0 | 25 | 0 | 0 | 0 | 84.4% |
 | spacy+brainvss | no output |
 | rvss+brainvss | no output |
@@ -116,6 +121,8 @@ Linked spans (maximal runs of consecutive messages that a reader tied together a
 | brainvss-k15 | no output |
 | brainvss-v8a | no output |
 | brainvss-v8agb | no output |
+| brainvss-v8als | no output |
+| brainvss-v8alsgb | no output |
 | spacy+rvss | 31.9% | 23 | 60 | 1 | 0 | 123 | 0 | 2 | 54 | 52.5% | 19 of 100 |
 | spacy+brainvss | no output |
 | rvss+brainvss | no output |
@@ -161,6 +168,8 @@ Linked spans (maximal runs of consecutive rows of a document that a reader tied 
 | brainvss-k15 | no output |
 | brainvss-v8a | no output |
 | brainvss-v8agb | no output |
+| brainvss-v8als | no output |
+| brainvss-v8alsgb | no output |
 | spacy+rvss | 41.8% | 27 | 82 | 1 | 135 | 0 | 18 | 48.7% | 19 of 100 |
 | spacy+brainvss | no output |
 | rvss+brainvss | no output |
@@ -203,6 +212,7 @@ Where each reader's output comes from:
 | brainvss-k15.sample | taken from `.local-data/official/2026-11-30-official-1/k15-outputs.jsonl` |
 | brainvss-v8a.sample | taken from `.local-data/official/2026-11-30-official-1/v8a-outputs.jsonl` |
 | brainvss-v8agb.sample | taken from `.local-data/official/2026-11-30-official-1/v8ag-d1-outputs.jsonl` |
+| brainvss-v8alsgb.sample | taken from `.local-data/official/2026-11-30-official-1/v8alsg-d1-outputs.jsonl` |
 
 The linked spans judged in this run, with the numbers before and after they were judged: [concat/linked-spans.md](concat/linked-spans.md).
 
@@ -212,11 +222,11 @@ The cut measures of rVSS on the joined texts (safe cuts, junctions found, stabil
 
 | Item | Count |
 | --- | ---: |
-| Circuits sent to the judge in this run (items) | 4209 |
-| Rows waiting for Codex when `judge` last ran | 321 (49 long-text rows, 9 linked spans) in 27 calls, about 278,279 input tokens |
+| Circuits sent to the judge in this run (items) | 4445 |
+| Rows waiting for Codex when `judge` last ran | 557 (49 long-text rows, 9 linked spans) in 28 calls, about 331,904 input tokens |
 | Earlier verdicts used | 2026-11-29-nlu-benchmark: 1840; registry lines: 0 |
 
-**321 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
+**557 rows still wait for Codex**, so GOAL above is a lower bound; `judge --judge` judges them, `report` counts them.
 
 Readings per reader and part before this run's judge: equal to a variant (L9), known from an earlier verdict, judged in this run, still to judge.
 
@@ -255,6 +265,12 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | brainvss-v8agb.sample | 2373 | 816 | 544 | 762 | 251 |
 | brainvss-v8agb.concat | 0 | 0 | 0 | 0 | 0 |
 | brainvss-v8agb.long | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8als.sample | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8als.concat | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8als.long | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8alsgb.sample | 2299 | 846 | 533 | 637 | 283 |
+| brainvss-v8alsgb.concat | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8alsgb.long | 0 | 0 | 0 | 0 | 0 |
 | spacy.concat linked spans | 1 | 0 | 0 | 1 | 0 |
 | spacy.long linked spans | 4 | 0 | 0 | 3 | 1 |
 | rvss.concat linked spans | 11 | 0 | 0 | 11 | 0 |
@@ -277,6 +293,10 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | brainvss-v8a.long linked spans | 0 | 0 | 0 | 0 | 0 |
 | brainvss-v8agb.concat linked spans | 0 | 0 | 0 | 0 | 0 |
 | brainvss-v8agb.long linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8als.concat linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8als.long linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8alsgb.concat linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8alsgb.long linked spans | 0 | 0 | 0 | 0 | 0 |
 
 Published 2026-11-30: 432 variants added to 152 files of nlu/.
 
@@ -296,7 +316,7 @@ Published 2026-11-30: 432 variants added to 152 files of nlu/.
 Commands (from `soplang-nlu`):
 
 ```sh
-node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --date 2026-11-30 --readers spacy,rvss,brainvss,hmm-rules,brainvss-k9,brainvss-k14,brainvss-k14gb,rvss-d20,brainvss-k15,brainvss-v8a,brainvss-v8agb --combine spacy+rvss,spacy+brainvss,rvss+brainvss,spacy+rvss+brainvss,spacy+hmm-rules,rvss+hmm-rules
+node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --date 2026-11-30 --readers spacy,rvss,brainvss,hmm-rules,brainvss-k9,brainvss-k14,brainvss-k14gb,rvss-d20,brainvss-k15,brainvss-v8a,brainvss-v8agb,brainvss-v8als,brainvss-v8alsgb --combine spacy+rvss,spacy+brainvss,rvss+brainvss,spacy+rvss+brainvss,spacy+hmm-rules,rvss+hmm-rules
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed 1 --date 2026-11-30 --judge   # --only-spans: the linked spans only
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs publish --seed 1 --date 2026-11-30
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs report --seed 1 --date 2026-11-30
