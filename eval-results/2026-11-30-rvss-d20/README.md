@@ -115,3 +115,10 @@ The check trained 5 steps on `d20p`, with `--dev d20f`, all three station files 
 - **Memory:** the peak was 18.2 GB of host memory, above the ~10 GB per-process aim. Most of it is the station dictionary (1.13 M keys as Python lists). Expect about 45–50 GB for the full GPU run on this shared-memory machine.
 
 A smaller footprint would need `train.py` to keep only the keys of the loaded sets, or to pack the posteriors as arrays. That is not done.
+
+## Result on the official benchmark (2026-12-01)
+
+Model `.local-data/rvss/model/vsa2k2hmm-d20-e8` (recipe a, 8 epochs on d20), read on the seed-1 official sample
+(eval-results/2026-11-30-official-1, reader `rvss-d20`), judged by Codex: **GOAL 88.7%** (L9 796, L10 204, L8 419,
+rejected 174, no circuit 6), against 73.8% for the installed rVSS (a19b). With spaCy (two-reading rule): 94.9%.
+Not yet installed as `current`.
