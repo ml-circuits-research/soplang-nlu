@@ -22,7 +22,7 @@ point moves: ROOT-CAUSE.md cause 2b); otherwise never.
   python decode.py <model dir> <inputs.jsonl> <stations.jsonl,...> <out.jsonl> [--beam 4] [--limit N] [--shard i/k]
 inputs: lines {text, id?, words, gaps} (rvss io.mjs format); out: lines {id, text, moves, logp, ms, error}
 """
-import argparse, collections, json, math, os, sys, time
+import argparse, collections, hashlib, json, math, os, sys, time
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np
 import torch
@@ -40,12 +40,22 @@ KI = {k: i for i, k in enumerate(KEYS)}
 
 class FastMem(torch.nn.Module):
     """B1's Mem / E1's GateMem for reading: the polar tables computed once"""
-    def __init__(self, mem, gate):
+    def __init__(self, mem, gate, fast=False):
         super().__init__()
         with torch.no_grad():
             self.Qc = polar(mem.Q).conj().T.contiguous(); self.V = mem.V.detach().clone() if gate else polar(mem.V)
-        self.beta = float(mem.beta); self.sq = math.sqrt(mem.D); self.gate = gate
+            if fast:      # --fast: the two products as real matmuls on the interleaved real/imaginary views (as model.re_mm, mix_mm),
+                          # tables laid out for the CPU's matrix-vector path (a complex or transposed product is several times slower)
+                self.Kr = torch.view_as_real(polar(mem.Q)).flatten(-2).T.contiguous()             # (2D, M)
+                if not gate: self.Vr = torch.view_as_real(self.V).flatten(-2).contiguous()        # (M, 2D)
+        self.beta = float(mem.beta); self.sq = math.sqrt(mem.D); self.gate = gate; self.fast = fast
     def forward(self, q):
+        if self.fast:        # numpy's matrix products: two to three times faster here than torch's for a few rows (SPEED.md "Reading")
+            x = torch.view_as_real(q.detach()).flatten(-2).contiguous().numpy()
+            a = torch.softmax(self.beta * torch.from_numpy(x @ self.Kr.numpy()) / self.sq, -1)
+            if self.gate: return a @ self.V
+            v = torch.view_as_complex(torch.from_numpy(a.numpy() @ self.Vr.numpy()).unflatten(-1, (-1, 2)))
+            return v / v.abs().clamp_min(1e-6)
         a = torch.softmax(self.beta * (q @ self.Qc).real / self.sq, -1)
         if self.gate: return a @ self.V
         v = a.to(torch.complex64) @ self.V
@@ -62,7 +72,7 @@ class Hyp:
 
 
 class Reader:
-    def __init__(self, model_dir, threads=1):
+    def __init__(self, model_dir, threads=1, fast=False):
         torch.set_num_threads(threads)
         ck = torch.load(os.path.join(model_dir, 'model.pt'), map_location='cpu', weights_only=False)
         a = ck['args']; self.D = D = a['D']
@@ -80,6 +90,11 @@ class Reader:
                     dist_dim=a.get('dist_dim', 64) if a.get('dist_stars') else 0, dist_scale=a.get('dist_scale', 2.0),
                     msg_star=a.get('msg_star', False), msg_decay=a.get('msg_star_decay', 0.8), msg_max=a.get('msg_star_max', 0),
                     kind_attn=a.get('kind_attn', 0), kind_attn_dk=a.get('kind_attn_dk', 16), kind_attn_passes=a.get('kind_attn_passes', 1))
+        # --fast (SPEED.md "Reading": the same readings up to float rounding): FastMem's real products by numpy, the eight
+        # votes in one route() call (model.batch_votes), the beam's hypotheses side by side with one run() per round
+        # (drive_many) and the message's context cache (answer); off: the reading as before, bit for bit
+        self.fast = fast; self.cache = {}
+        self.end_gather = False                          # decode.py --end-gather (dup_gather)
         self.dtab = ck.get('dist')                     # --dist-stars: the vectors table saved with the model
         self.widx = {w: i for i, w in enumerate(ck.get('words', []))}       # --lex: the model's vocabulary (word text -> index)
         self.mwire = bool(a.get('mwire', False))
@@ -96,11 +111,12 @@ class Reader:
         self.oracle = None; self.onorm = None
         self.cuts = collections.Counter()               # silent cuts of free reading (the 200-step guard), counted
         m = self.m
-        m.A, m.B, m.Lm = FastMem(m.A, False), FastMem(m.B, False), FastMem(m.Lm, False)
-        m.G1, m.G2 = FastMem(m.G1, True), FastMem(m.G2, True)
-        if m.stack: m.G3, m.G4, m.G5 = FastMem(m.G3, True), FastMem(m.G4, True), FastMem(m.G5, True)
-        if m.coord: m.G6 = FastMem(m.G6, True)
+        m.A, m.B, m.Lm = FastMem(m.A, False, fast), FastMem(m.B, False, fast), FastMem(m.Lm, False, fast)
+        m.G1, m.G2 = FastMem(m.G1, True, fast), FastMem(m.G2, True, fast)
+        if m.stack: m.G3, m.G4, m.G5 = FastMem(m.G3, True, fast), FastMem(m.G4, True, fast), FastMem(m.G5, True, fast)
+        if m.coord: m.G6 = FastMem(m.G6, True, fast)
         m.freeze()
+        m.batch_votes = fast
         with torch.no_grad():
             self.KC = polar(m.KC); self.thT = m.thT.detach()
         self.ones = torch.ones(D, dtype=torch.complex64)
@@ -313,6 +329,78 @@ class Reader:
         return piY, m.T[TYP.index(S.node(h).t)] * (piY.to(torch.complex64) @ self.KC), piY @ m.thPC
 
     def do_close(self, H, branch):
+        return self.drive1(self.g_close(H, branch))
+
+    def do_open(self, H, t, force_claim, alt=None):
+        return self.drive1(self.g_open(H, t, force_claim, alt))
+
+    def do_point(self, G, nh):
+        return self.drive1(self.g_point(G, nh))
+
+    def do_reopen(self, H, branch_lim):
+        return self.drive1(self.g_reopen(H, branch_lim))
+
+    def step_word(self, H0, beam):
+        return self.drive1(self.g_step_word(H0, beam))
+
+    def drive1(self, gen):
+        """run a reading generator (g_*): each model request it yields (a list of contexts) is answered by run()"""
+        try:
+            req = next(gen)
+            while True: req = gen.send(self.answer(req))
+        except StopIteration as e:
+            return e.value
+
+    def answer(self, cs):
+        """run(cs); with --fast through the message's cache: a context equal (field by field, bit by bit: its SHA-256) to one
+        already scored in this message takes that row's numbers, and only the new contexts go to run(), in one call"""
+        if not self.fast or not cs: return self.run(cs)
+        keys = [self.ctx_key(c) for c in cs]
+        new = {}
+        for k, c in zip(keys, cs):
+            if k not in self.cache and k not in new: new[k] = c
+        if new:
+            lp, gates = self.run(list(new.values()))
+            for j, k in enumerate(new): self.cache[k] = (lp[j], gates[j])
+        return torch.stack([self.cache[k][0] for k in keys]), torch.stack([self.cache[k][1] for k in keys])
+
+    @staticmethod
+    def ctx_key(c):
+        """a context's SHA-256: every field's name, dtype, shape and bytes (tensors) or repr (numbers)"""
+        parts = []
+        for k, v in c.items():
+            if torch.is_tensor(v): parts.append((k + str(v.dtype) + str(tuple(v.shape))).encode()); parts.append(v.detach().contiguous().numpy().tobytes())
+            else: parts.append((k + repr(v)).encode())
+        return hashlib.sha256(b'|'.join(parts)).digest()
+
+    def drive_many(self, gens):
+        """run several reading generators side by side (None: nothing to run); each round, the requests of all the generators
+        still running go to one run() and each gets its own rows back (every row of run() is computed alone: the same
+        numbers up to float rounding). Returns each generator's result, in order"""
+        res = [None] * len(gens); pend = {}
+        def step(i, ans=None, err=None):
+            try: pend[i] = gens[i].throw(err) if err is not None else (gens[i].send(ans) if ans is not None else next(gens[i]))
+            except StopIteration as e: res[i] = e.value
+        for i, g in enumerate(gens):
+            if g is not None: step(i)
+        while pend:
+            cur = list(pend.items()); pend.clear()
+            full = [(i, cs) for i, cs in cur if cs]
+            for i, cs in cur:
+                if not cs:            # an empty request fails in run() as it did alone
+                    try: ans = self.answer(cs)
+                    except Exception as e: step(i, err=e); continue
+                    step(i, ans)
+            if not full: continue
+            lp, gates = self.answer([c for _, cs in full for c in cs]); k = 0
+            for i, cs in full:
+                step(i, (lp[k:k + len(cs)], gates[k:k + len(cs)])); k += len(cs)
+        return res
+
+    # the moves as generators: every model call is `yield <contexts>`, answered with run()'s (key log-probs, gates); drive1 runs
+    # one alone (the same calls in the same order as before), read() with --fast runs a beam's hypotheses side by side and
+    # answers their requests in one run() per round
+    def g_close(self, H, branch):
         """close the top: its form, its kind star, its place below (key or aside). Returns successor hyps."""
         S = H.S; E = S.top(); h = E.h; nd = S.node(h); m = self.m
         mem = self.members(H, h)
@@ -356,7 +444,7 @@ class Reader:
                 G = H.clone(); mv2 = {'op': 'close', 'atoms': atoms}; G.S.apply(mv2); G.moves.append(mv2); G.logp += alp; out.append(G)
             return out
         below = S.stack[-2].h
-        lp, _ = self.run([self.ctx(H, below, ('c', h), 'CHILD')])
+        lp, _ = yield [self.ctx(H, below, ('c', h), 'CHILD')]
         lp = lp[0].clone()
         if below != 'M' and not self.parity2:          # --parity2: a second star at a single-valued key waits for its coordination (context.close_gate)
             for k in self.filled_refs(S, below) & SINGLE_REF: lp[KI[k]] = -1e9
@@ -386,7 +474,7 @@ class Reader:
             mv2 = {'op': 'close', 'atoms': atoms_opts[0][0]}; G.S.apply(mv2); G.moves.append(mv2); out.append(G)
         return out
 
-    def do_open(self, H, t, force_claim, alt=None):
+    def g_open(self, H, t, force_claim, alt=None):
         """open a constellation of type t (or a coordination) on top; claims; returns a list of hyps: one (greedy inside),
         or with branch_atoms (E7b) also the hyp where the most uncertain gather or claim decision takes its second
         option, when that is within the branching limit"""
@@ -397,11 +485,12 @@ class Reader:
             X = S.node(h0); E = S.top()
             cands = [c for c in X.children if S.nodes[c].status == 'closed' and not (X.t == 'coordination' and S.nodes[c].key == 'conjunct')] + list(E.held)
             cands.sort(key=lambda c: -self.sub_min(S, c))
-            _, gates = self.run([self.ctx(G, h0, ('c', c), 'GATHER', rank=min(i, 7)) for i, c in enumerate(cands)])
+            _, gates = yield [self.ctx(G, h0, ('c', c), 'GATHER', rank=min(i, 7)) for i, c in enumerate(cands)]
             gl = gates[:, 6]
             pick = [c for c, v in zip(cands, gl.tolist()) if v > 0]
             if not pick: pick = [cands[int(gl.argmax())]]
             pick = self.one_type(S, pick, cands, gl)          # --valid-rules (context.VALID): the gathered stars are of one type
+            if self.end_gather and S.p >= self.n: pick = self.dup_gather(S, h0, pick, cands)
             nm = self.oracle_next(G)
             if nm is not None:                # forced: the label's gathered stars, when they are candidates
                 if nm['op'] != 'coord' or any(g not in cands for g in nm['gather']): return []
@@ -418,7 +507,7 @@ class Reader:
         S.apply(mv); G.openidx[nh] = len(G.moves); G.moves.append(mv)
         held = [(hh, d) for hh, d, _ in S.held_items() if d > 0]
         if held:
-            lp, _ = self.run([self.ctx(G, nh, ('c', hh), 'CLAIM') for hh, d in held])
+            lp, _ = yield [self.ctx(G, nh, ('c', hh), 'CLAIM') for hh, d in held]
             choice = {}
             used = set()
             order = sorted(range(len(held)), key=lambda i: -float(lp[i].max()))
@@ -449,15 +538,27 @@ class Reader:
             for i in sorted(choice, key=lambda i: self.sub_min(S, held[i][0])):
                 if choice[i] != ASIDE:
                     cm = {'op': 'claim', 'item': held[i][0], 'key': KEYS[choice[i]]}; S.apply(cm); G.moves.append(cm)
-        if self.m.rp: self.do_point(G, nh)
+        if self.m.rp: yield from self.g_point(G, nh)
         G.nopen += 1
         out = [G]
         if second:
             best = min(second, key=lambda x: x[0])
             if best[0] < self.branch_lim:
-                try: out += self.do_open(H, t, force_claim, alt=best[1:])
+                try: out += (yield from self.g_open(H, t, force_claim, alt=best[1:]))
                 except Exception: pass
         return out
+
+    def dup_gather(self, S, h0, pick, cands):
+        """--end-gather: after the last word, a wire whose single-valued key holds several stars cannot close until a
+        coordination gathers them (context.close_gate); the coordination opened there gathers them: the stars of the
+        first such key, with the gate's own picks of their type. Without it the gather gate may pick other stars, and
+        after three coordinations nothing is legal (a dead end: 'no finished reading')"""
+        for k in [S.nodes[c].key for c in S.node(h0).children]:
+            dup = [c for c in S.node(h0).children if S.nodes[c].key == k]
+            if k in SINGLE_REF and len(dup) > 1 and all(c in cands for c in dup) and len({S.nodes[c].t for c in dup}) == 1:
+                t0 = S.nodes[dup[0]].t
+                return [c for c in cands if c in dup or (c in pick and S.nodes[c].t == t0)]
+        return pick
 
     def one_type(self, S, pick, cands, gl):
         """--valid-rules: a coordination gathers stars of one type, the type of its best-scored pick"""
@@ -466,11 +567,11 @@ class Reader:
         best = max(pick, key=lambda c: float(gl[cands.index(c)]))
         return [c for c in pick if S.nodes[c].t == S.nodes[best].t]
 
-    def do_point(self, G, nh):
+    def g_point(self, G, nh):
         """--rp: the point gate of the new wire nh after its claims (none, or a key of POINT_KEYS), then the wire it points
         to (greedy; the choice among candidates is a softmax over their choice scores)"""
         S = G.S; nd = S.node(nh)
-        _, gates = self.run([self.ctx(G, nh, ('w', min(S.p, self.n)), 'POINT')])
+        _, gates = yield [self.ctx(G, nh, ('w', min(S.p, self.n)), 'POINT')]
         ol = torch.cat([torch.zeros(1), gates[0, G_POINT:G_POINT + 4]])
         filled = self.filled_refs(S, nh) | {k for k, _ in nd.refs}
         cands = {}
@@ -486,17 +587,17 @@ class Reader:
         G.logp += float(lo[i])
         if i == 0: return
         k = POINT_KEYS[i - 1]; cs = cands[k]
-        _, g2 = self.run([self.ctx(G, c, ('w', min(S.p, self.n)), 'POINTC', rank=min(r, 7)) for r, c in enumerate(cs)])
+        _, g2 = yield [self.ctx(G, c, ('w', min(S.p, self.n)), 'POINTC', rank=min(r, 7)) for r, c in enumerate(cs)]
         lc = torch.log_softmax(g2[:, G_PCHOICE], -1); b = int(lc.argmax())
         if self.oracle is not None and nm is not None and nm['op'] == 'point' and nm['target'] in cs: b = cs.index(nm['target'])
         G.logp += float(lc[b])
         mv = {'op': 'point', 'key': k, 'target': cs[b]}; S.apply(mv); G.moves.append(mv)
 
-    def do_reopen(self, H, branch_lim):
+    def g_reopen(self, H, branch_lim):
         """--rp: reopen a closed wire hanging from the wire on top (the chain down to it goes back onto the stack); returns
         hyps (the best candidate, and the second when within the branching limit)"""
         S = H.S; cs = reopen_cands(S)
-        _, g = self.run([self.ctx(H, c, ('w', S.p), 'REOPEN', rank=min(r, 7)) for r, c in enumerate(cs)])
+        _, g = yield [self.ctx(H, c, ('w', S.p), 'REOPEN', rank=min(r, 7)) for r, c in enumerate(cs)]
         lc = torch.log_softmax(g[:, G_RCHOICE], -1); out = []
         order = torch.argsort(lc, descending=True)[:2].tolist()
         nm = self.oracle_next(H)
@@ -511,7 +612,7 @@ class Reader:
             out.append(G)
         return out
 
-    def step_word(self, H0, beam):
+    def g_step_word(self, H0, beam):
         branch_lim = self.branch_lim
         """every way the reader can go from H0 to the next placed word (or the end); returns hyps"""
         out = []; todo = [(H0, 'C')]; n = self.n; guard = 0
@@ -525,7 +626,7 @@ class Reader:
                 # context.close_gate: the same rule as the training records (inside the text: the gate when closable and
                 # can_close; after the last word forced, or with --parity2 the gate when a coordination could still open)
                 cg = close_gate(S, H.nopen, self.parity2)
-                if cg == 'forced': todo += [(G, 'C') for G in self.do_close(H, branch=False)]; continue
+                if cg == 'forced': r_ = yield from self.g_close(H, False); todo += [(G, 'C') for G in r_]; continue
                 if at_end and cg is None:
                     # --end-open (ROOT-CAUSE.md, cause 2): the message level may still open a coordination over its closed
                     # wires (the open gate is asked there, as in the training records); else the message ends here
@@ -534,7 +635,7 @@ class Reader:
                 if self.one and cg == 'gate':
                     todo.append((H, 'J')); continue          # --one-softmax: close competes with place and the opens
                 if cg == 'gate':
-                    lp, gates = self.run([self.ctx(H, h, ('w', min(S.p, n)), 'PLACE')])
+                    lp, gates = yield [self.ctx(H, h, ('w', min(S.p, n)), 'PLACE')]
                     # stable log-sigmoids, as train.py (REVIEW-PACK item 12: log1p(exp(g)) overflows for a large g)
                     g = float(gates[0, 0]); lc, ls = float(torch.nn.functional.logsigmoid(torch.tensor(g))), float(torch.nn.functional.logsigmoid(torch.tensor(-g)))
                     J = self.joint
@@ -542,7 +643,7 @@ class Reader:
                         G = H.clone()
                         if J: G.raw += lc if self.jnorm else g
                         else: G.logp += lc
-                        todo += [(K, 'C') for K in self.do_close(G, branch=True)]
+                        r_ = yield from self.g_close(G, True); todo += [(K, 'C') for K in r_]
                     if ls > lc - branch_lim:
                         G = H.clone()
                         if not J: G.logp += ls
@@ -557,18 +658,18 @@ class Reader:
                         R_ = H
                         if self.rekey_head:   # E1S S2: the close gate asked on the state with the head re-keyed (its beacon no longer says "head empty")
                             R_ = H.clone(); self.apply_repair(R_, h, rep)
-                        lp, gates = self.run([self.ctx(R_, h, ('w', S.p), 'PLACE')])
+                        lp, gates = yield [self.ctx(R_, h, ('w', S.p), 'PLACE')]
                         g = float(gates[0, 0]); lc, ls = float(torch.nn.functional.logsigmoid(torch.tensor(g))), float(torch.nn.functional.logsigmoid(torch.tensor(-g)))
                         if lc + rep[0] > ls - branch_lim:
                             G = R_.clone() if self.rekey_head else H.clone()
                             if not self.rekey_head: self.apply_repair(G, h, rep)
                             G.logp += lc + rep[0]
-                            todo += [(K, 'C') for K in self.do_close(G, branch=True)]
+                            r_ = yield from self.g_close(G, True); todo += [(K, 'C') for K in r_]
                         G = H.clone(); G.logp += ls; todo.append((G, 'O')); continue
                 todo.append((H, 'O')); continue
             # phase O: the open gate of the word (or of the end) in the constellation on top, then place
             s = ('w', min(S.p, n))
-            lp, gates = self.run([self.ctx(H, h, s, 'PLACE')])
+            lp, gates = yield [self.ctx(H, h, s, 'PLACE')]
             ol = gates[0, 1:6].clone()
             if self.m.rp: ol = torch.cat([ol, gates[0, G_REOPEN:G_REOPEN + 1].clone()])     # --rp: the sixth option, reopen
             # context.open_legal: the options the reader allows (the same function writes the training records' masks with
@@ -582,7 +683,7 @@ class Reader:
             if phase == 'J':             # --one-softmax (variant b): one softmax over close, place and the open types
                 lf = torch.log_softmax(torch.cat([gates[0, :1], ol]), -1); lo = lf[1:]; best = float(lf.max())
                 if float(lf[0]) >= best - branch_lim:
-                    G = H.clone(); G.logp += float(lf[0]); todo += [(K, 'C') for K in self.do_close(G, branch=True)]
+                    G = H.clone(); G.logp += float(lf[0]); r_ = yield from self.g_close(G, True); todo += [(K, 'C') for K in r_]
             onext = None
             if self.oracle is not None:          # forced: only the label's option of the open gate
                 nm = self.oracle_next(H)
@@ -613,12 +714,12 @@ class Reader:
                         out.append(G)
                 elif i == REOPEN_LAB:
                     G = H.clone(); G.logp += float(lo[i])
-                    todo += [(K, 'O') for K in self.do_reopen(G, branch_lim)]
+                    r_ = yield from self.g_reopen(G, branch_lim); todo += [(K, 'O') for K in r_]
                 else:
                     G = H.clone()
                     if self.joint and not at_end: G.raw += float(lo[i]) if self.jnorm else float(ol[i])
                     else: G.logp += float(lo[i])
-                    todo += [(K, 'C') for K in self.do_open(G, OPEN_LAB[i], force_claim=at_end)]
+                    r_ = yield from self.g_open(G, OPEN_LAB[i], at_end); todo += [(K, 'C') for K in r_]
             if len(todo) > 4 * beam:
                 todo.sort(key=lambda x: x[0].logp + x[0].raw); todo = todo[-4 * beam:]
         if self.oracle is not None: out = [G for G in out if self.oracle_ok(G)]
@@ -628,14 +729,18 @@ class Reader:
         return out
 
     def read(self, words, gaps, post, beam=4):
-        self.prepare(words, gaps, post)
+        self.prepare(words, gaps, post); self.cache = {}
         H = Hyp(); H.S = State(words, gaps); H.moves = []; H.openidx = {}; H.kind = {}; H.logp = 0.0; H.nopen = 0; H.done = False; H.raw = 0.0; H.klp = {}; H.reop = set()
         beamset = [H]
         for _ in range(self.n + 1):
             nxt = []
-            for B in beamset:
-                if B.done: nxt.append(B); continue
-                nxt += self.step_word(B, beam)
+            if self.fast:          # --fast: the hypotheses' steps side by side, their model requests answered in one run() per round
+                res = self.drive_many([None if B.done else self.g_step_word(B, beam) for B in beamset])
+                for B, r in zip(beamset, res): nxt += [B] if B.done else r
+            else:
+                for B in beamset:
+                    if B.done: nxt.append(B); continue
+                    nxt += self.step_word(B, beam)
             if not nxt: break
             nxt.sort(key=lambda x: -x.logp); beamset = nxt[:beam]
             if all(B.done for B in beamset): break
@@ -662,6 +767,10 @@ def main():
     ap.add_argument('model'); ap.add_argument('inputs'); ap.add_argument('stations'); ap.add_argument('out')
     ap.add_argument('--beam', type=int, default=4); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--shard', default='0/1')
     ap.add_argument('--threads', type=int, default=1)
+    ap.add_argument('--fast', action='store_true', help='SPEED.md "Reading": real products by numpy, the votes in one call, the beam\'s hypotheses side by '
+                    'side (one model call per round), a per-message cache of scored contexts (the same readings up to float rounding)')
+    ap.add_argument('--end-gather', action='store_true', help='after the last word, a coordination opened on a wire whose single-valued key holds several stars '
+                    'gathers those stars (Reader.dup_gather; without it such a reading can reach a dead end)')
     ap.add_argument('--branch', type=float, default=3.0, help='a decision branches when its second option is within this many nats of the best')
     ap.add_argument('--nbest', type=int, default=1, help='also write up to this many distinct finished readings with their scores')
     ap.add_argument('--branch-atoms', action='store_true', help='E7b: close atoms (clause form, relation ambiguity) branch like the keys')
@@ -679,8 +788,9 @@ def main():
     for f in a.stations.split(','):
         for l in open(f):
             o = json.loads(l); post[o['key']] = o['post']
-    R = Reader(a.model, a.threads); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head; R.rekey_head = a.rekey_head; R.end_open = a.end_open
+    R = Reader(a.model, a.threads, fast=a.fast); R.branch_lim = a.branch; R.branch_atoms = a.branch_atoms; R.relax_head = a.relax_head; R.rekey_head = a.rekey_head; R.end_open = a.end_open
     if a.parity2: R.parity2 = True
+    R.end_gather = a.end_gather
     if a.valid_rules: set_valid(a.valid_rules)
     if R.parity2: R.end_open = True
     si, sk = map(int, a.shard.split('/'))
