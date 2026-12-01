@@ -154,6 +154,7 @@ the verdicts known so far (no new judging: Codex stopped at its usage limit):
 | v7c-k14 (+ 5 epochs; v7 dev every move right 3,127 = 56.04%) | equal 731; accepted 564; rejected 287; not judged 6; no circuit 12; **GOAL 80.9% judged** (Codex, 2026-12-01), at most 81.3%; with spaCy 92.8%, with spaCy and rVSS 93.7% |
 | v7c-k14, 1-3 readings (same model; greedy reading first, then the distinct valid circuits of a beam-8 n-best within 1 nat of the best, at most 3; 1.51 readings per message) | equal 808; accepted 585; rejected 202; not judged 5; no circuit 0; **GOAL 87.1% judged** (spaCy 86.8% with one reading); one reading only: 1,022 messages, 8.2% of them wrong; with spaCy 94.5% |
 | v7c-k15 (+ 6 epochs; v7 dev every move right 3,148 = 56.42%) | equal 735; accepted 559; rejected 288; not judged 4; no circuit 14; **GOAL 80.9% judged**, the same as k14: one more epoch at the low rates no longer helps |
+| v7c-k15lr (k14 + 1 epoch at the higher rates rVSS used: --lr-phase 0.02 --lr-scalar 0.005; pair of k15) | v7 dev every move right 2,948 = 52.83% (k15 56.42%); equal 683 (k15 735); known rejected 163, not judged 217: worse, not judged further. Hypothesis 1 of rootcause/rvss-d20-vs-k14.md (higher rates) rejected at one epoch |
 
 v7c-k10 against s1-both-k9: 969 identical circuits; 167 messages move to accepted, 3 move away. One epoch of the
 large set (with the benchmark's domains) gives the largest step of the day. Note: v7's dev split (5,580 messages,
