@@ -146,6 +146,8 @@ const SEQUENCE = new Set(['then', 'next'])
 // in the nominal it opens is in label-conflicts.jsonl)
 const CONJUNCTS = new Set([...SEQUENCE, 'finally', 'again', 'instead', 'also'])
 // the ordinal numerals, words of order
+// the common verbs of a question said without its "do you" ("mind helping me?")
+const ELIDED_QUESTION = new Set(['mind', 'know', 'want', 'need', 'care'])
 // the indefinite pronouns of "some", "any", "no" and "every"
 const INDEFINITE_PRONOUN = /^(?:some|any|no|every)(?:thing|one|body)$/u
 const ORDINAL = new Set(['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'])
@@ -299,6 +301,12 @@ export function wiresOf(units) {
     // how many boxes are between Load and Archive?" (settled case 96)
     if (unit.tag === 'VB' && !under(unit).some(part => SUBJECT.has(part.dep) || part.dep === 'aux' || part.dep === 'auxpass') &&
         under(unit).some(part => part.index > unit.index && ['ccomp', 'xcomp'].includes(part.dep) && opensWithQuestion(part))) return false
+    // A command keeps its form whatever mark closes it: a base form that opens its sentence with no subject and no
+    // auxiliary, or only words said to the listener before it ("Show me weather in UK?", "Please schedule a date night
+    // for me?"), asks with the voice, not with the order of its words. The common verbs of a question that leaves out its
+    // "do you" ("mind helping me?", "know if he likes it?", "want to come?", "need a ride?", "care for a drink?") ask.
+    if (unit.tag === 'VB' && !ELIDED_QUESTION.has(unit.lower) && !under(unit).some(part => SUBJECT.has(part.dep) || part.dep === 'aux' || part.dep === 'auxpass') &&
+        units.slice(0, unit.index).every(other => !other.word || other.head === unit.index && interjection(other))) return false
     // a mark between a capitalised word and a small letter that goes on with the sentence ends no
     // sentence: it belongs to a name ("connect Valid? to it")
     const inName = mark => /^\p{Lu}/u.test(units[mark.index - 1]?.value ?? '') && units[mark.index + 1]?.word && /^\p{Ll}/u.test(units[mark.index + 1].value) &&
