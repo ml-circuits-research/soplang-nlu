@@ -184,6 +184,26 @@ Dry run seed 1 (`eval-results/2026-11-30-official-1/`, sample outputs from the 2
 tokens; sample GOAL spaCy 86.8%, rVSS 73.8%, both readings 90.5% (all known from earlier verdicts); joined and long
 texts are lower bounds until judged. Next: judge it when the Codex budget allows, then a run per reader change.
 
+**Running on 2026-12-01 early morning (pick up here, newest):**
+- Owner's goal (2026-11-30 evening): brainVSS GOAL above 95% on the official benchmark (focus); spaCy above 95% ideally.
+  Hourly reports to the owner. Short screens are not final (memory short-screens-not-final; RUNS.md "Second chance").
+- Best brainVSS so far: v7c-k12 = s1-k3-both (e5-k2 + epoch 3 with --kind-lex 5 --lex 5) trained to epoch 9 on
+  records v6, then 3 epochs on records v7 (the large set distill20s: 782,655 messages, all verified labels + 25% of
+  picks; same messages as rVSS d20). Official sample seed 1, free reading, known verdicts only: equal to a label 712,
+  accepted 381, rejected 86, not judged 404 -> GOAL at least 68.3% (morning model 60.5%; rVSS 73.8%; spaCy 86.8%).
+  Codex hit its usage limit at 00:40 (0 of 400 judged): the not-judged circuits wait for Codex (or a Claude judge if
+  the owner chooses). Per corpus the weakest is nvbench (no training text of that kind exists).
+- GPU now: chain 11 (.local-data/brainvss/e1/e2/chain11.sh): v7c-k13, v7c-k14 (one epoch of v7 each, ~95 min), a free
+  reading of the official sample after each (line "free reading kNN" in e2/scratch.log), then rVSS on d20 recipe a
+  (eval-results/2026-11-30-rvss-d20/train-d20.sh, ~4 h, 45-50 GB memory).
+- Also done this night: noise of a from-scratch pair is ~100 messages (e5-k2 981 vs seed 2 883); spaCy: 4 general
+  repairs (eval-results/2026-11-30-spacy-errors; ~87.5% expected; most of the gap is the parser); contractions change
+  prepared on branch contractions-expand (owner accepted the defaults; apply now that the labelling ended); station
+  model separated (lib/stations.mjs); disk cleaned (141 GB free).
+- NEXT: judge the waiting circuits when Codex returns; keep training while the official reading rises; then 1-3
+  readings chosen by the text star (E7) on the best model; second-chance runs (dist-stars, general stations) at full
+  budget on top of the best; investigate the v7 dev records whose gold key the mask forbids (dev key loss 10,043).
+
 **Running on 2026-11-30 afternoon (pick up here, newest; the noon block below still holds the rules of work):**
 - Account changed at ~15:00 (the old one hit its weekly limit); commits now carry the Opus 5.5 trailer. Two agents
   stopped mid-way and were taken over: the station-model door (reviewed, committed) and the word-vector probe
