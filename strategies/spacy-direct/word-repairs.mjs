@@ -3251,5 +3251,29 @@ export function repairWords(units) {
     changed++
   }
 
+  // 92. A command joined after ", and" opens with its verb, as the first command does: a word the raw text shows opening
+  //     commands (rule 2), or that the parser tagged a base form, right after ", and", which the parser joined to a noun ("return a scatter
+  //     chart about the correlation between A and B, and group by attribute C"), is the verb of a command joined to the
+  //     verb of the sentence. (A word with a determiner of its own stays a noun: ", and the order of the bars".)
+  for (const word of units) {
+    if (!word.word || word.quoted || word.dep !== 'conj' || word.index < 2 || word.lower !== word.value.toLowerCase()) continue
+    // (the parser's own tag says it is a base form, or the raw text shows the word opening commands)
+    if (!['VB', 'VBP'].includes(word.tag) && !opensCommands(word.lower)) continue
+    const and = units[word.index - 1], comma = units[word.index - 2]
+    if (!['and', 'or'].includes(and.lower) || comma.value !== ',' || verbal(units[word.head]) && word.pos !== 'NOUN') continue
+    if (under(word).some(part => ['det', 'poss', 'amod', 'compound', 'nummod'].includes(part.dep) && part.index < word.index)) continue
+    // (what follows it is what a verb takes: a preposition, a determiner, a noun)
+    const after = units[word.index + 1]
+    if (!after?.word || !(['ADP', 'DET', 'NOUN', 'PROPN', 'PRON'].includes(after.pos))) continue
+    let verb = units[word.head]
+    for (let steps = 0; !verbal(verb) && verb.head !== verb.index && steps < units.length; steps++) verb = units[verb.head]
+    if (!verbal(verb) || verb.index > word.index) continue
+    word.head = verb.index
+    word.pos = 'VERB'
+    word.tag = 'VB'
+    if (and.head !== word.index) and.head = verb.index
+    changed++
+  }
+
   return changed
 }
