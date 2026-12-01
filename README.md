@@ -7,7 +7,7 @@ this from different sources of knowledge; their circuits are judged and become t
 dataset. Three formalizers are worked on now: spaCy, rVSS and brainVSS. The others are frozen, on hold or
 retired: see the table below.
 
-## Which formalizers are active (2026-11-30)
+## Which formalizers are active (2026-12-01)
 
 GOAL is the share of messages whose circuit a judge accepts. "Official" is the official benchmark
 ([docs/validation/official-benchmark.md](docs/validation/official-benchmark.md)), a fresh 10% sample of the NLU
@@ -17,7 +17,7 @@ part of the dataset (run of 2026-11-30, seed 1). "Old benchmark" is the 1,831 We
 | Formalizer | State |
 | --- | --- |
 | spaCy (`strategies/spacy`, with the repair files of `strategies/spacy-direct`) | **Active.** A pretrained transformer parser plus the layer that writes its circuits. Official GOAL 86.8%. |
-| rVSS (`strategies/rvss`) | **Active.** A trained vector-symbolic reader: one decision per step over a stack of open wires. Official GOAL 73.8%; spaCy and rVSS together (both readings when they differ) 90.5%. |
+| rVSS (`strategies/rvss`) | **Active.** A trained vector-symbolic reader: one decision per step over a stack of open wires. Official GOAL 73.8% for the installed model (a19b); the model retrained on the large set d20 (`.local-data/rvss/model/vsa2k2hmm-d20-e8`, not installed yet) reaches 88.7%. spaCy and rVSS d20 together (both readings when they differ) 94.9%. |
 | brainVSS (`strategies/brainvss`) | **Active, the priority.** The reader of the owner's book made recursive, trained on the same labels. Behind the library API since 2026-12-01: `import {brainvss} from 'soplang-nlu/strategies/brainvss'`, then `createReader({strategy: brainvss})`; it gives 1-3 readings (`candidates`, best first). Needs Python with PyTorch (CPU only), median 4.2 s per message for 3 readings, 0.8 s for one (`readings: 1`). Installed model `.local-data/brainvss/model/current` (v8a-ls, 24 MB): official GOAL 89.1-94.1% with 1-3 readings (2026-12-01). Usage: [strategies/brainvss/README.md](strategies/brainvss/README.md#use-from-the-library). |
 | hmm-rules (`strategies/hmm-rules`, called vss until 2026-11-27) | **The baseline of the official benchmark** (owner, 2026-11-30); its rules are not improved since 2026-11-28. It is not rVSS: it is an HMM (hidden Markov model, 25 stations) learned from raw text, plus hand-written general rules. Official GOAL 56.3% as it is (old benchmark 79.0%): it does not know 10.5% of the sample's words, since it learned only from the WebMeet text. Retrained on the text of all of `syntactic/` (no labels), it knows all but 1.1% and writes 599 instead of 524 circuits equal to the label (`eval-results/2026-11-30-hmm-rules-retrain/`; not installed). Still in use in two ways: its station HMM is an input of rVSS and brainVSS, and it is the only formalizer that needs only Node.js. |
 | DistilBERT, Prolog, Z3 (`strategies/distilbert`, `prolog`, `z3`) | **On hold** since 2026-11-27. They run, write the `syntax` schema, and took part in the conversion rounds that made the first labels. Old benchmark 76.8%, 61.6%, 59.0%. Not improved and not in the official benchmark. |
@@ -52,6 +52,30 @@ The reader checks the circuit with `validateSyntax` (`lib/syntax.mjs`) and retur
 when it is valid; otherwise `error` says why. hmm-rules needs only Node.js. The other formalizers need more:
 spaCy and DistilBERT need Python, Prolog needs SWI-Prolog, Z3 needs `npm ci --prefix strategies/z3`.
 Details: [Run a formalizer](docs/guides/run-a-formalizer.md) and [Library API](docs/reference/library.md).
+
+### Trained models (where a reader finds them)
+
+The trained readers load their model from a folder outside git, under `.local-data/` of this checkout; another
+checkout or a copy of the package must point to it with an environment variable. Models are not in git yet
+(the best one will be committed when the work settles).
+
+| Reader | Default model folder | Environment variable | What it is |
+| --- | --- | --- | --- |
+| brainVSS | `.local-data/brainvss/model/current` (link to `v8a-ls-slim`, 24 MB) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | v8a-ls: records v8, loss terms weighted by share; official GOAL 89.1-94.1% with 1-3 readings |
+| rVSS | `.local-data/rvss/model/current` (link to `vsa2k2hmm-a19b`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` | official GOAL 73.8%; `vsa2k2hmm-d20-e8` (88.7%) is the candidate |
+| spaCy | `~/models/sop-nlu-trf` (the transformer parser) | `SOP_NLU_SYNTAX_PYTHON`, `SOP_NLU_SYNTAX_MODEL` | official GOAL 86.8% |
+| hmm-rules | in git (`strategies/hmm-rules`) | none | official GOAL 56.3% |
+
+brainVSS and rVSS also read the station model (`models/stations/`, in git), the shared HMM of 25 word classes
+learned from raw text ([docs/project/station-model.md](docs/project/station-model.md)).
+
+```js
+import {createReader} from 'soplang-nlu'
+import {brainvss} from 'soplang-nlu/strategies/brainvss'
+const reader = await createReader({strategy: brainvss, readings: 1})   // readings: 3 gives 1-3 circuits, best first
+const {candidates, error} = await reader.propose('show me my meetings for tomorrow')
+await reader.close()
+```
 
 ## Commands
 
