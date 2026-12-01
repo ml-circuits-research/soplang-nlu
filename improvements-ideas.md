@@ -156,6 +156,15 @@ messages, where it does worse.
 
 ## In progress
 
+- Waiting for the Codex subscription (5% left on 2026-12-01; owner: use it only when absolutely needed). Then:
+  judge the waiting readings of the best brainVSS (v8a-ls with 1-3 readings: 80 waiting, GOAL 89.1-94.1%), and
+  improve the dataset from L10 verdicts (plausible new circuits become extra variants). A superficial review of
+  its 94 rejections (`.local-data/brainvss/v8als-review/rejected.txt`) found the judge right on most; 4-6 borderline
+  ("Help." as an exclamation, a trailing "Why?" as its own fragment, a declarative ending in "?", question words
+  left in place) that a convention decision could settle.
+- brainVSS on the GPU (2026-12-01 evening): --loss-share is the base now (v8a-ls); v8b-ls (one more epoch), then
+  v8a-ls-srl and v8a-ls-os (full-budget second chances of --starread-lin and --one-softmax). RUNS.md has the rows.
+
 - VSS, next round of rules (agent): the finite verb found by agreement with its subject, built on a number
   habit learned from the text; fronted clauses; measures and appositions after commas; numerals as heads;
   relative clauses.
