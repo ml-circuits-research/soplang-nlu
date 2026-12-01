@@ -200,3 +200,24 @@ code path identical). Dev, teacher forcing.
 Reading: both move the key errors the right way (-12 and -30 of 488), less than the frozen probe promised (-51 to
 -65), and the every-move-right count stays inside the noise of a quarter epoch. Kept as candidates; to be tested
 from scratch on the new optimiser setup, where the model is not stuck.
+
+## Records v8 (E1 editor, 2026-12-01)
+
+v8 = v7's flags plus `prep.py --held-conjuncts`, on `distill21s.jsonl` = `distill20s.jsonl` + 2,829 derived rows of
+`webmeet-dataset/syntactic/general/nvbench-train/` (2,991 Codex-labelled nvBench chart requests, dataset ffffc3420;
+162 have no oracle derivation: "wire not placed" 150, pointer to a later wire 10, other 2), origin = accepted_by =
+codex, area general. Made by `.local-data/rvss/model/make-distill21s.sh` (stations of the new texts:
+`stations-d21.jsonl`). Snapshot a055119, `.local-data/brainvss/e1/v8/make.sh` and `commands.log`; the train build
+peaks at 26 GB (main process), 18 minutes.
+
+| Set | v7 | v8 |
+| --- | --- | --- |
+| train messages (dev split) | 782,655 (5,580) | 785,484 (5,612) |
+| train records | 66,619,323 | 67,133,346 |
+| gold keys the key mask forbids | 17 | 0 (17 opens rewritten held) |
+| dev, fresh f records | 223,547; 206,451 | the same counts |
+
+Parity (`.local-data/brainvss/e1/parity/v8/run.sh`, run s1-k3-both): dev200 0 differences, 200/200 replayed;
+nvbench200 0 differences, 199/200 replayed (1 label: an oracle close the reader cannot take, the known can_close
+conflict). Training flags for v8: v7c-k14's flags with `--train .local-data/brainvss/e1/v8/train --eval
+.local-data/brainvss/e1/v8/dev`; `--skip-forbidden` changes nothing on v8; `--loss-share` is the hypothesis-2 arm.
