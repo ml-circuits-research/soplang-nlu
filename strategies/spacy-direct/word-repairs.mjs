@@ -11,7 +11,7 @@
 // of sequence "then" and "next", the two-word prepositions of the writer, the particles of phrasal
 // verbs ("up", "out", "off" …), the articles "a" and "the", the numerals of tens, hundreds and
 // thousands, "how", "what" and "about" of "how about", the word of thanks "thanks", the pronoun "none", the ordinal
-// numerals and "last", the negative determiner "no") and "left", the
+// numerals and "last", the negative determiner "no", the greetings "hey", "hi", "hello") and "left", the
 // past form of the common verb "leave", and with it "right", the other word of direction, the common verbs of causing
 // "make", "have" and "let", the common verbs of colouring "colour", "color", "paint", "tint" and "shade", and the
 // prepositions of place and order ("above", "below", "under", "over", "behind", "beside", "near", "inside", "outside",
@@ -59,6 +59,8 @@ const SINGULAR_PRONOUN = new Set(['it', 'this', 'that', 'he', 'she', 'one', 'eac
   'everyone', 'everybody', 'someone', 'somebody', 'anyone', 'anybody', 'nobody'])
 // the hesitations of speech: "um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "hmm" (rule 86)
 const HESITATION = /^(?:u+m+|u+h+m*|e+r+m*|a+h+|h+m+)$/u
+// the greetings said to someone before naming them ("hey Laura", rule 88)
+const GREETING = new Set(['hey', 'hi', 'hello'])
 // the linking adverbs that put the next item of a sequence after the one before ("…, then make it red")
 const SEQUENCE = new Set(['then', 'next'])
 // the words of order: the ordinal numerals and "last"
@@ -3161,6 +3163,27 @@ export function repairWords(units) {
     const object = under(have).find(part => part.dep === 'dobj' && part !== participle)
     participle.head = object ? object.index : have.index
     participle.dep = object ? 'acl' : 'xcomp'
+    changed++
+  }
+
+  // 88. A greeting ("hey", "hi", "hello") is said to someone: the noun right after it, at the head of the message, names
+  //     the one spoken to ("Hey Waze, get gyms near 8th street", "Hey Laura, mind helping me"). So does a name that opens
+  //     the message and that a comma sets off from the verb it was hung on ("Gina, could please arrange a ride"). That
+  //     name is said to the listener, a word of no phrase of the clause, whatever the parser made of it.
+  for (const word of units) {
+    if (!word.word || word.quoted || !['NOUN', 'PROPN'].includes(word.pos) || word.head === word.index) continue
+    const before = units.slice(0, word.index).filter(unit => unit.word)
+    const greeted = before.length === 1 && GREETING.has(before[0].lower) && before[0].index === word.index - 1
+    const named = !before.length && word.tag === 'NNP' && /^\p{Lu}/u.test(word.value) && units[word.index + 1]?.value === ',' && word.head > word.index + 1 &&
+      verbal(units[word.head]) && ['npadvmod', 'nsubj', 'dep', 'dobj', 'attr'].includes(word.dep)
+    if (!greeted && !named || under(word).length) continue
+    // (after a greeting: set off by a comma, or a name by its capital, and never the subject or object of a verb right after it)
+    const next = units[word.index + 1]
+    if (greeted && !(next?.value === ',' || /^\p{Lu}/u.test(word.value) && next?.word && verbal(next) && next.head !== word.index)) continue
+    if (greeted && next?.value !== ',' && word.head === next.index && SUBJECT.has(word.dep)) continue
+    word.pos = 'INTJ'
+    word.tag = 'UH'
+    word.dep = 'intj'
     changed++
   }
 
