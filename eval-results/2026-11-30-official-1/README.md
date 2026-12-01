@@ -33,6 +33,7 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | brainvss-k14gb | 87.1% | 808 | 292 | 293 | 202 | 0 | 5 | 87.4% |
 | rvss-d20 | 88.7% | 796 | 204 | 419 | 174 | 6 | 1 | 88.8% |
 | brainvss-k15 | 80.9% | 735 | 214 | 345 | 288 | 14 | 4 | 81.1% |
+| brainvss-v8a | 82.1% | 731 | 236 | 347 | 272 | 14 | 0 | 82.1% |
 | spacy+rvss | 90.5% | 875 | 0 | 573 | 152 | 0 | 0 | 90.5% |
 | spacy+brainvss | 89.4% | 863 | 105 | 463 | 169 | 0 | 0 | 89.4% |
 | rvss+brainvss | 77.3% | 759 | 113 | 365 | 363 | 0 | 0 | 77.3% |
@@ -51,6 +52,7 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | brainvss-k14gb | 1.51 | 81.0% | 1022 (63.9%) | 938 | 84 (8.2% of single readings) | 0 |
 | rvss-d20 | 1.00 | 88.7% | 1594 (99.6%) | 1419 | 174 (10.9% of single readings) | 1 |
 | brainvss-k15 | 0.99 | 80.9% | 1586 (99.1%) | 1294 | 288 (18.2% of single readings) | 4 |
+| brainvss-v8a | 0.99 | 82.1% | 1586 (99.1%) | 1314 | 272 (17.2% of single readings) | 0 |
 | spacy+rvss | 1.46 | 86.8% | 858 (53.6%) | 830 | 28 (3.3% of single readings) | 0 |
 | spacy+brainvss | 1.55 | 86.8% | 723 (45.2%) | 687 | 36 (5.0% of single readings) | 0 |
 | rvss+brainvss | 1.49 | 73.8% | 812 (50.7%) | 696 | 116 (14.3% of single readings) | 0 |
@@ -73,6 +75,7 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | brainvss-k14gb | no output |
 | rvss-d20 | no output |
 | brainvss-k15 | no output |
+| brainvss-v8a | no output |
 | spacy+rvss | 84.4% | 81 | 14 | 40 | 0 | 25 | 0 | 0 | 0 | 84.4% |
 | spacy+brainvss | no output |
 | rvss+brainvss | no output |
@@ -108,6 +111,7 @@ Linked spans (maximal runs of consecutive messages that a reader tied together a
 | brainvss-k14gb | no output |
 | rvss-d20 | no output |
 | brainvss-k15 | no output |
+| brainvss-v8a | no output |
 | spacy+rvss | 31.9% | 23 | 60 | 1 | 0 | 123 | 0 | 2 | 54 | 52.5% | 19 of 100 |
 | spacy+brainvss | no output |
 | rvss+brainvss | no output |
@@ -151,6 +155,7 @@ Linked spans (maximal runs of consecutive rows of a document that a reader tied 
 | brainvss-k14gb | no output |
 | rvss-d20 | no output |
 | brainvss-k15 | no output |
+| brainvss-v8a | no output |
 | spacy+rvss | 41.8% | 27 | 82 | 1 | 135 | 0 | 18 | 48.7% | 19 of 100 |
 | spacy+brainvss | no output |
 | rvss+brainvss | no output |
@@ -191,6 +196,7 @@ Where each reader's output comes from:
 | brainvss-k14gb.sample | taken from `.local-data/official/2026-11-30-official-1/k14g-d1-outputs.jsonl` |
 | rvss-d20.sample | taken from `.local-data/official/2026-11-30-official-1/run-rvss-d20/rvss.jsonl` |
 | brainvss-k15.sample | taken from `.local-data/official/2026-11-30-official-1/k15-outputs.jsonl` |
+| brainvss-v8a.sample | taken from `.local-data/official/2026-11-30-official-1/v8a-outputs.jsonl` |
 
 The linked spans judged in this run, with the numbers before and after they were judged: [concat/linked-spans.md](concat/linked-spans.md).
 
@@ -200,7 +206,7 @@ The cut measures of rVSS on the joined texts (safe cuts, junctions found, stabil
 
 | Item | Count |
 | --- | ---: |
-| Circuits sent to the judge in this run (items) | 3842 |
+| Circuits sent to the judge in this run (items) | 3959 |
 | Rows waiting for Codex when `judge` last ran | 71 (49 long-text rows, 9 linked spans) in 26 calls, about 225,442 input tokens |
 | Earlier verdicts used | 2026-11-29-nlu-benchmark: 1840; registry lines: 0 |
 
@@ -237,6 +243,9 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | brainvss-k15.sample | 1586 | 735 | 398 | 449 | 4 |
 | brainvss-k15.concat | 0 | 0 | 0 | 0 | 0 |
 | brainvss-k15.long | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8a.sample | 1586 | 731 | 396 | 459 | 0 |
+| brainvss-v8a.concat | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8a.long | 0 | 0 | 0 | 0 | 0 |
 | spacy.concat linked spans | 1 | 0 | 0 | 1 | 0 |
 | spacy.long linked spans | 4 | 0 | 0 | 3 | 1 |
 | rvss.concat linked spans | 11 | 0 | 0 | 11 | 0 |
@@ -255,6 +264,8 @@ Readings per reader and part before this run's judge: equal to a variant (L9), k
 | rvss-d20.long linked spans | 0 | 0 | 0 | 0 | 0 |
 | brainvss-k15.concat linked spans | 0 | 0 | 0 | 0 | 0 |
 | brainvss-k15.long linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8a.concat linked spans | 0 | 0 | 0 | 0 | 0 |
+| brainvss-v8a.long linked spans | 0 | 0 | 0 | 0 | 0 |
 
 Published 2026-11-30: 432 variants added to 152 files of nlu/.
 
@@ -274,7 +285,7 @@ Published 2026-11-30: 432 variants added to 152 files of nlu/.
 Commands (from `soplang-nlu`):
 
 ```sh
-node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --date 2026-11-30 --readers spacy,rvss,brainvss,hmm-rules,brainvss-k9,brainvss-k14,brainvss-k14gb,rvss-d20,brainvss-k15 --combine spacy+rvss,spacy+brainvss,rvss+brainvss,spacy+rvss+brainvss,spacy+hmm-rules,rvss+hmm-rules
+node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs all --seed 1 --date 2026-11-30 --readers spacy,rvss,brainvss,hmm-rules,brainvss-k9,brainvss-k14,brainvss-k14gb,rvss-d20,brainvss-k15,brainvss-v8a --combine spacy+rvss,spacy+brainvss,rvss+brainvss,spacy+rvss+brainvss,spacy+hmm-rules,rvss+hmm-rules
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs judge --seed 1 --date 2026-11-30 --judge   # --only-spans: the linked spans only
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs publish --seed 1 --date 2026-11-30
 node --max-old-space-size=8000 tests/benchmark/syntax/official/run-official.mjs report --seed 1 --date 2026-11-30
