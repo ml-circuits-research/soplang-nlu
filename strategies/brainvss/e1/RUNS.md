@@ -135,6 +135,25 @@ its soft kind (a 64-way softmax of the normalised window), while the probe fed t
 The size of the noise of a from-scratch pair is not known yet: e5-k2-s2 (seed 2) is queued (chain 8), and until it
 is read, differences of 30 to 50 messages are not conclusive.
 
+## Long training and the large set, measured on the official sample (coordinator, 2026-11-30/12-01 night)
+
+s1-k3-both continued one epoch per stage on records v6 to epoch 9 (chain 9; teacher-forced dev every move right:
+k4 1,175, k5 1,215, k6 1,229, k7 1,250, k8 1,279, k9 1,326 = 54.28%; the old lineage e2-k5 had 1,207 at 9 epochs),
+then continued on records v7, the large labelled set (chain 10, snapshot 5fc3380, tables carried over by word: 10,200
+of 22,804 rows). Free reading (greedy, valid rules) of the 1,600 messages of the official sample seed 1, levels with
+the verdicts known so far (no new judging: Codex stopped at its usage limit):
+
+| Model | Result |
+| --- | --- |
+| e2-k5 (the morning model, 9 epochs, no tables) | equal to a label variant 572; accepted earlier 396; rejected 597; not judged 0; GOAL 60.5% |
+| s1-both-k9 (9 epochs on v6, both tables) | equal 610; accepted 311; rejected 138; not judged 518; GOAL at least 57.6% |
+| v7c-k10 (+ 1 epoch of the large set) | equal 673; accepted 354; rejected 95; not judged 457; GOAL at least 64.2%, at most 92.8% |
+
+v7c-k10 against s1-both-k9: 969 identical circuits; 167 messages move to accepted, 3 move away. One epoch of the
+large set (with the benchmark's domains) gives the largest step of the day. Note: v7's dev split (5,580 messages,
+all domains) is not v6's (2,443), so the teacher-forced tables of v7 runs are not comparable with earlier ones; a
+few v7 dev records carry a gold key the reader's mask forbids (dev key loss 10,043, training key loss 0.06): to check.
+
 ## The noise of a from-scratch pair (coordinator, 2026-11-30 evening)
 
 | Run | Result |
