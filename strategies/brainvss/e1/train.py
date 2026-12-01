@@ -312,7 +312,7 @@ def evaluate(model, D, dev, bs=256, limit=0):
 
 # the arguments that fix the model's shape and inputs: an --eval-only run takes them from the --init model, not from the command line
 ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'no_stations', 'dist_stars', 'dist_dim', 'dist_scale', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
-             'one_softmax', 'joint', 'joint_norm')
+             'one_softmax', 'joint', 'joint_norm', 'msg_star', 'msg_star_decay', 'msg_star_max')
 
 
 def main():
@@ -364,6 +364,10 @@ def main():
     ap.add_argument('--dist-scale', type=float, default=2.0, help='with --dist-stars: s in exp(i s R v): star similarity about exp(-s^2 |v-u|^2 / 2)')
     ap.add_argument('--look-lex', action='store_true', help='PLATEAU.md: the route book\'s lexical lookahead drawing: the word\'s own star and the next word\'s star, '
                     'each bound to a learned star of the wire type (zero at the start), join the key vote')
+    ap.add_argument('--msg-star', action='store_true', help='RUNS.md "Whole-message context": every word\'s kind also hears the whole message (right context, '
+                    'left context, message star: fixed stars of the message\'s words), read by learned maps that start at zero (model.msg_context)')
+    ap.add_argument('--msg-star-decay', type=float, default=0.8, help='with --msg-star: the weight decay^(j-1) of the word j positions away in the right and left contexts')
+    ap.add_argument('--msg-star-max', type=int, default=0, help='with --msg-star: cap the contexts\' offsets at this many words (a local control; 0: the whole message)')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     ap.add_argument('--fast-real', action='store_true', help='SPEED.md: Re(x @ Y^H) and real-weighted mixes of complex stars as real matmuls (the same numbers up to float rounding)')
     ap.add_argument('--fast-votes', action='store_true', help='SPEED.md: the stack parts\' eight route-book votes in one pass sharing the terms the type tried does not change (the same numbers up to float rounding)')
@@ -419,7 +423,8 @@ def main():
     model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
                 fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
                 C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows, no_stations=a.no_stations,
-                dist_dim=a.dist_dim if a.dist_stars else 0, dist_scale=a.dist_scale).to(dev)
+                dist_dim=a.dist_dim if a.dist_stars else 0, dist_scale=a.dist_scale,
+                msg_star=a.msg_star, msg_decay=a.msg_star_decay, msg_max=a.msg_star_max).to(dev)
     dtab = None
     if a.dist_stars:    # the vectors table: the --init model's own when it has one (an evaluation reads what was trained), else the folder's
         if a.init: dtab = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('dist')

@@ -102,7 +102,8 @@ class GateMem(nn.Module):
 
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
-                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0, kind_rows=0, no_stations=False, dist_dim=0, dist_scale=2.0):
+                 fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0, kind_rows=0, no_stations=False, dist_dim=0, dist_scale=2.0,
+                 msg_star=False, msg_decay=0.8, msg_max=0):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -247,6 +248,20 @@ class E1(nn.Module):
             self.register_buffer('DV', torch.zeros(W.shape[0], dist_dim))
             self.register_buffer('RP', torch.as_tensor(np.random.default_rng(20261130).normal(0, 1, (D, dist_dim)).astype(np.float32)), persistent=False)
             self.lamd = nn.Parameter(torch.tensor([0.35, 0.6, 1.0, 2.0, 1.0, 0.6, 0.35]))
+        # --msg-star (RUNS.md, "Whole-message context"; docs/brainvss/book-changes.md): every word's kind also hears the whole
+        # message, not only the window p-3..p+3. Three fixed stars per token, made from the message's own word stars (and the
+        # punctuation after each word, permuted) by msg_context(), the one function both training (train.forward) and
+        # reading (decode.Reader.prepare) call through kinds(): the right context, sum over the following words of
+        # decay^(j-1) Zs(j) (x) X_{p+j} (Zs: the smooth relative-position phases); the left context, the same over the
+        # preceding words with Zs(-j); the message star, the bundle of every token. Each is normalised to a star. Learned:
+        # a complex linear read of each star per word kind, added to the kind scores of the first level (UM, C kinds) and
+        # of the second level (UM2, C2 kinds) before their softmax. UM and UM2 start at zero, so a model started from an
+        # init reads exactly as the init at step 0; their gradient is the context stars themselves (never zero). The stars
+        # are computed from the word ids on the fly: no new records. Made last (no torch random draws).
+        self.msg_star, self.msg_decay, self.msg_max = msg_star, msg_decay, msg_max
+        if msg_star:
+            self.register_buffer('mperm', torch.as_tensor(np.random.default_rng(20261201).permutation(D)), persistent=False)
+            self.UM = nn.Parameter(torch.zeros(3, C, D, 2)); self.UM2 = nn.Parameter(torch.zeros(3, C2, D, 2))
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
@@ -301,6 +316,30 @@ class E1(nn.Module):
     def Z(self, d):
         return polar(d.float()[:, None] * self.phi[None])
 
+    def msg_context(self, wid, left, right, ga):
+        """--msg-star: the whole-message context of every token of a run of messages (left/right: tokens to the message's
+        start/end; the same run kinds() gets, in training a batch, in reading one message) -> (3, n, D): the right context,
+        the left context and the message star, each normalised to unit phases (zero where there is nothing: the last token
+        has no right context). msg_max > 0 caps the offsets (a local control; 0: the whole message)"""
+        n = len(wid); D = self.D; dev = wid.device; ar = torch.arange(n, device=dev)
+        X = self.W[wid] + self.G[ga][:, self.mperm]
+        J = int(torch.maximum(left.max(), right.max()).item()) if n else 0
+        if self.msg_max: J = min(J, self.msg_max)
+        Fr = torch.zeros(n, D, dtype=torch.complex64, device=dev); Fl = torch.zeros_like(Fr)
+        for j in range(1, J + 1):
+            z = polar(j * self.phi_s)[None]; w = self.msg_decay ** (j - 1)
+            Fr = Fr + (w * z) * X[(ar + j).clamp(max=n - 1)] * (right >= j)[:, None]
+            Fl = Fl + (w * z.conj()) * X[(ar - j).clamp(min=0)] * (left >= j)[:, None]
+        seg = torch.cumsum((left == 0).long(), 0) - 1
+        Bm = torch.zeros(int(seg.max().item()) + 1 if n else 0, D, dtype=torch.complex64, device=dev).index_add(0, seg, X)[seg]
+        F = torch.stack([Fr, Fl, Bm])
+        return F / F.abs().clamp_min(1e-6)
+
+    def msg_scores(self, F, U):
+        """the learned read of the three context stars F (3, n, D) by U (3, C, D, 2) -> (n, C) kind scores"""
+        Uc = torch.view_as_complex(U)
+        return sum(self._re(F[k], Uc[k]) for k in range(3)) / math.sqrt(self.D)
+
     def kinds(self, wid, left, right, post, gb, ga, krow=None):
         """kinds of a run of messages' tokens (left/right: tokens to the message's start/end); krow: with --kind-lex, each
         token's row of TK when wid does not index the model's vocabulary (decode.py: by the word's text)"""
@@ -317,11 +356,14 @@ class E1(nn.Module):
             if self.dist_dim: x = x + self.lamd[j] * dstar[idx][:, self.rho[j]] * ok
         x = x / x.abs().clamp_min(1e-6)
         Kc = polar(self.K)
+        sc = self.beta_k * self._re(x, Kc) / self.D
+        if self.msg_star:       # --msg-star: the whole message's context joins the kind scores (zero at the start)
+            F = self.msg_context(wid, left, right, ga); sc = sc + self.msg_scores(F, self.UM)
         if self.kind_rows:      # --kind-lex: the word's own row joins the window's scores
             if krow is None:
                 V_ = len(self.kindrow); krow = torch.where(wid < V_, self.kindrow[wid.clamp(max=V_ - 1)], torch.full_like(wid, self.kind_rows))
-            pi = torch.softmax(self.beta_k * self._re(x, Kc) / self.D + self.TK[krow], -1)
-        else: pi = torch.softmax(self.beta_k * self._re(x, Kc) / self.D, -1)
+            pi = torch.softmax(sc + self.TK[krow], -1)
+        else: pi = torch.softmax(sc, -1)
         kap = self._mix(pi, Kc)
         x2 = 0
         for j, d in enumerate(range(-3, 4)):
@@ -330,7 +372,9 @@ class E1(nn.Module):
             x2 = x2 + self.lam2[j] * kap[idx][:, self.rho[j]] * ok
         x2 = x2 / x2.abs().clamp_min(1e-6)
         K2c = polar(self.K2)
-        pi2 = torch.softmax(self.beta_k2 * self._re(x2, K2c) / self.D, -1)
+        sc2 = self.beta_k2 * self._re(x2, K2c) / self.D
+        if self.msg_star: sc2 = sc2 + self.msg_scores(F, self.UM2)
+        pi2 = torch.softmax(sc2, -1)
         return kap + self.g2 * self._mix(pi2, K2c), pi
 
     def const_kind(self, terms):
