@@ -359,3 +359,25 @@ With 1–3 readings, c5 gained acceptance on 26 messages and lost it on 19, for 
 two on 278, and three on 164.
 
 Installed `v9-ka-c5-slim` as the library model on 2026-12-02.
+
+## Chain 22 on records v10 (December 2 iteration)
+
+`v10-ka-c6` started from `v9-ka-c5` and completed one epoch in 6,246 steps (1h 34m 30s). Both runs used the same architecture, optimization flags and seed. Each lexical table carried over all 23,142 c5 word rows into the 23,245-row v10 vocabulary. The v10 archive incorporates the convention relabels and new gap examples. The teacher-forced percentages use each archive's internal dev split. [Records and checks](../../../.local-data/brainvss/e1/v10/README.md)
+
+| Run | Messages | Close premature | Close missed | Stay after a close wrong | Open where the label places | Open wrong where the label opens | Key errors | Reopen / point choice / point target wrong | Messages with every move right | Dev loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v9-ka-c5 | 5776 | 739 | 745 | 289 | 221 | 742 | 703 | 29 of 469 / 30 of 575 / 58 of 42771 | 3603 (62.38%) | 0.5345 |
+| v10-ka-c6 | 5796 | 738 | 731 | 292 | 215 | 721 | 649 | 29 of 469 / 36 of 575 / 60 of 42925 | 3650 (62.97%) | 0.5314 |
+
+The official seed-1 sample contains 1,600 messages. The greedy and beam decoders both used snapshot `1f0a0b3`. Published readings reserve the first slot for valid greedy output, then add distinct beam-8 readings within one nat, up to three in all. Codex judged the new sample circuits (107 items across 3 packets). The original run key and prior verdicts were preserved.
+
+| Run | Reading policy | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v9-ka-c5 | Raw greedy | 808 | 233 | 391 | 1,432 (89.50%) | 156 | 0 | 12 |
+| v9-ka-c5 | First published | 808 | 236 | 392 | 1,436 (89.75%) | 163 | 0 | 1 |
+| v9-ka-c5 | Up to three | 876 | 275 | 336 | 1,487 (92.94%) | 112 | 0 | 1 |
+| v10-ka-c6 | Raw greedy | 824 | 215 | 403 | 1,442 (90.12%) | 150 | 0 | 8 |
+| v10-ka-c6 | First published | 824 | 216 | 403 | 1,443 (90.19%) | 156 | 0 | 1 |
+| v10-ka-c6 | Up to three | 892 | 270 | 331 | 1,493 (93.31%) | 106 | 0 | 1 |
+
+Allowing up to three readings gained 23 messages and lost 17 relative to c5. On the first published reading, c6 gained 35 and lost 28.
