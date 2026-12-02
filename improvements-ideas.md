@@ -162,6 +162,15 @@ messages, where it does worse.
   its 94 rejections (`.local-data/brainvss/v8als-review/rejected.txt`) found the judge right on most; 4-6 borderline
   ("Help." as an exclamation, a trailing "Why?" as its own fragment, a declarative ending in "?", question words
   left in place) that a convention decision could settle.
+- Cheaper judges (2026-12-02, `.local-data/brainvss/vibe-judge/README.md`, `.local-data/brainvss/claude-judge/README.md`):
+  blind against 170 Codex verdicts, vibe models (GLM-5.3, DeepSeek-v4-flash, Mistral Large) accept 21-34% of
+  Codex rejections; a Claude (Opus) agent judging by hand 11% (7-18%). None can accept circuits for a >99% claim;
+  their rejections agree with Codex 92-100%, so they can filter. GOAL stays known-verdict ranges until Codex.
+- brainVSS error types in the judged rejections (Claude judge, 270 rows), the systematic ones first:
+  auxiliary + main verb split or the wrong verb ("is it raining", "What is the weather like"); "'s" or a noun made
+  a verb ("each product's manufacturer", "today's schedule"); a verb lost inside a noun phrase (nvBench "group by",
+  "bin ... by", "Visualize" held as nouns); nvBench relative clauses written as questions ("For those employees
+  who ..."). Then attachments of relations, coordination scope, particles held as linking words.
 - At the end of the work: commit the best brainVSS model (slim file, ~24 MB) and rVSS d20 was installed on 2026-12-01.
 - brainVSS on the GPU (2026-12-01 evening): --loss-share is the base now (v8a-ls); v8b-ls (one more epoch), then
   v8a-ls-srl and v8a-ls-os (full-budget second chances of --starread-lin and --one-softmax). RUNS.md has the rows.
