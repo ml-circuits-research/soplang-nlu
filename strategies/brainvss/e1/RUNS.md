@@ -381,3 +381,7 @@ The official seed-1 sample contains 1,600 messages. The greedy and beam decoders
 | v10-ka-c6 | Up to three | 892 | 270 | 331 | 1,493 (93.31%) | 106 | 0 | 1 |
 
 Allowing up to three readings gained 23 messages and lost 17 relative to c5. On the first published reading, c6 gained 35 and lost 28.
+
+Installed `v10-ka-c6-slim` (24.0 MB) as the library model on 2026-12-03. All 240 greedy circuits, reading lists and
+station posteriors matched the official references from snapshot `1f0a0b3`; all inputs matched its c6 decode inputs.
+The older verifier input file differed only at “St.” in “High St. Kensington”. Median CPU time: 250 ms (four workers).
