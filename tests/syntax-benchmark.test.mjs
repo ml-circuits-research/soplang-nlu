@@ -540,7 +540,8 @@ test('the rules for judges use the key names of version 3 only', () => {
   for (const key of ['form', 'verb', 'auxiliary', 'negation', 'subject', 'complement', 'modifier', 'discourse', 'ellipsis', 'head', 'dependent', 'from', 'to', 'marker', 'attachment', 'conjunct', 'conjunction']) assert.match(rules, new RegExp('`' + key + '`', 'u'), key)
   for (const grade of ['L8', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6']) assert.match(rules, new RegExp('\\| ' + grade + ' \\|', 'u'))
   // 117 lines since the ten settled cases of the consistency check (7ffdbd4)
-  assert.ok(rules.split('\n').length < 120, 'short enough to be read again often')
+  // 117 lines at 7ffdbd4; the owner's odd-messages rule (19e6a26) and the four conventions settled on 2026-12-02 (6b94c12) brought it to 124
+  assert.ok(rules.split('\n').length < 126, 'short enough to be read again often')
 })
 
 test('an nlu circuit is rewritten by the rules of the specification', () => {
