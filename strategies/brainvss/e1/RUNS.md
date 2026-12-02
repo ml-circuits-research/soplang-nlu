@@ -385,3 +385,27 @@ Allowing up to three readings gained 23 messages and lost 17 relative to c5. On 
 Installed `v10-ka-c6-slim` (24.0 MB) as the library model on 2026-12-03. All 240 greedy circuits, reading lists and
 station posteriors matched the official references from snapshot `1f0a0b3`; all inputs matched its c6 decode inputs.
 The older verifier input file differed only at “St.” in “High St. Kensington”. Median CPU time: 250 ms (four workers).
+
+## Chain 23: capacity through deeper message context (2026-12-03)
+
+Chosen change: `--kind-attn-passes 2` instead of c6's single pass, keeping four heads and all other architecture,
+records v10 and loss flags. A second pass can attend to already contextualized word kinds. The one-pass attention
+was useful in chain 19; no deeper attention training run is recorded. The earlier 512-word-kind screen and enlarged
+pair memories did not establish a gain, so they are not repeated. This adds 24,700 learned numbers (98,800 bytes),
+with an expected slim export near 24.1 MB. The attention tensors gain a pass dimension, so this run starts from scratch
+rather than silently dropping incompatible c6 tensors.
+
+Budget: five epochs, about eight GPU hours at c6's 1h 35m per epoch. The original scratch-chain schedule is retained:
+two uninterrupted epochs, phase/scalar peak rates 0.02/0.005 and 5% warm-up, then three separate one-epoch continuations
+at 0.005/0.002. Seed 1, batch 128. `chain23.sh` uses only `tools/gpu-run.sh`, sequentially, and freezes a committed
+snapshot. `--epoch-checkpoints` saves/evaluates epoch 1 without restarting the initial two-epoch optimizer/scheduler.
+A CPU smoke run found its final tensors bit-identical with checkpointing disabled.
+
+Compare each epoch's internal-dev every-move-right count with c6's 3,650/5,796 (62.97%). The final official comparison
+uses raw greedy and up to three published readings, new Codex verdicts and `extract-many.mjs` against
+`brainvss-v10kac6gb`. This is a budgeted scratch capacity screen, not a matched-exposure isolation of architecture:
+c6 has a much longer inherited training history. The experiment is not installed as the library model.
+
+Preflight checks: the two-pass CPU smoke trained four steps and saved epoch 1 at step 2; final state tensors were
+bit-identical with checkpointing disabled. The standing 200-message parity test passed with the two-pass smoke model
+(0 context, score, legality or forced-loop differences; 153 seconds).

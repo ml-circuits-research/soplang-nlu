@@ -320,6 +320,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--train', required=True); ap.add_argument('--eval', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--epochs', type=float, default=2); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--epoch-checkpoints', action='store_true', help='save and evaluate each intermediate full epoch without restarting Adam or OneCycle')
     ap.add_argument('--D', type=int, default=1024); ap.add_argument('--M', type=int, default=256); ap.add_argument('--bs', type=int, default=256)
     ap.add_argument('--lr', type=float, default=0.01); ap.add_argument('--no-gate-loss', action='store_true')
     ap.add_argument('--lr-phase', type=float, default=None, help='PLATEAU.md: peak learning rate of the phase tables (model.phase_params: kind stars, '
@@ -501,7 +502,7 @@ def main():
     max_lr = a.lr if len(opt.param_groups) == 1 else [g['lr'] for g in opt.param_groups]
     pct = min(0.3, max(0.05, 3 / steps_total)) if a.pct_start is None and steps_total else a.pct_start
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=max_lr, total_steps=steps_total, pct_start=pct) if steps_total else None
-    step = 0; t1 = time.time(); log = []; nforb = 0
+    step = 0; t1 = time.time(); log = []; nforb = 0; epoch = 0; epoch_eval_s = 0.0
     while step < steps_total:
         np.random.shuffle(order)
         for s in range(0, len(order), a.bs):
@@ -519,7 +520,19 @@ def main():
                     accs = {kn: float((r & (kind == K[kn]) & (lab >= 0)).sum() / ((kind == K[kn]) & (lab >= 0)).sum().clamp_min(1)) for kn in ('PLACE', 'CLOSE', 'OPEN', 'CHILD')}
                 line = f'step {step}/{steps_total} ' + ' '.join(f'{k} {v.item():.4f}' for k, v in L.items()) + ' | ' + ' '.join(f'{k} {v:.3f}' for k, v in accs.items()) + f' | forbidden key records {int(nforb)}' + f' | {time.time()-t1:.0f}s'
                 print(line, flush=True); log.append(line)
-    train_s = time.time() - t1
+        epoch += 1
+        if a.epoch_checkpoints and step < steps_total:
+            et = time.time()
+            epoch_dir = os.path.join(a.out, 'epoch-%d' % epoch); os.makedirs(epoch_dir, exist_ok=True)
+            torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps,
+                        **({'dist': dtab} if dtab is not None else {})}, os.path.join(epoch_dir, 'model.pt'))
+            epoch_res = {'args': vars(a), 'epoch': epoch, 'steps': step,
+                         'train seconds': round(time.time() - t1 - epoch_eval_s),
+                         'dev split (teacher forcing)': evaluate(model, Sub(TR, devsplit), dev, limit=a.eval_limit)}
+            json.dump(epoch_res, open(os.path.join(epoch_dir, 'result.json'), 'w'), indent=1)
+            print('epoch checkpoint:', epoch_dir, flush=True)
+            epoch_eval_s += time.time() - et
+    train_s = time.time() - t1 - epoch_eval_s
     if not a.eval_only: torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps, **({'dist': dtab} if dtab is not None else {})}, a.out + '/model.pt')
     res = {'args': vars(a), 'learned parameters': sum(nparam.values()), 'parameters by tensor': nparam, 'train messages': int(len(order)),
            'steps': step, 'train seconds': round(train_s), 'log': log[-5:],
