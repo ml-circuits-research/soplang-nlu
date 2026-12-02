@@ -930,10 +930,14 @@ const QUANTITY_PHRASE = /^(?:a pair|a couple|all|every one)$/iu
 function spannedWires(text, sop) {
   const normal = normalForm(text, sop)
   if (!normal?.core) return null
-  const check = validateSyntax(text, normal.sop)
+  return alignedWires(text, normal.sop)
+}
+/** As-written wire order and word placements, for audits where order itself is evidence. */
+export function alignedWires(text, sop) {
+  const check = validateSyntax(text, sop)
   if (!check.valid) return null
   let place = 0
-  const wires = parseCircuit(normal.sop).map(wire => ({id: wire.id, type: wire.type, slots: wire.slots.map(([key, raw]) => {
+  const wires = parseCircuit(sop).map(wire => ({id: wire.id, type: wire.type, slots: wire.slots.map(([key, raw]) => {
     const kind = schema[wire.type][key].kind
     if (kind === 'ref') return {key, ref: raw.slice(1)}
     if (kind === 'string') { const {first, last} = check.placements[place++]; return {key, span: [first, last]} }
