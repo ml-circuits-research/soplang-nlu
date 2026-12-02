@@ -48,7 +48,7 @@ Options (or environment variables):
 directly (`tests/benchmark/syntax/official/strategies.mjs`).
 
 **The installed model.** `.local-data/brainvss/model/current` is a symbolic link; now `v8b-ka-c2-slim`, the run
-`e1/runs/v8b-ka-c2` (official GOAL 89.3-95.2% with 1-3 readings, 77 known rejections, 2026-12-02) without its fixed
+`e1/runs/v8b-ka-c2` (official GOAL 91.9% with 1-3 readings once Codex judged every reading, 2026-12-02) without its fixed
 star tables; before it `v8a-ls-slim` (89.1-94.1%, 2026-12-01), kept in the folder. To switch:
 
 ```sh

@@ -302,3 +302,25 @@ from commit 6bdba8a on give the same moves as before up to float rounding (check
 beam 300/300 n-best lists, long texts greedy 263/263 and beam 33/33; log-scores within 7e-5). Decode scripts may add
 `--fast`; the library worker uses it by default. `--end-gather` (off by default) changes readings that would otherwise
 end with no reading; the worker uses it only as a second try for those.
+
+## All readings judged (Codex, 2026-12-02)
+
+Codex (gpt-6.2-sol, full mode) judged the 1,371 readings still waiting across 18 brainVSS runs of the official sample
+(packets 49-53 of `eval-results/2026-11-30-official-1/judging`); at most 4 messages per run stay without a verdict.
+True GOAL (a message counts when one of its readings equals a label or is judged L8), out of 1,600:
+
+| Run | GOAL |
+| --- | --- |
+| v8b-ka-c2, 1-3 readings (installed) | 91.9% (1,471 accepted, 128 rejected) |
+| v8b-ka-c1, 1-3 readings | 91.9% |
+| v8b-ls, 1-3 readings | 91.0% |
+| v8a-ls, 1-3 readings | 90.5% |
+| v8a, 1-3 readings | 88.1% |
+| v8b-ka-c1 / v8b-ka-c2, greedy | 88.3% / 88.3% |
+| v8b-ls, greedy | 87.1% |
+| v8b-ka, v8b-ms, v8a-ls, v8a-ls-srl, v8a-ls-os, v8a-srl, v8a, greedy | 86.1, 85.8, 85.6, 85.1, 84.0, 82.9, 82.1% |
+| k15, k15lr, greedy | 80.9, 78.3% |
+
+The ranking is the one the known-verdict ranges gave; no experiment was underrated. Error types of the installed
+model's 128 rejected messages and 1,714 plausible circuits that match no label (869 messages; 395 given by 10 or
+more runs): `.local-data/brainvss/codex-judge-2026-12-02.md`, `.local-data/brainvss/l10-candidates-2026-12-02.jsonl`.
