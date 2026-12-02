@@ -47,8 +47,9 @@ Options (or environment variables):
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
 directly (`tests/benchmark/syntax/official/strategies.mjs`).
 
-**The installed model.** `.local-data/brainvss/model/current` is a symbolic link; now `v8a-ls-slim`, the run
-`e1/runs/v8a-ls` (official GOAL 89.1-94.1% with 1-3 readings, 2026-12-01) without its fixed star tables. To switch:
+**The installed model.** `.local-data/brainvss/model/current` is a symbolic link; now `v8b-ka-c2-slim`, the run
+`e1/runs/v8b-ka-c2` (official GOAL 89.3-95.2% with 1-3 readings, 77 known rejections, 2026-12-02) without its fixed
+star tables; before it `v8a-ls-slim` (89.1-94.1%, 2026-12-01), kept in the folder. To switch:
 
 ```sh
 cd .local-data/brainvss/model
@@ -70,6 +71,9 @@ the slim model, every message gives the same words and gaps, the same station po
 `v8a-ls-outputs.jsonl` and the same 1-3 readings as `v8alsg-d1-outputs.jsonl` (56 of the 240 have more than one
 reading; the 2 messages with no greedy circuit match too). The full 602 MB model gives the same on the first 100. The
 words, gaps and station posteriors match on all 1,600 messages. Results: `.local-data/brainvss/model/verify-*.jsonl`.
+v8b-ka-c2-slim (2026-12-02, decode `--fast`): the first 240 messages give the same inputs, stations, greedy circuit
+(`v8b-ka-c2-n-outputs.jsonl`) and 1-3 readings (`kac2nb-outputs.jsonl`); 3 readings median 0.33 s, mean 0.52 s per
+message (`--greedy-ref v8b-ka-c2-n-outputs.jsonl --readings-ref kac2nb-outputs.jsonl`).
 
 ```sh
 node strategies/brainvss/verify-official.mjs --count 240 --jobs 4 --model .local-data/brainvss/model/v8a-ls-slim

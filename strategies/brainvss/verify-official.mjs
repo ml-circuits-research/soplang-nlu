@@ -1,7 +1,7 @@
 // brainvss strategy check: the library strategy (index.mjs, worker.py) against the official run's brainVSS outputs,
 // which were decoded from precomputed files (.local-data/official/2026-11-30-official-1: decode-v8a-ls.sh greedy ->
 // v8a-ls-outputs.jsonl; decode-v8alsnb.sh n-best + nbest-readings.mjs --greedy --delta 1 -> v8alsg-d1-outputs.jsonl).
-//   node strategies/brainvss/verify-official.mjs [--model <dir>] [--from 0] [--count 200] [--jobs 3] [--readings 3] [--out <file.jsonl>]
+//   node strategies/brainvss/verify-official.mjs [--model <dir>] [--from 0] [--count 200] [--jobs 3] [--readings 3] [--out <file.jsonl>] [--greedy-ref v8a-ls-outputs.jsonl] [--readings-ref v8alsg-d1-outputs.jsonl] (file names in the official folder)
 // Checks, per message: the words and gaps equal inputs.jsonl; the station posteriors computed now equal
 // stations-fresh.jsonl; the greedy circuit equals v8a-ls-outputs.jsonl; the readings equal v8alsg-d1-outputs.jsonl
 // (readings 3 only). Every worker is one process on the CPU, one thread. Prints a summary with ms per message.
@@ -18,8 +18,8 @@ const max = +opt('--readings', 3), outFile = opt('--out', null)
 const jsonl = f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const inputs = jsonl(O + 'inputs.jsonl').slice(from, from + count)
 const stations = new Map(jsonl(O + 'stations-fresh.jsonl').map(o => [o.key, JSON.stringify(o.post)]))
-const greedyRef = new Map(jsonl(O + 'v8a-ls-outputs.jsonl').map(o => [o.text, o]))
-const readRef = new Map(jsonl(O + 'v8alsg-d1-outputs.jsonl').map(o => [o.text, o]))
+const greedyRef = new Map(jsonl(O + opt('--greedy-ref', 'v8a-ls-outputs.jsonl')).map(o => [o.text, o]))
+const readRef = new Map(jsonl(O + opt('--readings-ref', 'v8alsg-d1-outputs.jsonl')).map(o => [o.text, o]))
 
 const results = new Array(inputs.length)
 let next = 0
