@@ -11,19 +11,14 @@
 import {spawn} from 'node:child_process'
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
-import {wordsOf} from '../../lib/syntax.mjs'
+import {readerInput} from '../../lib/syntax.mjs'
 import {writeNodes} from './writer.mjs'
 import {stationPosteriors} from './data/stations.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
 export const installedModel = fileURLToPath(new URL('../../.local-data/rvss/model/current', import.meta.url))
 
-function inputOf(text) {
-  const ws = wordsOf(text); let prev = 0; const gaps = []
-  for (const w of ws) { gaps.push(text.slice(prev, w.start).replace(/\s+/gu, '')); prev = w.end }
-  gaps.push(text.slice(prev).replace(/\s+/gu, ''))
-  return {words: ws.map(w => w.text), gaps}
-}
+const inputOf = readerInput      // lib/syntax.mjs: words and the marks between them
 
 async function openWorker({python = process.env.SOP_NLU_RVSS_PYTHON ?? 'python3', modelPath = process.env.SOP_NLU_RVSS_MODEL ?? installedModel, device = process.env.SOP_NLU_RVSS_DEVICE ?? 'cpu', timeoutMs = 60000} = {}) {
   const child = spawn(python, ['-u', workerPath, '--model', modelPath, '--device', device], {stdio: ['pipe', 'pipe', 'pipe']})

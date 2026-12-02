@@ -19,7 +19,7 @@ import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
-import {wordsOf, validateSyntax} from '../../lib/syntax.mjs'
+import {readerInput, validateSyntax} from '../../lib/syntax.mjs'
 import {stationPosteriors} from '../../lib/stations.mjs'
 import {replay} from '../rvss/hierarchy-checks/v2/oracle2.mjs'
 import {normalForm} from '../../tests/benchmark/syntax/lib.mjs'
@@ -27,12 +27,8 @@ import {normalForm} from '../../tests/benchmark/syntax/lib.mjs'
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
 export const installedModel = fileURLToPath(new URL('../../.local-data/brainvss/model/current', import.meta.url))
 
-export function inputOf(text) {
-  const ws = wordsOf(text); let prev = 0; const gaps = []
-  for (const w of ws) { gaps.push(text.slice(prev, w.start).replace(/\s+/gu, '')); prev = w.end }
-  gaps.push(text.slice(prev).replace(/\s+/gu, ''))
-  return {words: ws.map(w => w.text), gaps}
-}
+// the reader's words and gaps: lib/syntax.mjs readerInput (the same as the training records, rvss model/export.mjs)
+export const inputOf = readerInput
 
 function defaultPython() {
   if (process.env.SOP_NLU_BRAINVSS_PYTHON) return process.env.SOP_NLU_BRAINVSS_PYTHON

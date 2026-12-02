@@ -106,3 +106,20 @@ test('the contract reads nothing outside this package', () => {
   assert.doesNotMatch(source, /knowledgeDir|sop-knowledge-worlds|sopworld|SOP_KNOWLEDGE_DIR/u)
   assert.deepEqual([...source.matchAll(/^import .* from '([^']+)'/gmu)].map(match => match[1]), ['node:fs'])
 })
+
+test('readerInput leaves abbreviation dots and spaced clock colons out of the gaps, never changes the words', async () => {
+  const {readerInput, wordsOf} = await import('../lib/syntax.mjs')
+  const gapsAfter = (text, word) => { const {words, gaps} = readerInput(text); return gaps[words.indexOf(word) + 1] }
+  for (const [text, word] of [['i want to hear the last news from c. n. n.', 'c'], ['please give me detail of o. zaalima song', 'o'],
+    ['Show Oma Y. Ayoub Moms upcoming birthdays', 'Y'], ['The ATM on High St. Kensington kept my card.', 'St'],
+    ['play music in nash f. m. ninety two', 'm'], ['Change the brunch to 10: 30 am.', '10'], ['Who wrote it, H. P. Lovecraft?', 'P']])
+    assert.equal(gapsAfter(text, word), '', text)
+  for (const [text, word] of [['Hey, link Power grid to Substation A. That would help.', 'A'], ['Okay, at 10:20 p.m. Actually, fine.', 'm'],
+    ['type in new values for Series 2: 19, 21, 23', '2'], ['its kinda fake to e. i really do not like it', 'e'], ['I prefer Lyft. I also have one.', 'Lyft']])
+    assert.notEqual(gapsAfter(text, word), '', text)
+  const text = 'Mr. Ross met Dr. J. Doe at 9: 30 a.m. Then he left.'
+  const {words, gaps} = readerInput(text)
+  assert.deepEqual(words, wordsOf(text).map(w => w.text))
+  assert.equal(gaps.length, words.length + 1)
+  assert.equal(gaps[words.indexOf('Then')], '.')
+})

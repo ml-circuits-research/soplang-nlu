@@ -8,7 +8,7 @@ import {dirname, join} from 'node:path'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {derive, replay, Fail} = await import(join(root, 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs'))
-const {coreOf, wordsOf} = await import(root + 'lib/syntax.mjs')
+const {coreOf, readerInput} = await import(root + 'lib/syntax.mjs')
 
 const [what, ...rest] = process.argv.slice(2)
 const outFile = rest.at(-1)
@@ -32,10 +32,8 @@ for (const {id, text} of sample) {
   let same = false
   try { same = coreOf(text, replay(text, d.moves)) === coreOf(text, normal.sop) } catch { same = false }
   if (!same) { leave('replay differs'); continue }
-  const ws = wordsOf(text); let prev = 0; const gaps = []
-  for (const w of ws) { gaps.push(text.slice(prev, w.start).replace(/\s+/gu, '')); prev = w.end }
-  gaps.push(text.slice(prev).replace(/\s+/gu, ''))
-  out.push({id, text, area: id.startsWith('general/') || id.startsWith('nlu/') ? 'general' : 'webmeet', words: ws.map(w => w.text), gaps, moves: d.moves})
+  const {words, gaps} = readerInput(text)
+  out.push({id, text, area: id.startsWith('general/') || id.startsWith('nlu/') ? 'general' : 'webmeet', words, gaps, moves: d.moves})
 }
 mkdirSync(dirname(outFile), {recursive: true})
 writeFileSync(outFile, out.map(o => JSON.stringify(o)).join('\n') + '\n')
