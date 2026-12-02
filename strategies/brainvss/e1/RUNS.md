@@ -168,7 +168,11 @@ the verdicts known so far (no new judging: Codex stopped at its usage limit):
 | v8b-ka-c1 (v8b-ka + 1 epoch of v8, the same flags; chain 19's continuation of the best) | v8 dev every move right 3,402 = 60.62% (v8b-ka 59.93%, v8b-ls 59.87%); equal 810 (v8b-ls 778); known accepted 554; known rejected 120 (146); not judged 109; GOAL at least 85.3%, at most 92.1% (one reading; v8b-ls 84.3-90.3%): the best so far, still climbing with epochs |
 | v8b-ka-c1, 1-3 readings (greedy first plus beam-8 n-best within 1 nat; decode --fast, snapshot f556cec: 5 min on 4 CPU processes; 1,140 messages with one reading, 300 with two, 160 with three) | accepted (equal or known accepted, any reading) 1,425; known rejected 85 (v8b-ls 85); not judged 90; GOAL at least 89.1%, at most 94.7% (v8b-ls 88.6-94.6%): the one-reading gain mostly reaches messages the beam already covered |
 | v8b-ka-c2 (v8b-ka-c1 + 1 epoch of v8, the same flags) | v8 dev every move right 3,474 = 61.90% (c1 60.62%); one reading: equal 802 (c1 810); known accepted 554; known rejected 113 (120); not judged 123; GOAL at least 84.8%, at most 92.4% |
-| v8b-ka-c2, 1-3 readings (decode --fast) | accepted 1,428; known rejected 77 (c1 85, v8b-ls 85); not judged 95; GOAL at least 89.3%, at most 95.2%: the fewest known rejections so far; installed as the library model |
+| v8b-ka-c2, 1-3 readings (decode --fast) | accepted 1,428; known rejected 77 (c1 85, v8b-ls 85); not judged 95; GOAL at least 89.3%, at most 95.2%: the fewest known rejections so far |
+| v8b-ka-c3 (chain 20, v8b-ka-c2 + 1 epoch of v8 with `--kind-attn 4`) | v8 dev every move right 3,467 = 61.78%. Greedy free reading had 804 equal, 574 known accepted, 172 known rejected, 37 waiting and 13 with no reading. GOAL 86.1-88.4% at decode time. |
+| v8b-ka-c3, 1-3 readings (decode `--fast`) | At decode time, 1,446 accepted, 108 known rejected and 46 waiting. GOAL 90.4-93.3%. |
+| v8b-ka-c4 (chain 20, v8b-ka-c3 + 1 epoch of v8 with `--kind-attn 4`) | v8 dev every move right 3,507 = 62.49%. Greedy free reading had 811 equal, 593 known accepted, 146 known rejected, 42 waiting and 8 with no reading. GOAL 87.8-90.4% at decode time. |
+| v8b-ka-c4, 1-3 readings (decode `--fast`) | At decode time, 1,473 accepted, 83 known rejected, 42 waiting and 2 with no reading. GOAL 92.1-94.7%. |
 | model size | model.pt is 602 MB, but 577 MB of it is the word-star table W (70,384 words × 1,024 complex numbers), a fixed buffer seeded from each word's text (stars.py seeded), never learned: it can be rebuilt at load time. The learned part is about 25 MB (per-word tables TK/TL 7.6 MB, the rest gates and route book) |
 | speed benchmark (snapshot 5504afb, 100 timed steps each, GB10) | messages/s: b128 plain 142, b128 bf16 144, b128 bf16 + compile 151, b256 plain 142: the GPU is saturated by memory-bound elementwise work on complex tensors; bf16, compile and larger batches give at most 6%. Results in .local-data/brainvss/e1/speed/out/results.md |
 
@@ -307,13 +311,16 @@ end with no reading; the worker uses it only as a second try for those.
 
 Codex (gpt-6.2-sol, full mode) judged the 1,371 readings still waiting across 18 brainVSS runs of the official sample
 (packets 49-53 of `eval-results/2026-11-30-official-1/judging`); at most 4 messages per run stay without a verdict.
-True GOAL (a message counts when one of its readings equals a label or is judged L8), out of 1,600:
+The table includes later verdicts for c2, c3 and c4. GOAL counts a message as accepted when any reading equals a label
+or receives an L8 verdict. The denominator is all 1,600 messages.
 
 | Run | GOAL |
 | --- | --- |
-| v8b-ka-c2, 1-3 readings (installed) | 91.9% (1,471 accepted, 128 rejected) |
+| v8b-ka-c4, 1-3 readings (installed) | 92.5% (1,480 accepted, 117 rejected, 2 with no reading, 1 waiting) |
+| v8b-ka-c2, 1-3 readings | 92.1% (1,474 accepted) |
 | v8b-ka-c1, 1-3 readings | 91.9% |
 | v8b-ls, 1-3 readings | 91.0% |
+| v8b-ka-c3, 1-3 readings | 90.9% (1,454 accepted, 145 rejected, 1 waiting) |
 | v8a-ls, 1-3 readings | 90.5% |
 | v8a, 1-3 readings | 88.1% |
 | v8b-ka-c1 / v8b-ka-c2, greedy | 88.3% / 88.3% |
@@ -321,6 +328,5 @@ True GOAL (a message counts when one of its readings equals a label or is judged
 | v8b-ka, v8b-ms, v8a-ls, v8a-ls-srl, v8a-ls-os, v8a-srl, v8a, greedy | 86.1, 85.8, 85.6, 85.1, 84.0, 82.9, 82.1% |
 | k15, k15lr, greedy | 80.9, 78.3% |
 
-The ranking is the one the known-verdict ranges gave; no experiment was underrated. Error types of the installed
-model's 128 rejected messages and 1,714 plausible circuits that match no label (869 messages; 395 given by 10 or
+The earlier c2 analysis covers its 128 rejected messages at the time and 1,714 plausible circuits that match no label (869 messages; 395 given by 10 or
 more runs): `.local-data/brainvss/codex-judge-2026-12-02.md`, `.local-data/brainvss/l10-candidates-2026-12-02.jsonl`.

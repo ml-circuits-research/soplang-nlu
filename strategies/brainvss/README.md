@@ -47,9 +47,10 @@ Options (or environment variables):
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
 directly (`tests/benchmark/syntax/official/strategies.mjs`).
 
-**The installed model.** `.local-data/brainvss/model/current` is a symbolic link; now `v8b-ka-c2-slim`, the run
-`e1/runs/v8b-ka-c2` (official GOAL 91.9% with 1-3 readings once Codex judged every reading, 2026-12-02) without its fixed
-star tables; before it `v8a-ls-slim` (89.1-94.1%, 2026-12-01), kept in the folder. To switch:
+**The installed model.** `.local-data/brainvss/model/current` points to `v8b-ka-c4-slim`, the 23.9 MB export of
+`e1/runs/v8b-ka-c4`. On the official 1,600-message sample with 1-3 readings, the Codex judging results on 2026-12-02
+gave c4 **92.5% GOAL** (1,480 accepted, 117 rejected, 2 with no reading, 1 waiting). The c2 and c3 runs scored
+92.1% and 90.9%, respectively. To switch models, run
 
 ```sh
 cd .local-data/brainvss/model
@@ -67,16 +68,19 @@ puts zero views without memory in their place. Training cannot start from a slim
 
 **Checked against the official run** (`verify-official.mjs`; `.local-data/official/2026-11-30-official-1`, whose
 brainVSS outputs were decoded from precomputed files): on the first 240 messages of the sample, with
-the slim model, every message gives the same words and gaps, the same station posteriors, the same greedy circuit as
+the earlier `v8a-ls-slim` model, every message gives the same words and gaps, the same station posteriors, the same greedy circuit as
 `v8a-ls-outputs.jsonl` and the same 1-3 readings as `v8alsg-d1-outputs.jsonl` (56 of the 240 have more than one
 reading; the 2 messages with no greedy circuit match too). The full 602 MB model gives the same on the first 100. The
 words, gaps and station posteriors match on all 1,600 messages. Results: `.local-data/brainvss/model/verify-*.jsonl`.
-v8b-ka-c2-slim (2026-12-02, decode `--fast`): the first 240 messages give the same inputs, stations, greedy circuit
-(`v8b-ka-c2-n-outputs.jsonl`) and 1-3 readings (`kac2nb-outputs.jsonl`); 3 readings median 0.33 s, mean 0.52 s per
-message (`--greedy-ref v8b-ka-c2-n-outputs.jsonl --readings-ref kac2nb-outputs.jsonl`).
+
+With the installed `v8b-ka-c4-slim` and `--fast`, 239 of the first 240 official messages gave identical results.
+The one difference, `nlu/banking77/0002.csv#53` (“High St. Kensington”), is expected. After the official decode,
+commit `f9ac36e` changed the reader input so the dot after “St” no longer marks a sentence boundary. Median CPU time was
+279 ms per message for 1-3 readings.
 
 ```sh
-node strategies/brainvss/verify-official.mjs --count 240 --jobs 4 --model .local-data/brainvss/model/v8a-ls-slim
+node strategies/brainvss/verify-official.mjs --count 240 --jobs 4 \
+  --greedy-ref v8b-ka-c4-n-outputs.jsonl --readings-ref v8bkac4nb-outputs.jsonl
 ```
 
 **Speed** (CPU, one thread per worker, 4 workers side by side while training ran on the machine; before decode.py
