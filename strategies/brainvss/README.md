@@ -25,7 +25,7 @@ How a message is read:
 
 | Step | What |
 | --- | --- |
-| Words and gaps | `wordsOf` of `lib/syntax.mjs` (as `strategies/rvss/model/io.mjs` `input`) |
+| Words and gaps | `readerInput` of `lib/syntax.mjs` (also `strategies/rvss/model/io.mjs` `input` and the training export `strategies/rvss/model/export.mjs`): the words of `wordsOf` and the marks between them; a "." of an abbreviation ("c. n. n.", "Oma Y. Ayoub", "High St. Kensington") and the ":" of a spaced clock time ("10: 30 am") are left out of their gaps (since 2026-12-02; the records of distill21s still have them, see `docs/reference/library.md`) |
 | Station posteriors | `lib/stations.mjs`, default station model `webmeet-2026-11-27`, computed per message: the same numbers as the precomputed `stations-fresh.jsonl` files (checked, below) |
 | Greedy decode | `decode.py --beam 1 --end-open --valid-rules 1` (branch 3): the first reading |
 | Beam decode | `decode.py --beam 8 --nbest 8 --branch 4 --end-open --valid-rules 1`, only when more than one reading is asked |

@@ -783,7 +783,7 @@ not labelled on pairs.
 
 | Part | Note |
 | --- | --- |
-| tokenizer | `wordsOf`, the contract of all strategies; punctuation marks between words |
+| tokenizer | `wordsOf`, the contract of all strategies; punctuation marks between words (`readerInput` of `lib/syntax.mjs` since 2026-12-02: abbreviation dots and the ":" of a spaced clock time left out) |
 | control loop | the left-to-right walk over words (or the bottom-up loop over pairs) and the explicit list of open constellations, in order |
 | domains | placements and moves are restricted to the keys a type has in the schema |
 | opening conventions | the times at which the oracle opens each wire and the gathering of conjuncts (section 8.2): training only, but a structural prior that shapes what is learned |

@@ -7,15 +7,10 @@ import {createReadStream, createWriteStream, readFileSync, writeFileSync} from '
 import {createGunzip, gunzipSync} from 'node:zlib'
 import {createInterface} from 'node:readline'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {wordsOf, validateSyntax} = await import(root + 'lib/syntax.mjs')
+const {readerInput, validateSyntax} = await import(root + 'lib/syntax.mjs')
 const {writeNodes} = await import(root + 'strategies/rvss/writer.mjs')
 const [cmd, a, b, c3] = process.argv.slice(2)
-export function input(text) {
-  const ws = wordsOf(text); let prev = 0; const gaps = []
-  for (const w of ws) { gaps.push(text.slice(prev, w.start).replace(/\s+/gu, '')); prev = w.end }
-  gaps.push(text.slice(prev).replace(/\s+/gu, ''))
-  return {words: ws.map(w => w.text), gaps}
-}
+export const input = readerInput      // lib/syntax.mjs: words and the marks between them (abbreviation dots left out)
 if (cmd === 'inputs-dev') {
   const out = createWriteStream(a); let n = 0
   for await (const l of createInterface({input: createReadStream(root + '.local-data/rvss/distill.jsonl.gz').pipe(createGunzip())})) {
