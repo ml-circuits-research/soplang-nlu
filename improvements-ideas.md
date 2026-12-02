@@ -166,6 +166,14 @@ messages, where it does worse.
   blind against 170 Codex verdicts, vibe models (GLM-5.3, DeepSeek-v4-flash, Mistral Large) accept 21-34% of
   Codex rejections; a Claude (Opus) agent judging by hand 11% (7-18%). None can accept circuits for a >99% claim;
   their rejections agree with Codex 92-100%, so they can filter. GOAL stays known-verdict ranges until Codex.
+- Judge conventions settled (owner, 2026-12-02; `.local-data/brainvss/rootcause-128-2026-12-02.md` fix 1): four
+  settled cases added to `tests/benchmark/syntax/rules.md`, the way most labels write them: the fragment of an opening
+  nominal may be written as the last wire (about 6,100 training labels do so, against about 1,250 that write it
+  first); "from high to low order" with "low" a dependent of "order" (188 of 201 training rows); "row M standard seats
+  please" passes with "row" as verb or as a noun; a range like "10-12" after a noun counts as a number. 14 rejected
+  readings of the official run (all readers) judged again by Codex (packet 54): 12 now accepted. brainvss-kac2gb
+  goes from 1,471 to 1,474 of 1,600 accepted (GOAL 91.9% -> 92.1%; 125 rejected, 1 waiting). The other cause-e
+  messages (#29, #56, #74, #95) were left: there the judge agrees with the labels.
 - brainVSS error types in the judged rejections (Claude judge, 270 rows), the systematic ones first:
   auxiliary + main verb split or the wrong verb ("is it raining", "What is the weather like"); "'s" or a noun made
   a verb ("each product's manufacturer", "today's schedule"); a verb lost inside a noun phrase (nvBench "group by",
