@@ -330,3 +330,30 @@ or receives an L8 verdict. The denominator is all 1,600 messages.
 
 The earlier c2 analysis covers its 128 rejected messages at the time and 1,714 plausible circuits that match no label (869 messages; 395 given by 10 or
 more runs): `.local-data/brainvss/codex-judge-2026-12-02.md`, `.local-data/brainvss/l10-candidates-2026-12-02.jsonl`.
+
+## Chain 21 on records v9 (2026-12-02)
+
+`v9-ka-c5` continued from `v8b-ka-c4` for one epoch with the c4 flags and learning rates.
+The training records changed from v8 to v9. Snapshot `6caec66` carried all 22,944 c4 word rows into
+each of the two 23,142-row lexical tables. The 6,233 training steps took 1h 33m 37s.
+The teacher-forced percentages use each archive's internal dev split.
+
+| Run | Messages | Close premature | Close missed | Stay after a close wrong | Open where the label places | Open wrong where the label opens | Key errors | Reopen / point choice / point target wrong | Messages with every move right | Dev loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| v8b-ka-c4 | 5612 | 725 | 743 | 277 | 224 | 710 | 702 | 29 of 446 / 35 of 572 / 61 of 41689 | 3507 (62.49%) | 0.5204 |
+| v9-ka-c5 | 5776 | 739 | 745 | 289 | 221 | 742 | 703 | 29 of 469 / 30 of 575 / 58 of 42771 | 3603 (62.38%) | 0.5345 |
+
+On the 1,600-message official sample, both c5 decodes used the words and gaps from `readerInput` in
+`6caec66`. This updated the gaps on 13 messages and preserved all station keys. The 1–3 reading
+result used greedy first, then distinct beam readings within one nat of the best beam score.
+Codex judged all 116 new readings in packet 56. The table scores both models after judging.
+
+| Run | Readings | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading (L0) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v8b-ka-c4 | 1–3 | 873 | 274 | 333 | 1,480 (92.50%) | 118 | 0 | 2 |
+| v9-ka-c5 | Greedy | 808 | 233 | 391 | 1,432 (89.50%) | 156 | 0 | 12 |
+| v9-ka-c5 | 1–3 | 876 | 275 | 336 | 1,487 (92.94%) | 112 | 0 | 1 |
+
+With 1–3 readings, c5 gained acceptance on 26 messages and lost it on 19, for a net gain of
+7 messages (+0.44 percentage points). The c5 reader returned one reading on 1,157 messages,
+two on 278, and three on 164.
