@@ -47,20 +47,21 @@ Options (or environment variables):
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
 directly (`tests/benchmark/syntax/official/strategies.mjs`).
 
-**The installed model.** `.local-data/brainvss/model/current` points to `v9-ka-c5-slim`, the 24.0 MB export of
-`e1/runs/v9-ka-c5`. With Codex judging complete on the official 1,600-message sample (2026-12-02), c5 scored
-**92.9% GOAL with 1-3 readings** (1,487 accepted, 112 rejected, 1 with no reading). The previous model, c4, scored
-92.5% (1,480 accepted) with the same reading limit. Greedy decoding alone scored 89.5% for c5. To switch models, run
+**The installed model.** `.local-data/brainvss/model/current` points to `v10-ka-c6-slim`, the 24.0 MB export of
+`e1/runs/v10-ka-c6`. With Codex judging complete on the official 1,600-message sample, c6 scored
+**93.31% GOAL with 1-3 readings** (1,493 accepted, 106 rejected, 1 with no reading), compared with
+92.94% (1,487 accepted) for c5. The first published reading scored 90.19%; raw greedy scored 90.12%.
+To switch models, run
 
 ```sh
 cd .local-data/brainvss/model
-python ../../../strategies/brainvss/export-slim.py ../e1/runs/<run> <run>-slim    # optional for c5: 607 MB -> 24 MB
+python ../../../strategies/brainvss/export-slim.py ../e1/runs/<run> <run>-slim    # optional for c6: 610 MB -> 24 MB
 ln -sfn <run>-slim current                                                         # or ln -sfn ../e1/runs/<run> current
 ```
 
 or give `modelPath` / `SOP_NLU_BRAINVSS_MODEL` for one reader. A full `model.pt` from training works as it is.
 
-**The slim model file.** For c5, 581 MB of the 607 MB of `model.pt` is `W`, the word stars of the training vocabulary, and
+**The slim model file.** For c6, 584 MB of the 610 MB of `model.pt` is `W`, the word stars of the training vocabulary, and
 2.6 MB is `G`, the gap stars: both fixed (made from each word's text by `stars.py` `seeded`), never learned. The reader
 makes them again for every message from the message's own words (`decode.py` `prepare`), so the saved tables are never
 read. `export-slim.py` writes the model without them (24 MB; their shapes stay in the file), and `decode.py` `Reader`
@@ -73,14 +74,15 @@ the earlier `v8a-ls-slim` model, every message gives the same words and gaps, th
 reading; the 2 messages with no greedy circuit match too). The full 602 MB model gives the same on the first 100. The
 words, gaps and station posteriors match on all 1,600 messages. Results: `.local-data/brainvss/model/verify-*.jsonl`.
 
-With the installed `v9-ka-c5-slim`, all 240 station posteriors, greedy circuits and lists of 1-3 readings matched
-the official c5 references. The verifier flagged one gap in its older `inputs.jsonl` for `nlu/banking77/0002.csv#53`
-(“High St. Kensington”). Decode snapshot `6caec66` treats “St.” as an abbreviation, and all 240 inputs matched
-`v9-ka-c5-inputs.jsonl` from that snapshot. Median CPU time was 288 ms per message for 1-3 readings with four workers.
+With the installed `v10-ka-c6-slim`, all 240 station posteriors, greedy circuits and lists of 1-3 readings matched
+the official c6 references. The verifier flagged one gap in its older `inputs.jsonl` for `nlu/banking77/0002.csv#53`
+(“High St. Kensington”). Decode snapshot `1f0a0b3` treats “St.” as an abbreviation, and all 240 inputs matched
+`v10-ka-c6-inputs.jsonl` from that snapshot. The library's decoder and input code match that snapshot.
+Median CPU time was 250 ms per message for 1-3 readings with four workers.
 
 ```sh
 node strategies/brainvss/verify-official.mjs --count 240 --jobs 4 \
-  --greedy-ref v9-ka-c5-n-outputs.jsonl --readings-ref v9kac5nb-outputs.jsonl
+  --greedy-ref v10-ka-c6-n-outputs.jsonl --readings-ref v10kac6nb-outputs.jsonl
 ```
 
 **Speed** (CPU, one thread per worker, 4 workers side by side while training ran on the machine; before decode.py
@@ -101,7 +103,7 @@ checks: [e1/SPEED.md](e1/SPEED.md#reading-decodepy---fast-2026-12-02).
 | File | What |
 | --- | --- |
 | `index.mjs`, `worker.py` | the library strategy (`soplang-nlu/strategies/brainvss`) and its Python worker: [Use from the library](#use-from-the-library) |
-| `export-slim.py` | a model file without the fixed star tables W and G (607 MB -> 24 MB for c5), for reading only |
+| `export-slim.py` | a model file without the fixed star tables W and G (610 MB -> 24 MB for c6), for reading only |
 | `verify-official.mjs` | the strategy against the official run's brainVSS outputs: inputs, station posteriors, greedy circuit, readings |
 | `stars.py` | the fixed stars (word stars, named key stars, type stars, exact and smooth positions, condensing), copied from rVSS `m1star.py` and `core.py` |
 | `b0/export-trees.mjs` | every labelled message as its holding tree, in file and row order |
