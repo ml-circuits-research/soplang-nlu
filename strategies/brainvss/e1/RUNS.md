@@ -357,3 +357,5 @@ Codex judged all 116 new readings in packet 56. The table scores both models aft
 With 1–3 readings, c5 gained acceptance on 26 messages and lost it on 19, for a net gain of
 7 messages (+0.44 percentage points). The c5 reader returned one reading on 1,157 messages,
 two on 278, and three on 164.
+
+Installed `v9-ka-c5-slim` as the library model on 2026-12-02.
