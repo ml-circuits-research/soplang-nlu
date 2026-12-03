@@ -93,7 +93,7 @@ function call(batch) {
       {input: text, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
   const answer = engine === 'claude' ? (run.status === 0 ? run.stdout ?? '' : '') : existsSync(last) ? readFileSync(last, 'utf8') : ''
   const stderrTail = ((run.stderr ?? '') + (engine === 'claude' && run.status !== 0 ? run.stdout ?? '' : '')).slice(-300)
-  if (/usage limit|rate limit|quota|429/iu.test(stderrTail) && !answer) usageLimit = true
+  if (/usage limit|rate limit|quota|429|hit your .*limit/iu.test(stderrTail) && !answer) usageLimit = true
   appendFileSync(log, JSON.stringify({rows: batch.length, promptChars: text.length, answerChars: answer.length, seconds: Math.round((Date.now() - started) / 1000), status: run.status, stderrTail}) + '\n')
   rmSync(dir, {recursive: true, force: true})
   return answer
