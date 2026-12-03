@@ -2,7 +2,7 @@
 // schema, the judges' rules and a few accepted example circuits go inline in the prompt (identical in every call, so
 // cacheable), then the rows; the model answers with JSONL {"n", "sop"} in its final message. A circuit is kept only
 // when validateSyntax(text, sop).valid; the rows without a valid circuit are sent again, at most once more.
-//   node tests/benchmark/syntax/codex/write-batch.mjs <part.csv> [--model gpt-6.2-sol] [--effort medium] [--rows 150] [--out <circuits.jsonl>]
+//   node tests/benchmark/syntax/codex/write-batch.mjs <part.csv> [--engine codex|claude] [--model gpt-6.2-sol|opus] [--effort medium] [--rows 150] [--out <circuits.jsonl>]
 // A part has the columns n, text and, optionally, context (other columns are ignored). `context` is the text just before
 // the row's text in the same document (a long text cut into parts by long-label.mjs): shown to the model read-only, it
 // gets no wires. The circuits file is <part>.circuits.jsonl beside it
@@ -24,7 +24,8 @@ const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(resolve(args[i])) }
 const [part] = files
 if (!part) { console.error('Usage: node write-batch.mjs <part.csv> [--model gpt-6.2-sol] [--effort medium] [--rows 150] [--out file]'); process.exit(2) }
-const model = named.model ?? 'gpt-6.2-sol', effort = named.effort ?? 'medium', batchRows = Number(named.rows ?? 150)
+const engine = named.engine ?? 'codex'
+const model = named.model ?? (engine === 'claude' ? 'opus' : 'gpt-6.2-sol'), effort = named.effort ?? 'medium', batchRows = Number(named.rows ?? 150)
 const out = resolve(named.out ?? part.replace(/\.csv$/u, '.circuits.jsonl')), log = out.replace(/\.jsonl$/u, '.log')
 
 // ---- the fixed text of the prompt
@@ -36,7 +37,7 @@ const declaration = readFileSync(join(packageRoot, 'schemas/syntax/schema.sop'),
 
 function examples() {
   const constructions = [['a relation with a marker', /marker=/u], ['a nonfinite clause', /form=nonfinite/u], ['a question', /form=interrogative/u],
-    ['an unsettled attachment', /attachment=ambiguous/u], ['a declarative clause', /form=declarative/u], ['a coordination', /syntax\.coordination/u],
+['a declarative clause', /form=declarative/u], ['a coordination', /syntax\.coordination/u],
     ['a fragment', /form=fragment/u], ['a discourse word', /discourse=/u], ['a negation', /negation=/u], ['a shared verb', /ellipsis=/u]]
   const picked = new Map(), texts = new Set()
   for (const name of ['2026-11-28-h2h-general.jsonl', '2026-11-28-fresh-f.jsonl', '2026-11-28-fresh-e.jsonl']) {
@@ -84,10 +85,14 @@ let usageLimit = false
 
 function call(batch) {
   const dir = mkdtempSync(join(tmpdir(), 'codex-write-')), last = join(dir, 'last.txt'), text = prompt(batch), started = Date.now()
-  const run = spawnSync('codex', ['exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, '-'],
-    {input: text, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
-  const answer = existsSync(last) ? readFileSync(last, 'utf8') : ''
-  const stderrTail = (run.stderr ?? '').slice(-300)
+  // --engine claude: one Claude Code print-mode call, no tools, no session kept, run in an empty directory
+  const run = engine === 'claude'
+    ? spawnSync('claude', ['-p', '--model', model, '--tools', '', '--no-session-persistence', '--output-format', 'text'],
+      {input: text, cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
+    : spawnSync('codex', ['exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, '-'],
+      {input: text, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
+  const answer = engine === 'claude' ? (run.status === 0 ? run.stdout ?? '' : '') : existsSync(last) ? readFileSync(last, 'utf8') : ''
+  const stderrTail = ((run.stderr ?? '') + (engine === 'claude' && run.status !== 0 ? run.stdout ?? '' : '')).slice(-300)
   if (/usage limit|rate limit|quota|429/iu.test(stderrTail) && !answer) usageLimit = true
   appendFileSync(log, JSON.stringify({rows: batch.length, promptChars: text.length, answerChars: answer.length, seconds: Math.round((Date.now() - started) / 1000), status: run.status, stderrTail}) + '\n')
   rmSync(dir, {recursive: true, force: true})
@@ -122,5 +127,5 @@ for (let i = 0; i < todo.length && !usageLimit; i += batchRows) {
   }
   if (batch.length) console.error(`${batch.length} rows still without a valid circuit after a retry: ${batch.map(r => r.n).join(' ')}`)
 }
-if (usageLimit) { console.error('Codex reported a usage or rate limit: stopped.'); process.exitCode = 3 }
+if (usageLimit) { console.error(`${engine} reported a usage or rate limit: stopped.`); process.exitCode = 3 }
 console.log(`${part}: ${done.size}/${rows.length} with a valid circuit (${invalidTotal} invalid answers seen) -> ${out}`)
