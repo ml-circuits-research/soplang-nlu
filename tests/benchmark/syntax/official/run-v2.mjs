@@ -55,7 +55,7 @@ export async function runV2({step,named,runDir,local,state,prepare,writeState,ru
     assert.equal(new Set(rows.map(r=>r.id)).size,rows.length)
     for (const r of rows) assert.equal(r.id,createHash('sha256').update(r.text).digest('hex'))
     if (state.realSampleSha256) assert.equal(hash(file),state.realSampleSha256,'REAL panel changed')
-    writeState({version:2,judgeRubricSha256:hash(join(env.OFFICIAL_PROTOCOL_ROOT,'tests/benchmark/syntax/rules.md')),readerRevision:revision,realSeed:'official-real-2',realSampleSha256:hash(file),
+    writeState({version:2,streamConfig:undefined,joinedReading:'whole input through the installed public API',judgeRubricSha256:hash(join(env.OFFICIAL_PROTOCOL_ROOT,'tests/benchmark/syntax/rules.md')),readerRevision:revision,realSeed:'official-real-2',realSampleSha256:hash(file),
       selectorSha256:hash(join(env.SOP_NLU_BRAINVSS_MODEL,'first-reading.json')),
       models,
       headline:'default single reading',secondary:'up to three',device:'cpu',realSources:readJson(join(dataset,'syntactic/general/real-turns-pending/audit.json')).real})
