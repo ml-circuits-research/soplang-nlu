@@ -1,0 +1,10 @@
+{
+  "text": "Pause workout, I mean exercise ring.",
+  "reader": "spacy-r92",
+  "model": "gpt-6.2-sol",
+  "mode": "full",
+  "sop": "@c1 syntax.clause form=imperative verb=\"Pause\" complement=$n1\n@n1 syntax.nominal head=\"workout\"\n@n2 syntax.nominal head=\"I\"\n@c2 syntax.clause form=declarative verb=\"mean\" subject=$n2\n@n3 syntax.nominal dependent=\"exercise\" head=\"ring\"\n@k1 syntax.coordination conjunct=$c1 conjunct=$c2\n@r1 syntax.relation from=$n1 to=$n3",
+  "grade": "L6",
+  "note": "'exercise ring' is tied to 'workout' but is missing as the complement of 'mean'.",
+  "correction": "@c1 syntax.clause form=imperative verb=\"Pause\" complement=$n1\n@n1 syntax.nominal head=\"workout\"\n@n2 syntax.nominal head=\"I\"\n@c2 syntax.clause form=declarative verb=\"mean\" subject=$n2 complement=$n3\n@n3 syntax.nominal dependent=\"exercise\" head=\"ring\"\n@r1 syntax.relation from=$n1 to=$n3"
+}
