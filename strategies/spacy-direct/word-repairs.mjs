@@ -431,7 +431,14 @@ export function repairWords(units) {
     // text Revised paragraph, name Summary, justified").
     const opening = units.slice(0, first.index).reverse().find(other => ends(other, SENTENCE_END))
     const settings = opening?.value === ':' && !units.slice(opening.index, first.index).some(other => other.word && verbal(other) && !['amod', 'acl'].includes(other.dep))
-    const learned = unplaced && (opensCommands(first.lower) || misspelt) && (stretch.length === 1 && first.head === first.index && (opensSentence(first) || ends(markBefore(first), CLAUSE_END)) ||
+    // 98. At the start of a verbless message, a bare singular directly before
+    // its nominal head may be a transitive command ("tweet complaints").
+    // Require repeated sentence-initial uses followed by an object opener.
+    const [starts, objects] = OPENINGS[first.lower] ?? [0, 0]
+    const objectAfterOpener = first.index === 0 && first.head === next?.index && ['compound', 'amod'].includes(first.dep) &&
+      nounLike && ['NN', 'NNP', 'JJ'].includes(first.tag) && !describes(first.lower) && !names(first.lower) &&
+      objects >= 4 * LEAST_OPENINGS && objects * 4 >= starts && ['NOUN', 'PROPN'].includes(next.pos)
+    const learned = unplaced && (opensCommands(first.lower) || misspelt || objectAfterOpener) && (stretch.length === 1 && first.head === first.index && (opensSentence(first) || ends(markBefore(first), CLAUSE_END)) ||
       misspelt || object ||
       stretch.length === 2 && opensSentence(first) && next.pos === 'ADV' && next.head === first.index && !under(next).length ||
       next?.word && ['NOUN', 'PROPN'].includes(next.pos) && (!capitalised(first) || opensSentence(first) && !capitalised(next)) && !NOMINAL_PAIRS.has(first.lower + ' ' + next.lower) ||
