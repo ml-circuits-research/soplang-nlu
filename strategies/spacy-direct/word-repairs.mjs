@@ -3305,5 +3305,25 @@ export function repairWords(units) {
     changed++
   }
 
+  // 99. In "what do you think it is?" and "the one that you said I liked",
+  // the reporting verb takes the subordinate clause. A fronted object on that
+  // verb fills the open complement in the subordinate clause.
+  for (const reporting of units) {
+    if (!verbal(reporting) || !['say', 'think', 'believe', 'suppose'].includes(reporting.lemma)) continue
+    const parts = under(reporting)
+    const embedded = parts.find(part => part.dep === 'ccomp' && verbal(part) && part.index > reporting.index)
+    if (!embedded) continue
+    const object = parts.find(part => part.index < reporting.index && ['dobj', 'dep', 'attr'].includes(part.dep) &&
+      !part.quoted && (['WP', 'WDT'].includes(part.tag) || under(part).some(det => det.dep === 'det' && det.tag === 'WDT')))
+    if (!object) continue
+    const inner = under(embedded)
+    if (!inner.some(part => SUBJECT.has(part.dep) && part.index < embedded.index) ||
+        inner.some(part => ['dobj', 'attr', 'dative', 'acomp', 'oprd', 'xcomp', 'ccomp', 'auxpass'].includes(part.dep) ||
+          part.dep === 'prep' && !under(part).length)) continue
+    object.head = embedded.index
+    object.dep = embedded.lemma === 'be' ? 'attr' : 'dobj'
+    changed++
+  }
+
   return changed
 }
