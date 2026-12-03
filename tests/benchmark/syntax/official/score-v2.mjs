@@ -1,5 +1,6 @@
 // Replay both budgets, keeping whole-span decisions and the default reading's identity.
 import assert from 'node:assert/strict'
+import {choose} from './choose-v2.mjs'
 import {createHash} from 'node:crypto'
 import {existsSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
@@ -7,7 +8,7 @@ import {pathToFileURL} from 'node:url'
 import {packageRoot, readJson, readJsonl, readSample, writeJson, writeJsonl} from '../lib.mjs'
 
 const [run, action] = process.argv.slice(2)
-const frozen = resolve(process.env.OFFICIAL_READER_ROOT ?? packageRoot)
+const frozen = resolve(process.env.OFFICIAL_PROTOCOL_ROOT ?? process.env.OFFICIAL_READER_ROOT ?? packageRoot)
 const load = file => import(pathToFileURL(join(frozen,'tests/benchmark/syntax',file)))
 const {normalForm,isVariant,readLabelsBefore,readRunVerdicts} = await load('lib.mjs')
 const {messagesOfJoined,mergedSpans} = await load('official/official-lib.mjs')
@@ -117,16 +118,7 @@ console.log(JSON.stringify({missing,pending:pending.length,known:circuits.size-p
 if (action==='pack') process.exit(0)
 assert(Object.values(missing).every(n=>n===0),'Reader outputs incomplete')
 const docRows = new Set(inputs.docs.flatMap(d=>d.messages.map(m=>m.id)))
-function choose(members,records) {
-  if (members.length===1) return records[0]
-  const lists = records.map(r=>[...new Set([r.first,...r.options].filter(Boolean))])
-  const interleaved = [...new Set([0,1,2].flatMap(k=>lists.map(l=>l[k]).filter(Boolean)))]
-  const votes = id=>lists.filter(l=>l.includes(id)).length
-  const shared = interleaved.filter(id=>votes(id)>=2).sort((a,b)=>votes(b)-votes(a))[0]
-  const first = shared ?? records.find(r=>r.first)?.first ?? null
-  return {first,options:[...new Set([first,...interleaved].filter(Boolean))].slice(0,3)}
-}
-const counts = {}
+const counts = {}, cases = {}
 const accepted = id=>['L8','L9','L10'].includes(circuits.get(id)?.grade)
 function add(label,name,r) {
   const c=(counts[label]??={})[name]??={n:0,accepted:0,any:0,waiting:0,anyWaiting:0,empty:0}
@@ -153,9 +145,22 @@ for (const part of ['sample','real','concat','long','longSeparate']) {
     }
   }
 }
+for (const members of groups) {
+  const name=members.length===1?members[0]:comboName(members)
+  cases[name]={}
+  for (const kind of ['paragraph','document']) {
+    const units=rowsLong.units.filter(u=>u.kind===kind)
+    const c=cases[name][kind]={n:units.length,accepted:0,any:0}
+    for (const unit of units) {
+      const records=unit.rows.map(id=>choose(members,members.map(n=>data[n][kind==='document'?'docs':'long'].get(id))))
+      c.accepted+=Number(records.every(r=>accepted(r.first)))
+      c.any+=Number(records.every(r=>r.options.some(accepted)))
+    }
+  }
+}
 const origins = {}
 for (const c of circuits.values()) origins[c.origin??'pending']=(origins[c.origin??'pending']??0)+1
-const result={protocol:2,complete:pending.length===0,distinctCircuits:circuits.size,origins,parts:counts}
+const result={protocol:2,complete:pending.length===0,distinctCircuits:circuits.size,origins,parts:counts,longCases:cases}
 writeJson(join(run,'results.json'),result)
 const lines=['# Official benchmark v2 · seed 2','',pending.length?'**Provisional.** '+pending.length+' distinct circuits await a verdict.':'All distinct circuits have a verdict or a frozen label match.','',
   'Each reader received a whole input and returned its default single reading. The second percentage measures acceptance with up to three readings. A linked span contributes its verdict to each row it covers. Missing readings count in the denominator. The NLU + REAL total counts each sampled turn once. The all-parts total also counts the concat and long reading tasks.','','Agreement uses the most distinct readers supporting a circuit across their published candidates. Ties follow rank order, then brainVSS, rVSS and spaCy. Without agreement, the selected brainVSS reading wins, followed by the first available peer.','',
@@ -169,4 +174,8 @@ for (const group of [groups.slice(0,3),groups.slice(3)]) {
   }
   lines.push('')
 }
+lines.push('## Whole long cases','','A case passes when every constituent row passes. Each cell gives single-reading / up-to-three accepted cases.','',
+  '| Reader | Paragraphs (95) | Documents (5) |','| --- | ---: | ---: |')
+for (const [name,c] of Object.entries(cases)) lines.push('| '+name+' | '+c.paragraph.accepted+' / '+c.paragraph.any+' | '+c.document.accepted+' / '+c.document.any+' |')
+lines.push('','[Machine-readable counts and verdict provenance](results.json)','')
 writeFileSync(join(run,'README.md'),lines.join('\n'))
