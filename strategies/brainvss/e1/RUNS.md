@@ -576,3 +576,24 @@ the slim export matched all station posteriors, greedy circuits and lists of rea
 verifier input differed at “St.” in “High St. Kensington”. The library matched all 1,600 c7 decode
 inputs. Median CPU time was 288 ms per message with four workers. All 10 syntax-contract tests
 passed after switching the library link.
+
+## Chain 26 — c7 continuation on records v11 (2026-12-03)
+
+The installed c7 reader led chain25 with 1,499 accepted official messages. Chain26
+remeasured its full checkpoint on the v11 internal dev split before training. Each epoch
+used the chain25 flags, seed 1, batch size 128, learning rates 0.005 (base and phase) and
+0.002 (scalar), and `--pct-start 0.05`. The training and decoder code in the v11 records
+snapshot `f634bbd` matches the starting HEAD `540cc82`. Both epochs used the same
+799,377 fitting messages and 5,796 held-out dev messages.
+
+| Run | Initialized from | Steps | Every move right on v11 dev | Gain over previous (pp) | Dev loss | Free GiB before epoch |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| v10-ka-c7 | Chain25 checkpoint | 0 | 3,686 (63.60%) | — | 0.5167 | — |
+| v11-ka-c9 | v10-ka-c7 | 6,246 | 3,890 (67.12%) | +3.5197 | 0.4481 | 81.4 |
+| v11-ka-c10 | v11-ka-c9 | 6,246 | 3,881 (66.96%) | -0.1553 | 0.4815 | 80.1 |
+
+c9 gained 204 correct messages over c7, clearing the 12-message threshold for c10
+(0.2 percentage points before rounding). c10 finished nine messages behind c9.
+The chain retained both full checkpoints, c9 as best on dev and c10 as last. Each epoch
+transferred all 23,245 lexical rows in both tables and logged zero forbidden key records
+at all 125 reporting steps. Training took 5,957 seconds for c9 and 6,022 seconds for c10.
