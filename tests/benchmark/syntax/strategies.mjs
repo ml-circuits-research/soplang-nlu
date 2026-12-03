@@ -1,16 +1,8 @@
 // The strategies of the syntax benchmark: [module, export name]. A strategy takes part once its
 // exported object declares `schema: 'syntax'`; until then run.mjs reports it as "not ported".
-//
-// The work goes on with four at most (the owner's decision of 2026-11-27): hmm-rules, the one strategy
-// that reads the dependency parse, DistilBERT, and one hand-written grammar. `prolog` and `z3`
-// both stand for that fourth place until the 1% benchmark has judged them; one of them leaves then.
-// hmm-rules was called vss until 2026-11-27 (renamed because it is a hidden Markov model plus rules, not
-// a vector-symbolic reader); old run folders and registry lines that say vss are read as hmm-rules
-// (strategyAliases in lib.mjs).
 import {strategyName} from './lib.mjs'
 
 export const strategyModules = {
-  'hmm-rules': ['../../../strategies/hmm-rules/index.mjs', 'hmmRules'],
   spacy: ['../../../strategies/spacy/index.mjs', 'spacy'],
   distilbert: ['../../../strategies/distilbert/index.mjs', 'distilBert'],
   prolog: ['../../../strategies/prolog/index.mjs', 'prolog'],
@@ -24,7 +16,6 @@ export const strategyModules = {
 // (strategies/rvss) and brainVSS (strategies/brainvss), are run by the official benchmark
 // (tests/benchmark/syntax/official/); the state of every formalizer is in the README's table.
 export const strategyStatus = {
-  'hmm-rules': 'experimental',
   spacy: 'active',
   distilbert: 'experimental',
   prolog: 'experimental',
@@ -55,7 +46,6 @@ export const retiredModules = {
 // A circuit is settled by agreement only when strategies of enough different families wrote it
 // (round.mjs settle, --families).
 export const families = {
-  'hmm-rules': ['hmm-rules'],
   parser: ['spacy', 'spacy-direct', 'spacy-beam', 'neural-dependencies', 'neuro-prolog', 'neuro-z3', 'neuro-selector', 'selector-distilbert'],
   prolog: ['prolog', 'prolog-worlds', 'prolog-example-transfer'],
   z3: ['z3'],

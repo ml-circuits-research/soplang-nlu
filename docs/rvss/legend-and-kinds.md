@@ -12,7 +12,7 @@ The word "legend" names three different things in this project.
 | --- | --- |
 | The book's legend | The questions a world asks, each with a named star. The book: "The legend is the system's schema"; once a person approves it, it is "declared, not learned". |
 | rvss's legend | The keys of the syntax schema, as named stars, with the type stars and a few stars of rvss's own. Declared. |
-| hmm-rules' legend | The file `strategies/hmm-rules/legend.sop`: the 25 stations of its HMM and their lists of function words, written by hand ([The legend](../hmm-rules/legend.md)). Not used by rvss. |
+| Station legend | The hand-written word classes and function words in `lib/station-model/legend.sop`. |
 
 In short: in rvss, **the legend is the schema**. It says which questions a wire of each type can answer, and nothing in rvss learns or changes it.
 
@@ -53,14 +53,13 @@ The design counts about 2.8 million learned angles in all (11 MB as 32-bit float
 A kind is what the route book is indexed by: "a word like this, after a word like that". It is not a part of speech given by a dictionary. There are three ways to get kinds.
 
 1. **Learned, as designed.** A word's kind is read from its own star and the stars of its neighbours, three on each side, each turned by its distance; this context vector is compared with the 64 kind stars, and the kind is the mix of the nearest ones. The kinds are trained only through placement and the moves. No word list is involved.
-2. **The stations of hmm-rules.** hmm-rules' HMM has 25 classes of words, its stations, declared in `legend.sop` with their word lists; their probabilities are then trained on raw text by [Baum–Welch](https://en.wikipedia.org/wiki/Baum%E2%80%93Welch_algorithm), the standard way to fit an HMM to text without labels. Feeding them to rvss as kinds is natural ([rvss as an HMM plus a VSA memory](hmm-plus-vsa.md#how-hmm-rules-relates)). But it brings `legend.sop`'s hand-written word lists into rvss, and the design excludes word lists and any output of hmm-rules at reading time. It would be a variant under its own name.
-3. **Seeds.** Start the 64 kind stars from classes found in the raw text, then learn them as in 1. Classes from [Brown clustering](https://en.wikipedia.org/wiki/Brown_clustering) use the raw text only and fit the design; seeds taken from the stations bring the word lists in, as in 2.
+2. **Shared station model.** In d20, the posterior over 25 learned stations contributes to the word kinds. See [The station model](../project/station-model.md).
 
 What research says about kinds, in one line each ([details](what-research-says.md#unsupervised-tagging-kinds-and-stations)): most English word types have one tag, so kinds can be mostly a property of the word with a correction from context (Stratos et al. 2016); the immediate neighbours carry the most (Lin et al. 2015); the word's ending and shape help rare words (Clark 2003; Berg-Kirkpatrick et al. 2010); good seeds and features matter more than the estimator (Christodoulopoulos et al. 2010).
 
-## "Learning the legend" means hmm-rules' legend
+## Learning the station legend
 
-"Learning the legend" has been proposed for hmm-rules, and research splits it into three separate questions ([What research says](what-research-says.md#unsupervised-tagging-kinds-and-stations)): which classes exist and how many; which words anchor each class; which class may follow which. All three concern `legend.sop`, the prior of an HMM. None concerns rvss's legend, which is the schema and stays declared.
+Research on learning the station legend splits it into three separate questions ([What research says](what-research-says.md#unsupervised-tagging-kinds-and-stations)): which classes exist and how many; which words anchor each class; which class may follow which. All three concern `legend.sop`, the prior of an HMM. None concerns rvss's legend, which is the schema and stays declared.
 
 ## What the remainder can say about the schema
 

@@ -2,7 +2,7 @@
 // objects on the right; a cue opens a relation, expects its target on the right and attaches
 // on the left to the clause or to the entity before it, by a learned affinity; a conjunction
 // joins the units it stands between. Every token ends in exactly one quoted slot.
-import {headKey} from './habits.mjs'
+import {headKey, SURELY_A_VERB} from '../../../lib/station-model/habits.mjs'
 
 const quote = JSON.stringify
 
@@ -15,10 +15,6 @@ const quote = JSON.stringify
 // round: items of a list scored 0.6 or more against the things before them, a day or an hour set off after a
 // phrase scored about 0.
 const UNLIKE = 0.3
-// How often the text must have shown a word as a verb, and never as a thing, before it is taken to open a command that
-// has no other verb ("excuse" 121 times, "chose" 38; "warm" 6 and "empty" 10 also say how things are).
-export const SURELY_A_VERB = 20
-
 export function linkUnits(text, tokens, units, context, flips = new Set()) {
   const {lexicon} = context
   const wires = [], decisions = [], doubts = []

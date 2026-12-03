@@ -1,9 +1,9 @@
 import {readFileSync} from 'node:fs'
+import {openParserFeatures} from '../features/reader.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {createVssReader} = await import(root + 'strategies/hmm-rules/src/reader.mjs')
-const model = JSON.parse(readFileSync(root + 'strategies/hmm-rules/model/model.json', 'utf8'))
+const model = JSON.parse(readFileSync(root + 'models/stations/webmeet-2026-11-27/model.json', 'utf8'))
 const t0 = performance.now()
-const reader = createVssReader(model, {schema: 'syntax'})
+const reader = openParserFeatures(model)
 console.log('open ms', performance.now() - t0)
 for (const text of ['Could you move the blue box next to the red circle, please?', "let's put Review on Work 4 at 10am", 'make "Hello world" bigger']) {
   const r = reader.analyse(text)

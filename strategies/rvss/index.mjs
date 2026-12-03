@@ -4,7 +4,7 @@
 // trained to reproduce the spaCy strategy's circuits (distillation). The circuit is read back from the pilot's
 // own constellations and atlas (the m1star decoder) and written with writeCircuit. A Python worker holds the model:
 // numpy on the CPU, one thread (the default), or with device 'cuda' the VSA move scores on the GPU through torch.
-// Each request also carries the hmm-rules station HMM's posterior per word (data/stations.mjs), the HMM half of the kinds.
+// Each request also carries the shared station HMM's posterior per word (data/stations.mjs), the HMM half of the kinds.
 //   options / environment: modelPath (SOP_NLU_RVSS_MODEL, default .local-data/rvss/model/current: the model chosen on dev-B, see README.md),
 //   python (SOP_NLU_RVSS_PYTHON, default python3; it needs numpy and torch), device (SOP_NLU_RVSS_DEVICE, cpu | cuda,
 //   default cpu), timeoutMs.

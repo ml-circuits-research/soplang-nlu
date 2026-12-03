@@ -7,11 +7,11 @@ import {gunzipSync} from 'node:zlib'
 import {Parser} from './parser.mjs'
 import {treeToCircuit} from './tree.mjs'
 import {observeWords} from './observe.mjs'
+import {openParserFeatures} from '../features/reader.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {createVssReader} = await import(root + 'strategies/hmm-rules/src/reader.mjs')
 
 export function createParserReader({vssModel, parserModel, clusters}) {
-  const vss = createVssReader(vssModel, {schema: 'syntax'})
+  const vss = openParserFeatures(vssModel)
   const parser = Parser.fromJSON(parserModel)
   return {
     analyse(text) {
@@ -29,7 +29,7 @@ export const vssParser = {
   async open({model = new URL('./model.json.gz', import.meta.url)} = {}) {
     const start = performance.now()
     const reader = createParserReader({
-      vssModel: JSON.parse(readFileSync(root + 'strategies/hmm-rules/model/model.json', 'utf8')),
+      vssModel: JSON.parse(readFileSync(root + 'models/stations/webmeet-2026-11-27/model.json', 'utf8')),
       parserModel: JSON.parse(gunzipSync(readFileSync(model))),
       clusters: JSON.parse(readFileSync(new URL('./clusters.json', import.meta.url), 'utf8'))
     })

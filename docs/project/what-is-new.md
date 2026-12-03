@@ -24,7 +24,7 @@ Each line is a summary. Its terms are explained on the linked page; EM, legend, 
 | SOP Lang, schemas | Nothing here; the notation is the project family's own (Particular). [SOP Lang](../concepts/sop-lang.md) |
 | Worlds | Nothing for this repository; the formalizers use no world. [Worlds](../concepts/worlds.md) |
 | Syntax schema | Quoted words instead of positions; marked ambiguity; several right readings. [Overview](../schema/overview.md) |
-| hmm-rules | The legend; changes to EM; re-decoding on doubt; function-word-only rules. [Learned and declared](../hmm-rules/learned-and-declared.md) |
+| hmm-rules | The legend; changes to EM; re-decoding on doubt; function-word-only rules. [Learned and declared](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/learned-and-declared.md) |
 | spaCy | The circuit writer, its repairs, and the beam rule for ambiguity. [spaCy](../formalizers/spacy.md) |
 | DistilBERT | The prediction targets and the assembly of a circuit from them. [DistilBERT](../formalizers/distilbert.md) |
 | Prolog | The grammar. [Prolog](../formalizers/prolog.md) |
@@ -50,7 +50,7 @@ Most of the methods inside these pieces are established; what is new is how they
 A reviewer who asks "would this carry over to other English?" should look first at these, each explained on its page:
 
 - the WebMeet messages themselves: commands to a calendar, a drawing canvas, a diagram editor and a document editor, many from templates or with typos ([Dataset](../evaluation/dataset.md));
-- the numbers in the rules of hmm-rules that were chosen from counts in this dataset ([hmm-rules rule catalogue](../hmm-rules/rules.md));
+- the numbers in the rules of hmm-rules that were chosen from counts in this dataset ([hmm-rules rule catalogue](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/rules.md));
 - the repairs of the spaCy writer, found on this data's faults ([spaCy](../formalizers/spacy.md));
 - the settled cases of the judging rules, added where judges ruled differently on this data's messages ([Judging](../evaluation/judging.md));
 - DistilBERT's training labels, most of which come from hmm-rules and spaCy agreeing ([DistilBERT](../formalizers/distilbert.md)).

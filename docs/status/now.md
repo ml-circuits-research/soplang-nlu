@@ -1,4 +1,4 @@
-# Working on now
+# WebMeet work on 2026-11-27
 
 Written by hand at each step. It holds no scores on purpose, so that it cannot contradict the computed
 sections of this page. Each judged step, with its score: [Progress over time](#progress).
@@ -28,7 +28,7 @@ sections of this page. Each judged step, with its score: [Progress over time](#p
   vector-symbolic sentence state, and its first measurements (commit `f5be34c`;
   [Formalizers](formalizers/README.md)).
 - **The strategy `vss` renamed `hmm-rules`** (2026-11-27): a hidden Markov model plus rules, not a
-  vector-symbolic reader ([hmm-rules: Name](formalizers/hmm-rules.md#name)).
+  vector-symbolic reader ([hmm-rules: Name](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/formalizers/hmm-rules.md#name)).
 - **The status of each formalizer** (the owner's decision of 2026-11-27): spaCy is the one active
   strategy, measured and being improved; hmm-rules, DistilBERT, Prolog and Z3 are experimental:
   measured, kept runnable and still a voice in agreement for their own family, but not improved now;
@@ -47,7 +47,7 @@ sections of this page. Each judged step, with its score: [Progress over time](#p
 - **Documentation of rvss as an HMM plus a VSA memory**, with what research on HMMs, hierarchical HMMs,
   grammar induction and vector-symbolic sequence memory says for its design (section docs/rvss/).
 
-**Next, in order**
+**Next steps recorded on 2026-11-27**
 
 1. Read rvss's first measurements against spaCy (accuracy, speed, size); decide the next milestone.
 2. Clean the spaCy circuits of the suspicious levels with judges that rewrite rejected circuits; publish

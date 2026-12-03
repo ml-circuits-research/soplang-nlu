@@ -7,7 +7,7 @@ this from different sources of knowledge; their circuits are judged and become t
 dataset. Three formalizers are worked on now: spaCy, rVSS and brainVSS. The others are frozen, on hold or
 retired: see the table below.
 
-## Which formalizers are active (2026-12-01)
+## Which formalizers are active (2026-12-03)
 
 GOAL is the share of messages whose circuit a judge accepts. "Official" is the official benchmark
 ([docs/validation/official-benchmark.md](docs/validation/official-benchmark.md)), a fresh 10% sample of the NLU
@@ -18,10 +18,11 @@ part of the dataset (run of 2026-11-30, seed 1). "Old benchmark" is the 1,831 We
 | --- | --- |
 | spaCy (`strategies/spacy`, with the repair files of `strategies/spacy-direct`) | **Active.** A pretrained transformer parser plus the layer that writes its circuits. Official GOAL 86.8%. |
 | rVSS (`strategies/rvss`) | **Active.** A trained vector-symbolic reader: one decision per step over a stack of open wires. Installed model `vsa2k2hmm-d20-e8` (retrained on the large set d20, installed 2026-12-01): official GOAL 88.7% (the earlier model a19b: 73.8%). spaCy and rVSS together (both readings when they differ) 94.9%. |
-| brainVSS (`strategies/brainvss`) | **Active, the priority.** The reader of the owner's book made recursive, trained on the same labels. Behind the library API since 2026-12-01: `import {brainvss} from 'soplang-nlu/strategies/brainvss'`, then `createReader({strategy: brainvss})`; it gives 1-3 readings (`candidates`, best first). The installed model `v10-ka-c7` scored 93.69% official GOAL with 1-3 readings (1,499 of 1,600 messages accepted) and 90.25% on the first published reading. With Python and PyTorch on CPU, the median was 288 ms per message for 1-3 readings on the 240-message verification sample. Usage: [strategies/brainvss/README.md](strategies/brainvss/README.md#use-from-the-library). |
-| hmm-rules (`strategies/hmm-rules`, called vss until 2026-11-27) | **The baseline of the official benchmark** (owner, 2026-11-30); its rules are not improved since 2026-11-28. It is not rVSS: it is an HMM (hidden Markov model, 25 stations) learned from raw text, plus hand-written general rules. Official GOAL 56.3% as it is (old benchmark 79.0%): it does not know 10.5% of the sample's words, since it learned only from the WebMeet text. Retrained on the text of all of `syntactic/` (no labels), it knows all but 1.1% and writes 599 instead of 524 circuits equal to the label (`eval-results/2026-11-30-hmm-rules-retrain/`; not installed). Still in use in two ways: its station HMM is an input of rVSS and brainVSS, and it is the only formalizer that needs only Node.js. |
+| brainVSS (`strategies/brainvss`) | **Active, the priority.** The reader of the owner's book made recursive, trained on the same labels. Behind the library API since 2026-12-01: `import {brainvss} from 'soplang-nlu/strategies/brainvss'`, then `createReader({strategy: brainvss})`; it gives 1-3 readings (`candidates`, best first). The installed model `v10-ka-c7` scored 93.69% official GOAL with 1-3 readings (1,499 of 1,600 messages accepted) and 90.25% on the first published reading. For timings on all 1,600 messages and the effect of combining readers, see [CPU speed and first-reading acceptance](eval-results/2026-12-03-speed-and-combination/README.md). Usage: [strategies/brainvss/README.md](strategies/brainvss/README.md#use-from-the-library). |
 | DistilBERT, Prolog, Z3 (`strategies/distilbert`, `prolog`, `z3`) | **On hold** since 2026-11-27. They run, write the `syntax` schema, and took part in the conversion rounds that made the first labels. Old benchmark 76.8%, 61.6%, 59.0%. Not improved and not in the official benchmark. |
 | spacy-direct, spacy-beam, neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer | **Retired** ([docs/formalizers/retired.md](docs/formalizers/retired.md)): each is too close to one of the above. The code stays and runs by name. |
+
+hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history.
 
 The numbers in [docs/STATUS.md](docs/STATUS.md) were built on 2026-11-27 on the old benchmark; the current work is
 recorded in `improvements-ideas.md` and `eval-results/2026-11-30-official-1/`.
@@ -36,9 +37,9 @@ checkout, where a module can import the package by its own name:
 
 ```js
 import {createReader} from 'soplang-nlu'
-import {hmmRules} from 'soplang-nlu/strategies/hmm-rules'
+import {brainvss} from 'soplang-nlu/strategies/brainvss'
 
-const reader = await createReader({strategy: hmmRules})
+const reader = await createReader({strategy: brainvss})
 try {
   const {candidates, error} = await reader.propose('move it')
   if (error) console.error(error)
@@ -49,8 +50,7 @@ try {
 ```
 
 The reader checks the circuit with `validateSyntax` (`lib/syntax.mjs`) and returns it in `candidates` only
-when it is valid; otherwise `error` says why. hmm-rules needs only Node.js. The other formalizers need more:
-spaCy and DistilBERT need Python, Prolog needs SWI-Prolog, Z3 needs `npm ci --prefix strategies/z3`.
+when it is valid; otherwise `error` says why. spaCy, rVSS, brainVSS and DistilBERT need Python, Prolog needs SWI-Prolog, Z3 needs `npm ci --prefix strategies/z3`.
 Details: [Run a formalizer](docs/guides/run-a-formalizer.md) and [Library API](docs/reference/library.md).
 
 ### Trained models (where a reader finds them)
@@ -64,7 +64,6 @@ checkout or a copy of the package must point to it with an environment variable.
 | brainVSS | `.local-data/brainvss/model/current` (link to `v10-ka-c7-slim`, 24.0 MB) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | v10-ka-c7 continued from c6 for one epoch on v10 records. Official GOAL with 1-3 readings was 93.69% (c6 scored 93.31%). The first published reading scored 90.25%. |
 | rVSS | `.local-data/rvss/model/current` (link to `vsa2k2hmm-d20-e8`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` | d20, 8 epochs on the large set: official GOAL 88.7% (one reading) |
 | spaCy | `~/models/sop-nlu-trf` (the transformer parser) | `SOP_NLU_SYNTAX_PYTHON`, `SOP_NLU_SYNTAX_MODEL` | official GOAL 86.8% |
-| hmm-rules | in git (`strategies/hmm-rules`) | none | official GOAL 56.3% |
 
 brainVSS and rVSS also read the station model (`models/stations/`, in git), the shared HMM of 25 word classes
 learned from raw text ([docs/project/station-model.md](docs/project/station-model.md)).

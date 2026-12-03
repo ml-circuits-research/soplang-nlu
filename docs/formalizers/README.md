@@ -20,40 +20,36 @@ Each formalizer reads English from a different source of knowledge:
 
 | Source | Formalizer |
 | --- | --- |
-| Raw text | hmm-rules learns word classes from the dataset's messages, with no labels. |
 | Treebanks | spaCy's parser was trained by its makers on [treebanks](https://en.wikipedia.org/wiki/Treebank): English sentences annotated with their structure. |
 | Labels | DistilBERT is fine-tuned on this project's accepted circuits, the [labels](../evaluation/dataset.md). |
+| Labels and raw text | rVSS and brainVSS learn to write circuits from labelled examples. Both use probabilities from the [station model](../project/station-model.md), trained on raw text. |
 | Hand-written | Prolog and Z3 hold grammars written by hand. |
 
 This is deliberate. When formalizers from different sources write the same circuit for a message, this agreement is evidence that the circuit is right. Formalizers that read from one source repeat each other's faults, so their agreement says little. [Agreement between formalizers](../evaluation/agreement.md) explains how agreement is measured and used.
 
 ## Active
 
-The one formalizer being improved now.
-
 - [spaCy](spacy.md): an outside dependency parser, with this project's circuit writer, repairs and word lists. *Explanation.*
   - [spaCy: how a circuit is written](spacy-details.md): the transport, the steps, every repair, the repair rounds, the tests. *Reference.*
 
+- [rVSS](../rvss/README.md) uses a trained pilot to build each circuit.
+- [brainVSS](../brainvss/README.md) can return up to three readings.
+
 ## Experimental
 
-Experimental means measured on the benchmark, kept runnable and still a voice in agreement for its own family, but not being improved now. This is the owner's decision of 2026-11-27; until then Prolog and Z3 were called parked, and hmm-rules and DistilBERT were active.
+Experimental means measured on the benchmark, kept runnable and still a voice in agreement for its own family, but not being improved now.
 
-- [hmm-rules](hmm-rules.md): the reader built in this project, a hidden Markov model plus rules; called `vss` until 2026-11-27 ([why it was renamed](hmm-rules.md#name)). *Explanation.* It also has a section of its own, [hmm-rules in depth](../hmm-rules/README.md), one level below this page in detail: training, the legend, reading, linking, the rule catalogue.
 - [DistilBERT](distilbert.md): a small transformer model, fine-tuned on this project's circuits. *Explanation.*
   - [DistilBERT: model, output stage, options, checkpoints](distilbert-details.md). *Reference.*
 - [Prolog (experimental)](prolog.md): a hand-written grammar in Prolog. *Explanation.*
 - [Z3 (experimental)](z3.md): a hand-written grammar written as constraints and solved by the Z3 solver. *Explanation.*
 
-The owner keeps at most four strategies, each with a different source of analysis: hmm-rules, spaCy, DistilBERT and one hand-written grammar ([decision D10](../project/decisions.md#d10)). Prolog and Z3 both stand for that fourth place. Which of them keeps it is open.
-
-## Being built
-
-- **rvss** (folder `strategies/rvss/`): the real vector-symbolic reader, a separate formalizer the owner asked for, which reads a message the way the earlier vector-symbolic reader did ([History in brief](../project/history.md#rvss)). It is not measured yet; its design is being written in [strategies/rvss/DESIGN.md](../../strategies/rvss/DESIGN.md). The strategy once called `vss` is a different reader, now named `hmm-rules` ([hmm-rules: Name](hmm-rules.md#name)).
-  - [rVSS](../rvss/README.md): the section on rvss: the story, the formulas, rvss as an HMM plus a VSA memory, what research says, the milestones. *Explanation.*
 
 ## Others
 
-- [Retired formalizers](retired.md): eight formalizers kept in the code. Each is too close to one of the five above, so they are left out of the [conversion rounds](../evaluation/conversion.md) and the [benchmark](../evaluation/benchmark.md). They still run by name. *Reference.*
+hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history.
+
+- [Retired formalizers](retired.md): eight formalizers kept in the code. Each is too close to one of the earlier benchmark readers, so they are left out of the [conversion rounds](../evaluation/conversion.md) and the [benchmark](../evaluation/benchmark.md). They still run by name. *Reference.*
 
 ## Comparing
 
@@ -73,10 +69,9 @@ Every formalizer page has the same headings, in this order:
 
 ## Which is most accurate, which is fastest
 
-Scores and speeds change with every round of work, so the pages of this section do not repeat them. The status page answers both questions in its first table, [At a glance](../STATUS.md#at-a-glance), and in full under [the benchmark, live](../STATUS.md#the-benchmark-live) and [speed and cost per strategy](../STATUS.md#speed-and-cost-per-strategy).
+The [CPU speed and first-reading study](../../eval-results/2026-12-03-speed-and-combination/README.md) compares all three active readers on the 1,600-message [official benchmark](../../eval-results/2026-11-30-official-1/README.md).
 
-In the measurements recorded so far (2026-11-27), spaCy had the highest GOAL each time, and hmm-rules and Prolog were the fastest, at about a millisecond per message or less ([Speed and cost](speed.md#orders-of-magnitude)).
 
 ---
 
-Next: [hmm-rules](hmm-rules.md) · Up: [Home](../README.md)
+Next: [spaCy](spacy.md) · Up: [Home](../README.md)

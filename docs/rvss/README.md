@@ -30,7 +30,7 @@ this is on [The current model and what is next](current-model.md); every run is 
 - **The original reader.** An earlier vector-symbolic reader, in the repository `vsa-semantic-space`, and its book, ["Meaning as a Path"](https://scriptahub.com/books/meaning/as/a/path/bk-85adcf86fc264f11/en/full_content.html). It writes a whole sentence into one chart. Its own words (stars, keys, route book, pilot) are kept in these pages, and [The story](story.md) explains them.
 - **The owner's direction.** Not one representation for the whole text, but representations of representations, shaped like the graph of a SOP Lang circuit; the learning is about how the stars are placed and moved (quoted in full at the top of DESIGN.md).
 - **brainVSS**, built beside rvss from 2026-11-28, keeps the book's whole route book (drawings and their vote) and is a verifier today ([brainVSS](../brainvss/README.md)).
-- **hmm-rules** (called `vss` until 2026-11-27) is a different reader: a [hidden Markov model](https://en.wikipedia.org/wiki/Hidden_Markov_model) plus hand-written rules that name only function words ([hmm-rules in depth](../hmm-rules/README.md)). How the two relate is the subject of [rvss as an HMM plus a VSA memory](hmm-plus-vsa.md). The short history: [History in brief](../project/history.md#rvss).
+- hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history.
 
 ## The pages
 

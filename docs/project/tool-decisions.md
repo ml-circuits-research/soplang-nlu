@@ -69,13 +69,13 @@ No comment, commit message or session note gives a reason for these. Each is a n
 - **1,000 messages per file**: the limit of [D7](decisions.md#d7); its other half, the mirrored layers, has a reason.
 - **An audit share of 0.02** in `batch-settle.sh`, against the default 0.05 of `round.mjs settle` (T4).
 - **A packet size of 170** in the batch and in the benchmark (`--size 170`; also the default of `pool.mjs`), against the default of 200 in `round.mjs settle` and `judge-prepare.mjs`. A packet is the file of circuits one judge reads.
-- **The hmm-rules loop limit of 4**: at most 4 re-decodings after a doubt about a word, so at most 5 readings. When the limit is reached, the last reading is used even if it still has fresh doubts ([Reading](../hmm-rules/reading.md)).
+- **The hmm-rules loop limit of 4**: at most 4 re-decodings after a doubt about a word, so at most 5 readings. When the limit is reached, the last reading is used even if it still has fresh doubts ([Reading](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/reading.md)).
 
 Also not recorded: why DistilBERT ran in only 6 of the 217 batch folders.
 
 ## Thresholds whose origin is not recorded
 
-The rules of hmm-rules use numbers such as "a word seen as a thing at least 20 times" or "a likeness below 0.3". Three are documented as chosen from counts in this dataset; most others, such as "at least 3", have no recorded origin. The [rule catalogue](../hmm-rules/rules.md) marks each kind. Making these numbers learned instead of set is one of the steps in [Making hmm-rules reusable](../hmm-rules/reuse.md).
+The rules of hmm-rules use numbers such as "a word seen as a thing at least 20 times" or "a likeness below 0.3". Three are documented as chosen from counts in this dataset; most others, such as "at least 3", have no recorded origin. The [rule catalogue](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/rules.md) marks each kind. Making these numbers learned instead of set is one of the steps in [Making hmm-rules reusable](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/reuse.md).
 
 ---
 

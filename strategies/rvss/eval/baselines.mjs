@@ -1,7 +1,7 @@
 // The baseline tables of BASELINES.md: evaluate-benchmark on the strategy files of the 1% benchmark, and the speed
 // files that speed.mjs wrote. Prints Markdown; writes nothing but the per-strategy summaries of evaluate-benchmark
 // (in .local-data/rvss/eval/benchmark/<name>/).
-//   node strategies/rvss/eval/baselines.mjs [--strategies spacy,hmm-rules,distilbert,prolog,z3] [--extra <name>=<outputs.jsonl>]...
+//   node strategies/rvss/eval/baselines.mjs [--strategies spacy,distilbert,prolog,z3] [--extra <name>=<outputs.jsonl>]...
 // --extra adds a row for any other outputs file (an rvss run, for example).
 import {existsSync, readFileSync, mkdirSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -10,7 +10,7 @@ import {evaluateBenchmark, renderBenchmark} from './evaluate-benchmark.mjs'
 import {benchmarkDir, localData, percent, parseArguments, listOf, datasetState} from './common.mjs'
 
 const {named} = parseArguments(process.argv.slice(2))
-const names = named.strategies ? listOf(named.strategies) : ['spacy', 'hmm-rules', 'distilbert', 'prolog', 'z3']
+const names = named.strategies ? listOf(named.strategies) : ['spacy', 'distilbert', 'prolog', 'z3']
 const files = names.map(name => [name, outputFile(benchmarkDir, name)])
 for (const extra of listOf(named.extra)) { const [name, file] = extra.split('='); files.push([name, file]) }
 const results = []

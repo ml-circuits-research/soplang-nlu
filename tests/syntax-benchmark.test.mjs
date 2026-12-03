@@ -502,17 +502,21 @@ test('the list of strategies: those of the earlier benchmark, each in one family
   const earlier = Object.fromEntries(Object.entries(earlierModules).map(([name, entry]) => [name === 'prolog-worlds' ? 'prolog' : name, entry]))
   // `spacy` is the one name of the strategies that read the dependency parse
   assert.deepEqual(Object.keys(strategyModules).filter(name => name !== 'neural-dependencies' && name !== 'spacy').sort(), Object.keys(earlier).sort())
-  assert.deepEqual(Object.keys(activeModules), ['hmm-rules', 'spacy', 'distilbert', 'prolog', 'z3'], 'four strategies at most, with two candidates for the fourth place')
+  assert.deepEqual(Object.keys(activeModules), ['spacy', 'distilbert', 'prolog', 'z3'])
+  for (const name of ['hmm-rules', 'vss']) {
+    assert.equal(strategyModules[name], undefined)
+    assert.throws(() => import.meta.resolve('soplang-nlu/strategies/' + name), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'})
+  }
   assert.deepEqual(Object.keys(strategyStatus), Object.keys(activeModules), 'every strategy that takes part has a status')
   assert.deepEqual(Object.entries(strategyStatus).filter(([, status]) => status === 'active').map(([name]) => name), ['spacy'], 'spacy is the one active strategy')
-  assert.deepEqual(['hmm-rules', 'distilbert', 'prolog', 'z3'].map(name => strategyStatus[name]), Array(4).fill('experimental'))
+  assert.deepEqual(['distilbert', 'prolog', 'z3'].map(name => strategyStatus[name]), Array(3).fill('experimental'))
   for (const [name, [module, exported]] of Object.entries(strategyModules)) {
     if (earlier[name]) assert.equal(exported, earlier[name][1])
     assert.equal(existsSync(new URL(module, new URL('./benchmark/syntax/strategies.mjs', import.meta.url))), true, module)
   }
   const familyOf = familyFinder()
   // a family is the source of the analysis: whatever reads the dependency parse, or chooses among circuits written from it, stands with the parser
-  assert.deepEqual(Object.keys(families), ['hmm-rules', 'parser', 'prolog', 'z3', 'distilbert'])
+  assert.deepEqual(Object.keys(families), ['parser', 'prolog', 'z3', 'distilbert'])
   for (const name of Object.keys(strategyModules)) assert.ok(families[familyOf(name)]?.includes(name), name + ' stands in a family')
   assert.deepEqual(['hmm-rules', 'spacy-direct', 'neural-dependencies', 'prolog', 'neuro-prolog', 'neuro-z3', 'distilbert', 'neuro-selector'].map(familyOf), ['hmm-rules', 'parser', 'parser', 'prolog', 'parser', 'parser', 'distilbert', 'parser'])
   assert.equal(familyOf('vss'), 'hmm-rules', 'the name of hmm-rules before 2026-11-27 stands in its family')

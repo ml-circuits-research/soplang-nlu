@@ -13,7 +13,7 @@ Two places hold them ([Where everything is stored](../reference/storage.md)):
 - **The registry**, `webmeet-dataset/annotations/syntax/v1/judged/<tag>.jsonl`: one line per circuit a judge read or wrote, `{text, sop, core, verdict, grade, note, judge, run, source}`. A rejection has `verdict` "rejected", a grade from L1 to L6, and a note that quotes the words. `source` names the formalizers that wrote the circuit, joined by `+`, or says `judge` for a circuit a judge wrote.
 - **A run folder**: `key/items.jsonl` maps each item number `n` to the formalizers that wrote it (`sources`), and `judging/verdicts-<k>.jsonl` holds the verdicts by `n`.
 
-To list the rejected circuits of one formalizer in a registry file (lines written before the rename of 2026-11-27 name hmm-rules by its old name, vss, so give both names):
+To list the rejected circuits of one formalizer in a registry file:
 
 ```sh
 node --input-type=module -e '
@@ -28,7 +28,7 @@ for (const line of readFileSync(file, "utf8").split("\n")) {
   console.log(row.grade, row.text, "\n  " + row.note)
 }
 ' ../webmeet-dataset/annotations/syntax/v1/judged/<tag>.jsonl \
-  hmm-rules vss
+  spacy
 ```
 
 ## Step 2: pick cases fairly
@@ -42,10 +42,10 @@ Run the formalizer on the same sample into two scratch folders, one before the c
 ```sh
 S=eval-results/conversion/<tab>__<name>/sample.json
 node tests/benchmark/syntax/run.mjs <scratch>/before \
-  --only hmm-rules --sample $S
+  --only spacy --sample $S
 # … make the change (and retrain, if it needs it) …
 node tests/benchmark/syntax/run.mjs <scratch>/after \
-  --only hmm-rules --sample $S
+  --only spacy --sample $S
 ```
 
 Then list the messages whose circuit changed. `coreOf`, exported from the package (`lib/index.mjs`), gives a text that is equal for two circuits that say the same, whatever their wire names ([When two circuits are the same](../evaluation/normal-form.md)):
@@ -69,8 +69,8 @@ for (const [id, row] of after) {
   console.log(row.text + "\n- " + old.sop + "\n+ " + row.sop)
 }
 console.log(changed + " of " + after.size + " changed")
-' <scratch>/before/hmm-rules.jsonl \
-  <scratch>/after/hmm-rules.jsonl
+' <scratch>/before/spacy.jsonl \
+  <scratch>/after/spacy.jsonl
 ```
 
 This snippet was run on two files of the benchmark folder (`first-run/vss.jsonl` and `vss.jsonl`, written when hmm-rules was called vss) when this page was written. The benchmark tools compare circuits by `coreOf` applied to the normal form (`normalForm` in `tests/benchmark/syntax/lib.mjs`), which also treats `marker="next to"` and `marker="next" marker="to"` as the same; for two runs of one formalizer, `coreOf` alone is usually enough.
@@ -126,7 +126,7 @@ The hmm-rules rule batches of 2026-11-27 were checked on about 8,000 accepted ci
    }
    console.log(`equal to the label: ${was} before,` +
      ` ${is} after; ${lost} no longer equal`)
-   ' $S/before/hmm-rules.jsonl $S/after/hmm-rules.jsonl
+   ' $S/before/spacy.jsonl $S/after/spacy.jsonl
    ```
 
 Run both from the repository's root, with `env -u SOP_KNOWLEDGE_DIR` in front if that variable is set. A circuit that is no longer equal to its label is not wrong by that alone, since several circuits can be right; step 5 says what to do with it.
@@ -143,6 +143,5 @@ Run the formalizer again in the benchmark folder, after keeping the judged files
 
 - **A judged rerun on the same benchmark is not an independent measure** once its rejections guided the change.
 - **The run folder changes under you.** `run.mjs` overwrites `<name>.jsonl`; `table.mjs` counts the files that stand in the folder now.
-- **Retraining moves unrelated readings.** For hmm-rules, compare before and after on accepted circuits after every retraining ([Retrain hmm-rules](retrain-hmm-rules.md)).
 
-Next: [Add a rule to hmm-rules](add-hmm-rules-rule.md) · Up: [How-to guides](README.md)
+Next: [Add a spaCy repair](add-spacy-repair.md) · Up: [How-to guides](README.md)

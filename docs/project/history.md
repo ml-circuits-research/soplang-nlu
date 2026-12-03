@@ -10,14 +10,14 @@ Until the morning of 2026-11-27 the formalizers wrote a detailed schema, `nlu`, 
 
 ## The origin of VSS
 
-The strategy called VSS until 2026-11-27, `hmm-rules` since, is a [hidden Markov model](https://en.wikipedia.org/wiki/Hidden_Markov_model) tagger with hand-written general rules ([How hmm-rules works](../hmm-rules/how-it-works.md)). It is a new reader. It kept the name, and a small vector helper, of an earlier vector-symbolic reader: the sibling repository `vsa-semantic-space`, described in the book *Meaning as a Path* (`strategies/strict-vss/DESIGN.md` as first committed in `f5be34c`, "Why a second strategy"). The repository never expanded the name VSS. Because the name suggested a vector-symbolic reader, which it is not, the owner renamed it `hmm-rules` on 2026-11-27 ([hmm-rules: Name](../formalizers/hmm-rules.md#name)).
+The strategy called VSS until 2026-11-27, `hmm-rules` since, is a [hidden Markov model](https://en.wikipedia.org/wiki/Hidden_Markov_model) tagger with hand-written general rules ([How hmm-rules works](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/how-it-works.md)). It is a new reader. It kept the name, and a small vector helper, of an earlier vector-symbolic reader: the sibling repository `vsa-semantic-space`, described in the book *Meaning as a Path* (`strategies/strict-vss/DESIGN.md` as first committed in `f5be34c`, "Why a second strategy"). The repository never expanded the name VSS. Because the name suggested a vector-symbolic reader, which it is not, the owner renamed it `hmm-rules` on 2026-11-27 ([hmm-rules: Name](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/formalizers/hmm-rules.md#name)).
 
 What survives from the earlier reader:
 
 - the vector toolkit of [vector symbolic architectures](https://en.wikipedia.org/wiki/Hyperdimensional_computing): an identity vector made from each name, binding (multiplying two vectors element by element), bundling (adding them) and the [cosine similarity](https://en.wikipedia.org/wiki/Cosine_similarity); now a minor helper;
 - determinism;
 - output in SOP Lang;
-- the words "legend", "route book" and "world", with new meanings ([hmm-rules' own names](../hmm-rules/names.md)).
+- the words "legend", "route book" and "world", with new meanings ([hmm-rules' own names](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/names.md)).
 
 What was dropped (in the earlier reader's own terms, which its repository's `STATUS.md` uses):
 
@@ -27,7 +27,7 @@ What was dropped (in the earlier reader's own terms, which its repository's `STA
 - one reader per world, and abstaining when unsure;
 - supervision by frames.
 
-**Standard**: the hidden Markov model and the vector operations. **New here**: the reader built from them, with its rules. **Particular**: what it learns comes from the WebMeet messages. Detail: [Learned and declared](../hmm-rules/learned-and-declared.md).
+**Standard**: the hidden Markov model and the vector operations. **New here**: the reader built from them, with its rules. **Particular**: what it learns comes from the WebMeet messages. Detail: [Learned and declared](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/learned-and-declared.md).
 
 Source: the owner's account, recorded in the journal ([improvements-ideas.md](../../improvements-ideas.md), "Done since…", the entry on the origin of VSS, commit `9b4fc26`) and in `strategies/rvss/DESIGN.md` (then `strategies/strict-vss/DESIGN.md`). The journal entry lists the dropped parts more briefly; the longer list above (with learned displacements and supervision by frames) is the owner's account, given for this documentation. The README of `vsa-semantic-space` says only that it is an experiment.
 

@@ -6,7 +6,7 @@ This page: what the station model is, who uses it, the two models there are, the
 
 ## What it is
 
-The station model sorts words into 25 classes, called stations (determiner, noun, the two verb positions, preposition, conjunction, and so on). It is a [hidden Markov model](https://en.wikipedia.org/wiki/Hidden_Markov_model) (HMM): each word is emitted by a hidden station, and each station is followed by the next with a learned probability. It is learned from raw text with no labels, by Baum–Welch (an expectation–maximization method). Only the legend, `strategies/hmm-rules/legend.sop`, is written by hand, and it names only function words ([The stations](../hmm-rules/stations.md), [Training: the station HMM](../hmm-rules/training-hmm.md)).
+The station model sorts words into 25 classes, called stations (determiner, noun, the two verb positions, preposition, conjunction, and so on). It is a [hidden Markov model](https://en.wikipedia.org/wiki/Hidden_Markov_model) (HMM): each word is emitted by a hidden station, and each station is followed by the next with a learned probability. It is learned from raw text with no labels, by Baum–Welch (an expectation–maximization method). The hand-written legend in `lib/station-model/legend.sop` declares the stations and function words.
 
 For a message, the model gives every word a probability for each station (the posterior, computed by forward–backward over each sentence). A word the model never saw in training is read only through a class for unseen words, so its posterior is a guess from its neighbours and its shape.
 
@@ -14,7 +14,6 @@ For a message, the model gives every word a probability for each station (the po
 
 | Reader | How |
 | --- | --- |
-| hmm-rules | Its own reader is built on the same kind of model, with hand-written rules on top. |
 | rVSS | Each word's posterior enters the word's kind (`--hmm`, 7 learned weights). |
 | brainVSS | The posterior is one input per word of the E1 records. |
 
@@ -58,7 +57,7 @@ Train a model (CPU, about 18 minutes and 6 GB for the general text). The text fo
 ```sh
 node eval-results/2026-11-30-hmm-rules-retrain/make-corpus.mjs \
   .local-data/stations/corpus-general-2026-11-30
-node --max-old-space-size=8000 strategies/hmm-rules/train.mjs \
+node --max-old-space-size=8000 lib/station-model/train.mjs \
   --dataset .local-data/stations/corpus-general-2026-11-30 \
   --out .local-data/stations/general-2026-11-30/model.json
 ```
@@ -103,7 +102,6 @@ A reader must read with the stations it was trained with. `decode.py` and `rolli
 
 ## Still to do
 
-- Move the HMM's code (tokeniser, legend, model reader) out of `strategies/hmm-rules/src`; today `lib/stations.mjs` imports it, and only it does.
 - Change the default model only together with retrained readers. Until then `webmeet-2026-11-27` stays the default.
 - Measure the retrained readers on the official benchmark, beside the old ones.
 

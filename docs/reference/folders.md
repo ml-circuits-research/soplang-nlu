@@ -2,7 +2,7 @@
 
 # Folders and repositories
 
-This page: a map of this repository's folders, of the files of the hmm-rules folder and of the status files, and the sibling repositories. Kind: Reference.
+This page: a map of this repository's folders, of the shared model and status files, and the sibling repositories. Kind: Reference.
 
 Where data and run outputs are stored, file by file: [Where everything is stored](storage.md).
 
@@ -40,9 +40,10 @@ In `experiments/`: `syntax-learned/` with its README, and the older prototypes `
 Active, worked on:
 
 - `spacy/`: the spaCy dependency parse written as a circuit. It is spacy-beam under one name; its code stays in `spacy-beam/` (the beam), `spacy-direct/` (the repairs) and `neural-dependencies/` (the Python transport and the circuit writer).
+- `rvss/` and `brainvss/`: the trained vector-symbolic readers. Both use `lib/stations.mjs` and the shared models in `models/stations/`.
+
 Experimental: still measured and a voice in agreement, not improved for now (called parked for prolog and z3 until 2026-11-27):
 
-- `hmm-rules/`: the project's own reader, called `vss` until 2026-11-27 ([below](#the-hmm-rules-folder)).
 - `distilbert/`: DistilBERT fine-tuned on syntax circuits; `retrain.mjs` trains it.
 - `prolog/`: a hand-written grammar in SWI-Prolog.
 - `z3/`: a hand-written grammar written as constraints and solved by the Z3 solver; it has its own `package.json` and `node_modules/`.
@@ -58,59 +59,19 @@ Retired: left out of rounds and benchmark, and still run by name with `run.mjs -
 - `neuro-z3/`: the Z3 model of `z3`, with the parser's word classes, nominals and attachments as weighted evidence.
 - `prolog-example-transfer/`: the Prolog grammar plus patterns learned from labelled examples.
 
-In design:
-
-- `rvss/`: rvss, a reader whose analysis goes through a vector-symbolic sentence state (the folder was first called `strict-vss/`). `DESIGN.md` (first draft in commit `f5be34c`, revised the same day) and the first measurements in `m0/`; nothing is trained yet.
 
 Each one: [Formalizers](../formalizers/README.md) and [Retired formalizers](../formalizers/retired.md).
 
-## The hmm-rules folder
-
-`strategies/hmm-rules/`, grouped by use as at commit `fa46cb7`. A file marked T runs during training: a change to it changes the model, so the model must be retrained ([Retrain the hmm-rules model](../guides/retrain-hmm-rules.md)). A file marked R is used only to read. Later commits changed the contents of several files but added or removed none. Terms such as HMM, EM, Viterbi and chunker: [Glossary](glossary.md#nlp-and-statistics).
-
-Training (T):
-
-- `train.mjs`: the training driver; it writes `model/model.json`.
-- `legend.sop`: the legend; copied into the model.
-- `src/corpus.mjs`: reads the distinct message texts of the dataset.
-- `src/variants.mjs`: spelling variants, by edit distance and vector likeness.
-- `src/anchors.mjs`: counts of each word in frames fixed by function words (verb, thing, quality).
-- `src/habits.mjs`: the habits of words, counted on the text as the trained HMM reads it; its attachment score is also used in reading.
-
-Reading (R):
-
-- `index.mjs`: the strategy object `hmmRules`, named `hmm-rules` (`schema: 'syntax'`; also exported as `vss`, its old name); it loads the model.
-- `model/model.json`: the trained model, with a copy of the legend.
-- `src/reader.mjs`: opens the model, builds the lexicon and the linker's context, runs the reading loop; its `openModel` also serves training.
-- `src/links.mjs`: the linker: clauses, roles, relations and coordinations, as internal `nlu.*` wires.
-- `src/emit-syntax.mjs`: turns the internal wires into syntax wires and calls `writeCircuit`.
-- `src/emit.mjs`, `src/flags.mjs`: for nlu output only.
-
-Both (T and R):
-
-- `src/tokens.mjs`, `src/observe.mjs`, `src/legend.mjs`, `src/forms.mjs`, `src/occurrence.mjs`, `src/space.mjs`, `src/meaning.mjs`.
-- `src/routes.mjs`: the HMM: vocabulary, training by EM, Viterbi decoding, the verb budget.
-- `src/units.mjs`: the chunker: units from stations, merges, doubts.
-
-Obsolete:
-
-- `src/syntax.mjs`: rewrites into version 1 of the syntax schema; imported only by `judged.mjs`.
-- `src/units.mjs.orig`: a copy of an earlier `units.mjs`, imported by nothing.
-- `core.mjs`, `compare.mjs`, `evaluate.mjs`, `judged.mjs`, `triage.mjs`: measurement tools of the nlu period; they need the sop-knowledge-worlds checkout.
-- `judging-rules.md`, `judging-rules-syntax.md`: judging rules of the nlu schema and of version 1; superseded by `tests/benchmark/syntax/rules.md`.
-
-What each part does: [hmm-rules in depth](../hmm-rules/README.md).
-
 ## docs
 
-- `README.md`: the home page of this documentation, and the section folders `concepts/`, `schema/`, `formalizers/`, `evaluation/`, `hmm-rules/`, `guides/`, `reference/`, `project/`.
+- `README.md`: the home page of this documentation, and the section folders `concepts/`, `schema/`, `formalizers/`, `evaluation/`, `guides/`, `reference/`, `project/`.
 - The three full reports in HTML: `vss-architecture.html`, `syntax-work-2026-11-27.html`, `syntax-evaluation-and-conversion.html` ([The full reports](../project/reports.md)). GitHub shows HTML from a private repository only as source: open them from a local checkout.
 - `STATUS.md` and `status.html`: the status page, generated. `STATUS.md` holds the main figures and links one page per section under `status/`; `status.html` holds everything on one page with charts (open it from a local checkout).
 - `status/`: the generator, its hand-written inputs and the generated section pages ([below](#the-status-files)).
 - Pointer pages: short pages kept at the old paths, so that old links still lead somewhere. Each says where its content now lives and how to read its old text from git:
   - [syntax-schema.md](../syntax-schema.md), the former single-file specification of the schema;
   - [history/nlu-schema-period.md](../history/nlu-schema-period.md), the former notes of the nlu period;
-  - `strategies/`, the former strategy pages: [vss, now hmm-rules](../strategies/hmm-rules.md), [spacy](../strategies/spacy.md), [distilbert](../strategies/distilbert.md), [prolog](../strategies/prolog.md), [z3](../strategies/z3.md), [spacy-direct](../strategies/spacy-direct.md), [spacy-beam](../strategies/spacy-beam.md), [neural-dependencies](../strategies/neural-dependencies.md), [neuro-selector](../strategies/neuro-selector.md), [selector-distilbert](../strategies/selector-distilbert.md), [prolog-example-transfer](../strategies/prolog-example-transfer.md).
+  - `strategies/`, the former strategy pages: [spacy](../strategies/spacy.md), [distilbert](../strategies/distilbert.md), [prolog](../strategies/prolog.md), [z3](../strategies/z3.md), [spacy-direct](../strategies/spacy-direct.md), [spacy-beam](../strategies/spacy-beam.md), [neural-dependencies](../strategies/neural-dependencies.md), [neuro-selector](../strategies/neuro-selector.md), [selector-distilbert](../strategies/selector-distilbert.md), [prolog-example-transfer](../strategies/prolog-example-transfer.md).
 - `tools/`: the check of this documentation, `check-docs.mjs` (links, anchors, tables, the page template, reachability). How to run it: [Refresh the status page and check the docs](../guides/refresh-status.md).
 
 ## The status files
