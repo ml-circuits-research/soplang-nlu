@@ -87,7 +87,7 @@ function call(batch) {
   const dir = mkdtempSync(join(tmpdir(), 'codex-write-')), last = join(dir, 'last.txt'), text = prompt(batch), started = Date.now()
   // --engine claude: one Claude Code print-mode call, no tools, no session kept, run in an empty directory
   const run = engine === 'claude'
-    ? spawnSync('claude', ['-p', '--model', model, '--tools', '', '--no-session-persistence', '--output-format', 'text'],
+    ? spawnSync('claude', ['-p', '--model', model, ...(named.effort ? ['--effort', named.effort] : []), '--tools', '', '--no-session-persistence', '--output-format', 'text'],
       {input: text, cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
     : spawnSync('codex', ['exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, '-'],
       {input: text, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
