@@ -1,5 +1,6 @@
 """Judge newly available distinct readings once, checkpointing completed packets."""
 import csv
+import hashlib
 import json
 import os
 import shutil
@@ -33,6 +34,15 @@ if batch:
     batches.append(batch)
 
 
+# JUDGE_ENGINE=claude judges with Claude Code (Opus, low effort) instead of Codex gpt-6.2-sol at medium effort.
+# JUDGE_RULES=<file> pins a copy of the rubric; each verdict then records the first 12 hex digits of its SHA-256.
+engine = (["--engine", "claude", "--model", "opus", "--effort", "low"] if os.environ.get("JUDGE_ENGINE") == "claude"
+          else ["--model", "gpt-6.2-sol", "--effort", "medium"])
+rules_file = os.environ.get("JUDGE_RULES")
+rules = ["--rules", rules_file] if rules_file else []
+rubric = hashlib.sha256(Path(rules_file).read_bytes()).hexdigest()[:12] if rules_file else None
+
+
 def evaluate(rows):
     csv_path = work / (rows[0]["n"] + ".csv")
     with csv_path.open("w", newline="") as handle:
@@ -43,9 +53,11 @@ def evaluate(rows):
     ids = {int(r["n"]) for r in rows}
     # The official runner resumes its local verdict file. Retry an incomplete packet in smaller batches.
     for batch_size in ["32", "4"]:
-        subprocess.run(["node", repo / "tests/benchmark/syntax/codex/judge-batch.mjs", csv_path,
-                        "--mode", "verdict", "--model", "gpt-6.2-sol", "--effort", "medium",
-                        "--rows", batch_size, "--out", verdicts], check=True)
+        run = subprocess.run(["node", repo / "tests/benchmark/syntax/codex/judge-batch.mjs", csv_path,
+                              "--mode", "verdict", *engine, "--rows", batch_size, "--out", verdicts, *rules])
+        if run.returncode == 3:
+            raise SystemExit("judge engine reported a usage limit: stopped; rerun to resume")
+        run.check_returncode()
         saved = [json.loads(line) for line in verdicts.read_text().splitlines()] if verdicts.exists() else []
         results = {v["n"]: v for v in saved if v["n"] in ids}
         if results.keys() == ids:
@@ -57,4 +69,6 @@ with ThreadPoolExecutor(max_workers=4) as pool:
     for result in pool.map(evaluate, batches):
         with (output / "verdicts.jsonl").open("a") as handle:
             for verdict in result:
+                if rubric:
+                    verdict["rubric"] = rubric
                 handle.write(json.dumps(verdict, ensure_ascii=False) + "\n")
