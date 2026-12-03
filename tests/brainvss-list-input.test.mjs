@@ -27,8 +27,9 @@ lines.on('line', line => {
       const recovered = await reader.propose('Options:\nA. red\nB. blue')
       assert.equal(recovered.candidates.length, 1)
       assert.equal(recovered.candidates[0].check.valid, true)
-      assert.equal((await reader.propose('No list\non this line')).error, 'No candidate on call 3')
-      assert.equal((await reader.propose('Still no list')).error, 'No candidate on call 4')
+      // One failed segment call precedes the two whole-list fallback calls.
+      assert.equal((await reader.propose('No list\non this line')).error, 'No candidate on call 4')
+      assert.equal((await reader.propose('Still no list')).error, 'No candidate on call 5')
     } finally { await reader.close() }
   } finally { rmSync(dir, {recursive:true, force:true}) }
 })
