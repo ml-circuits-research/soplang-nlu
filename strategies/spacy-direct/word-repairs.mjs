@@ -3255,11 +3255,17 @@ export function repairWords(units) {
   //     commands (rule 2), or that the parser tagged a base form, right after ", and", which the parser joined to a noun ("return a scatter
   //     chart about the correlation between A and B, and group by attribute C"), is the verb of a command joined to the
   //     verb of the sentence. (A word with a determiner of its own stays a noun: ", and the order of the bars".)
+  // 94. A comma-delimited bare singular followed by its own "by" phrase can
+  // start an instruction even when tagged NN ("…, and group by date"). Require
+  // independent evidence of verbal use and of command openings in training.
   for (const word of units) {
     if (!word.word || word.quoted || word.dep !== 'conj' || word.index < 2 || word.lower !== word.value.toLowerCase()) continue
-    // (the parser's own tag says it is a base form, or the raw text shows the word opening commands)
-    if (!['VB', 'VBP'].includes(word.tag) && !opensCommands(word.lower)) continue
     const and = units[word.index - 1], comma = units[word.index - 2]
+    const by = units[word.index + 1]
+    const byPhrase = word.tag === 'NN' && by?.lower === 'by' && by.head === word.index && by.dep === 'prep' &&
+      under(by).some(part => GOVERNED.has(part.dep)) && (USES[word.lower]?.[6] ?? 0) >= LEAST_USES &&
+      (OPENINGS[word.lower]?.[1] ?? 0) >= LEAST_OPENINGS
+    if (!byPhrase && !['VB', 'VBP'].includes(word.tag) && !opensCommands(word.lower)) continue
     if (!['and', 'or'].includes(and.lower) || comma.value !== ',' || verbal(units[word.head]) && word.pos !== 'NOUN') continue
     if (under(word).some(part => ['det', 'poss', 'amod', 'compound', 'nummod'].includes(part.dep) && part.index < word.index)) continue
     // (what follows it is what a verb takes: a preposition, a determiner, a noun)
