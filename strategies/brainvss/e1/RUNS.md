@@ -526,3 +526,47 @@ It runs `node .local-data/brainvss/v8als-review/extract-many.mjs brainvss-v10kac
 brainvss-v10ka2k6gb`, followed by `.local-data/brainvss/e1/chain24/score.mjs`. Dev counts,
 official scores and judging checks are retained under `chain24/{dev-summary,scores,verdict-check}.json`;
 the complete paired rows are local in `chain24/comparison.jsonl`. No variants were published.
+
+## Chain 25: continuation of v10-ka-c6 (2026-12-03)
+
+Chain25 uses the chain22 snapshot `1f0a0b3`, v10 records, seed 1, batch 128 and the same one-epoch
+command for each checkpoint, initialized from its predecessor. The learning rates were 0.005
+for the base and phase parameters and 0.002 for the scalar parameters, with `--pct-start 0.05`.
+The c8 gate was a gain of at least 0.2 percentage points over c6 on the 5,796-message dev split.
+
+| Run | Initialized from | Steps | Every move right | Gain (pp) | Premature / missed closes | Key errors | Dev loss | Free GiB before epoch |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v10-ka-c6 | v9-ka-c5 | 6,246 | 3,650 (62.97%) | — | 738 / 731 | 649 | 0.5314 | — |
+| v10-ka-c7 | v10-ka-c6 | 6,246 | 3,685 (63.58%) | +0.6039 | 747 / 756 | 670 | 0.5210 | 99.7 |
+| v10-ka-c8 | v10-ka-c7 | 6,246 | 3,617 (62.41%) | -1.1732 | 762 / 770 | 692 | 0.5237 | 82.4 |
+
+c7 met the continuation threshold and c8 completed the two-epoch budget.
+c7 had the higher dev count and received the official evaluation. Chain25 retained c7 as its best checkpoint
+and c8 as its last. Training took 5,745 seconds for c7 and 5,664 seconds for c8. All 125 logged steps
+in each epoch reported zero forbidden key records.
+
+### Official results
+
+Both readers used the same 1,600 messages. The first published slot takes the valid greedy
+circuit when available. The remaining slots admit distinct beam-8 circuits within one nat,
+up to three readings per message.
+
+Codex (`gpt-6.2-sol`, full mode, medium effort) judged all 105 new circuits in packets 70–72 using the
+c6 rubric from snapshot `1f0a0b3`. It accepted 44 and rejected 61. All 6,200 earlier item identities
+were preserved. The 1,600 decode inputs were byte-identical to c6’s.
+
+| Run | Reading policy | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v10-ka-c6 | Raw greedy | 824 | 215 | 403 | 1,442 (90.12%) | 150 | 0 | 8 |
+| v10-ka-c6 | First published | 824 | 216 | 403 | 1,443 (90.19%) | 156 | 0 | 1 |
+| v10-ka-c6 | Up to three | 892 | 270 | 331 | 1,493 (93.31%) | 106 | 0 | 1 |
+| v10-ka-c7 | Raw greedy | 820 | 230 | 392 | 1,442 (90.12%) | 148 | 0 | 10 |
+| v10-ka-c7 | First published | 821 | 230 | 393 | 1,444 (90.25%) | 155 | 0 | 1 |
+| v10-ka-c7 | Up to three | 895 | 269 | 335 | 1,499 (93.69%) | 100 | 0 | 1 |
+
+Up to three readings gained 23 and lost 17 messages relative to c6 (+6 net).
+The first published reading gained 28 and lost 27 messages relative to c6 (+1 net).
+
+Reproduce training, decoding and judging with `.local-data/brainvss/e1/e2/chain25.sh all`.
+The paired comparison used `extract-many.mjs brainvss-v10kac6gb brainvss-v10kac7gb`.
+The dev decision, official scores and verdict checks are in `.local-data/brainvss/e1/chain25/`.
