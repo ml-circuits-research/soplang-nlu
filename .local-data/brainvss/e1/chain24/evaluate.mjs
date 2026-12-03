@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict'
 import {appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
 import {checkPacket} from '../../../../tests/benchmark/syntax/check.mjs'
 import {validateSyntax} from '../../../../lib/syntax.mjs'
 
-const folder = '.local-data/brainvss/e1/chain24'
+const folder = process.argv[2] ?? '.local-data/brainvss/e1/chain24'
+const script = name => fileURLToPath(new URL(name, import.meta.url))
 const official = 'eval-results/2026-11-30-official-1'
 const judging = official + '/judging'
 const rows = path => readFileSync(path, 'utf8').trimEnd().split('\n').filter(Boolean).map(JSON.parse)
@@ -56,8 +58,8 @@ for (let attempt = 0; attempt < 3; attempt++) {
         const checked = checkPacket(judging, k)
         assert.equal(checked.problems.length, 0, JSON.stringify(checked.problems))
         if (!checked.missing.length) continue
-        run('node', [folder + '/judge-batch.mjs', judging + '/codex/part-' + k + '.csv',
-            '--mode', 'full', '--model', 'gpt-6.2-sol', '--effort', 'medium', '--rows', '40'],
+        run('node', [script('judge-batch.mjs'), judging + '/codex/part-' + k + '.csv',
+            '--mode', 'full', '--model', 'gpt-6.2-sol', '--effort', 'medium', '--rows', '40', '--calls-dir', folder + '/judge-calls'],
             folder + '/judge-part-' + k + '-attempt-' + attempt + '.log')
     }
     judge('finalize-' + attempt)
@@ -86,7 +88,7 @@ writeFileSync(folder + '/verdict-check.json', JSON.stringify({newItems: items.le
 run('node', ['.local-data/brainvss/v8als-review/extract-many.mjs', 'brainvss-v10kac6gb', reader],
     folder + '/counts-after-judging.json')
 copyFileSync('.local-data/brainvss/v8als-review/many-all.jsonl', folder + '/comparison.jsonl')
-const scores = JSON.parse(run('node', [folder + '/score.mjs'], folder + '/scores.json'))
+const scores = JSON.parse(run('node', [script('score.mjs'), folder], folder + '/scores.json'))
 assert.equal(scores['v10-ka-c6'].scores.published.accepted, 1493)
 assert.equal(scores['v10-ka-c6'].scores.first.accepted, 1443)
 console.log(JSON.stringify({best: state.best, scores, judged: accepted + rejected}, null, 2))

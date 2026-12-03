@@ -59,7 +59,7 @@ ${batch.map(r => JSON.stringify(r)).join('\n')}
 `
 
 function call(batch) {
-  const dir = mkdtempSync('/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/e1/chain24/judge-calls/call-'), last = join(dir, 'last.txt'), text = (mode === 'verdict' ? promptVerdict : prompt)(batch), started = Date.now()
+  const dir = mkdtempSync(resolve(named['calls-dir'] ?? '.local-data/brainvss/e1/chain24/judge-calls', 'call-')), last = join(dir, 'last.txt'), text = (mode === 'verdict' ? promptVerdict : prompt)(batch), started = Date.now()
   writeFileSync(join(dir, 'prompt.txt'), text)
   const run = spawnSync('bash', ['-c', 'exec codex "$@" < /dev/null', 'chain24-codex', 'exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, text],
     {encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})

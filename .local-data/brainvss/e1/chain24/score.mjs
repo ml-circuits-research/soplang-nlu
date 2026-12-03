@@ -4,9 +4,10 @@ import {readFileSync} from 'node:fs'
 import {GOAL_LEVELS, normalForm} from '../../../../tests/benchmark/syntax/lib.mjs'
 const local = '.local-data/official/2026-11-30-official-1'
 const rows = p => readFileSync(p, 'utf8').trimEnd().split('\n').map(JSON.parse)
-const sample = rows('.local-data/brainvss/v8als-review/many-all.jsonl')
+const folder = process.argv[2] ?? '.local-data/brainvss/e1/chain24'
+const sample = rows(process.argv[2] ? folder + '/comparison.jsonl' : '.local-data/brainvss/v8als-review/many-all.jsonl')
 assert.equal(sample.length, 1600)
-const state = JSON.parse(readFileSync('.local-data/brainvss/e1/chain24/state.json', 'utf8'))
+const state = JSON.parse(readFileSync(folder + '/state.json', 'utf8'))
 const best = state.best
 assert(best && state.epochs.some(row => row.run === best))
 const reader = 'brainvss-' + best.replaceAll('-', '') + 'gb'
