@@ -1,6 +1,7 @@
 // The parts of the official benchmark that need no process and no judge (tests/benchmark/syntax/official/official-lib.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {choose} from './benchmark/syntax/official/choose-v2.mjs'
 import {drawShare, readingsOf, messagesOfJoined, mergedSpans, combineReadings, outcomeOf, emptyScore, addToScore, sharesOf, emptySpanScore, addSpanToScore, LINKED} from './benchmark/syntax/official/official-lib.mjs'
 import {wordsOf, validateSyntax} from '../lib/syntax.mjs'
 
@@ -97,4 +98,17 @@ test('an accepted circuit is appended to an nlu label as a variant; the Codex la
   assert.deepEqual(change.extra, [{label: flat, source: 'spacy', accepted_by: 'judge'}])
   assert.equal(addNluVariant(text, now, {label: clause('Move', 'box'), source: 'rvss', accepted_by: 'judge'}).change, null, 'a circuit equal to a variant changes nothing')
   assert.equal(addNluVariant(text, undefined, {label: flat, source: 'spacy', accepted_by: 'judge'}).change, null, 'an unlabelled message gets nothing')
+})
+
+test('v2 agreement can promote a lower-ranked circuit and keeps only three', () => {
+  const outputs = [{first:'B', options:['B','X','Y']}, {first:'X', options:['X']}, {first:'S', options:['S']}]
+  assert.deepEqual(choose(['brainvss','rvss','spacy'],outputs), {first:'X',options:['X','B','S']})
+})
+
+test('v2 disagreement falls back to the default and missing defaults fall back to the peer', () => {
+  const peer = {first:'R', options:['R']}
+  const brain = {first:'B', options:['B','C']}
+  assert.equal(choose(['brainvss','rvss'],[brain,peer]).first,'B')
+  assert.equal(choose(['brainvss','rvss'],[{first:null,options:[]},peer]).first,'R')
+  assert.equal(choose(['brainvss'],[{first:null,options:['C']}]).first,null)
 })

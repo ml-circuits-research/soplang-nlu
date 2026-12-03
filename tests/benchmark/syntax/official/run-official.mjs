@@ -657,7 +657,7 @@ function renderReadme(results) {
 const started = Date.now()
 if (version === 2) {
   const {runV2} = await import('./run-v2.mjs')
-  await runV2({step, named, runDir, local, prepare, writeState, run, readers, combos, dataset})
+  await runV2({step, named, runDir, local, state, prepare, writeState, run, readers, combos, dataset})
 } else {
   if (step === 'prepare' || step === 'all') prepare()
   if (step === 'read' || step === 'all') read()

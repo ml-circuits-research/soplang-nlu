@@ -2,28 +2,37 @@
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {cpSync, existsSync, mkdirSync, readFileSync} from 'node:fs'
-import {join, dirname, resolve} from 'node:path'
+import {cpSync, existsSync, mkdirSync, realpathSync, readFileSync} from 'node:fs'
+import {join, dirname, basename} from 'node:path'
 import {homedir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {packageRoot,readJsonl,readJson} from '../lib.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const reference=join(packageRoot,'eval-results/2026-12-04-official-2/real')
-const revision='c1ca223'
-export async function runV2({step,named,runDir,local,prepare,writeState,run,readers,combos,dataset}) {
+const protocolRevision='c1ca223'
+function snapshot(local,revision) {
+  const root=join(local,'frozen-'+revision)
+  if (existsSync(join(root,'eval-results/2026-12-03-public-prompts/verdicts.jsonl'))) return root
+  mkdirSync(root,{recursive:true})
+  const archive=spawnSync('git',['-C',packageRoot,'archive',revision,'lib','models','schemas','strategies','tests/benchmark','package.json','eval-results/2026-12-03-public-prompts'],{maxBuffer:128*1024*1024})
+  if (archive.status!==0) throw Error('Could not export frozen reader revision')
+  const extracted=spawnSync('tar',['-xf','-','-C',root],{input:archive.stdout})
+  if (extracted.status!==0) throw Error('Could not unpack frozen reader revision')
+  return root
+}
+export async function runV2({step,named,runDir,local,state,prepare,writeState,run,readers,combos,dataset}) {
   assert.deepEqual([...readers].sort(),['brainvss','rvss','spacy'])
   assert.deepEqual([...combos].sort(),['rvss+brainvss','spacy+brainvss','spacy+rvss+brainvss'])
   if (step==='publish') throw Error('V2 is held out. Judgments belong to the run.')
-  const root=join(local,'frozen-'+revision)
-  if (!existsSync(join(root,'eval-results/2026-12-03-public-prompts/verdicts.jsonl'))) {
-    mkdirSync(root,{recursive:true})
-    const archive=spawnSync('git',['-C',packageRoot,'archive',revision,'lib','models','schemas','strategies','tests/benchmark','package.json','eval-results/2026-12-03-public-prompts'],{maxBuffer:128*1024*1024})
-    if (archive.status!==0) throw Error('Could not export frozen reader revision')
-    const extracted=spawnSync('tar',['-xf','-','-C',root],{input:archive.stdout})
-    if (extracted.status!==0) throw Error('Could not unpack frozen reader revision')
-  }
-  const env={OFFICIAL_READER_ROOT:root,SOP_NLU_RVSS_PYTHON:join(homedir(),'nlp-venv/bin/python'),SOP_NLU_BRAINVSS_PYTHON:join(homedir(),'nlp-venv/bin/python')}
+  const revision=state.readerRevision ?? spawnSync('git',['-C',packageRoot,'rev-parse','--verify',(named['reader-revision']??'HEAD')+'^{commit}'],{encoding:'utf8'}).stdout.trim()
+  assert.match(revision,/^[a-f0-9]{7,40}$/u)
+  const model=name=>state.models?.[name]??basename(realpathSync(join(packageRoot,'.local-data',name,'model/current')))
+  const models={brainvss:model('brainvss'),rvss:model('rvss'),spacy:'en_core_web_trf-3.8.0'}
+  const env={OFFICIAL_READER_ROOT:snapshot(local,revision),OFFICIAL_PROTOCOL_ROOT:snapshot(local,protocolRevision),
+    SOP_NLU_BRAINVSS_MODEL:join(packageRoot,'.local-data/brainvss/model',models.brainvss),
+    SOP_NLU_RVSS_MODEL:join(packageRoot,'.local-data/rvss/model',models.rvss),
+    SOP_NLU_RVSS_PYTHON:join(homedir(),'nlp-venv/bin/python'),SOP_NLU_BRAINVSS_PYTHON:join(homedir(),'nlp-venv/bin/python')}
   const score = action=>run('node',['--max-old-space-size=8000',join(here,'score-v2.mjs'),runDir,action],{env})
   if (step==='prepare'||step==='all') {
     prepare()
@@ -36,8 +45,8 @@ export async function runV2({step,named,runDir,local,prepare,writeState,run,read
     const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex')
     for (const r of rows) assert.equal(r.id,createHash('sha256').update(r.text).digest('hex'))
     writeState({version:2,readerRevision:revision,realSeed:'official-real-2',realSampleSha256:hash(file),
-      selectorSha256:hash(join(packageRoot,'.local-data/brainvss/model/v10-ka-c7-slim/first-reading.json')),
-      models:{brainvss:'v10-ka-c7-slim',rvss:'vsa2k2hmm-d20-e8',spacy:'en_core_web_trf-3.8.0'},
+      selectorSha256:hash(join(env.SOP_NLU_BRAINVSS_MODEL,'first-reading.json')),
+      models,
       headline:'default single reading',secondary:'up to three',device:'cpu',realSources:readJson(join(dataset,'syntactic/general/real-turns-pending/audit.json')).real})
   }
   if (step==='read'||step==='all') {
