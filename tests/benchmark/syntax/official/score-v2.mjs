@@ -114,16 +114,17 @@ const data = {}
 for (const n of names) data[n] = Object.fromEntries(Object.keys(inputs).map(p=>[p,unpack(n,p)]))
 const pending = [...circuits.values()].filter(c=>!c.grade)
 const sorted = values => values.sort((a,b)=>a.id.localeCompare(b.id))
-writeJsonl(join(judging,'pending.jsonl'),sorted(pending))
+if (action==='pack') writeJsonl(join(judging,'pending.jsonl'),sorted(pending))
 console.log(JSON.stringify({missing,pending:pending.length,known:circuits.size-pending.length}))
 if (action==='pack') process.exit(0)
-assert(Object.values(missing).every(n=>n===0),'Reader outputs incomplete')
+const allRead = Object.values(missing).every(n=>n===0)
 const docRows = new Set(inputs.docs.flatMap(d=>d.messages.map(m=>m.id)))
 const counts = {}, cases = {}
 const accepted = id=>['L8','L9','L10'].includes(circuits.get(id)?.grade)
-function add(label,name,r) {
-  const c=(counts[label]??={})[name]??={n:0,accepted:0,any:0,waiting:0,anyWaiting:0,empty:0}
+function add(label,name,r,unread) {
+  const c=(counts[label]??={})[name]??={n:0,accepted:0,any:0,waiting:0,anyWaiting:0,empty:0,unread:0}
   c.n++
+  if (unread) { c.unread++; return }
   c.accepted+=Number(accepted(r.first))
   c.any+=Number(r.options.some(accepted))
   c.waiting+=Number(Boolean(r.first&&!circuits.get(r.first)?.grade))
@@ -136,13 +137,14 @@ for (const part of ['sample','real','concat','long','longSeparate']) {
     const actual=part==='long'&&docRows.has(row.id)?'docs':part==='longSeparate'?'long':part
     for (const members of groups) {
       const name=members.length===1?members[0]:comboName(members)
+      const unread=members.some(n=>!data[n][actual].has(row.id))
       const r=choose(members,members.map(n=>data[n][actual].get(row.id)??blank()))
-      add(part,name,r)
-      if (part==='real') add('REAL / '+row.source,name,r)
-      if (part==='sample') add('NLU / '+row.id.split('/')[1],name,r)
-      if (part==='long') add('long / '+row.id.split('/')[2],name,r)
-      if (part==='sample'||part==='real') add('NLU + REAL',name,r)
-      if (part!=='longSeparate') add('all scored parts',name,r)
+      add(part,name,r,unread)
+      if (part==='real') add('REAL / '+row.source,name,r,unread)
+      if (part==='sample') add('NLU / '+row.id.split('/')[1],name,r,unread)
+      if (part==='long') add('long / '+row.id.split('/')[2],name,r,unread)
+      if (part==='sample'||part==='real') add('NLU + REAL',name,r,unread)
+      if (part!=='longSeparate') add('all scored parts',name,r,unread)
     }
   }
 }
@@ -153,6 +155,7 @@ for (const members of groups) {
     const units=rowsLong.units.filter(u=>u.kind===kind)
     const c=cases[name][kind]={n:units.length,accepted:0,any:0}
     for (const unit of units) {
+      if (unit.rows.some(id=>members.some(n=>!data[n][kind==='document'?'docs':'long'].has(id)))) { c.unread=(c.unread??0)+1; continue }
       const records=unit.rows.map(id=>choose(members,members.map(n=>data[n][kind==='document'?'docs':'long'].get(id))))
       c.accepted+=Number(records.every(r=>accepted(r.first)))
       c.any+=Number(records.every(r=>r.options.some(accepted)))
@@ -161,9 +164,9 @@ for (const members of groups) {
 }
 const origins = {}
 for (const c of circuits.values()) origins[c.origin??'pending']=(origins[c.origin??'pending']??0)+1
-const result={protocol:2,complete:pending.length===0,distinctCircuits:circuits.size,origins,parts:counts,longCases:cases}
+const result={protocol:2,complete:allRead&&pending.length===0,missing,distinctCircuits:circuits.size,origins,parts:counts,longCases:cases}
 writeJson(join(run,'results.json'),result)
-const lines=['# Official benchmark v2 · seed 2','',pending.length?'**Provisional.** '+pending.length+' distinct circuits await a verdict.':'All distinct circuits have a verdict or a frozen label match.','',
+const lines=['# Official benchmark v2 · seed 2','',!result.complete?'**In progress.** '+Object.values(missing).reduce((a,b)=>a+b,0)+' reader inputs remain and '+pending.length+' available distinct circuits await a verdict. A dash marks a rate whose inputs or verdicts are incomplete.':'All distinct circuits have a verdict or a frozen label match.','',
   'Each reader received a whole input and returned its default single reading. The second percentage measures acceptance with up to three readings. A linked span contributes its verdict to each row it covers. Missing readings count in the denominator. The NLU + REAL total counts each sampled turn once. The all-parts total also counts the concat and long reading tasks.','','Agreement uses the most distinct readers supporting a circuit across their published candidates. Ties follow rank order, then brainVSS, rVSS and spaCy. Without agreement, the selected brainVSS reading wins, followed by the first available peer.','',
   'See [sampling and attribution](real/README.md) and [the benchmark protocol](../../docs/validation/official-benchmark.md).','']
 for (const group of [groups.slice(0,3),groups.slice(3)]) {
@@ -171,12 +174,12 @@ for (const group of [groups.slice(0,3),groups.slice(3)]) {
   lines.push(group[0].length===1?'## Readers':'## Combinations','','Each cell gives single-reading GOAL / up-to-three GOAL.','','| Part or source | Rows | '+labels.join(' | ')+' |','| --- | ---: | ---: | ---: | ---: |')
   for (const p of ['NLU + REAL','sample','real','concat','long','all scored parts','longSeparate',...Object.keys(counts).filter(p=>p.includes(' / ')).sort()]) {
     const fmt=(a,n)=>(100*a/n).toFixed(2)+'%'
-    lines.push('| '+p+' | '+counts[p][labels[0]].n+' | '+labels.map(l=>{const c=counts[p][l];return fmt(c.accepted,c.n)+' / '+fmt(c.any,c.n)}).join(' | ')+' |')
+    lines.push('| '+p+' | '+counts[p][labels[0]].n+' | '+labels.map(l=>{const c=counts[p][l];return (c.unread||c.waiting?'—':fmt(c.accepted,c.n))+' / '+(c.unread||c.anyWaiting?'—':fmt(c.any,c.n))}).join(' | ')+' |')
   }
   lines.push('')
 }
-lines.push('## Whole long cases','','A case passes when every constituent row passes. Each cell gives single-reading / up-to-three accepted cases.','',
+if (result.complete) lines.push('## Whole long cases','','A case passes when every constituent row passes. Each cell gives single-reading / up-to-three accepted cases.','',
   '| Reader | Paragraphs (95) | Documents (5) |','| --- | ---: | ---: |')
-for (const [name,c] of Object.entries(cases)) lines.push('| '+name+' | '+c.paragraph.accepted+' / '+c.paragraph.any+' | '+c.document.accepted+' / '+c.document.any+' |')
+if (result.complete) for (const [name,c] of Object.entries(cases)) lines.push('| '+name+' | '+c.paragraph.accepted+' / '+c.paragraph.any+' | '+c.document.accepted+' / '+c.document.any+' |')
 lines.push('','[Machine-readable counts and verdict provenance](results.json)','')
 writeFileSync(join(run,'README.md'),lines.join('\n'))
