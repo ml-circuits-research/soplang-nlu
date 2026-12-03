@@ -1,0 +1,582 @@
+n,text,sop
+5901,look for shopping mall in sacramento for women's clothes,"@c1 syntax.clause form=imperative verb=""look""
+@r1 syntax.relation marker=""for"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""shopping"" complement=$n1
+@n1 syntax.nominal head=""mall""
+@r2 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal head=""sacramento""
+@r3 syntax.relation attachment=ambiguous marker=""for"" from=$c2 to=$n4
+@n3 syntax.nominal head=""women""
+@r4 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal head=""clothes"""
+5902,Do I know anyone who went to Duke University?,"@c1 syntax.clause form=interrogative auxiliary=""Do"" verb=""know"" subject=$n1
+@n1 syntax.nominal head=""I""
+@n2 syntax.nominal head=""anyone""
+@r1 syntax.relation marker=""who"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""went""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""Duke"" head=""University""
+@r3 syntax.relation from=$c1 to=$n2"
+5903,Did anyone I know attend graduate school in new york,"@c1 syntax.clause form=fragment auxiliary=""Did"" complement=$n1
+@n1 syntax.nominal head=""anyone""
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=nonfinite verb=""know"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""attend"" dependent=""graduate"" head=""school""
+@r1 syntax.relation marker=""in"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""new"" head=""york""
+@r2 syntax.relation from=$n1 to=$c2"
+5904,Did anyone I know attend graduate school in new york,"@c1 syntax.clause form=fragment auxiliary=""Did"" complement=$n1
+@n1 syntax.nominal head=""anyone""
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""know"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""attend"" dependent=""graduate"" head=""school""
+@r1 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""new"" head=""york""
+@r2 syntax.relation from=$n1 to=$c2"
+5905,Did anyone I know attend graduate school in new york,"@c1 syntax.clause form=fragment auxiliary=""Did"" complement=$n1
+@n1 syntax.nominal head=""anyone""
+@n2 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative verb=""know"" subject=$n2
+@c3 syntax.clause form=nonfinite verb=""attend"" complement=$n3
+@n3 syntax.nominal dependent=""graduate"" head=""school""
+@r1 syntax.relation marker=""in"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""new"" head=""york""
+@r2 syntax.relation from=$n1 to=$c2
+@r3 syntax.relation from=$c2 to=$c3"
+5906,"For those employees who was hired before 2002-06-21, show me the trend about commission_pct over hire_date with a line chart.","@r1 syntax.relation marker=""For"" from=$c2 to=$n1
+@n1 syntax.nominal dependent=""those"" head=""employees""
+@r2 syntax.relation marker=""who"" from=$n1 to=$c1
+@c1 syntax.clause form=declarative auxiliary=""was"" verb=""hired""
+@r3 syntax.relation marker=""before"" from=$c1 to=$n2
+@n2 syntax.nominal head=""2002-06-21""
+@c2 syntax.clause form=imperative verb=""show"" complement=$n3 complement=$n4
+@n3 syntax.nominal head=""me""
+@n4 syntax.nominal dependent=""the"" head=""trend""
+@r4 syntax.relation marker=""about"" from=$n4 to=$n5
+@n5 syntax.nominal head=""commission_pct""
+@r5 syntax.relation marker=""over"" from=$c2 to=$n6
+@n6 syntax.nominal head=""hire_date""
+@r6 syntax.relation marker=""with"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""a"" dependent=""line"" head=""chart"""
+5907,"Please show the trend about the number of days with max temperature reaches 80 change over dates, and could you display x axis from high to low order please?","@c1 syntax.clause form=imperative discourse=""Please"" verb=""show"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""trend""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""number""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""days""
+@r3 syntax.relation marker=""with"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""max"" head=""temperature""
+@c2 syntax.clause form=imperative verb=""reaches"" complement=$n5
+@n5 syntax.nominal dependent=""80"" head=""change""
+@r4 syntax.relation marker=""over"" from=$n5 to=$n6
+@n6 syntax.nominal head=""dates""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=interrogative auxiliary=""could"" verb=""display"" discourse=""please"" subject=$n7 complement=$n8
+@n7 syntax.nominal head=""you""
+@n8 syntax.nominal dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""from"" from=$c3 to=$n9
+@n9 syntax.nominal head=""high""
+@r6 syntax.relation marker=""to"" from=$c3 to=$n10
+@n10 syntax.nominal dependent=""low"" head=""order"""
+5908,"Please show the trend about the number of days with max temperature reaches 80 change over dates, and could you display x axis from high to low order please?","@c1 syntax.clause form=imperative discourse=""Please"" verb=""show"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""trend""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""number""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""days""
+@r3 syntax.relation marker=""with"" from=$n3 to=$c2
+@n4 syntax.nominal dependent=""max"" head=""temperature""
+@c2 syntax.clause form=declarative verb=""reaches"" subject=$n4 complement=$n5
+@n5 syntax.nominal dependent=""80"" head=""change""
+@r4 syntax.relation marker=""over"" from=$n5 to=$n6
+@n6 syntax.nominal head=""dates""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=interrogative auxiliary=""could"" verb=""display"" discourse=""please"" subject=$n7 complement=$n8
+@n7 syntax.nominal head=""you""
+@n8 syntax.nominal dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""from"" from=$c3 to=$n9
+@n9 syntax.nominal head=""high""
+@r6 syntax.relation marker=""to"" from=$c3 to=$n10
+@n10 syntax.nominal dependent=""low"" head=""order"""
+5909,A pie chart showing the number of flights with price higher than 300 for each destination city.,"@n1 syntax.nominal dependent=""A"" dependent=""pie"" head=""chart""
+@c1 syntax.clause form=nonfinite verb=""showing"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""number""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""flights""
+@r2 syntax.relation marker=""with"" from=$n3 to=$n4
+@n4 syntax.nominal head=""price"" dependent=""higher""
+@r3 syntax.relation marker=""than"" from=$n4 to=$n5
+@n5 syntax.nominal head=""300""
+@r4 syntax.relation marker=""for"" from=$c2 to=$n6
+@n6 syntax.nominal dependent=""each"" dependent=""destination"" head=""city""
+@c2 syntax.clause form=fragment complement=$n1
+@r5 syntax.relation from=$n1 to=$c1"
+5910,A pie chart showing the number of flights with price higher than 300 for each destination city.,"@n1 syntax.nominal dependent=""A"" dependent=""pie"" head=""chart""
+@c1 syntax.clause form=nonfinite verb=""showing"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""number""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""flights""
+@r2 syntax.relation marker=""with"" from=$n1 to=$n4
+@n4 syntax.nominal head=""price"" dependent=""higher""
+@r3 syntax.relation marker=""than"" from=$n4 to=$n5
+@n5 syntax.nominal head=""300""
+@r4 syntax.relation marker=""for"" from=$n1 to=$n6
+@n6 syntax.nominal dependent=""each"" dependent=""destination"" head=""city""
+@c2 syntax.clause form=fragment complement=$n1
+@r5 syntax.relation from=$n1 to=$c1"
+5911,"For all employees who have the letters D or S in their first name, show me about the change of department_id over hire_date in a line chart.","@r1 syntax.relation marker=""For"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""all"" head=""employees""
+@n2 syntax.nominal head=""who""
+@c1 syntax.clause form=declarative verb=""have"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""letters""
+@n4 syntax.nominal head=""D""
+@k1 syntax.coordination conjunction=""or"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal head=""S""
+@r2 syntax.relation marker=""in"" from=$c1 to=$n6
+@n6 syntax.nominal dependent=""their"" dependent=""first"" head=""name""
+@c2 syntax.clause form=imperative verb=""show"" complement=$n7
+@n7 syntax.nominal head=""me""
+@r3 syntax.relation marker=""about"" from=$c2 to=$n8
+@n8 syntax.nominal dependent=""the"" head=""change""
+@r4 syntax.relation marker=""of"" from=$n8 to=$n9
+@n9 syntax.nominal head=""department_id""
+@r5 syntax.relation marker=""over"" from=$n8 to=$n10
+@n10 syntax.nominal head=""hire_date""
+@r6 syntax.relation marker=""in"" from=$n8 to=$n11
+@n11 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@r7 syntax.relation from=$n3 to=$k1"
+5912,How many debates are held for each venue? Show a pie chart.,"@n1 syntax.nominal dependent=""How"" dependent=""many"" head=""debates""
+@c1 syntax.clause form=declarative auxiliary=""are"" verb=""held"" subject=$n1
+@r1 syntax.relation marker=""for"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""each"" head=""venue""
+@c2 syntax.clause form=imperative verb=""Show"" complement=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""pie"" head=""chart"""
+5913,"List the states of all votes, group states and count them in a bar chart, display y-axis in desc order please.","@c1 syntax.clause form=imperative verb=""List"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""states""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""all"" head=""votes""
+@c2 syntax.clause form=imperative verb=""group"" complement=$n3
+@n3 syntax.nominal head=""states""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""count"" complement=$n4
+@n4 syntax.nominal head=""them""
+@r2 syntax.relation marker=""in"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@c4 syntax.clause form=imperative verb=""display"" discourse=""please"" complement=$n6
+@n6 syntax.nominal head=""y-axis""
+@r3 syntax.relation marker=""in"" from=$c4 to=$n7
+@n7 syntax.nominal dependent=""desc"" head=""order"""
+5914,"Stacked bar chart of the total number for with each Sex in each rank, could you rank in asc by the Y-axis?","@n1 syntax.nominal dependent=""Stacked"" dependent=""bar"" head=""chart""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""total"" head=""number""
+@r2 syntax.relation marker=""for with"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""Sex""
+@r3 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""each"" head=""rank""
+@c1 syntax.clause form=interrogative auxiliary=""could"" verb=""rank"" subject=$n5
+@n5 syntax.nominal head=""you""
+@r4 syntax.relation marker=""in"" from=$c1 to=$n6
+@n6 syntax.nominal head=""asc""
+@r5 syntax.relation marker=""by"" from=$c1 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""Y-axis""
+@c2 syntax.clause form=fragment complement=$n1"
+5915,Show me the frequency of those years (bin year into year interval) that the team Boston Red Stockings won in the postseasons with a bar chart.,"@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""the"" head=""frequency""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""those"" dependent=""years"" dependent=""bin"" head=""year""
+@r2 syntax.relation marker=""into"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""year"" head=""interval""
+@r3 syntax.relation marker=""that"" from=$c1 to=$c2
+@n5 syntax.nominal dependent=""the"" head=""team""
+@n6 syntax.nominal head=""Boston Red Stockings""
+@c2 syntax.clause form=declarative verb=""won"" subject=$n5
+@r4 syntax.relation marker=""in"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""postseasons""
+@r5 syntax.relation marker=""with"" from=$c2 to=$n8
+@n8 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r6 syntax.relation from=$n5 to=$n6"
+5916,Show me the frequency of those years (bin year into year interval) that the team Boston Red Stockings won in the postseasons with a bar chart.,"@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""the"" head=""frequency""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""those"" head=""years""
+@n4 syntax.nominal head=""bin year""
+@r2 syntax.relation marker=""into"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""year"" head=""interval""
+@r3 syntax.relation marker=""that"" from=$c1 to=$c2
+@n6 syntax.nominal dependent=""the"" head=""team""
+@n7 syntax.nominal head=""Boston Red Stockings""
+@c2 syntax.clause form=declarative verb=""won"" subject=$n6
+@r4 syntax.relation marker=""in"" from=$c2 to=$n8
+@n8 syntax.nominal dependent=""the"" head=""postseasons""
+@r5 syntax.relation marker=""with"" from=$c2 to=$n9
+@n9 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r6 syntax.relation from=$n3 to=$n4
+@r7 syntax.relation from=$n6 to=$n7"
+5917,Show me the frequency of those years (bin year into year interval) that the team Boston Red Stockings won in the postseasons with a bar chart.,"@c1 syntax.clause form=imperative verb=""Show"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""the"" head=""frequency""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""those"" head=""years""
+@n4 syntax.nominal head=""bin year""
+@r2 syntax.relation marker=""into"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""year"" head=""interval""
+@r3 syntax.relation marker=""that"" from=$n2 to=$c2
+@n6 syntax.nominal dependent=""the"" head=""team""
+@n7 syntax.nominal head=""Boston Red Stockings""
+@c2 syntax.clause form=declarative verb=""won"" subject=$n6
+@r4 syntax.relation marker=""in"" from=$c2 to=$n8
+@n8 syntax.nominal dependent=""the"" head=""postseasons""
+@r5 syntax.relation marker=""with"" from=$c2 to=$n9
+@n9 syntax.nominal dependent=""a"" dependent=""bar"" head=""chart""
+@r6 syntax.relation from=$n2 to=$n4
+@r7 syntax.relation from=$n6 to=$n7"
+5918,"Give me line charts of worldwide gross the number of season over year season by major genres Away_team, and order Season from high to low order please.","@c1 syntax.clause form=imperative verb=""Give"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""line"" head=""charts""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""worldwide"" dependent=""gross"" dependent=""the"" head=""number""
+@r2 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""season""
+@r3 syntax.relation marker=""over"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""year"" head=""season""
+@r4 syntax.relation marker=""by"" from=$c1 to=$n6
+@n6 syntax.nominal dependent=""major"" head=""genres""
+@n7 syntax.nominal head=""Away_team""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""order"" discourse=""please"" complement=$n8
+@n8 syntax.nominal head=""Season""
+@r5 syntax.relation marker=""from"" from=$c2 to=$n9
+@n9 syntax.nominal head=""high""
+@r6 syntax.relation marker=""to"" from=$c2 to=$n10
+@n10 syntax.nominal dependent=""low"" head=""order""
+@r7 syntax.relation from=$n6 to=$n7"
+5919,"Give me the trend about the sum of Shop_ID over Start_from bin start_from by time, rank x axis in desc order.","@c1 syntax.clause form=imperative verb=""Give"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""the"" head=""trend""
+@r1 syntax.relation marker=""about"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""sum""
+@r2 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""Shop_ID""
+@r3 syntax.relation marker=""over"" from=$n3 to=$n5
+@n5 syntax.nominal head=""Start_from""
+@c2 syntax.clause form=imperative verb=""bin"" complement=$n6
+@n6 syntax.nominal head=""start_from""
+@r4 syntax.relation marker=""by"" from=$c2 to=$n7
+@n7 syntax.nominal head=""time""
+@c3 syntax.clause form=imperative verb=""rank"" complement=$n8
+@n8 syntax.nominal dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""in"" from=$c3 to=$n9
+@n9 syntax.nominal dependent=""desc"" head=""order""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2 conjunct=$c3"
+5920,"Give me the trend about the sum of Shop_ID over Start_from bin start_from by time, rank x axis in desc order.","@c1 syntax.clause form=imperative verb=""Give"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""the"" head=""trend""
+@r1 syntax.relation marker=""about"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""sum""
+@r2 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""Shop_ID""
+@r3 syntax.relation marker=""over"" from=$n3 to=$n5
+@n5 syntax.nominal head=""Start_from""
+@c2 syntax.clause form=imperative verb=""bin"" complement=$n6
+@n6 syntax.nominal head=""start_from""
+@r4 syntax.relation marker=""by"" from=$c2 to=$n7
+@n7 syntax.nominal head=""time""
+@c3 syntax.clause form=imperative verb=""rank"" complement=$n8
+@n8 syntax.nominal dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""in"" from=$c3 to=$n9
+@n9 syntax.nominal dependent=""desc"" head=""order"""
+5921,"Use a group line chart to show how many competitions are held in each year, group by official name and bin by year, and order x axis in descending order.","@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""group"" dependent=""line"" head=""chart""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""show""
+@n2 syntax.nominal dependent=""how"" dependent=""many"" head=""competitions""
+@c3 syntax.clause form=declarative auxiliary=""are"" verb=""held"" subject=$n2 complement=$n4
+@r2 syntax.relation marker=""in"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""year""
+@n4 syntax.nominal head=""group""
+@r3 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""official"" head=""name""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$c3 conjunct=$c4 conjunct=$c5
+@c4 syntax.clause form=imperative verb=""bin""
+@r4 syntax.relation marker=""by"" from=$c4 to=$n6
+@n6 syntax.nominal head=""year""
+@c5 syntax.clause form=imperative verb=""order"" complement=$n7
+@n7 syntax.nominal dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""in"" from=$c5 to=$n8
+@n8 syntax.nominal dependent=""descending"" head=""order""
+@r6 syntax.relation from=$c2 to=$k1"
+5922,"Use a group line chart to show how many competitions are held in each year, group by official name and bin by year, and order x axis in descending order.","@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""group"" dependent=""line"" head=""chart""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""show""
+@n2 syntax.nominal dependent=""how"" dependent=""many"" head=""competitions""
+@c3 syntax.clause form=declarative auxiliary=""are"" verb=""held"" subject=$n2
+@r2 syntax.relation marker=""in"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""year""
+@n4 syntax.nominal head=""group""
+@r3 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""official"" head=""name""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$n4 conjunct=$n6 conjunct=$n8
+@n6 syntax.nominal head=""bin""
+@r4 syntax.relation marker=""by"" from=$n6 to=$n7
+@n7 syntax.nominal head=""year""
+@n8 syntax.nominal dependent=""order"" dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""in"" from=$n8 to=$n9
+@n9 syntax.nominal dependent=""descending"" head=""order""
+@r6 syntax.relation from=$c2 to=$c3
+@r7 syntax.relation from=$c3 to=$k1"
+5923,"Use a group line chart to show how many competitions are held in each year, group by official name and bin by year, and order x axis in descending order.","@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""group"" dependent=""line"" head=""chart""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""show""
+@n2 syntax.nominal dependent=""how"" dependent=""many"" head=""competitions""
+@c3 syntax.clause form=declarative auxiliary=""are"" verb=""held"" subject=$n2
+@r2 syntax.relation marker=""in"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""year""
+@n4 syntax.nominal head=""group""
+@r3 syntax.relation marker=""by"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""official"" head=""name""
+@k1 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$n4 conjunct=$n6 conjunct=$n8
+@n6 syntax.nominal head=""bin""
+@r4 syntax.relation marker=""by"" from=$n6 to=$n7
+@n7 syntax.nominal head=""year""
+@n8 syntax.nominal dependent=""order"" dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""in"" from=$n8 to=$n9
+@n9 syntax.nominal dependent=""descending"" head=""order""
+@r6 syntax.relation from=$n1 to=$k1
+@r7 syntax.relation from=$c2 to=$c3"
+5924,Show school id vs all_games_percent as scatter plot use a different color for each ACC_Regular_Season,"@c1 syntax.clause form=imperative verb=""Show"" complement=$n1
+@n1 syntax.nominal dependent=""school"" head=""id""
+@r1 syntax.relation marker=""vs"" from=$n1 to=$n2
+@n2 syntax.nominal head=""all_games_percent""
+@r2 syntax.relation marker=""as"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""scatter"" head=""plot""
+@c2 syntax.clause form=imperative verb=""use"" complement=$n4
+@n4 syntax.nominal dependent=""a"" dependent=""different"" head=""color""
+@r3 syntax.relation marker=""for"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""each"" head=""ACC_Regular_Season"""
+5925,"I want to see trend of count(*) over binning year by semester, order by the x axis from high to low.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""see"" complement=$n2
+@n2 syntax.nominal head=""trend""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""count""
+@n4 syntax.nominal head=""*""
+@r3 syntax.relation marker=""over"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""binning"" complement=$n5
+@n5 syntax.nominal head=""year""
+@r4 syntax.relation marker=""by"" from=$c3 to=$n6
+@n6 syntax.nominal head=""semester""
+@c4 syntax.clause form=imperative verb=""order""
+@r5 syntax.relation marker=""by"" from=$c4 to=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@r6 syntax.relation marker=""from"" from=$c4 to=$n8
+@n8 syntax.nominal head=""high""
+@r7 syntax.relation marker=""to"" from=$c4 to=$n9
+@n9 syntax.nominal head=""low""
+@r8 syntax.relation from=$n3 to=$n4"
+5926,"I want to see trend of count(*) over binning year by semester, order by the x axis from high to low.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""see"" modifier=""*"" complement=$n2
+@n2 syntax.nominal head=""trend""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""count""
+@r3 syntax.relation marker=""over"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""binning"" complement=$n4
+@n4 syntax.nominal head=""year""
+@r4 syntax.relation marker=""by"" from=$c3 to=$n5
+@n5 syntax.nominal head=""semester""
+@c4 syntax.clause form=imperative verb=""order""
+@r5 syntax.relation marker=""by"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@r6 syntax.relation marker=""from"" from=$c4 to=$n7
+@n7 syntax.nominal head=""high""
+@r7 syntax.relation marker=""to"" from=$c4 to=$n8
+@n8 syntax.nominal head=""low"""
+5927,"I want to see trend of count(*) over binning year by semester, order by the x axis from high to low.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""want"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""see"" complement=$n2
+@n2 syntax.nominal head=""trend""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal head=""count""
+@r3 syntax.relation marker=""*) over"" from=$n3 to=$c3
+@c3 syntax.clause form=nonfinite verb=""binning"" complement=$n4
+@n4 syntax.nominal head=""year""
+@r4 syntax.relation marker=""by"" from=$c3 to=$n5
+@n5 syntax.nominal head=""semester""
+@c4 syntax.clause form=imperative verb=""order""
+@r5 syntax.relation marker=""by"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@r6 syntax.relation marker=""from"" from=$c4 to=$n7
+@n7 syntax.nominal head=""high""
+@r7 syntax.relation marker=""to"" from=$c4 to=$n8
+@n8 syntax.nominal head=""low"""
+5928,"Give me a group line chart showing the number of documents in different ending date The x-axis is ending date and group by location code, show by the x axis in desc.","@c1 syntax.clause form=imperative verb=""Give"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""a"" dependent=""group"" dependent=""line"" head=""chart""
+@c2 syntax.clause form=nonfinite verb=""showing"" complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""number""
+@r1 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""documents""
+@r2 syntax.relation marker=""in"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""different"" dependent=""ending"" head=""date""
+@n6 syntax.nominal dependent=""The"" dependent=""x"" head=""axis""
+@c3 syntax.clause form=declarative verb=""is"" subject=$n6 complement=$n7
+@n7 syntax.nominal dependent=""ending"" head=""date""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""group""
+@r3 syntax.relation marker=""by"" from=$c4 to=$n8
+@n8 syntax.nominal dependent=""location"" head=""code""
+@c5 syntax.clause form=imperative verb=""show""
+@r4 syntax.relation marker=""by"" from=$c5 to=$n9
+@n9 syntax.nominal dependent=""the"" dependent=""x"" head=""axis""
+@r5 syntax.relation marker=""in"" from=$c5 to=$n10
+@n10 syntax.nominal head=""desc""
+@r6 syntax.relation from=$n2 to=$c2"
+5929,"Find the number of products for each manufacturer, showing the name of each company Show bar chart, and could you display bars from low to high order?","@c1 syntax.clause form=imperative verb=""Find"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""number""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""products""
+@r2 syntax.relation marker=""for"" from=$n1 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""manufacturer""
+@c2 syntax.clause form=nonfinite verb=""showing"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""name""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""each"" head=""company""
+@c3 syntax.clause form=imperative verb=""Show"" complement=$n6
+@n6 syntax.nominal dependent=""bar"" head=""chart""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=interrogative auxiliary=""could"" verb=""display"" subject=$n7 complement=$n8
+@n7 syntax.nominal head=""you""
+@n8 syntax.nominal head=""bars""
+@r4 syntax.relation marker=""from"" from=$n8 to=$n9
+@n9 syntax.nominal head=""low""
+@r5 syntax.relation marker=""to"" from=$c4 to=$n10
+@n10 syntax.nominal dependent=""high"" head=""order""
+@r6 syntax.relation from=$n1 to=$c2"
+5930,"Find the number of products for each manufacturer, showing the name of each company Show bar chart, and could you display bars from low to high order?","@c1 syntax.clause form=imperative verb=""Find"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""number""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""products""
+@r2 syntax.relation marker=""for"" from=$n1 to=$n3
+@n3 syntax.nominal dependent=""each"" head=""manufacturer""
+@c2 syntax.clause form=nonfinite verb=""showing"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""name""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""each"" head=""company""
+@c3 syntax.clause form=imperative verb=""Show"" complement=$n6
+@n6 syntax.nominal dependent=""bar"" head=""chart""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=interrogative auxiliary=""could"" verb=""display"" subject=$n7 complement=$n8
+@n7 syntax.nominal head=""you""
+@n8 syntax.nominal head=""bars""
+@r4 syntax.relation marker=""from"" from=$n8 to=$n9
+@n9 syntax.nominal head=""low""
+@r5 syntax.relation marker=""to"" from=$n8 to=$n10
+@n10 syntax.nominal dependent=""high"" head=""order""
+@r6 syntax.relation from=$n1 to=$c2"
+5931,"For those employees who do not work in departments with managers that have ids between 100 and 200, return a line chart about the change of employee_id over hire_date .","@r1 syntax.relation marker=""For"" from=$c3 to=$n1
+@n1 syntax.nominal dependent=""those"" head=""employees""
+@n2 syntax.nominal head=""who""
+@c1 syntax.clause form=declarative auxiliary=""do"" negation=""not"" verb=""work"" subject=$n2
+@r2 syntax.relation marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal head=""departments""
+@r3 syntax.relation marker=""with"" from=$c1 to=$n4
+@n4 syntax.nominal head=""managers""
+@r4 syntax.relation marker=""that"" from=$n4 to=$c2
+@c2 syntax.clause form=declarative verb=""have"" complement=$n5
+@n5 syntax.nominal head=""ids""
+@r5 syntax.relation marker=""between"" from=$n5 to=$k1
+@n6 syntax.nominal head=""100""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n6 conjunct=$n7
+@n7 syntax.nominal head=""200""
+@c3 syntax.clause form=imperative verb=""return"" complement=$n8
+@n8 syntax.nominal dependent=""a"" dependent=""line"" head=""chart""
+@r6 syntax.relation marker=""about"" from=$n8 to=$n9
+@n9 syntax.nominal dependent=""the"" head=""change""
+@r7 syntax.relation marker=""of"" from=$n9 to=$n10
+@n10 syntax.nominal head=""employee_id""
+@r8 syntax.relation marker=""over"" from=$n9 to=$n11
+@n11 syntax.nominal head=""hire_date""
+@r9 syntax.relation from=$n1 to=$c1"
+5932,Please save 305-594-4456 as John's home number.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""save"" complement=$n1
+@n1 syntax.nominal dependent=""305"" head=""594-4456""
+@r1 syntax.relation marker=""as"" from=$c1 to=$n3
+@n2 syntax.nominal head=""John""
+@r2 syntax.relation marker=""'s"" from=$n3 to=$n2
+@n3 syntax.nominal dependent=""home"" head=""number"""
+5933,Please help me get some oranges from HEB and have Instacart deliver them.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""help"" complement=$n1
+@n1 syntax.nominal head=""me""
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal dependent=""some"" head=""oranges""
+@r1 syntax.relation marker=""from"" from=$c2 to=$n3
+@n3 syntax.nominal head=""HEB""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""have""
+@n4 syntax.nominal head=""Instacart""
+@c4 syntax.clause form=nonfinite verb=""deliver"" subject=$n4 complement=$n5
+@n5 syntax.nominal head=""them""
+@r2 syntax.relation from=$c1 to=$k1
+@r3 syntax.relation from=$c3 to=$c4"
+5934,Please help me get some oranges from HEB and have Instacart deliver them.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""help"" complement=$n1
+@n1 syntax.nominal head=""me""
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal dependent=""some"" head=""oranges""
+@r1 syntax.relation marker=""from"" from=$c2 to=$n3
+@n3 syntax.nominal head=""HEB""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""have"" complement=$n4
+@n4 syntax.nominal head=""Instacart""
+@c4 syntax.clause form=nonfinite verb=""deliver"" complement=$n5
+@n5 syntax.nominal head=""them""
+@r2 syntax.relation from=$c1 to=$k1
+@r3 syntax.relation from=$c3 to=$c4"
+5935,Please help me get some oranges from HEB and have Instacart deliver them.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""help"" complement=$n1
+@n1 syntax.nominal head=""me""
+@c2 syntax.clause form=nonfinite verb=""get"" complement=$n2
+@n2 syntax.nominal dependent=""some"" head=""oranges""
+@r1 syntax.relation marker=""from"" from=$n2 to=$n3
+@n3 syntax.nominal head=""HEB""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""have""
+@n4 syntax.nominal head=""Instacart""
+@c4 syntax.clause form=nonfinite verb=""deliver"" subject=$n4 complement=$n5
+@n5 syntax.nominal head=""them""
+@r2 syntax.relation from=$c1 to=$k1
+@r3 syntax.relation from=$c3 to=$c4"
+5936,Pay $50 towards the balance of the utilities bill for last month.,"@c1 syntax.clause form=imperative verb=""Pay"" complement=$n1
+@n1 syntax.nominal dependent=""$"" head=""50""
+@r1 syntax.relation marker=""towards"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""balance""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""utilities"" head=""bill""
+@r3 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""last"" head=""month"""
+5937,Pay $50 towards the balance of the utilities bill for last month.,"@c1 syntax.clause form=imperative verb=""Pay"" complement=$n1
+@n1 syntax.nominal dependent=""$"" head=""50""
+@r1 syntax.relation marker=""towards"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""balance""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""utilities"" head=""bill""
+@r3 syntax.relation marker=""for"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""last"" head=""month"""
+5938,Is ice cream on my Christmas list?,"@c1 syntax.clause form=interrogative verb=""Is"" subject=$n1
+@n1 syntax.nominal dependent=""ice"" head=""cream""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""my"" dependent=""Christmas"" head=""list"""
+5939,Have Lyft pick me up in 1 hour.,"@c1 syntax.clause form=imperative verb=""Have"" complement=$n1
+@n1 syntax.nominal head=""Lyft""
+@c2 syntax.clause form=nonfinite verb=""pick"" modifier=""up"" complement=$n2
+@n2 syntax.nominal head=""me""
+@r1 syntax.relation marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""1"" head=""hour""
+@r2 syntax.relation from=$c1 to=$c2"
+5940,Change my Instagram status to on vacation.,"@c1 syntax.clause form=imperative verb=""Change"" modifier=""to"" complement=$n1
+@n1 syntax.nominal dependent=""my"" dependent=""Instagram"" head=""status""
+@r1 syntax.relation marker=""on"" from=$c1 to=$n2
+@n2 syntax.nominal head=""vacation"""
