@@ -3200,7 +3200,14 @@ export function repairWords(units) {
     const greeted = before.length === 1 && GREETING.has(before[0].lower) && before[0].index === word.index - 1
     const named = !before.length && word.tag === 'NNP' && /^\p{Lu}/u.test(word.value) && units[word.index + 1]?.value === ',' && word.head > word.index + 1 &&
       verbal(units[word.head]) && ['npadvmod', 'nsubj', 'dep', 'dobj', 'attr'].includes(word.dep)
-    if (!greeted && !named || under(word).length) continue
+    // 101. A bare proper name before an imperative can address the listener
+    // without punctuation. The command has its own object and no subject.
+    const command = units[word.head]
+    const addressed = !before.length && word.tag === 'NNP' && word.dep === 'npadvmod' &&
+      command.index === word.index + 1 && command.dep === 'ROOT' && command.tag === 'VB' &&
+      under(command).some(part => part.dep === 'dobj' && part.index > command.index) &&
+      !under(command).some(part => SUBJECT.has(part.dep) || part.dep === 'aux' || part.dep === 'auxpass')
+    if ((!greeted && !named && !addressed) || under(word).length) continue
     // (after a greeting: set off by a comma, or a name by its capital, and never the subject or object of a verb right after it)
     const next = units[word.index + 1]
     if (greeted && !(next?.value === ',' || /^\p{Lu}/u.test(word.value) && next?.word && verbal(next) && next.head !== word.index)) continue
