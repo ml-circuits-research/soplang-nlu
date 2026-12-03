@@ -27,7 +27,7 @@ const model = named.model ?? 'gpt-6.2-sol', effort = named.effort ?? 'medium', b
 // rejections go to a stronger judge who writes the corrections). --mode full: verdicts with corrected circuits.
 const mode = named.mode ?? 'verdict'
 const out = resolve(named.out ?? part.replace(/\.csv$/u, '.verdicts.jsonl')), log = out.replace(/\.jsonl$/u, '.log')
-const rules = readFileSync(join(here, '../rules.md'), 'utf8') + (named['rules-extra'] ? '\n\nFOR THE ROWS OF THIS CALL:\n' + readFileSync(resolve(named['rules-extra']), 'utf8').trim() + '\n' : '')
+const rules = readFileSync(named.rules ?? join(here, '../rules.md'), 'utf8') + (named['rules-extra'] ? '\n\nFOR THE ROWS OF THIS CALL:\n' + readFileSync(resolve(named['rules-extra']), 'utf8').trim() + '\n' : '')
 
 const [header, ...body] = readCsv(readFileSync(part, 'utf8'))
 const col = name => header.indexOf(name)

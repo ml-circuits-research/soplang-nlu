@@ -153,7 +153,7 @@ JS
   cp "$O/$nb-outputs.jsonl" eval-results/2026-11-30-official-1/readers/brainvss-${reader}gb.sample.jsonl
 }
 evaluate() {
-  node "$E/chain24/evaluate.mjs" "$C" < /dev/null
+  node "$E/chain24/evaluate.mjs" "$C" "$SNAP/tests/benchmark/syntax/rules.md" < /dev/null
 }
 
 case "${1:-all}" in

@@ -7,6 +7,7 @@ import {checkPacket} from '../../../../tests/benchmark/syntax/check.mjs'
 import {validateSyntax} from '../../../../lib/syntax.mjs'
 
 const folder = process.argv[2] ?? '.local-data/brainvss/e1/chain24'
+const rules = process.argv[3]
 const script = name => fileURLToPath(new URL(name, import.meta.url))
 const official = 'eval-results/2026-11-30-official-1'
 const judging = official + '/judging'
@@ -31,9 +32,13 @@ const beforePath = folder + '/items-before.jsonl'
 if (!existsSync(beforePath)) copyFileSync(official + '/key/items.jsonl', beforePath)
 const earlier = rows(beforePath)
 const beforeNumbers = new Set(earlier.map(row => row.n))
-const judge = label => run('node', ['--max-old-space-size=8000',
-    'tests/benchmark/syntax/official/run-official.mjs', 'judge', '--run', official,
-    '--readers', reader, '--combine', '', '--packet', '40'], folder + '/judge-' + label + '.log')
+const judge = label => {
+    run('node', ['--max-old-space-size=8000', 'tests/benchmark/syntax/official/run-official.mjs',
+        'judge', '--run', official, '--readers', reader, '--combine', '', '--packet', '40'],
+        folder + '/judge-' + label + '.log')
+    // The official packet writer copies the live rules. Record the version used by the judges.
+    if (rules) copyFileSync(rules, judging + '/RULES.md')
+}
 judge('prepare')
 const items = rows(official + '/key/items.jsonl')
 const current = new Map(items.map(row => [row.n, identity(row)]))
@@ -59,7 +64,8 @@ for (let attempt = 0; attempt < 3; attempt++) {
         assert.equal(checked.problems.length, 0, JSON.stringify(checked.problems))
         if (!checked.missing.length) continue
         run('node', [script('judge-batch.mjs'), judging + '/codex/part-' + k + '.csv',
-            '--mode', 'full', '--model', 'gpt-6.2-sol', '--effort', 'medium', '--rows', '40', '--calls-dir', folder + '/judge-calls'],
+            '--mode', 'full', '--model', 'gpt-6.2-sol', '--effort', 'medium', '--rows', '40', '--calls-dir', folder + '/judge-calls',
+            ...(rules ? ['--rules', rules] : [])],
             folder + '/judge-part-' + k + '-attempt-' + attempt + '.log')
     }
     judge('finalize-' + attempt)
