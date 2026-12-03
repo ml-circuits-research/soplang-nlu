@@ -10,10 +10,9 @@ assert.equal(sample.length, 1600)
 const state = JSON.parse(readFileSync(folder + '/state.json', 'utf8'))
 const best = state.best
 assert(best && state.epochs.some(row => row.run === best))
-const reader = 'brainvss-' + best.replaceAll('-', '') + 'gb'
 const result = {}, paired = {}
-for (const r of ['brainvss-v10kac6gb', reader]) {
-    const model = r === 'brainvss-v10kac6gb' ? 'v10-ka-c6' : best
+for (const model of [process.argv[3] ?? 'v10-ka-c6', best]) {
+    const r = 'brainvss-' + model.replaceAll('-', '') + 'gb'
     const greedy = new Map(rows(local + '/' + model + '-n-outputs.jsonl').map(x => [x.id, x]))
     const scores = {}
     function count(method, levels) {

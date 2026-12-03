@@ -7,7 +7,11 @@ import {checkPacket} from '../../../../tests/benchmark/syntax/check.mjs'
 import {validateSyntax} from '../../../../lib/syntax.mjs'
 
 const folder = process.argv[2] ?? '.local-data/brainvss/e1/chain24'
-const rules = process.argv[3]
+// Keep the exact rubric across judging retries, including after the official writer copies live rules.
+const rules = process.argv[3] && folder + '/judge-rules.md'
+if (rules && !existsSync(rules)) copyFileSync(process.argv[3], rules)
+const baseline = process.argv[4] ?? 'v10-ka-c6'
+const baselineReader = 'brainvss-' + baseline.replaceAll('-', '') + 'gb'
 const script = name => fileURLToPath(new URL(name, import.meta.url))
 const official = 'eval-results/2026-11-30-official-1'
 const judging = official + '/judging'
@@ -53,7 +57,7 @@ for (const k of packets) {
 writeFileSync(folder + '/new-packets.json', JSON.stringify({reader, earlierItems: earlier.length,
     newItems: items.length - earlier.length, packets}, null, 2) + '\n')
 if (!existsSync(folder + '/counts-before-judging.json')) {
-    run('node', ['.local-data/brainvss/v8als-review/extract-many.mjs', 'brainvss-v10kac6gb', reader],
+    run('node', ['.local-data/brainvss/v8als-review/extract-many.mjs', baselineReader, reader],
         folder + '/counts-before-judging.json')
 }
 
@@ -91,10 +95,15 @@ const estimate = JSON.parse(readFileSync(judging + '/estimate.json', 'utf8'))
 assert.equal(estimate.settled[reader + '.sample'].toJudge, 0)
 writeFileSync(folder + '/verdict-check.json', JSON.stringify({newItems: items.length - earlier.length,
     packets, accepted, rejected, missing: 0, preservedItems: earlier.length}, null, 2) + '\n')
-run('node', ['.local-data/brainvss/v8als-review/extract-many.mjs', 'brainvss-v10kac6gb', reader],
+run('node', ['.local-data/brainvss/v8als-review/extract-many.mjs', baselineReader, reader],
     folder + '/counts-after-judging.json')
 copyFileSync('.local-data/brainvss/v8als-review/many-all.jsonl', folder + '/comparison.jsonl')
-const scores = JSON.parse(run('node', [script('score.mjs'), folder], folder + '/scores.json'))
-assert.equal(scores['v10-ka-c6'].scores.published.accepted, 1493)
-assert.equal(scores['v10-ka-c6'].scores.first.accepted, 1443)
+const scores = JSON.parse(run('node', [script('score.mjs'), folder, baseline], folder + '/scores.json'))
+if (process.argv[5]) {
+    const prior = JSON.parse(readFileSync(process.argv[5], 'utf8'))
+    assert.deepEqual(scores[baseline], prior[baseline])
+} else {
+    assert.equal(scores[baseline].scores.published.accepted, 1493)
+    assert.equal(scores[baseline].scores.first.accepted, 1443)
+}
 console.log(JSON.stringify({best: state.best, scores, judged: accepted + rejected}, null, 2))
