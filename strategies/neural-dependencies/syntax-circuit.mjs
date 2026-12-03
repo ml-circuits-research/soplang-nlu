@@ -689,6 +689,19 @@ export function wiresOf(units) {
       const item = ['conj', 'appos'].includes(head.dep) && head.head < head.index
       return prepositional(part, fronted && !item ? home : listBefore(wire, head, part) ?? wire, home)
     }
+    // 100. A base verb and particle used together before a noun describe the
+    // noun ("a wake up alarm", "a to do list"). The parse already marks the
+    // verb as attributive. Neither word opens a clause in this position.
+    if (before && dep === 'amod' && part.tag === 'VB' && !part.quoted) {
+      const children = under(part), particle = children[0]
+      if (children.length === 1 && !under(particle).length && !particle.quoted &&
+          (particle.dep === 'prt' && particle.index === part.index + 1 && head.index === particle.index + 1 ||
+           infinitiveTo(particle) && particle.index === part.index - 1 && head.index === part.index + 1)) {
+        put(wire, 'dependent', part)
+        put(wire, 'dependent', particle)
+        return
+      }
+    }
     // a clause that describes the nominal hangs on it; an adverbial clause hangs on the clause the nominal stands in
     // In a group of words with no verb, joined nominals each keep the adverbial clause that follows them ("how many
     // removals until the row is down to half its length, and how many removals until half of the row is gone?")
