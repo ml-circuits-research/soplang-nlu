@@ -462,3 +462,67 @@ summaries in `.local-data/brainvss/e1/chain23/{dev-summary,scores}.json`. The fi
 `node .local-data/brainvss/v8als-review/extract-many.mjs brainvss-v10kac6gb brainvss-v10ka2k5gb`, then
 `node .local-data/brainvss/e1/chain23/score.mjs`. Its complete paired rows are retained locally as
 `.local-data/brainvss/e1/chain23/comparison.jsonl`.
+
+## Chain 24: full-budget continuation of two-pass attention (2026-12-03)
+
+Continue `v10-ka2-k5` on records v10 for up to three further epochs (`k6`, `k7`, `k8`), using
+the later c-lineage one-epoch recipe: `--lr 0.005 --lr-phase 0.005 --lr-scalar 0.002
+--pct-start 0.05 --init <previous>`. Snapshot `7190d0c`, architecture, seed 1, batch 128 and
+loss flags remain those of chain23. A plausible variant gets this continuation because its
+five-epoch scratch screen was still improving and had less exposure than c6.
+
+After every epoch, evaluate all 5,796 internal-dev messages and stop if the gain over the
+previous epoch is below 0.3 percentage points, calculated from exact counts. Before each epoch,
+log `df` and stop below 15 GiB free. Retain `model.pt` only for the last and best new epoch;
+delete only checkpoints explicitly created by chain24. Existing chains are left intact.
+GPU training uses `tools/gpu-run.sh` sequentially. Reproduction:
+`.local-data/brainvss/e1/e2/chain24.sh`; state and dev summaries:
+`.local-data/brainvss/e1/chain24/`. The best new dev reader received the same official
+raw-greedy and greedy-first 1–3 reading evaluation as chain23, with Codex judging of new
+circuits and `extract-many.mjs` against `brainvss-v10kac6gb`. The experiment is not installed.
+
+Only k6 ran: 6,246 training steps in 5,612 seconds (1h 33m 32s), with zero forbidden gold-key
+records. Both lexical tables carried over all 23,245 rows. It improved by 13 messages, or
+0.224293 percentage points, so the requested early-stop rule skipped k7 and k8. The last and
+best new epoch are both k6; its `model.pt` is retained. No checkpoint pruning was needed.
+The pre-epoch disk check recorded 53 GiB available, above the 15 GiB cutoff.
+
+| Epoch | Run | Every move right | Gain over previous (pp) | Difference from c6 (pp) | Premature / missed closes | Key errors | Dev loss |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference | v10-ka-c6 | 3,650 (62.97%) | — | 0.00 | 738 / 731 | 649 | 0.5314 |
+| 5 (chain23) | v10-ka2-k5 | 3,485 (60.13%) | — | -2.85 | 781 / 795 | 680 | 0.6164 |
+| 6 | v10-ka2-k6 | 3,498 (60.35%) | +0.2243 | -2.62 | 784 / 780 | 664 | 0.6086 |
+| 7–8 | Not run: gain below 0.3 pp after k6 | — | — | — | — | — | — |
+
+### Official result after Codex judging
+
+Both decodes used snapshot `7190d0c` on the unchanged 1,600-message official sample. Published
+readings reserve the first slot for valid greedy output, then add distinct beam-8 readings
+within one nat, up to three in all. All 6,057 earlier item identities were preserved. Codex
+(`gpt-6.2-sol`, full mode, medium effort) judged all 143 new circuits in packets 66–69:
+37 accepted and 106 rejected. Every verdict and correction passed the quoted-word and syntax
+checks; all published readings passed syntax validation and no new circuit remains waiting.
+Item 6194 needed validator feedback about illegal nested coordination before its correction
+passed; the judges' grading rules were unchanged. Prompts and raw answers are retained under
+`.local-data/brainvss/e1/chain24/judge-calls/`; every Codex call used `/dev/null` stdin.
+
+| Run | Reading policy | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v10-ka-c6 | Raw greedy | 824 | 215 | 403 | 1,442 (90.12%) | 150 | 0 | 8 |
+| v10-ka-c6 | First published | 824 | 216 | 403 | 1,443 (90.19%) | 156 | 0 | 1 |
+| v10-ka-c6 | Up to three | 892 | 270 | 331 | 1,493 (93.31%) | 106 | 0 | 1 |
+| v10-ka2-k6 | Raw greedy | 804 | 217 | 388 | 1,409 (88.06%) | 184 | 0 | 7 |
+| v10-ka2-k6 | First published | 805 | 218 | 388 | 1,411 (88.19%) | 189 | 0 | 0 |
+| v10-ka2-k6 | Up to three | 889 | 270 | 325 | 1,484 (92.75%) | 116 | 0 | 0 |
+
+Against c6, k6 gained GOAL acceptance on 41 messages and lost it on 50: net -9 (-0.56 percentage
+points). Its first published reading gained 55 and lost 87: net -32 (-2.00 points). It returned
+one reading on 1,110 messages, two on 330 and three on 160. Against k5, GOAL improved by 11
+messages (+0.69 points), while first-reading acceptance fell by 10 (-0.63 points). This
+continuation did not beat c6; the installed model remains `v10-ka-c6-slim`.
+
+Reproduction after training/decoding: `node .local-data/brainvss/e1/chain24/evaluate.mjs`.
+It runs `node .local-data/brainvss/v8als-review/extract-many.mjs brainvss-v10kac6gb
+brainvss-v10ka2k6gb`, followed by `.local-data/brainvss/e1/chain24/score.mjs`. Dev counts,
+official scores and judging checks are retained under `chain24/{dev-summary,scores,verdict-check}.json`;
+the complete paired rows are local in `chain24/comparison.jsonl`. No variants were published.
