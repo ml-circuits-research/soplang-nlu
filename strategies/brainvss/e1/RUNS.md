@@ -570,3 +570,9 @@ The first published reading gained 28 and lost 27 messages relative to c6 (+1 ne
 Reproduce training, decoding and judging with `.local-data/brainvss/e1/e2/chain25.sh all`.
 The paired comparison used `extract-many.mjs brainvss-v10kac6gb brainvss-v10kac7gb`.
 The dev decision, official scores and verdict checks are in `.local-data/brainvss/e1/chain25/`.
+
+Installed `v10-ka-c7-slim` (24,011,537 bytes) as the library model. On 240 official messages,
+the slim export matched all station posteriors, greedy circuits and lists of readings. The older
+verifier input differed at “St.” in “High St. Kensington”. The library matched all 1,600 c7 decode
+inputs. Median CPU time was 288 ms per message with four workers. All 10 syntax-contract tests
+passed after switching the library link.
