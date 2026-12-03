@@ -23,7 +23,6 @@ import {readFileSync, writeFileSync, existsSync, readdirSync, lstatSync, statSyn
 import {dirname, join, resolve, relative} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {execFileSync} from 'node:child_process'
-import {availableParallelism} from 'node:os'
 
 delete process.env.SOP_KNOWLEDGE_DIR
 const startedAt = performance.now()
@@ -101,13 +100,13 @@ function lastWritten(file) {
 }
 
 // ---- the strategies: colour slot (fixed order) and what each one is
-const ACTIVE = ['hmm-rules', 'spacy', 'distilbert', 'prolog', 'z3']
-const colour = name => ACTIVE.includes(name) ? name : 'other'
+const BENCHMARK_ORDER = ['hmm-rules', 'spacy', 'distilbert', 'prolog', 'z3']
+const colour = name => BENCHMARK_ORDER.includes(name) ? name : 'other'
 const dot = name => `<span class="dot s-${colour(name)}" aria-hidden="true"></span>`
 // the states of tests/benchmark/syntax/strategies.mjs (strategyStatus): spacy is the one active strategy; the others are
 // experimental (measured, kept runnable, not improved for now). rvss, the vector-symbolic reader, is being built.
 const ABOUT = {
-  'hmm-rules': {state: 'experimental', line: 'our own reader so far, called vss until 2026-11-27. A hidden Markov model learned from raw text with no labels tags each word with a class (a station); hand-written rules about English, which name only function words, then build the circuit. Node.js only.'},
+  'hmm-rules': {state: 'retired', line: 'Retired 2026-12-03 (official GOAL 56.3%). See git history.'},
   spacy: {state: 'active', line: 'an outside dependency parser (spaCy\'s English transformer, trained by its makers on large treebanks) plus our layer that turns its parse into a circuit. Python.'},
   distilbert: {state: 'experimental', line: 'a small transformer (DistilBERT, pretrained on English text) fine-tuned on our circuits. Python with PyTorch.'},
   prolog: {state: 'experimental', line: 'a hand-written grammar in Prolog.'},
@@ -394,7 +393,7 @@ const speed = memo(() => {
   const summary = existsSync(summaryFile) ? readJson(summaryFile).strategies ?? {} : {}
   let datasetMessages = null
   try { datasetMessages = datasetStats().total.messages } catch { /* shown as unknown */ }
-  const order = rows.map(row => row.strategy).sort((a, b) => (ACTIVE.indexOf(a) + 1 || 99) - (ACTIVE.indexOf(b) + 1 || 99))
+  const order = rows.map(row => row.strategy).sort((a, b) => (BENCHMARK_ORDER.indexOf(a) + 1 || 99) - (BENCHMARK_ORDER.indexOf(b) + 1 || 99))
   const list = order.map(name => {
     const ms = (outputs.find(output => output.strategy === name)?.rows ?? []).map(row => row.ms).filter(Number.isFinite)
     const entry = summary[name] ?? {}
@@ -405,22 +404,15 @@ const speed = memo(() => {
       startup: summaryMatches ? entry.startupMs ?? null : null, summaryMedian: entry.medianMs ?? null, summaryMatches,
       perSecond: average ? 1000 / average : null, whole: average && datasetMessages ? datasetMessages * average / 1000 : null}
   })
-  return {list, by: Object.fromEntries(list.map(row => [row.name, row])), datasetMessages, cores: availableParallelism()}
+  return {list, datasetMessages}
 })
 /** What each strategy needs and where its analysis comes from; model sizes measured on disk now. */
 const facts = memo(() => {
-  let hmmTrained = null, distil = null
-  try { hmmTrained = readJson(join(root, 'strategies/hmm-rules/model/model.json')).trained } catch { /* unknown */ }
+  let distil = null
   const checkpoint = distilCheckpoint()
   try { distil = readJson(join(root, `.local-models/distilbert/${checkpoint}/training-summary.json`)) } catch { /* unknown */ }
   const wasm = join(root, 'strategies/z3/node_modules/z3-solver/build/z3-built.wasm')
   return {
-    'hmm-rules': {runtime: 'Node.js', browserShort: 'not yet; needs a small loader', trainingShort: 'about 1 min, CPU', labels: 'no: raw text only',
-      runs: 'Node.js only: plain JavaScript in one process, on one CPU core. No GPU, no Python.',
-      browser: 'Not yet. The reader is plain JavaScript and the model is one JSON file; Node is used only to read its files, so a browser needs a small loader, which is not built yet.',
-      models: [['model.json', join(root, 'strategies/hmm-rules/model/model.json')]],
-      training: 'About 60–70 s on the CPU (reported by the training runs, not measured here)' + (hmmTrained ? `, from ${num(hmmTrained.messages)} messages of raw text (${num(hmmTrained.tokens)} words, ${hmmTrained.iterations} rounds of EM). No labels are used. The raw text is the whole dataset, so it includes the benchmark messages, without their labels.` : '.'),
-      source: 'Stations (classes of words and their order) learned from raw text with no labels by a hidden Markov model, plus hand-written rules about English that name only function words. Experimental: not improved for now (owner\'s decision).'},
     spacy: {runtime: 'Python with spaCy and spacy-transformers (PyTorch)', browserShort: 'no', trainingShort: 'none by us', labels: 'no: English treebanks, by its makers',
       runs: 'Python with spaCy 3.8 and the transformer pipeline en_core_web_trf 3.8.0, called from Node; on the CPU in the benchmark.',
       browser: 'No: it needs Python and a transformer of about half a gigabyte.',
@@ -451,7 +443,6 @@ const facts = memo(() => {
       source: 'A hand-written grammar as constraints, solved by Z3. Experimental.'}
   }
 })
-const modelSize = name => { const list = facts()[name]?.models ?? []; const found = list.map(([, path]) => sized(path)).filter(size => size !== null); return found.length ? found.reduce((a, b) => a + b, 0) : null }
 /** The plain-words reading of a circuit, one line per wire. */
 function describeCircuit(sop) {
   const wires = sop.split('\n').map(line => {
@@ -475,7 +466,6 @@ function describeCircuit(sop) {
 const LINKS = [
   ['README.md', 'The documentation (home)'],
   ['schema/README.md', 'The syntax schema and its rules'],
-  ['hmm-rules/README.md', 'hmm-rules in depth'],
   ['evaluation/README.md', 'How circuits are judged and become labels'],
   ['project/reports.md', 'The three full reports (HTML)'],
   ['../improvements-ideas.md', 'The working journal (also below)'],
@@ -508,7 +498,7 @@ section('glance', 'At a glance', () => {
     ['Dataset', `${pct(data.circuit, data.messages)} of ${num(data.messages)} messages have a circuit (${num(data.circuit)})`]
   ]),
   `GOAL is the share of the ${num(messages)} benchmark messages whose circuit is accepted ([Levels and GOAL](evaluation/levels.md)). ` +
-  'spacy is the one active strategy; hmm-rules (our own reader so far, called vss until 2026-11-27), distilbert, prolog and z3 are [experimental](#g-experimental), and a vector-symbolic reader, rvss, is being built ([Formalizers](formalizers/README.md)). What the project does: [the home page](README.md#what-this-is).']
+  'The current readers are spaCy, rVSS and brainVSS ([Formalizers](formalizers/README.md)).']
 }, {where: 'md'})
 
 section('about', 'What this project does', () => {
@@ -520,7 +510,7 @@ section('about', 'What this project does', () => {
     const data = datasetStats().total
     const tiles = [
       [share(best.goal), `GOAL of the best strategy (${best.strategy}): share of the ${num(messages)} benchmark messages whose circuit a judge accepts`],
-      hmm && hmm !== best ? [share(hmm.goal), 'GOAL of hmm-rules, our own reader so far (experimental)' + (hmm.waiting ? `; ${num(hmm.waiting)} of its circuits wait for a judge (at most ${share(hmm.atMost)})` : '')] : null,
+      hmm && hmm !== best ? [share(hmm.goal), 'GOAL of hmm-rules on the historical benchmark' + (hmm.waiting ? `; ${num(hmm.waiting)} of its circuits wait for a judge (at most ${share(hmm.atMost)})` : '')] : null,
       [pct(data.circuit, data.messages), `of the dataset's ${num(data.messages)} messages have a circuit (${num(data.circuit)})`]
     ].filter(Boolean)
     blocks.push({
@@ -545,18 +535,8 @@ section('about', 'What this project does', () => {
           (/attachment=ambiguous marker="by"/u.test(label.label) ? ' (here, whether "by name" goes with the making or with the projects)' : '') + '; the judges accept either place.' : ''))
     }
   } catch { /* no example; the rest of the section stands */ }
-  blocks.push('**The five strategies.** One is worked on, spacy; four are [experimental](#g-experimental) (still measured and kept runnable, not improved for now, owner\'s decision). ' +
-    'A vector-symbolic reader of our own, rvss, is being built (`strategies/rvss/`) and is not measured yet:\n\n' +
-    ACTIVE.map(name => `- **${name}**${ABOUT[name].state !== 'active' ? ` (${ABOUT[name].state})` : ''}: ${ABOUT[name].line}`).join('\n'))
-  try {
-    const {by} = speed()
-    const hmm = by['hmm-rules'], highest = bench().sorted[0]?.strategy === 'spacy'
-    if (hmm && by.spacy) blocks.push(`**Why spaCy is the active strategy, and what the experimental ones still give.** ${highest ? 'spaCy has the highest GOAL on the benchmark. ' : ''}` +
-      `It needs Python and a transformer of ${bytes(modelSize('spacy'))} and takes ${by.spacy.median.toFixed(0)} ms per message. ` +
-      `hmm-rules needs only Node.js, its model is one file of ${bytes(modelSize('hmm-rules'))}, it reads a message in ${hmm.median.toFixed(2)} ms (median) on one CPU core, and it learns from raw text. ` +
-      'The experimental strategies stay as voices from other sources: when two strategies that read from different sources write the same circuit, the label is settled with no judge ([Agreement](#agreement)). ' +
-      'hmm-rules was called vss until 2026-11-27; it is a hidden Markov model plus rules, and the vector-symbolic reader of the project is rvss, now being built.')
-  } catch { /* the speed section reports its own error */ }
+  blocks.push('**Readers in the historical benchmark.**\n\n' +
+    BENCHMARK_ORDER.map(name => `- **${name}**: ${ABOUT[name].line}`).join('\n'))
   try {
     const judges = Object.entries(bench().judges).filter(([name]) => name !== 'agreement').sort((a, b) => b[1] - a[1])
     blocks.push(`**Who the judges are.** Language-model agents (${judges.map(([name, count]) => `${name}: ${num(count)} circuits`).join(', ')} read so far) that follow written rules ` +
@@ -748,7 +728,7 @@ section('progress', 'Progress over time', () => {
 }, {page: {file: 'progress.md', title: 'Every measurement', purpose: 'every judged measurement of GOAL over time, newest first, with its commit and what changed, and how sure the numbers are.'}})
 
 section('speed', 'Speed and cost per strategy', () => {
-  const {list, by, datasetMessages, cores} = speed()
+  const {list, datasetMessages} = speed()
   const fixed = digits => value => value === null ? '—' : value.toFixed(value < 10 ? digits : 1)
   const startText = row => row.startup === null ? 'not recorded' : row.startup < 1000 ? row.startup + ' ms' : (row.startup / 1000).toFixed(1) + ' s'
   const millisOf = value => value === null ? '—' : value.toFixed(value < 10 ? 2 : 1) + ' ms'
@@ -787,17 +767,6 @@ section('speed', 'Speed and cost per strategy', () => {
   more.push('Start-up comes from `summary.json`, which `run.mjs` writes when it runs a strategy.' + (stale.length
     ? ' ' + stale.map(row => `For ${row.name}, summary.json still describes an earlier run (median ${row.summaryMedian.toFixed(2)} ms there, ${row.median.toFixed(2)} ms in the strategy file)`).join('; ') +
       ', so the start-up of the current run was not recorded and is left out.' : ''))
-  const hmm = by['hmm-rules']
-  if (hmm && by.spacy) {
-    const parallel = hmm.whole / cores
-    more.push(`**In practice.** hmm-rules reads about ${num(Math.round(hmm.perSecond))} messages a second in one Node process on one CPU core, so the whole dataset takes about ` +
-      `${duration(hmm.whole)}; with ${cores} processes on this machine's ${cores} cores, about ${duration(parallel)} (an estimate, not measured). ` +
-      `spaCy takes about ${duration(by.spacy.whole)} for the same work in one process: ${Math.round(by.spacy.average / hmm.average)} times longer per message on average ` +
-      `(${Math.round(by.spacy.median / hmm.median)} times at the median). That makes spaCy the slowest step of every rerun over the whole dataset, such as the next one planned in [Working on now](#now)` +
-      (by.distilbert ? `. DistilBERT on the GPU takes about ${duration(by.distilbert.whole)}` : '') +
-      (by.z3 ? `; Z3 about ${duration(by.z3.whole)}, with a long tail (90% of messages within ${by.z3.p90.toFixed(0)} ms, 99% within ${by.z3.p99.toFixed(0)} ms)` : '') +
-      `. For use while someone types: the ${hmm.median.toFixed(1)} ms of hmm-rules is instant, spaCy's ${by.spacy.median.toFixed(0)} ms goes unnoticed` + (by.z3 ? ', and Z3\'s slow messages would be felt.' : '.'))
-  }
   more.push({html: markdownToHtml('**Not like for like.** DistilBERT ran on the GPU and spaCy on the CPU. The PyTorch strategies (spaCy\'s transformer and DistilBERT) may use several CPU threads inside their one process, ' +
     'so "one process" favours them. Messages were sent one at a time; spaCy and DistilBERT would be faster on batches of messages (not measured). ' +
     '**Not measured yet:** DistilBERT on a CPU (it decides whether DistilBERT can run where there is no GPU), the CPU time of each strategy, and speed with batches.'),
@@ -1042,8 +1011,8 @@ section('glossary', 'Glossary', () => {
   try { messages = bench().messages } catch { /* unknown */ }
   const terms = [
     ['g-message', 'Message', 'One text a user typed, such as "make a bar chart of the projects by name please". The dataset holds messages to a drawing app, a diagram tool, a calendar and a document editor.'],
-    ['g-strategy', 'Strategy (formalizer)', 'A program that reads one message alone, with no context and no knowledge base, and writes its circuit. Five are measured: hmm-rules, spacy, distilbert, prolog, z3 ([what each is](#about)).'],
-    ['g-hmm-rules', 'hmm-rules', 'Our own reader so far (`strategies/hmm-rules/`), called vss until 2026-11-27: a [hidden Markov model](https://en.wikipedia.org/wiki/Hidden_Markov_model) learned from raw text tags each word with a station, and general rules over function words build the circuit. It kept the name of the vector-symbolic reader it started as; it was renamed because it is not one. Experimental. The vector-symbolic reader of the project is rvss, being built ([How hmm-rules works](hmm-rules/how-it-works.md)).'],
+    ['g-strategy', 'Strategy (formalizer)', 'A program that reads one message alone, with no context and no knowledge base, and writes its circuit. The historical benchmark measured five: hmm-rules, spacy, distilbert, prolog, z3 ([what each is](#about)).'],
+    ['g-hmm-rules', 'hmm-rules', 'Retired 2026-12-03 (official GOAL 56.3%). See git history.'],
     ['g-circuit', 'Circuit', 'The syntactic analysis of one message, written as lines of SOP Lang, one line (a wire) per part. Every word of the message has exactly one place in it. There is an example under [What this project does](#about).'],
     ['g-wire', 'Wire', 'One line of a circuit: a name, a type, and keys that hold words of the message or point to other wires. Example: `@n1 syntax.nominal dependent="the" head="box"`.'],
     ['g-wire-types', 'The four wire types', '**clause**: one verb with everything that belongs to it (one command, statement or question). **nominal**: the words that describe one thing ("the two small red boxes"). **relation**: a tie between two wires, usually through a linking word ("on", "of", "next to"). **coordination**: things or clauses put side by side with "and", "or", "but".'],
@@ -1074,7 +1043,7 @@ section('glossary', 'Glossary', () => {
     ['g-epoch', 'Epoch', 'One pass of training over all training examples.'],
     ['g-development', 'Development messages', 'Labelled messages kept out of training to choose settings and check progress while training. They are not the benchmark.'],
     ['g-held', 'Held out', 'Kept out of training on labels, so that a measurement on those messages is fair.'],
-    ['g-experimental', 'Experimental', 'Still measured on the benchmark and kept runnable, and still a voice in agreement for its own family, but not improved for now (owner\'s decision of 2026-11-27): hmm-rules, distilbert, prolog and z3. spacy is the one active strategy; rvss, a vector-symbolic reader, is being built.']
+    ['g-experimental', 'Experimental', 'Still measured on the benchmark and kept runnable, and still a voice in agreement for its own family, but not improved for now (owner\'s decision of 2026-11-27): distilbert, prolog and z3. spacy is the one active strategy; rvss, a vector-symbolic reader, is being built.']
   ]
   return ['The terms of this page, in short. Every term of the project, with the page that explains it: the [Glossary](reference/glossary.md) of the documentation.', {
     html: '<dl class="glossary">' + terms.map(([id, term, text]) => `<dt id="${id}">${esc(term)}</dt><dd>${inline(text)}</dd>`).join('') + '</dl>',
@@ -1132,8 +1101,7 @@ const seconds = ((performance.now() - startedAt) / 1000).toFixed(1)
 const repoLine = repo => `${repo.name} ${repo.head ?? '?'}` + (repo.changed ? ` (${repo.changed} uncommitted path${repo.changed === 1 ? '' : 's'})` : '')
 const title = 'Syntax work status'
 // the page follows the template of the documentation (docs/README.md): a breadcrumb, a purpose line, Next and Up at the end
-const purpose = 'This page: the current numbers of the project, computed from the repositories at every build: scores, speed, the dataset, agreement, and what runs now. ' +
-  'It is the only page of the documentation that holds current numbers, with the pages under status/ that it links. Kind: Reference.'
+const purpose = 'This page: the historical WebMeet benchmark. For the current readers, see [Formalizers](formalizers/README.md). Kind: Reference.'
 const htmlSections = sections.filter(s => s.where !== 'md'), mdSections = sections.filter(s => s.where !== 'html')
 const subPages = mdSections.filter(s => s.page)
 const NEXT = subPages.length ? [`status/${subPages[0].page.file}`, subPages[0].page.title] : ['evaluation/benchmark.md', 'The benchmark']
@@ -1317,7 +1285,7 @@ ${htmlSections.map(s => `<section id="${s.id}" aria-labelledby="${s.id}-title">\
 const GLOSSARY_GROUP = {
   'g-lever': 'trials-and-training', 'g-prior': 'trials-and-training', 'g-evidence': 'trials-and-training', 'g-epoch': 'trials-and-training',
   'g-development': 'trials-and-training', 'g-interval': 'nlp-and-statistics', 'g-em': 'nlp-and-statistics',
-  'g-station': 'hmm-rules-own-names', 'g-linker': 'hmm-rules-own-names', 'g-sop': 'notation-terms', 'g-wire': 'notation-terms', 'g-wire-types': 'grammar-terms'
+  'g-station': 'shared-station-model', 'g-linker': 'shared-station-model', 'g-sop': 'notation-terms', 'g-wire': 'notation-terms', 'g-wire-types': 'grammar-terms'
 }
 /**
  * The links of a Markdown text written relative to docs/, made right for a page at `depth` folders below docs/.

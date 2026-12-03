@@ -102,9 +102,7 @@ any nominal of that clause that grammar allows. The label is one right circuit, 
 
 ## Step 7. Read one yourself
 
-The message "Move the blue box towards the yellow circle.", as hmm-rules writes it with the code of commit
-`c080ce8`, the same circuit as on the [home page](../README.md#an-example) (the output can change when
-The rules of hmm-rules change or its model is retrained):
+Read the circuit for “Move the blue box towards the yellow circle.”
 
 ```sop
 @c1 syntax.clause form=imperative verb="Move" complement=$n1
@@ -113,12 +111,12 @@ The rules of hmm-rules change or its model is retrained):
 @n2 syntax.nominal dependent="the" dependent="yellow" head="circle"
 ```
 
-Three of these four lines are asserted by the test `tests/hmm-rules-syntax.test.mjs`. Before reading on, answer:
+Before reading on, answer:
 
 1. Which wire is the clause, what is its form, and what is its verb?
 2. Which words form the first nominal, and which is its head?
 3. Where does the relation start and end, and which word marks it?
-4. Did hmm-rules settle the attachment, or leave it open?
+4. Does this circuit settle the attachment or leave it open?
 5. The message has "the" twice. Which wire holds which?
 
 **Answers.**
@@ -126,7 +124,7 @@ Three of these four lines are asserted by the test `tests/hmm-rules-syntax.test.
 1. `@c1`: a command (`imperative`) with the verb "Move"; its complement is `n1`.
 2. "the blue box", with the head "box".
 3. It starts at the clause `c1`, ends at "the yellow circle" (`n2`), and "towards" marks it.
-4. Settled: the relation starts at the clause and has no mark, so in the reading of hmm-rules "towards the yellow
+4. Settled: the relation starts at the clause and has no mark, so in this reading "towards the yellow
    circle" goes with the verb "Move", not with "the blue box".
 5. `@n1` is written before `@n2`, so it claims the first "the" (Rule 1). The full stop is punctuation and
    stands in no wire.
@@ -134,9 +132,7 @@ Three of these four lines are asserted by the test `tests/hmm-rules-syntax.test.
 ## Try it on your machine
 
 The how-to guide [Run a formalizer: read one message from code](../guides/run-a-formalizer.md#read-one-message-from-code)
-gives a short program that reads this very message with hmm-rules. Save it as a file inside a checkout of
-`soplang-nlu` and run it with `node`. With the hmm-rules code of commit `c080ce8` it prints the four wires
-of step 7. The reader checks the circuit with `validateSyntax` and returns it only when it is valid.
+shows how to read the same message and check the returned circuit.
 
 ## What you learned
 

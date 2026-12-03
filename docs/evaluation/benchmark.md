@@ -108,7 +108,7 @@ the mechanism.
 
 [Run the benchmark](../guides/run-benchmark.md), then [Judge a packet](../guides/judge-a-packet.md).
 The options of each tool: [Benchmark tools](../reference/run-tools.md). A first hands-on run:
-[Measure hmm-rules on 20 messages](first-measurement.md).
+[Measure spaCy on 20 messages](first-measurement.md).
 
 ## Standard, new here, particular
 
@@ -118,4 +118,4 @@ The options of each tool: [Benchmark tools](../reference/run-tools.md). A first 
 | New here | GOAL as defined here, judged by the project's rule; publishing every accepted circuit as the label of its message; labels frozen per run. |
 | Particular | The sample is drawn from the WebMeet messages. |
 
-Next: [Measure hmm-rules on 20 messages](first-measurement.md) · Up: [Evaluation and labels](README.md)
+Next: [Measure spaCy on 20 messages](first-measurement.md) · Up: [Evaluation and labels](README.md)

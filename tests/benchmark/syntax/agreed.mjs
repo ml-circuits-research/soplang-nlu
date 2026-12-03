@@ -1,5 +1,5 @@
 // The circuits that given strategies wrote alike, over any number of run folders.
-//   node tests/benchmark/syntax/agreed.mjs <out.jsonl> --strategies hmm-rules,spacy-direct [--key core|relaxed|variants] <run-folder…>
+//   node tests/benchmark/syntax/agreed.mjs <out.jsonl> --strategies distilbert,spacy-direct [--key core|relaxed|variants] <run-folder…>
 // A run folder holds <strategy>.jsonl files as run.mjs writes them. For every message on which all
 // the named strategies wrote the same circuit, one line {text, sop, folder} is written, with the
 // circuit of the first strategy in its normal form. No judge is involved: such a line is agreement,

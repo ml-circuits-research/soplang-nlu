@@ -4,6 +4,8 @@
 
 This page: a copy of the working journal improvements-ideas.md, made at every build, with its wide tables written as lists so that it reads on a phone. Kind: Reference.
 
+Historical WebMeet results. See [Formalizers](../formalizers/README.md) for the current readers.
+
 Generated 2026-11-27 22:55 (UTC+01:00) by `node docs/status/build.mjs` · soplang-nlu 94baeb1 (2 uncommitted paths) · webmeet-dataset c6b11f6. The main figures are in [Journal](../STATUS.md#journal) on the status page; the terms are explained in the [Glossary](../reference/glossary.md).
 
 > **Its numbers can be older than the status page.** Parts of the journal, such as the table under "Where things stand", keep the figures of the time they were written. Where they differ from the computed sections of the status page, the computed ones are current.

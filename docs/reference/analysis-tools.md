@@ -112,15 +112,14 @@ Constants of `lib.mjs`: `LEVELS` (L0 to L10), `GRADES` (L8, L1 to L6), `GOAL_LEV
 
 | Name | What it is |
 | --- | --- |
-| `strategyModules` | the five strategies that take part: hmm-rules, spacy, distilbert, prolog, z3, each as `[module path, export name]` |
-| `strategyStatus` | the status of each: `active` (spacy) or `experimental` (the four others) |
+| `strategyModules` | the four strategies that take part: spacy, distilbert, prolog, z3, each as `[module path, export name]` |
+| `strategyStatus` | the status of each: `active` (spacy) or `experimental` (the three others) |
 | `retiredModules` | the eight left out of rounds and benchmark; they still run with `run.mjs --only` |
 | `families` | the family of each strategy (below) |
 | `familyFinder` | gives the family of a name, old names included; a name no family lists is a family of its own |
 
 The families:
 
-- `hmm-rules`: hmm-rules.
 - `parser`: spacy, spacy-direct, spacy-beam, neural-dependencies, neuro-prolog, neuro-z3, neuro-selector, selector-distilbert. They read the spaCy dependency parse, or choose among circuits written from it.
 - `prolog`: prolog, prolog-worlds, prolog-example-transfer. `prolog-worlds` is a name kept for an older strategy; it has no module and no folder.
 - `z3`: z3.

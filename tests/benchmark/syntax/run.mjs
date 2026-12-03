@@ -11,8 +11,7 @@
 // hangs loses one message and never stops the others.
 // --reuse <folder>: when <folder>/<strategy>.jsonl exists, its circuits are checked again and taken
 // instead of running the strategy. Name the run folder itself to continue a run.
-// A strategy may be named by an old name (strategyAliases in lib.mjs: vss for hmm-rules) in --only and in the
-// options file; --reuse takes the file of an old name (vss.jsonl) when the folder has none of the name now.
+// Archived output filenames are recognized when reusing earlier runs.
 // --options <file>: a JSON file {"<strategy>": {…}} with what a strategy needs to open, such as the
 // path of its model. A strategy also sees the environment variables it documents.
 // No knowledge repository is read: SOP_KNOWLEDGE_DIR is removed before a strategy is loaded, and a

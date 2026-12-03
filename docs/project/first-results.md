@@ -6,7 +6,7 @@ This page: the first measurements of 2026-11-27, each attributed to its commit, 
 
 > These are dated numbers. They do not describe the current state. The current numbers are only in [STATUS.md](../STATUS.md), and every later judged measurement is in [STATUS.md, Progress over time](../STATUS.md#progress-over-time).
 
-The strategy hmm-rules was called `vss` when these numbers were measured; it was renamed on 2026-11-27 ([hmm-rules: Name](../formalizers/hmm-rules.md#name)).
+The strategy hmm-rules was called `vss` when these numbers were measured; it was renamed on 2026-11-27 ([hmm-rules: Name](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/formalizers/hmm-rules.md#name)).
 
 The levels L0 to L10 and GOAL are explained in [Levels L0–L10 and GOAL](../evaluation/levels.md); the benchmark in [The benchmark](../evaluation/benchmark.md).
 
@@ -134,7 +134,7 @@ All from `distilbert-base-uncased`. The result is the share of development circu
 
 ## hmm-rules rule batches of the afternoon
 
-From `59066d1` on, each batch was checked against 8,000 accepted circuits of the dataset (how they were chosen is not stated) and, from `dd562c3` on, also against the judged benchmark. For `e33cc24` and `71faa24` the commits record no such check. Rule catalogue: [The rule catalogue in brief](../hmm-rules/rules.md).
+From `59066d1` on, each batch was checked against 8,000 accepted circuits of the dataset (how they were chosen is not stated) and, from `dd562c3` on, also against the judged benchmark. For `e33cc24` and `71faa24` the commits record no such check. Rule catalogue: [The rule catalogue in brief](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/rules.md).
 
 - **`e33cc24`** (14:27), from round 1, where hmm-rules had 83.7% accepted before: degree words, particles, "these two", mentioned words, addresses.
 - **`71faa24`** (14:57), from round 2 (86.8% before): list items, nouns with a run of names, verbs that take a bare infinitive.

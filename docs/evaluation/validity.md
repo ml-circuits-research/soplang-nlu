@@ -98,4 +98,4 @@ On 1,831 messages a GOAL is known to about ±2 points
 
 Current numbers, and what is being measured next: [STATUS.md](../STATUS.md#working-on-now).
 
-Next: [hmm-rules in depth](../hmm-rules/README.md) · Up: [Evaluation and labels](README.md)
+Next: [hmm-rules in depth](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/README.md) · Up: [Evaluation and labels](README.md)

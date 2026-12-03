@@ -2,7 +2,7 @@
 
 # Syntax work status
 
-This page: the current numbers of the project, computed from the repositories at every build: scores, speed, the dataset, agreement, and what runs now. It is the only page of the documentation that holds current numbers, with the pages under status/ that it links. Kind: Reference.
+This page: the historical WebMeet benchmark. For the current readers, see [Formalizers](formalizers/README.md). Kind: Reference.
 
 Generated 2026-11-27 22:55 (UTC+01:00) by `node docs/status/build.mjs` · soplang-nlu 94baeb1 (2 uncommitted paths) · webmeet-dataset c6b11f6. The phone page with charts is [status.html](status.html); on GitHub that link shows its HTML source, so open the file in a browser to see the page.
 
@@ -41,7 +41,7 @@ Each section below gives the main figures. Its full tables are on a page of thei
 | Fastest | hmm-rules, 0.47 ms per message (median) |
 | Dataset | 49.0% of 183,497 messages have a circuit (89,863) |
 
-GOAL is the share of the 1,831 benchmark messages whose circuit is accepted ([Levels and GOAL](evaluation/levels.md)). spacy is the one active strategy; hmm-rules (our own reader so far, called vss until 2026-11-27), distilbert, prolog and z3 are [experimental](reference/glossary.md#project-terms), and a vector-symbolic reader, rvss, is being built ([Formalizers](formalizers/README.md)). What the project does: [the home page](README.md#what-this-is).
+GOAL is the share of the 1,831 benchmark messages whose circuit is accepted ([Levels and GOAL](evaluation/levels.md)). hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history. What the project does: [the home page](README.md#what-this-is).
 
 ## Working on now
 
@@ -75,7 +75,7 @@ sections of this page. Each judged step, with its score: [Progress over time](#p
   vector-symbolic sentence state, and its first measurements (commit `f5be34c`;
   [Formalizers](formalizers/README.md)).
 - **The strategy `vss` renamed `hmm-rules`** (2026-11-27): a hidden Markov model plus rules, not a
-  vector-symbolic reader ([hmm-rules: Name](formalizers/hmm-rules.md#name)).
+  vector-symbolic reader ([hmm-rules: Name](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/formalizers/hmm-rules.md#name)).
 - **The status of each formalizer** (the owner's decision of 2026-11-27): spaCy is the one active
   strategy, measured and being improved; hmm-rules, DistilBERT, Prolog and Z3 are experimental:
   measured, kept runnable and still a voice in agreement for their own family, but not improved now;

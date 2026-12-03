@@ -2,11 +2,11 @@
 //   . ~/models/sop-nlu-trf/env.sh
 //   node tests/benchmark/syntax/vibe/general.mjs [<name> …] [--date 2026-11-28] [--jobs 4] [--limit n] [--out <folder>] [--dataset <folder>]
 // For each folder (all of syntactic/general/ when none is named) it takes the messages without a label (empty `sop`, not
-// accepted by a judge), runs the strategies spacy and hmm-rules on them (CPU only: CUDA_VISIBLE_DEVICES is emptied; at most
+// accepted by a judge), runs the strategies spacy and rvss on them (CPU only: CUDA_VISIBLE_DEVICES is emptied; at most
 // 4 processes: the messages go to --jobs/2 shards, each shard runs the two strategies side by side with run.mjs), and writes
 // into eval-results/<date>-general-batches/<name>/:
 //   <name>-simple.pNN.csv     n,text,sop,label_state    the two strategies write the same circuit ('variants' key of writtenAlike)
-//   <name>-advanced.pNN.csv   n,text,sop,alt,label_state they differ, or one has no circuit (sop = spacy's, alt = hmm-rules')
+//   <name>-advanced.pNN.csv   n,text,sop,alt,label_state they differ, or one has no circuit (sop = spacy's, alt = rvss')
 //   <name>-simple.pNN.key.jsonl, -advanced.pNN.key.jsonl   {n, file, row}: the dataset file and row (1-based data row) of each part row
 //   RULES.md, index.json, summary.md, runs/ (the raw strategy output, reusable)
 // A part holds at most 150 rows; n counts the part. Nothing is judged and the dataset is not written. The verdicts are
@@ -29,8 +29,8 @@ const scratch = join(packageRoot, '.local-data/general-runs')
 const folders = names.length ? names : readdirSync(generalDir, {withFileTypes: true}).filter(e => e.isDirectory()).map(e => e.name).sort()
 
 const runShard = (runDir, sample) => new Promise(done => {
-  const child = spawn('node', [join(packageRoot, 'tests/benchmark/syntax/run.mjs'), runDir, '--sample', sample, '--only', 'spacy,hmm-rules', '--jobs', '2', '--timeout', '60'],
-    {stdio: ['ignore', 'inherit', 'inherit'], env: {...process.env, CUDA_VISIBLE_DEVICES: ''}})
+  const child = spawn('node', [join(packageRoot, 'tests/benchmark/syntax/run.mjs'), runDir, '--sample', sample, '--strategies', join(packageRoot, 'tests/benchmark/syntax/official/strategies.mjs'), '--only', 'spacy,rvss', '--jobs', '2', '--timeout', '60'],
+    {stdio: ['ignore', 'inherit', 'inherit'], env: {...process.env, CUDA_VISIBLE_DEVICES: '', SOP_NLU_RVSS_DEVICE: 'cpu'}})
   child.on('exit', code => done(code))
 })
 const parts = (rows, header, base, keys) => {
@@ -68,14 +68,14 @@ for (const name of folders) {
     if (code) console.error(`shard ${k + 1} of ${name}: run.mjs exited with ${code}`)
   }))
   const wall = (performance.now() - started) / 1000
-  const byText = {spacy: new Map(), 'hmm-rules': new Map()}, ms = {spacy: [], 'hmm-rules': []}
+  const byText = {spacy: new Map(), rvss: new Map()}, ms = {spacy: [], rvss: []}
   for (const d of dirs) for (const s of Object.keys(byText)) for (const r of readJsonl(join(d, s + '.jsonl'))) { byText[s].set(r.text, r); if (Number.isFinite(r.ms)) ms[s].push(r.ms) }
-  const simple = [], advanced = [], noCircuit = {spacy: 0, 'hmm-rules': 0}
+  const simple = [], advanced = [], noCircuit = {spacy: 0, rvss: 0}
   for (const m of todo) {
-    const s = byText.spacy.get(m.text), h = byText['hmm-rules'].get(m.text)
-    const a = s?.sop ? normalForm(m.text, s.sop) : null, b = h?.sop ? normalForm(m.text, h.sop) : null
+    const s = byText.spacy.get(m.text), r = byText.rvss.get(m.text)
+    const a = s?.sop ? normalForm(m.text, s.sop) : null, b = r?.sop ? normalForm(m.text, r.sop) : null
     if (!a) noCircuit.spacy++
-    if (!b) noCircuit['hmm-rules']++
+    if (!b) noCircuit.rvss++
     if (a && b && writtenAlike(m.text, a, b, 'variants')) simple.push({...m, cells: [m.text, a.sop, '']})
     else advanced.push({...m, cells: [m.text, a?.sop ?? '', b?.sop ?? '', '']})
   }
@@ -84,7 +84,7 @@ for (const name of folders) {
   const sum = a => a.reduce((x, y) => x + y, 0), mean = a => a.length ? sum(a) / a.length : null
   const stats = {messages: todo.length, alreadyLabelled: labelled, simple: simple.length, advanced: advanced.length, simpleParts: p1.length, advancedParts: p2.length, noCircuit,
     wallSeconds: Math.round(wall), wallMsPerMessage: todo.length ? Math.round(wall * 1000 / todo.length) : null, jobs: shards * 2,
-    meanMsPerMessage: {spacy: Math.round(mean(ms.spacy)), 'hmm-rules': Math.round(mean(ms['hmm-rules']) * 10) / 10}}
+    meanMsPerMessage: {spacy: Math.round(mean(ms.spacy)), rvss: Math.round(mean(ms.rvss) * 10) / 10}}
   writeFileSync(join(out, 'index.json'), JSON.stringify(stats, null, 1) + '\n')
   writeFileSync(join(out, 'summary.md'), `# General batches: ${name}\n\n| What | Count |\n| --- | --- |\n${Object.entries(stats).map(([k, v]) => `| ${k} | ${typeof v === 'object' ? JSON.stringify(v) : v} |`).join('\n')}\n`)
   total[name] = stats

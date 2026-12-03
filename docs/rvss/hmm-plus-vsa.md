@@ -22,7 +22,7 @@ rvss also moves a state forward word by word: what kind of word stands here, whi
 
 ## Why the state is split in two
 
-In a plain HMM one state has to say both what the word is and where it stands. Clark (2003) found that an HMM given more states does not match the part-of-speech tags better: its states become position groups, for example "a noun that occurs before a main verb, and a separate state that corresponds to a noun after a main verb" ([Clark 2003](https://aclanthology.org/E03-1009/)). hmm-rules shows the same thing: it has a separate station `following`, a verb after its subject ([Stations of clauses](../hmm-rules/stations-clauses.md)). rvss splits the state: the **kind** is mostly a property of the word, and the **position** is which constellation is open and where in it. So the kinds do not need to encode position.
+In a plain HMM one state has to say both what the word is and where it stands. Clark (2003) found that an HMM given more states does not match the part-of-speech tags better: its states become position groups, for example "a noun that occurs before a main verb, and a separate state that corresponds to a noun after a main verb" ([Clark 2003](https://aclanthology.org/E03-1009/)). hmm-rules shows the same thing: it has a separate station `following`, a verb after its subject ([Stations of clauses](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/stations-clauses.md)). rvss splits the state: the **kind** is mostly a property of the word, and the **position** is which constellation is open and where in it. So the kinds do not need to encode position.
 
 The kind is read as a vector scored by its similarity to a centre per class, `softmax(β · sim(x_k, K_c))`. That is the idea of HMMs that emit vectors instead of symbols, with Gaussian emissions over word vectors ([Lin et al. 2015](https://aclanthology.org/N15-1144/); [He et al. 2018](https://aclanthology.org/D18-1160/)).
 
@@ -46,7 +46,7 @@ In an [input–output HMM](https://papers.nips.cc/paper/1994/hash/8065d07da4a776
 
 hmm-rules kept the Markov path and dropped the memory. Its 25 stations have no levels, so its hand-written rules rebuild the hierarchy that the HMM never represented. One discrete state is a narrow channel: to hold 30 bits of history, an HMM "would need K = 2^30 distinct states", where a distributed state needs 30 binary variables ([Ghahramani and Jordan 1997](https://link.springer.com/article/10.1023/A:1007425814087)).
 
-The two readers can meet at the kinds. hmm-rules' station probabilities at each word are exactly the input an input–output HMM takes, so they could serve as the kinds of the route book. That would bring `legend.sop`'s hand-written word lists into rvss, which the design excludes, so it would be a variant with its own name. The design's way is kinds learned from letters and neighbours ([Legend, values and kinds](legend-and-kinds.md#where-the-word-kinds-come-from)).
+The installed d20 reader uses the [station posteriors](../project/station-model.md) as part of its word kinds.
 
 ## The forward recursion, linear recurrent networks and phase binding
 

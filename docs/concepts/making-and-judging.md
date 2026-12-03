@@ -9,12 +9,9 @@ lines with a link to its own page, before any later section uses them. Kind: Exp
 
 A **formalizer** is a program that reads one message and writes its circuit. The code calls it a
 *strategy*; in NLP terms it is a parser. Each formalizer reads English from a different source of
-knowledge, on purpose. Five are measured; spacy is the one being improved now, the four others are
-experimental: still measured and still a voice in agreement, not improved for now.
+knowledge. Their sources include
 
-- **hmm-rules** (called vss until 2026-11-27): the project's own reader. A hidden Markov model learns
-  classes of words from raw text, with no labels; hand-written rules about English, which name only
-  function words, then build the circuit.
+- **rVSS** and **brainVSS**, which learn to write circuits and share a station model.
 - **spacy**: an outside [dependency parser](grammar-notation.md#the-dependency-tree) (spaCy's English
   transformer model) plus this project's layer that writes its parse as a circuit, with repairs.
 - **distilbert**: a small [transformer](https://en.wikipedia.org/wiki/Transformer_(deep_learning)) language

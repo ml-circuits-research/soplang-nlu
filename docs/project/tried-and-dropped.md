@@ -4,7 +4,7 @@
 
 This page: what was tried and set aside, each with what was measured and why it was dropped, so that nobody repeats it unknowingly. Kind: Explanation.
 
-Each item says what was tried, the evidence, and where the evidence is. "Session notes" means the notes of the working session of 2026-11-27, which are not in the repository; such claims could not be checked against a file. Most items come from [syntax-work-2026-11-27.html](../syntax-work-2026-11-27.html), section "What was tried and dropped", and from the journal. Project terms (agreement, family, label) are in the [Glossary](../reference/glossary.md#project-terms); the names hmm-rules uses (station, kinds, role-filler memory, doubt) on [hmm-rules' own names](../hmm-rules/names.md).
+Each item says what was tried, the evidence, and where the evidence is. "Session notes" means the notes of the working session of 2026-11-27, which are not in the repository; such claims could not be checked against a file. Most items come from [syntax-work-2026-11-27.html](../syntax-work-2026-11-27.html), section "What was tried and dropped", and from the journal. Project terms (agreement, family, label) are in the [Glossary](../reference/glossary.md#project-terms); the names hmm-rules uses (station, kinds, role-filler memory, doubt) on [hmm-rules' own names](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/names.md).
 
 ## Goal and organisation
 
@@ -76,7 +76,7 @@ Measured on the nlu schema, each worse, each off by default: (1) smoothing what 
 
 ### Word kinds as a prior inside EM
 
-The option `train.mjs --anchoring` pulls each word towards the kind (verb, thing, quality) that contexts fixed by function words show, such as "the ___ on" for a thing. This was the fourth experiment of the nlu period. It measured worse and stays off unless the option is given, so the kinds serve only the rules ([What hmm-rules learns beyond the HMM](../hmm-rules/learned-knowledge.md)).
+The option `train.mjs --anchoring` pulls each word towards the kind (verb, thing, quality) that contexts fixed by function words show, such as "the ___ on" for a thing. This was the fourth experiment of the nlu period. It measured worse and stays off unless the option is given, so the kinds serve only the rules ([What hmm-rules learns beyond the HMM](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/learned-knowledge.md)).
 
 ## spaCy
 

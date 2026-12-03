@@ -47,7 +47,7 @@ These figures are kept only here. They were measured in another schema, under ot
 - **Two blind paired reviews** of 240 messages, three reviewers each, with hmm-rules and spaCy direct shown anonymously. Every circuit acceptable: hmm-rules 45.0% (first model) and 50.8% (model at `d98b426`), against 67.5% and 63.8% for spaCy direct.
 - **A judged loop** on the fixed 1% sample: 52.9% under the strict standard (model `03f9abe`, six judges) and 60.0% under the plausible standard, which let a faithful partial reading pass when it marked what it left open (model `346876e`).
 - **Against the saved circuits** of 11,138 reviewed texts: 64.6% F1 of the links with their role.
-- **A design review** estimated ceilings of 60–65% for that design, 70–78% for a design that keeps several candidate stations per word (a lattice) and assembles circuits from constructions declared in the legend, and 83–88% if that design were trained on the drafted circuits (proposals saved in the nlu period, not accepted ones). A station is the kind of position a word stands in ([hmm-rules' own names](../hmm-rules/names.md)). The first result of hmm-rules on the random benchmark in the syntax schema, 65.9%, was already above the first ceiling, but the estimates were made in the nlu schema, so the comparison is loose.
+- **A design review** estimated ceilings of 60–65% for that design, 70–78% for a design that keeps several candidate stations per word (a lattice) and assembles circuits from constructions declared in the legend, and 83–88% if that design were trained on the drafted circuits (proposals saved in the nlu period, not accepted ones). A station is the kind of position a word stands in ([hmm-rules' own names](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/names.md)). The first result of hmm-rules on the random benchmark in the syntax schema, 65.9%, was already above the first ceiling, but the estimates were made in the nlu schema, so the comparison is loose.
 - **Readings identical to an accepted circuit** were themselves accepted by the judges only 93% of the time, which the page read as "no design can measure near 99%".
 - **Four experiments measured worse** and are off by default ([Tried and dropped](tried-and-dropped.md)).
 
@@ -55,7 +55,7 @@ These figures are kept only here. They were measured in another schema, under ot
 
 | Leftover | Where |
 | --- | --- |
-| nlu wires | hmm-rules builds its internal structure with the nlu names; `strategies/hmm-rules/src/emit-syntax.mjs` gives every word its syntax place at the end ([hmm-rules in depth](../hmm-rules/README.md)). |
+| nlu wires | hmm-rules builds its internal structure with the nlu names; `strategies/hmm-rules/src/emit-syntax.mjs` gives every word its syntax place at the end ([hmm-rules in depth](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/README.md)). |
 | schema=nlu | The hmm-rules legend declares `schema=nlu` (`strategies/hmm-rules/legend.sop`, line 4), and its stations are nlu slots. |
 | nlu tools | `strategies/hmm-rules/evaluate.mjs`, `judged.mjs` and `triage.mjs` need the sop-knowledge-worlds checkout and measure the nlu output; `strategies/hmm-rules/judging-rules.md` holds the judging rules of that period. |
 | npm benchmark | `package.json` still runs `node tests/benchmark/port-run.mjs` as its `benchmark` script. |

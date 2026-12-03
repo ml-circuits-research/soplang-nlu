@@ -18,7 +18,7 @@ A real row of `history.json`:
 ```json
 {
   "time": "2026-11-27 16:39",
-  "strategy": "hmm-rules",
+  "strategy": "spacy",
   "goal": 65.9,
   "commit": "9f57aa3",
   "sample": "random 1%",

@@ -46,14 +46,14 @@ Every strategy of `strategies.mjs` whose exported object declares `schema: 'synt
 | Option | Use |
 | --- | --- |
 | `--sample <file>` | The sample to run. Without it, the earlier fixed sample. |
-| `--only hmm-rules,z3` | Run these strategies only. The entries of the other strategies in `summary.json` stay as they are. |
+| `--only spacy,z3` | Run these strategies only. The entries of the other strategies in `summary.json` stay as they are. |
 | `--limit 50` | Take the first 50 messages only, for a quick trial. |
 | `--reuse <folder>` | When `<folder>/<strategy>.jsonl` exists, take it instead of running the strategy. Every circuit of the file is checked again. |
 | `--timeout 120` | Seconds a strategy may take for one message. |
 | `--jobs 3` | Run three strategies at the same time. The times per message are then less exact. |
 | `--options <file>` | A JSON file `{"<strategy>": {…}}` with what a strategy needs to open, such as the path of its model. A strategy also sees the environment variables it documents. |
 
-**Old names of strategies.** The strategy `hmm-rules` was called `vss` until 2026-11-27 (it is a hidden Markov model plus rules, not a vector-symbolic reader; that reader is now `rvss`). The files written before keep the old name: `vss.jsonl` in old run folders, `vss` in the `source` of registry lines and in the `sources` of the items of a run. Nothing is renamed in them. One table in `lib.mjs`, `strategyAliases` (old name → name now), is used wherever the tools read strategy files (a `vss.jsonl` counts as `hmm-rules` unless the folder also has a `hmm-rules.jsonl`), look up families, and read registry and label sources, so the tables and the agreement of old folders come out as before. `--only`, `--prefer`, `--focus` and `agreed.mjs --strategies` also accept the old name.
+**Old names of strategies.** The strategy `hmm-rules` was called `vss` until 2026-11-27 (it is a hidden Markov model plus rules, not a vector-symbolic reader; that reader is now `rvss`). The files written before keep the old name: `vss.jsonl` in old run folders, `vss` in the `source` of registry lines and in the `sources` of the items of a run. Nothing is renamed in them. One table in `lib.mjs`, `strategyAliases` (old name → name now), is used wherever the tools read strategy files (a `vss.jsonl` counts as `hmm-rules` unless the folder also has a `hmm-rules.jsonl`), look up families, and read registry and label sources, so the tables and the agreement of old folders come out as before. For old output files, `--prefer`, `--focus` and `agreed.mjs --strategies` also accept the old name.
 
 **2. Prepare the packets for the judge.**
 
@@ -124,7 +124,7 @@ For every message the circuits of the formalizers are grouped by their core.
 
 - A circuit that the registry already holds keeps its verdict, accepted or rejected.
 - A circuit that is a variant of its message (its label or a further variant) is accepted already, by a judge or by agreement, and is not settled or judged again.
-- A circuit that formalizers of at least three different families wrote alike is settled by agreement: it counts as accepted, and no judge reads it (`settle --families <n>` changes the number). A family is the source of the analysis, declared in `strategies.mjs`: hmm-rules; parser (spacy-direct, spacy-beam, neural-dependencies, and also neuro-prolog, neuro-z3, neuro-selector and selector-distilbert, which read the same dependency parse or choose among circuits written from it); prolog (prolog, prolog-example-transfer); z3; distilbert. Formalizers of one family read a message from the same source, so their agreement settles nothing. Three families, not two: on the first judged sample a judge rejected 14 of 39 circuits that only hmm-rules (then named vss) and Prolog wrote alike, and 3 of 427 that three or four of the earlier families wrote alike.
+- A circuit that formalizers of at least three different families wrote alike is settled by agreement: it counts as accepted, and no judge reads it (`settle --families <n>` changes the number). A family is the source of the analysis, declared in `strategies.mjs`: parser (spacy-direct, spacy-beam, neural-dependencies, and also neuro-prolog, neuro-z3, neuro-selector and selector-distilbert, which read the same dependency parse or choose among circuits written from it); prolog (prolog, prolog-example-transfer); z3; distilbert. Formalizers of one family read a message from the same source, so their agreement settles nothing. Three families, not two: on the first judged sample a judge rejected 14 of 39 circuits that only hmm-rules (then named vss) and Prolog wrote alike, and 3 of 427 that three or four of the earlier families wrote alike.
 - Every other circuit goes into `judging/packet-<k>.jsonl`, as in a benchmark.
 - A random share of the agreed circuits, 5% unless `--audit` says otherwise, goes to the judge as well. The judge does not see which they are. Their verdicts show how often agreement is right. When the judge rejects such a circuit, the judge's word counts.
 

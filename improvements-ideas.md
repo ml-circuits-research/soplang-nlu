@@ -10,7 +10,11 @@ dependence on external knowledge worlds, from syntactic analysis only. The measu
 whose circuit a judge accepts (L8, or equal to the label: L9, or replacing it: L10). The aim is as high as
 possible, ideally over 99%.
 
-## Where things stand (2026-11-27, evening)
+## Current readers (2026-12-03)
+
+spaCy, rVSS and brainVSS are the active readers. hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history. The two trained readers keep using the shared station model.
+
+## Historical snapshot (2026-11-27, evening)
 
 ### Strategies
 
@@ -21,7 +25,6 @@ sources, so their agreement means something.
 | --- | --- | ---: | --- |
 | spacy | spaCy dependency parse + our rules (former spacy-beam) | 89.6% | active; two rounds of general repairs (a55e33f, 0a7bb62) |
 | distilbert | DistilBERT trained on syntax circuits only | 77.3% | experimental; syntax-v3, trained on the grown labels (83,619), benchmark held out |
-| hmm-rules (vss until 2026-11-27) | our unsupervised reader (stations learned from text, rules) | 77.2% | experimental (renamed 2026-11-27) |
 | prolog | hand-written grammar | 61.7% | experimental (owner: do not improve for now) |
 | z3 | constraint model | 59.3% | experimental |
 
@@ -183,13 +186,7 @@ messages, where it does worse.
 - brainVSS on the GPU (2026-12-01 evening): --loss-share is the base now (v8a-ls); v8b-ls (one more epoch), then
   v8a-ls-srl and v8a-ls-os (full-budget second chances of --starread-lin and --one-softmax). RUNS.md has the rows.
 
-- VSS, next round of rules (agent): the finite verb found by agreement with its subject, built on a number
-  habit learned from the text; fronted clauses; measures and appositions after commas; numerals as heads;
-  relative clauses.
-- Refilling the dataset: VSS (83fce90) and spaCy (a55e33f) run again over the 217 files of the batch
-  conversion; then settle with `--key variants`, a judge reads 2% of the agreed circuits, empty cells filled.
 - Documentation rebuilt as a hierarchical Markdown wiki in docs/ (workflow).
-- VSS: next round of rules, fault groups found also outside the benchmark (agent).
 
 ## Next steps, in order
 
@@ -235,7 +232,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Account changed at ~15:00 (the old one hit its weekly limit); commits now carry the Opus 5.5 trailer. Two agents
   stopped mid-way and were taken over: the station-model door (reviewed, committed) and the word-vector probe
   (finished, committed, strategies/brainvss/dist/README.md).
-- Owner's decisions today: hmm-rules stays in the official suite as the baseline; the station model is a separate
+- The station model is a separate
   shared component (lib/stations.mjs, models/stations/<name>/; default webmeet-2026-11-27 = the old file, identical
   output on 3,000 texts); retrain the station model on all syntactic/ text, then the readers, THEN the benchmark;
   measure brainVSS without stations; contractions become full words (branch contractions-expand, apply after the
@@ -250,7 +247,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   v6g (.local-data/brainvss/e1/v6g, prep snapshot 8cc2b1a), the rVSS retraining recipe, docs/project/station-model.md.
 - NEXT: read the three arms; combine the winners (lex5, kind-lex, dist-stars, stations general or none) into one
   base; long training to 8 epochs; free decode on dev; then retrain rVSS with the general stations; then the
-  official benchmark for all four readers (hmm-rules retrained too).
+  official benchmark for the active readers.
 
 **Running on 2026-11-30 noon (pick up here, newest):**
 - Owner's direction: brainVSS must become the reader that clearly beats spaCy and rVSS (it is the one with semantic
@@ -564,51 +561,15 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   unverified webmeet messages (`eval-results/2026-11-28-calibration/`, no labels written: decide with the owner);
   brainVSS B1 report, r0, B3c. At most 4 CPU processes in total, one GPU job at a time.
 
-1. Commit the next VSS round once checked; judge only the benchmark circuits that changed; update the table
-   and the status page (docs/STATUS.md).
-2. After each round of rules, rerun VSS over the conversion, settle with the wider key, audit 2%, fill cells.
-3. Conversion rounds for the messages that stay open: one judge reads one circuit per message (the one most
+1. Conversion rounds for the messages that stay open: one judge reads one circuit per message (the one most
    strategies wrote), a fixer writes it when rejected.
-4. Retrain DistilBERT on the grown labels (benchmark held out) and measure.
+2. Retrain DistilBERT on the grown labels (benchmark held out) and measure.
 
 ## Ideas not yet tried (with the reason to expect a gain)
 
-- **Supervised station model for VSS.** The station tagger is learned by EM on raw text; 62,000 accepted
-  circuits now say, for each word, its role. Mapping circuits back to stations and using their counts as a
-  prior for the emissions and transitions could fix the verb/noun decisions behind most L1 faults. Risk:
-  the stations are finer than the syntax keys; the mapping needs care.
-- **Learned decisions in the VSS linker.** Which earlier thing a listed thing joins, where a relation
-  starts, the form of a clause: today these are rules with thresholds. Small classifiers over the features the
-  rules already use, trained on the accepted circuits, could replace the thresholds.
-- **Reranking VSS readings.** VSS can produce several station paths (k-best); a scorer trained on accepted
-  circuits could pick among them. Measured earlier on the nlu schema: alternatives contained an accepted
-  reading for only 3–6% of rejected messages, so this needs the linker to produce alternatives too.
-- **DistilBERT as a voice inside VSS.** Use the DistilBERT prediction as a feature where VSS's rules are
-  unsure (for example a word that can be noun or verb).
 - **Retrain DistilBERT after each large batch of labels**, always holding out the benchmark messages.
 - **A fresh benchmark sample** once the labels have grown, since the current sample's messages now have
   labels and are held out of every training.
-- **Carry the VSS rules into Z3** later, if a fourth independent voice is needed (owner's remark).
-
-## Making VSS reusable (owner's question of 2026-11-27: general rules or particular ones?)
-
-The rules added so far are statements about English that name only function words and use what VSS learns
-from text; the analysis was split by area (drawing, diagram, calendar) only to find the faults where they
-occur. What is not yet general: some thresholds measured on this dataset (a word seen as a thing at least 20
-times, the likeness 0.3), the choice of which constructions to cover (driven by the frequent faults of
-commands to a drawing application), and a few borderline legend words (left/right as direction adverbs,
-today/tomorrow, thanks). The steps that would make VSS a reusable engine with a standard grammar:
-
-- **Audit of generality**, after the current batch of rules: agents list every rule and word list of VSS and
-  try to show each one particular; each is classed as general English, a threshold tuned on this data, or
-  particular. Particular ones are rewritten or removed.
-- **Rules as data.** Move the rules out of JavaScript into constructions declared in the legend (SOP Lang),
-  over stations and word marks: the engine stays generic, the grammar of English becomes a file that can be
-  read, checked and extended.
-- **Thresholds learned, not set.** The code names the features of each decision; the weights are learned
-  from the accepted circuits (as DistilBERT learns), so no number is tuned by hand on this dataset.
-- **A test outside the dataset.** Run VSS on English it was never tuned on (other kinds of messages or a
-  public corpus) and have a judge read a sample, to measure how general it is.
 
 ## Open points for the owner
 

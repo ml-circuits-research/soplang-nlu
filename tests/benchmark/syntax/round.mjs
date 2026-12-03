@@ -3,7 +3,7 @@
 //   node tests/benchmark/syntax/round.mjs plan [--rounds 3] [--min-messages 500] [--order size|name]
 //   node tests/benchmark/syntax/round.mjs start <round> [--min-messages 500] [--order size|name] [--files <tab/name.csv,…>]
 //   node tests/benchmark/syntax/run.mjs <round> --sample <round>/sample.json
-//   node tests/benchmark/syntax/round.mjs settle <round> [--audit 0.05] [--size 200] [--families 3] [--key core|relaxed|variants] [--relaxed] [--prefer hmm-rules] [--judge all|needed|audit] [--focus hmm-rules]
+//   node tests/benchmark/syntax/round.mjs settle <round> [--audit 0.05] [--size 200] [--families 3] [--key core|relaxed|variants] [--relaxed] [--prefer spacy] [--judge all|needed|audit] [--focus spacy]
 //   (judges write <round>/judging/verdicts-<k>.jsonl)
 //   node tests/benchmark/syntax/round.mjs rewrite-prepare <round> [--size 100] [--now]
 //   (judges write <round>/rewriting/written-<k>.jsonl)

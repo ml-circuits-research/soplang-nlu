@@ -21,8 +21,7 @@ so a later reader, outside this repository, does it, starting from a checked str
 
 ## An example
 
-The message "Move the blue box towards the yellow circle." as hmm-rules, the project's own formalizer, writes it
-with the code of commit `c080ce8`; three of its four lines are asserted by the test `tests/hmm-rules-syntax.test.mjs`:
+One reading of “Move the blue box towards the yellow circle.” is
 
 ```sop
 @c1 syntax.clause form=imperative verb="Move" complement=$n1
@@ -41,19 +40,16 @@ Each line is one wire: a clause (the command "Move"), two nominals (the box, the
 - **Read a circuit**: [Read your first circuit](concepts/first-circuit.md) ›
   [The schema in brief](schema/overview.md) › [The five rules](schema/rules.md) ›
   [Read judged circuits](evaluation/judged-examples.md).
-- **See the current results and how far to trust them**: [Status](STATUS.md) ›
+- **See the current results and how far to trust them**: [Official results](../eval-results/2026-11-30-official-1/README.md) ›
   [The benchmark](evaluation/benchmark.md) › [Limits of the measurements](evaluation/validity.md).
-- **Compare the formalizers (most accurate, fastest)**: [Status: at a glance](STATUS.md#at-a-glance) ›
+- **Compare the formalizers (most accurate, fastest)**: [CPU speed and first-reading acceptance](../eval-results/2026-12-03-speed-and-combination/README.md) ›
   [Formalizers](formalizers/README.md) › [Speed and cost](formalizers/speed.md).
-- **See what is being worked on now**: [Working on now](STATUS.md#working-on-now) ›
-  [the journal, as lists for a phone](status/journal.md) (the file itself: [improvements-ideas.md](../improvements-ideas.md)).
+- **See what is being worked on now**: [Current plan and journal](../improvements-ideas.md).
 - **Run or write a formalizer**: [Run a formalizer](guides/run-a-formalizer.md) ›
   [Library API](reference/library.md) › [Write a new formalizer](guides/write-a-formalizer.md).
 - **Run the benchmark and judge it**: [Run the benchmark](guides/run-benchmark.md) ›
   [Judge a packet](guides/judge-a-packet.md) › [Levels and GOAL](evaluation/levels.md).
-- **Change hmm-rules**: [hmm-rules in depth](hmm-rules/README.md) › [Known limits of hmm-rules](hmm-rules/limits.md) ›
-  [Find faults](guides/find-faults.md) › [Add a rule to hmm-rules](guides/add-hmm-rules-rule.md).
-- **Understand rvss, the reader being built**: [rVSS](rvss/README.md) › [The story](rvss/story.md) ›
+- **Understand rVSS**: [rVSS](rvss/README.md) › [The story](rvss/story.md) ›
   [rvss as an HMM plus a VSA memory](rvss/hmm-plus-vsa.md) › [What research says](rvss/what-research-says.md) ›
   [The current model and what is next](rvss/current-model.md).
 - **Understand brainVSS, the book's route book made recursive**: [brainVSS](brainvss/README.md) ›
@@ -83,9 +79,6 @@ Each line is one wire: a clause (the command "Move"), two nominals (the box, the
   about speed and cost.
 - [Evaluation and labels](evaluation/README.md): the dataset and its three folders (syntactic, legacy, nlu),
   judging, levels and GOAL, the benchmark, agreement, the audit, conversion, limits.
-- [hmm-rules in depth](hmm-rules/README.md): the project's own reader, from training to the written circuit. It sits
-  under Formalizers › hmm-rules and is listed here as a section of its own; hmm-rules, called vss until
-  2026-11-27, is experimental now.
 - [rVSS](rvss/README.md): the vector-symbolic reader being built: the story in the words of the original
   reader, the formulas, rvss as an HMM plus a VSA memory, what research says for it, and its milestones.
 - [brainVSS](brainvss/README.md): the second vector-symbolic reader, keeping the book's drawings and vote: what

@@ -493,7 +493,7 @@ in 4 min (the 26 to 43 min of the first builder's runs came from several jobs sh
 | `--C 256` | | 256 kind stars instead of 64 |
 | `--P 16` | | 16 prototypes per outcome and part instead of 4 (more capacity in the decisions) |
 | `--k2 64` | `net.py` `kinds` | kinds of kinds: the window -3..+3 of the first-level kinds, permutation-coded as the words are, cleaned up against 64 learned stars and added to the kind with a learned weight; a word's kind then also tells the context up to six words away (DESIGN 5.4, a second level of constellation) |
-| `--hmm <stations.jsonl>` | `net.py` `kinds`, `data/stations.mjs` | the HMM half (owner, 2026-11-28): each word's posterior over the 25 stations of hmm-rules' station HMM, bundled from fixed station stars, enters the kind window with 7 learned weights (section below) |
+| `--hmm <stations.jsonl>` | `net.py` `kinds`, `data/stations.mjs` | the HMM half (owner, 2026-11-28): each word's posterior over the 25 stations of the shared station HMM, bundled from fixed station stars, enters the kind window with 7 learned weights (section below) |
 
 The numpy decoder (`decode.py`) computes the same kinds as the trainer (checked: largest difference 1.4e-6 on a
 random model with `--lex` and `--k2`; 9.6e-7 with `--k2` and `--hmm`).
@@ -641,14 +641,14 @@ measured on held-out files and the fresh sample.
   not kept as a direction for the same reason; the runs below that keep P = 4 are the ones that follow the design.
 - `--k2` is kept: it is the design's second level of kinds (a kind of a window of kinds, condensed by the same
   cleanup), 64 learned stars and 10 scalars.
-- `--hmm` is added: the HMM half. `data/stations.mjs` runs the hmm-rules station HMM (`strategies/hmm-rules/model/model.json`,
+- `--hmm` is added: the HMM half. `data/stations.mjs` uses the [shared station model](../../docs/project/station-model.md) (`models/stations/webmeet-2026-11-27/model.json`,
   Baum–Welch on the raw text; its legend names only function words) by forward–backward over each sentence, with
   the HMM alone (no bans, no prototypes, no verb budget), and gives every word its posterior over the 25 stations.
   The posterior is bundled from 25 fixed station stars and enters the kind window beside the word stars
   (DESIGN 5.7's `x_k`), with one learned weight per window position (7 scalars). Nothing else is learned for it.
   At reading time `index.mjs` computes the posteriors in JavaScript and sends them with the words; the batch
   decoder reads them from `.local-data/rvss/model/stations.jsonl` (all 182,042 texts of the sets, the old
-  benchmark and the fresh sample: 2,411,036 words, every one overlapped by a hmm-rules token; 16 s).
+  benchmark and the fresh sample: 2,411,036 words, every one overlapped by a station-model token; 16 s).
 
 **DESIGN.md, part by part.**
 

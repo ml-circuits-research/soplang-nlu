@@ -12,7 +12,7 @@ Each report was written on 2026-11-27 and revised the same day after two reviews
 
 ## vss-architecture.html
 
-[vss-architecture.html](../vss-architecture.html), "The VSS reader: architecture" (written when the strategy was called vss; it is hmm-rules now, [hmm-rules: Name](../formalizers/hmm-rules.md#name)).
+[vss-architecture.html](../vss-architecture.html), "The VSS reader: architecture" (written when the strategy was called vss; it is hmm-rules now, [hmm-rules: Name](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/formalizers/hmm-rules.md#name)).
 
 | Item | Detail |
 | --- | --- |
@@ -23,7 +23,7 @@ Each report was written on 2026-11-27 and revised the same day after two reviews
 | Sections | 16: purpose and constraints; terms; files; training and reading; training step by step; the legend; reading step by step; internal names to syntax keys; the rule catalogue; learned and declared; commands; results; changes since the old VSS page; limits; reuse; sources. |
 | Superseded | Its numbers (now in STATUS); the lever-study estimates of its section 15, made before the trials were judged; the rules added after `fa46cb7`, such as `83fce90` and `71f0dd2`. |
 
-Where the wiki covers the same topics: the section [hmm-rules in depth](../hmm-rules/README.md) and the page [hmm-rules](../formalizers/hmm-rules.md); in this section, [Tool choices](tool-decisions.md), [Tried and dropped](tried-and-dropped.md), [First results](first-results.md) and [The nlu-schema period](nlu-period.md).
+Where the wiki covers the same topics: the section [hmm-rules in depth](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/README.md) and the page [hmm-rules](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/formalizers/hmm-rules.md); in this section, [Tool choices](tool-decisions.md), [Tried and dropped](tried-and-dropped.md), [First results](first-results.md) and [The nlu-schema period](nlu-period.md).
 
 ## syntax-work-2026-11-27.html
 

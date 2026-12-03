@@ -2,7 +2,7 @@
 
 # What research says for rvss
 
-This page: published results that guide rvss, and hmm-rules where they apply, grouped as unsupervised tagging, hierarchy and grammar induction, state machines and VSA memory, training and decoding; each with its number, its source and one line for rvss; then the decisions they imply. It is the page that keeps us from spending time where the field already knows the answer. Kind: Reference.
+This page: published results that guide rvss, grouped as unsupervised tagging, hierarchy and grammar induction, state machines and VSA memory, training and decoding; each with its number, its source and one line for rvss; then the decisions they imply. It is the page that keeps us from spending time where the field already knows the answer. Kind: Reference.
 
 Every number below was read in the source (the research notes of 2026-11-27). A number belongs to its paper and its data, mostly English newswire (the Wall Street Journal part of the Penn Treebank, "WSJ"); it does not carry over to this project's messages. Many-to-1, 1-to-1 and V-measure are the usual scores of learned word classes against gold tags: many-to-1 maps each class to its most frequent tag (several classes may share one), 1-to-1 allows each tag only one class, and [V-measure](https://aclanthology.org/D07-1043/) is an information-theoretic score that needs no mapping.
 
@@ -132,7 +132,7 @@ Trained only on expert states, a policy can make up to T²ε mistakes over T ste
 
 ### Curriculum: speed, not accuracy
 
-Easy examples first gave 16.3% error against 17.1% on a toy task ([Bengio et al. 2009](https://cognitivemedium.com/assets/rmnist/Bengio2009.pdf)). For EM grammar induction on WSJ, growing the length one word at a time gave 39.4%, training only on sentences of 15 words or fewer 44.1%, and a quick ramp to all data 45.0% ([Spitkovsky, Alshawi and Jurafsky 2010](https://aclanthology.org/N10-1116/)). **For rvss:** ordering by length is a convenience; for hmm-rules' EM, short messages first is worth a try.
+Easy examples first gave 16.3% error against 17.1% on a toy task ([Bengio et al. 2009](https://cognitivemedium.com/assets/rmnist/Bengio2009.pdf)). For EM grammar induction on WSJ, growing the length one word at a time gave 39.4%, training only on sentences of 15 words or fewer 44.1%, and a quick ramp to all data 45.0% ([Spitkovsky, Alshawi and Jurafsky 2010](https://aclanthology.org/N10-1116/)). **For rvss:** ordering by length is a convenience.
 
 ### Calibrate the confidence; abstain with a bound
 
@@ -145,7 +145,7 @@ One temperature cut calibration error from 16.53% to 1.26% on an image task ([Gu
 - Keep supervision on every opening, closing, key and choice (Pereira and Schabes; Kim et al. 2019).
 - Keep the open list discrete and explicit; decode with a beam, linear in length (Murphy and Paskin; Merrill et al.).
 - Kinds: mostly per word type, plus context; separate terms for identity, ending and shape; ±1 neighbours weighted highest; a context-only part (Stratos et al.; Berg-Kirkpatrick et al.; Lin et al.; Yatbaz et al.).
-- Seed the kind stars from Brown clusters of the raw text if seeds are tried; seeds from hmm-rules' stations bring word lists and make a variant with its own name.
+- Seed the kind stars from Brown clusters of the raw text if seeds are tried; seeds from the shared station model bring word lists and make a variant with its own name.
 - Gate views include the kind before the opener and after the candidate (Klein and Manning 2002); the type star stays in the condensed star (Dyer et al.).
 - Score kinds with many-to-1, 1-to-1 and V-measure against the keys, by frequency band, with the size of each kind (Johnson; Christodoulopoulos et al.).
 - Before M3, separate model errors from search errors on short messages (Stahlberg and Byrne); then local pretraining and a global loss with early or max-violation updates (Andor et al.; Collins and Roark; Huang et al.).
@@ -161,7 +161,6 @@ One temperature cut calibration error from 16.53% to 1.26% on an image task ([Gu
 - Resonator networks while candidates can be listed; learned decay for constellations (Frady et al. 2020; Orvieto et al.).
 - Tuned curricula, dropout or ensembles for confidence (Bengio et al. 2009; Geifman and El-Yaniv).
 
-**For hmm-rules:** choose the Baum–Welch iteration count by judged accuracy and stop at the first drop (Merialdo); compare posterior decoding limited to allowed paths with Viterbi (Johnson; Lember and Koloydenko); one sharpening exponent per station; short messages first (Spitkovsky et al.).
 
 ---
 
