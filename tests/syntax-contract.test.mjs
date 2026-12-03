@@ -123,3 +123,15 @@ test('readerInput leaves abbreviation dots and spaced clock colons out of the ga
   assert.equal(gaps.length, words.length + 1)
   assert.equal(gaps[words.indexOf('Then')], '.')
 })
+
+test('readerInput puts enumeration boundaries before the line labels', async () => {
+  const {readerInput, wordsOf} = await import('../lib/syntax.mjs')
+  for (const [first, second] of [['A.', 'B.'], ['a)', 'b)'], ['10.', '11.']]) {
+    const text = `Choose?\r\n  ${first} green glass\r\n  ${second} "blue stone".`
+    const {words, gaps} = readerInput(text)
+    assert.deepEqual(words, wordsOf(text).map(w => w.text))
+    assert.deepEqual(gaps, ['', '?', '', '', ';', '"', '', '".'])
+  }
+  for (const text of ['Route A. Continue.', 'Choose\nA. Blue', 'A. Blue\nC. Grey',
+    'A. Blue\nsome prose\nB. Grey']) assert.deepEqual(readerInput(text), readerInput(text.replaceAll('\n', ' ')), text)
+})
