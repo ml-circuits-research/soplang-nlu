@@ -18,6 +18,7 @@ assert.deepEqual(new Set(rejected), new Set(reasons.keys()))
 const totals = values => values.reduce((c, v) => { c[v] = (c[v] ?? 0) + 1; return c }, {})
 console.log('Distinct rejected circuits:', totals([...reasons.values()]))
 
+const identity = new Map()
 function results(directory, grades) {
   const byReader = {}
   for (const name of readers) {
@@ -28,7 +29,16 @@ function results(directory, grades) {
     byReader[name] = new Map(prompts.map(({key, text}) => {
       const {readings, error} = keyed.get(key)
       assert.equal(!readings.length, Boolean(error))
-      const ids = readings.map(s => readingId(key, text, s))
+      const ids = readings.map(sop => {
+        const n = readingId(key, text, sop)
+        const previous = identity.get(n)
+        if (!previous) identity.set(n, {key, sop})
+        else {
+          assert.equal(previous.key, key, 'prompt ID collision')
+          if (previous.sop !== sop) assert.equal(normalForm(text, previous.sop).core, normalForm(text, sop).core, 'circuit ID collision')
+        }
+        return n
+      })
       assert.equal(new Set(ids).size, ids.length)
       assert.ok(ids.every(n => grades.has(n)), 'unjudged reading')
       return [key, {ids, readings, goal: ids.some(n => grades.get(n) === 'L8')}]
