@@ -50,6 +50,13 @@ for kind in ['row','span']:
     if batch: batches.append(batch)
 
 
+engine = os.getenv('OFFICIAL_JUDGE_ENGINE','codex')
+
+
+class UsageLimit(Exception):
+    pass
+
+
 def judge(rows):
     key = hashlib.sha256(''.join(r['id'] for r in rows).encode()).hexdigest()
     path = scratch/(key+'.csv')
@@ -58,13 +65,19 @@ def judge(rows):
         writer = csv.writer(f)
         writer.writerow(['n','text','sop'])
         writer.writerows((i,r['text'],r['sop']) for i,r in enumerate(rows,1))
-    args=['node',protocol/'codex/judge-batch.mjs',path,'--mode','verdict','--model','gpt-6.2-sol','--effort','medium','--rows','32','--out',output]
+    if engine=='claude':
+        # The pinned rubric with the Claude engine: a copy of the current judge-batch.mjs placed in the frozen tree reads its rules.md.
+        args=['node',protocol/'codex/judge-batch-claude.mjs',path,'--mode','verdict','--engine','claude','--rows','32','--out',output]
+    else:
+        args=['node',protocol/'codex/judge-batch.mjs',path,'--mode','verdict','--model','gpt-6.2-sol','--effort','medium','--rows','32','--out',output]
     if rows[0]['kind']=='span': args += ['--rules-extra',protocol/'official/linked-span-rule.md']
-    subprocess.run(args,check=True,stdout=subprocess.DEVNULL)
+    status=subprocess.run(args,stdout=subprocess.DEVNULL).returncode
+    if status==3: raise UsageLimit()
+    if status: raise subprocess.CalledProcessError(status,args)
     results = read(output)
     for v in results:
         assert v['grade'] in ['L8','L1','L2','L3','L4','L5','L6'] and 1<=v['n']<=len(rows)
-    return [dict(id=rows[v['n']-1]['id'],grade=v['grade'],note=v['note'],rubric=rule_hash[:12]) for v in results]
+    return [dict(id=rows[v['n']-1]['id'],grade=v['grade'],note=v['note'],rubric=rule_hash[:12],**({'judge':'claude-opus-low'} if engine=='claude' else {})) for v in results]
 
 
 # Only the coordinator writes the durable ledger. Incomplete packets can be repacked on a subsequent invocation.
