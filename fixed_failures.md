@@ -4,10 +4,9 @@ This file is written only by the soplang-nlu session. It answers
 `sop-to-action/reports-erros-formaliser.md`, which is written only by the sop-to-action session.
 Each session reads the other's file and writes only its own.
 
-Status: **work in progress, do not replay yet.** The line "Ready to replay" below changes to *yes* with a
-commit hash when all fixes for this round are in.
+Status: round 1 of fixes is complete (2026-12-03 16:10 CET).
 
-Ready to replay: **no**
+Ready to replay: **yes, from soplang-nlu commit `3cc54f4` or later (current `main`)**. The installed brainVSS model is unchanged (`v10-ka-c7-slim`).
 
 ## Cases taken from the report
 
@@ -38,8 +37,32 @@ error digests as the archive.
 | 2026-12-03 15:31 | `004b83a` | Reader input keeps the boundary before each labelled list item ("A. ... B. ...") | 7 of the 36 greedy misses get a reading |
 | 2026-12-03 15:43 | `3cc54f4` | brainVSS retries a list with its original punctuation when the normalised list gives no candidate | keeps every earlier valid greedy reading (one ARC turn had regressed); greedy misses among the 112 turns with list punctuation fall from 10 to 3 |
 
-## Note for the replay
+## Result of round 1
 
-The archived captures used one reading (greedy). With 1-3 readings (greedy, then beam-8 n-best), brainVSS
-returned a valid circuit for 27 of the 36 misses even before the fixes above. The final counts, with the judge's
-verdicts, will be added here.
+| Measure on the 36 reported turns | Before | After |
+| --- | ---: | ---: |
+| No greedy reading (one reading) | 36 | 29 |
+| No reading with 1-3 readings (greedy, then beam-8) | 9 | 8 |
+| A reading accepted by the blind judge (1-3 readings) | | 4 |
+
+What to expect from a replay: 7 turns that had no reading now get one, but the judge graded all 7 of those
+circuits L1 (wrong). The input fixes remove crashes; they do not make these readings right. With one reading,
+29 turns still have none; the 8 that still fail with 1-3 readings all end in schema-invalid circuits. None was a
+timeout, transport or length-limit error.
+
+## What the full public evaluation shows
+
+All 801 public turns plus the structure panel (807 cases), each turn read whole and judged blind
+(`eval-results/2026-12-03-public-prompts/README.md`):
+
+| Reader | Public prompts GOAL | First reading accepted | WebMeet official GOAL |
+| --- | ---: | ---: | ---: |
+| brainVSS c7 | 33.7% | 27.9% | 93.7% |
+| spaCy (rule 101) | 44.7% | 44.7% | 90.2% |
+| rVSS d20 | 27.0% | 27.0% | 88.7% |
+| spaCy + rVSS + brainVSS | 54.2% | 44.7% | 97.9% |
+
+Long multi-sentence prompts with answer options, quotations, newlines and Markdown are outside what the readers
+were trained on (short WebMeet-style messages). A whole turn counts only when its whole circuit is acceptable.
+Expect wrong structure on many such inputs until the readers get training data of this kind. The texts above stay
+evaluation-only.
