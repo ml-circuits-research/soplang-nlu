@@ -1,7 +1,6 @@
 # Rules for judging a syntax circuit
 
 Read these rules before every packet, and again in the middle of a long one.
-
 Each line of a packet holds one message (`text`) and one circuit written for it (`sop`) in the `syntax` schema, version 3. The circuit comes from a formalizer that saw the message and nothing else: no context, no knowledge of the world. A next layer reads the circuit later, with context, and decides what the message means.
 
 Judge each line by one question:
@@ -67,7 +66,7 @@ Give L8, or the first of L1 to L6 that applies.
 
 - "Could you move it?" is one `interrogative` clause: "Could" is an `auxiliary`, "you" the `subject`.
 - A form of "be" that is the only verb of its clause is the `verb`.
-- "That would help" and "I appreciate it" are clauses with their verb, not discourse words. "Thanks" or "Hey" alone is a fragment with the word in `discourse`.
+- "That would help" and "I appreciate it" are clauses with their verb, not discourse words. "Thanks" or "Hey" alone is a fragment with the word in `discourse`. In a detached "Hi assistant", "Hey assistant" or "Hello assistant", both words address the listener. Before a comma and a finite request, their usual place is the request clause’s `discourse`.
 - A message or a part with no verb ("pie radius smaller", "legend on the right", "a fireplace") is a `fragment`. Its nominals that are not the end of a relation are its `complement`. A noun made its `verb` is L1.
 - An elliptical tag ("would you", "if you can") may be a clause of its own with the auxiliary as `verb`.
 - A word after the verb that is neither a nominal nor a marker is a `modifier`: "tidy up", "move it left".
@@ -76,7 +75,7 @@ Give L8, or the first of L1 to L6 that applies.
 - "two inches from the edge": the measure is a nominal, and the relation marked "from" starts at it.
 - "of" after a nominal: the relation starts at that nominal or at its clause, never at another nominal.
 - A question word stands where grammar puts it: a `dependent` in "what colour", the `head` of a nominal in "what is this?", a `modifier` in "where is it?". A direct question with a subject before "be" and "what" or "which" in its complement is `interrogative` even without inversion or a question mark.
-- A name of several words ("Team lunch", "Sales 3") may stand whole in `head`, or with its last word as `head` and the others as `dependent`.
+- A name of several words ("Team lunch", "Sales 3") may stand whole in `head`, or with its last word as `head` and the others as `dependent`. For an unquoted two-word proper name, the usual training label puts the first word in `dependent` and the last in `head`. A two-word quoted title usually stands whole in `head`.
 - A participle or a subordinate clause tied to nothing is L6. Any relation to its clause or to the nominal it describes is enough.
 - A number or a name right after a noun ("block 2", "x 120", "the node Intro") may be a `dependent` in that noun's nominal, or a nominal of its own tied to the noun by a relation without a marker. Both pass. Left tied to nothing, it is L6.
 - When a time nominal consists of an hour and its half-day suffix, the suffix is the `head` and the hour its `dependent`. When it consists of a clock time and a zone abbreviation, the clock time is the `head` and the zone its `dependent`.
@@ -111,7 +110,6 @@ Give L8, or the first of L1 to L6 that applies.
 - "from high to low order", "from low to high order": "low order" (or "high order") may be one nominal with "order" as `head` and "low" as a `dependent`, the end of the relation marked "to"; "high" is the end of the relation marked "from". It passes.
 - "row M standard seats please": the first word can be a noun or a verb and the message has no other verb, so `row` as the `verb` of an `imperative` clause passes (the case of "book design review"). Since a letter or a number right after the noun names a thing with it ("row M", "gate 12"), "row M" held as a nominal of a `fragment` also passes.
 - A range of numbers or hours ("10-12", "9-5") counts as a number in the case "block 2": right after a noun ("away from the office 10-12 today") it may be a `dependent` of that noun's nominal or a nominal of its own tied to the noun or to the clause. As the `head` of the noun's nominal, with the noun as a `dependent`, it fails: L3. When "from" and "to" introduce the two consecutive numeric endpoints of a single range with one governor, both relations start at that governor.
-
 - Odd messages (owner, 2026-11-28): a message with no subject, no verb, a broken-off end, an agreement mismatch, scrambled or telegraphic word order, repeated or missing words, or a real-word slip ("set the axis nut inverted") is still given wires, and its only criterion is plausibility: every word of the message is placed on a syntactic key of some wire, the wires follow the message, and the reading is one a flexible reader could take. Do not reject such a circuit for the oddness of the message, nor ask which reading was meant; reject it only when a word is left out, a word is on a key no reading allows, or the order is lost. The folders syntactic/general/odd-sentences/ and syntactic/general/real-word-variants/ hold such messages on purpose (their labels are marked accepted_by "plausible"); later layers decide what the odd wires mean.
 
 ## What you write

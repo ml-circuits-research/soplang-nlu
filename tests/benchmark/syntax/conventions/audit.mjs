@@ -5,7 +5,6 @@ import {
   openSync,
   closeSync,
   writeSync,
-  readdirSync,
   readFileSync,
   writeFileSync,
   renameSync,
@@ -15,7 +14,8 @@ import {
 import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 import {wordsOf, validateSyntax} from '../../../../lib/syntax.mjs'
-import {readCsv, rawRows, csvCell, alignedWires} from '../lib.mjs'
+import {readCsv, rawRows, alignedWires} from '../lib.mjs'
+import {csvFiles, replaceCells} from './csv-files.mjs'
 import {candidates, cases} from './patterns.mjs'
 import {indexGraph, representation} from './representations.mjs'
 import {repair} from './repair.mjs'
@@ -51,13 +51,6 @@ if (mode === 'apply') {
 }
 const planned = changes.size
 const log = obj => writeSync(fd, JSON.stringify(obj) + '\n')
-function* csvFiles(dir) {
-  for (const e of readdirSync(dir, {withFileTypes: true}).sort((a, b) => (a.name < b.name ? -1 : 1))) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) yield* csvFiles(p)
-    else if (e.name.endsWith('.csv')) yield p
-  }
-}
 function count(stat, text, hits) {
   const rowForms = new Map()
   for (const {name, form} of hits) {
@@ -77,22 +70,6 @@ function count(stat, text, hits) {
     bucket.examples.push({rank, text})
     bucket.examples.sort((a, b) => a.rank.localeCompare(b.rank))
     bucket.examples.length = Math.min(2, bucket.examples.length)
-  }
-}
-// Assemble changed circuit cells with every other byte taken from the original CSV row.
-function replaceCells(raw, updates) {
-  let result = '',
-    start = 0,
-    index = 0,
-    quoted = false
-  for (let i = 0; i <= raw.length; i++) {
-    if (raw[i] === '"') quoted = !quoted
-    if (quoted || (i < raw.length && ![',', '\r', '\n'].includes(raw[i]))) continue
-    result += updates.has(index) ? csvCell(updates.get(index)) : raw.slice(start, i)
-    if (raw[i] !== ',') return result + raw.slice(i)
-    result += ','
-    index++
-    start = i + 1
   }
 }
 for (const split of splits) {
