@@ -47,6 +47,7 @@ const judging = join(run,'judging')
 mkdirSync(judging,{recursive:true})
 const verdictFile = join(judging,'verdicts.jsonl')
 for (const v of existsSync(verdictFile)?readJsonl(verdictFile):[]) {
+  assert.equal(v.rubric,'af788036606f')
   assert.match(v.grade,/^L[1-68]$/u)
   judgments.set(v.id,{grade:v.grade,origin:'v2'})
 }

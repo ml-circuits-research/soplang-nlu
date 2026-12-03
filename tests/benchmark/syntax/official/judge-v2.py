@@ -11,7 +11,12 @@ from pathlib import Path
 here = Path(__file__).resolve().parent
 repo = here.parents[3]
 run = Path(sys.argv[1]).resolve()
-scratch = repo/'.local-data/official'/run.name/'codex'
+protocol = repo/'.local-data/official'/run.name/'frozen-c1ca223/tests/benchmark/syntax'
+rubric = protocol/'rules.md'
+rule_hash = hashlib.sha256(rubric.read_bytes()).hexdigest()
+if rule_hash != 'af788036606f0a4b1f3dfab1c79a6101a53ab40c97e89a6a6bae4c491d99740b':
+    raise ValueError('Frozen v2 rubric checksum mismatch')
+scratch = repo/'.local-data/official'/run.name/('codex-'+rule_hash[:12])
 scratch.mkdir(parents=True,exist_ok=True)
 target = run/'judging/verdicts.jsonl'
 
@@ -29,7 +34,7 @@ saved = {r['id'] for r in read(target)}
 pending = [r for r in read(run/'judging/pending.jsonl') if r['id'] not in saved]
 assert len(pending)==len({r['id'] for r in pending})
 for text in [*(r['text']+'\n'+r['sop'] for r in pending),
-             (here.parent/'rules.md').read_text(),(here/'linked-span-rule.md').read_text()]:
+             rubric.read_text(),(protocol/'official/linked-span-rule.md').read_text()]:
     if any(value in text.casefold() for value in private):
         raise ValueError('Private identifier in a proposed judge request')
 batches = []
@@ -53,13 +58,13 @@ def judge(rows):
         writer = csv.writer(f)
         writer.writerow(['n','text','sop'])
         writer.writerows((i,r['text'],r['sop']) for i,r in enumerate(rows,1))
-    args=['node',here.parent/'codex/judge-batch.mjs',path,'--mode','verdict','--model','gpt-6.2-sol','--effort','medium','--rows','32','--out',output]
-    if rows[0]['kind']=='span': args += ['--rules-extra',here/'linked-span-rule.md']
+    args=['node',protocol/'codex/judge-batch.mjs',path,'--mode','verdict','--model','gpt-6.2-sol','--effort','medium','--rows','32','--out',output]
+    if rows[0]['kind']=='span': args += ['--rules-extra',protocol/'official/linked-span-rule.md']
     subprocess.run(args,check=True,stdout=subprocess.DEVNULL)
     results = read(output)
     for v in results:
         assert v['grade'] in ['L8','L1','L2','L3','L4','L5','L6'] and 1<=v['n']<=len(rows)
-    return [dict(id=rows[v['n']-1]['id'],grade=v['grade'],note=v['note']) for v in results]
+    return [dict(id=rows[v['n']-1]['id'],grade=v['grade'],note=v['note'],rubric=rule_hash[:12]) for v in results]
 
 
 # Only the coordinator writes the durable ledger. Incomplete packets can be repacked on a subsequent invocation.

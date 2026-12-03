@@ -33,6 +33,17 @@ export async function runV2({step,named,runDir,local,state,prepare,writeState,ru
     SOP_NLU_BRAINVSS_MODEL:join(packageRoot,'.local-data/brainvss/model',models.brainvss),
     SOP_NLU_RVSS_MODEL:join(packageRoot,'.local-data/rvss/model',models.rvss),
     SOP_NLU_RVSS_PYTHON:join(homedir(),'nlp-venv/bin/python'),SOP_NLU_BRAINVSS_PYTHON:join(homedir(),'nlp-venv/bin/python')}
+  const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex')
+  if (['prepare','read','all'].includes(step)) {
+    const checkpoints={
+      brainvss:hash(join(env.SOP_NLU_BRAINVSS_MODEL,'model.pt')),
+      selector:hash(join(env.SOP_NLU_BRAINVSS_MODEL,'first-reading.json')),
+      rvss:hash(join(env.SOP_NLU_RVSS_MODEL,'model.pt')),
+      rvssConfig:hash(join(env.SOP_NLU_RVSS_MODEL,'reading.json'))
+    }
+    if (state.checkpoints) assert.deepEqual(checkpoints,state.checkpoints,'Installed checkpoints changed')
+    else writeState({checkpoints})
+  }
   const score = action=>run('node',['--max-old-space-size=8000',join(here,'score-v2.mjs'),runDir,action],{env})
   if (step==='prepare'||step==='all') {
     prepare()
@@ -42,9 +53,9 @@ export async function runV2({step,named,runDir,local,state,prepare,writeState,ru
     const rows=readJsonl(file)
     assert.equal(rows.length,1600)
     assert.equal(new Set(rows.map(r=>r.id)).size,rows.length)
-    const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex')
     for (const r of rows) assert.equal(r.id,createHash('sha256').update(r.text).digest('hex'))
-    writeState({version:2,readerRevision:revision,realSeed:'official-real-2',realSampleSha256:hash(file),
+    if (state.realSampleSha256) assert.equal(hash(file),state.realSampleSha256,'REAL panel changed')
+    writeState({version:2,judgeRubricSha256:hash(join(env.OFFICIAL_PROTOCOL_ROOT,'tests/benchmark/syntax/rules.md')),readerRevision:revision,realSeed:'official-real-2',realSampleSha256:hash(file),
       selectorSha256:hash(join(env.SOP_NLU_BRAINVSS_MODEL,'first-reading.json')),
       models,
       headline:'default single reading',secondary:'up to three',device:'cpu',realSources:readJson(join(dataset,'syntactic/general/real-turns-pending/audit.json')).real})
