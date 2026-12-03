@@ -956,7 +956,16 @@ export function wiresOf(units) {
       const strong = units.slice(first.index + 1, part.index).some(unit => !unit.word && BOUNDARY.has(unit.value))
       const then = openingThen(first, part)
       if (then) reserved.add(then.index)
-      const other = clause(part, bare(part) && wire?.type === 'clause' && !strong && ['interrogative', 'declarative', 'nonfinite'].includes(wire.form) ? wire.form : undefined)
+      // 97. A finite conjunct can share a stated subject even when one verb
+      // has its own auxiliary ("I am leaving but still need to pay",
+      // "I have time and do not mind"). A comma can introduce a new request.
+      const sharedSubject = wire?.form === 'declarative' && under(first).some(child => SUBJECT.has(child.dep)) &&
+        under(first).some(child => child.dep === 'cc' && ['and', 'but', 'or'].includes(child.lower) &&
+          child.index > first.index && child.index < part.index && units[child.index - 1]?.value !== ',') &&
+        !under(part).some(child => SUBJECT.has(child.dep) || child.dep === 'mark' || infinitiveTo(child)) &&
+        (['VBP', 'VBZ'].includes(part.tag) || under(part).some(child => ['aux', 'auxpass'].includes(child.dep) && ['VBP', 'VBZ'].includes(child.tag)))
+      const sameForm = wire?.type === 'clause' && !strong && (sharedSubject || bare(part))
+      const other = clause(part, sameForm ? wire.form : undefined)
       const group = noted(join(beside, other))
       if (markers.length) {
         // the words that introduce a joined clause mark the relation into the first one; with none, they join
