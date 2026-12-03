@@ -25,6 +25,7 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | Reader | GOAL | L9 | L10 | L8 | Rejected (L1-L6) | No circuit (L0) | Waiting | GOAL if every waiting reading is accepted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | spacy | 86.8% | 787 | 0 | 602 | 211 | 0 | 0 | 86.8% |
+| spacy-r101 | 90.2% | 811 | 33 | 599 | 157 | 0 | 0 | 90.2% |
 | rvss | 73.8% | 678 | 0 | 502 | 412 | 8 | 0 | 73.8% |
 | hmm-rules | 56.3% | 524 | 271 | 106 | 696 | 0 | 3 | 56.5% |
 | brainvss-k14 | 80.9% | 731 | 227 | 337 | 287 | 12 | 6 | 81.3% |
@@ -44,6 +45,7 @@ In the joined texts (and in the 5 documents read whole) a message (row) whose ci
 | Reader | Readings per message | GOAL with the first reading only | Messages with one reading | One reading, acceptable | One reading, wrong (rejected) | One reading, waiting |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | spacy | 1.00 | 86.8% | 1600 (100.0%) | 1389 | 211 (13.2% of single readings) | 0 |
+| spacy-r101 | 1.00 | 90.2% | 1600 (100.0%) | 1443 | 157 (9.8% of single readings) | 0 |
 | rvss | 0.99 | 73.8% | 1592 (99.5%) | 1180 | 412 (25.9% of single readings) | 0 |
 | hmm-rules | 1.00 | 56.3% | 1600 (100.0%) | 901 | 696 (43.5% of single readings) | 3 |
 | brainvss-k14 | 0.99 | 80.9% | 1588 (99.3%) | 1295 | 287 (18.1% of single readings) | 6 |
