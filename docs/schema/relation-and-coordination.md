@@ -15,7 +15,7 @@ A relation ties two wires. In [dependency grammar](https://en.wikipedia.org/wiki
 | `from`, `to` | The two wires. Each is a clause, a nominal or a coordination. |
 | `marker` | The word that marks the relation, when there is one: a preposition ("on", "next to", "of"), the possessive "'s", a subordinator ("if", "because"), or the "to" of an infinitive. |
 | `negation` | The word that negates this relation alone: "not" in "not behind Jo". |
-| `attachment` | The value `ambiguous`, when the formalizer does not settle where the relation starts. See Rule 2. |
+| `attachment` | Optional. Older circuits use `ambiguous` to leave the attachment open. Current labels omit this key. |
 
 `from` and `to` are required. The only value of `attachment` is `ambiguous` ([Rule 2](rules.md#rule-2-ambiguous-attachment)).
 
@@ -96,18 +96,18 @@ Only the coordination wire is shown; `$n1` to `$n3` are the three nominals. The 
 # move the blue box next to the red circle and make it bigger
 @c1 syntax.clause form=imperative verb="move" complement=$n1
 @n1 syntax.nominal dependent="the" dependent="blue" head="box"
-@r1 syntax.relation from=$c1 to=$n2 marker="next to" attachment=ambiguous
+@r1 syntax.relation from=$c1 to=$n2 marker="next to"
 @n2 syntax.nominal dependent="the" dependent="red" head="circle"
 @c2 syntax.clause form=imperative verb="make" complement=$n3 modifier="bigger"
 @n3 syntax.nominal head="it"
 @k1 syntax.coordination conjunct=$c1 conjunct=$c2 conjunction="and"
 ```
 
-Two clauses joined by "and". The relation "next to" starts at the first clause and is marked `attachment=ambiguous`: the words do not say whether it belongs to "move" or to "the blue box".
+The two clauses are joined by "and". This reading attaches "next to" to the first clause. Another reading can start the relation at "the blue box".
 
 ## Standard, new here, particular
 
-**Standard:** relations with markers follow UD's `case` and `mark` (the labels for prepositions and subordinators), and coordination follows UD's `conj` and `cc` (conjunct and coordinating conjunction) ([Related work](related-work.md)). **New here:** a relation carries no label of its kind, where UD labels every relation: the marker word and the types of the two ends stand in for it. An unsettled start is written with the key `attachment=ambiguous`, an application of [underspecification](https://en.wikipedia.org/wiki/Underspecification). **Particular:** none.
+**Standard:** relations with markers follow UD's `case` and `mark` (the labels for prepositions and subordinators), and coordination follows UD's `conj` and `cc` (conjunct and coordinating conjunction) ([Related work](related-work.md)). **New here:** a relation carries no label of its kind, where UD labels every relation: the marker word and the types of the two ends stand in for it. Each label chooses a start. Readers express uncertainty by returning several readings. **Particular:** none.
 
 ---
 

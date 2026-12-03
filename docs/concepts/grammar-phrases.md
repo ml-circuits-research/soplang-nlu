@@ -152,7 +152,7 @@ about English that would also hold on other English text. This is the owner's de
 | Meaning | A phrase that the words allow to belong to more than one earlier word. The word it belongs to is its attachment site (its governor). |
 | Example | In "put the box on the table by the door", "by the door" can attach to "put" (where to put the box) or to "table" (which table). |
 | In Romanian | atașare ambiguă |
-| In the schema | A relation starts (`from`) at its attachment site. When the formalizer leaves the choice open, the relation starts at the clause and carries `attachment=ambiguous` (Rule 2). |
+| In the schema | Each label selects the attachment site in `from`. A reader can express uncertainty by returning several readings with different starts. See [Rule 2](../schema/rules.md#rule-2-ambiguous-attachment). |
 | Read more | [Syntactic ambiguity](https://en.wikipedia.org/wiki/Syntactic_ambiguity), with "John saw the man on the mountain with a telescope". Wikipedia has no article of its own on prepositional-phrase attachment (checked 2026-11-27). |
 
 ## Where these terms appear in the schema

@@ -110,7 +110,7 @@ Rejected: numbers on every wire that a person cannot check by eye ([decision 2](
 
 ### Two circuits for one ambiguous attachment
 
-Rejected: three ambiguous phrases make eight circuits ([decision 3](decisions-review-1.md#decision-3-an-unsettled-attachment-could-not-be-told-from-a-settled-one)).
+The original review rejected this because three ambiguous phrases make eight circuits. Current labels choose one attachment per reading under [Rule 2](rules.md#rule-2-ambiguous-attachment) ([decision 3](decisions-review-1.md#decision-3-an-unsettled-attachment-could-not-be-told-from-a-settled-one)).
 
 ### A relation that starts at another relation
 

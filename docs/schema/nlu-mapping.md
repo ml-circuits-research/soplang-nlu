@@ -31,7 +31,7 @@ Each line: the `nlu` wire or key → the `syntax` wire or key.
 - `marker` → `marker` of a relation between the two clauses
 - `nlu.entity`: `head`, `name`, `pronoun`, `literal` → `syntax.nominal`: `head`
 - `nlu.entity`: every other quoted key → `syntax.nominal`: `dependent`
-- `nlu.relation` with a `cue`; `attachment=open` → `syntax.relation` with `marker`; `attachment=ambiguous`
+- `nlu.relation` with a `cue`; `attachment=open` → `syntax.relation` with `marker` (older circuits can carry `attachment=ambiguous`). Current labels choose the start in `from`.
 - `clausal_complement`; a relation without a `cue` → `syntax.relation` without `marker`, or with the marker "to"
 - `nlu.relation` with a `measure` → The measure is a nominal and the relation starts at it
 - `nlu.coordination` → `syntax.coordination`; a comma among its cues is not covered

@@ -90,7 +90,7 @@ Groups: [Project terms](#project-terms) · [Trials and training](#trials-and-tra
 
 | Term | Meaning |
 | --- | --- |
-| attachment | Which word or phrase another phrase belongs to. In "put the cat on the table", "on the table" may go with "put" or with "the cat". In a circuit, a relation with a marker starts at its attachment site (`from`); `attachment=ambiguous` says that the words do not settle it. Page: [Phrases](../concepts/grammar-phrases.md); [Wikipedia](https://en.wikipedia.org/wiki/Syntactic_ambiguity). |
+| attachment | Which word or phrase another phrase belongs to. In "put the cat on the table", "on the table" may go with "put" or with "the cat". In a circuit, a relation with a marker starts at its attachment site (`from`). Current labels choose a site and omit `attachment=ambiguous`. A reader may give several readings. Page: [Phrases](../concepts/grammar-phrases.md); [Wikipedia](https://en.wikipedia.org/wiki/Syntactic_ambiguity). |
 | auxiliary | A helping verb: "can", "do", "was", "would" (key `auxiliary` of a clause). Page: [The clause](../concepts/grammar-clause.md); [Wikipedia](https://en.wikipedia.org/wiki/Auxiliary_verb). |
 | clause | One verb with what belongs to it: one command, statement or question; or a group of words with no verb (a fragment). Wire type `syntax.clause`. Page: [The clause](../concepts/grammar-clause.md); [Wikipedia](https://en.wikipedia.org/wiki/Clause). |
 | complement | The other nominals the verb takes: its objects and its predicative complement (key `complement`). It does not say what the nominal is to the verb. Page: [The clause](../concepts/grammar-clause.md); [Wikipedia](https://en.wikipedia.org/wiki/Complement_(linguistics)). |

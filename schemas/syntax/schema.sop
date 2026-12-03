@@ -33,9 +33,9 @@
 
 # A relation between two wires. marker: the word that marks it (a preposition, the
 # possessive "'s", a subordinator, the "to" of an infinitive). Without a marker the two
-# wires stand together and no word says how. attachment=ambiguous: the relation belongs to
-# the clause it starts at; whether it attaches to the verb or to one of the clause's
-# nominals is not settled.
+# wires stand together and no word says how. The schema still accepts attachment=ambiguous.
+# Each dataset label omits it and chooses a start in from. Readers can express uncertainty
+# by returning different starts across their one to three readings.
 @syntax.relation core.type of=syntax.relation closed=true
 @syntax.relation.from core.slot of=syntax.relation key=from kind=ref type=syntax.clause type=syntax.nominal type=syntax.coordination required=true present=true
 @syntax.relation.to core.slot of=syntax.relation key=to kind=ref type=syntax.clause type=syntax.nominal type=syntax.coordination required=true present=true
