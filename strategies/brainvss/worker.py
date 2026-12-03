@@ -8,6 +8,9 @@ Request:  {id, words, gaps, stations, greedy: true, beam: 8, nbest: 8, branch: 4
           lib/stations.mjs (the same numbers as a stations .jsonl file). beam 0: no beam decode.
 Answer:   {id, greedy: {moves, logp} | {error}, nbest: [{moves, logp}, ...] | null, nbestError, ms_greedy, ms_beam}
 
+Ranking request: {id, stars: [{tree, beamScores}, ...]} -> {id, cosines}.
+The trees are canonical valid circuits from the JS replay of the same message.
+
 The two decodes are the ones of the official benchmark (.local-data/official/2026-11-30-official-1): greedy as
 decode-v8a-ls.sh (decode.py --beam 1 --end-open --valid-rules 1, branch 3 by default) and the n-best as
 decode-v8alsnb.sh (--beam 8 --nbest 8 --branch 4 --end-open --valid-rules 1). The moves become circuits on the JS side
@@ -48,10 +51,18 @@ def main():
         R.end_gather = True
         try: return R.read(words, gaps, post, beam), True
         finally: R.end_gather = False
+    space = None
     for line in sys.stdin:
         req = json.loads(line); out = {'id': req.get('id')}
-        words, gaps, post = req['words'], req['gaps'], req.get('stations')
         try:
+            if 'stars' in req:
+                from star_scores import Space, star_scores
+                if space is None:
+                    space = Space()
+                out['cosines'] = star_scores(req['stars'], space)
+                print(json.dumps(out), flush=True)
+                continue
+            words, gaps, post = req['words'], req['gaps'], req.get('stations')
             if req.get('greedy', True):
                 t = time.time(); R.branch_lim = float(req.get('greedyBranch', 3.0))
                 try:

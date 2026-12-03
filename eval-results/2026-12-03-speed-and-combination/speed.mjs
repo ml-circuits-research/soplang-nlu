@@ -22,7 +22,7 @@ const model = realpathSync(mode === 'spacy' ? process.env.SOP_NLU_SYNTAX_MODEL ?
   join(trf, 'venv/lib/python3.12/site-packages/en_core_web_trf/en_core_web_trf-3.8.0') :
   join(root, '.local-data', name, 'model/current'))
 const python = mode === 'spacy' ? process.env.SOP_NLU_SYNTAX_PYTHON ?? join(trf, 'python-trf-one') : join(homedir(), 'nlp-venv/bin/python')
-const options = {python, model, modelPath: model, device: 'cpu', readings: mode === 'beam' ? 3 : 1, beam: 8, delta: 1}
+const options = {python, model, modelPath: model, device: 'cpu', readings: mode === 'beam' ? 3 : 1, beam: mode === 'greedy' ? 1 : 8, delta: 1}
 const sample = JSON.parse(gunzipSync(readFileSync(join(source, 'sample.json.gz'))))
 const hash = s => createHash('sha256').update(s).digest('hex')
 assert.equal(hash(JSON.stringify(sample.map(m => m.id))), JSON.parse(readFileSync(join(source, 'sample.lock.json'))).sampleSha256)

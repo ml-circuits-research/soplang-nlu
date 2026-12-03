@@ -3,7 +3,7 @@ import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 import {createReader} from '../lib/reader.mjs'
 
-test('passes third-party results through without interpreting the text', async () => {
+test('retains third-party results within the public reading budget', async () => {
   const candidates = ['example','second','third'].map(sop=>({sop,confidence:0.8}))
   const strategy = {name:'fixture',open:async () => ({
     propose:async text => ({text,candidates,status:'partial'}),close:async () => {}
@@ -12,9 +12,22 @@ test('passes third-party results through without interpreting the text', async (
   try {
     assert.ok((await reader.propose({context:[]})).error)
     const result = await reader.propose('Nothing!')
-    assert.deepEqual(result,{text:'Nothing!',candidates,status:'partial'})
+    assert.deepEqual(result,{text:'Nothing!',candidates:candidates.slice(0,1),status:'partial'})
   } finally {
     await reader.close()
+  }
+})
+
+test('syntax readers cap advertised capacity at the requested number of readings', async () => {
+  const strategy = {name: 'many', schema: 'syntax', open: async () => ({
+    maxReadings: 3,
+    analyse: async () => ({analyses: ['imperative', 'declarative', 'interrogative'].map(form =>
+      ({sop: `@c syntax.clause form=${form} verb="Go"`}))})
+  })}
+  for (const readings of [undefined, 2, 3]) {
+    const reader = await createReader({strategy, readings})
+    try { assert.equal((await reader.propose('Go')).candidateCount, readings ?? 1) }
+    finally { await reader.close() }
   }
 })
 
@@ -78,16 +91,16 @@ test('native reading budget follows rejection and keeps engine order', async () 
         analysisDiagnostics:{status:'partial'}}
     },close() {}
   })}
-  for (const maxReadings of [undefined,1]) {
+  for (const maxReadings of [undefined,1,2]) {
     const reader = await createReader({strategy,knowledgeDir,maxReadings})
     try {
       const result = await reader.propose('Draw')
-      assert.deepEqual(result.candidates.map(({sop})=>sop),maxReadings===1?[first]:[first,second])
+      assert.deepEqual(result.candidates.map(({sop})=>sop),maxReadings===2?[first,second]:[first])
       assert.deepEqual(result.rejected.map(({sop})=>sop),[bad,secondBad])
       assert.equal(result.analysisDiagnostics.status,'partial')
       assert.equal(result.error,null)
-      assert.equal(result.candidateCount,maxReadings??2)
-      assert.equal(result.multipleInterpretations,maxReadings!==1)
+      assert.equal(result.candidateCount,maxReadings??1)
+      assert.equal(result.multipleInterpretations,maxReadings===2)
     } finally {await reader.close()}
   }
   await assert.rejects(createReader({strategy,maxReadings:3}),/maxReadings must be 1 or 2/)

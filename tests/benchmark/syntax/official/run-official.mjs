@@ -166,7 +166,8 @@ function runStrategy(reader, items, name) {
   mkdirSync(folder, {recursive: true})
   writeFileSync(sampleFile, JSON.stringify(items))
   const trf = join(homedir(), 'models/sop-nlu-trf')
-  const env = {SOP_NLU_SYNTAX_PYTHON: process.env.SOP_NLU_SYNTAX_PYTHON ?? join(trf, 'python-trf-one'),
+  const env = {...(reader === 'brainvss' && {SOP_NLU_BRAINVSS_READINGS: '3'}),
+    SOP_NLU_SYNTAX_PYTHON: process.env.SOP_NLU_SYNTAX_PYTHON ?? join(trf, 'python-trf-one'),
     SOP_NLU_SYNTAX_MODEL: process.env.SOP_NLU_SYNTAX_MODEL ?? join(trf, 'venv/lib/python3.12/site-packages/en_core_web_trf/en_core_web_trf-3.8.0')}
   run('node', [join(syntaxDir, 'run.mjs'), folder, '--sample', sampleFile, '--strategies', join(here, 'strategies.mjs'), '--only', reader, '--jobs', '1', '--timeout', '600',
     '--reuse', folder], {env})

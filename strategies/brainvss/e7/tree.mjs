@@ -2,8 +2,7 @@
 // same code made a function), so that S* is compiled from it exactly as B0 compiles it (e7/sstar.py).
 //   import {treeOf} from './tree.mjs';  treeOf(text, sop) -> {n, words, top, wires: [{t, amb, a, w, c, p}]} or null
 // null: the circuit does not pass validateSyntax, or its holding structure has a cycle.
-const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {parseCircuit, validateSyntax, wordsOf} = await import(root + 'lib/syntax.mjs')
+import {parseCircuit, validateSyntax, wordsOf} from '../../../lib/syntax.mjs'
 
 export function treeOf(text, sop) {
   let check
