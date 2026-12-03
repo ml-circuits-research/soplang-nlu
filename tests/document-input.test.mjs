@@ -62,3 +62,8 @@ test('writer and judge share the whole-turn conventions and their examples pass 
     assert.equal(validateSyntax(text, examples[i][1]).valid, true)
   }
 })
+
+test('underlined headings and wrapped block quotations end before the following prose', () => {
+  assert.deepEqual(pieces('Heading\n===\nFirst. Next.'), [['', 'Heading'], ['', '==='], ['', 'First.'], ['', 'Next.']])
+  assert.deepEqual(pieces('> A soft\n> wrap\nOutside.'), [['>', 'A soft\n> wrap'], ['', 'Outside.']])
+})
