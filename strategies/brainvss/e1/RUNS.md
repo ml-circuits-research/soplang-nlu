@@ -597,3 +597,31 @@ c9 gained 204 correct messages over c7, clearing the 12-message threshold for c1
 The chain retained both full checkpoints, c9 as best on dev and c10 as last. Each epoch
 transferred all 23,245 lexical rows in both tables and logged zero forbidden key records
 at all 125 reporting steps. Training took 5,957 seconds for c9 and 6,022 seconds for c10.
+
+### Official v1 sample
+
+As in chain25, only the highest-dev checkpoint received official evaluation. c9 used the
+same 1,600 input rows as c7, byte for byte. The first published slot takes valid greedy
+output when available. Beam search at width 8 adds distinct readings within one nat, up
+to three in total. The paired comparison used `extract-many.mjs brainvss-v10kac7gb
+brainvss-v11kac9gb`.
+
+| Run | Reading policy | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v10-ka-c7 | Raw greedy | 820 | 230 | 392 | 1,442 (90.12%) | 148 | 0 | 10 |
+| v10-ka-c7 | First published | 821 | 230 | 393 | 1,444 (90.25%) | 155 | 0 | 1 |
+| v10-ka-c7 | Up to three | 895 | 269 | 335 | 1,499 (93.69%) | 100 | 0 | 1 |
+| v11-ka-c9 | Raw greedy | 812 | 267 | 357 | 1,436 (89.75%) | 153 | 0 | 11 |
+| v11-ka-c9 | First published | 814 | 268 | 357 | 1,439 (89.94%) | 160 | 0 | 1 |
+| v11-ka-c9 | Up to three | 879 | 321 | 302 | 1,502 (93.88%) | 97 | 0 | 1 |
+
+On up to three readings c9 gained 24 messages and lost 21 against c7. On the first
+published reading it gained 27 and lost 32. The historical comparison uses c7's
+greedy-first ordering. A separately fitted c7 selector scored 1,446 on the first reading.
+
+Codex (`gpt-6.2-sol`, full mode, medium effort) used c7's rubric from `1f0a0b3`
+to judge the 126 new circuits in packets 74–77. It accepted 73 and rejected 53.
+All corrections passed validation and all 6,316 prior item identities were preserved.
+
+Reproduce with `.local-data/brainvss/e1/e2/chain26.sh all`. Matched dev counts, verdict
+checks and official scores are under `.local-data/brainvss/e1/chain26/`.
