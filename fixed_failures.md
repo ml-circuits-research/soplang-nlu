@@ -8,6 +8,12 @@ Status: round 1 of fixes is complete (2026-12-03 16:10 CET).
 
 Ready to replay: **yes, from soplang-nlu commit `3cc54f4` or later (current `main`)**. The installed brainVSS model is unchanged (`v10-ka-c7-slim`).
 
+## Change in the reader API (2026-12-03 16:30 CET, commit `c1ca223`)
+
+brainVSS now returns ONE reading by default: a small dev-fitted ranker picks it from the greedy reading and the
+beam candidates (official first-reading acceptance 1,446 vs 1,444 for greedy). Pass `readings: 3` for up to
+three readings (greedy-first order as before). A replay pinned to an older revision is not affected.
+
 ## Cases taken from the report
 
 | Group | Cases | Where they go |
