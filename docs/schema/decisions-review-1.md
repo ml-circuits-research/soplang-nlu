@@ -36,7 +36,7 @@ Later, crossing claims were measured: see the known limit of [Rule 1](rules.md#r
 | Decision | One circuit, with `attachment=ambiguous` on the relation (Rule 2). |
 | Not adopted | Returning two circuits. A message with three ambiguous phrases has eight combinations of attachments. One circuit with three marks states them all. A list of alternative circuits either omits combinations or grows with every ambiguous phrase. Two lists of circuits are also harder to compare than two circuits. |
 
-See [Rule 2](rules.md#rule-2-ambiguous-attachment).
+The 2026-12-03 label convention supersedes this decision for dataset labels. Each label chooses a start, and readers may give several readings. [Current Rule 2](rules.md#rule-2-ambiguous-attachment)
 
 ## Decision 4: groupings that must stay visible
 

@@ -47,12 +47,12 @@ The message "move the blue box next to the red circle":
 - `@n2` is the nominal "the red circle".
 - `@r1` is a **relation**: the clause is tied to `n2` by the linking word (`marker`) "next to".
 
-Every word stands in exactly one quoted value. This circuit settles where "next to the red circle" attaches: at the clause, with no mark. A formalizer may instead leave it open with `attachment=ambiguous` ([Rule 2](rules.md#rule-2-ambiguous-attachment)), as the whole message in [Relation and coordination wires](relation-and-coordination.md#a-whole-message) does.
+Every word stands in exactly one quoted value. This reading attaches "next to the red circle" to the clause. A second reading can attach the same phrase to the box. See [Rule 2](rules.md#rule-2-ambiguous-attachment).
 
 ## What makes it different
 
 - **Every word exactly once.** Every word of the message stands in exactly one quoted value, written as in the message, not as a position number ([Rule 1](rules.md#rule-1-alignment-every-word-exactly-once)). A program can check this with no annotator.
-- **Ambiguity is written, not guessed.** When the words do not settle where a phrase attaches, the relation starts at the clause and carries `attachment=ambiguous`, inside one circuit ([Rule 2](rules.md#rule-2-ambiguous-attachment)).
+- **Each label chooses an attachment.** A reader can express uncertainty by choosing different starts across its one to three readings. [Rule 2](rules.md#rule-2-ambiguous-attachment)
 - **Several circuits can be right.** Where grammar allows two analyses, both pass ([What must be right](correctness.md#several-readings-pass)).
 - **Nothing that needs meaning is stated.** There are no semantic roles and no kinds of relation ([boundary examples](correctness.md#boundary-examples)).
 
@@ -85,7 +85,7 @@ More terms: [Glossary](../reference/glossary.md).
 **New here.** Three choices of this schema, each built on a standard idea rather than a new theory:
 
 1. Quoted words instead of positions: a person can read the circuit, and `lib/syntax.mjs` can still check it against its message (the alignment rule, [Rule 1](rules.md#rule-1-alignment-every-word-exactly-once)).
-2. One circuit per message, with an unsettled attachment marked in it by the key `attachment=ambiguous`, instead of a list of readings.
+2. Each labelled circuit records one start for each relation. The schema still accepts the older `attachment=ambiguous` key.
 3. Several readings can be right, which changes how quality must be measured ([Judges and the judging rule](../evaluation/judging.md)).
 
 **Particular.** The schema's choices are argued for English messages: for example, the head of a nominal "is usually the last noun" ([decision 5](decisions-review-1.md#decision-5-the-document-asked-for-more-than-the-evaluation-checked)). The figures quoted on these pages hold for this project's fixed sample of 1,831 messages.

@@ -18,7 +18,7 @@ A formalizer therefore writes repeated words in the order of the message. It doe
 # put the box on the box
 @c1 syntax.clause form=imperative verb="put" complement=$n1
 @n1 syntax.nominal dependent="the" head="box"
-@r1 syntax.relation from=$c1 to=$n2 marker="on" attachment=ambiguous
+@r1 syntax.relation from=$c1 to=$n2 marker="on"
 @n2 syntax.nominal dependent="the" head="box"
 ```
 
@@ -30,36 +30,17 @@ A formalizer therefore writes repeated words in the order of the message. It doe
 
 ## Rule 2. Ambiguous attachment
 
-In "put the cat on the table" the words allow two starts for "on the table": the verb, or the cat. This is the [attachment ambiguity](https://en.wikipedia.org/wiki/Syntactic_ambiguity) of prepositional phrases. A formalizer does one of two things, and the circuit shows which.
-
-### The formalizer settles the attachment
-
-| Part | Text |
-| --- | --- |
-| The relation | Starts at the clause or at the nominal, with no mark. |
-| Conclusion | What the next layer may conclude: this is the formalizer's reading. |
-
-### The formalizer leaves it unsettled
-
-| Part | Text |
-| --- | --- |
-| The relation | Starts at the clause and carries `attachment=ambiguous`. |
-| Conclusion | What the next layer may conclude: the phrase belongs to this clause. It attaches to the verb or to one of the clause's nominals. |
-
-The relation wire of "put the cat on the table" in each case (`$c1` is the clause of "put", `$n1` "the cat", `$n2` "the table"):
+Each dataset label chooses one attachment and records it in `from`. In "put the cat on the table", "on the table" can describe where to put the cat or which cat to put somewhere. A reader can express this uncertainty across its one to three readings. The two readings differ in the start of the relation.
 
 ```sop
-# settled: the phrase attaches to the verb
+# The destination of "put"
 @r1 syntax.relation from=$c1 to=$n2 marker="on"
 
-# settled: the phrase attaches to the cat
+# The location of "the cat"
 @r1 syntax.relation from=$n1 to=$n2 marker="on"
-
-# unsettled
-@r1 syntax.relation from=$c1 to=$n2 marker="on" attachment=ambiguous
 ```
 
-The formalizer returns one circuit for a message.
+Dataset labels omit `attachment=ambiguous`. The schema still accepts this key, and judges accept a grammatically plausible attachment with or without it.
 
 ## Rule 3. A shared verb
 
@@ -119,7 +100,7 @@ The judges' operational rules repeat these conventions and add the cases settled
 | Label | What it covers |
 | --- | --- |
 | Standard | Gapping and prepositional phrase attachment are established terms of grammar. |
-| New here | Rule 1 (quoted words aligned by the order of the circuit), the mark of Rule 2 inside one circuit, the key `ellipsis` of Rule 3, and the conventions of Rules 4 and 5. |
+| New here | Rule 1 (quoted words aligned by the order of the circuit), the choice of one attachment per reading in Rule 2, the key `ellipsis` of Rule 3, and the conventions of Rules 4 and 5. |
 | Particular | The figure in Rule 1's known limit holds for this project's sample of 1,831 messages. |
 
 ---

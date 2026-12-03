@@ -67,8 +67,7 @@ rVSS's 66.5% / 64.4%.
 
 ## What is still to do
 
-- The strategy contract returns one circuit today (ambiguity only as `attachment=ambiguous`); 1-3 circuits with a
-  confidence each, plus "ask", is planned (journal, 2026-11-29).
+- The 2026-11-29 journal proposed a confidence for each of one to three readings, plus "ask". Current dataset labels choose one attachment in each circuit. Readers can return several readings when the attachment is uncertain.
 - Astra's advice for a calibrated version: a small model trained on judged outcomes estimates the risk that a single
   reading is wrong; set the threshold on one split, audit it on another with a one-sided 95% bound
   ([ASTRA-ADVICE.md](../../strategies/brainvss/e1/ASTRA-ADVICE.md), section 2).

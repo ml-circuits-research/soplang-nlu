@@ -71,10 +71,7 @@ Ten words, ten places, none twice and none missing. This is Rule 1 of the schema
 
 ## Step 5. What `attachment=ambiguous` says
 
-The words do not settle where "by name" belongs: with the making (make the chart by name) or with the
-projects (the projects by name). The relation therefore starts at the clause and carries the mark. It
-says: the phrase belongs to this clause, and it attaches to the verb or to one of the clause's nominals
-(Rule 2). The judges accept either place, with or without the mark.
+In this archived circuit, the mark leaves open whether "by name" goes with the making or with the projects. Current dataset labels omit the mark. A reader can return both choices by starting the relation at the clause in one reading and at "the projects" in another. Judges accept either grammatical attachment with or without the mark.
 
 ## Step 6. Several circuits can be right
 
@@ -96,7 +93,7 @@ What happened next, in the benchmark run `2026-11-27-syntax-benchmark-random`:
 - prolog, spacy and z3 wrote the circuit of step 2. A judge accepted it; since the message had another
   label, this is level L10 for them.
 - When the run's verdicts were published, the judged circuit replaced the label: a judge's word counts
-  before agreement. The dataset now holds it (`syntactic/diagram/charts-01.01.csv`, accepted by `judge`).
+  before agreement. That run recorded it (`syntactic/diagram/charts-01.01.csv`, accepted by `judge`).
 - The replaced circuit was not lost. It is kept as an accepted reading in the registry file
   `2026-11-27-benchmark-random-replaced-agreement.jsonl`.
 
@@ -145,7 +142,7 @@ of step 7. The reader checks the circuit with `validateSyntax` and returns it on
 
 - A circuit is a set of wires: clauses, nominals, relations and coordinations, tied by references.
 - Every word of the message stands in exactly one place, and a program checks it.
-- `attachment=ambiguous` marks a choice the words leave open, and several circuits can be right.
+- Each current label picks one attachment. Several readings can be right.
 - A label is one accepted circuit; a judge's acceptance replaces a label settled by agreement.
 
 Next comes the schema itself: the four wire types and every key, in full.

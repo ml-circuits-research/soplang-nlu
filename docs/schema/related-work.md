@@ -92,7 +92,7 @@ One heading per choice. The table gives the related work and how this schema rel
 | Related work | Clause-based open information extraction: ClausIE (Del Corro and Gemulla 2013). See [open information extraction](https://en.wikipedia.org/wiki/Open_information_extraction). |
 | How it relates | A sentence is split into clauses and each clause yields one proposition. |
 
-### `attachment=ambiguous`
+### `attachment=ambiguous` in older circuits
 
 | Part | Text |
 | --- | --- |
@@ -101,7 +101,7 @@ One heading per choice. The table gives the related work and how this schema rel
 
 ### In one sentence
 
-In short: the schema is a dependency analysis in the style of UD, coarsened to the level of a chunker, with the ambiguities that syntax cannot settle marked.
+In short: the schema is a dependency analysis in the style of UD, coarsened to the level of a chunker, with each current label choosing a grammatical attachment.
 
 ## Weak points still open
 
@@ -121,7 +121,7 @@ The report of 2026-11-27 says that these weak points and the questions below rem
 
 Numbered as in the specification; the specification has no question 3.
 
-- **1.** Is `attachment=ambiguous` on one circuit the right way to deliver an unsettled attachment?
+- **1.** The December 2026 label convention uses a chosen start in each reading. See [Rule 2](rules.md#rule-2-ambiguous-attachment).
 - **2.** Is a required head the right decision, given that it lowers acceptance?
 - **4.** Should the scope of a coordination get a mark for ambiguity as well?
 - **5.** Is Rule 1 acceptable with its known limit?
