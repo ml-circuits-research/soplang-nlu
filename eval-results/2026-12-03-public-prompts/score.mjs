@@ -90,4 +90,6 @@ const readme = file('README.md')
 const marker = '<!-- scored results -->'
 const [preamble, ...old] = readFileSync(readme, 'utf8').split(marker)
 assert.equal(old.length, 1, 'README results marker')
-writeFileSync(readme, preamble + marker + '\n\n' + lines.join('\n') + '\n')
+const next = '\n<!-- segmented replay -->'
+const replay = old[0].indexOf(next)
+writeFileSync(readme, preamble + marker + '\n\n' + lines.join('\n') + '\n' + (replay < 0 ? '' : old[0].slice(replay)))

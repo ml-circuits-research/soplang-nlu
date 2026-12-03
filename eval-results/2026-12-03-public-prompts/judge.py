@@ -1,6 +1,7 @@
 """Judge newly available distinct readings once, checkpointing completed packets."""
 import csv
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from pathlib import Path
 
 part = Path(__file__).resolve().parent
 repo = part.parents[1]
+output = Path(os.environ.get("PUBLIC_REPLAY_DIR", part)).resolve()
 work = Path(sys.argv[1]).resolve()
 work.mkdir(parents=True, exist_ok=True)
 for notice in ["ATTRIBUTION.md", "LICENSE-Apache-2.0", "LICENSE-fixtures"]:
@@ -53,6 +55,6 @@ def evaluate(rows):
 
 with ThreadPoolExecutor(max_workers=4) as pool:
     for result in pool.map(evaluate, batches):
-        with (part / "verdicts.jsonl").open("a") as handle:
+        with (output / "verdicts.jsonl").open("a") as handle:
             for verdict in result:
                 handle.write(json.dumps(verdict, ensure_ascii=False) + "\n")
