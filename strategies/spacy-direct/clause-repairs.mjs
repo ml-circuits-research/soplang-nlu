@@ -787,5 +787,22 @@ export function repairClauses(units) {
     verb.head = above.index
     changed++
   }
+  // 93. In a spoken correction ("I want to play music, I mean jazz"), the parser
+  // can hang both "I mean" and the replacement nominal on the earlier nominal.
+  // Keep that nominal as the anchor of the correction and give "mean" its object.
+  for (const verb of units) {
+    if (!verbal(verb) || verb.lemma !== 'mean' || verb.dep !== 'parataxis') continue
+    const subject = subjectOf(verb), original = units[verb.head]
+    if (subject?.lower !== 'i' || subject.index !== verb.index - 1 || original.index >= subject.index ||
+        !['NOUN', 'PROPN', 'PRON', 'NUM'].includes(original.pos) || under(verb).some(part => part.index > verb.index)) continue
+    const replacement = under(original).find(part => part.dep === 'appos' && part.index > verb.index &&
+      ['NOUN', 'PROPN', 'PRON', 'NUM'].includes(part.pos) && firstWord(part) === verb.index + 1)
+    if (!replacement) continue
+    verb.dep = 'acl'
+    replacement.head = verb.index
+    replacement.dep = 'dobj'
+    changed++
+  }
+
   return changed
 }
