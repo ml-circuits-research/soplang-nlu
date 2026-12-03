@@ -108,7 +108,13 @@ if (!process.argv.includes('--baseline')) {
   const ids = new Set(readers.flatMap(name => [...replay[name].values()].flatMap(r => r.ids)))
   assert.deepEqual(new Set([...ids].filter(n => !oldGrades.has(n))), new Set(latest.map(v => v.n)))
   console.log('Distinct readings:', ids.size, 'new:', latest.length, 'reused:', ids.size - latest.length)
+  const unchangedInputs = prompts.filter(({text}) => {
+    const {segments} = readerInput(text, {segments: true})
+    return segments.length === 1 && segments[0].start === segments[0].body && !segments[0].literal
+  })
   for (const name of readers) {
+    const same = unchangedInputs.filter(({key}) => JSON.stringify(old[name].get(key).ids) === JSON.stringify(replay[name].get(key).ids))
+    console.log(name, 'unchanged input, identical ranked cores:', same.length, '/', unchangedInputs.length)
     for (const pool of ['all', ...new Set(prompts.map(p => p.pool))]) {
       let won = 0, lost = 0, goal = 0, first = 0, missing = 0
       for (const {key} of prompts.filter(p => pool === 'all' || pool === p.pool)) {
