@@ -73,3 +73,11 @@ test('a triple-backtick span closed on its opening line stays inside the sentenc
   assert.deepEqual(pieces(text), [['', '```x. y``` is shown.'], ['', 'Again.']])
   assert.ok(readerInput(text, {segments: true}).segments.every(s => !s.literal))
 })
+
+test('sentence-final letters and numbers in prose cannot start an enumeration', () => {
+  for (const text of ['He met A. Brown and B. Jones.', 'They averaged 51. They then averaged 52.']) {
+    assert.ok(readerInput(text, {segments: true}).segments.every(s => s.start === s.body))
+  }
+  assert.deepEqual(pieces('Which? (1) Her (2) Him'), [['', 'Which?'], ['(1)', 'Her'], ['(2)', 'Him']])
+  assert.deepEqual(pieces('Choose between (A) her or (B) him.'), [['', 'Choose between (A) her or (B) him.']])
+})
