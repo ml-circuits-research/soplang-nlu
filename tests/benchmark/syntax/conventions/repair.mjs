@@ -328,7 +328,7 @@ function edit(g, h, major) {
 }
 // Preserve original wire order, raw quoted values and IDs except where a repair expressly
 // moves them. validateSyntax alone would accept swapping two occurrences of a repeated word.
-function serialize(text, g, original) {
+export function serialize(text, g, original) {
   const proposed = g.wires
     .map(w =>
       [
