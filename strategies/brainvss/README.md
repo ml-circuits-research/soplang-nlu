@@ -8,16 +8,16 @@ changed: code from it is imported (`core.State`, `oracle2.mjs`) or copied into t
 
 The E1 reader (`e1/`) runs behind the library API like rVSS. `index.mjs` keeps one Python worker (`worker.py`) that
 loads the model once and decodes each message with `e1/decode.py`; the moves become circuits with the same code as
-`e1/write.mjs`, and the readings are chosen as the official benchmark does (`nbest-readings.mjs`).
+`e1/write.mjs`, and `readings.mjs` selects the best valid circuit.
 
 ```js
 import {createReader} from 'soplang-nlu'
 import {brainvss} from 'soplang-nlu/strategies/brainvss'
 
-const reader = await createReader({strategy: brainvss})          // or {strategy: brainvss, readings: 1}
+const reader = await createReader({strategy: brainvss})          // readings: 3 enables alternatives
 try {
   const {candidates, error} = await reader.propose('I deposited a check but my balance is still the same.')
-  for (const {sop} of candidates) console.log(sop)                 // 1-3 circuits, the greedy one first
+  for (const {sop} of candidates) console.log(sop)
 } finally { await reader.close() }
 ```
 
@@ -27,9 +27,9 @@ How a message is read:
 | --- | --- |
 | Words and gaps | `readerInput` of `lib/syntax.mjs` (also `strategies/rvss/model/io.mjs` `input` and the training export `strategies/rvss/model/export.mjs`): the words of `wordsOf` and the marks between them; a "." of an abbreviation ("c. n. n.", "Oma Y. Ayoub", "High St. Kensington") and the ":" of a spaced clock time ("10: 30 am") are left out of their gaps (since 2026-12-02; the records of distill21s still have them, see `docs/reference/library.md`) |
 | Station posteriors | `lib/stations.mjs`, default station model `webmeet-2026-11-27`, computed per message: the same numbers as the precomputed `stations-fresh.jsonl` files (checked, below) |
-| Greedy decode | `decode.py --beam 1 --end-open --valid-rules 1` (branch 3): the first reading |
-| Beam decode | `decode.py --beam 8 --nbest 8 --branch 4 --end-open --valid-rules 1`, only when more than one reading is asked |
-| Readings | the greedy circuit, then every other valid circuit of the n-best whose log-score is within `delta` of the n-best's best, each circuit once (by its normal-form core), at most `readings` |
+| Greedy decode | `decode.py --beam 1 --end-open --valid-rules 1` (branch 3) supplies the greedy candidate |
+| Beam decode | `decode.py --beam 8 --nbest 8 --branch 4 --end-open --valid-rules 1` supplies all valid candidates for selection |
+| Readings | Highest selector score first. Extra slots take greedy and then beam candidates within `delta` of the best valid beam score, skipping duplicate cores. Models without a selector prefer greedy and use beam to recover an invalid greedy reading. |
 
 Options (or environment variables):
 
@@ -38,19 +38,21 @@ Options (or environment variables):
 | `modelPath` (`SOP_NLU_BRAINVSS_MODEL`) | a folder with `model.pt`; default `.local-data/brainvss/model/current` |
 | `python` (`SOP_NLU_BRAINVSS_PYTHON`) | Python with PyTorch and numpy; default `python3` when it can import torch, else `~/nlp-venv/bin/python` (on this machine `python3` has no torch) |
 | `device` (`SOP_NLU_BRAINVSS_DEVICE`) | `cpu`, the only one supported; the worker runs with `CUDA_VISIBLE_DEVICES` empty and one thread |
-| `readings` (`SOP_NLU_BRAINVSS_READINGS`) | 1 (greedy only, fast) to 3; default 3 |
+| `readings` (`SOP_NLU_BRAINVSS_READINGS`) | 1 (default), 2 or 3 valid circuits, best first |
 | `delta` (`SOP_NLU_BRAINVSS_DELTA`) | the margin in nats for the extra readings; default 1 |
-| `beam` (`SOP_NLU_BRAINVSS_BEAM`) | beam width and n-best size; default 8 |
+| `beam` (`SOP_NLU_BRAINVSS_BEAM`) | beam width and n-best size, default 8. Set to 1 for the faster raw greedy decode. |
 | `timeoutMs` | per message; default 600000 |
 
 `createReader` passes up to 3 valid circuits for this strategy (the engine declares `maxReadings`), and
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
-directly (`tests/benchmark/syntax/official/strategies.mjs`).
+directly and explicitly requests three readings.
 
 **The installed model.** `.local-data/brainvss/model/current` points to `v10-ka-c7-slim`, the 24.0 MB export of
 `e1/runs/v10-ka-c7`. With Codex judging complete on the official 1,600-message sample, c7 scored
 **93.69% GOAL with 1-3 readings** (1,499 accepted, 100 rejected, 1 with no reading), compared with
-93.31% (1,493 accepted) for c6. The first published reading scored 90.25% and raw greedy scored 90.12%.
+93.31% (1,493 accepted) for c6. The dev-fitted selector accepted 1,446 first (90.38%), up from 1,444 (90.25%) with greedy-first ordering. [First-reading evaluation](../../eval-results/2026-12-03-first-reading/README.md)
+
+The c7 installation keeps five coefficients in `first-reading.json` beside `model.pt`. `export-slim.py` installs [the c7 coefficients](selectors/v10-ka-c7.json) for that run. For a manual installation, copy them to the same filename.
 To switch models, run
 
 ```sh

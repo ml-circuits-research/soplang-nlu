@@ -7,9 +7,10 @@ words, so the saved tables are never read when decoding. This script writes a co
 shapes stay in ck['slim'] and decode.py Reader stands zero views in their place. Everything else (the learned
 parameters, the vocabulary list `words`, the args) is kept as it is. Training cannot start from a slim file.
 
-  python export-slim.py <model dir> <out dir>     # writes <out dir>/model.pt and copies manifest.json, result.json
+  python export-slim.py <model dir> <out dir>     # writes <out dir>/model.pt and copies manifest.json, result.json and the matching first-reading.json
 """
 import json, os, shutil, sys
+from pathlib import Path
 import torch
 
 src, dst = sys.argv[1], sys.argv[2]
@@ -21,4 +22,14 @@ os.makedirs(dst, exist_ok=True)
 torch.save(ck, os.path.join(dst, 'model.pt'))
 for f in ('manifest.json', 'result.json'):
     if os.path.exists(os.path.join(src, f)): shutil.copy(os.path.join(src, f), os.path.join(dst, f))
+# A re-export can replace the checkpoint in an existing destination.
+selector = Path(src, 'first-reading.json')
+manifest = Path(src, 'manifest.json')
+if not selector.is_file() and manifest.is_file() and json.loads(manifest.read_text()).get('run') == 'v10-ka-c7':
+    selector = Path(__file__).with_name('selectors') / 'v10-ka-c7.json'
+target = Path(dst, 'first-reading.json')
+if selector.is_file():
+    shutil.copyfile(selector, target)
+else:
+    target.unlink(missing_ok=True)
 print(json.dumps({'from': src, 'to': dst, 'dropped': slim, 'MB': round(os.path.getsize(os.path.join(dst, 'model.pt')) / 1e6, 1)}))

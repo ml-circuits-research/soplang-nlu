@@ -1,28 +1,24 @@
-// The brainvss strategy: the E1 reader of brainVSS (README.md, e1/README.md) behind the library API. A Python worker
-// (worker.py) loads the model once and decodes each message with e1/decode.py: greedy, and (for more than one reading)
-// a beam with an n-best list. The decoded moves become circuits here with the same code as e1/write.mjs (oracle2.mjs
-// replay, checked by validateSyntax), and the readings are chosen as the official benchmark's nbest-readings.mjs does:
-// the greedy circuit first, then every other valid circuit of the n-best whose log-score is within `delta` of the n-best's
-// best, each circuit once, at most `readings` in all. The station posteriors per word (the HMM input of the reader) are
-// computed per message by lib/stations.mjs (default station model webmeet-2026-11-27, the one the reader was trained with).
+// The E1 reader decodes greedy and beam histories on CPU. A model-local first-reading.json
+// ranks their valid circuits. The remaining slots keep the historical greedy/one-nat beam order.
+// Without fitted weights, greedy is preferred and a valid beam circuit can recover a failure.
 //   options / environment:
 //     modelPath  SOP_NLU_BRAINVSS_MODEL   default .local-data/brainvss/model/current (a folder with model.pt)
 //     python     SOP_NLU_BRAINVSS_PYTHON  default python3 when it has torch, else ~/nlp-venv/bin/python
 //     device     SOP_NLU_BRAINVSS_DEVICE  cpu (the only one supported; the GPU is never used)
-//     readings   SOP_NLU_BRAINVSS_READINGS  1 (greedy only, fast) to 3; default 3
+//     readings   SOP_NLU_BRAINVSS_READINGS  1 to 3, best first; default 1
 //     delta      SOP_NLU_BRAINVSS_DELTA   default 1 (nats)
-//     beam       SOP_NLU_BRAINVSS_BEAM    default 8 (n-best 8, branch 4, as the official run)
+//     beam       SOP_NLU_BRAINVSS_BEAM    default 8 (n-best 8, branch 4); 1 runs raw greedy alone
 //     timeoutMs  default 600000 per message
 import {spawn, spawnSync} from 'node:child_process'
-import {existsSync} from 'node:fs'
+import {existsSync, readFileSync, realpathSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
-import {readerInput, validateSyntax} from '../../lib/syntax.mjs'
+import {readerInput} from '../../lib/syntax.mjs'
 import {stationPosteriors} from '../../lib/stations.mjs'
-import {replay} from '../rvss/hierarchy-checks/v2/oracle2.mjs'
-import {normalForm} from '../../tests/benchmark/syntax/lib.mjs'
+import {candidatePool, readingIndices, starInputs, featuresOf, bestIndex} from './readings.mjs'
+export {circuitOf, chooseReadings} from './readings.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
 export const installedModel = fileURLToPath(new URL('../../.local-data/brainvss/model/current', import.meta.url))
@@ -37,34 +33,22 @@ function defaultPython() {
   return hasTorch || !existsSync(venv) ? 'python3' : venv
 }
 
-/** decoded moves -> {sop} or {error}, as e1/write.mjs */
-export function circuitOf(text, moves) {
-  try {
-    const sop = replay(text, moves), v = validateSyntax(text, sop)
-    return v.valid ? {sop} : {error: 'invalid circuit: ' + (v.findings?.[0]?.code ?? 'invalid')}
-  } catch (e) { return {error: 'replay: ' + e.message} }
-}
-const coreOf = (text, sop) => { try { return normalForm(text, sop)?.core ?? null } catch { return null } }
-
-/** the readings of one decoded message, as nbest-readings.mjs --greedy: [sop, ...] */
-export function chooseReadings(text, greedy, nbest, {delta = 1, max = 3} = {}) {
-  const picked = [], cores = []
-  const g = greedy?.moves ? circuitOf(text, greedy.moves) : null
-  if (g?.sop) { const c = coreOf(text, g.sop); if (c) { picked.push(g.sop); cores.push(c) } }
-  if (max > 1 && nbest?.length) {
-    const nb = nbest.map(r => { const c = circuitOf(text, r.moves); return c.sop ? {sop: c.sop, core: coreOf(text, c.sop), logp: r.logp} : null })
-      .filter(r => r && r.core).sort((a, b) => b.logp - a.logp)
-    const best = nb.length ? nb[0].logp : 0
-    for (const r of nb) if (r.logp >= best - delta && !cores.includes(r.core) && picked.length < max) { picked.push(r.sop); cores.push(r.core) }
+function loadSelector(modelPath) {
+  const file = join(modelPath, 'first-reading.json')
+  if (!existsSync(file)) return null
+  const weights = JSON.parse(readFileSync(file, 'utf8'))
+  const names = ['margin', 'greedy', 'wires', 'clauses', 'cosine']
+  if (!weights || Object.keys(weights).length !== names.length || !names.every(key => Number.isFinite(weights[key]))) {
+    throw Error('brainvss: invalid selector coefficients in ' + file)
   }
-  return {readings: picked, greedyError: g?.error ?? greedy?.error ?? null}
+  return weights
 }
 
 export async function openWorker({python = defaultPython(), modelPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? installedModel,
   device = process.env.SOP_NLU_BRAINVSS_DEVICE ?? 'cpu', timeoutMs = 600000} = {}) {
   if (device !== 'cpu') throw Error(`brainvss: device ${device} is not supported (CPU only)`)
   // the GPU is hidden from the worker: the reader runs on the CPU only
-  const child = spawn(python, ['-u', workerPath, '--model', modelPath, '--device', 'cpu'], {stdio: ['pipe', 'pipe', 'pipe'], env: {...process.env, CUDA_VISIBLE_DEVICES: ''}})
+  const child = spawn(python, ['-u', workerPath, '--model', modelPath, '--device', 'cpu'], {stdio: ['pipe', 'pipe', 'pipe'], env: {...process.env, CUDA_VISIBLE_DEVICES: '', OPENBLAS_NUM_THREADS: '1', MKL_NUM_THREADS: '1'}})
   let stderr = ''
   child.stderr.setEncoding('utf8').on('data', c => { stderr = (stderr + c).slice(-2000) })
   child.stdin.on('error', () => {})
@@ -95,13 +79,18 @@ export async function openWorker({python = defaultPython(), modelPath = process.
 export const brainvss = {
   name: 'brainvss',
   schema: 'syntax',
+  get defaultReadings() { return Number(process.env.SOP_NLU_BRAINVSS_READINGS ?? 1) },
   async open(options = {}) {
     const env = process.env
-    const max = Number(options.readings ?? env.SOP_NLU_BRAINVSS_READINGS ?? 3)
+    const max = Number(options.readings ?? brainvss.defaultReadings)
     if (!(Number.isInteger(max) && max >= 1 && max <= 3)) throw RangeError('brainvss: readings must be 1, 2 or 3')
     const delta = Number(options.delta ?? env.SOP_NLU_BRAINVSS_DELTA ?? 1)
     const beam = Number(options.beam ?? env.SOP_NLU_BRAINVSS_BEAM ?? 8)
-    const worker = await openWorker(options)
+    const configuredPath = options.modelPath ?? env.SOP_NLU_BRAINVSS_MODEL ?? installedModel
+    // Pin the checkpoint and its selector together if the installation's current link changes.
+    const modelPath = existsSync(configuredPath) ? realpathSync(configuredPath) : configuredPath
+    const weights = beam > 1 ? loadSelector(modelPath) : null
+    const worker = await openWorker({...options, modelPath})
     const diagnostics = {projector: 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam}
     async function analyse(text) {
       try {
@@ -109,10 +98,25 @@ export const brainvss = {
         if (!input.words.length) throw Object.assign(Error('The message has no words.'), {status: 'no-graph'})
         const stations = stationPosteriors(text).post
         async function decode(input) {
-          const res = await worker.ask({...input, stations, greedy: true, greedyBranch: 3,
-            beam: max > 1 ? beam : 0, nbest: beam, branch: 4})
+          const request = {...input, stations, greedyBranch: 3, nbest: beam, branch: 4}
+          const useBeam = beam > 1 && (weights !== null || max > 1)
+          const res = await worker.ask({...request, greedy: true, beam: useBeam ? beam : 0})
           if (res.error) throw Error(res.error)
-          return {res, ...chooseReadings(text, res.greedy, res.nbest, {delta, max})}
+          let {candidates, greedyError} = candidatePool(text, res.greedy, res.nbest)
+          if (!useBeam && beam > 1 && !candidates.length) {
+            const fallback = await worker.ask({...request, greedy: false, beam})
+            if (fallback.error) throw Error(fallback.error)
+            Object.assign(res, {nbest: fallback.nbest, nbestError: fallback.nbestError, ms_beam: fallback.ms_beam})
+            candidates = candidatePool(text, null, res.nbest).candidates
+          }
+          let first = 0
+          if (weights && candidates.length > 1) {
+            const {cosines, error} = await worker.ask({stars: starInputs(text, candidates)})
+            if (error) throw Error(error)
+            first = bestIndex(featuresOf(candidates), cosines, weights)
+          }
+          const readings = readingIndices(candidates, first, max, delta).map(i => candidates[i].sop)
+          return {res, readings, greedyError}
         }
         let result = await decode(input)
         let usedOriginalListGaps = false

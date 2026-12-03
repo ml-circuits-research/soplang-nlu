@@ -22,7 +22,7 @@ lines.on('line', line => {
 `)
   chmodSync(worker, 0o700)
   try {
-    const reader = await createReader({strategy:brainvss, python:worker, readings:1})
+    const reader = await createReader({strategy:brainvss, python:worker, readings:1, beam:1})
     try {
       const recovered = await reader.propose('Options:\nA. red\nB. blue')
       assert.equal(recovered.candidates.length, 1)

@@ -22,11 +22,12 @@ To run a formalizer step by step: [Run a formalizer](../guides/run-a-formalizer.
 | Option | Meaning |
 | --- | --- |
 | `strategy` | the strategy object, for example `brainvss` |
-| `maxReadings` | 1 or 2 (default 2); any other value throws `RangeError`; used only on the legacy path |
+| `readings` | Maximum candidates to return, 1 (default), 2 or 3. A strategy can supply fewer. Explicitly setting this option overrides the brainVSS environment setting. |
+| `maxReadings` | Legacy reading budget of 1 or 2, used when `readings` is omitted on the legacy path. |
 | `schemaPaths` | extra schema files for the old checker; used only on the legacy path |
 | other keys | passed to `strategy.open(configuration)`, for example the path of a model |
 
-For a strategy that declares `schema: 'syntax'`, `reader.propose(text)` calls `engine.analyse(text)`, takes the first circuit only (up to `maxReadings` of the opened engine when it declares one: brainvss gives 1-3 readings, best first), and checks each with `validateSyntax`. It returns `{engine, schema, text, candidates, candidateCount, rejected, error}`:
+For a strategy that declares `schema: 'syntax'`, `reader.propose(text)` checks the engine’s proposed circuits with `validateSyntax` up to the engine’s declared capacity (one by default). It returns the first valid candidates in engine order, up to the requested reading budget. The result has these fields.
 
 | Field | Meaning |
 | --- | --- |
@@ -40,7 +41,7 @@ For a strategy that declares `schema: 'syntax'`, `reader.propose(text)` calls `e
 
 The error is the strategy's own error; else "The circuit failed the syntax check."; else "The strategy returned no circuit.". An empty or non-string text gives "Expected a nonempty text string." and no candidate. `reader.close()` calls the engine's `close()` when it has one.
 
-**Legacy path.** A strategy without `schema: 'syntax'` goes through the path of the [nlu-schema period](../project/nlu-period.md). Its circuits are checked with `createAnalysisValidator` only when a `knowledgeDir` option or the variable `SOP_KNOWLEDGE_DIR` names a knowledge repository, and up to `maxReadings` candidates come back. `lib/reader.mjs` also holds `createProviderReader`, an internal entry point that the package does not export.
+**Legacy path.** A strategy without `schema: 'syntax'` goes through the path of the [nlu-schema period](../project/nlu-period.md). Its circuits are checked with `createAnalysisValidator` only when a `knowledgeDir` option or the variable `SOP_KNOWLEDGE_DIR` names a knowledge repository, and candidates are capped at the requested reading budget. `lib/reader.mjs` also holds `createProviderReader`, an internal entry point that the package does not export.
 
 ## Exports of lib/index.mjs
 
@@ -127,7 +128,7 @@ The file is not among the package's exports; code inside the checkout imports it
 - `SOP_NLU_DISTILBERT_PYTHON`: the Python for DistilBERT; default `python3`.
 - `SOP_NLU_DISTILBERT_DEVICE`: the device for DistilBERT; default `auto`.
 - `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON`, `SOP_NLU_RVSS_DEVICE`: rVSS's model folder, Python and device (`strategies/rvss/index.mjs`).
-- `SOP_NLU_BRAINVSS_MODEL`, `SOP_NLU_BRAINVSS_PYTHON`, `SOP_NLU_BRAINVSS_DEVICE`, `SOP_NLU_BRAINVSS_READINGS`, `SOP_NLU_BRAINVSS_DELTA`, `SOP_NLU_BRAINVSS_BEAM`: brainVSS's model folder (default `.local-data/brainvss/model/current`), Python with PyTorch, device (CPU only), readings (1-3, default 3), margin (default 1 nat) and beam (default 8) ([strategies/brainvss/README.md](../../strategies/brainvss/README.md#use-from-the-library)).
+- `SOP_NLU_BRAINVSS_MODEL`, `SOP_NLU_BRAINVSS_PYTHON`, `SOP_NLU_BRAINVSS_DEVICE`, `SOP_NLU_BRAINVSS_READINGS`, `SOP_NLU_BRAINVSS_DELTA`, `SOP_NLU_BRAINVSS_BEAM`: brainVSS's model folder (default `.local-data/brainvss/model/current`), Python with PyTorch, device (CPU only), readings (1-3, default 1), margin (default 1 nat) and beam (default 8) ([strategies/brainvss/README.md](../../strategies/brainvss/README.md#use-from-the-library)).
 - `SWIPL`: the SWI-Prolog program for prolog; without it, `swipl` on the path, else a copy in the sibling folder `prolog-formaliser/tools/swipl`.
 - `SOP_KNOWLEDGE_DIR`: in the library, read only on the legacy path of the reader; some tools of the nlu period read it too. `run.mjs` removes it, and drops a `knowledgeDir` option, before a strategy loads.
 
