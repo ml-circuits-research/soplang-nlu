@@ -47,23 +47,27 @@ Options (or environment variables):
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
 directly and explicitly requests three readings.
 
-**The installed model.** `.local-data/brainvss/model/current` points to `v10-ka-c7-slim`, the 24.0 MB export of
-`e1/runs/v10-ka-c7`. With Codex judging complete on the official 1,600-message sample, c7 scored
-**93.69% GOAL with 1-3 readings** (1,499 accepted, 100 rejected, 1 with no reading), compared with
-93.31% (1,493 accepted) for c6. The dev-fitted selector accepted 1,446 first (90.38%), up from 1,444 (90.25%) with greedy-first ordering. [First-reading evaluation](../../eval-results/2026-12-03-first-reading/README.md)
+**The installed model.** `.local-data/brainvss/model/current` points to `v11-ka-c9-slim`, the
+24.0 MB export of `e1/runs/v11-ka-c9`. On the official v1 sample of 1,600 messages, c9 scored
+**93.88% GOAL with 1–3 readings** (1,502 accepted, 97 rejected, one with no reading).
+It gained three acceptances over c7. With greedy-first ordering, c9 scored 89.94% on the
+first published reading, down from 90.25% for c7. Raw greedy scored 89.75% for c9.
 
-The c7 installation keeps five coefficients in `first-reading.json` beside `model.pt`. `export-slim.py` installs [the c7 coefficients](selectors/v10-ka-c7.json) for that run. For a manual installation, copy them to the same filename.
+c9 uses greedy-first ordering with beam fallback. The previous c7 installation also had a
+dev-fitted selector that scored 90.38% on the first reading. Its five coefficients belong to
+the c7 checkpoint. [c7 selector evaluation](../../eval-results/2026-12-03-first-reading/README.md)
+
 To switch models, run
 
 ```sh
 cd .local-data/brainvss/model
-python ../../../strategies/brainvss/export-slim.py ../e1/runs/<run> <run>-slim    # optional for c7: 610 MB -> 24 MB
+python ../../../strategies/brainvss/export-slim.py ../e1/runs/<run> <run>-slim    # optional for c9: 610 MB -> 24 MB
 ln -sfn <run>-slim current                                                         # or ln -sfn ../e1/runs/<run> current
 ```
 
 or give `modelPath` / `SOP_NLU_BRAINVSS_MODEL` for one reader. A full `model.pt` from training works as it is.
 
-**The slim model file.** For c7, 584 MB of the 610 MB of `model.pt` is `W`, the word stars of the training vocabulary, and
+**The slim model file.** For c9, 584 MB of the 610 MB of `model.pt` is `W`, the word stars of the training vocabulary, and
 2.6 MB is `G`, the gap stars: both fixed (made from each word's text by `stars.py` `seeded`), never learned. The reader
 makes them again for every message from the message's own words (`decode.py` `prepare`), so the saved tables are never
 read. `export-slim.py` writes the model without them (24 MB; their shapes stay in the file), and `decode.py` `Reader`
@@ -76,15 +80,18 @@ the earlier `v8a-ls-slim` model, every message gives the same words and gaps, th
 reading; the 2 messages with no greedy circuit match too). The full 602 MB model gives the same on the first 100. The
 words, gaps and station posteriors match on all 1,600 messages. Results: `.local-data/brainvss/model/verify-*.jsonl`.
 
-With the installed `v10-ka-c7-slim`, all 240 station posteriors, greedy circuits and lists of 1-3 readings matched
-the official c7 references. The verifier flagged one gap in its older `inputs.jsonl` for `nlu/banking77/0002.csv#53`
-(“High St. Kensington”). Decode snapshot `1f0a0b3` treats “St.” as an abbreviation, and the library matched all 1,600 inputs in
-`v10-ka-c7-inputs.jsonl` from that snapshot.
-Median CPU time was 288 ms per message for 1-3 readings with four workers.
+With the installed `v11-ka-c9-slim`, all 240 station posteriors, greedy circuits and lists of 1-3 readings matched
+the official c9 references. The verifier flagged one gap in its older `inputs.jsonl` for `nlu/banking77/0002.csv#53`
+(“High St. Kensington”). Decode snapshot `f634bbd` treats “St.” as an abbreviation, and the library matched all 1,600 inputs in
+`v11-ka-c9-inputs.jsonl` from that snapshot.
+Median CPU time was 286 ms per message for 1–3 readings with four workers.
+On the full sample the library default reproduced 1,599 of the 1,600 first published
+readings. For `nlu/mtop/0011.csv#68`, the library's end-gather retry recovered a greedy
+circuit and the historical decoder used the first valid beam reading.
 
 ```sh
 node strategies/brainvss/verify-official.mjs --count 240 --jobs 4 \
-  --greedy-ref v10-ka-c7-n-outputs.jsonl --readings-ref v10kac7nb-outputs.jsonl
+  --greedy-ref v11-ka-c9-n-outputs.jsonl --readings-ref v11kac9nb-outputs.jsonl
 ```
 
 **Speed** (CPU, one thread per worker, 4 workers side by side while training ran on the machine; before decode.py
@@ -105,7 +112,7 @@ checks: [e1/SPEED.md](e1/SPEED.md#reading-decodepy---fast-2026-12-02).
 | File | What |
 | --- | --- |
 | `index.mjs`, `worker.py` | the library strategy (`soplang-nlu/strategies/brainvss`) and its Python worker: [Use from the library](#use-from-the-library) |
-| `export-slim.py` | a model file without the fixed star tables W and G (610 MB -> 24 MB for c7), for reading only |
+| `export-slim.py` | a model file without the fixed star tables W and G (610 MB -> 24 MB for c9), for reading only |
 | `verify-official.mjs` | the strategy against the official run's brainVSS outputs: inputs, station posteriors, greedy circuit, readings |
 | `stars.py` | the fixed stars (word stars, named key stars, type stars, exact and smooth positions, condensing), copied from rVSS `m1star.py` and `core.py` |
 | `b0/export-trees.mjs` | every labelled message as its holding tree, in file and row order |

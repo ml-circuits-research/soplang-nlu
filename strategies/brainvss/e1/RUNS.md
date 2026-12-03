@@ -625,3 +625,14 @@ All corrections passed validation and all 6,316 prior item identities were prese
 
 Reproduce with `.local-data/brainvss/e1/e2/chain26.sh all`. Matched dev counts, verdict
 checks and official scores are under `.local-data/brainvss/e1/chain26/`.
+
+Installed `v11-ka-c9-slim` (24,011,601 bytes) through the library's `current` link.
+On the 240-message verification sample, all station posteriors, raw greedy circuits and
+lists of readings matched the official c9 outputs. The verifier's older inputs differed
+on “High St. Kensington”. The library matched the c9 decoder inputs on all 1,600 rows.
+Median CPU time was 286 ms per message with four workers. All 11 syntax-contract tests passed.
+
+On the full sample, the installed default returned the first published reading on 1,599
+of 1,600 messages. On `nlu/mtop/0011.csv#68`, its end-gather retry recovered a greedy
+circuit where the official decoder fell back to beam. The scores above use the official
+chain25 reading policy throughout.
