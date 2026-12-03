@@ -1,0 +1,650 @@
+{
+ "args": {
+  "train": ".local-data/brainvss/e1/v11/train",
+  "eval": ".local-data/brainvss/e1/v11/dev",
+  "out": ".local-data/brainvss/e1/runs/v11-ka-c10",
+  "epochs": 1.0,
+  "limit": 0,
+  "seed": 1,
+  "epoch_checkpoints": false,
+  "D": 1024,
+  "M": 256,
+  "bs": 128,
+  "lr": 0.005,
+  "no_gate_loss": false,
+  "lr_phase": 0.005,
+  "lr_scalar": 0.002,
+  "pct_start": 0.05,
+  "beacon_phase": false,
+  "cpu": false,
+  "threads": 4,
+  "max_steps": 0,
+  "eval_limit": 0,
+  "tf_dev_only": true,
+  "result_name": "result.json",
+  "holder": true,
+  "joint": false,
+  "joint_norm": false,
+  "coord": false,
+  "stack": true,
+  "eval_only": false,
+  "init": ".local-data/brainvss/e1/runs/v11-ka-c9",
+  "gm": 0,
+  "one_softmax": false,
+  "mwire": true,
+  "rp": true,
+  "starread": 0,
+  "starread_lin": false,
+  "valid_rules": 1,
+  "C": 64,
+  "C2": 64,
+  "CK": 64,
+  "lex": 5,
+  "kind_lex": 5,
+  "no_stations": false,
+  "dist_stars": "",
+  "dist_dim": 64,
+  "dist_scale": 2.0,
+  "look_lex": false,
+  "msg_star": false,
+  "msg_star_decay": 0.8,
+  "msg_star_max": 0,
+  "kind_attn": 4,
+  "kind_attn_dk": 16,
+  "kind_attn_passes": 1,
+  "pairlin": false,
+  "fast_real": true,
+  "fast_votes": true,
+  "loss_share": true,
+  "skip_forbidden": false,
+  "amp_bf16": false,
+  "tf32": false,
+  "compile": false,
+  "fast_levels": false,
+  "parity2": true,
+  "lex_rows": 23245,
+  "kind_rows": 23245
+ },
+ "learned parameters": 5238406,
+ "parameters by tensor": {
+  "lam": 7,
+  "lamh": 7,
+  "lamg": 2,
+  "K": 65536,
+  "beta_k": 1,
+  "lam2": 7,
+  "K2": 65536,
+  "beta_k2": 1,
+  "g2": 1,
+  "KC": 65536,
+  "beta_c": 1,
+  "thP": 65536,
+  "thPC": 65536,
+  "thT": 5120,
+  "b": 85,
+  "QB": 65536,
+  "VB": 1088,
+  "beta_b": 1,
+  "beta": 1,
+  "TL": 418428,
+  "TK": 1487744,
+  "KAq": 4096,
+  "KAk": 4096,
+  "KAr": 124,
+  "KAo": 16384,
+  "A.Q": 262144,
+  "A.V": 262144,
+  "A.beta": 1,
+  "B.Q": 262144,
+  "B.V": 262144,
+  "B.beta": 1,
+  "Lm.Q": 262144,
+  "Lm.V": 262144,
+  "Lm.beta": 1,
+  "g.weight": 690,
+  "g.bias": 5,
+  "G1.Q": 262144,
+  "G1.V": 3584,
+  "G1.beta": 1,
+  "G2.Q": 262144,
+  "G2.V": 3584,
+  "G2.beta": 1,
+  "gl.weight": 3262,
+  "gl.bias": 14,
+  "fl.weight": 1708,
+  "fl.bias": 7,
+  "G3.Q": 262144,
+  "G3.V": 3584,
+  "G3.beta": 1,
+  "G4.Q": 262144,
+  "G4.V": 3584,
+  "G4.beta": 1,
+  "G5.Q": 262144,
+  "G5.V": 3584,
+  "G5.beta": 1,
+  "gs.weight": 784,
+  "gs.bias": 14
+ },
+ "train messages": 799377,
+ "steps": 6246,
+ "train seconds": 6022,
+ "log": [
+  "step 6050/6246 key 0.0163 close 0.0554 open 0.0245 gather 0.0700 reopen 0.3548 point 0.0013 pointc 0.0476 form 0.0055 cos 0.0218 | PLACE 0.992 CLOSE 0.979 OPEN 0.992 CHILD 0.998 | forbidden key records 0 | 5848s",
+  "step 6100/6246 key 0.0333 close 0.0546 open 0.0325 gather 0.0064 reopen 0.1930 point 0.0084 pointc 0.2536 form 0.0204 cos 0.0233 | PLACE 0.989 CLOSE 0.973 OPEN 0.989 CHILD 0.995 | forbidden key records 0 | 5893s",
+  "step 6150/6246 key 0.0430 close 0.0619 open 0.0235 gather 0.0072 reopen 0.3791 point 0.0111 pointc 0.0305 form 0.0155 cos 0.0290 | PLACE 0.984 CLOSE 0.973 OPEN 0.994 CHILD 0.993 | forbidden key records 0 | 5937s",
+  "step 6200/6246 key 0.0193 close 0.0465 open 0.0311 gather 0.1365 reopen 0.0200 point 0.0004 pointc 0.0038 form 0.0099 cos 0.0188 | PLACE 0.994 CLOSE 0.987 OPEN 0.994 CHILD 0.996 | forbidden key records 0 | 5981s",
+  "step 6246/6246 key 0.0629 close 0.0399 open 0.0249 gather 0.0013 reopen 0.0412 point 0.0006 pointc 0.0000 form 0.0100 cos 0.0310 | PLACE 0.983 CLOSE 0.983 OPEN 0.996 CHILD 0.995 | forbidden key records 0 | 6022s"
+ ],
+ "forbidden key records seen": 0,
+ "dev split (teacher forcing)": {
+  "records": {
+   "CHILD | all": {
+    "right": 42773,
+    "n": 42919,
+    "acc": 0.9966
+   },
+   "CHILD | general": {
+    "right": 42708,
+    "n": 42853,
+    "acc": 0.9966
+   },
+   "CHILD | webmeet": {
+    "right": 65,
+    "n": 66,
+    "acc": 0.9848
+   },
+   "CHILD, gold aside": {
+    "right": 5264,
+    "n": 5331,
+    "acc": 0.9874
+   },
+   "CLAIM | all": {
+    "right": 6862,
+    "n": 6955,
+    "acc": 0.9866
+   },
+   "CLAIM | general": {
+    "right": 6782,
+    "n": 6874,
+    "acc": 0.9866
+   },
+   "CLAIM | webmeet": {
+    "right": 80,
+    "n": 81,
+    "acc": 0.9877
+   },
+   "CLAIM, gold aside": {
+    "right": 1630,
+    "n": 1668,
+    "acc": 0.9772
+   },
+   "CLAIM, gold claimed": {
+    "right": 5232,
+    "n": 5287,
+    "acc": 0.9896
+   },
+   "CLOSE | all": {
+    "right": 69383,
+    "n": 70866,
+    "acc": 0.9791
+   },
+   "CLOSE | general": {
+    "right": 69295,
+    "n": 70774,
+    "acc": 0.9791
+   },
+   "CLOSE | webmeet": {
+    "right": 88,
+    "n": 92,
+    "acc": 0.9565
+   },
+   "CLOSE, gold close": {
+    "right": 37148,
+    "n": 37896,
+    "acc": 0.9803
+   },
+   "CLOSE, gold close after a close at the word": {
+    "right": 17828,
+    "n": 18078,
+    "acc": 0.9862
+   },
+   "CLOSE, gold stay": {
+    "right": 32235,
+    "n": 32970,
+    "acc": 0.9777
+   },
+   "CLOSE, gold stay after a close at the word": {
+    "right": 10753,
+    "n": 11038,
+    "acc": 0.9742
+   },
+   "CONJ | all": {
+    "right": 1235,
+    "n": 1235,
+    "acc": 1.0
+   },
+   "CONJ | general": {
+    "right": 1229,
+    "n": 1229,
+    "acc": 1.0
+   },
+   "CONJ | webmeet": {
+    "right": 6,
+    "n": 6,
+    "acc": 1.0
+   },
+   "FORM | all": {
+    "right": 21833,
+    "n": 21989,
+    "acc": 0.9929
+   },
+   "FORM | general": {
+    "right": 21799,
+    "n": 21955,
+    "acc": 0.9929
+   },
+   "FORM | webmeet": {
+    "right": 34,
+    "n": 34,
+    "acc": 1.0
+   },
+   "GATHER | all": {
+    "right": 1624,
+    "n": 1654,
+    "acc": 0.9819
+   },
+   "GATHER | general": {
+    "right": 1615,
+    "n": 1645,
+    "acc": 0.9818
+   },
+   "GATHER | webmeet": {
+    "right": 9,
+    "n": 9,
+    "acc": 1.0
+   },
+   "OPEN | all": {
+    "right": 111376,
+    "n": 112304,
+    "acc": 0.9917
+   },
+   "OPEN | general": {
+    "right": 111196,
+    "n": 112123,
+    "acc": 0.9917
+   },
+   "OPEN | webmeet": {
+    "right": 180,
+    "n": 181,
+    "acc": 0.9945
+   },
+   "OPEN, gold none": {
+    "right": 69000,
+    "n": 69215,
+    "acc": 0.9969
+   },
+   "OPEN, gold opens": {
+    "right": 42376,
+    "n": 43089,
+    "acc": 0.9835
+   },
+   "PLACE | all": {
+    "right": 62801,
+    "n": 63419,
+    "acc": 0.9903
+   },
+   "PLACE | general": {
+    "right": 62690,
+    "n": 63308,
+    "acc": 0.9902
+   },
+   "PLACE | webmeet": {
+    "right": 111,
+    "n": 111,
+    "acc": 1.0
+   },
+   "POINT | all": {
+    "right": 42860,
+    "n": 42919,
+    "acc": 0.9986
+   },
+   "POINT | general": {
+    "right": 42795,
+    "n": 42853,
+    "acc": 0.9986
+   },
+   "POINT | webmeet": {
+    "right": 65,
+    "n": 66,
+    "acc": 0.9848
+   },
+   "POINTC | all": {
+    "right": 542,
+    "n": 575,
+    "acc": 0.9426
+   },
+   "POINTC | general": {
+    "right": 530,
+    "n": 563,
+    "acc": 0.9414
+   },
+   "POINTC | webmeet": {
+    "right": 12,
+    "n": 12,
+    "acc": 1.0
+   },
+   "REOPEN | all": {
+    "right": 442,
+    "n": 469,
+    "acc": 0.9424
+   },
+   "REOPEN | general": {
+    "right": 442,
+    "n": 469,
+    "acc": 0.9424
+   },
+   "REOPEN | webmeet": {
+    "right": 0,
+    "n": 0,
+    "acc": 0.0
+   },
+   "missed close (gold closes) | clause": {
+    "right": 195,
+    "n": 11481,
+    "acc": 0.017
+   },
+   "missed close (gold closes) | coordination": {
+    "right": 18,
+    "n": 335,
+    "acc": 0.0537
+   },
+   "missed close (gold closes) | nominal": {
+    "right": 492,
+    "n": 15920,
+    "acc": 0.0309
+   },
+   "missed close (gold closes) | relation": {
+    "right": 43,
+    "n": 10160,
+    "acc": 0.0042
+   },
+   "premature close (gold stays) | clause": {
+    "right": 218,
+    "n": 27992,
+    "acc": 0.0078
+   },
+   "premature close (gold stays) | coordination": {
+    "right": 25,
+    "n": 226,
+    "acc": 0.1106
+   },
+   "premature close (gold stays) | nominal": {
+    "right": 442,
+    "n": 4097,
+    "acc": 0.1079
+   },
+   "premature close (gold stays) | relation": {
+    "right": 50,
+    "n": 655,
+    "acc": 0.0763
+   },
+   "words whose gold path outscores every structural alternative | all": {
+    "right": 63079,
+    "n": 63419,
+    "acc": 0.9946
+   },
+   "words whose gold path outscores every structural alternative | general": {
+    "right": 62969,
+    "n": 63308,
+    "acc": 0.9946
+   },
+   "words whose gold path outscores every structural alternative | webmeet": {
+    "right": 110,
+    "n": 111,
+    "acc": 0.991
+   }
+  },
+  "moves (as rVSS counts decisions)": {
+   "all | all": {
+    "right": 151706,
+    "n": 155073,
+    "acc": 0.9783
+   },
+   "claim | 0": {
+    "right": 4700,
+    "n": 4752,
+    "acc": 0.9891
+   },
+   "claim | 1": {
+    "right": 2,
+    "n": 2,
+    "acc": 1.0
+   },
+   "claim | 2-3": {
+    "right": 77,
+    "n": 77,
+    "acc": 1.0
+   },
+   "claim | 4-7": {
+    "right": 79,
+    "n": 80,
+    "acc": 0.9875
+   },
+   "claim | 8+": {
+    "right": 49,
+    "n": 50,
+    "acc": 0.98
+   },
+   "claim | after the last word, or no wire open": {
+    "right": 325,
+    "n": 326,
+    "acc": 0.9969
+   },
+   "claim | all": {
+    "right": 5232,
+    "n": 5287,
+    "acc": 0.9896
+   },
+   "close | 1": {
+    "right": 8977,
+    "n": 9170,
+    "acc": 0.979
+   },
+   "close | 2-3": {
+    "right": 7299,
+    "n": 7640,
+    "acc": 0.9554
+   },
+   "close | 4-7": {
+    "right": 3873,
+    "n": 4070,
+    "acc": 0.9516
+   },
+   "close | 8+": {
+    "right": 1423,
+    "n": 1479,
+    "acc": 0.9621
+   },
+   "close | after the last word, or no wire open": {
+    "right": 20691,
+    "n": 20798,
+    "acc": 0.9949
+   },
+   "close | all": {
+    "right": 42263,
+    "n": 43157,
+    "acc": 0.9793
+   },
+   "coord | 1": {
+    "right": 13,
+    "n": 15,
+    "acc": 0.8667
+   },
+   "coord | 2-3": {
+    "right": 178,
+    "n": 196,
+    "acc": 0.9082
+   },
+   "coord | 4-7": {
+    "right": 158,
+    "n": 188,
+    "acc": 0.8404
+   },
+   "coord | 8+": {
+    "right": 39,
+    "n": 54,
+    "acc": 0.7222
+   },
+   "coord | after the last word, or no wire open": {
+    "right": 543,
+    "n": 622,
+    "acc": 0.873
+   },
+   "coord | all": {
+    "right": 931,
+    "n": 1075,
+    "acc": 0.866
+   },
+   "open | 0": {
+    "right": 1742,
+    "n": 1775,
+    "acc": 0.9814
+   },
+   "open | 1": {
+    "right": 16120,
+    "n": 16472,
+    "acc": 0.9786
+   },
+   "open | 2-3": {
+    "right": 8153,
+    "n": 8538,
+    "acc": 0.9549
+   },
+   "open | 4-7": {
+    "right": 3173,
+    "n": 3366,
+    "acc": 0.9427
+   },
+   "open | 8+": {
+    "right": 495,
+    "n": 555,
+    "acc": 0.8919
+   },
+   "open | after the last word, or no wire open": {
+    "right": 10932,
+    "n": 11138,
+    "acc": 0.9815
+   },
+   "open | all": {
+    "right": 40615,
+    "n": 41844,
+    "acc": 0.9706
+   },
+   "place | 0": {
+    "right": 34758,
+    "n": 35079,
+    "acc": 0.9908
+   },
+   "place | 1": {
+    "right": 16519,
+    "n": 16844,
+    "acc": 0.9807
+   },
+   "place | 2-3": {
+    "right": 8485,
+    "n": 8664,
+    "acc": 0.9793
+   },
+   "place | 4-7": {
+    "right": 2241,
+    "n": 2305,
+    "acc": 0.9722
+   },
+   "place | 8+": {
+    "right": 502,
+    "n": 527,
+    "acc": 0.9526
+   },
+   "place | all": {
+    "right": 62505,
+    "n": 63419,
+    "acc": 0.9856
+   },
+   "point | 0": {
+    "right": 62,
+    "n": 102,
+    "acc": 0.6078
+   },
+   "point | 2-3": {
+    "right": 2,
+    "n": 5,
+    "acc": 0.4
+   },
+   "point | 4-7": {
+    "right": 0,
+    "n": 3,
+    "acc": 0.0
+   },
+   "point | after the last word, or no wire open": {
+    "right": 5,
+    "n": 11,
+    "acc": 0.4545
+   },
+   "point | all": {
+    "right": 69,
+    "n": 121,
+    "acc": 0.5702
+   },
+   "reopen | 1": {
+    "right": 19,
+    "n": 24,
+    "acc": 0.7917
+   },
+   "reopen | 2-3": {
+    "right": 5,
+    "n": 18,
+    "acc": 0.2778
+   },
+   "reopen | 4-7": {
+    "right": 38,
+    "n": 70,
+    "acc": 0.5429
+   },
+   "reopen | 8+": {
+    "right": 26,
+    "n": 48,
+    "acc": 0.5417
+   },
+   "reopen | after the last word, or no wire open": {
+    "right": 3,
+    "n": 10,
+    "acc": 0.3
+   },
+   "reopen | all": {
+    "right": 91,
+    "n": 170,
+    "acc": 0.5353
+   }
+  },
+  "messages with every move right": {
+   "right": 3881,
+   "n": 5796,
+   "acc": 0.6696
+  },
+  "mean per-wire cos": 0.7584,
+  "loss": {
+   "total": 0.4814628859274545,
+   "finite": true,
+   "key": 0.02497,
+   "close": 0.05462,
+   "open": 0.02959,
+   "gather": 0.05023,
+   "reopen": 0.15358,
+   "point": 0.00368,
+   "pointc": 0.11756,
+   "form": 0.02504,
+   "cos": 0.02219
+  }
+ },
+ "eval seconds": 27
+}

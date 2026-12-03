@@ -1,0 +1,10 @@
+{
+  "run": "v11-ka-c10",
+  "records": "v11",
+  "init": "v11-ka-c9",
+  "commit": "f634bbd274f7774aef32d38696d297c056a7792e",
+  "budget": "1 epoch of v11",
+  "command": "tools/gpu-run.sh bash -ec '\n  active=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)\n  [[ -z \"$active\" ]] || { echo \"GPU compute PIDs already active: $active\" >&2; exit 1; }\n  destination=$1\n  shift\n  df -h \"$destination\"\n  available=$(df -B1 --output=avail \"$destination\" | tail -1)\n  (( available >= 15 * 1024**3 )) || { echo \"Below 15 GiB free\" >&2; exit 15; }\n  if [[ -f \"$destination/manifest.json\" ]]; then\n    python3 -c \"import json, sys; from pathlib import Path; p=Path(sys.argv[1]); m=json.loads(p.read_text()); m.update(available_bytes_before_epoch=int(sys.argv[2])); p.write_text(json.dumps(m, indent=2)+chr(10))\" \"$destination/manifest.json\" \"$available\"\n  fi\n  exec \"$@\"\n' chain26 .local-data/brainvss/e1/runs/v11-ka-c10 /home/salboaie/nlp-venv/bin/python -c 'import core, runpy, sys; del sys.argv[0]; runpy.run_path(sys.argv[0], run_name=\"__main__\")' /home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/e1/snap-f634bbd/strategies/brainvss/e1/rootcause/tfeval.py /home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/e1/snap-f634bbd/strategies/brainvss/e1 --train .local-data/brainvss/e1/v11/train --eval .local-data/brainvss/e1/v11/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --kind-attn 4 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --epochs 1 --init .local-data/brainvss/e1/runs/v11-ka-c9 --out .local-data/brainvss/e1/runs/v11-ka-c10",
+  "date": "2026-12-03T16:31:51",
+  "available_bytes_before_epoch": 85999919104
+}
