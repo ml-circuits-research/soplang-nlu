@@ -46,7 +46,8 @@ train_all() {
   for epoch in 9 10; do
     run=v11-ka-c$epoch
     dir=$E/runs/$run
-    if [[ ! -s "$dir/result.json" ]]; then
+    # Results are in git, weights are local. A fresh checkout still needs to train.
+    if [[ ! -s "$dir/result.json" || ! -s "$dir/model.pt" ]]; then
       mkdir -p "$dir"
       [[ ! -e "$dir/model.pt" ]] || { echo "Incomplete run with existing checkpoint: $dir" >&2; return 1; }
       local cmd=("${gpu[@]}" "$dir" "${args[@]}" --init "$E/runs/$prior" --out "$dir")
