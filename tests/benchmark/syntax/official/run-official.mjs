@@ -81,8 +81,12 @@ mkdirSync(runDir, {recursive: true}); mkdirSync(local, {recursive: true})
 const state = existsSync(stateFile) ? readJson(stateFile) : {}
 const list = value => typeof value === 'string' ? value.split(',').map(s => s.trim()).filter(Boolean) : null
 const seed = String(named.seed ?? state.seed)
-const readers = list(named.readers) ?? state.readers ?? ['spacy', 'rvss']
-const combos = list(named.combine) ?? state.combine ?? []
+// Old folders without a version and the historical seed-1 invocation retain v1 semantics.
+const historical = (existsSync(stateFile) && !state.version) || runName === '2026-11-30-official-1'
+const version = Number(named.version ?? state.version ?? (historical ? 1 : 2))
+if (![1,2].includes(version)) throw Error('Expected --version 1 or 2')
+const readers = list(named.readers) ?? state.readers ?? (version === 2 ? ['brainvss','spacy','rvss'] : ['spacy','rvss'])
+const combos = list(named.combine) ?? state.combine ?? (version === 2 ? ['rvss+brainvss','spacy+brainvss','spacy+rvss+brainvss'] : [])
 const streamConfig = named['stream-config'] ?? state.streamConfig ?? 'k=2,m=0'
 const fromFiles = Object.fromEntries((list(named.from) ?? []).map(spec => { const [key, file] = spec.split('='); return [key, resolve(file)] }))
 const log = (...args) => console.log(...args)
@@ -651,10 +655,15 @@ function renderReadme(results) {
 
 // ---------------------------------------------------------------- main
 const started = Date.now()
-if (step === 'prepare' || step === 'all') prepare()
-if (step === 'read' || step === 'all') read()
-if (step === 'judge' || step === 'all') judge()
-if (step === 'publish') publish()
-if (step === 'report' || step === 'all') report()
+if (version === 2) {
+  const {runV2} = await import('./run-v2.mjs')
+  await runV2({step, named, runDir, local, prepare, writeState, run, readers, combos, dataset})
+} else {
+  if (step === 'prepare' || step === 'all') prepare()
+  if (step === 'read' || step === 'all') read()
+  if (step === 'judge' || step === 'all') judge()
+  if (step === 'publish') publish()
+  if (step === 'report' || step === 'all') report()
+}
 noteMemory()
 log(`${step}: ${Math.round((Date.now() - started) / 1000)} s, peak RSS of this process ${Math.round(peak.rss / 2 ** 20)} MB`)
