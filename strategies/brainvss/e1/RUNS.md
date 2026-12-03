@@ -409,3 +409,56 @@ c6 has a much longer inherited training history. The experiment is not installed
 Preflight checks: the two-pass CPU smoke trained four steps and saved epoch 1 at step 2; final state tensors were
 bit-identical with checkpointing disabled. The standing 200-message parity test passed with the two-pass smoke model
 (0 context, score, legality or forced-loop differences; 153 seconds).
+
+### Training result
+
+All five epochs completed from snapshot `7190d0c`: 31,230 steps, 28,198 training seconds (7h 49m 58s),
+plus loading and dev evaluation. Every stage logged zero forbidden gold-key records. The slim checkpoint is
+24,110,417 bytes (24.11 MB), with 5,263,106 learned parameters; it is exported under
+`.local-data/brainvss/e1/chain23/v10-ka2-k5-slim` and is not installed.
+
+Each dev row uses the same 5,796 v10 internal-dev messages as c6. The epoch-1 checkpoint preserves the initial
+two-epoch schedule; epochs 3–5 initialize from the preceding two-pass checkpoint, carrying all 23,245 lexical rows.
+
+| Epoch | Run | Every move right | Difference from c6 (pp) | Premature / missed closes | Key errors | Dev loss |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Reference | v10-ka-c6 | 3,650 (62.97%) | 0.00 | 738 / 731 | 649 | 0.5314 |
+| 1 | v10-ka2-k2/epoch-1 | 2,746 (47.38%) | -15.60 | 1199 / 1046 | 1100 | 0.9451 |
+| 2 | v10-ka2-k2 | 3,148 (54.31%) | -8.66 | 924 / 927 | 898 | 0.7403 |
+| 3 | v10-ka2-k3 | 3,306 (57.04%) | -5.94 | 867 / 856 | 792 | 0.6575 |
+| 4 | v10-ka2-k4 | 3,412 (58.87%) | -4.11 | 819 / 823 | 726 | 0.6136 |
+| 5 | v10-ka2-k5 | 3,485 (60.13%) | -2.85 | 781 / 795 | 680 | 0.6164 |
+
+### Official result after Codex judging
+
+Both decodes used snapshot `7190d0c` and the chain22 reading policy: raw greedy, then greedy first plus distinct
+beam-8 readings within one nat, up to three in all. The sample and frozen labels are unchanged; all 5,820 earlier
+item identities were preserved. Codex (`gpt-6.2-sol`, full mode, medium effort) judged all 237 new circuits in
+packets 60–65: 89 accepted and 148 rejected. All verdicts and corrections passed the format, quoted-word and
+syntax checks; no new circuit or sample message remains waiting. Codex calls used `/dev/null` stdin, with prompts
+and raw answers kept under `.local-data/brainvss/e1/chain23/judge-calls/`. No variants were published.
+
+| Run | Reading policy | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v10-ka-c6 | Raw greedy | 824 | 215 | 403 | 1,442 (90.12%) | 150 | 0 | 8 |
+| v10-ka-c6 | First published | 824 | 216 | 403 | 1,443 (90.19%) | 156 | 0 | 1 |
+| v10-ka-c6 | Up to three | 892 | 270 | 331 | 1,493 (93.31%) | 106 | 0 | 1 |
+| v10-ka2-k5 | Raw greedy | 798 | 237 | 384 | 1,419 (88.69%) | 171 | 0 | 10 |
+| v10-ka2-k5 | First published | 798 | 238 | 385 | 1,421 (88.81%) | 179 | 0 | 0 |
+| v10-ka2-k5 | Up to three | 868 | 287 | 318 | 1,473 (92.06%) | 127 | 0 | 0 |
+
+The new reader gained acceptance on 39 messages and lost it on 59, a net loss of 20 (-1.25 percentage points).
+On the first published reading it gained 60 and lost 82, a net loss of 22 (-1.38 points). It returned one reading
+on 1,120 messages, two on 329 and three on 151; none were left without a reading.
+
+This capacity screen did not beat c6 or reach the owner’s GOAL >95% within the five-epoch budget. Dev continued
+to improve through epoch 5, and the scratch run has less inherited exposure than c6, so this does not establish
+that a second attention pass is useless at matched exposure. Both attention output maps trained (norms 34.11
+and 33.69); the saved architecture differs from c6 only in `kind_attn_passes`, with matching records, seed, batch
+size and loss flags. The installed model remains `v10-ka-c6-slim`.
+
+Reproduction: `.local-data/brainvss/e1/e2/chain23.sh`; manifests beside each checkpoint; dev and official score
+summaries in `.local-data/brainvss/e1/chain23/{dev-summary,scores}.json`. The final comparison was made with
+`node .local-data/brainvss/v8als-review/extract-many.mjs brainvss-v10kac6gb brainvss-v10ka2k5gb`, then
+`node .local-data/brainvss/e1/chain23/score.mjs`. Its complete paired rows are retained locally as
+`.local-data/brainvss/e1/chain23/comparison.jsonl`.
