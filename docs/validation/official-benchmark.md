@@ -2,11 +2,26 @@
 
 # The official benchmark
 
-This page: the owner's decision of 2026-11-29 that the held-out NLU set is the official benchmark for every
-formalization strategy, what a run contains, how it is scored, and the long-text checks beside it. Kind:
-Explanation.
+## Official v2 · owner decision of 2026-12-03
 
-## The decision
+**GOAL is the percentage of messages whose reader-selected, default single reading is acceptable.** The primary combined result weights 1,600 fresh held-out NLU inputs and 1,600 whole REAL turns equally. The run also reports each part and source, joined messages, long rows, and a micro-average across all four scored tasks. The latter counts the 160 joined messages a second time in their new context. The separate-row long diagnostic is excluded from both combined measures. [Seed-2 results](../../eval-results/2026-12-04-official-2/README.md)
+
+REAL contains all 807 earlier public cases plus 400 WildChat first turns, 193 OpenAssistant prompter turns and 200 GSM8K questions. Within each added source two thirds of its quota targets structural features such as quotations or multiple sentences. Each call receives the unmodified whole turn, including list labels, Markdown and physical newlines. The seed-2 reader code includes the original list-gap retry and the installed brainVSS selector from `c1ca223`. Each reader also receives the complete joined text or document and its result is mapped back to the source rows under the linked-span rule. [Sampling, splits and licenses](../../eval-results/2026-12-04-official-2/real/README.md)
+
+The default and up-to-three brainVSS requests are separate API calls. Identical requests to the frozen CPU decoder can reuse the same raw worker response. spaCy and rVSS each publish one candidate. The secondary up-to-three column counts a message if any of those candidates is acceptable. Combinations select one circuit before looking up verdicts. Highest agreement across distinct readers wins, including agreement with a lower-ranked candidate. Rank breaks ties, followed by brainVSS, rVSS and spaCy in that order. With no agreement, choose the default brainVSS reading or the first available peer. For secondary coverage, promote the chosen circuit and fill the remaining slots in round-robin order. A linked-span candidate includes its text and boundaries through its span projection. [Measured combination rule](../../eval-results/2026-12-03-speed-and-combination/README.md)
+
+The judge compares distinct circuits under the official normal form. An existing frozen label match earns L9. Previously judged identical text and core reuse the blind grade. Each other distinct reading goes to Codex `gpt-6.2-sol` at medium effort with the syntax rubric, the exact text and the proposed circuit. The linked-span rubric travels only with span packets. Rejections and empty readings count in the denominator. Reader outputs, labels, verdict hashes and denominators stay in the run folder. REAL is evaluation only.
+
+From the reader checkout, with the installed CPU models and adjacent dataset:
+
+```sh
+runner=tests/benchmark/syntax/official/run-official.mjs
+node --max-old-space-size=8000 "$runner" all --version 2 --date 2026-12-04 --seed 2 --judge
+```
+
+The separate `prepare`, `read`, `judge --judge`, and `report` steps resume the same run. The archived seed-1 run uses version 1. Its definitions and commands follow.
+
+## Historical v1 decision
 
 NLU (`webmeet-dataset/nlu/`, never trained on) becomes the official benchmark for every formalization strategy, and
 the **98% target** moves to it; it is no longer measured on webmeet. Webmeet coverage is not required as long as
@@ -16,7 +31,7 @@ gap (journal, "Official benchmark").
 Why: a sample of the dataset is not fresh for a reader that trains on every dataset text
 ([Held-out measurement](held-out.md)). NLU's messages are in no training layer, by rule.
 
-## What a run contains
+### What a run contains in v1
 
 | Part | What it measures |
 | --- | --- |
@@ -30,7 +45,7 @@ news, prose, scene descriptions, encyclopedic text, stories) and 5 whole documen
 criterion was fixed before any of them had a circuit
 (`webmeet-dataset/nlu/long-texts/README.md`).
 
-## How it is scored
+### How it is scored in v1
 
 - **GOAL, judged.** NLU's labels are Codex's alone (written by Codex Sol, checked by a second Sol pass, 300 of 300
   confirmed by Codex Astra), so exact match against them would measure agreement with one model's conventions.
@@ -76,7 +91,7 @@ criterion was fixed before any of them had a circuit
 
 The NLU set itself is described on [The datasets](../evaluation/datasets.md#nlu-the-held-out-set).
 
-## How to run it
+### How to run it in v1
 
 The suite can run spaCy, rVSS and brainVSS. New runs default to spaCy and rVSS. Saved runs take their reader list from `official.json`.
 
@@ -85,7 +100,7 @@ One command per step, from `soplang-nlu`; each step can be run again and keeps w
 
 ```sh
 S=tests/benchmark/syntax/official/run-official.mjs
-node --max-old-space-size=8000 $S all --seed 7 --readers spacy,rvss,brainvss --combine spacy+rvss   # draw, read, count, table
+node --max-old-space-size=8000 $S all --version 1 --seed 7 --readers spacy,rvss,brainvss --combine spacy+rvss   # draw, read, count, table
 node --max-old-space-size=8000 $S judge --seed 7 --judge      # Codex Sol judges what waits (refuses above --max-rows 2000)
 node --max-old-space-size=8000 $S publish --seed 7            # accepted new circuits become variants (L10) in nlu/
 node --max-old-space-size=8000 $S report --seed 7             # README.md and results.json again, with the verdicts
@@ -108,7 +123,7 @@ Memory: only the labels of `nlu/` and the registry lines of the run's messages a
 so a run stays near 1 GB; earlier runs' verdicts on nlu come from their folders (nlu circuits are not put into the
 registry, since nlu is held out). CPU only.
 
-## The concatenation check
+### The concatenation check in v1
 
 An earlier note of the same day (journal, "Long-text benchmark by concatenation") gives the method for the joined
 texts: join a run's sampled messages into long texts in random order, read each long text with the streaming
@@ -124,7 +139,7 @@ Known limits:
   as a linked span (above), not counted as a failure; messages without a final mark are joined with a sentence
   boundary.
 
-## Splitting long texts
+### Splitting long texts in v1
 
 Owner's decision (2026-11-29): very long texts are formalized in parts, never cut arbitrarily.
 

@@ -9,16 +9,17 @@ retired: see the table below.
 
 ## Which formalizers are active (2026-12-03)
 
-GOAL is the share of messages whose circuit a judge accepts. "Official" is the official benchmark
-([docs/validation/official-benchmark.md](docs/validation/official-benchmark.md)), a fresh 10% sample of the NLU
-part of the dataset (run of 2026-11-30, seed 1). "Old benchmark" is the 1,831 WebMeet messages used until
-2026-11-27; the two are not comparable.
+Official v2 measures the share of turns whose default single reading is acceptable. Its headline combines 1,600 held-out NLU messages with 1,600 whole real-world prompts. Joined texts and held-out long texts are scored separately. The run also reports agreement-based combinations and acceptance with up to three readings. [Official benchmark protocol](docs/validation/official-benchmark.md)
+
+<!-- official-v2-headline -->
+
+The reader descriptions below retain results from the historical seed-1 NLU sample. The old 1,831-message WebMeet benchmark predates both official runs.
 
 | Formalizer | State |
 | --- | --- |
-| spaCy (`strategies/spacy`, with the repair files of `strategies/spacy-direct`) | **Active.** A pretrained transformer parser plus the layer that writes its circuits. Official GOAL 86.8%. |
-| rVSS (`strategies/rvss`) | **Active.** A trained vector-symbolic reader: one decision per step over a stack of open wires. Installed model `vsa2k2hmm-d20-e8` (retrained on the large set d20, installed 2026-12-01): official GOAL 88.7% (the earlier model a19b: 73.8%). spaCy and rVSS together (both readings when they differ) 94.9%. |
-| brainVSS (`strategies/brainvss`) | **Active, the priority.** The reader of the owner's book made recursive, trained on the same labels. Behind the library API since 2026-12-01: `import {brainvss} from 'soplang-nlu/strategies/brainvss'`, then `createReader({strategy: brainvss})`; it returns one best reading by default. Set `readings: 3` for alternatives. The installed model `v10-ka-c7` scored 93.69% official GOAL with 1-3 readings (1,499 of 1,600 messages accepted) and 90.38% on the [selected first reading](eval-results/2026-12-03-first-reading/README.md). For timings on all 1,600 messages and the effect of combining readers, see [CPU speed and first-reading acceptance](eval-results/2026-12-03-speed-and-combination/README.md). Usage: [strategies/brainvss/README.md](strategies/brainvss/README.md#use-from-the-library). |
+| spaCy (`strategies/spacy`, with the repair files of `strategies/spacy-direct`) | **Active.** A pretrained transformer parser plus the layer that writes its circuits. V1 GOAL 86.8%. |
+| rVSS (`strategies/rvss`) | **Active.** A trained vector-symbolic reader: one decision per step over a stack of open wires. Installed model `vsa2k2hmm-d20-e8` (retrained on the large set d20, installed 2026-12-01): v1 GOAL 88.7% (the earlier model a19b: 73.8%). spaCy and rVSS together (both readings when they differ) 94.9%. |
+| brainVSS (`strategies/brainvss`) | **Active, the priority.** The reader of the owner's book made recursive, trained on the same labels. Behind the library API since 2026-12-01: `import {brainvss} from 'soplang-nlu/strategies/brainvss'`, then `createReader({strategy: brainvss})`; it returns one best reading by default. Set `readings: 3` for alternatives. The installed model `v10-ka-c7` scored 93.69% v1 GOAL with 1-3 readings (1,499 of 1,600 messages accepted) and 90.38% on the [selected first reading](eval-results/2026-12-03-first-reading/README.md). For timings on all 1,600 messages and the effect of combining readers, see [CPU speed and first-reading acceptance](eval-results/2026-12-03-speed-and-combination/README.md). Usage: [strategies/brainvss/README.md](strategies/brainvss/README.md#use-from-the-library). |
 | DistilBERT, Prolog, Z3 (`strategies/distilbert`, `prolog`, `z3`) | **On hold** since 2026-11-27. They run, write the `syntax` schema, and took part in the conversion rounds that made the first labels. Old benchmark 76.8%, 61.6%, 59.0%. Not improved and not in the official benchmark. |
 | spacy-direct, spacy-beam, neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer | **Retired** ([docs/formalizers/retired.md](docs/formalizers/retired.md)): each is too close to one of the above. The code stays and runs by name. |
 
@@ -61,9 +62,9 @@ checkout or a copy of the package must point to it with an environment variable.
 
 | Reader | Default model folder | Environment variable | What it is |
 | --- | --- | --- | --- |
-| brainVSS | `.local-data/brainvss/model/current` (link to `v10-ka-c7-slim`, 24.0 MB) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | v10-ka-c7 continued from c6 for one epoch on v10 records. Official GOAL with 1-3 readings was 93.69% (c6 scored 93.31%). The dev-fitted first reading scored 90.38%. |
-| rVSS | `.local-data/rvss/model/current` (link to `vsa2k2hmm-d20-e8`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` | d20, 8 epochs on the large set: official GOAL 88.7% (one reading) |
-| spaCy | `~/models/sop-nlu-trf` (the transformer parser) | `SOP_NLU_SYNTAX_PYTHON`, `SOP_NLU_SYNTAX_MODEL` | official GOAL 86.8% |
+| brainVSS | `.local-data/brainvss/model/current` (link to `v10-ka-c7-slim`, 24.0 MB) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | v10-ka-c7 continued from c6 for one epoch on v10 records. V1 GOAL with 1-3 readings was 93.69% (c6 scored 93.31%). The dev-fitted first reading scored 90.38%. |
+| rVSS | `.local-data/rvss/model/current` (link to `vsa2k2hmm-d20-e8`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` | d20, 8 epochs on the large set: v1 GOAL 88.7% (one reading) |
+| spaCy | `~/models/sop-nlu-trf` (the transformer parser) | `SOP_NLU_SYNTAX_PYTHON`, `SOP_NLU_SYNTAX_MODEL` | v1 GOAL 86.8% |
 
 brainVSS and rVSS also read the station model (`models/stations/`, in git), the shared HMM of 25 word classes
 learned from raw text ([docs/project/station-model.md](docs/project/station-model.md)).
