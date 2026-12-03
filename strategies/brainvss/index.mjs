@@ -107,11 +107,29 @@ export const brainvss = {
       try {
         const input = inputOf(text)
         if (!input.words.length) throw Object.assign(Error('The message has no words.'), {status: 'no-graph'})
-        const res = await worker.ask({...input, stations: stationPosteriors(text).post, greedy: true, greedyBranch: 3,
-          beam: max > 1 ? beam : 0, nbest: beam, branch: 4})
-        if (res.error) throw Error(res.error)
-        const {readings, greedyError} = chooseReadings(text, res.greedy, res.nbest, {delta, max})
-        const info = {...diagnostics, status: 'ok', msGreedy: res.ms_greedy, msBeam: res.ms_beam ?? null, greedyLogp: res.greedy?.logp ?? null,
+        const stations = stationPosteriors(text).post
+        async function decode(input) {
+          const res = await worker.ask({...input, stations, greedy: true, greedyBranch: 3,
+            beam: max > 1 ? beam : 0, nbest: beam, branch: 4})
+          if (res.error) throw Error(res.error)
+          return {res, ...chooseReadings(text, res.greedy, res.nbest, {delta, max})}
+        }
+        let result = await decode(input)
+        let usedOriginalListGaps = false
+        let msGreedy = result.res.ms_greedy, msBeam = result.res.ms_beam ?? null
+        // A legal reading can depend on keeping the original punctuation around the labels.
+        // Retry that representation only when the marked list yielded no valid candidate.
+        if (!result.readings.length && text.includes('\n')) {
+          const original = inputOf(text, {listBoundaries: false})
+          if (original.gaps.some((gap, i) => gap !== input.gaps[i])) {
+            const retry = await decode(original)
+            msGreedy += retry.res.ms_greedy
+            if (msBeam !== null) msBeam += retry.res.ms_beam
+            if (retry.readings.length) { result = retry; usedOriginalListGaps = true }
+          }
+        }
+        const {res, readings, greedyError} = result
+        const info = {...diagnostics, ...(usedOriginalListGaps ? {usedOriginalListGaps: true} : {}), status: 'ok', msGreedy, msBeam, greedyLogp: res.greedy?.logp ?? null,
           nbest: res.nbest?.length ?? null, greedyError, nbestError: res.nbestError ?? null}
         if (!readings.length) throw Object.assign(Error(greedyError ?? res.nbestError ?? 'no valid circuit'), {info})
         return {analyses: readings.map(sop => ({sop})), analysisDiagnostics: info}

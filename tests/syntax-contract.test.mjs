@@ -131,6 +131,7 @@ test('readerInput puts enumeration boundaries before the line labels', async () 
     const {words, gaps} = readerInput(text)
     assert.deepEqual(words, wordsOf(text).map(w => w.text))
     assert.deepEqual(gaps, ['', '?', '', '', ';', '"', '', '".'])
+    assert.deepEqual(readerInput(text, {listBoundaries: false}), readerInput(text.replace(/[\r\n]/gu, ' ')))
   }
   for (const text of ['Route A. Continue.', 'Choose\nA. Blue', 'A. Blue\nC. Grey',
     'A. Blue\nsome prose\nB. Grey']) assert.deepEqual(readerInput(text), readerInput(text.replaceAll('\n', ' ')), text)
