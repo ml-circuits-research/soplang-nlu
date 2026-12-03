@@ -1,0 +1,45 @@
+{
+  "seed": "2",
+  "date": "2026-12-04",
+  "readers": [
+    "brainvss",
+    "spacy",
+    "rvss"
+  ],
+  "combine": [
+    "rvss+brainvss",
+    "spacy+brainvss",
+    "spacy+rvss+brainvss"
+  ],
+  "streamConfig": "k=2,m=0",
+  "share": 0.1,
+  "concatShare": 0.1,
+  "concatMessages": [
+    15,
+    25
+  ],
+  "judgeModel": "gpt-6.2-sol",
+  "version": 2,
+  "readerRevision": "c1ca223",
+  "realSeed": "official-real-2",
+  "realSampleSha256": "37e9ef1eee3a13fb7469d7d077689ad772d7f1a8c375cc6e4d19be0299f4d102",
+  "selectorSha256": "d8d907b23592c49b97f45ea27f156571d9757ccbd41ad9eeef320a9e43e44d0e",
+  "models": {
+    "brainvss": "v10-ka-c7-slim",
+    "rvss": "vsa2k2hmm-d20-e8",
+    "spacy": "en_core_web_trf-3.8.0"
+  },
+  "headline": "default single reading",
+  "secondary": "up to three",
+  "device": "cpu",
+  "realSources": {
+    "mtbench": 160,
+    "arc": 100,
+    "ifeval": 220,
+    "ifeval-transfer": 321,
+    "fixtures": 6,
+    "wildchat": 400,
+    "oasst2": 193,
+    "gsm8k": 200
+  }
+}
