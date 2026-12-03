@@ -81,3 +81,8 @@ test('sentence-final letters and numbers in prose cannot start an enumeration', 
   assert.deepEqual(pieces('Which? (1) Her (2) Him'), [['', 'Which?'], ['(1)', 'Her'], ['(2)', 'Him']])
   assert.deepEqual(pieces('Choose between (A) her or (B) him.'), [['', 'Choose between (A) her or (B) him.']])
 })
+
+test('a Markdown horizontal rule separates adjacent prose and keeps its counted symbols', () => {
+  assert.deepEqual(pieces('One\n* * *\nTwo'), [['', 'One'], ['', '* * *'], ['', 'Two']])
+  assert.deepEqual(pieces('One\n\n---\nTwo'), [['', 'One'], ['', 'Two']])
+})
