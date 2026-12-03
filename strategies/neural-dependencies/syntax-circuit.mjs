@@ -399,6 +399,16 @@ export function wiresOf(units) {
     // describes it ("quick question: what is a block diagram good for")
     const asking = ['relcl', 'acl'].includes(unit.dep) && units[firstOf(unit) - 1]?.value === ':' && opensWithQuestion(unit)
     if ((!['relcl', 'advcl', 'acl'].includes(standing(unit)) || asking) && !opener(unit) && !fused) {
+      // 95. A direct copular question can leave "what" or "which" in the
+      // complement ("today is which date"). A following clause can instead
+      // complete a free relative ("that is what I ordered").
+      if (unit.dep === 'ROOT' && verb.lemma === 'be' && subject && subject.index < lead.index) {
+        const complement = parts.find(part => part.index > verb.index && ['attr', 'ccomp', 'dobj'].includes(part.dep))
+        const wh = complement && units[firstOf(complement)]
+        if (wh && !wh.quoted && ['what', 'which'].includes(wh.lower) &&
+            (wh === complement || wh.dep === 'det' && wh.head === complement.index) &&
+            !units.some(part => verbal(part) && withinUnit(part, complement))) return 'interrogative'
+      }
       // inversion: a tensed or modal verb form before the subject. A base form before it is no question ("let us go").
       if (subject && lead.index < subject.index && leading !== 'VB') {
         // what opens the clause: joining and discourse words, and a clause set beside it ("drop in a tree, would you")
