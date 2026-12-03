@@ -118,25 +118,7 @@ export function goldCuts(text, sop) {
   return {valid: true, n: model.n, cuts, safe: cuts.filter(x => x.safe).map(x => x.at), unsafe: cuts.filter(x => !x.safe).map(x => x.at)}
 }
 
-/**
- * Concatenate the circuits of consecutive parts of a text, in order, with wire ids renamed (`w1`, `w2`, ... in the
- * order the wires are written; the order of the wires is kept).
- * @param parts [{sop}]  @returns sop
- */
-export function concatCircuits(parts) {
-  let next = 0
-  const lines = []
-  for (const part of parts) {
-    if (!part.sop) continue
-    const wires = parseCircuit(part.sop)
-    const name = new Map(wires.map(w => [w.id, 'w' + (++next)]))
-    for (const w of wires) {
-      const slots = w.slots.map(([k, raw]) => `${k}=${raw.startsWith('$') ? '$' + (name.get(raw.slice(1)) ?? raw.slice(1)) : raw}`)
-      lines.push([`@${name.get(w.id)} ${w.type}`, ...slots].join(' '))
-    }
-  }
-  return lines.join('\n')
-}
+export {concatCircuits} from '../../../../lib/segmented-reader.mjs'
 
 /**
  * The sub-circuit of the wires whose words lie in [a, b) (word positions of the whole text), in the order they are
