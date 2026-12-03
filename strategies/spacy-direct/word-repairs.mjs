@@ -896,6 +896,23 @@ export function repairWords(units) {
     changed++
   }
 
+  // 96. In "let's go", a parser may make "let" an auxiliary of "go".
+  // Restore the imperative with a bare infinitival complement. Rule 6 then
+  // attaches the contracted object pronoun to "let" as in "let us go".
+  for (const letVerb of units) {
+    if (letVerb.quoted || letVerb.lower !== 'let' || letVerb.dep !== 'aux') continue
+    const action = units[letVerb.head], us = units[letVerb.index + 1]
+    if (!us || !["'s", 'us'].includes(us.lower) || us.tag !== 'PRP' || us.head !== action.index ||
+        !SUBJECT.has(us.dep) || !verbal(action) || action.tag !== 'VB' || action.index <= us.index) continue
+    letVerb.head = action.head === action.index ? letVerb.index : action.head
+    letVerb.dep = action.dep
+    letVerb.pos = 'VERB'
+    for (const part of under(action)) if (part.index < letVerb.index) part.head = letVerb.index
+    action.head = letVerb.index
+    action.dep = 'ccomp'
+    changed++
+  }
+
   // 6. "me", "us", "him", "them" and the "'s" of "let's" are the object forms of the personal
   //    pronouns: none is a subject. One that the parser made the subject of a verb that completes the
   //    verb before the pronoun ("let's go", "make them stay") is the object of that verb.
