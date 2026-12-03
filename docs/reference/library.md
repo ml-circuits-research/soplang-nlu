@@ -101,6 +101,9 @@ Everything a formalizer needs is in `soplang-nlu/lib/syntax.mjs`, exported from 
 
 A strategy declares `schema: 'syntax'`. Its `analyse(text)` returns `{analyses: [{sop}]}` with one circuit. The common reader `createReader({strategy})` checks that circuit with `validateSyntax` and returns it only when it is valid. No knowledge repository is read, and the environment variable `SOP_KNOWLEDGE_DIR` plays no part.
 
+For a whole turn, the adapter requests `readerInput(text, {segments: true})`. Each segment gives UTF-16 source offsets `start`, `body` and exclusive `end`. The prefix from `start` to `body` belongs to the item or heading. A `literal` segment holds surface text such as a fenced code block. Source slices retain their punctuation. An unmarked line break may wrap a sentence. The adapter reads segments in order, attaches visible labels, renames local wire IDs, and checks the joined circuit against the original text. Its first candidate uses each segment's first reading. Within the requested budget, alternatives vary one segment at a time. If a segment yields no valid reading or the composition fails alignment, the same engine can still propose a complete-turn reading. The existing two-field `readerInput(text)` form supplies word and gap arrays to model workers.
+
+
 The rules a circuit must follow: [The five rules](../schema/rules.md). The contract step by step: [Write a new formalizer](../guides/write-a-formalizer.md).
 
 ## Measuring speed
