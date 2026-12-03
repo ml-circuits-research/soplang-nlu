@@ -67,3 +67,9 @@ test('underlined headings and wrapped block quotations end before the following 
   assert.deepEqual(pieces('Heading\n===\nFirst. Next.'), [['', 'Heading'], ['', '==='], ['', 'First.'], ['', 'Next.']])
   assert.deepEqual(pieces('> A soft\n> wrap\nOutside.'), [['>', 'A soft\n> wrap'], ['', 'Outside.']])
 })
+
+test('a triple-backtick span closed on its opening line stays inside the sentence', () => {
+  const text = '```x. y``` is shown. Again.'
+  assert.deepEqual(pieces(text), [['', '```x. y``` is shown.'], ['', 'Again.']])
+  assert.ok(readerInput(text, {segments: true}).segments.every(s => !s.literal))
+})
