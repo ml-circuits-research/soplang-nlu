@@ -1,27 +1,41 @@
 # en.goal/linking: the linking words (prepositions and subordinating conjunctions) and the role each becomes
-# (docs/semantic-goal/form.md, "When a role is not decided"). One wire per row, read in order for a word:
+# (docs/semantic-goal/form.md, settled case 23: no linking word is a key; owner, 2026-12-04 21:45). One wire per row,
+# read in order for a word:
 #   sure=R      the role is R whatever follows;
 #   when=C role=R   the role is R when condition C holds (conditions the engine knows: passive = the clause is
 #               passive; person = the thing is the user, the assistant or a person pronoun; clause = the thing is
 #               a clause; name = the thing is a proper name (a person or a place: not decided, the first may= is
-#               taken and the decision logged); clause_theme = a clause and the verb has no other theme; after_verb = the clause comes after the verb; event = the word joins a thing to an action ("remind me of X"); time_word = the thing is a deictic time adverb (words.sop); plain = the thing has no
+#               taken and the decision logged); clause_theme = a clause and the verb has no other theme; after_verb = the clause comes after the verb; event = the word joins a thing to an action ("remind me of X"); time_word = the thing is a deictic time adverb (words.sop); time_value = the thing says a time by the tables (a deictic time adverb, a date written with an ordinal) or is a number with a unit ("within 2 days"); plain = the thing has no
 #               number word; quantity = the thing has a number word);
-#   polarity=asked  the clause it opens is a yes-or-no question ("check if…");
+#   polarity=V  the thing or the clause it opens gets this polarity: asked ("check if…"), negative ("without sugar",
+#               "unless it rains");
 #   may=R       a role the word can have when it is not decided: the candidates of the decision point "role of a
-#               linking word". When no row decides, the linking word stays as its own key.
-# The schema (schemas/semantic-goal/schema.sop) declares every word that can stay as a key. A marker of several words
-# ("out of", "based on") is read by its first word when that word has rows here, otherwise by its last linking word.
+#               linking word", in order of preference; the first is taken and the decision logged;
+#   relation=V  the order or position the word gives (schemas/semantic-goal/schema.sop, key `relation`), written on
+#               the thing's wire when the role is time, location or destination ("until Friday": time=$i1, @i1 …
+#               concept="friday" relation=until). "between" makes one wire with the things as `theme`.
+# A marker of several words ("out of", "based on") is read by its first word when that word has rows here, otherwise
+# by its last linking word. Only linking words are named here.
+@en.goal.link.about.time en.goal.linking word="about" when=time_value role=time relation=around
 @en.goal.link.about en.goal.linking word="about" sure=topic
 @en.goal.link.out en.goal.linking word="out" sure=source
 @en.goal.link.off en.goal.linking word="off" sure=source
 @en.goal.link.into en.goal.linking word="into" sure=destination
 @en.goal.link.onto en.goal.linking word="onto" sure=destination
-@en.goal.link.toward en.goal.linking word="toward" sure=destination
-@en.goal.link.towards en.goal.linking word="towards" sure=destination
-@en.goal.link.during en.goal.linking word="during" sure=time
+@en.goal.link.toward en.goal.linking word="toward" sure=destination relation=toward
+@en.goal.link.towards en.goal.linking word="towards" sure=destination relation=toward
+@en.goal.link.during en.goal.linking word="during" sure=time relation=during
+@en.goal.link.throughout en.goal.linking word="throughout" sure=time relation=during
 @en.goal.link.if.theme en.goal.linking word="if" when=clause_theme when=after_verb role=theme polarity=asked
 @en.goal.link.if en.goal.linking word="if" sure=condition
+@en.goal.link.unless en.goal.linking word="unless" sure=condition polarity=negative
 @en.goal.link.because en.goal.linking word="because" sure=cause
+@en.goal.link.although en.goal.linking word="although" sure=concession
+@en.goal.link.though en.goal.linking word="though" sure=concession
+@en.goal.link.despite en.goal.linking word="despite" sure=concession
+@en.goal.link.except en.goal.linking word="except" sure=exception
+@en.goal.link.than en.goal.linking word="than" sure=standard
+@en.goal.link.per en.goal.linking word="per" sure=rate
 @en.goal.link.from.time en.goal.linking word="from" when=time_word role=time
 @en.goal.link.from en.goal.linking word="from" sure=source
 @en.goal.link.by.passive en.goal.linking word="by" when=passive role=agent
@@ -34,33 +48,54 @@
 @en.goal.link.of.clause en.goal.linking word="of" when=clause role=topic
 @en.goal.link.of.event en.goal.linking word="of" when=event role=topic
 @en.goal.link.of.plain en.goal.linking word="of" when=plain role=possessor
-@en.goal.link.of en.goal.linking word="of" may=possessor may=theme may=quantity
+@en.goal.link.of en.goal.linking word="of" may=possessor may=theme may=whole
 @en.goal.link.for en.goal.linking word="for" may=beneficiary may=purpose may=duration may=cause may=time
 @en.goal.link.in en.goal.linking word="in" may=location may=time may=manner may=destination may=duration
 @en.goal.link.on en.goal.linking word="on" may=location may=time may=topic
+@en.goal.link.upon en.goal.linking word="upon" may=location may=time may=topic
 @en.goal.link.at en.goal.linking word="at" may=location may=time
 @en.goal.link.with en.goal.linking word="with" may=instrument may=accompanier may=manner
-@en.goal.link.around en.goal.linking word="around" may=location may=time
-@en.goal.link.outside en.goal.linking word="outside" sure=location
-@en.goal.link.inside en.goal.linking word="inside" sure=location
-@en.goal.link.after en.goal.linking word="after" may=time
-@en.goal.link.before en.goal.linking word="before" may=time
-@en.goal.link.since en.goal.linking word="since" may=time may=cause
-@en.goal.link.until en.goal.linking word="until" may=time
-@en.goal.link.while en.goal.linking word="while" may=time
+@en.goal.link.without en.goal.linking word="without" may=accompanier may=instrument may=manner polarity=negative
+@en.goal.link.after en.goal.linking word="after" sure=time relation=after
+@en.goal.link.before en.goal.linking word="before" sure=time relation=before
+@en.goal.link.until en.goal.linking word="until" sure=time relation=until
+@en.goal.link.till en.goal.linking word="till" sure=time relation=until
+@en.goal.link.since.clause en.goal.linking word="since" when=clause may=cause may=time relation=since
+@en.goal.link.since en.goal.linking word="since" sure=time relation=since
+@en.goal.link.while en.goal.linking word="while" may=time may=concession relation=during
 @en.goal.link.when.clause en.goal.linking word="when" when=clause role=time
 @en.goal.link.when en.goal.linking word="when" may=time may=condition
-@en.goal.link.unless en.goal.linking word="unless" may=condition
+@en.goal.link.around.time en.goal.linking word="around" when=time_value role=time relation=around
+@en.goal.link.around en.goal.linking word="around" sure=location relation=around
+@en.goal.link.within.time en.goal.linking word="within" when=time_value role=time relation=within
+@en.goal.link.within en.goal.linking word="within" sure=location relation=within
+@en.goal.link.between.time en.goal.linking word="between" when=time_value role=time relation=between
+@en.goal.link.between en.goal.linking word="between" sure=location relation=between
+@en.goal.link.among en.goal.linking word="among" may=location may=whole relation=between
+@en.goal.link.near.time en.goal.linking word="near" when=time_value role=time relation=near
+@en.goal.link.near en.goal.linking word="near" sure=location relation=near
+@en.goal.link.beside en.goal.linking word="beside" sure=location relation=near
+@en.goal.link.inside en.goal.linking word="inside" sure=location relation=inside
+@en.goal.link.outside en.goal.linking word="outside" sure=location relation=outside
+@en.goal.link.above en.goal.linking word="above" sure=location relation=above
+@en.goal.link.below en.goal.linking word="below" sure=location relation=below
+@en.goal.link.under en.goal.linking word="under" sure=location relation=below
+@en.goal.link.beneath en.goal.linking word="beneath" sure=location relation=below
+@en.goal.link.behind en.goal.linking word="behind" sure=location relation=behind
+@en.goal.link.across en.goal.linking word="across" sure=location relation=across
+@en.goal.link.along en.goal.linking word="along" sure=location relation=along
+@en.goal.link.against en.goal.linking word="against" sure=location relation=against
+@en.goal.link.beyond.time en.goal.linking word="beyond" when=time_value role=time relation=beyond
+@en.goal.link.beyond en.goal.linking word="beyond" sure=location relation=beyond
+@en.goal.link.past.time en.goal.linking word="past" when=time_value role=time relation=after
+@en.goal.link.past en.goal.linking word="past" sure=location relation=beyond
+@en.goal.link.up en.goal.linking word="up" may=destination may=location
+@en.goal.link.down en.goal.linking word="down" may=location may=destination
 @en.goal.link.over en.goal.linking word="over" may=location may=time may=topic
-@en.goal.link.through en.goal.linking word="through" may=location may=instrument
-@en.goal.link.within en.goal.linking word="within" may=location may=time may=duration
+@en.goal.link.through en.goal.linking word="through" may=location may=instrument relation=through
+@en.goal.link.via en.goal.linking word="via" may=instrument may=location
 @en.goal.link.as en.goal.linking word="as" may=manner
 @en.goal.link.like en.goal.linking word="like" may=manner
-@en.goal.link.between en.goal.linking word="between" may=location may=time
-@en.goal.link.per en.goal.linking word="per"
-@en.goal.link.than en.goal.linking word="than"
 @en.goal.link.whether.clause en.goal.linking word="whether" when=clause role=theme polarity=asked
 @en.goal.link.whether en.goal.linking word="whether" may=theme
 @en.goal.link.so en.goal.linking word="so" may=purpose may=cause
-@en.goal.link.via en.goal.linking word="via" may=instrument may=location
-@en.goal.link.although en.goal.linking word="although"

@@ -78,7 +78,7 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 
 **Standard.** Events with roles, thematic roles, meaning graphs without grammar words, new and known things, dialogue acts: see the table in [Research this follows](research.md#research-this-follows).
 
-**New here.** The type of every wire, also of a described thing, says what a later stage must do with it. The circuit of each goal is complete by itself. An undecided linking word stays visible as a key, so the unstandardised part can be counted.
+**New here.** The type of every wire, also of a described thing, says what a later stage must do with it. The circuit of each goal is complete by itself. No linking word stays as a key: every link is a standard role, and order or position is a `relation` value on the thing's wire ([settled case 23](form.md#settled-cases)).
 
 **Particular.** The examples are English and were written for this draft; labelled real sessions will replace them.
 

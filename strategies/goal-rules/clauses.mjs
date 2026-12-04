@@ -465,13 +465,13 @@ function event(info) {
     put(n, 'time', v)
   }
   let compValues = nominal.filter(id => !timeIds.has(id)).map(id => ({id, values: convertArg(ctx, id, 'complement', n, info)}))
-  // A rate: "12 euros an hour" — a thing with "a"/"an" and nothing else, after a thing with a number, is `per`.
+  // A rate: "12 euros an hour" — a thing with "a"/"an" and nothing else, after a thing with a number, is `rate`.
   compValues = compValues.filter(({id, values}, i) => {
     const wire = ctx.byId.get(id), prev = compValues[i - 1]?.values.find(v => v.node)?.node
     const deps = wire?.type === 'syntax.nominal' ? vals(wire, 'dependent').map(lower) : []
     const thing = values.find(v => v.node)?.node
     if (i > 0 && prev && prev.slots.some(([k, v]) => k === 'quantity' && v.num !== undefined) && deps.length === 1 && rowOf(deps[0], 'article')?.attrs.sign?.[0] === 'new' && thing) {
-      put(prev, 'per', thing.concept ? {word: thing.concept} : {node: thing}); thing.discarded = true
+      put(prev, 'rate', thing.concept ? {word: thing.concept} : {node: thing}); thing.discarded = true
       return false
     }
     return true
@@ -615,29 +615,77 @@ function isPerson(v) {
 }
 const isName = v => !!v.node && v.node.kind === 'thing' && v.node.names.length > 0 && !v.node.concept
 
-/** The role key of a linking word (linking.sop), deciding where the table leaves several roles. */
-function linkRole(ctx, marker, facts, out = {}) {
+/** The linking word of a marker that linking.sop knows: a marker of several words ("out of", "based on") is read by
+ * its first word when that word has rows, otherwise by its last linking word. */
+function linkWordOf(marker) {
   const words = lower(marker).split(/\s+/u)
-  const w = tables.linking.has(words[0]) ? words[0] : [...words].reverse().find(x => tables.linking.has(x) || goalSchema.slots[x]) ?? words.at(-1)
+  return tables.linking.has(words[0]) ? words[0] : [...words].reverse().find(x => tables.linking.has(x)) ?? words.at(-1)
+}
+// The roles that carry the order or position of a relation word on the thing's wire (form.md, settled case 23).
+const RELATION_ROLES = new Set(['time', 'location', 'destination'])
+/** The relation value (order or position) a linking word gives in a role, or null. */
+function relationOf(w, role, row) {
+  if (!RELATION_ROLES.has(role)) return null
+  return (row && one(row, 'relation')) ?? (tables.linking.get(w) ?? []).map(r => one(r, 'relation')).find(Boolean) ?? null
+}
+
+/**
+ * The role of a linking word (linking.sop), deciding where the table leaves several roles. No linking word is a key
+ * (owner, 2026-12-04): an undecided word takes the first of its candidate roles, through decide(). out receives the
+ * relation (order or position) and the polarity the word gives to the thing.
+ */
+function linkRole(ctx, marker, facts, out = {}) {
+  const w = linkWordOf(marker)
   if (w === '\'s' || w === '’s') return 'possessor'
   const rows = tables.linking.get(w) ?? []
+  const finish = (row, role) => {
+    if (one(row, 'polarity')) out.polarity = one(row, 'polarity')
+    const relation = relationOf(w, role, row)
+    if (relation) out.relation = relation
+    return role
+  }
   for (const row of rows) {
-    if (one(row, 'sure')) return one(row, 'sure')
+    if (one(row, 'sure')) return finish(row, one(row, 'sure'))
     if (row.attrs.when && row.attrs.when.every(c => holds(c, facts))) {
-      if (one(row, 'polarity')) out.polarity = one(row, 'polarity')
-      if (one(row, 'role')) return one(row, 'role')
+      if (one(row, 'role')) return finish(row, one(row, 'role'))
       const options = (row.attrs.may ?? []).map(role => ({label: role}))
-      return decide(ctx.memory, 'linking-role', options, {rule: 'first', part: ctx.part}).label
+      return finish(row, decide(ctx.memory, 'linking-role', options, {rule: 'first', part: ctx.part}).label)
     }
   }
-  const may = rows.filter(row => !row.attrs.when).flatMap(row => row.attrs.may ?? [])
-  const candidates = [{label: w}, ...may.map(role => ({label: role}))]
-  if (goalSchema.slots[w]) return decide(ctx.memory, 'linking-role', candidates, {chosen: candidates[0], part: ctx.part}).label
-  if (may.length) return decide(ctx.memory, 'linking-role', candidates.slice(1), {rule: 'first', part: ctx.part}).label
+  const open = rows.filter(row => !row.attrs.when && (row.attrs.may ?? []).length)
+  const may = open.flatMap(row => row.attrs.may)
+  if (may.length) return finish(open[0], decide(ctx.memory, 'linking-role', may.map(role => ({label: role})), {rule: 'first', part: ctx.part}).label)
   count(ctx.memory, 'linkingWordsDropped')
   ctx.memory.stats.droppedLinking ??= {}
   ctx.memory.stats.droppedLinking[w] = (ctx.memory.stats.droppedLinking[w] ?? 0) + 1
   return null
+}
+
+/**
+ * The values of a role with what the linking word gives the thing (form.md, settled case 23): the relation goes on the
+ * thing's wire ("until Friday": a wire concept="friday" relation=until); "between" makes one wire with the things as
+ * `theme`; a polarity ("without", "unless") goes on the thing. A word, a number or an atom gets a wire of its own; a
+ * thing bound to an earlier one, or one that already has a relation, is held by a new wire as its `theme`.
+ */
+function decorate(values, {relation, polarity} = {}) {
+  if (!relation && !polarity) return values
+  const holder = () => node('thing', {type: 'info', sign: 'new'})
+  if (relation === 'between') {
+    const h = holder()
+    for (const v of values) put(h, 'theme', v)
+    put(h, 'relation', {atom: relation})
+    if (polarity) h.polarity = polarity
+    return [{node: h}]
+  }
+  return values.map(v => {
+    let t
+    if (v.node && !v.node.target && v.node.kind !== 'ref' && !v.node.isGoal && !has(v.node, 'relation')) t = v.node
+    else if (v.word) t = node('thing', {type: 'info', sign: 'new', concept: v.word})
+    else { t = holder(); put(t, 'theme', v) }
+    if (relation) put(t, 'relation', {atom: relation})
+    if (polarity) t.polarity ??= polarity
+    return {node: t}
+  })
 }
 
 function relation(info, n, r) {
@@ -662,7 +710,7 @@ function relation(info, n, r) {
     const nestedMood = role === 'condition' ? 'condition' : info.mood
     for (const t of clauseTargets) {
       const inner = convertClause(ctx, t, {nested: {mood: nestedMood, controller: controller.length ? controller : n.slots.filter(([k]) => k === 'agent').map(([, v]) => v), role}})
-      if (inner?.node) { inner.node.nestedRole = role; if (out.polarity && inner.node.kind === 'event') inner.node.polarity ??= out.polarity; put(n, role, {node: inner.node}) }
+      if (inner?.node) { inner.node.nestedRole = role; if (out.polarity && inner.node.kind === 'event') inner.node.polarity ??= out.polarity; if (out.relation) put(inner.node, 'relation', {atom: out.relation}); put(n, role, {node: inner.node}) }
     }
     if (clauseTargets.length > 1) count(ctx.memory, 'coordinatedClausesInOneRole')
     return
@@ -671,9 +719,13 @@ function relation(info, n, r) {
   if (!marker) { for (const v of values) put(n, 'theme', v); return }
   const facts = {event: n.kind === 'event' && !!n.concept, passive: info.passive, person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')),
     plain: !values.some(v => v.node && has(v.node, 'quantity')), quantity: values.some(v => v.node && has(v.node, 'quantity'))}
-  let role = values.some(v => v.word && isClass(v.word, 'time_adverb')) || timeWords(target) && !/^(?:from|to|until|till|since|before|after|by)$/u.test(lower(marker)) ? 'time' : linkRole(ctx, marker, facts)
+  facts.time_value = facts.time_word || timeWords(target) || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
+  const out = {}
+  const timeForced = values.some(v => v.word && isClass(v.word, 'time_adverb')) || timeWords(target) && !/^(?:from|to|until|till|since|before|after|by)$/u.test(lower(marker))
+  const role = timeForced ? 'time' : linkRole(ctx, marker, facts, out)
   if (!role) return
-  for (const v of values) put(n, role, v)
+  if (timeForced) { const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
+  for (const v of decorate(values, out)) put(n, role, v)
 }
 
 const verbAtOf = (ctx, clause) => (ctx.pos.get(clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1
@@ -986,7 +1038,10 @@ function nominal(ctx, wire, role, owner, info) {
       const inner = convertClause(ctx, target, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: n}})
       if (!inner?.node) continue
       if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
-      else { const role = linkRole(ctx, marker, {clause: true, clause_theme: false}); if (role) put(n, role, {node: inner.node}) }
+      else {
+        const out = {}, role = linkRole(ctx, marker, {clause: true, clause_theme: false}, out)
+        if (role) for (const v of decorate([{node: inner.node}], out)) put(n, role, v)
+      }
       continue
     }
     const values = convertArg(ctx, target.id, 'relation', n, info)
@@ -1001,11 +1056,14 @@ function nominal(ctx, wire, role, owner, info) {
     }
     const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
       time_word: values.some(v => v.word && isClass(v.word, 'time_adverb'))}
-    let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'of' : linkRole(ctx, marker, facts)
-    if (n.refKind === 'one' && roleKey === 'of') n.partitive = values.find(v => v.node)?.node
-    if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) roleKey = 'time'
+    facts.time_value = facts.time_word || timeWords(target) || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
+    // "one of the cookies": the whole the one is taken from (partitive).
+    const out = {}
+    let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out)
+    if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
+    if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
     if (!roleKey) continue
-    for (const v of values) put(n, roleKey, v)
+    for (const v of decorate(values, out)) put(n, roleKey, v)
   }
   // A thing with a possessor and no article should already exist ("the catcher's mitt", "John's party").
   if (!n.sign && (has(n, 'possessor') || n.possessed)) n.sign = 'known'

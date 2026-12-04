@@ -18,7 +18,7 @@ import {appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync, mk
 import {homedir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {readCsv} from '../syntax/lib.mjs'
-import {goalCore, goalSchema, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
+import {goalCore, goalSchema, isLinkingWord, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {createGoalSession, messagesOf} from '../../../lib/goal-session.mjs'
 import {goalRules} from '../../../strategies/goal-rules/index.mjs'
 import {overlap} from './overlap.mjs'
@@ -73,8 +73,8 @@ if (phase === 'read') {
   console.log(`${read} pieces read (part ${part}/${parts} of ${pieces.length})`)
 }
 
-// The linking words the schema declares as keys (the undecided roles).
-const LINKING = new Set(goalSchema.order.slice(goalSchema.order.indexOf('depends') + 1))
+// Linking words written as keys (no longer allowed since 2026-12-04, form.md settled case 23; counted if a reader writes them).
+const LINKING = {has: key => !goalSchema.slots[key] && isLinkingWord(key)}
 /** The wires of a goal itself and its things (not the copies of linked goals). */
 function ownWires(sop) {
   let wires

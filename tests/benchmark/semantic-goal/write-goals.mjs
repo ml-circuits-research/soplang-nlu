@@ -9,7 +9,7 @@
 // validateGoals (content, grammar, invented, vague, order): recorded, not a reason to send back, because the checker's
 // word tables have known gaps (eval-results/2026-12-04-semantic-goal-1/README.md).
 // The prompt starts with a fixed head, identical in every call: the judge's rules of the form (judge-rules.md), the
-// settled cases of docs/semantic-goal/form.md, the schema keys, 12 rows of the seed and the 6 examples of
+// settled cases of docs/semantic-goal/form.md, the schema keys, 12 rows of the seed and the 9 examples of
 // writer-examples.jsonl beside this file (composed from the specification, not rows of a benchmark). Then the rows.
 // Resumable: a row already in <written.jsonl> (same key) is skipped. --part i/n takes every n-th batch (at most 3
 // Codex jobs in parallel). Codex runs as `codex exec … --sandbox read-only --ephemeral` with the prompt on stdin; run

@@ -51,12 +51,12 @@ A thing named by several wires of the circuit is one wire. That shared wire is h
 "Summarize the following text in two sentences: …"
 
 ```sop
-@g1 semantic-goal.task concept="summarize" agent=assistant theme=$a1 in=$t1
+@g1 semantic-goal.task concept="summarize" agent=assistant theme=$a1 manner=$t1
 @a1 semantic-goal.attachment concept="text" text="The city council met on Monday. It approved the new budget."
 @t1 semantic-goal.task concept="sentence" quantity=2
 ```
 
-"in two sentences" keeps its linking word: its role is not decided.
+"in two sentences" is the form of the result: `manner` (no linking word is a key; [settled case 23](form.md#settled-cases)).
 
 "If it rains tomorrow, cancel the picnic."
 

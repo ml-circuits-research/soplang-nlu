@@ -31,6 +31,9 @@ test('form: each broken variant is rejected with its own finding', () => {
   const form = sop => checkForm(sop).map(f => f.code)
   assert.ok(form(edit(g, 'semantic-goal.info', 'semantic-goal.statement')).includes('unknown-type'))
   assert.ok(form(edit(g, 'location=', 'place=')).includes('unknown-key'))
+  // No linking word is a key (settled case 23).
+  assert.ok(form(edit(g, 'location=', 'in=')).includes('linking-word-key'))
+  assert.ok(form(edit(g, 'location="Rome"', 'location=$i1') + '\n@i1 semantic-goal.info concept="Rome" relation=nearby').includes('unknown-value'))
   assert.ok(form(edit(g, 'location="Rome"', 'location="in Rome"')).includes('several-words'))
   assert.ok(form(edit(g, 'agent=$q1', 'agent=$q9')).includes('missing-wire'))
   assert.ok(form(edit(g, 'tense=present agent=$q1', 'agent=$q1 tense=present')).includes('key-order'))
@@ -111,7 +114,8 @@ test('session: a constraint stays in force for later requests until one with the
   assert.equal(session.memory.standing.length, 1)
   await session.send('From now on, answer in French.')
   const replaced = (await session.send('What is the capital of Australia?')).goals[0].sop
-  assert.match(replaced, /in="French"/u)
+  // "in" is not decided by the tables: the first candidate role (location) is taken and the decision logged.
+  assert.match(replaced, /location="French"/u)
   assert.doesNotMatch(replaced, /Romanian/u)
   await session.close()
 })

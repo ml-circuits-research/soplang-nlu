@@ -35,7 +35,7 @@ Three atoms can stand in any role:
 | "he", "she", "it", "they", "the X" said before | The wire or word of the thing meant. |
 | "I", "you", "my", "your" | `user`, `assistant`. |
 | Subject and object; passive; command | `agent`, `theme`, `recipient`. A passive sentence gets the same roles as its active form. A command has `agent=assistant`. |
-| Prepositions; adverbs of place and time | A circumstance role: `location`, `time`, `source`, `destination` and the others below. |
+| Prepositions; adverbs of place and time | A circumstance role: `location`, `time`, `source`, `destination` and the others below, by meaning. Order or position ("until", "before", "between", "near") is also `relation` on the thing's wire (settled case 23). |
 | Auxiliaries and verb endings | `tense`, `aspect`, `modality`, `polarity=negative`. The verb is written in base form. |
 | "do" in a question; "Can you…", "Could you…", "Please" as a request | Nothing: the type of the wire already says it. |
 | "who", "what", "where", "when", "why", "how" | `asked`, in the role where the answer goes. |
@@ -49,7 +49,7 @@ Three atoms can stand in any role:
 | "or" between things | A wire that lists the alternatives in `either`: for "tea or coffee", `either="tea" either="coffee"`. The role points at that wire. |
 | "and", "then", "now" between requests | Separate circuits in order, with `depends` where one needs the other's result. |
 
-**When a role is not decided.** Some linking words have several meanings ("for", "with", "in"). When the role cannot be decided, the linking word stays as its own key: `for=$i1`, `in="Romanian"`. The count of such keys in a dataset measures what is not standardised yet.
+**No linking word is a key** (owner, 2026-12-04). Every link is a standard role of the schema. A linking word with several meanings ("of", "in", "for", "with", "on", "by", "as", "like", "at", "to", "about", "over", "through") gets the role its meaning has in the sentence: "answer in Romanian" is `manner="Romanian"`, "a gift for Ana" is `beneficiary="Ana"`. A word of order or position ("until", "after", "between", "near") also gets a standard role, and the order or position becomes the `relation` value on the thing's wire (settled case 23). The checker reports a linking word written as a key (`linking-word-key`).
 
 ## The roles
 
@@ -73,6 +73,10 @@ Three atoms can stand in any role:
 | `duration` | For how long. |
 | `frequency` | How often. |
 | `accompanier` | Together with whom or what. |
+| `whole` | The whole a part or member is taken from (partitive): "one of the actors" is `quantity=1 whole=$q1`. |
+| `concession` | In spite of what: "although it rains", "despite the cost". |
+| `standard` | What a comparison is made against ("than", "as … as"): "cheaper than the train" is `more="cheap" standard=$q1`. |
+| `exception` | What is left out ("except", "apart from"): "every day except Sunday" is `concept="day" quantity=all exception="Sunday"`. |
 
 The other keys of a wire:
 
@@ -83,6 +87,9 @@ The other keys of a wire:
 | `property` | A describing word. |
 | `most`, `more`, `less`, `least` | A property held in a higher or lower degree. |
 | `quantity`, `minimum`, `maximum` | How many: a number; for `quantity` also `all`, `some`, `none`, `several`, `more`, `less`, `asked`. |
+| `unit` | The unit a quantity is measured in: "8 ounces of milk" is `concept="milk" quantity=8 unit="ounce"`. |
+| `rate` | The unit each quantity is counted against ("per", "a", "an", "each"): "12 euros an hour" is `concept="euro" quantity=12 rate="hour"`. |
+| `relation` | How the thing stands to what it is said of, in order or position: `before`, `after`, `until`, `since`, `during`, `within`, `between`, `around`, `near`, `inside`, `outside`, `above`, `below`, `behind`, `across`, `along`, `against`, `beyond`, `toward`, `through`. Settled case 23. |
 | `tense` | `past`, `present`, `future`: when it holds, relative to the moment of speaking. Written for statements and questions about facts. A request and a condition have none. |
 | `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds); both for the perfect progressive. |
 | `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
@@ -110,7 +117,7 @@ When the thing was already said in the session, no new wire is written: the earl
 
 ```sop
 @g1 semantic-goal.info concept="plan" tense=present aspect=progressive agent=user theme=$i1
-@i1 semantic-goal.info concept="party" property="birthday" for=$q1
+@i1 semantic-goal.info concept="party" property="birthday" beneficiary=$q1
 @q1 semantic-goal.query concept="daughter" possessor=user
 ```
 
@@ -127,13 +134,13 @@ Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-sem
 | 1. A question that asks what something is | A query wire with no `concept` and the thing in `topic`. "What is a language model?": `@g1 semantic-goal.query topic=$q1`, `@q1 semantic-goal.query concept="model" property="language"`. A question for a thing found by its description stays the thing itself ("the capital of Australia"). |
 | 2. The gap of a relative clause | The clause is a wire under `property` of the thing; the role of the gap is left out, because it is the thing that holds the property. "Which books did Tolkien write?": `@g1 semantic-goal.query concept="book" property=$q1`, `@q1 semantic-goal.query concept="write" tense=past agent="Tolkien"`. |
 | 3. Phrasal verbs and fixed idioms | One `concept`: the words in base form joined by hyphens. "Find out the price": `concept="find-out" theme="price"`; "they hit it off": `concept="hit-it-off"`. |
-| 4. "each", "per", "a", "an" for a rate | The counted thing carries `per` with the unit; "each X" as subject is X with `quantity=all`. "Each table has 4 legs": `agent=$i1 theme=$i2`, `@i1 … concept="table" quantity=all`, `@i2 … concept="leg" quantity=4 per="table"`. |
-| 5. Amounts without a stated degree | `quantity=more` or `quantity=less`; an approximate number is `around=N`; "more than N", "less than N" of counted things are `minimum=N+1`, `maximum=N-1`. "Tell me more": `theme=$t1`, `@t1 semantic-goal.task quantity=more`; "about 4000 words": `concept="word" around=4000`. |
+| 4. "each", "per", "a", "an" for a rate | The counted thing carries `rate` with the unit; "each X" as subject is X with `quantity=all`. "Each table has 4 legs": `agent=$i1 theme=$i2`, `@i1 … concept="table" quantity=all`, `@i2 … concept="leg" quantity=4 rate="table"`. |
+| 5. Amounts without a stated degree | `quantity=more` or `quantity=less`; an approximate number is `quantity=N relation=around` (settled case 23); "more than N", "less than N" of counted things are `minimum=N+1`, `maximum=N-1`. "Tell me more": `theme=$t1`, `@t1 semantic-goal.task quantity=more`; "about 4000 words": `concept="word" quantity=4000 relation=around`. |
 | 6. Perfect progressive | Both values of `aspect`, perfect first. "She has been recovering": `tense=present aspect=perfect aspect=progressive`. |
 | 7. Wrappers, labels and adverbs | Wrappers ("make sure that", "your task is to", "my first request is", "let's start with", section labels such as "Task:") are dropped: the request inside is the goal. Adverbs of stance or emphasis ("so", "just", "really", "also", "as well", "unfortunately") are dropped. Adverbs that change what is said ("already", "again", "only", "instead") stay as `time`, `frequency` or `manner`. "Your task is to summarize the text" is `concept="summarize" agent=assistant theme=…`. |
 | 8. Material with no request | Only what is said is written: pasted material alone is one attachment goal; a system prompt of rules is its constraints. No implied request is added. "Story prompt: They all screamed…": `@g1 semantic-goal.attachment concept="prompt" property="story" text="They all screamed…"`. |
 | 9. A text in another language | Values are the base forms of that language; its function words are removed like the English ones and roles are decided by meaning. "przekonwertuj ten kod na PyQt6": `concept="przekonwertować" agent=assistant theme=$a1 destination="PyQt6"`. |
-| 10. A role with no word in the input | Written when the context names the thing clearly (a fragment or ellipsis completed from an earlier turn), with the wire of that thing; otherwise left out. After "Adobe CC is too expensive", "Any FOSS alternatives?": `@g1 semantic-goal.query concept="alternative" property="FOSS" for=$q1`, `@q1 semantic-goal.query name="Adobe" name="CC"`. |
+| 10. A role with no word in the input | Written when the context names the thing clearly (a fragment or ellipsis completed from an earlier turn), with the wire of that thing; otherwise left out. After "Adobe CC is too expensive", "Any FOSS alternatives?": `@g1 semantic-goal.query concept="alternative" property="FOSS" theme=$q1`, `@q1 semantic-goal.query name="Adobe" name="CC"`. |
 | 11. Signs for units | A sign becomes the standard word of its unit. "$2,000": `concept="dollar" quantity=2000`; "25%": `concept="percent" quantity=25`. |
 | 12. Existence; "or" between describing words | "is there", "are there" ask a wire with no `concept`, `polarity=asked` and the things in `theme`: "Are there pros and cons?": `@g1 semantic-goal.query polarity=asked theme="pro" theme="con"`. Describing words joined by "or" go to a wire under `property` with `either` values: `property=$i1`, `@i1 semantic-goal.info either="true" either="false" either="uncertain"`. |
 | 13. Labels and multipliers | A label after a noun is a `name`: "story 1": `concept="story" name="1"`. A multiplier is a wire for "times": "five times the size of Sophie's": `concept="times" quantity=5 theme=$i1`, `@i1 … concept="size" possessor="Sophie"`. |
@@ -146,6 +153,7 @@ Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-sem
 | 20. Known or new, for a thing of one word (owner, 2026-12-04: keep the nuance) | A plain word value is a new thing, singular: "send a bike" is `theme="bike"`. A thing that should already exist ("the", "my", "this", "that") gets a `query` wire even when one word names it: "send the bike" is `theme=$q1`, `@q1 semantic-goal.query concept="bike"`. A pointing word ("this", "that") or "my" adds nothing else ("my" is `possessor=user`). |
 | 21. Nuances of the speaker (owner, 2026-12-04) | Words that add, limit, hedge, insist or feel become standard values on the wire they bear on, never the words: `focus`, `certainty`, `emphasis`, `attitude`. "Also send it to Ana": `focus=addition`. "I think the meeting is at 5": `certainty=uncertain` on the statement. "Make sure you save it": `emphasis=strong` on the request. "Unfortunately the train is late": `attitude=negative`. Politeness ("please", "could you") and fillers ("so", "well", "just" as a filler) carry nothing and are dropped. This replaces the dropping of stance adverbs in case 7 and of wrappers that insist ("make sure"). |
 | 22. "just", "too", degrees (2026-12-04) | "just" before the verb of a request means only: "just tell me the address" is `focus=only`; elsewhere "just" is a filler or a time word ("just now": `time`). "too" before a describing word is a degree, not an addition. A property with a degree gets its own wire: "too expensive" is `property=$p1`, `@p1 semantic-goal.info concept="expensive" degree=excess`; "very small" is `degree=high`. "I hope" is `attitude=hope`, like "hopefully". A nuance goes on the wire it is meant for, also when the syntax ties the word elsewhere ("vegetarian food only": `focus=only` on the food). |
+| 23. Linking words and relations (owner, 2026-12-04 21:45) | No linking word is a key: every link is a standard role, chosen by meaning ("of", "in", "for", "with", "on", "by", "as", "like", "at", "to", "about", "over", "through"). Order and position become a fixed `relation` value on the thing's wire; the role stays standard. "Keep it until Friday": `@g1 semantic-goal.task concept="keep" agent=assistant theme=$q1 time=$i1`, `@i1 semantic-goal.info concept="friday" relation=until`. "between the station and the park": `location=$i2`, `@i2 semantic-goal.info relation=between theme=$q1 theme=$q2`. "on Friday", "at the station" need no relation: `time="friday"`, `location="station"`. Before, after, until, since and during are `time`; a position word is `location`, or `time` when it says a time ("within 2 days"); "the difference between A and B" is `theme`, still with `relation=between`. "without" and "unless" give `polarity=negative` to the thing or the condition ("coffee without sugar": `accompanier=$i1`, `@i1 … concept="sugar" polarity=negative`). Roles added for this: `whole` ("one of the actors"), `unit` ("8 ounces of milk": `concept="milk" quantity=8 unit="ounce"`), `rate` (was `per`), `standard` (was `than`), `concession` ("although", "despite"), `exception` ("except"). |
 
 ## Questions
 
@@ -155,7 +163,7 @@ The question word disappears. `asked` stands where the answer is expected.
 | --- | --- |
 | "Where does she live?" | `concept="live" tense=present agent=$q1 location=asked` |
 | "Did Anna call yesterday?" | `concept="call" tense=past polarity=asked agent="Anna" time="yesterday"` |
-| "How many days are there in February?" | `concept="day" quantity=asked in="February"` |
+| "How many days are there in February?" | `concept="day" quantity=asked time="February"` |
 | "What is the capital of Australia?" | `concept="capital" possessor="Australia"` |
 | "What time is my first meeting?" | `concept="meeting" property="first" possessor=user time=asked` |
 
