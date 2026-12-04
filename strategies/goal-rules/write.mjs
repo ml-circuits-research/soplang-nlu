@@ -3,6 +3,7 @@
 // without links of its own. A thing that one word names is written as that word; keys in schema order.
 import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {expand} from './links.mjs'
+import {count} from './decisions.mjs'
 
 const LETTER = {info: 'i', query: 'q', task: 't', constraint: 'c', expressive: 'e', attachment: 'a'}
 const rank = key => { const i = goalSchema.order.indexOf(key); return i < 0 ? 1e6 : i }
@@ -38,11 +39,15 @@ export function writeGoal(memory, goal) {
     if (n.speaker) slots.push(['speaker', n.speaker])
     if (n.pluralOnly && n.kind === 'thing' && !n.slots.some(([k]) => k === 'quantity')) slots.push(['quantity', 'several'])
     for (const [key, value] of n.slots) for (const v of expand(value)) {
+      const kinds = goalSchema.slots[key]?.kinds ?? []
       if (v.atom) slots.push([key, v.atom])
-      else if (v.num !== undefined) slots.push([key, String(v.num)])
+      else if (v.num !== undefined) slots.push([key, kinds.includes('integer') ? String(v.num) : JSON.stringify(String(v.num))])
       else if (v.word) slots.push([key, JSON.stringify(v.word)])
       else if (v.node) {
-        const word = oneWord(v.node)
+        // A thing bound to the wire that holds it ("UK to UK"): written by its own word, or left out.
+        const self = v.node === n
+        const word = oneWord(v.node) ?? (self ? value.node && oneWord({...value.node, target: undefined, slots: []}) : null)
+        if (self && !word) { count(memory, 'selfReferencesDropped'); continue }
         slots.push([key, word ? JSON.stringify(word) : '$' + name(v.node)])
       }
     }
@@ -50,7 +55,14 @@ export function writeGoal(memory, goal) {
       for (const g of goal.given) slots.push(['given', '$' + name(g.node)])
       for (const g of goal.depends) slots.push(['depends', '$' + name(g.node)])
     }
-    return slots.map((s, i) => [...s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).map(([k, v]) => [k, v])
+    // A key that holds one value keeps the first one written.
+    const seen = new Set()
+    const kept = slots.filter(([key, v]) => {
+      if (goalSchema.slots[key]?.many) return true
+      if (seen.has(key)) { count(memory, 'repeatedValuesDropped'); return false }
+      seen.add(key); return true
+    })
+    return kept.map((s, i) => [...s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).map(([k, v]) => [k, v])
   }
   const lines = new Map()
   const emit = (n, withLinks) => {
