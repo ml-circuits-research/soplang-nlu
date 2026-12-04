@@ -163,9 +163,8 @@ messages, where it does worse.
   (`eval-results/2026-12-04-official-2/`). Baseline with whole-input reading, one reading per reader: brainVSS c7
   NLU 89.44%, REAL 30.00%, NLU + REAL 59.72%; spaCy 89.25% / 49.31% / 69.28%; rVSS 86.50% / 29.81% / 58.16%.
   Segment-wise reading, already the library default, adds 5.6 to 7.1 points on the 807 public prompts (brainVSS
-  33.7% -> 39.3%; `eval-results/2026-12-03-public-prompts/README.md`). The same seed-2 inputs are being read again
-  with the current library (`eval-results/2026-12-04-official-2-segmented/`, brainVSS c7 so that only the reading
-  mode differs). 69% of the rejections on public prompts are ordinary grammatical readings inside one sentence, so
+  33.7% -> 39.3%; `eval-results/2026-12-03-public-prompts/README.md`). 69% of the rejections on public prompts are
+  ordinary grammatical readings inside one sentence, so
   the next training records (v12) add real segments: 62,535 segments are cut from the 25,026 real turns
   (`webmeet-dataset/tools/real-turns/segments.mjs`).
 - **Labels for the real segments by reader agreement (2026-12-04, 13:15).** rVSS and spaCy read the pool
@@ -182,17 +181,51 @@ messages, where it does worse.
   internal dev "messages with every move right" is 67.12% for c9, 66.96% after one more epoch (c10), 67.18% and 67.44%
   after one and two epochs with wider kind attention (8 heads, key size 32, `runs/v11-wide-a8k32-e2`). The next run
   (`runs/v12-ka-c11`) starts from c9 with one difference: the real-segment labels added to the training records.
+- **Syntax is judged piece by piece (owner, 2026-12-04, 14:10).** A long text is cut into pieces and each piece is
+  judged by itself; the "long" and "concat" parts leave the syntax benchmark and become inputs of the semantic-goal
+  benchmark. The cutter is checked by unit tests (`tests/sentence-cut.test.mjs`, `tests/document-input.test.mjs`),
+  not by the benchmark. The whole-turn re-reading of v2 was stopped and its partial output removed. Official
+  benchmark v3 (`eval-results/2026-12-04-official-3/`, in progress): the 1,600 NLU messages and the 1,600 real turns
+  of v2; the real turns give 6,029 pieces (median 3 per turn), at most 12 per turn are judged; the whole-turn rate is
+  derived (a turn passes when all its pieces pass).
+- **Cutter fixes (2026-12-04, commit `0d0f3df`).** Decided by shape, no word list: "King Jr. gave", "J. K. Rowling",
+  "p. 12", text in round brackets inside a sentence, an ellipsis before a lower-case word. 50 of the 1,600 real
+  turns and 6 of 16,263 NLU texts change, all by joining two pieces. Wrong cuts after abbreviations are rare in real
+  text: "fig." occurs 25 times in 888,000 words, so learned abbreviation statistics (Kiss and Strunk 2006) are not
+  worth their cost now. Pasted program code without a fence: about 12 of 1,600 real turns.
+- **Where brainVSS fails on real pieces: sentence length (2026-12-04, 14:25).** On the 677 judged dev segments,
+  accepted by length (brainVSS c9 / spaCy): 1-5 words 78% / 88%; 6-10 words 78% / 93%; 11-20 words 57% / 79%; 21-40
+  words 17% / 59%; 41+ words 6% / 12%. Rejections are mostly wrong attachments (grade L3, 169) and a wrong clause
+  analysis (L1, 108). The labels by agreement do not cover long sentences: the pool has 16.2% of segments with 21-40
+  words and 2.8% longer; the labels by agreement have 3.0% (the first export, used by `runs/v12-ka-c11`, 3.3%); the
+  judged labels have 18.9%. So the judging now takes the long segments first (15 to 40 words, spaCy's circuit), and
+  the next run after c11 adds the judged labels. Even spaCy's transformer parser gets only 59% of the 21-40 word
+  pieces wholly right, so labels alone will not bring long sentences to 95%: a long sentence has to be read in
+  shorter units.
 - **Semantic-goal layer (owner, 2026-12-04; parallel to the reader work).** The layer above syntax: per input of a
   session, separate circuits of kind info, query or task, each usable alone by a later planning stage. Draft 0 (on
   disk: `docs/semantic-goal/README.md`, `schemas/semantic-goal/schema.sop`, checker, session, rules baseline, 14
   seed rows) kept the syntax wires and one `anaphora` wire per reference; the owner rejected that form. Under
-  discussion with the owner, nothing implemented yet: the layer's own goal-oriented wires only; a value is one word
+  discussion with the owner at first, now draft 1 (see the next entry): the layer's own goal-oriented wires only; a value is one word
   or a reference to a wire (never a wire per word, never several words in one value); a reference is decided, so
   the referring word disappears (speaker words become `user` / `assistant`); a linking word becomes a key of the
   wire it qualifies; a described thing that must be looked up is itself a `query`. Unlabelled real sessions for the
   layer: 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*` (291 held out); on 300 of them the draft-0
   rules baseline wrote 1,239 goals, and pasted code, lists and stories read as many goals were its largest failure
   (`tests/benchmark/semantic-goal/README.md`).
+- **Semantic-goal draft 1 (2026-12-04, 14:15).** The owner confirmed the direction: real semantics, nothing of the
+  grammar left (tense, aspect, modality, polarity; standard roles; `user`, `assistant`, `asked`), one word per
+  value, described things typed by what a later stage does with them. On disk: the specification
+  (`docs/semantic-goal/`), the schema, 26 seed rows (41 circuits), the checker and the session
+  (`lib/semantic-goal.mjs`, `lib/goal-session.mjs`), and the rules baseline as decision tables in SOP files
+  (`worlds/en.goal/`) applied in three passes (each clause; references; types and links;
+  `strategies/goal-rules/`). The baseline writes 34 of the 41 seed circuits exactly; the 7 misses need the meaning
+  of a noun ("in Rome" is a place, "for 3 hours" a duration). On 300 real rows the rules log the choices they cannot
+  make: role of a linking word 657 (621 with several candidates), what a pronoun means 306 (259), which earlier
+  statements bear on a request 348 (107). These are the decision points for a small trained scorer on brainVSS
+  vectors; an end-to-end model only if this stops improving. In progress: benchmark 1, 100 held-out real rows
+  (40 long, 30 medium, 30 with context) with written and judged circuits, an overlap score in the manner of Smatch,
+  and the baseline measured on them (`eval-results/2026-12-04-semantic-goal-1/`); then 1,000 rows.
 - Waiting for the Codex subscription (5% left on 2026-12-01; owner: use it only when absolutely needed). Then:
   judge the waiting readings of the best brainVSS (v8a-ls with 1-3 readings: 80 waiting, GOAL 89.1-94.1%), and
   improve the dataset from L10 verdicts (plausible new circuits become extra variants). A superficial review of

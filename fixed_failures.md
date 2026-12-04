@@ -121,7 +121,7 @@ must use the installed model folder as it is now.
 per reader, turns read whole with the library of `c1ca223`: brainVSS 89.4% on NLU and 30.0% on real turns; spaCy
 89.3% and 49.3%; rVSS 86.5% and 29.8%. The next benchmark judges the real turns part by part.
 
-### Cutting a turn into parts: fewer wrong cuts (2026-12-04 14:40 CET)
+### Cutting a turn into parts: fewer wrong cuts (2026-12-04 14:21 CET, commit `0d0f3df`)
 
 The cutter no longer cuts after a short capitalised form inside a sentence before a lower-case word ("King Jr. gave",
 "Acme Inc. in Boston"), after the initials of a name ("J. K. Rowling"), after a lower-case letter before a number
