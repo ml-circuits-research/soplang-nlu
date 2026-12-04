@@ -30,7 +30,7 @@ library 845700d: NLU 89.6% (1,433), real pieces 65.4% (3,436), 21-40 words 32.9%
 beat c11 and is not installed. Tables: `results-brainvss-c12-rvss-lab-spacy-lab.md`. Detailed tables: `results-brainvss-lab-rvss-lab-spacy-lab.md` (c9), `results-brainvss-c11-lab-rvss-lab-spacy-lab.md`
 (c11), `results.md` and `results-brainvss-c11-rvss-spacy.md` (before 845700d). Verdicts: `judging/verdicts.jsonl`.
 
-## c13 (v14), installed 2026-12-04 21:30
+## c13 (v14), installed 2026-12-04 21:30 to 2026-12-05 00:29
 
 `v14-ka-c13-slim`: c9 plus one epoch with the real-segment labels at webmeet-dataset `7b9935ccd` (33,443 rows, 5,411 of them
 written by Codex and judged by a separate Codex call, mostly 21-40 words), K = 3. Read with library 845700d.
@@ -45,3 +45,22 @@ written by Codex and judged by a separate Codex call, mostly 21-40 words), K = 3
 | Real turns, every piece accepted | 41.2% | 42.2% |
 
 Tables: `results-brainvss-c13-rvss-lab-spacy-lab.md`.
+
+## c14 (v14, second epoch), installed 2026-12-05 00:29
+
+`v14-ka-c14-slim` (26.3 MB): c13 plus a second epoch on the same v14 records (`.local-data/brainvss/e1/v14/train-c14.sh`).
+New circuits judged by DeepSeek Flash through Vibe (packets r7). Installed because it gains 100 real pieces while losing
+5 NLU messages (net +95 accepted of 6,850).
+
+| Measure | c13 | c14 |
+| --- | ---: | ---: |
+| NLU messages | 90.8% | 90.5% |
+| Real pieces | 67.1% | 69.0% |
+| 1-5 / 6-10 / 11-20 words | 86.1 / 79.3 / 63.0% | 86.5 / 80.2 / 65.8% |
+| 21-40 words | 35.5% | 38.7% |
+| 41+ words | 14.0% | 14.0% |
+| Real turns, every piece accepted | 42.2% | 43.8% |
+| Rejected pieces L1 / L3 / L5 | 503 / 980 / 142 | 484 / 904 / 167 |
+
+Tables: `results-brainvss-c14-rvss-lab-spacy-lab.md`.
+
