@@ -86,3 +86,17 @@ test('a Markdown horizontal rule separates adjacent prose and keeps its counted 
   assert.deepEqual(pieces('One\n* * *\nTwo'), [['', 'One'], ['', '* * *'], ['', 'Two']])
   assert.deepEqual(pieces('One\n\n---\nTwo'), [['', 'One'], ['', 'Two']])
 })
+
+test('a list label cut off as a part of its own is tied to its item', async () => {
+  const {analyseSegments} = await import('../lib/segmented-reader.mjs')
+  const seen = []
+  const engine = {async analyse(text) {
+    seen.push(text)
+    const words = text.replace(/[.]$/u, '').split(/\s+/u)
+    return {analyses: [{sop: '@c syntax.clause form=fragment complement=$n\n@n syntax.nominal ' + words.slice(0, -1).map(w => `dependent=${JSON.stringify(w)} `).join('') + `head=${JSON.stringify(words.at(-1))}`}]}
+  }}
+  const {analyses} = await analyseSegments(engine, 'B. warm sunlight', 1)
+  assert.deepEqual(seen, ['warm sunlight'])
+  assert.match(analyses[0].sop, /syntax\.nominal head="B"/u)
+  assert.match(analyses[0].sop, /syntax\.relation from=\$w\d+ to=\$w1$/u)
+})
