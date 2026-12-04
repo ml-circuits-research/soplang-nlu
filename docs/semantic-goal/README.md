@@ -4,7 +4,7 @@
 
 This page: the proposal for the layer above syntax: its purpose, its wire types, how a circuit is built, the session API, what a program can check, the planned strategies and the open questions. Kind: Explanation.
 
-**Status.** Draft 0 of 2026-12-04. The owner proposed the layer, its name, the kinds `info`, `query` and `task`, the session and the dataset format. The kinds `constraint` and `material`, the `anaphora` wire and the keys are proposed here and wait for the owner's decision. Nothing on this page is implemented yet.
+**Status.** Draft 0 of 2026-12-04. The owner proposed the layer, its name, the kinds `info`, `query` and `task`, the session and the dataset format. The kinds `constraint` and `material`, the `anaphora` wire and the keys are proposed here and wait for the owner's decision. A first implementation exists: see [State of the implementation](#state-of-the-implementation).
 
 ## Purpose
 
@@ -61,6 +61,13 @@ The syntax wires are never changed. A circuit therefore has two parts that a pro
 - **Copied part:** the wires reached from `given` and `antecedent`. They are syntax wires of other clauses of the session.
 
 A part that only addresses the listener ("Thanks!") yields no goal.
+
+Four details that the seed rows fix:
+
+- **Which goals get givens.** A query or a task gets givens. A constraint gets the tasks of its text. An info gets none.
+- **Which clauses can be givens.** Clauses of info, constraint and task goals. Never a query or material.
+- **A copied clause keeps its own bindings.** When a given holds a pronoun, its anaphora wire is copied too.
+- **Material can come after the phrase that names it.** In "Summarize the following text: …" the anaphor "the following text" stands before its antecedent.
 
 ## Examples
 
@@ -161,12 +168,36 @@ A language model judges only what remains: whether the kind, the antecedent and 
 
 The own part of a goal is the syntax circuit, so its star vector is the one brainVSS already builds. The semantic additions are bindings on top of it. Two graded measures follow: how much of the input's vector the goals cover, and how much of each goal's vector the session's text explains. They are the vector forms of coverage and provenance, and they also apply to a strategy that does not copy wires exactly.
 
+## State of the implementation
+
+| Part | File | State on 2026-12-04 |
+| --- | --- | --- |
+| Checker | `lib/semantic-goal.mjs` | Schema, own and copied parts, coverage, provenance, free reference, agreement (a warning), same syntax. The lookup check is not written. |
+| Session | `lib/goal-session.mjs` | `createGoalSession`, `send`, `close`, and `goalsOf` for one dataset row. |
+| Rules baseline | `strategies/goal-rules/` | Kind, antecedent by recency, role and number, givens. Word lists hold function words, number words and the verbs show, list, tell. |
+| Tests | `tests/semantic-goal.test.mjs` | 10 tests: the seed is accepted, one broken variant per check is rejected, three changed-input tests. |
+
+**Measured so far.** On the 14 seed rows the baseline writes every goal as the seed does when it gets the seed's syntax, and 12 of 14 rows with the spaCy reader ([seed measurement](../../tests/benchmark/semantic-goal/README.md)). The rules were written with these rows in view, so this shows only that general rules reach the examples.
+
+A first look at unseen text: eight short sessions written by the coordinator after the rules were finished, read with spaCy. All 16 kinds were plausible. Of six references, three were bound right, two wrong and one was missed:
+
+| Text | What the baseline did |
+| --- | --- |
+| "Tom and Maria moved to Lisbon. They opened a bakery." | Bound "They" to "Lisbon". Two joined names are not offered as one antecedent. |
+| "My laptop is slow. I have 8 GB of memory." then "Why is it slow?" | Bound "it" to "memory". The repeated "is slow" is not used as a cue. |
+| "List my meetings for tomorrow. Then cancel the last one." | Left "the last one" unbound and unmarked. |
+
+These are the cases a trained scorer and real sessions are needed for.
+
 ## Open questions for the owner
 
 1. Are `constraint` and `material` accepted as kinds, or do both fold into `info`?
 2. Is the query-or-task rule above the intended border?
 3. Does the context hold only the user's texts, or also the assistant's replies when the caller has them?
 4. Should a goal say that it needs the result of another goal ("find the cheapest flight and book it"), beyond the anaphora wire that already ties "it" to the flight?
+5. A constraint sent in a later message ("Use at most eight lines." after "Write a short poem about autumn."): does it apply to the latest task, or to every later request? In one message it applies to the tasks of that message. The answer also decides whether sending a text sentence by sentence must give the same goals.
+6. Where does supplied material end: at the end of the message, or at the next paragraph break?
+7. The baseline's lists name a few words beyond linking words: greetings and thanks (to see that a part only addresses the listener), number words, and the verbs show, list, tell. Are these acceptable in rules?
 
 ## Standard, new here, particular
 
