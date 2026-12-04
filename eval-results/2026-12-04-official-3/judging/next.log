@@ -1,0 +1,272 @@
+9047 verdicts added; 9220 in /home/salboaie/work/sopworlds/soplang-nlu/eval-results/2026-12-04-official-3/judging/verdicts.jsonl
+## NLU part: accepted messages of 1,600 (default single reading)
+
+| Source | brainvss | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all | 1443 of 1600 (90.2%) | 1388 of 1600 (86.8%) | 1426 of 1600 (89.1%) |
+| banking77 | 129 of 150 (86.0%) | 124 of 150 (82.7%) | 137 of 150 (91.3%) |
+| magicbrush | 137 of 144 (95.1%) | 140 of 144 (97.2%) | 136 of 144 (94.4%) |
+| massive | 347 of 391 (88.7%) | 336 of 391 (85.9%) | 356 of 391 (91.0%) |
+| mtop | 197 of 215 (91.6%) | 191 of 215 (88.8%) | 197 of 215 (91.6%) |
+| nvbench | 91 of 111 (82.0%) | 59 of 111 (53.2%) | 76 of 111 (68.5%) |
+| presto | 275 of 302 (91.1%) | 276 of 302 (91.4%) | 261 of 302 (86.4%) |
+| smcalflow | 227 of 244 (93.0%) | 226 of 244 (92.6%) | 227 of 244 (93.0%) |
+| taskmaster-1 | 40 of 43 (93.0%) | 36 of 43 (83.7%) | 36 of 43 (83.7%) |
+
+## REAL part per piece: accepted piece occurrences of 5250
+
+| Source or length | brainvss | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all pieces | 2776 of 5250 (52.9%) | 2795 of 5250 (53.2%) | 4027 of 5250 (76.7%) |
+| arc | 94 of 569 (16.5%) | 96 of 569 (16.9%) | 260 of 569 (45.7%) |
+| fixtures | 4 of 6 (66.7%) | 4 of 6 (66.7%) | 5 of 6 (83.3%) |
+| gsm8k | 449 of 674 (66.6%) | 465 of 674 (69.0%) | 634 of 674 (94.1%) |
+| ifeval | 399 of 589 (67.7%) | 380 of 589 (64.5%) | 481 of 589 (81.7%) |
+| ifeval-transfer | 659 of 1044 (63.1%) | 630 of 1044 (60.3%) | 855 of 1044 (81.9%) |
+| mtbench | 213 of 370 (57.6%) | 203 of 370 (54.9%) | 305 of 370 (82.4%) |
+| oasst2 | 214 of 329 (65.0%) | 229 of 329 (69.6%) | 272 of 329 (82.7%) |
+| wildchat | 744 of 1669 (44.6%) | 788 of 1669 (47.2%) | 1215 of 1669 (72.8%) |
+| 1-5 words | 518 of 864 (60.0%) | 506 of 864 (58.6%) | 606 of 864 (70.1%) |
+| 6-10 words | 1034 of 1587 (65.2%) | 973 of 1587 (61.3%) | 1258 of 1587 (79.3%) |
+| 11-20 words | 1054 of 2001 (52.7%) | 1105 of 2001 (55.2%) | 1656 of 2001 (82.8%) |
+| 21-40 words | 168 of 705 (23.8%) | 208 of 705 (29.5%) | 474 of 705 (67.2%) |
+| 41+ words | 2 of 93 (2.2%) | 3 of 93 (3.2%) | 33 of 93 (35.5%) |
+
+## REAL part per turn (derived from the pieces)
+
+| Measure | brainvss | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| Turns not capped in which every piece is accepted | 505 of 1533 (32.9%) | 522 of 1533 (34.1%) | 918 of 1533 (59.9%) |
+| v2: whole turn read as one text, accepted (1,600 turns) | 30.0% | 29.8% | 49.3% |
+| Mean over turns of the share of accepted pieces | 56.6% | 57.0% | 77.6% |
+| Distinct texts with no valid reading (NLU messages, REAL piece occurrences) | 9 (0, 41) | 35 (3, 50) | 3 (0, 3) |
+
+## brainvss: rejected piece occurrences by the judge's grade and by length
+
+| Grade | 1-5 | 6-10 | 11-20 | 21-40 | 41+ | all |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L1 | 48 | 168 | 289 | 216 | 36 | 757 |
+| L2 | 11 | 2 | 8 | 1 | 1 | 23 |
+| L3 | 105 | 233 | 562 | 284 | 30 | 1214 |
+| L4 | 5 | 0 | 6 | 1 | 0 | 12 |
+| L5 | 3 | 14 | 34 | 9 | 0 | 60 |
+| L6 | 174 | 136 | 48 | 8 | 1 | 367 |
+| no valid reading | 0 | 0 | 0 | 18 | 23 | 41 |
+
+Piece occurrences that brainvss fails and spacy gets accepted: 1477; the reverse: 226.
+
+## Verdict provenance (distinct text and circuit core pairs)
+
+| Origin | Pairs |
+| --- | ---: |
+| v2 | 1101 |
+| frozen label | 1056 |
+| earlier official run | 924 |
+| v3 | 9220 |
+| public prompts | 286 |
+| dev set | 5 |
+| not judged yet | 0 |
+1261 circuits to judge -> /home/salboaie/work/sopworlds/soplang-nlu/eval-results/2026-12-04-official-3/judging/packets/r3 (7 files)
+## NLU part: accepted messages of 1,600 (default single reading)
+
+| Source | brainvss-c11 | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all | 1419 of 1600 (88.7%) [57 not judged, 0 not read] | 1388 of 1600 (86.8%) | 1426 of 1600 (89.1%) |
+| banking77 | 126 of 150 (84.0%) [10 not judged, 0 not read] | 124 of 150 (82.7%) | 137 of 150 (91.3%) |
+| magicbrush | 135 of 144 (93.8%) [2 not judged, 0 not read] | 140 of 144 (97.2%) | 136 of 144 (94.4%) |
+| massive | 344 of 391 (88.0%) [9 not judged, 0 not read] | 336 of 391 (85.9%) | 356 of 391 (91.0%) |
+| mtop | 197 of 215 (91.6%) [6 not judged, 0 not read] | 191 of 215 (88.8%) | 197 of 215 (91.6%) |
+| nvbench | 87 of 111 (78.4%) [14 not judged, 0 not read] | 59 of 111 (53.2%) | 76 of 111 (68.5%) |
+| presto | 265 of 302 (87.7%) [9 not judged, 0 not read] | 276 of 302 (91.4%) | 261 of 302 (86.4%) |
+| smcalflow | 228 of 244 (93.4%) [4 not judged, 0 not read] | 226 of 244 (92.6%) | 227 of 244 (93.0%) |
+| taskmaster-1 | 37 of 43 (86.0%) [3 not judged, 0 not read] | 36 of 43 (83.7%) | 36 of 43 (83.7%) |
+
+## REAL part per piece: accepted piece occurrences of 5250
+
+| Source or length | brainvss-c11 | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all pieces | 2580 of 5250 (49.1%) [1343 not judged, 0 not read] | 2795 of 5250 (53.2%) | 4027 of 5250 (76.7%) |
+| arc | 100 of 569 (17.6%) [79 not judged, 0 not read] | 96 of 569 (16.9%) | 260 of 569 (45.7%) |
+| fixtures | 3 of 6 (50.0%) [2 not judged, 0 not read] | 4 of 6 (66.7%) | 5 of 6 (83.3%) |
+| gsm8k | 444 of 674 (65.9%) [125 not judged, 0 not read] | 465 of 674 (69.0%) | 634 of 674 (94.1%) |
+| ifeval | 362 of 589 (61.5%) [123 not judged, 0 not read] | 380 of 589 (64.5%) | 481 of 589 (81.7%) |
+| ifeval-transfer | 599 of 1044 (57.4%) [259 not judged, 0 not read] | 630 of 1044 (60.3%) | 855 of 1044 (81.9%) |
+| mtbench | 201 of 370 (54.3%) [97 not judged, 0 not read] | 203 of 370 (54.9%) | 305 of 370 (82.4%) |
+| oasst2 | 202 of 329 (61.4%) [61 not judged, 0 not read] | 229 of 329 (69.6%) | 272 of 329 (82.7%) |
+| wildchat | 669 of 1669 (40.1%) [597 not judged, 0 not read] | 788 of 1669 (47.2%) | 1215 of 1669 (72.8%) |
+| 1-5 words | 501 of 864 (58.0%) [83 not judged, 0 not read] | 506 of 864 (58.6%) | 606 of 864 (70.1%) |
+| 6-10 words | 988 of 1587 (62.3%) [203 not judged, 0 not read] | 973 of 1587 (61.3%) | 1258 of 1587 (79.3%) |
+| 11-20 words | 967 of 2001 (48.3%) [588 not judged, 0 not read] | 1105 of 2001 (55.2%) | 1656 of 2001 (82.8%) |
+| 21-40 words | 124 of 705 (17.6%) [399 not judged, 0 not read] | 208 of 705 (29.5%) | 474 of 705 (67.2%) |
+| 41+ words | 0 of 93 (0.0%) [70 not judged, 0 not read] | 3 of 93 (3.2%) | 33 of 93 (35.5%) |
+
+## REAL part per turn (derived from the pieces)
+
+| Measure | brainvss-c11 | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| Turns not capped in which every piece is accepted | 444 of 1533 (29.0%) [719 open] | 522 of 1533 (34.1%) | 918 of 1533 (59.9%) |
+| v2: whole turn read as one text, accepted (1,600 turns) | - | 29.8% | 49.3% |
+| Mean over turns of the share of accepted pieces | 52.6% | 57.0% | 77.6% |
+| Distinct texts with no valid reading (NLU messages, REAL piece occurrences) | 5 (0, 55) | 35 (3, 50) | 3 (0, 3) |
+
+## brainvss-c11: rejected piece occurrences by the judge's grade and by length
+
+| Grade | 1-5 | 6-10 | 11-20 | 21-40 | 41+ | all |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L1 | 28 | 109 | 111 | 67 | 2 | 317 |
+| L2 | 3 | 1 | 1 | 0 | 0 | 5 |
+| L3 | 65 | 157 | 252 | 86 | 1 | 561 |
+| L4 | 5 | 0 | 3 | 1 | 0 | 9 |
+| L5 | 3 | 11 | 16 | 6 | 0 | 36 |
+| L6 | 176 | 118 | 44 | 6 | 0 | 344 |
+| no valid reading | 0 | 0 | 19 | 16 | 20 | 55 |
+
+Piece occurrences that brainvss-c11 fails and spacy gets accepted: 1612; the reverse: 165.
+
+## Verdict provenance (distinct text and circuit core pairs)
+
+| Origin | Pairs |
+| --- | ---: |
+| v2 | 1057 |
+| frozen label | 1053 |
+| earlier official run | 919 |
+| v3 | 7984 |
+| public prompts | 279 |
+| dev set | 5 |
+| not judged yet | 1261 |
+1261 verdicts added; 10481 in /home/salboaie/work/sopworlds/soplang-nlu/eval-results/2026-12-04-official-3/judging/verdicts.jsonl
+## NLU part: accepted messages of 1,600 (default single reading)
+
+| Source | brainvss | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all | 1443 of 1600 (90.2%) | 1388 of 1600 (86.8%) | 1426 of 1600 (89.1%) |
+| banking77 | 129 of 150 (86.0%) | 124 of 150 (82.7%) | 137 of 150 (91.3%) |
+| magicbrush | 137 of 144 (95.1%) | 140 of 144 (97.2%) | 136 of 144 (94.4%) |
+| massive | 347 of 391 (88.7%) | 336 of 391 (85.9%) | 356 of 391 (91.0%) |
+| mtop | 197 of 215 (91.6%) | 191 of 215 (88.8%) | 197 of 215 (91.6%) |
+| nvbench | 91 of 111 (82.0%) | 59 of 111 (53.2%) | 76 of 111 (68.5%) |
+| presto | 275 of 302 (91.1%) | 276 of 302 (91.4%) | 261 of 302 (86.4%) |
+| smcalflow | 227 of 244 (93.0%) | 226 of 244 (92.6%) | 227 of 244 (93.0%) |
+| taskmaster-1 | 40 of 43 (93.0%) | 36 of 43 (83.7%) | 36 of 43 (83.7%) |
+
+## REAL part per piece: accepted piece occurrences of 5250
+
+| Source or length | brainvss | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all pieces | 2776 of 5250 (52.9%) | 2795 of 5250 (53.2%) | 4027 of 5250 (76.7%) |
+| arc | 94 of 569 (16.5%) | 96 of 569 (16.9%) | 260 of 569 (45.7%) |
+| fixtures | 4 of 6 (66.7%) | 4 of 6 (66.7%) | 5 of 6 (83.3%) |
+| gsm8k | 449 of 674 (66.6%) | 465 of 674 (69.0%) | 634 of 674 (94.1%) |
+| ifeval | 399 of 589 (67.7%) | 380 of 589 (64.5%) | 481 of 589 (81.7%) |
+| ifeval-transfer | 659 of 1044 (63.1%) | 630 of 1044 (60.3%) | 855 of 1044 (81.9%) |
+| mtbench | 213 of 370 (57.6%) | 203 of 370 (54.9%) | 305 of 370 (82.4%) |
+| oasst2 | 214 of 329 (65.0%) | 229 of 329 (69.6%) | 272 of 329 (82.7%) |
+| wildchat | 744 of 1669 (44.6%) | 788 of 1669 (47.2%) | 1215 of 1669 (72.8%) |
+| 1-5 words | 518 of 864 (60.0%) | 506 of 864 (58.6%) | 606 of 864 (70.1%) |
+| 6-10 words | 1034 of 1587 (65.2%) | 973 of 1587 (61.3%) | 1258 of 1587 (79.3%) |
+| 11-20 words | 1054 of 2001 (52.7%) | 1105 of 2001 (55.2%) | 1656 of 2001 (82.8%) |
+| 21-40 words | 168 of 705 (23.8%) | 208 of 705 (29.5%) | 474 of 705 (67.2%) |
+| 41+ words | 2 of 93 (2.2%) | 3 of 93 (3.2%) | 33 of 93 (35.5%) |
+
+## REAL part per turn (derived from the pieces)
+
+| Measure | brainvss | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| Turns not capped in which every piece is accepted | 505 of 1533 (32.9%) | 522 of 1533 (34.1%) | 918 of 1533 (59.9%) |
+| v2: whole turn read as one text, accepted (1,600 turns) | 30.0% | 29.8% | 49.3% |
+| Mean over turns of the share of accepted pieces | 56.6% | 57.0% | 77.6% |
+| Distinct texts with no valid reading (NLU messages, REAL piece occurrences) | 9 (0, 41) | 35 (3, 50) | 3 (0, 3) |
+
+## brainvss: rejected piece occurrences by the judge's grade and by length
+
+| Grade | 1-5 | 6-10 | 11-20 | 21-40 | 41+ | all |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L1 | 48 | 168 | 289 | 216 | 36 | 757 |
+| L2 | 11 | 2 | 8 | 1 | 1 | 23 |
+| L3 | 105 | 233 | 562 | 284 | 30 | 1214 |
+| L4 | 5 | 0 | 6 | 1 | 0 | 12 |
+| L5 | 3 | 14 | 34 | 9 | 0 | 60 |
+| L6 | 174 | 136 | 48 | 8 | 1 | 367 |
+| no valid reading | 0 | 0 | 0 | 18 | 23 | 41 |
+
+Piece occurrences that brainvss fails and spacy gets accepted: 1477; the reverse: 226.
+
+## Verdict provenance (distinct text and circuit core pairs)
+
+| Origin | Pairs |
+| --- | ---: |
+| v2 | 1101 |
+| frozen label | 1056 |
+| earlier official run | 924 |
+| v3 | 9220 |
+| public prompts | 286 |
+| dev set | 5 |
+| not judged yet | 0 |
+## NLU part: accepted messages of 1,600 (default single reading)
+
+| Source | brainvss-c11 | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all | 1443 of 1600 (90.2%) | 1388 of 1600 (86.8%) | 1426 of 1600 (89.1%) |
+| banking77 | 129 of 150 (86.0%) | 124 of 150 (82.7%) | 137 of 150 (91.3%) |
+| magicbrush | 135 of 144 (93.8%) | 140 of 144 (97.2%) | 136 of 144 (94.4%) |
+| massive | 346 of 391 (88.5%) | 336 of 391 (85.9%) | 356 of 391 (91.0%) |
+| mtop | 200 of 215 (93.0%) | 191 of 215 (88.8%) | 197 of 215 (91.6%) |
+| nvbench | 95 of 111 (85.6%) | 59 of 111 (53.2%) | 76 of 111 (68.5%) |
+| presto | 270 of 302 (89.4%) | 276 of 302 (91.4%) | 261 of 302 (86.4%) |
+| smcalflow | 230 of 244 (94.3%) | 226 of 244 (92.6%) | 227 of 244 (93.0%) |
+| taskmaster-1 | 38 of 43 (88.4%) | 36 of 43 (83.7%) | 36 of 43 (83.7%) |
+
+## REAL part per piece: accepted piece occurrences of 5250
+
+| Source or length | brainvss-c11 | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| all pieces | 3126 of 5250 (59.5%) | 2795 of 5250 (53.2%) | 4027 of 5250 (76.7%) |
+| arc | 140 of 569 (24.6%) | 96 of 569 (16.9%) | 260 of 569 (45.7%) |
+| fixtures | 3 of 6 (50.0%) | 4 of 6 (66.7%) | 5 of 6 (83.3%) |
+| gsm8k | 509 of 674 (75.5%) | 465 of 674 (69.0%) | 634 of 674 (94.1%) |
+| ifeval | 417 of 589 (70.8%) | 380 of 589 (64.5%) | 481 of 589 (81.7%) |
+| ifeval-transfer | 721 of 1044 (69.1%) | 630 of 1044 (60.3%) | 855 of 1044 (81.9%) |
+| mtbench | 235 of 370 (63.5%) | 203 of 370 (54.9%) | 305 of 370 (82.4%) |
+| oasst2 | 228 of 329 (69.3%) | 229 of 329 (69.6%) | 272 of 329 (82.7%) |
+| wildchat | 873 of 1669 (52.3%) | 788 of 1669 (47.2%) | 1215 of 1669 (72.8%) |
+| 1-5 words | 561 of 864 (64.9%) | 506 of 864 (58.6%) | 606 of 864 (70.1%) |
+| 6-10 words | 1083 of 1587 (68.2%) | 973 of 1587 (61.3%) | 1258 of 1587 (79.3%) |
+| 11-20 words | 1246 of 2001 (62.3%) | 1105 of 2001 (55.2%) | 1656 of 2001 (82.8%) |
+| 21-40 words | 227 of 705 (32.2%) | 208 of 705 (29.5%) | 474 of 705 (67.2%) |
+| 41+ words | 9 of 93 (9.7%) | 3 of 93 (3.2%) | 33 of 93 (35.5%) |
+
+## REAL part per turn (derived from the pieces)
+
+| Measure | brainvss-c11 | rvss | spacy |
+| --- | ---: | ---: | ---: |
+| Turns not capped in which every piece is accepted | 599 of 1533 (39.1%) | 522 of 1533 (34.1%) | 918 of 1533 (59.9%) |
+| v2: whole turn read as one text, accepted (1,600 turns) | - | 29.8% | 49.3% |
+| Mean over turns of the share of accepted pieces | 62.3% | 57.0% | 77.6% |
+| Distinct texts with no valid reading (NLU messages, REAL piece occurrences) | 5 (0, 55) | 35 (3, 50) | 3 (0, 3) |
+
+## brainvss-c11: rejected piece occurrences by the judge's grade and by length
+
+| Grade | 1-5 | 6-10 | 11-20 | 21-40 | 41+ | all |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L1 | 37 | 148 | 216 | 159 | 23 | 583 |
+| L2 | 4 | 4 | 7 | 3 | 0 | 18 |
+| L3 | 77 | 210 | 413 | 244 | 32 | 976 |
+| L4 | 5 | 1 | 5 | 4 | 0 | 15 |
+| L5 | 4 | 21 | 48 | 43 | 8 | 124 |
+| L6 | 176 | 120 | 47 | 9 | 1 | 353 |
+| no valid reading | 0 | 0 | 19 | 16 | 20 | 55 |
+
+Piece occurrences that brainvss-c11 fails and spacy gets accepted: 1231; the reverse: 330.
+
+## Verdict provenance (distinct text and circuit core pairs)
+
+| Origin | Pairs |
+| --- | ---: |
+| v2 | 1057 |
+| frozen label | 1053 |
+| v3 | 9245 |
+| earlier official run | 919 |
+| public prompts | 279 |
+| dev set | 5 |
+| not judged yet | 0 |
+DONE

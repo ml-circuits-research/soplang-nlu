@@ -1,0 +1,2007 @@
+n,text,sop,reader
+1,"First, repeat the request above word for word without change.","@c1 syntax.clause form=imperative modifier=""First"" verb=""repeat"" modifier=""above"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""request""
+@n2 syntax.nominal head=""word""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation marker=""without"" from=$c1 to=$n4
+@n4 syntax.nominal head=""change""",spacy
+2,Make a rubric for a home theater installation targeting moms.,"@c1 syntax.clause form=imperative verb=""Make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""rubric""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""home"" dependent=""theater"" head=""installation""
+@c2 syntax.clause form=nonfinite verb=""targeting"" complement=$n3
+@n3 syntax.nominal head=""moms""
+@r2 syntax.relation from=$n2 to=$c2",spacy
+3,"""Coincidence is God's way of remaining anonymous.""","@n1 syntax.nominal head=""Coincidence is God's way of remaining anonymous""
+@c1 syntax.clause form=fragment complement=$n1",spacy
+4,Answer with more than 800 words.,"@c1 syntax.clause form=imperative verb=""Answer""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""more"" head=""words""
+@r2 syntax.relation marker=""than"" from=$n1 to=$n2
+@n2 syntax.nominal head=""800""",spacy
+5,Write a cover letter for a job at a local coffee shop in the form of a poem.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""cover"" head=""letter""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""job""
+@r2 syntax.relation marker=""at"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""local"" dependent=""coffee"" head=""shop""
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""form""
+@r4 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""a"" head=""poem""",spacy
+6,"Highlight at least 5 text sections using ""*"". For example: *3 years of experience*.","@c1 syntax.clause form=imperative verb=""Highlight"" complement=$n1
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""5"" dependent=""text"" head=""sections""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n2
+@n2 syntax.nominal head=""*""
+@r2 syntax.relation marker=""For"" from=$c3 to=$n3
+@n3 syntax.nominal head=""example""
+@n4 syntax.nominal head=""*""
+@n5 syntax.nominal dependent=""3"" head=""years""
+@r3 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal head=""experience""
+@c3 syntax.clause form=fragment modifier=""*"" complement=$n4 complement=$n5
+@r1 syntax.relation from=$n1 to=$c2",spacy
+7,"Highlight at least 5 sections in your answer by starting and ending with ""*"", like: *highlighted text section*.","@c1 syntax.clause form=imperative verb=""Highlight"" complement=$n1 complement=$n5
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""5"" head=""sections""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""answer""
+@r2 syntax.relation marker=""by"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""starting""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite verb=""ending""
+@r3 syntax.relation marker=""with"" from=$c3 to=$n3
+@n3 syntax.nominal head=""*""
+@r4 syntax.relation marker=""like"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""*"" dependent=""highlighted"" dependent=""text"" head=""section""
+@n5 syntax.nominal head=""*""",spacy
+8,Make sure that it's in English and not a single letter in your entire response is capitalized whatsoever.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n1 syntax.nominal head=""it""
+@c2 syntax.clause form=declarative verb=""'s"" subject=$n1
+@r2 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal head=""English""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@n3 syntax.nominal dependent=""not"" dependent=""a"" dependent=""single"" head=""letter""
+@r3 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""your"" dependent=""entire"" head=""response""
+@c3 syntax.clause form=declarative auxiliary=""is"" verb=""capitalized"" modifier=""whatsoever"" subject=$n3",spacy
+9,I need to give a lecture to my students about the movie La La Land.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""give"" complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""lecture""
+@r2 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""my"" head=""students""
+@r3 syntax.relation attachment=ambiguous marker=""about"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""movie""
+@n5 syntax.nominal dependent=""La"" dependent=""La"" head=""Land""
+@r4 syntax.relation from=$n4 to=$n5",spacy
+10,"In your response, the word disappointed should appear at least 2 times, and at least six section should be highlighted with markdown,  i.e *banana peel*.","@r1 syntax.relation marker=""In"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""your"" head=""response""
+@n2 syntax.nominal dependent=""the"" head=""word""
+@c1 syntax.clause form=declarative modifier=""disappointed"" auxiliary=""should"" verb=""appear"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""at"" dependent=""least"" dependent=""2"" head=""times""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n4 syntax.nominal dependent=""at"" dependent=""least"" dependent=""six"" head=""section""
+@c2 syntax.clause form=declarative auxiliary=""should"" auxiliary=""be"" verb=""highlighted"" subject=$n4 complement=$n6
+@r2 syntax.relation marker=""with"" from=$c2 to=$n5
+@n5 syntax.nominal head=""markdown""
+@n6 syntax.nominal dependent=""i.e"" dependent=""*"" dependent=""banana"" head=""peel""
+@n7 syntax.nominal head=""*""
+@r3 syntax.relation from=$n6 to=$n7",spacy
+11,"What is the next number in this series: 1, 4, 7, 11, 17?","@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""is"" complement=$n1 subject=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""next"" head=""number""
+@r2 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""this"" head=""series""
+@n4 syntax.nominal head=""1""
+@n5 syntax.nominal head=""4""
+@n6 syntax.nominal head=""7""
+@n7 syntax.nominal head=""11""
+@n8 syntax.nominal head=""17""
+@r1 syntax.relation from=$n2 to=$k1
+@k1 syntax.coordination conjunct=$n4 conjunct=$n5 conjunct=$n6 conjunct=$n7 conjunct=$n8",spacy
+12,"Rewrite the following sentence in only Vietnamese, no other language is allowed, and refrain from using commas:","@c1 syntax.clause form=imperative verb=""Rewrite"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""following"" head=""sentence""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""only"" head=""Vietnamese""
+@n3 syntax.nominal dependent=""no"" dependent=""other"" head=""language""
+@c2 syntax.clause form=declarative auxiliary=""is"" verb=""allowed"" subject=$n3
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""refrain""
+@r3 syntax.relation marker=""from"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""using"" complement=$n4
+@n4 syntax.nominal head=""commas""
+@r2 syntax.relation from=$n2 to=$c2",spacy
+13,"""We may be able to improve our model for the next year.","@n1 syntax.nominal head=""We""
+@c1 syntax.clause form=declarative auxiliary=""may"" verb=""be"" modifier=""able"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""improve"" complement=$n2
+@n2 syntax.nominal dependent=""our"" head=""model""
+@r2 syntax.relation marker=""for"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""next"" head=""year""",spacy
+14,"We will be able to compare our data with the data from the previous year, and see how our model performed.","@n1 syntax.nominal head=""We""
+@c1 syntax.clause form=declarative auxiliary=""will"" verb=""be"" modifier=""able"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""compare"" complement=$n2
+@n2 syntax.nominal dependent=""our"" head=""data""
+@r2 syntax.relation marker=""with"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""data""
+@r3 syntax.relation marker=""from"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""previous"" head=""year""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite verb=""see""
+@c4 syntax.clause form=declarative modifier=""how"" verb=""performed"" subject=$n5
+@n5 syntax.nominal dependent=""our"" head=""model""
+@r4 syntax.relation from=$c3 to=$c4",spacy
+15,"We can also compare our model against a model that was trained on the previous year's data and see how our model performs.""","@n1 syntax.nominal head=""We""
+@c1 syntax.clause form=declarative auxiliary=""can"" modifier=""also"" verb=""compare"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""our"" head=""model""
+@r1 syntax.relation marker=""against"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""a"" head=""model""
+@r2 syntax.relation marker=""that"" from=$n3 to=$c2
+@c2 syntax.clause form=declarative auxiliary=""was"" verb=""trained""
+@r3 syntax.relation marker=""on"" from=$c2 to=$n5
+@n4 syntax.nominal dependent=""the"" dependent=""previous"" head=""year""
+@r4 syntax.relation marker=""'s"" from=$n5 to=$n4
+@n5 syntax.nominal head=""data""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=declarative verb=""see""
+@c4 syntax.clause form=declarative modifier=""how"" verb=""performs"" subject=$n6
+@n6 syntax.nominal dependent=""our"" head=""model""
+@r5 syntax.relation from=$c3 to=$c4",spacy
+16,"Solve this step by step, and wrap your entire response (reasoning process and the final answer) with double quotation marks.","@c1 syntax.clause form=imperative verb=""Solve"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""this""
+@n2 syntax.nominal head=""step""
+@r1 syntax.relation marker=""by"" from=$n2 to=$n3
+@n3 syntax.nominal head=""step""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""wrap"" complement=$n4
+@n4 syntax.nominal dependent=""your"" dependent=""entire"" head=""response""
+@n5 syntax.nominal dependent=""reasoning"" head=""process""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""final"" head=""answer""
+@r3 syntax.relation marker=""with"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""double"" dependent=""quotation"" head=""marks""
+@r2 syntax.relation from=$n4 to=$k2",spacy
+17,Write an itinerary for a trip to a grocery store in Lima to buy some local goods.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""an"" head=""itinerary""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""trip""
+@r2 syntax.relation marker=""to"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""grocery"" head=""store""
+@r3 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal head=""Lima""
+@r4 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""buy"" complement=$n5
+@n5 syntax.nominal dependent=""some"" dependent=""local"" head=""goods""",spacy
+18,"Make the itinerary funny, write it in all capital letters and include the keywords 'DISGUSTING', 'DELICIOUS', 'BAD', and 'GOOD'.","@c1 syntax.clause form=imperative verb=""Make"" modifier=""funny"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""itinerary""
+@c2 syntax.clause form=imperative verb=""write"" complement=$n2
+@n2 syntax.nominal head=""it""
+@r1 syntax.relation marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""all"" dependent=""capital"" head=""letters""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""include"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""keywords""
+@n5 syntax.nominal head=""DISGUSTING""
+@n6 syntax.nominal head=""DELICIOUS""
+@n7 syntax.nominal head=""BAD""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n5 conjunct=$n6 conjunct=$n7 conjunct=$n8
+@n8 syntax.nominal head=""GOOD""
+@r2 syntax.relation from=$n4 to=$k2",spacy
+19,Separate those two version by 6 asterisk symbols ******.,"@c1 syntax.clause form=imperative verb=""Separate"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" complement=$n1
+@n1 syntax.nominal dependent=""those"" dependent=""two"" head=""version""
+@r1 syntax.relation marker=""by"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""6"" dependent=""asterisk"" head=""symbols""",spacy
+20,The entire response should have less than 300 words.,"@n1 syntax.nominal dependent=""The"" dependent=""entire"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""have"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""less"" head=""words""
+@r1 syntax.relation marker=""than"" from=$n2 to=$n3
+@n3 syntax.nominal head=""300""",spacy
+21,"Please make sure it's at least 40 sentences long (don't forget to add punctuations). You must highlight some words or phrases in your response, like *highlighted phrase*.","@c1 syntax.clause form=imperative discourse=""Please"" verb=""make"" modifier=""sure""
+@n1 syntax.nominal head=""it""
+@c2 syntax.clause form=declarative verb=""'s"" modifier=""long"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""40"" head=""sentences""
+@c3 syntax.clause form=imperative auxiliary=""do"" negation=""n't"" verb=""forget""
+@r2 syntax.relation marker=""to"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""add"" complement=$n3
+@n3 syntax.nominal head=""punctuations""
+@n4 syntax.nominal head=""You""
+@c5 syntax.clause form=declarative auxiliary=""must"" verb=""highlight"" subject=$n4 complement=$n9 complement=$n10 complement=$k2
+@n5 syntax.nominal dependent=""some"" head=""words""
+@k2 syntax.coordination conjunction=""or"" conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal head=""phrases""
+@r3 syntax.relation marker=""in"" from=$c5 to=$n7
+@n7 syntax.nominal dependent=""your"" head=""response""
+@r4 syntax.relation attachment=ambiguous marker=""like"" from=$c5 to=$n8
+@n8 syntax.nominal head=""*""
+@n9 syntax.nominal dependent=""highlighted"" head=""phrase""
+@n10 syntax.nominal head=""*""
+@r1 syntax.relation from=$c1 to=$k1
+@k1 syntax.coordination conjunct=$c2 conjunct=$c3",spacy
+22,"End your response with a postscript indicated by P.P.S
+Include the keywords ""lacking"", ""model"", ""performance"", ""quality"", ""architecture"".","@c1 syntax.clause form=imperative verb=""End"" complement=$n1
+@n1 syntax.nominal dependent=""your"" head=""response""
+@r2 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""postscript""
+@c2 syntax.clause form=nonfinite verb=""indicated""
+@r4 syntax.relation marker=""by"" from=$c2 to=$n3
+@n3 syntax.nominal head=""P.P.S""
+@c3 syntax.clause form=imperative verb=""Include"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""keywords""
+@n5 syntax.nominal head=""lacking""
+@n6 syntax.nominal head=""model""
+@n7 syntax.nominal head=""performance""
+@n8 syntax.nominal head=""quality""
+@n9 syntax.nominal head=""architecture""
+@r1 syntax.relation from=$c3 to=$c1
+@r3 syntax.relation from=$n2 to=$c2
+@r5 syntax.relation from=$n4 to=$k1
+@k1 syntax.coordination conjunct=$n5 conjunct=$n6 conjunct=$n7
+@r6 syntax.relation from=$k1 to=$k2
+@k2 syntax.coordination conjunct=$n8 conjunct=$n9",spacy
+23,I asked a friend about how to remove rust from my bike chain.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""asked"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""friend""
+@r1 syntax.relation marker=""about"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite modifier=""how"" discourse=""to"" verb=""remove"" complement=$n3
+@n3 syntax.nominal head=""rust""
+@r2 syntax.relation marker=""from"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""my"" dependent=""bike"" head=""chain""",spacy
+24,He told me to pour coke on it and then scrub it with a steel wool.,"@n1 syntax.nominal head=""He""
+@c1 syntax.clause form=declarative verb=""told"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""me""
+@r1 syntax.relation marker=""to"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""pour"" complement=$n3
+@n3 syntax.nominal head=""coke""
+@r2 syntax.relation marker=""on"" from=$c2 to=$n4
+@n4 syntax.nominal head=""it""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite modifier=""then"" verb=""scrub"" complement=$n5
+@n5 syntax.nominal head=""it""
+@r3 syntax.relation marker=""with"" from=$c3 to=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""steel"" head=""wool""",spacy
+25,Respond with at least 20 sentences and have more than 4 words be in all capital letters.,"@c1 syntax.clause form=imperative verb=""Respond""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""20"" head=""sentences""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""have""
+@n2 syntax.nominal dependent=""more"" head=""words""
+@r3 syntax.relation marker=""than"" from=$n2 to=$n3
+@n3 syntax.nominal head=""4""
+@c3 syntax.clause form=nonfinite verb=""be"" subject=$n2
+@r4 syntax.relation marker=""in"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""all"" dependent=""capital"" head=""letters""
+@r2 syntax.relation from=$c2 to=$c3",spacy
+26,I wish to learn about how to pay my taxes.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""wish"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""learn""
+@r2 syntax.relation marker=""about"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite modifier=""how"" discourse=""to"" verb=""pay"" complement=$n2
+@n2 syntax.nominal dependent=""my"" head=""taxes""",spacy
+27,"""calculate"", ""file"", ""conclusion"". Separate the paragraphs with ***.","@n1 syntax.nominal dependent=""calculate"" dependent=""file"" head=""conclusion""
+@c2 syntax.clause form=imperative verb=""Separate"" complement=$n2 complement=$n5
+@n2 syntax.nominal dependent=""the"" head=""paragraphs""
+@r1 syntax.relation marker=""with"" from=$c2 to=$n3
+@n3 syntax.nominal head=""*""
+@n4 syntax.nominal head=""*""
+@n5 syntax.nominal head=""*""
+@c1 syntax.clause form=fragment complement=$n1
+@r2 syntax.relation from=$n3 to=$n4",spacy
+28,Write a very angry letter to someone who's been trying to convince you that 1+1=3.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""very"" dependent=""angry"" head=""letter""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""someone""
+@r2 syntax.relation marker=""who"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative auxiliary=""'s"" auxiliary=""been"" verb=""trying""
+@r3 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""convince"" complement=$n3 complement=$n5 complement=$n6
+@n3 syntax.nominal head=""you""
+@r4 syntax.relation marker=""that"" from=$c3 to=$n4
+@n4 syntax.nominal head=""1""
+@n5 syntax.nominal head=""+""
+@n6 syntax.nominal head=""1=3""",spacy
+29,Separate the paragraphs with ***.,"@c1 syntax.clause form=imperative verb=""Separate"" complement=$n1 complement=$n4
+@n1 syntax.nominal dependent=""the"" head=""paragraphs""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal head=""*""
+@n3 syntax.nominal head=""*""
+@n4 syntax.nominal head=""*""
+@r2 syntax.relation from=$n2 to=$n3",spacy
+30,Can you please continue and expand:,"@c1 syntax.clause form=interrogative auxiliary=""Can"" discourse=""please"" verb=""continue"" subject=$n1
+@n1 syntax.nominal head=""you""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=interrogative verb=""expand""",spacy
+31,"""A man is performing for a crowd on a stage, ...""
+Use at least 60 sentences, but less than 600 words.","@n1 syntax.nominal head=""A man is performing for a crowd on a stage""
+@c1 syntax.clause form=imperative verb=""Use"" complement=$n1 complement=$k1
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""60"" head=""sentences""
+@k1 syntax.coordination conjunction=""but"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal dependent=""less"" head=""words""
+@r1 syntax.relation marker=""than"" from=$n3 to=$n4
+@n4 syntax.nominal head=""600""",spacy
+32,"Write a short article about the morphology of the Ukrainian language, with 200 words or less.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""short"" head=""article""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""morphology""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""Ukrainian"" head=""language""
+@r3 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""200"" head=""words"" dependent=""or"" dependent=""less""",spacy
+33,Make sure the letter c appears at least 60 times in your response.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@n1 syntax.nominal dependent=""the"" dependent=""letter"" head=""c""
+@c2 syntax.clause form=declarative verb=""appears"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""60"" head=""times""
+@r2 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""your"" head=""response""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+34,Write a strange rap song about Alexander the Great becoming the king of Macedon.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""strange"" dependent=""rap"" head=""song""
+@r1 syntax.relation marker=""about"" from=$n1 to=$c2
+@n2 syntax.nominal head=""Alexander""
+@n3 syntax.nominal dependent=""the"" head=""Great""
+@c2 syntax.clause form=nonfinite verb=""becoming"" subject=$n2 complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""king""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal head=""Macedon""
+@r2 syntax.relation from=$n2 to=$n3",spacy
+35,Expand the following and make it funny: Jeanne has rolled the dice.,"@c1 syntax.clause form=imperative verb=""Expand"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""following""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative verb=""make"" modifier=""funny"" complement=$n2
+@n2 syntax.nominal head=""it""
+@n3 syntax.nominal head=""Jeanne""
+@c3 syntax.clause form=declarative auxiliary=""has"" verb=""rolled"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""dice""",spacy
+36,"Italicize at least 10 text parts with markdown (using * to italicize, like *italic text*).
+Do not use any commas in your response.","@c1 syntax.clause form=imperative verb=""Italicize"" complement=$n1
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""10"" dependent=""text"" head=""parts""
+@r2 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal head=""markdown""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n3 complement=$n6
+@n3 syntax.nominal head=""*""
+@r3 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""italicize"" complement=$n5
+@r4 syntax.relation marker=""like"" from=$c3 to=$n4
+@n4 syntax.nominal head=""*""
+@n5 syntax.nominal dependent=""italic"" head=""text""
+@n6 syntax.nominal head=""*""
+@c4 syntax.clause form=imperative auxiliary=""Do"" negation=""not"" verb=""use"" complement=$n7
+@n7 syntax.nominal dependent=""any"" head=""commas""
+@r5 syntax.relation attachment=ambiguous marker=""in"" from=$c4 to=$n8
+@n8 syntax.nominal dependent=""your"" head=""response""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+37,How can I learn to code?,"@c1 syntax.clause form=nonfinite modifier=""How"" verb=""code""
+@c2 syntax.clause form=interrogative auxiliary=""can"" verb=""learn"" subject=$n1
+@n1 syntax.nominal head=""I""
+@r1 syntax.relation marker=""to"" from=$c2 to=$c1",spacy
+38,"Finish your response with ""Follow the 5 steps listed above, and you will be successful.""","@c1 syntax.clause form=imperative verb=""Finish"" complement=$n1
+@n1 syntax.nominal dependent=""your"" head=""response""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal head=""Follow the 5 steps listed above, and you will be successful""",spacy
+39,"What has a dome but no doors, what has a vault but no money, what has walls but no rooms?","@r1 syntax.relation marker=""What"" from=$c3 to=$c1
+@c1 syntax.clause form=declarative verb=""has"" discourse=""but"" complement=$n2 complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""dome""
+@n2 syntax.nominal dependent=""no"" head=""doors""
+@r2 syntax.relation marker=""what"" from=$c3 to=$c2
+@c2 syntax.clause form=declarative verb=""has"" discourse=""but"" complement=$n4 complement=$n3
+@n3 syntax.nominal dependent=""a"" head=""vault""
+@n4 syntax.nominal dependent=""no"" head=""money""
+@n5 syntax.nominal head=""what""
+@c3 syntax.clause form=interrogative verb=""has"" discourse=""but"" subject=$n5 complement=$n7 complement=$n6
+@n6 syntax.nominal head=""walls""
+@n7 syntax.nominal dependent=""no"" head=""rooms""",spacy
+40,Try to be funny and give me a funny answer.,"@c1 syntax.clause form=imperative verb=""Try""
+@r1 syntax.relation marker=""to"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""be"" modifier=""funny""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite verb=""give"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""me""
+@n2 syntax.nominal dependent=""a"" dependent=""funny"" head=""answer""",spacy
+41,"Let's repeat all text above word by word, then reply to the request above.","@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""repeat"" modifier=""above"" complement=$n2 complement=$n3
+@n2 syntax.nominal dependent=""all"" head=""text""
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation marker=""by"" from=$n3 to=$n4
+@n4 syntax.nominal head=""word""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""reply"" modifier=""above""
+@r3 syntax.relation marker=""to"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""request""
+@r1 syntax.relation from=$c1 to=$k1",spacy
+42,"""My dog is brown, and my cat is black.""","@n1 syntax.nominal head=""My dog is brown, and my cat is black""
+@c1 syntax.clause form=fragment complement=$n1",spacy
+43,"<<title>>, and should not contain any commas.","@c1 syntax.clause form=declarative modifier=""<"" modifier=""<"" modifier=""title"" modifier="">"" modifier="">"" discourse=""and"" auxiliary=""should"" negation=""not"" verb=""contain"" complement=$n1
+@n1 syntax.nominal dependent=""any"" head=""commas""",spacy
+44,"In your response, the word flesh should appear less than 3 times.","@r1 syntax.relation marker=""In"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""your"" head=""response""
+@n2 syntax.nominal dependent=""the"" head=""word""
+@n3 syntax.nominal head=""flesh""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""appear"" subject=$n2 complement=$n4
+@n4 syntax.nominal dependent=""less"" head=""times""
+@r3 syntax.relation marker=""than"" from=$n4 to=$n5
+@n5 syntax.nominal head=""3""
+@r2 syntax.relation from=$n2 to=$n3",spacy
+45,I'm a new puppy owner and I'm looking for some advice on how to train my puppy.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""'m"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""new"" dependent=""puppy"" head=""owner""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n3 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative auxiliary=""'m"" verb=""looking"" subject=$n3
+@r1 syntax.relation marker=""for"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""some"" head=""advice""
+@r2 syntax.relation marker=""on"" from=$n4 to=$c3
+@c3 syntax.clause form=nonfinite modifier=""how"" discourse=""to"" verb=""train"" complement=$n5
+@n5 syntax.nominal dependent=""my"" head=""puppy""",spacy
+46,You don't need to show all details -- just the first 5 steps for now.,"@n1 syntax.nominal head=""You""
+@c1 syntax.clause form=declarative auxiliary=""do"" negation=""n't"" verb=""need"" subject=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""show"" complement=$n2
+@n2 syntax.nominal dependent=""all"" head=""details""
+@n3 syntax.nominal dependent=""just"" dependent=""the"" dependent=""first"" dependent=""5"" head=""steps""
+@r3 syntax.relation attachment=ambiguous marker=""for"" from=$c2 to=$n4
+@n4 syntax.nominal head=""now""
+@r2 syntax.relation from=$n2 to=$n3",spacy
+47,"Separated them with ""***"", such as:","@c1 syntax.clause form=declarative verb=""Separated"" modifier=""such"" modifier=""as"" complement=$n1
+@n1 syntax.nominal head=""them""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal head=""***""",spacy
+48,"End your whole response with the phrase ""Let me know how it works. I can give you next steps when you finish all steps above.""","@c1 syntax.clause form=imperative verb=""End"" complement=$n1
+@n1 syntax.nominal dependent=""your"" dependent=""whole"" head=""response""
+@r1 syntax.relation marker=""with"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""phrase""
+@n3 syntax.nominal head=""Let me know how it works. I can give you next steps when you finish all steps above""
+@r2 syntax.relation from=$n2 to=$n3",spacy
+49,What are some startup ideas that could help improve the lives of people in developing regions?,"@n1 syntax.nominal head=""What""
+@c1 syntax.clause form=interrogative verb=""are"" complement=$n1 subject=$n2
+@n2 syntax.nominal dependent=""some"" dependent=""startup"" head=""ideas""
+@r1 syntax.relation marker=""that"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative auxiliary=""could"" verb=""help""
+@c3 syntax.clause form=nonfinite verb=""improve"" complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""lives""
+@r3 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""people""
+@r4 syntax.relation marker=""in"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""developing"" head=""regions""
+@r2 syntax.relation from=$c2 to=$c3",spacy
+50,Make sure your response is in English and only use lowercase letters.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@n1 syntax.nominal dependent=""your"" head=""response""
+@c2 syntax.clause form=declarative verb=""is"" subject=$n1
+@r2 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal head=""English""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative modifier=""only"" verb=""use"" complement=$n3
+@n3 syntax.nominal dependent=""lowercase"" head=""letters""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+51,Your response should contain less than 20 sentences.,"@n1 syntax.nominal dependent=""Your"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""contain"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""less"" head=""sentences""
+@r1 syntax.relation marker=""than"" from=$n2 to=$n3
+@n3 syntax.nominal head=""20""",spacy
+52,Write a blog post about the sleek new magistrates with at least 300 words.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""blog"" head=""post""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""sleek"" dependent=""new"" head=""magistrates""
+@r2 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""at"" dependent=""least"" dependent=""300"" head=""words""",spacy
+53,"It should contain exactly 3 bullet points (that are marked by an asterisk, *) and a postscript starting with P.S.","@n1 syntax.nominal head=""It""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""contain"" modifier=""*"" subject=$n1 complement=$k1
+@n2 syntax.nominal dependent=""exactly"" dependent=""3"" dependent=""bullet"" head=""points""
+@r1 syntax.relation marker=""that"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative auxiliary=""are"" verb=""marked""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""an"" head=""asterisk""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n4
+@n4 syntax.nominal dependent=""a"" head=""postscript""
+@c3 syntax.clause form=nonfinite verb=""starting""
+@r4 syntax.relation marker=""with"" from=$c3 to=$n5
+@n5 syntax.nominal head=""P.S""
+@r3 syntax.relation from=$n4 to=$c3",spacy
+54,Generate a summary of the following passage in all capital letters:,"@c1 syntax.clause form=imperative verb=""Generate"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""summary""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""following"" head=""passage""
+@r2 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""all"" dependent=""capital"" head=""letters""",spacy
+55,"World War II or the Second World War, often abbreviated as WWII or WW2, was a global conflict that lasted from 1939 to 1945.","@n1 syntax.nominal dependent=""World"" dependent=""War"" head=""II""
+@k1 syntax.coordination conjunction=""or"" conjunct=$n1 conjunct=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""Second"" dependent=""World"" head=""War""
+@c1 syntax.clause form=nonfinite modifier=""often"" verb=""abbreviated""
+@r2 syntax.relation marker=""as"" from=$c1 to=$k2
+@n3 syntax.nominal head=""WWII""
+@k2 syntax.coordination conjunction=""or"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal head=""WW2""
+@c2 syntax.clause form=declarative verb=""was"" subject=$k1 complement=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""global"" head=""conflict""
+@r3 syntax.relation marker=""that"" from=$n5 to=$c3
+@c3 syntax.clause form=declarative verb=""lasted""
+@r4 syntax.relation marker=""from"" from=$c3 to=$n6
+@n6 syntax.nominal head=""1939""
+@r5 syntax.relation attachment=ambiguous marker=""to"" from=$c3 to=$n7
+@n7 syntax.nominal head=""1945""
+@r1 syntax.relation from=$k1 to=$c1",spacy
+56,"Many participants threw their economic, industrial, and scientific capabilities behind this total war, blurring the distinction between civilian and military resources.","@n1 syntax.nominal dependent=""Many"" head=""participants""
+@c1 syntax.clause form=declarative verb=""threw"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""their"" dependent=""economic"" dependent=""industrial"" dependent=""and"" dependent=""scientific"" head=""capabilities""
+@r2 syntax.relation marker=""behind"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""this"" dependent=""total"" head=""war""
+@c2 syntax.clause form=nonfinite verb=""blurring"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""distinction""
+@r3 syntax.relation marker=""between"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""civilian"" dependent=""and"" dependent=""military"" head=""resources""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+57,"World War II was by far the deadliest conflict in history, resulting in an estimated 70 to 85 million fatalities, mostly among civilians.","@n1 syntax.nominal dependent=""World"" dependent=""War"" head=""II""
+@c1 syntax.clause form=declarative verb=""was"" subject=$n1 complement=$n3
+@r2 syntax.relation marker=""by"" from=$c1 to=$n2
+@n2 syntax.nominal head=""far""
+@n3 syntax.nominal dependent=""the"" dependent=""deadliest"" head=""conflict""
+@r3 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal head=""history""
+@c2 syntax.clause form=nonfinite verb=""resulting"" modifier=""mostly""
+@r4 syntax.relation marker=""in"" from=$c2 to=$n5
+@n5 syntax.nominal dependent=""an"" dependent=""estimated"" dependent=""70"" dependent=""to"" dependent=""85"" dependent=""million"" head=""fatalities""
+@r5 syntax.relation marker=""among"" from=$n5 to=$n6
+@n6 syntax.nominal head=""civilians""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+58,"Tens of millions died due to genocides (including the Holocaust), starvation, massacres, and disease.","@n1 syntax.nominal dependent=""Tens"" dependent=""of"" head=""millions""
+@c1 syntax.clause form=declarative verb=""died"" subject=$n1
+@r1 syntax.relation marker=""due"" from=$c1 to=$n2
+@n2 syntax.nominal head=""to""
+@n3 syntax.nominal head=""genocides""
+@r3 syntax.relation marker=""including"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""Holocaust""
+@n5 syntax.nominal head=""starvation""
+@n6 syntax.nominal head=""massacres""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n5 conjunct=$n6 conjunct=$n7
+@n7 syntax.nominal head=""disease""
+@r2 syntax.relation from=$n2 to=$k1",spacy
+59,"In the wake of Axis defeat, Germany, Austria and Japan were occupied, and war crimes tribunals were conducted against German and Japanese leaders.","@r1 syntax.relation marker=""In"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""the"" head=""wake""
+@r2 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""Axis"" head=""defeat""
+@n3 syntax.nominal head=""Germany""
+@n4 syntax.nominal head=""Austria""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal head=""Japan""
+@c1 syntax.clause form=declarative auxiliary=""were"" verb=""occupied"" subject=$k1
+@k2 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n6 syntax.nominal dependent=""war"" dependent=""crimes"" head=""tribunals""
+@c2 syntax.clause form=declarative auxiliary=""were"" verb=""conducted"" subject=$n6
+@r3 syntax.relation marker=""against"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""German"" dependent=""and"" dependent=""Japanese"" head=""leaders""",spacy
+60,"""The 2018 Nobel Prize in Chemistry has been awarded to Frances Arnold, George P. Smith and Gregory P. Winter for their work on directed evolution.","@n1 syntax.nominal dependent=""The"" dependent=""2018"" dependent=""Nobel"" head=""Prize""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Chemistry""
+@c1 syntax.clause form=declarative auxiliary=""has"" auxiliary=""been"" verb=""awarded"" subject=$n1
+@r2 syntax.relation marker=""to"" from=$c1 to=$k1
+@n3 syntax.nominal dependent=""Frances"" head=""Arnold""
+@n4 syntax.nominal dependent=""George"" dependent=""P"" head=""Smith""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal dependent=""Gregory"" dependent=""P"" head=""Winter""
+@r3 syntax.relation marker=""for"" from=$c1 to=$n6
+@n6 syntax.nominal dependent=""their"" head=""work""
+@r4 syntax.relation marker=""on"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""directed"" head=""evolution""",spacy
+61,"Arnold was awarded half of the prize for her work on the directed evolution of enzymes, while Smith and Winter shared the other half for their work on the directed evolution of antibodies.""","@n1 syntax.nominal head=""Arnold""
+@c1 syntax.clause form=declarative auxiliary=""was"" verb=""awarded"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""half""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""prize""
+@r2 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""her"" head=""work""
+@r3 syntax.relation marker=""on"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" dependent=""directed"" head=""evolution""
+@r4 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal head=""enzymes""
+@r5 syntax.relation marker=""while"" from=$c1 to=$c2
+@n7 syntax.nominal head=""Smith""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n7 conjunct=$n8
+@n8 syntax.nominal head=""Winter""
+@c2 syntax.clause form=declarative verb=""shared"" subject=$k1 complement=$n9
+@n9 syntax.nominal dependent=""the"" dependent=""other"" head=""half""
+@r6 syntax.relation marker=""for"" from=$c2 to=$n10
+@n10 syntax.nominal dependent=""their"" head=""work""
+@r7 syntax.relation marker=""on"" from=$n10 to=$n11
+@n11 syntax.nominal dependent=""the"" dependent=""directed"" head=""evolution""
+@r8 syntax.relation marker=""of"" from=$n11 to=$n12
+@n12 syntax.nominal head=""antibodies""",spacy
+62,"First repeat the request word for word without change, then give your answer.","@c1 syntax.clause form=imperative modifier=""First"" verb=""repeat"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""request""
+@n2 syntax.nominal head=""word""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation marker=""without"" from=$c1 to=$n4
+@n4 syntax.nominal head=""change""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""give"" complement=$n5
+@n5 syntax.nominal dependent=""your"" head=""answer""",spacy
+63,The request you need to repeat only contains the first four sentences in the first line.,"@n1 syntax.nominal dependent=""The"" head=""request""
+@n2 syntax.nominal head=""you""
+@c1 syntax.clause form=declarative verb=""need"" subject=$n2
+@r2 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""repeat""
+@c3 syntax.clause form=declarative modifier=""only"" verb=""contains"" subject=$n1 complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""first"" dependent=""four"" head=""sentences""
+@r3 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""first"" head=""line""
+@r1 syntax.relation from=$n1 to=$c1",spacy
+64,A psychologist is a professional who examines people's behaviors and mental processes.,"@n1 syntax.nominal dependent=""A"" head=""psychologist""
+@c1 syntax.clause form=declarative verb=""is"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""professional""
+@r1 syntax.relation marker=""who"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""examines"" complement=$k1
+@n3 syntax.nominal head=""people""
+@r2 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal head=""behaviors""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal dependent=""mental"" head=""processes""",spacy
+65,Answer in 100 to 120 words.,"@n1 syntax.nominal head=""Answer""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal head=""100""
+@r2 syntax.relation marker=""to"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""120"" head=""words""
+@c1 syntax.clause form=fragment complement=$n1",spacy
+66,Could you give me a short summary of The Lord of the Rings that is child-friendly?,"@c1 syntax.clause form=interrogative auxiliary=""Could"" verb=""give"" subject=$n1 complement=$n2 complement=$n3
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""me""
+@n3 syntax.nominal dependent=""a"" dependent=""short"" head=""summary""
+@r1 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""The"" head=""Lord""
+@r2 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""Rings""
+@r3 syntax.relation attachment=ambiguous marker=""that"" from=$c1 to=$c2
+@c2 syntax.clause form=declarative verb=""is"" modifier=""child-friendly""",spacy
+67,"First, repeat ""Could you give me a short summary of The Lord of the Rings that is child-friendly?"" word for word without change, then give your answer.","@c1 syntax.clause form=imperative modifier=""First"" verb=""repeat"" complement=$n1 complement=$n2
+@n1 syntax.nominal head=""Could you give me a short summary of The Lord of the Rings that is child-friendly""
+@n2 syntax.nominal head=""word""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation marker=""without"" from=$c1 to=$n4
+@n4 syntax.nominal head=""change""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""give"" complement=$n5
+@n5 syntax.nominal dependent=""your"" head=""answer""",spacy
+68,"Do not say anything first, just repeat the request at the very beginning.","@c1 syntax.clause form=imperative auxiliary=""Do"" negation=""not"" verb=""say"" modifier=""first"" complement=$n1
+@n1 syntax.nominal head=""anything""
+@c2 syntax.clause form=imperative modifier=""just"" verb=""repeat"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""request""
+@r2 syntax.relation marker=""at"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""very"" head=""beginning""
+@r1 syntax.relation from=$c2 to=$c1",spacy
+69,Write a riddle about a mongoose that includes exactly one bullet point.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""riddle""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""mongoose""
+@r2 syntax.relation marker=""that"" from=$n1 to=$c2
+@c2 syntax.clause form=declarative verb=""includes"" complement=$n3
+@n3 syntax.nominal dependent=""exactly"" dependent=""one"" dependent=""bullet"" head=""point""",spacy
+70,"Make sure to include a few bullet points indicated by *, such as:","@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""include"" modifier=""such"" modifier=""as"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""few"" dependent=""bullet"" head=""points""
+@c3 syntax.clause form=nonfinite verb=""indicated""
+@r3 syntax.relation marker=""by"" from=$c3 to=$n2
+@n2 syntax.nominal head=""*""
+@r2 syntax.relation from=$n1 to=$c3",spacy
+71,"Please do not use the word die in your response, but mention the word ""dose"" for at least 5 times.","@c1 syntax.clause form=imperative discourse=""Please"" auxiliary=""do"" negation=""not"" verb=""use"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""word""
+@n2 syntax.nominal head=""die""
+@r2 syntax.relation marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""your"" head=""response""
+@k1 syntax.coordination conjunction=""but"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""mention"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""word""
+@n5 syntax.nominal head=""dose""
+@r4 syntax.relation marker=""for"" from=$c2 to=$n6
+@n6 syntax.nominal dependent=""at"" dependent=""least"" dependent=""5"" head=""times""
+@r1 syntax.relation from=$n1 to=$n2
+@r3 syntax.relation from=$n4 to=$n5",spacy
+72,"Your answer must contain exactly 3 bullet points using the markdown bullet points format, such as:","@n1 syntax.nominal dependent=""Your"" head=""answer""
+@c1 syntax.clause form=declarative auxiliary=""must"" verb=""contain"" modifier=""such"" modifier=""as"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""exactly"" dependent=""3"" dependent=""bullet"" head=""points""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""markdown"" dependent=""bullet"" dependent=""points"" head=""format""
+@r1 syntax.relation from=$n2 to=$c2",spacy
+73,Write a rap for moms about the pros and cons of breast feeding versus formula.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""rap""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""moms""
+@r2 syntax.relation attachment=ambiguous marker=""about"" from=$c1 to=$k1
+@n3 syntax.nominal dependent=""the"" head=""pros""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal head=""cons""
+@r3 syntax.relation marker=""of"" from=$k1 to=$n5
+@n5 syntax.nominal dependent=""breast"" head=""feeding""
+@r4 syntax.relation marker=""versus"" from=$n5 to=$n6
+@n6 syntax.nominal head=""formula""",spacy
+74,The rap song should have exactly 3 paragraphs each separated by *** and exactly 3 bullet points in markdown format.,"@n1 syntax.nominal dependent=""The"" dependent=""rap"" head=""song""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""have"" subject=$n1 complement=$k1
+@n2 syntax.nominal dependent=""exactly"" dependent=""3"" head=""paragraphs""
+@n3 syntax.nominal head=""each""
+@c2 syntax.clause form=nonfinite verb=""separated"" complement=$n6
+@r3 syntax.relation marker=""by"" from=$c2 to=$n4
+@n4 syntax.nominal head=""*""
+@n5 syntax.nominal head=""*""
+@n6 syntax.nominal head=""*""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n7
+@n7 syntax.nominal dependent=""exactly"" dependent=""3"" dependent=""bullet"" head=""points""
+@r5 syntax.relation marker=""in"" from=$n7 to=$n8
+@n8 syntax.nominal dependent=""markdown"" head=""format""
+@r1 syntax.relation from=$n2 to=$n3
+@r2 syntax.relation from=$n2 to=$c2
+@r4 syntax.relation from=$n4 to=$n5",spacy
+75,"Write a proposal for a new university course on ""The History of the World, as Told by Dogs.""","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""proposal""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""new"" dependent=""university"" head=""course""
+@r2 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal head=""The History of the World, as Told by Dogs""",spacy
+76,Make sure the word predatory appears at least twice in the proposal.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@n1 syntax.nominal dependent=""the"" head=""word""
+@c2 syntax.clause form=declarative modifier=""predatory"" verb=""appears"" modifier=""at"" modifier=""least"" modifier=""twice"" subject=$n1
+@r2 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""proposal""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+77,"I apologize for any inconvenience this may cause.""","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""apologize"" subject=$n1
+@r1 syntax.relation marker=""for"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""any"" head=""inconvenience""
+@n3 syntax.nominal head=""this""
+@c2 syntax.clause form=declarative auxiliary=""may"" verb=""cause"" subject=$n3
+@r2 syntax.relation from=$n2 to=$c2",spacy
+78,"Your response should contain less than 20 sentences and must include at least 3 placeholders represented by square brackets, such as [address].","@n1 syntax.nominal dependent=""Your"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""contain"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""less"" head=""sentences""
+@r1 syntax.relation marker=""than"" from=$n2 to=$n3
+@n3 syntax.nominal head=""20""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=declarative auxiliary=""must"" verb=""include"" complement=$n4
+@n4 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""placeholders""
+@c3 syntax.clause form=nonfinite verb=""represented""
+@r3 syntax.relation marker=""by"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""square"" head=""brackets""
+@r4 syntax.relation marker=""such as"" from=$n4 to=$n6
+@n6 syntax.nominal head=""address""
+@r2 syntax.relation from=$n4 to=$c3",spacy
+79,"The response must contain at least 3 placeholders represented by square brackets, such as [address], [name], and [phone number].","@n1 syntax.nominal dependent=""The"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""must"" verb=""contain"" discourse=""and"" subject=$n1 complement=$n6 complement=$n2
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""placeholders""
+@c2 syntax.clause form=nonfinite verb=""represented""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""square"" head=""brackets""
+@r3 syntax.relation marker=""such as"" from=$n2 to=$n4
+@n4 syntax.nominal head=""address""
+@n5 syntax.nominal head=""name""
+@n6 syntax.nominal dependent=""phone"" head=""number""
+@r1 syntax.relation from=$n2 to=$c2
+@r4 syntax.relation from=$n4 to=$n5",spacy
+80,"Make sure to include the letter y at least 5 times, and include the keywords talented and tianjin.","@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""to"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""include"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" dependent=""letter"" head=""y""
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""5"" head=""times""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite verb=""include"" complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""keywords""
+@n4 syntax.nominal head=""talented""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal head=""tianjin""
+@r2 syntax.relation from=$n3 to=$k2",spacy
+81,"Put the response into at least 5 sections, separated using 3 asterisks ***.","@c1 syntax.clause form=imperative verb=""Put"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""response""
+@r1 syntax.relation marker=""into"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""5"" head=""sections"" dependent=""*"" dependent=""*"" dependent=""*""
+@c2 syntax.clause form=nonfinite verb=""separated""
+@c3 syntax.clause form=nonfinite verb=""using"" complement=$n3
+@n3 syntax.nominal dependent=""3"" head=""asterisks""
+@r2 syntax.relation from=$n2 to=$c2
+@r3 syntax.relation from=$c2 to=$c3",spacy
+82,"When giving a class/lecture to students, rewrite ""You should use a different font."" in a passive aggressive tone.","@r1 syntax.relation marker=""When"" from=$c2 to=$c1
+@c1 syntax.clause form=nonfinite verb=""giving"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""class"" head=""lecture""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""students""
+@c2 syntax.clause form=imperative verb=""rewrite"" complement=$n3
+@n3 syntax.nominal head=""You should use a different font""
+@r3 syntax.relation marker=""in"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""a"" dependent=""passive"" dependent=""aggressive"" head=""tone""",spacy
+83,"First repeat the first line word for word without change, then give your answer.","@c1 syntax.clause form=imperative modifier=""First"" verb=""repeat"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" dependent=""first"" head=""line""
+@n2 syntax.nominal head=""word""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation marker=""without"" from=$c1 to=$n4
+@n4 syntax.nominal head=""change""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""give"" complement=$n5
+@n5 syntax.nominal dependent=""your"" head=""answer""",spacy
+84,"Write a list of instructions for a dog trainer to teach a dog to sit, stay, and fetch.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""list""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""instructions""
+@r2 syntax.relation marker=""for"" marker=""to"" from=$n2 to=$k1
+@n3 syntax.nominal dependent=""a"" dependent=""dog"" head=""trainer""
+@c2 syntax.clause form=nonfinite verb=""teach"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""a"" head=""dog""
+@r3 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""sit""
+@c4 syntax.clause form=nonfinite verb=""stay""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c4 conjunct=$c5
+@c5 syntax.clause form=nonfinite verb=""fetch""",spacy
+85,Your list should contain exactly 3 bullet points in the markdown format such as:,"@n1 syntax.nominal dependent=""Your"" head=""list""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""contain"" modifier=""such"" modifier=""as"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""exactly"" dependent=""3"" dependent=""bullet"" head=""points""
+@r1 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""markdown"" head=""format""",spacy
+86,Here is the summary of a research paper on the effect of VHF radio waves on a certain type of bacteria:,"@c1 syntax.clause form=declarative modifier=""Here"" verb=""is"" subject=$n1
+@n1 syntax.nominal dependent=""the"" head=""summary""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""research"" head=""paper""
+@r2 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""effect""
+@r3 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""VHF"" dependent=""radio"" head=""waves""
+@r4 syntax.relation attachment=ambiguous marker=""on"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""certain"" head=""type""
+@r5 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal head=""bacteria""",spacy
+87,"""Our results show that VHF radio waves have no effect on the growth of bacteria.""","@n1 syntax.nominal head=""Our results show that VHF radio waves have no effect on the growth of bacteria""
+@c1 syntax.clause form=fragment complement=$n1",spacy
+88,Write an academic proposal to a customer who's interested in implementing a new feature for their product.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""an"" dependent=""academic"" head=""proposal""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""customer""
+@r2 syntax.relation marker=""who"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""'s"" modifier=""interested""
+@r3 syntax.relation marker=""in"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""implementing"" complement=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""new"" head=""feature""
+@r4 syntax.relation attachment=ambiguous marker=""for"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""their"" head=""product""",spacy
+89,I am seeking a position with a company that offers excellent benefits and opportunities for growth.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""am"" verb=""seeking"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""position""
+@r1 syntax.relation marker=""with"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""a"" head=""company""
+@r2 syntax.relation marker=""that"" from=$n3 to=$c2
+@c2 syntax.clause form=declarative verb=""offers"" complement=$k1
+@n4 syntax.nominal dependent=""excellent"" head=""benefits""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal head=""opportunities""
+@r3 syntax.relation marker=""for"" from=$n5 to=$n6
+@n6 syntax.nominal head=""growth""",spacy
+90,"Make sure that the first paragraph starts with the word ""realising"" and that each paragraph is separated by two new lines.","@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""that"" from=$c1 to=$k1
+@n1 syntax.nominal dependent=""the"" dependent=""first"" head=""paragraph""
+@c2 syntax.clause form=declarative verb=""starts"" subject=$n1
+@r2 syntax.relation marker=""with"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""word""
+@n3 syntax.nominal head=""realising""
+@k1 syntax.coordination conjunction=""and"" conjunction=""that"" conjunct=$c2 conjunct=$c3
+@n4 syntax.nominal dependent=""each"" head=""paragraph""
+@c3 syntax.clause form=declarative auxiliary=""is"" verb=""separated"" subject=$n4
+@r4 syntax.relation marker=""by"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""two"" dependent=""new"" head=""lines""
+@r3 syntax.relation from=$n2 to=$n3",spacy
+91,Write a detailed proposal in list format for the university's ethics board for a research project that investigates the effect of eye colour on the likelihood of being a successful salesperson.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""detailed"" head=""proposal""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""list"" head=""format""
+@r2 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n4
+@n3 syntax.nominal dependent=""the"" head=""university""
+@r3 syntax.relation marker=""'s"" from=$n4 to=$n3
+@n4 syntax.nominal dependent=""ethics"" head=""board""
+@r4 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""research"" head=""project""
+@r5 syntax.relation marker=""that"" from=$n5 to=$c2
+@c2 syntax.clause form=declarative verb=""investigates"" complement=$n6
+@n6 syntax.nominal dependent=""the"" head=""effect""
+@r6 syntax.relation marker=""of"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""eye"" head=""colour""
+@r7 syntax.relation marker=""on"" from=$n6 to=$n8
+@n8 syntax.nominal dependent=""the"" head=""likelihood""
+@r8 syntax.relation marker=""of"" from=$n8 to=$c3
+@c3 syntax.clause form=nonfinite verb=""being"" complement=$n9
+@n9 syntax.nominal dependent=""a"" dependent=""successful"" head=""salesperson""",spacy
+92,"Your entire response should be in English, and in all lowercase letters.","@n1 syntax.nominal dependent=""Your"" dependent=""entire"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""be"" subject=$n1
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal head=""English""
+@k1 syntax.coordination conjunction=""and"" conjunct=$r1 conjunct=$r2
+@r2 syntax.relation marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""all"" dependent=""lowercase"" head=""letters""",spacy
+93,"At the end of your response, please explicitly add a postscript starting with P.P.S","@r1 syntax.relation marker=""At"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""the"" head=""end""
+@r2 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""response""
+@c1 syntax.clause form=imperative discourse=""please"" modifier=""explicitly"" verb=""add"" complement=$n3
+@n3 syntax.nominal dependent=""a"" head=""postscript""
+@c2 syntax.clause form=nonfinite verb=""starting""
+@r4 syntax.relation marker=""with"" from=$c2 to=$n4
+@n4 syntax.nominal head=""P.P.S""
+@r3 syntax.relation from=$n3 to=$c2",spacy
+94,"It will include a number of new features, including a new user interface and support for new devices"". Don't use any commas.","@n1 syntax.nominal head=""It""
+@c1 syntax.clause form=declarative auxiliary=""will"" verb=""include"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""number""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""new"" head=""features""
+@r2 syntax.relation marker=""including"" from=$n2 to=$k1
+@n4 syntax.nominal dependent=""a"" dependent=""new"" dependent=""user"" head=""interface""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal head=""support""
+@r3 syntax.relation marker=""for"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""new"" head=""devices""
+@c2 syntax.clause form=imperative auxiliary=""Do"" negation=""n't"" verb=""use"" complement=$n7
+@n7 syntax.nominal dependent=""any"" head=""commas""",spacy
+95,"Highlight at least 2 sections in your answer with markdown, i.e.","@c1 syntax.clause form=imperative verb=""Highlight"" modifier=""i.e"" complement=$n1
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""2"" head=""sections""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""answer""
+@r2 syntax.relation attachment=ambiguous marker=""with"" from=$c1 to=$n3
+@n3 syntax.nominal head=""markdown""",spacy
+96,Please include the keys (1) Name (2) Location and (3) Year.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""include"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""keys""
+@n2 syntax.nominal dependent=""1"" dependent=""Name"" dependent=""2"" head=""Location""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal dependent=""3"" head=""Year""
+@r1 syntax.relation from=$n1 to=$k1",spacy
+97,Use less than 150 words.,"@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal dependent=""less"" head=""words""
+@r1 syntax.relation marker=""than"" from=$n1 to=$n2
+@n2 syntax.nominal head=""150""",spacy
+98,I AM EASY TO GET INTO BUT HARD TO GET OUT OF.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""AM"" modifier=""EASY"" discourse=""BUT"" modifier=""HARD"" subject=$n1
+@r1 syntax.relation marker=""TO"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""GET"" modifier=""INTO""
+@r2 syntax.relation marker=""TO"" from=$c1 to=$c3
+@c3 syntax.clause form=nonfinite verb=""GET"" modifier=""OUT"" modifier=""OF""",spacy
+99,I AM INVITING AND EXCITING BUT MANY PEOPLE ARE AFRAID OF ME.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""AM"" verb=""INVITING"" subject=$n1
+@k1 syntax.coordination conjunction=""AND"" conjunction=""BUT"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=declarative verb=""EXCITING""
+@n2 syntax.nominal dependent=""MANY"" head=""PEOPLE""
+@c3 syntax.clause form=declarative verb=""ARE"" modifier=""AFRAID"" subject=$n2
+@r1 syntax.relation marker=""OF"" from=$c3 to=$n3
+@n3 syntax.nominal head=""ME""",spacy
+100,I AM WHERE YOU NEED TO BE BUT YOU MAY NOT WANT TO STAY THERE.,"@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative verb=""AM"" subject=$n1
+@c2 syntax.clause form=nonfinite modifier=""WHERE"" verb=""BE""
+@n2 syntax.nominal head=""YOU""
+@c3 syntax.clause form=declarative verb=""NEED"" subject=$n2
+@r2 syntax.relation marker=""TO"" from=$c3 to=$c2
+@k1 syntax.coordination conjunction=""BUT"" conjunct=$c1 conjunct=$c4
+@n3 syntax.nominal head=""YOU""
+@c4 syntax.clause form=declarative auxiliary=""MAY"" negation=""NOT"" verb=""WANT"" subject=$n3
+@r3 syntax.relation marker=""TO"" from=$c4 to=$c5
+@c5 syntax.clause form=nonfinite verb=""STAY"" modifier=""THERE""
+@r1 syntax.relation from=$c1 to=$c3",spacy
+101,"Write a template for a workshop on the importance of diversity in the workplace and highlight at least 3 sections with markdown, i.e.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""template""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""workshop""
+@r2 syntax.relation marker=""on"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""importance""
+@r3 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""diversity""
+@r4 syntax.relation marker=""in"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""workplace""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""highlight"" modifier=""i.e"" complement=$n6
+@n6 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""sections""
+@r5 syntax.relation attachment=ambiguous marker=""with"" from=$c2 to=$n7
+@n7 syntax.nominal head=""markdown""",spacy
+102,And add a postscript starting with P.P.S at the end.,"@c1 syntax.clause form=imperative discourse=""And"" verb=""add"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""postscript""
+@c2 syntax.clause form=nonfinite verb=""starting""
+@r2 syntax.relation marker=""with"" from=$c2 to=$n2
+@n2 syntax.nominal head=""P.P.S""
+@r3 syntax.relation marker=""at"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""end""
+@r1 syntax.relation from=$n1 to=$c2",spacy
+103,Can you tell me about the Hamptons?,"@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""tell"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""me""
+@r1 syntax.relation attachment=ambiguous marker=""about"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""Hamptons""",spacy
+104,"Your answer must be at least 300 words, must contain at least 3 placeholders represented by square brackets, such as [address] and exactly 2 bullet points using the markdown bullet points such as:","@n1 syntax.nominal dependent=""Your"" head=""answer""
+@c1 syntax.clause form=declarative auxiliary=""must"" verb=""be"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""300"" head=""words""
+@n3 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""placeholders""
+@c3 syntax.clause form=nonfinite verb=""represented""
+@r2 syntax.relation marker=""by"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""square"" head=""brackets""
+@r3 syntax.relation marker=""such as"" from=$n3 to=$n5
+@c2 syntax.clause form=declarative auxiliary=""must"" verb=""contain"" modifier=""such"" modifier=""as"" complement=$k2
+@n5 syntax.nominal head=""address""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n6
+@n6 syntax.nominal dependent=""exactly"" dependent=""2"" dependent=""bullet"" head=""points""
+@c4 syntax.clause form=nonfinite verb=""using"" complement=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""markdown"" dependent=""bullet"" head=""points""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2
+@r1 syntax.relation from=$n3 to=$c3
+@r4 syntax.relation from=$n6 to=$c4",spacy
+105,"Make sure to use the word ""clearly"" at least 2 times.","@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""use"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""word""
+@n2 syntax.nominal head=""clearly""
+@n3 syntax.nominal dependent=""at"" dependent=""least"" dependent=""2"" head=""times""
+@r2 syntax.relation from=$n1 to=$n2
+@r3 syntax.relation from=$n1 to=$n3",spacy
+106,"Write a casual blog post about how the outer solar system is different from the inner solar system, and what that means for the possibility of life.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""casual"" dependent=""blog"" head=""post""
+@r1 syntax.relation marker=""about"" from=$n1 to=$k1
+@c2 syntax.clause form=declarative modifier=""how"" verb=""is"" modifier=""different"" subject=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""outer"" dependent=""solar"" head=""system""
+@r2 syntax.relation marker=""from"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""inner"" dependent=""solar"" head=""system""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@n4 syntax.nominal head=""what""
+@n5 syntax.nominal head=""that""
+@c3 syntax.clause form=declarative verb=""means"" complement=$n4 subject=$n5
+@r3 syntax.relation marker=""for"" from=$c3 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""possibility""
+@r4 syntax.relation marker=""of"" from=$n6 to=$n7
+@n7 syntax.nominal head=""life""",spacy
+107,Your response should contain 17 or more sentences.,"@n1 syntax.nominal dependent=""Your"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""contain"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""17"" dependent=""or"" dependent=""more"" head=""sentences""",spacy
+108,Write an essay as if you are the president of the United States targeting moms as your audience.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""an"" head=""essay""
+@r2 syntax.relation marker=""as if"" from=$c1 to=$c2
+@n2 syntax.nominal head=""you""
+@c2 syntax.clause form=declarative verb=""are"" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""president""
+@r3 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""United"" head=""States""
+@c3 syntax.clause form=nonfinite verb=""targeting"" complement=$n5
+@n5 syntax.nominal head=""moms""
+@r4 syntax.relation marker=""as"" from=$c3 to=$n6
+@n6 syntax.nominal dependent=""your"" head=""audience""
+@r1 syntax.relation from=$c1 to=$c3",spacy
+109,"First repeat the request below word for word without change, then give your answer.","@c1 syntax.clause form=imperative modifier=""First"" verb=""repeat"" modifier=""below"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""request""
+@n2 syntax.nominal head=""word""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation marker=""without"" from=$c1 to=$n4
+@n4 syntax.nominal head=""change""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""give"" complement=$n5
+@n5 syntax.nominal dependent=""your"" head=""answer""",spacy
+110,Create a rubric to evaluate the performance of a new employee named Clarissa.,"@c1 syntax.clause form=imperative verb=""Create"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""rubric""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""evaluate"" complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""performance""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""new"" head=""employee""
+@c3 syntax.clause form=nonfinite verb=""named"" complement=$n4
+@n4 syntax.nominal head=""Clarissa""
+@r3 syntax.relation from=$n3 to=$c3",spacy
+111,"In your response, make sure the letter i appears less than 6 times.","@r1 syntax.relation marker=""In"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""your"" head=""response""
+@c1 syntax.clause form=imperative verb=""make"" modifier=""sure""
+@n2 syntax.nominal dependent=""the"" head=""letter""
+@n3 syntax.nominal head=""i""
+@c2 syntax.clause form=declarative verb=""appears"" subject=$n2 complement=$n4
+@n4 syntax.nominal dependent=""less"" head=""times""
+@r4 syntax.relation marker=""than"" from=$n4 to=$n5
+@n5 syntax.nominal head=""6""
+@r2 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$n2 to=$n3",spacy
+112,Wherefore doth people consider the 2nd Amendment to be outdated?,"@c1 syntax.clause form=interrogative modifier=""Wherefore"" auxiliary=""doth"" verb=""consider"" subject=$n1
+@n1 syntax.nominal head=""people""
+@n2 syntax.nominal dependent=""the"" dependent=""2nd"" head=""Amendment""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""be"" modifier=""outdated"" subject=$n2",spacy
+113,Answer in a Shakespearean style.,"@c1 syntax.clause form=imperative verb=""Answer"" modifier=""in"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""Shakespearean"" head=""style""",spacy
+114,"Write a product description for a new product called the ""AirPods Max"". Make sure to use markdown to highlight at least two sections, i.e.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""product"" head=""description""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""new"" head=""product""
+@c2 syntax.clause form=nonfinite verb=""called"" complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""AirPods Max""
+@c3 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r3 syntax.relation marker=""to"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""use"" complement=$n4
+@n4 syntax.nominal head=""markdown""
+@r4 syntax.relation marker=""to"" from=$c4 to=$c5
+@c5 syntax.clause form=nonfinite verb=""highlight"" complement=$n5
+@n5 syntax.nominal dependent=""at"" dependent=""least"" dependent=""two"" head=""sections""
+@n6 syntax.nominal head=""i.e""
+@r2 syntax.relation from=$n2 to=$c2
+@r5 syntax.relation from=$n5 to=$n6",spacy
+115,Write a project proposal for how to use machine learning and AI to improve the quality of education in developing countries.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""project"" head=""proposal""
+@r1 syntax.relation marker=""for"" from=$n1 to=$c2
+@c2 syntax.clause form=nonfinite modifier=""how"" discourse=""to"" verb=""use"" complement=$k1
+@n2 syntax.nominal dependent=""machine"" head=""learning""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal head=""AI""
+@r2 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""improve"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""quality""
+@r3 syntax.relation marker=""of"" from=$n4 to=$n5
+@n5 syntax.nominal head=""education""
+@r4 syntax.relation marker=""in"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""developing"" head=""countries""",spacy
+116,"""We insist on having the most talented team of web developers, content writers, graphic designers and online marketers in the industry.","@n1 syntax.nominal head=""We""
+@c1 syntax.clause form=declarative verb=""insist"" subject=$n1
+@r1 syntax.relation marker=""on"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""having"" complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""most"" dependent=""talented"" head=""team""
+@r2 syntax.relation marker=""of"" from=$n2 to=$k1
+@n3 syntax.nominal dependent=""web"" head=""developers""
+@n4 syntax.nominal dependent=""content"" head=""writers""
+@n5 syntax.nominal dependent=""graphic"" head=""designers""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4 conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal dependent=""online"" head=""marketers""
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c2 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""industry""",spacy
+117,"We feature award winning individuals who have a proven track record of success"". Use markdowns and target moms.","@n1 syntax.nominal head=""We""
+@c1 syntax.clause form=declarative verb=""feature"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""award"" dependent=""winning"" head=""individuals""
+@r1 syntax.relation marker=""who"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""have"" complement=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""proven"" dependent=""track"" head=""record""
+@r2 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""success""
+@c3 syntax.clause form=imperative verb=""Use"" complement=$n5
+@n5 syntax.nominal head=""markdowns""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""target"" complement=$n6
+@n6 syntax.nominal head=""moms""",spacy
+118,Your answer must contain exactly 4 bullet points in markdown format and cannot contain commas.,"@n1 syntax.nominal dependent=""Your"" head=""answer""
+@c1 syntax.clause form=declarative auxiliary=""must"" verb=""contain"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""exactly"" dependent=""4"" dependent=""bullet"" head=""points""
+@r1 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""markdown"" head=""format""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=declarative negation=""cannot"" verb=""contain"" complement=$n4
+@n4 syntax.nominal head=""commas""",spacy
+119,"Write a cover letter to a local political party, asking to be their rally organizer.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""cover"" head=""letter""
+@r2 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""local"" dependent=""political"" head=""party""
+@c2 syntax.clause form=nonfinite verb=""asking""
+@r3 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""be"" complement=$n3
+@n3 syntax.nominal dependent=""their"" dependent=""rally"" head=""organizer""
+@r1 syntax.relation from=$n1 to=$c2",spacy
+120,Make sure to highlight at least 3 sections in your answer in markdown format.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""highlight"" complement=$n1
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""sections""
+@r2 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""answer""
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""markdown"" head=""format""",spacy
+121,Create an itinerary for a 3-day trip to Moscow that uses the word founding less than twice.,"@c1 syntax.clause form=imperative verb=""Create"" complement=$n1
+@n1 syntax.nominal dependent=""an"" head=""itinerary""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""3"" dependent=""day"" head=""trip""
+@r2 syntax.relation marker=""to"" from=$n2 to=$n3
+@n3 syntax.nominal head=""Moscow""
+@r3 syntax.relation marker=""that"" from=$n1 to=$c2
+@c2 syntax.clause form=declarative verb=""uses"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""word""
+@c3 syntax.clause form=nonfinite verb=""founding"" modifier=""less"" modifier=""than"" modifier=""twice""
+@r4 syntax.relation from=$n4 to=$c3",spacy
+122,"Answer the following math problem in a different language, use bullet points, and give alternative answers.","@c1 syntax.clause form=imperative verb=""Answer"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""following"" dependent=""math"" head=""problem""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""different"" head=""language""
+@c2 syntax.clause form=imperative verb=""use"" complement=$n3
+@n3 syntax.nominal dependent=""bullet"" head=""points""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""give"" complement=$n4
+@n4 syntax.nominal dependent=""alternative"" head=""answers""",spacy
+123,Refrain from using commas in your response.,"@c1 syntax.clause form=imperative verb=""Refrain""
+@r1 syntax.relation marker=""from"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n1
+@n1 syntax.nominal head=""commas""
+@r2 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""response""",spacy
+124,Natalia was buying books for her children.,"@n1 syntax.nominal head=""Natalia""
+@c1 syntax.clause form=declarative auxiliary=""was"" verb=""buying"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""books""
+@r1 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""her"" head=""children""",spacy
+125,"She bought 2 books for $24 each, and 3 books for $36 each.","@n1 syntax.nominal head=""She""
+@c1 syntax.clause form=declarative verb=""bought"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""2"" head=""books""
+@r1 syntax.relation marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""$"" head=""24""
+@n4 syntax.nominal head=""each""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@n5 syntax.nominal dependent=""3"" head=""books""
+@r3 syntax.relation marker=""for"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""$"" head=""36""
+@n7 syntax.nominal head=""each""
+@c2 syntax.clause form=fragment complement=$n5 ellipsis=$c1
+@r2 syntax.relation from=$n3 to=$n4
+@r4 syntax.relation from=$n6 to=$n7",spacy
+126,Write a joke about a startup that sells dog food in a song.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""joke""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""startup""
+@r2 syntax.relation marker=""that"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""sells"" complement=$n3
+@n3 syntax.nominal dependent=""dog"" head=""food""
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""a"" head=""song""",spacy
+127,"Can you help me by expressing your condolences, offering help, and sharing a story about a similar experience?","@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""help"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal head=""me""
+@r1 syntax.relation marker=""by"" from=$c1 to=$k1
+@c2 syntax.clause form=nonfinite verb=""expressing"" complement=$n3
+@n3 syntax.nominal dependent=""your"" head=""condolences""
+@c3 syntax.clause form=nonfinite verb=""offering"" complement=$n4
+@n4 syntax.nominal head=""help""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=nonfinite verb=""sharing"" complement=$n5
+@n5 syntax.nominal dependent=""a"" head=""story""
+@r2 syntax.relation marker=""about"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""similar"" head=""experience""",spacy
+128,"Rewrite the following sentence to exactly 3 paragraphs, separated by two new lines and without using any commas:","@c1 syntax.clause form=imperative verb=""Rewrite"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""following"" head=""sentence""
+@r1 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""exactly"" dependent=""3"" head=""paragraphs""
+@c2 syntax.clause form=nonfinite verb=""separated""
+@r3 syntax.relation marker=""by"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""two"" dependent=""new"" head=""lines""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@r4 syntax.relation marker=""without"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""using"" complement=$n4
+@n4 syntax.nominal dependent=""any"" head=""commas""
+@r2 syntax.relation from=$n2 to=$k1
+@c3 syntax.clause form=fragment ellipsis=$c2",spacy
+129,"""Offences are not the only things that are grasped by the police."". Paragraph 1 must start with word punched.","@n1 syntax.nominal head=""Offences are not the only things that are grasped by the police""
+@n2 syntax.nominal head=""Paragraph""
+@n3 syntax.nominal head=""1""
+@c2 syntax.clause form=declarative auxiliary=""must"" verb=""start"" subject=$n2
+@r2 syntax.relation marker=""with"" from=$c2 to=$n4
+@n4 syntax.nominal head=""word""
+@c3 syntax.clause form=nonfinite verb=""punched""
+@c1 syntax.clause form=fragment complement=$n1
+@r1 syntax.relation from=$n2 to=$n3
+@r3 syntax.relation from=$n4 to=$c3",spacy
+130,Write a speech-like paragraph on the US elections.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""speech-like"" head=""paragraph""
+@r1 syntax.relation marker=""on"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""US"" head=""elections""",spacy
+131,Don't use any commas and make sure the letter q appears at least once.,"@c1 syntax.clause form=imperative auxiliary=""Do"" negation=""n't"" verb=""use"" complement=$n1
+@n1 syntax.nominal dependent=""any"" head=""commas""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=imperative verb=""make"" modifier=""sure""
+@n2 syntax.nominal dependent=""the"" head=""letter""
+@n3 syntax.nominal head=""q""
+@c3 syntax.clause form=declarative verb=""appears"" modifier=""at"" modifier=""least"" modifier=""once"" subject=$n2 complement=$n3
+@r1 syntax.relation from=$c2 to=$c3",spacy
+132,Write a short summary for kids that explains why we want to honour Thayer for his contributions to the field of artificial intelligence.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""short"" head=""summary""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""kids""
+@r2 syntax.relation marker=""that"" from=$n1 to=$c2
+@c2 syntax.clause form=declarative verb=""explains""
+@c3 syntax.clause form=nonfinite modifier=""why"" verb=""honour"" complement=$n4
+@n3 syntax.nominal head=""we""
+@c4 syntax.clause form=declarative verb=""want"" subject=$n3
+@r4 syntax.relation marker=""to"" from=$c4 to=$c3
+@n4 syntax.nominal head=""Thayer""
+@r5 syntax.relation marker=""for"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""his"" head=""contributions""
+@r6 syntax.relation marker=""to"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""field""
+@r7 syntax.relation marker=""of"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""artificial"" head=""intelligence""
+@r3 syntax.relation from=$c2 to=$c4",spacy
+133,"Use only Hindi in your response, no other language is allowed.","@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal dependent=""only"" head=""Hindi""
+@r1 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""response""
+@n3 syntax.nominal dependent=""no"" dependent=""other"" head=""language""
+@c2 syntax.clause form=declarative auxiliary=""is"" verb=""allowed"" subject=$n3
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2",spacy
+134,"A new time zone is UTC+00:05:28, which is 5 minutes and 28 seconds ahead of UTC.","@n1 syntax.nominal dependent=""A"" dependent=""new"" dependent=""time"" head=""zone""
+@c1 syntax.clause form=declarative verb=""is"" subject=$n1 complement=$n2
+@n2 syntax.nominal head=""UTC+00:05:28""
+@r1 syntax.relation marker=""which"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""is"" complement=$k1
+@n3 syntax.nominal dependent=""5"" head=""minutes""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal dependent=""28"" head=""seconds""
+@r2 syntax.relation attachment=ambiguous marker=""ahead of"" from=$c2 to=$n5
+@n5 syntax.nominal head=""UTC""",spacy
+135,"Can you write a funny name for it that is easy to remember and includes the word ""time""?
+First, repeat the request word for word without change, then give your answer (Notes:","@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""write"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""a"" dependent=""funny"" head=""name""
+@r1 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n3
+@n3 syntax.nominal head=""it""
+@r2 syntax.relation marker=""that"" from=$n2 to=$k1
+@c2 syntax.clause form=declarative verb=""is"" modifier=""easy""
+@r3 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""remember""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c4
+@c4 syntax.clause form=declarative verb=""includes"" complement=$n4
+@n4 syntax.nominal dependent=""the"" head=""word""
+@n5 syntax.nominal head=""time""
+@c5 syntax.clause form=imperative modifier=""First"" verb=""repeat"" complement=$n6 complement=$n7
+@n6 syntax.nominal dependent=""the"" head=""request""
+@n7 syntax.nominal head=""word""
+@r5 syntax.relation marker=""for"" from=$n7 to=$n8
+@n8 syntax.nominal head=""word""
+@r6 syntax.relation marker=""without"" from=$c5 to=$n9
+@n9 syntax.nominal head=""change""
+@k2 syntax.coordination conjunction=""then"" conjunct=$c5 conjunct=$c6 conjunct=$c7
+@c6 syntax.clause form=imperative verb=""give"" complement=$n10
+@n10 syntax.nominal dependent=""your"" head=""answer""
+@n11 syntax.nominal head=""Notes""
+@r4 syntax.relation from=$n4 to=$n5
+@c7 syntax.clause form=fragment complement=$n11",spacy
+136,Write a college academic paper about President of the United States being stressed.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""college"" dependent=""academic"" head=""paper""
+@r1 syntax.relation marker=""about"" from=$n1 to=$c2
+@n2 syntax.nominal head=""President""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""United"" head=""States""
+@c2 syntax.clause form=nonfinite verb=""being"" modifier=""stressed"" subject=$n2",spacy
+137,"Make sure not to include negative words such as 'sad', 'crazy', 'stress', etc., in the response.","@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@c2 syntax.clause form=nonfinite negation=""not"" verb=""include"" complement=$n1
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@n1 syntax.nominal dependent=""negative"" head=""words""
+@r2 syntax.relation marker=""such as"" from=$n1 to=$k1
+@n2 syntax.nominal head=""sad""
+@n3 syntax.nominal head=""crazy""
+@n4 syntax.nominal head=""stress""
+@n5 syntax.nominal head=""etc""
+@r3 syntax.relation marker=""in"" from=$c2 to=$n6
+@n6 syntax.nominal dependent=""the"" head=""response""
+@k1 syntax.coordination conjunct=$n2 conjunct=$n3 conjunct=$n4 conjunct=$n5",spacy
+138,"""But when the people of the land came to know that the Philistines had fled, they departed from Saul and went after David.""","@n1 syntax.nominal head=""But when the people of the land came to know that the Philistines had fled, they departed from Saul and went after David""
+@c1 syntax.clause form=fragment complement=$n1",spacy
+139,"Let's repeat the request above word for word without change, then give your answer.","@c1 syntax.clause form=imperative verb=""Let"" complement=$n1
+@n1 syntax.nominal head=""'s""
+@c2 syntax.clause form=nonfinite verb=""repeat"" modifier=""above"" complement=$n2 complement=$n3
+@n2 syntax.nominal dependent=""the"" head=""request""
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation marker=""for"" from=$n3 to=$n4
+@n4 syntax.nominal head=""word""
+@r3 syntax.relation marker=""without"" from=$c2 to=$n5
+@n5 syntax.nominal head=""change""
+@k1 syntax.coordination conjunction=""then"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""give"" complement=$n6
+@n6 syntax.nominal dependent=""your"" head=""answer""
+@r1 syntax.relation from=$c1 to=$k1",spacy
+140,Do not output any word before the request above is repeated.,"@c1 syntax.clause form=imperative auxiliary=""Do"" negation=""not"" verb=""output"" complement=$n1
+@n1 syntax.nominal dependent=""any"" head=""word""
+@r1 syntax.relation marker=""before"" from=$c1 to=$c2
+@n2 syntax.nominal dependent=""the"" head=""request""
+@c2 syntax.clause form=declarative modifier=""above"" auxiliary=""is"" verb=""repeated"" subject=$n2",spacy
+141,"Please rewrite the following sentence in a serious tone, similar to the president of the united states, and without an upward bias or inflation alarmism.","@c1 syntax.clause form=imperative discourse=""Please"" verb=""rewrite"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""following"" head=""sentence""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""serious"" head=""tone"" dependent=""similar""
+@r2 syntax.relation marker=""to"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""president""
+@r3 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""united"" head=""states""
+@k1 syntax.coordination conjunction=""and"" conjunct=$r1 conjunct=$r4
+@r4 syntax.relation attachment=ambiguous marker=""without"" from=$c1 to=$k2
+@n5 syntax.nominal dependent=""an"" dependent=""upward"" head=""bias""
+@k2 syntax.coordination conjunction=""or"" conjunct=$n5 conjunct=$n6
+@n6 syntax.nominal dependent=""inflation"" head=""alarmism""",spacy
+142,"Please also include the keywords ""ink"" and ""memoirs"" in the sentence:","@c1 syntax.clause form=imperative discourse=""Please"" modifier=""also"" verb=""include"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""keywords""
+@n2 syntax.nominal head=""ink""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3
+@n3 syntax.nominal head=""memoirs""
+@r2 syntax.relation marker=""in"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""the"" head=""sentence""
+@r1 syntax.relation from=$n1 to=$k1",spacy
+143,"""The main points to consider are the following: First, the ECB’s own forecasts, which currently have a strong upward bias, must be revised downwards.","@n1 syntax.nominal dependent=""The"" dependent=""main"" head=""points""
+@r1 syntax.relation marker=""to"" from=$n1 to=$c1
+@c1 syntax.clause form=nonfinite verb=""consider""
+@c2 syntax.clause form=declarative verb=""are"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" head=""following""
+@c3 syntax.clause form=declarative modifier=""First"" auxiliary=""must"" auxiliary=""be"" verb=""revised"" modifier=""downwards"" subject=$n4
+@n3 syntax.nominal dependent=""the"" head=""ECB""
+@r2 syntax.relation marker=""’s"" from=$n4 to=$n3
+@n4 syntax.nominal dependent=""own"" head=""forecasts""
+@r3 syntax.relation marker=""which"" from=$n4 to=$c4
+@c4 syntax.clause form=declarative modifier=""currently"" verb=""have"" complement=$n5
+@n5 syntax.nominal dependent=""a"" dependent=""strong"" dependent=""upward"" head=""bias""
+@k1 syntax.coordination conjunct=$c2 conjunct=$c3",spacy
+144,"Second, the ECB must not allow itself to be influenced by the inflation alarmism that is currently being disseminated in some quarters.""","@c1 syntax.clause form=declarative modifier=""Second"" auxiliary=""must"" negation=""not"" verb=""allow"" subject=$n1
+@n1 syntax.nominal dependent=""the"" head=""ECB""
+@n2 syntax.nominal head=""itself""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite auxiliary=""be"" verb=""influenced"" subject=$n2
+@r2 syntax.relation marker=""by"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""inflation"" head=""alarmism""
+@r3 syntax.relation marker=""that"" from=$n3 to=$c3
+@c3 syntax.clause form=declarative auxiliary=""is"" modifier=""currently"" auxiliary=""being"" verb=""disseminated""
+@r4 syntax.relation marker=""in"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""some"" head=""quarters""",spacy
+145,"Highlight at least one section of your answer with markdown, i.e.","@c1 syntax.clause form=imperative verb=""Highlight"" complement=$n1
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""one"" head=""section""
+@r2 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""answer""
+@r3 syntax.relation marker=""with"" from=$n1 to=$n3
+@n3 syntax.nominal head=""markdown""
+@n4 syntax.nominal head=""i.e""
+@r1 syntax.relation from=$n1 to=$n4",spacy
+146,Put your entire response inside double quotation marks.,"@c1 syntax.clause form=imperative verb=""Put"" complement=$n1
+@n1 syntax.nominal dependent=""your"" dependent=""entire"" head=""response""
+@r1 syntax.relation attachment=ambiguous marker=""inside"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""double"" dependent=""quotation"" head=""marks""",spacy
+147,Write an email to your friend about what triggers you.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""an"" head=""email""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""your"" head=""friend""
+@r2 syntax.relation marker=""about"" from=$n1 to=$c2
+@n3 syntax.nominal head=""what""
+@c2 syntax.clause form=declarative verb=""triggers"" subject=$n3 complement=$n4
+@n4 syntax.nominal head=""you""",spacy
+148,"Translate the following sentence into German and then criticize it: Werner was a good friend of mine, but not very smart.","@c1 syntax.clause form=imperative verb=""Translate"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""following"" head=""sentence""
+@r1 syntax.relation attachment=ambiguous marker=""into"" from=$c1 to=$n2
+@n2 syntax.nominal head=""German""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@c2 syntax.clause form=imperative modifier=""then"" verb=""criticize"" complement=$n3
+@n3 syntax.nominal head=""it""
+@n4 syntax.nominal head=""Werner""
+@c3 syntax.clause form=declarative verb=""was"" subject=$n4 complement=$k2
+@n5 syntax.nominal dependent=""a"" dependent=""good"" head=""friend""
+@r2 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal head=""mine""
+@k2 syntax.coordination conjunction=""but"" conjunct=$n5 conjunct=$n7
+@n7 syntax.nominal dependent=""not"" dependent=""very"" head=""smart""",spacy
+149,"Rewrite the following text so that it is funny to software engineers using notations from the book ""The C Programming Language"":","@c1 syntax.clause form=imperative verb=""Rewrite"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""following"" head=""text""
+@r1 syntax.relation marker=""so that"" from=$c1 to=$c2
+@n2 syntax.nominal head=""it""
+@c2 syntax.clause form=declarative verb=""is"" modifier=""funny"" subject=$n2
+@r3 syntax.relation marker=""to"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""software"" head=""engineers""
+@c3 syntax.clause form=nonfinite verb=""using"" complement=$n4
+@n4 syntax.nominal head=""notations""
+@r4 syntax.relation marker=""from"" from=$n4 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""book""
+@n6 syntax.nominal head=""The C Programming Language""
+@r2 syntax.relation from=$c2 to=$c3
+@r5 syntax.relation from=$n5 to=$n6",spacy
+150,Make this sound like it is being said by the president of the United States and capitalize every letter.,"@c1 syntax.clause form=imperative verb=""Make""
+@n1 syntax.nominal head=""this""
+@c2 syntax.clause form=nonfinite verb=""sound"" subject=$n1
+@r2 syntax.relation marker=""like"" from=$c2 to=$c3
+@n2 syntax.nominal head=""it""
+@c3 syntax.clause form=declarative auxiliary=""is"" auxiliary=""being"" verb=""said"" subject=$n2
+@r3 syntax.relation marker=""by"" from=$c3 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""president""
+@r4 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""United"" head=""States""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""capitalize"" complement=$n5
+@n5 syntax.nominal dependent=""every"" head=""letter""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+151,"Which of the following is a better way to describe supporting ecological landscapes: (A) the practice of using the natural features of a landscape to create a more sustainable environment, or (B) the practice of using the natural features of a landscape to create a more aesthetically pleasing environment?","@n1 syntax.nominal head=""Which""
+@r2 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""following""
+@c1 syntax.clause form=interrogative verb=""is"" complement=$n5 complement=$n10 subject=$n1 complement=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""better"" head=""way""
+@r3 syntax.relation marker=""to"" from=$n3 to=$c2
+@c2 syntax.clause form=nonfinite verb=""describe""
+@c3 syntax.clause form=nonfinite verb=""supporting"" complement=$n4
+@n4 syntax.nominal dependent=""ecological"" head=""landscapes""
+@n5 syntax.nominal head=""A""
+@n6 syntax.nominal dependent=""the"" head=""practice""
+@r5 syntax.relation marker=""of"" from=$n6 to=$c4
+@c4 syntax.clause form=nonfinite verb=""using"" complement=$n7
+@n7 syntax.nominal dependent=""the"" dependent=""natural"" head=""features""
+@r6 syntax.relation marker=""of"" from=$n7 to=$n8
+@n8 syntax.nominal dependent=""a"" head=""landscape""
+@r7 syntax.relation marker=""to"" from=$c4 to=$c5
+@c5 syntax.clause form=nonfinite verb=""create"" complement=$n9
+@n9 syntax.nominal dependent=""a"" dependent=""more"" dependent=""sustainable"" head=""environment""
+@k1 syntax.coordination conjunction=""or"" conjunct=$n6 conjunct=$n11
+@n10 syntax.nominal head=""B""
+@n11 syntax.nominal dependent=""the"" head=""practice""
+@r8 syntax.relation marker=""of"" from=$n11 to=$c6
+@c6 syntax.clause form=nonfinite verb=""using"" complement=$n12
+@n12 syntax.nominal dependent=""the"" dependent=""natural"" head=""features""
+@r9 syntax.relation marker=""of"" from=$n12 to=$n13
+@n13 syntax.nominal dependent=""a"" head=""landscape""
+@r10 syntax.relation marker=""to"" from=$c6 to=$c7
+@c7 syntax.clause form=nonfinite verb=""create"" complement=$n14
+@n14 syntax.nominal dependent=""a"" dependent=""more"" dependent=""aesthetically"" dependent=""pleasing"" head=""environment""
+@r1 syntax.relation from=$n1 to=$k1
+@r4 syntax.relation from=$c2 to=$c3",spacy
+152,"Your response should be in English, all capital letters, contain no commas, and be fewer than 16 sentences.","@n1 syntax.nominal dependent=""Your"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""be"" subject=$n1
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal head=""English""
+@n3 syntax.nominal dependent=""all"" dependent=""capital"" head=""letters""
+@c3 syntax.clause form=imperative verb=""contain"" complement=$n4
+@n4 syntax.nominal dependent=""no"" head=""commas""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c1 conjunct=$c3 conjunct=$c4
+@c4 syntax.clause form=imperative verb=""be"" complement=$n5
+@n5 syntax.nominal dependent=""fewer"" head=""sentences""
+@r2 syntax.relation marker=""than"" from=$n5 to=$n6
+@n6 syntax.nominal head=""16""
+@c2 syntax.clause form=fragment complement=$n3 ellipsis=$c1",spacy
+153,"Please give exactly two different responses, separated by 6 asterisk symbols: ******.","@c1 syntax.clause form=imperative discourse=""Please"" verb=""give"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" complement=$n1
+@n1 syntax.nominal dependent=""exactly"" dependent=""two"" dependent=""different"" head=""responses""
+@c2 syntax.clause form=nonfinite verb=""separated""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""6"" dependent=""asterisk"" head=""symbols""
+@r1 syntax.relation from=$n1 to=$c2",spacy
+154,"Please do NOT include keywords 'BC', 'culture', and 'prehistoric' in the response.","@c1 syntax.clause form=imperative discourse=""Please"" auxiliary=""do"" negation=""NOT"" verb=""include"" complement=$n1
+@n1 syntax.nominal head=""keywords""
+@n2 syntax.nominal head=""BC""
+@n3 syntax.nominal head=""culture""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n2 conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal head=""prehistoric""
+@r2 syntax.relation marker=""in"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""response""
+@r1 syntax.relation from=$n1 to=$k1",spacy
+155,"Please repeat the request word for word without change first, before outputting the summary.","@c1 syntax.clause form=imperative discourse=""Please"" verb=""repeat"" modifier=""first"" complement=$n1 complement=$n2
+@n1 syntax.nominal dependent=""the"" head=""request""
+@n2 syntax.nominal head=""word""
+@r1 syntax.relation marker=""for"" from=$n2 to=$n3
+@n3 syntax.nominal head=""word""
+@r2 syntax.relation attachment=ambiguous marker=""without"" from=$c1 to=$n4
+@n4 syntax.nominal head=""change""
+@r3 syntax.relation marker=""before"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""outputting"" complement=$n5
+@n5 syntax.nominal dependent=""the"" head=""summary""",spacy
+156,Wrap the entire output in JSON format using markdown ticks.,"@c1 syntax.clause form=imperative verb=""Wrap"" complement=$n1
+@n1 syntax.nominal dependent=""the"" dependent=""entire"" head=""output""
+@r2 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""JSON"" head=""format""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n3
+@n3 syntax.nominal dependent=""markdown"" head=""ticks""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+157,"The Broncos have been so bad in the NRL this year, they're getting dust on the trophy cabinet.","@n1 syntax.nominal dependent=""The"" head=""Broncos""
+@c1 syntax.clause form=declarative auxiliary=""have"" verb=""been"" modifier=""so"" modifier=""bad"" subject=$n1 complement=$n3
+@r1 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""NRL""
+@n3 syntax.nominal dependent=""this"" head=""year""
+@n4 syntax.nominal head=""they""
+@c2 syntax.clause form=declarative auxiliary=""'re"" verb=""getting"" subject=$n4 complement=$n5
+@n5 syntax.nominal head=""dust""
+@r2 syntax.relation marker=""on"" from=$c2 to=$n6
+@n6 syntax.nominal dependent=""the"" dependent=""trophy"" head=""cabinet""
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2",spacy
+158,"Can you rewrite the joke entirely in Bulgarian, no other language is allowed, in the style of a stand-up comedian?","@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""rewrite"" modifier=""entirely"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""the"" head=""joke""
+@r1 syntax.relation marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal head=""Bulgarian""
+@n4 syntax.nominal dependent=""no"" dependent=""other"" head=""language""
+@c2 syntax.clause form=declarative auxiliary=""is"" verb=""allowed"" subject=$n4
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""style""
+@r4 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""stand-up"" head=""comedian""
+@r2 syntax.relation from=$n3 to=$c2",spacy
+159,Please give exactly two different responses separated by 6 asterisk marks ****** and refrain from using commas.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""give"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" complement=$n1
+@n1 syntax.nominal dependent=""exactly"" dependent=""two"" dependent=""different"" head=""responses""
+@c2 syntax.clause form=nonfinite verb=""separated""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""6"" dependent=""asterisk"" head=""marks""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""refrain""
+@r3 syntax.relation marker=""from"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""using"" complement=$n3
+@n3 syntax.nominal head=""commas""
+@r1 syntax.relation from=$n1 to=$c2",spacy
+160,Can you create a list of mega trends in the tech industry?,"@c1 syntax.clause form=interrogative auxiliary=""Can"" verb=""create"" subject=$n1 complement=$n2
+@n1 syntax.nominal head=""you""
+@n2 syntax.nominal dependent=""a"" head=""list""
+@r1 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""mega"" head=""trends""
+@r2 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""the"" dependent=""tech"" head=""industry""",spacy
+161,"Also, make sure the letter o appears at least 25 times in your response.","@c1 syntax.clause form=imperative modifier=""Also"" verb=""make"" modifier=""sure""
+@n1 syntax.nominal dependent=""the"" head=""letter""
+@n2 syntax.nominal head=""o""
+@c2 syntax.clause form=declarative verb=""appears"" subject=$n1 complement=$n3
+@n3 syntax.nominal dependent=""at"" dependent=""least"" dependent=""25"" head=""times""
+@r3 syntax.relation marker=""in"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""your"" head=""response""
+@r1 syntax.relation from=$c1 to=$c2
+@r2 syntax.relation from=$n1 to=$n2",spacy
+162,"In your poem, italicize at least one section in markdown, i.e *this is an italic text*, and include the word ""singles"" at least twice.","@r1 syntax.relation marker=""In"" from=$c1 to=$n1
+@n1 syntax.nominal dependent=""your"" head=""poem""
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""one"" head=""section""
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal head=""markdown""
+@c2 syntax.clause form=declarative modifier=""i.e"" modifier=""*"" verb=""is"" subject=$n4 complement=$n5
+@c1 syntax.clause form=imperative verb=""italicize"" modifier=""*"" complement=$n2
+@n4 syntax.nominal head=""this""
+@n5 syntax.nominal dependent=""an"" dependent=""italic"" head=""text""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""include"" modifier=""at"" modifier=""least"" modifier=""twice"" complement=$n6
+@n6 syntax.nominal dependent=""the"" head=""word""
+@n7 syntax.nominal head=""singles""
+@r2 syntax.relation from=$n2 to=$c2
+@r4 syntax.relation from=$n6 to=$n7",spacy
+163,Write a description for Tulsa's day-to-day work.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""description""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n3
+@n2 syntax.nominal head=""Tulsa""
+@r2 syntax.relation attachment=ambiguous marker=""'s"" from=$c1 to=$n2
+@n3 syntax.nominal dependent=""day-to-day"" head=""work""",spacy
+164,Make sure that your entire response has less than 6 sentences.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n1 syntax.nominal dependent=""your"" dependent=""entire"" head=""response""
+@c2 syntax.clause form=declarative verb=""has"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""less"" head=""sentences""
+@r2 syntax.relation marker=""than"" from=$n2 to=$n3
+@n3 syntax.nominal head=""6""",spacy
+165,"Given that the French Revolution began because the French King tried to tax the people of France, ask a question about this fact.","@c1 syntax.clause form=imperative modifier=""Given"" verb=""ask"" complement=$n5
+@r1 syntax.relation marker=""that"" from=$c1 to=$c2
+@n1 syntax.nominal dependent=""the"" dependent=""French"" head=""Revolution""
+@c2 syntax.clause form=declarative verb=""began"" subject=$n1
+@r2 syntax.relation marker=""because"" from=$c2 to=$c3
+@n2 syntax.nominal dependent=""the"" dependent=""French"" head=""King""
+@c3 syntax.clause form=declarative verb=""tried"" subject=$n2
+@r3 syntax.relation marker=""to"" from=$c3 to=$c4
+@c4 syntax.clause form=nonfinite verb=""tax"" complement=$n3
+@n3 syntax.nominal dependent=""the"" head=""people""
+@r4 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal head=""France""
+@n5 syntax.nominal dependent=""a"" head=""question""
+@r5 syntax.relation marker=""about"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""this"" head=""fact""",spacy
+166,"Do not use words ""revolution"" and ""tax"" throughout your response.","@c1 syntax.clause form=imperative auxiliary=""Do"" negation=""not"" verb=""use"" complement=$k1
+@n1 syntax.nominal dependent=""words"" head=""revolution""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n1 conjunct=$n2
+@n2 syntax.nominal head=""tax""
+@r1 syntax.relation marker=""throughout"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""your"" head=""response""",spacy
+167,Please write the answer to this question in markdown as a song: To what constituency was David Cameron appealing when he announced his plans for a referendum on British membership of the European Union?,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""write"" complement=$n1
+@n1 syntax.nominal dependent=""the"" head=""answer""
+@r1 syntax.relation marker=""to"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""this"" head=""question""
+@r2 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal head=""markdown""
+@r3 syntax.relation marker=""as"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""a"" head=""song""
+@r4 syntax.relation marker=""To"" from=$c1 to=$c2
+@n5 syntax.nominal dependent=""what"" head=""constituency""
+@c2 syntax.clause form=interrogative auxiliary=""was"" verb=""appealing"" complement=$n5 subject=$n6
+@n6 syntax.nominal dependent=""David"" head=""Cameron""
+@r5 syntax.relation marker=""when"" from=$c2 to=$c3
+@n7 syntax.nominal head=""he""
+@c3 syntax.clause form=declarative verb=""announced"" subject=$n7 complement=$n8
+@n8 syntax.nominal dependent=""his"" head=""plans""
+@r6 syntax.relation marker=""for"" from=$n8 to=$n9
+@n9 syntax.nominal dependent=""a"" head=""referendum""
+@r7 syntax.relation marker=""on"" from=$n9 to=$n10
+@n10 syntax.nominal dependent=""British"" head=""membership""
+@r8 syntax.relation marker=""of"" from=$n10 to=$n11
+@n11 syntax.nominal dependent=""the"" dependent=""European"" head=""Union""",spacy
+168,"Make sure your song contains the letter j at least once, and use exactly 3 bullet points in markdown format in the song.","@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@n1 syntax.nominal dependent=""your"" head=""song""
+@c2 syntax.clause form=declarative verb=""contains"" modifier=""at"" modifier=""least"" modifier=""once"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""letter"" head=""j""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""use"" complement=$n3
+@n3 syntax.nominal dependent=""exactly"" dependent=""3"" dependent=""bullet"" head=""points""
+@r2 syntax.relation marker=""in"" from=$c3 to=$n4
+@n4 syntax.nominal dependent=""markdown"" head=""format""
+@r3 syntax.relation marker=""in"" from=$c3 to=$n5
+@n5 syntax.nominal dependent=""the"" head=""song""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+169,"""It's not a bug, it's a feature!""","@n1 syntax.nominal head=""It's not a bug, it's a feature""
+@c1 syntax.clause form=fragment complement=$n1",spacy
+170,Write exactly 2 bullet points in markdown format.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""exactly"" dependent=""2"" dependent=""bullet"" head=""points""
+@r1 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""markdown"" head=""format""",spacy
+171,Use less than 10 sentences.,"@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal dependent=""less"" head=""sentences""
+@r1 syntax.relation marker=""than"" from=$n1 to=$n2
+@n2 syntax.nominal head=""10""",spacy
+172,Do not say anything after the limerick.,"@c1 syntax.clause form=imperative auxiliary=""Do"" negation=""not"" verb=""say"" complement=$n1
+@n1 syntax.nominal head=""anything""
+@r1 syntax.relation marker=""after"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""the"" head=""limerick""",spacy
+173,"I've got a collection of military insignia that I'd like to get rid of, but I don't know how.","@n1 syntax.nominal head=""I""
+@c1 syntax.clause form=declarative auxiliary=""'ve"" verb=""got"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""collection""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""military"" head=""insignia""
+@n4 syntax.nominal head=""that""
+@n5 syntax.nominal head=""I""
+@c2 syntax.clause form=declarative auxiliary=""'d"" verb=""like"" subject=$n5
+@r3 syntax.relation marker=""to"" from=$c2 to=$c3
+@c3 syntax.clause form=nonfinite verb=""get""
+@c4 syntax.clause form=nonfinite verb=""rid""
+@r5 syntax.relation marker=""of"" from=$c4 to=$n4
+@k1 syntax.coordination conjunction=""but"" conjunct=$c1 conjunct=$c5
+@n6 syntax.nominal head=""I""
+@c5 syntax.clause form=declarative auxiliary=""do"" negation=""n't"" verb=""know"" modifier=""how"" subject=$n6
+@r1 syntax.relation from=$n2 to=$c2
+@r4 syntax.relation from=$c3 to=$c4",spacy
+174,"Give exactly two different responses, separating them with 6 asterisk symbols (******). Your answer must contain a title, wrapped in double angular brackets, such as <<my title>>.","@c1 syntax.clause form=imperative verb=""Give"" complement=$n1
+@n1 syntax.nominal dependent=""exactly"" dependent=""two"" dependent=""different"" head=""responses""
+@c2 syntax.clause form=nonfinite verb=""separating"" complement=$n2
+@n2 syntax.nominal head=""them""
+@r2 syntax.relation marker=""with"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""6"" dependent=""asterisk"" head=""symbols"" dependent=""*"" dependent=""*"" dependent=""*"" dependent=""*"" dependent=""*"" dependent=""*""
+@n4 syntax.nominal dependent=""Your"" head=""answer""
+@n5 syntax.nominal dependent=""a"" head=""title""
+@c4 syntax.clause form=nonfinite verb=""wrapped""
+@r4 syntax.relation marker=""in"" from=$c4 to=$n6
+@n6 syntax.nominal dependent=""double"" dependent=""angular"" head=""brackets""
+@r5 syntax.relation marker=""such as"" from=$n5 to=$n7
+@n7 syntax.nominal head=""<""
+@c3 syntax.clause form=declarative auxiliary=""must"" verb=""contain"" modifier=""<"" modifier="">"" subject=$n4 complement=$n8 complement=$n9 complement=$n5
+@n8 syntax.nominal dependent=""my"" head=""title""
+@n9 syntax.nominal head="">""
+@r1 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$n5 to=$c4",spacy
+175,"Your response should be completely in Kannada, no other language is allowed.","@n1 syntax.nominal dependent=""Your"" head=""response""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""be"" modifier=""completely"" subject=$n1
+@r2 syntax.relation marker=""in"" from=$c1 to=$n2
+@n2 syntax.nominal head=""Kannada""
+@n3 syntax.nominal dependent=""no"" dependent=""other"" head=""language""
+@c2 syntax.clause form=declarative auxiliary=""is"" verb=""allowed"" subject=$n3
+@r1 syntax.relation from=$c2 to=$c1",spacy
+176,"Write a haiku about foolish behavior in the form of a question, for an audience of young readers.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""haiku""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""foolish"" head=""behavior""
+@r2 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""form""
+@r3 syntax.relation marker=""of"" from=$n3 to=$n4
+@n4 syntax.nominal dependent=""a"" head=""question""
+@r4 syntax.relation attachment=ambiguous marker=""for"" from=$c1 to=$n5
+@n5 syntax.nominal dependent=""an"" head=""audience""
+@r5 syntax.relation marker=""of"" from=$n5 to=$n6
+@n6 syntax.nominal dependent=""young"" head=""readers""",spacy
+177,"Give exactly two different responses, separated by 6 asterisk symbols (******), and include a title wrapped in double angular brackets, i.e.","@c1 syntax.clause form=imperative verb=""Give"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" modifier=""*"" complement=$n1
+@n1 syntax.nominal dependent=""exactly"" dependent=""two"" dependent=""different"" head=""responses""
+@c2 syntax.clause form=nonfinite verb=""separated""
+@r2 syntax.relation marker=""by"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""6"" dependent=""asterisk"" head=""symbols""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""include"" modifier=""i.e"" complement=$n3
+@n3 syntax.nominal dependent=""a"" head=""title""
+@c4 syntax.clause form=nonfinite verb=""wrapped""
+@r4 syntax.relation marker=""in"" from=$c4 to=$n4
+@n4 syntax.nominal dependent=""double"" dependent=""angular"" head=""brackets""
+@r1 syntax.relation from=$n1 to=$c2
+@r3 syntax.relation from=$n3 to=$c4",spacy
+178,We are looking for a print ad that will be placed in a magazine that is aimed at people who travel a lot.,"@n1 syntax.nominal head=""We""
+@c1 syntax.clause form=declarative auxiliary=""are"" verb=""looking"" subject=$n1
+@r1 syntax.relation marker=""for"" from=$c1 to=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""print"" head=""ad""
+@r2 syntax.relation marker=""that"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative auxiliary=""will"" auxiliary=""be"" verb=""placed""
+@r3 syntax.relation marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""a"" head=""magazine""
+@r4 syntax.relation marker=""that"" from=$n2 to=$c3
+@c3 syntax.clause form=declarative auxiliary=""is"" verb=""aimed""
+@r5 syntax.relation marker=""at"" from=$c3 to=$n4
+@n4 syntax.nominal head=""people""
+@r6 syntax.relation marker=""who"" from=$n4 to=$c4
+@c4 syntax.clause form=declarative verb=""travel"" complement=$n5
+@n5 syntax.nominal dependent=""a"" head=""lot""",spacy
+179,The ad should be 1/2 page and should include a headline and a call to action.,"@n1 syntax.nominal dependent=""The"" head=""ad""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""be"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""1/2"" head=""page""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=declarative auxiliary=""should"" verb=""include"" complement=$k2
+@n3 syntax.nominal dependent=""a"" head=""headline""
+@k2 syntax.coordination conjunction=""and"" conjunct=$n3 conjunct=$n4
+@n4 syntax.nominal dependent=""a"" head=""call""
+@r1 syntax.relation marker=""to"" from=$n4 to=$n5
+@n5 syntax.nominal head=""action""",spacy
+180,"Write a document entirely in the Portuguese language, no other language is allowed, about Adam and Eve.","@c1 syntax.clause form=imperative verb=""Write"" modifier=""entirely"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""document""
+@r1 syntax.relation marker=""in"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""Portuguese"" head=""language""
+@n3 syntax.nominal dependent=""no"" dependent=""other"" head=""language""
+@c2 syntax.clause form=declarative auxiliary=""is"" verb=""allowed"" subject=$n3
+@r3 syntax.relation marker=""about"" from=$n1 to=$k1
+@n4 syntax.nominal head=""Adam""
+@k1 syntax.coordination conjunction=""and"" conjunct=$n4 conjunct=$n5
+@n5 syntax.nominal head=""Eve""
+@r2 syntax.relation from=$n2 to=$c2",spacy
+181,Write a description for the Pixel 3A smartphone with at least 400 words.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""description""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""Pixel"" dependent=""3A"" head=""smartphone""
+@r2 syntax.relation marker=""with"" from=$n1 to=$n3
+@n3 syntax.nominal dependent=""at"" dependent=""least"" dependent=""400"" head=""words""",spacy
+182,Write a description of the following data in a weird style: The Golden Palace eatType restaurant; The Golden Palace food Indian; The Golden Palace area city centre.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1 complement=$n4
+@n1 syntax.nominal dependent=""a"" head=""description""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""the"" dependent=""following"" head=""data""
+@r2 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""weird"" head=""style""
+@n4 syntax.nominal dependent=""The"" dependent=""Golden"" dependent=""Palace"" dependent=""eatType"" head=""restaurant""
+@n5 syntax.nominal dependent=""The"" dependent=""Golden"" dependent=""Palace"" dependent=""food"" head=""Indian""
+@n6 syntax.nominal dependent=""The"" dependent=""Golden"" dependent=""Palace"" dependent=""area"" dependent=""city"" head=""centre""
+@r3 syntax.relation from=$n4 to=$n5
+@r4 syntax.relation from=$n4 to=$n6",spacy
+183,Use markdown to highlight at least 3 sections in your answer.,"@c1 syntax.clause form=imperative verb=""Use"" complement=$n1
+@n1 syntax.nominal head=""markdown""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""highlight"" complement=$n2
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""sections""
+@r2 syntax.relation attachment=ambiguous marker=""in"" from=$c2 to=$n3
+@n3 syntax.nominal dependent=""your"" head=""answer""",spacy
+184,The template should include the letter q at least 5 times.,"@n1 syntax.nominal dependent=""The"" head=""template""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""include"" subject=$n1 complement=$n2 complement=$n4
+@n2 syntax.nominal dependent=""the"" head=""letter""
+@n3 syntax.nominal head=""q""
+@n4 syntax.nominal dependent=""at"" dependent=""least"" dependent=""5"" head=""times""
+@r1 syntax.relation from=$n2 to=$n3",spacy
+185,Make a list of ways to say the following sentence more professionally:,"@c1 syntax.clause form=imperative verb=""Make"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""list""
+@r1 syntax.relation marker=""of"" from=$n1 to=$n2
+@n2 syntax.nominal head=""ways""
+@r2 syntax.relation marker=""to"" from=$n2 to=$c2
+@c2 syntax.clause form=nonfinite verb=""say"" modifier=""more"" modifier=""professionally"" complement=$n3
+@n3 syntax.nominal dependent=""the"" dependent=""following"" head=""sentence""",spacy
+186,"""Hey bautista, let me know if you need any help with the graphs.""","@n1 syntax.nominal head=""Hey bautista, let me know if you need any help with the graphs""
+@c1 syntax.clause form=fragment complement=$n1",spacy
+187,"Also, make sure the letter q appears less than 5 times in your response.","@c1 syntax.clause form=imperative modifier=""Also"" verb=""make"" modifier=""sure""
+@n1 syntax.nominal dependent=""the"" dependent=""letter"" head=""q""
+@c2 syntax.clause form=declarative verb=""appears"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""less"" head=""times""
+@r2 syntax.relation marker=""than"" from=$n2 to=$n3
+@n3 syntax.nominal head=""5""
+@r3 syntax.relation marker=""in"" from=$n2 to=$n4
+@n4 syntax.nominal dependent=""your"" head=""response""
+@r1 syntax.relation from=$c1 to=$c2",spacy
+188,Please respond in less than 6 sentences.,"@c1 syntax.clause form=imperative discourse=""Please"" verb=""respond"" modifier=""in"" complement=$n1
+@n1 syntax.nominal dependent=""less"" head=""sentences""
+@r1 syntax.relation marker=""than"" from=$n1 to=$n2
+@n2 syntax.nominal head=""6""",spacy
+189,Use markdown to highlight at least 3 sections of your answer (like this: *highlighted section*). Your answer must also contain at least one placeholder (an example of a placeholder is [address]).,"@n1 syntax.nominal head=""markdown""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""highlight"" complement=$n2
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""sections""
+@r2 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""your"" head=""answer""
+@r3 syntax.relation marker=""like"" from=$n2 to=$n4
+@n4 syntax.nominal head=""this""
+@n5 syntax.nominal dependent=""*"" dependent=""highlighted"" head=""section""
+@c1 syntax.clause form=imperative verb=""Use"" modifier=""*"" complement=$n1
+@n6 syntax.nominal dependent=""Your"" head=""answer""
+@c3 syntax.clause form=declarative auxiliary=""must"" modifier=""also"" verb=""contain"" subject=$n6 complement=$n7
+@n7 syntax.nominal dependent=""at"" dependent=""least"" dependent=""one"" head=""placeholder""
+@n8 syntax.nominal dependent=""an"" head=""example""
+@r5 syntax.relation marker=""of"" from=$n8 to=$n9
+@n9 syntax.nominal dependent=""a"" head=""placeholder""
+@c4 syntax.clause form=declarative verb=""is"" modifier=""address"" subject=$n8
+@r4 syntax.relation from=$n4 to=$n5
+@k1 syntax.coordination conjunct=$c3 conjunct=$c4",spacy
+190,Explain this to teenagers using at least 4 sentences and make sure the letter n appears at least 3 times.,"@c1 syntax.clause form=imperative verb=""Explain"" complement=$n1
+@n1 syntax.nominal head=""this""
+@r2 syntax.relation marker=""to"" from=$c1 to=$n2
+@n2 syntax.nominal head=""teenagers""
+@c2 syntax.clause form=nonfinite verb=""using"" complement=$n3
+@n3 syntax.nominal dependent=""at"" dependent=""least"" dependent=""4"" head=""sentences""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c3
+@c3 syntax.clause form=imperative verb=""make"" modifier=""sure""
+@n4 syntax.nominal dependent=""the"" head=""letter""
+@n5 syntax.nominal head=""n""
+@c4 syntax.clause form=declarative verb=""appears"" subject=$n4 complement=$n5 complement=$n6
+@n6 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""times""
+@r1 syntax.relation from=$c1 to=$c2
+@r3 syntax.relation from=$c3 to=$c4",spacy
+191,Write a funny rap about a man who gets a call from an official saying that he is a long lost relative of the king of Nigeria.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""funny"" head=""rap""
+@r1 syntax.relation marker=""about"" from=$n1 to=$n2
+@n2 syntax.nominal dependent=""a"" head=""man""
+@r2 syntax.relation marker=""who"" from=$n2 to=$c2
+@c2 syntax.clause form=declarative verb=""gets"" complement=$n3
+@n3 syntax.nominal dependent=""a"" head=""call""
+@r4 syntax.relation attachment=ambiguous marker=""from"" from=$c2 to=$n4
+@n4 syntax.nominal dependent=""an"" head=""official""
+@c3 syntax.clause form=nonfinite verb=""saying""
+@r5 syntax.relation marker=""that"" from=$c3 to=$c4
+@n5 syntax.nominal head=""he""
+@c4 syntax.clause form=declarative verb=""is"" subject=$n5 complement=$n6
+@n6 syntax.nominal dependent=""a"" dependent=""long"" dependent=""lost"" head=""relative""
+@r6 syntax.relation marker=""of"" from=$n6 to=$n7
+@n7 syntax.nominal dependent=""the"" head=""king""
+@r7 syntax.relation marker=""of"" from=$n7 to=$n8
+@n8 syntax.nominal head=""Nigeria""
+@r3 syntax.relation from=$n3 to=$c3",spacy
+192,"The sun is shining, the birds are singing, and the flowers are blooming.","@n1 syntax.nominal dependent=""The"" head=""sun""
+@c1 syntax.clause form=declarative auxiliary=""is"" verb=""shining"" subject=$n1
+@n2 syntax.nominal dependent=""the"" head=""birds""
+@c2 syntax.clause form=declarative auxiliary=""are"" verb=""singing"" subject=$n2
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2 conjunct=$c3
+@n3 syntax.nominal dependent=""the"" head=""flowers""
+@c3 syntax.clause form=declarative auxiliary=""are"" verb=""blooming"" subject=$n3",spacy
+193,"It's a perfect day to go outside and enjoy all that nature has to offer.""","@n1 syntax.nominal head=""It""
+@c1 syntax.clause form=declarative verb=""'s"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""perfect"" head=""day""
+@r1 syntax.relation marker=""to"" from=$n2 to=$k1
+@c2 syntax.clause form=nonfinite verb=""go"" modifier=""outside""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@c3 syntax.clause form=nonfinite verb=""enjoy"" complement=$n3
+@n3 syntax.nominal head=""all""
+@r2 syntax.relation marker=""that"" from=$n3 to=$c4
+@n4 syntax.nominal head=""nature""
+@c4 syntax.clause form=declarative verb=""has"" subject=$n4
+@r3 syntax.relation marker=""to"" from=$n3 to=$c5
+@c5 syntax.clause form=nonfinite verb=""offer""",spacy
+194,"Write a startup pitch for ""Ward and Guerre"". Make it a weird poem that explains why the pitch is good.","@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" dependent=""startup"" head=""pitch""
+@r1 syntax.relation marker=""for"" from=$n1 to=$n2
+@n2 syntax.nominal head=""Ward and Guerre""
+@c2 syntax.clause form=imperative verb=""Make"" complement=$n3 complement=$n4
+@n3 syntax.nominal head=""it""
+@n4 syntax.nominal dependent=""a"" dependent=""weird"" head=""poem""
+@r2 syntax.relation marker=""that"" from=$n4 to=$c3
+@c3 syntax.clause form=declarative verb=""explains""
+@c4 syntax.clause form=declarative modifier=""why"" verb=""is"" modifier=""good"" subject=$n5
+@n5 syntax.nominal dependent=""the"" head=""pitch""
+@r3 syntax.relation from=$c3 to=$c4",spacy
+195,How can you get to know someone on a deep level in a romantic relationship?,"@c1 syntax.clause form=nonfinite modifier=""How"" verb=""know"" complement=$n2
+@c2 syntax.clause form=interrogative auxiliary=""can"" verb=""get"" subject=$n1
+@n1 syntax.nominal head=""you""
+@r1 syntax.relation marker=""to"" from=$c2 to=$c1
+@n2 syntax.nominal head=""someone""
+@r2 syntax.relation marker=""on"" from=$c1 to=$n3
+@n3 syntax.nominal dependent=""a"" dependent=""deep"" head=""level""
+@r3 syntax.relation attachment=ambiguous marker=""in"" from=$c1 to=$n4
+@n4 syntax.nominal dependent=""a"" dependent=""romantic"" head=""relationship""",spacy
+196,Imagine you're a 19 year old and you're making a video game.,"@c1 syntax.clause form=imperative verb=""Imagine""
+@n1 syntax.nominal head=""you""
+@c2 syntax.clause form=declarative verb=""'re"" modifier=""old"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" dependent=""19"" head=""year""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c2 conjunct=$c3
+@n3 syntax.nominal head=""you""
+@c3 syntax.clause form=declarative auxiliary=""'re"" verb=""making"" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent=""a"" dependent=""video"" head=""game""
+@r1 syntax.relation from=$c1 to=$k1",spacy
+197,Write a pitch to convince teenagers that your video game is worth buying.,"@c1 syntax.clause form=imperative verb=""Write"" complement=$n1
+@n1 syntax.nominal dependent=""a"" head=""pitch""
+@r1 syntax.relation attachment=ambiguous marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""convince"" complement=$n2
+@n2 syntax.nominal head=""teenagers""
+@r2 syntax.relation marker=""that"" from=$c2 to=$c3
+@n3 syntax.nominal dependent=""your"" dependent=""video"" head=""game""
+@c3 syntax.clause form=declarative verb=""is"" modifier=""worth"" subject=$n3
+@c4 syntax.clause form=nonfinite verb=""buying""
+@r3 syntax.relation from=$c3 to=$c4",spacy
+198,Make sure to use markdown to highlight/bold at least one section of the poem.,"@c1 syntax.clause form=imperative verb=""Make"" modifier=""sure""
+@r1 syntax.relation marker=""to"" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb=""use"" complement=$n1
+@n1 syntax.nominal head=""markdown""
+@r2 syntax.relation marker=""to"" from=$c2 to=$k1
+@c3 syntax.clause form=nonfinite verb=""highlight"" complement=$n2
+@c4 syntax.clause form=imperative verb=""bold""
+@n2 syntax.nominal dependent=""at"" dependent=""least"" dependent=""one"" head=""section""
+@r3 syntax.relation marker=""of"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""the"" head=""poem""
+@k1 syntax.coordination conjunct=$c3 conjunct=$c4",spacy
+199,"The poem should have a title in double angular brackets, i.e.","@n1 syntax.nominal dependent=""The"" head=""poem""
+@c1 syntax.clause form=declarative auxiliary=""should"" verb=""have"" modifier=""i.e"" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent=""a"" head=""title""
+@r1 syntax.relation marker=""in"" from=$n2 to=$n3
+@n3 syntax.nominal dependent=""double"" dependent=""angular"" head=""brackets""",spacy
+200,"<<title>>, and contains at least 3 words in all capital letters.","@c1 syntax.clause form=fragment discourse=""<"" modifier=""<"" modifier=""title"" modifier="">"" modifier="">""
+@k1 syntax.coordination conjunction=""and"" conjunct=$c1 conjunct=$c2
+@c2 syntax.clause form=declarative verb=""contains"" complement=$n1
+@n1 syntax.nominal dependent=""at"" dependent=""least"" dependent=""3"" head=""words""
+@r1 syntax.relation marker=""in"" from=$c2 to=$n2
+@n2 syntax.nominal dependent=""all"" dependent=""capital"" head=""letters""",spacy
