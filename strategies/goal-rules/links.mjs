@@ -36,7 +36,7 @@ export function expand(value) {
 function kindOf(unit, sameTextStatements) {
   if (unit.kind === 'attachment') return 'attachment'
   if (unit.kind === 'expressive') return 'expressive'
-  if (unit.kind === 'thing') return unit.question ? 'query' : 'info'
+  if (unit.kind === 'thing') return unit.question || unit.node.sign === 'known' ? 'query' : 'info'
   const facts = {...unit.flags, same_text_statements: sameTextStatements}
   const row = tables.kinds.find(r => one(r, 'mood') === unit.mood && (r.attrs.when ?? []).every(c => facts[c]))
   return row ? one(row, 'kind') : 'info'
@@ -56,7 +56,8 @@ function typeNodes(goal) {
       else if (c.kind === 'ref') c.type = 'query'   // an undecided reference: find it
       else if (c.kind === 'event') {
         c.type ??= key === 'condition' ? 'query' : kind === 'info' || kind === 'query' ? kind : kind
-        if (key === 'condition' || !inheritedTense) c.tense = null
+        // A finite clause inside a request keeps its tense: it states or asks a fact ("tell me how the room felt").
+        if (key === 'condition' || !inheritedTense && !c.finite) c.tense = null
       } else c.type ??= thingType(c, kind)
       visit(c, c.type, inheritedTense && key !== 'condition')
     }
@@ -65,7 +66,7 @@ function typeNodes(goal) {
   visit(root, kind, keepsTense(goal.mood))
 }
 function thingType(n, goalKind) {
-  const sign = n.sign === 'known' ? 'known' : 'new'
+  const sign = n.sign === 'known' || n.sign === 'bare' ? n.sign : 'new'
   const row = tables.things.find(r => one(r, 'sign') === sign && (!one(r, 'goal') || one(r, 'goal') === goalKind))
   return row ? one(row, 'kind') : 'info'
 }
