@@ -134,3 +134,14 @@ The whole-turn re-reading of benchmark v2 was stopped: the syntax benchmark is n
 
 Ready to replay round 2: **yes, from `4b5e719` with the installed model folder** (part-by-part reading and the
 botanical title case). Reading quality on long real turns is still low; training on real text is in preparation.
+
+### List labels and a new brainVSS model (2026-12-04 18:30 CET, commits `845700d`, `868b504`)
+
+- A list label that the cutter leaves as a part of its own ("A.", "1.", "b)") is now tied to its item by every reader.
+  Before, it stayed a separate fragment tied to nothing; the judge rejected about 430 such pieces.
+- The installed brainVSS model is now `v12-ka-c11-slim` (c9 plus training on real-segment labels).
+
+Official benchmark v3 (`eval-results/2026-12-04-official-3/README.md`), real turns judged piece by piece: brainVSS 65.9%
+of pieces (c9: 59.9%), spaCy 82.3%, rVSS 60.1%; NLU messages unchanged (brainVSS 90.2%).
+
+Ready to replay: **yes, from `868b504` with the installed model folder**.
