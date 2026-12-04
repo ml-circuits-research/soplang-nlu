@@ -5,7 +5,8 @@
 // train/left-out.jsonl with the reason. Rows are found by their text (context and input), never by file and row.
 // Rows of the sentence stream (a written row with `syntax`, source from syntactic/general) go to
 // train/sentences/<source>/NNNN.csv, the others to train/<source>/NNNN.csv; at most 100 rows per file; the folder
-// is written anew each time from all runs. Columns: context, input, goal1 … goalN, written_by, accepted_by, source_id.
+// is written anew each time from all runs. Columns: context, input, goal1 … goalN, written_by, accepted_by, rules, source_id. `rules` is the commit of the
+// judge's rules under which the goals were accepted (verdicts given before judge.mjs stamped them: 2bd2b84).
 // A row whose input is an input of a benchmark-*/ folder or of real-pending-eval/ stops the script (checked by text).
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
@@ -44,7 +45,7 @@ for (const r of written.values()) {
   else if (judged.some(v => !v)) reason = 'not judged yet'
   else if (judged.some(v => v.verdict !== 'accept')) reason = 'rejected: ' + judged.map((v, k) => v.verdict === 'accept' ? null : `goal ${k + 1} ${v.cause}: ${v.why}`).filter(Boolean).join('; ')
   if (reason) left.push({context: r.context ?? '', input: r.input, source: r.source, reason})
-  else kept.push(r)
+  else kept.push({...r, rules: [...new Set(judged.map(v => v.rules ?? '2bd2b84'))].sort().join(' ')})
 }
 const out = join(datasetRoot, 'train')
 for (const e of existsSync(out) ? readdirSync(out, {withFileTypes: true}) : []) if (e.isDirectory()) rmSync(join(out, e.name), {recursive: true})
@@ -63,8 +64,8 @@ for (const [folder, rows] of groups) {
   mkdirSync(join(out, folder), {recursive: true})
   for (let i = 0; i < rows.length; i += 100) {
     const chunk = rows.slice(i, i + 100), width = Math.max(...chunk.map(r => r.goals.length))
-    const header = ['context', 'input', ...Array.from({length: width}, (_, k) => `goal${k + 1}`), 'written_by', 'accepted_by', 'source_id']
-    const lines = chunk.map(r => [r.context ?? '', r.input, ...Array.from({length: width}, (_, k) => r.goals[k] ?? ''), WRITER, JUDGE,
+    const header = ['context', 'input', ...Array.from({length: width}, (_, k) => `goal${k + 1}`), 'written_by', 'accepted_by', 'rules', 'source_id']
+    const lines = chunk.map(r => [r.context ?? '', r.input, ...Array.from({length: width}, (_, k) => r.goals[k] ?? ''), WRITER, JUDGE, r.rules,
       sourceIds.get(JSON.stringify([r.context ?? '', r.input])) ?? ''].map(quote).join(','))
     writeFileSync(join(out, folder, `${String(i / 100 + 1).padStart(4, '0')}.csv`), [header.join(','), ...lines].join('\n') + '\n')
     goals += chunk.reduce((s, r) => s + r.goals.length, 0)
