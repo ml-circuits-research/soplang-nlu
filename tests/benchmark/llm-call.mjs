@@ -10,9 +10,11 @@ export function llmCall(text, {model, effort, dir}) {
   if (model.startsWith('vibe:')) {
     writeFileSync(join(dir, 'prompt.txt'), text)
     const run = spawnSync('vibe', ['-p', '--prompt-file', join(dir, 'prompt.txt'), '--model', model.slice(5), '--thinking', effort,
-      '--max-turns', '1', '--enabled-tools', 'none', '--output', 'text', '--workdir', dir, '--trust'], {...options, input: ''})
+      '--max-turns', '1', '--max-price', '3', '--enabled-tools', 'none', '--output', 'text', '--output-dir', join(dir, 'out'), '--workdir', dir, '--trust'], {...options, input: ''})
+    let cost = null
+    try { const e = JSON.parse(readFileSync(join(dir, 'out', 'export.json'), 'utf8')); cost = {usage: e.usage ?? e.token_usage ?? null, cost: e.cost_usd ?? null} } catch {}
     const stderr = (run.stderr ?? '') + (run.status !== 0 ? run.stdout ?? '' : '')
-    return {status: run.status, stderr: /budget exhausted/iu.test(stderr) ? stderr + ' usage limit' : stderr, answer: run.status === 0 ? run.stdout ?? '' : ''}
+    return {status: run.status, stderr: /budget exhausted/iu.test(stderr) ? stderr + ' usage limit' : stderr, answer: run.status === 0 ? run.stdout ?? '' : '', cost}
   }
   const last = join(dir, 'last.txt')
   const run = spawnSync('codex', ['exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, '-'], {...options, input: text})
