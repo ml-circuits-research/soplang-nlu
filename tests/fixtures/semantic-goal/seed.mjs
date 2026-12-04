@@ -1,0 +1,35 @@
+// The seed rows of the semantic-goal dataset and a stub syntax reader that answers with their own syntax ("gold
+// syntax", seed-syntax.sop beside this file). Used by the unit tests and by tests/benchmark/semantic-goal/seed.mjs.
+import {readFileSync} from 'node:fs'
+import {readCsv} from '../../benchmark/syntax/lib.mjs'
+
+export const seedFile = new URL('../../../../webmeet-dataset/semantic-goal/seed/0001.csv', import.meta.url)
+
+/** [{row, context, input, goals: [sop]}], row counted from 1. */
+export function seedRows() {
+  const [header, ...records] = readCsv(readFileSync(seedFile, 'utf8'))
+  const at = name => header.indexOf(name)
+  return records.map((cells, i) => ({row: i + 1, context: cells[at('context')], input: cells[at('input')],
+    goals: cells.filter((cell, k) => header[k].startsWith('goal') && cell.trim())}))
+}
+
+/** Map part text -> syntax circuit, from blocks "> text" followed by wires. */
+export function readSyntaxBlocks(source) {
+  return new Map(source.split(/^> /mu).slice(1).map(block => {
+    const [text, ...lines] = block.split('\n')
+    return [text, lines.filter(line => line.startsWith('@')).join('\n')]
+  }))
+}
+export const seedSyntax = () => readSyntaxBlocks(readFileSync(new URL('./seed-syntax.sop', import.meta.url), 'utf8'))
+
+/** A syntax reader with createReader's propose(): it answers from a map of part text -> circuit. change (optional)
+ * rewrites both the texts and the circuits, for changed-input tests (renaming a person). */
+export function stubReader(syntax = seedSyntax(), change = text => text) {
+  const known = new Map([...syntax].map(([text, sop]) => [change(text), change(sop)]))
+  return {
+    async propose(text) {
+      return known.has(text) ? {candidates: [{sop: known.get(text)}], error: null} : {candidates: [], error: 'No syntax for this part in the stub.'}
+    },
+    async close() {}
+  }
+}
