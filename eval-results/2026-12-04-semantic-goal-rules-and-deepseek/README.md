@@ -37,3 +37,53 @@ invented 10. Examples: "pick up" written as `manner="up"`; the expletive "it" of
 Conclusion: DeepSeek is a good syntax judge and takes that load off Codex; for semantic goals it is too lenient as a
 judge and too weak as a writer. Rules-only conversion is not yet good enough to skip the writer: the rule tables
 need the fixes above first.
+
+## Raising the rules baseline (three rounds of table and pass fixes)
+
+The rows above (set 1, `clean.jsonl`) and a second held-out draw (set 2, `heldout-v2.jsonl`: salt `rules-only-v2`,
+15 per source, texts of set 1 left out) are converted again with each version of the rules by `convert-rows.mjs`
+(each text as one piece; the first conversion wrote every goal once per sentence) and judged by Codex with
+`judge.mjs --rows 30` (only changed goals are judged again). `score-rows.mjs` counts the complete rows. All 480 rows
+stay clean (no decision with more than one candidate).
+
+| Rules | Set 1 complete | Set 2 complete |
+| --- | --- | --- |
+| Before (`before-v1.jsonl`, `before-v2.jsonl`) | 69 of 240 (29%) | 56 of 240 (23%) |
+| Round 1, commit dc586fe (`round1-v*.jsonl`) | 100 (42%) | 85 (35%) |
+| Round 2, commit b38c71d (`round2-v*.jsonl`) | 107 (45%) | 99 (41%) |
+| Round 3, commit ecb730f (`after-v*.jsonl`) | 111 (46%) | 102 (43%) |
+
+Goals accepted after round 3: 152 of 289 (set 1), 159 of 307 (set 2). The 213 complete rows of round 3 are in
+`complete-rows.jsonl` (source, input, syntax, goals).
+
+What was fixed, by fault group (tables of `worlds/en.goal` and the passes of `strategies/goal-rules`):
+
+| Group | Fix |
+| --- | --- |
+| Wrappers ("have to", "be able to", "going to", "supposed to", "would you mind", "make sure", "let's") | `wrappers.sop`: the wrapper becomes modality, tense, mood or the subject `we`; the inner verb is the goal |
+| Requests said as wishes ("I want", "can I get") | `decisions.sop` rows mood.3b and mood.5b with the verb keys wish and receive of `verbs.sop` |
+| Phrasal verbs ("pick up") | particle class: one concept joined with a hyphen (settled case 3) |
+| Time words ("tomorrow morning", "two days ago", "this month", "right now") | deictic words, time determiners and "ago" put the phrase in `time` |
+| Adverbs that keep a role (only, still, again, here...) | `words.sop` role= keys |
+| Asked things ("how long", "how often", "how soon", "what time") | `sequences.sop` rows; the asked thing is the goal (settled case 2) |
+| Names ("Diva hotel", "Bank of America", "The Quantum Thief", "Five Guys", "the Butcher's Daughter", codes like HO347) | capitalised runs, title articles, "X of Y" titles and possessive names become `name` values |
+| Bare nouns and known things | `decisions.sop` thing rows for sign=bare; a known thing said alone is a query |
+| Tense and aspect | nested finite clauses keep their tense; "has been processed" is perfect; weather and expletive "it" disappear |
+| Self-repairs ("Stop yoga, oops, pilates", "my Comcast, I mean Xfinity statement", "cancel um cancel") | repair=yes words: the corrected words replace the words before |
+| Clock times ("4:30 PM") | class clock: one value "4:30pm" |
+| Greetings and fixed expressions ("hey assistant", "thank you", "my bad") | one expressive goal; "assistant" is the recipient |
+
+What remains (Codex causes after round 3, both sets: role 92, missing content 66, type 39, reference 31, form 18,
+grammar 12, split 10):
+
+- Show, tell and find requests: Codex wants `task`, the seed and decision kind.4 say `query` (about 15 goals). A
+  convention to settle; the rules follow the seed.
+- Bare plurals: Codex wants `quantity=several`; the seed writes a plain word.
+- Roles that need the meaning of nouns: durations ("two hours"), scores ("0 out of 6 points"), "set X Y Z" commands of
+  the generated sources, results of "change to". Word lists may not name nouns, so the rules cannot tell these apart.
+- Lower-case multiword names and quoted text that should be an attachment.
+- The checker (`lib/semantic-goal.mjs`) still reports content-word-missing for wrapper words (able, mind, sure,
+  supposed); the judge accepts these goals.
+
+Benchmark 1 overlap with spaCy syntax (`run-baseline.mjs goals/score` in a copy of `../2026-12-04-semantic-goal-1`):
+F1 0.293 (was 0.289), precision 0.266, recall 0.325, exact circuits 12 of 479 (was 14).
