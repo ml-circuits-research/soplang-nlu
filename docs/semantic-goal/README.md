@@ -1,145 +1,257 @@
 [Home](../README.md) › Semantic-goal layer
 
-# The semantic-goal layer · draft 0
+# The semantic-goal layer · draft 1
 
-This page: the proposal for the layer above syntax: its purpose, its wire types, how a circuit is built, the session API, what a program can check, the planned strategies and the open questions. Kind: Explanation.
+This page: the proposal for the layer above syntax. It covers the purpose, the wire, the kinds, the standard roles, what each part of grammar becomes, the session, the dataset, the checks and the research it follows. Kind: Explanation.
 
-**Status.** Draft 0 of 2026-12-04. The owner proposed the layer, its name, the kinds `info`, `query` and `task`, the session and the dataset format. The kinds `constraint` and `material`, the `anaphora` wire and the keys are proposed here and wait for the owner's decision. A first implementation exists: see [State of the implementation](#state-of-the-implementation).
+**Status.** Draft 1 of 2026-12-04, under discussion with the owner. The schema (`schemas/semantic-goal/schema.sop`) and the seed examples (`webmeet-dataset/semantic-goal/seed/0001.csv`) follow this page. The checker, the session and the rules baseline in the library still implement draft 0 and are being rewritten.
+
+**What changed from draft 0.** Draft 0 kept the syntax wires inside each circuit and added one wire per reference. The owner rejected that form: the result must be the layer's own, compact, and must say what was understood. Draft 1 keeps no syntax wire and no word of grammar.
 
 ## Purpose
 
-The [syntax layer](../schema/overview.md) reads each sentence by itself. It keeps every word and binds no pronoun. A long text is read as a series of sentences and layout parts.
+The [syntax layer](../schema/overview.md) reads each sentence by itself. It keeps every word and decides no reference.
 
-The semantic-goal layer reads the new input of a **session** together with what the user said before. It writes one circuit for each thing the user stated or asked. Each circuit says three things:
+The semantic-goal layer starts from that reading and writes **what was understood**, in a standard form:
 
-1. Its **kind**: a fact to keep, a question to look up, or a request to solve.
-2. What its pronouns and short forms **refer to**.
-3. Which earlier statements **bear on it**.
+1. The grammar of the language is removed. Articles, pronouns, auxiliaries, question words and word endings do not appear as values.
+2. Each reference is decided. The word "she" disappears; in its place stands the wire or the word of the person meant.
+3. The content words stay: verbs, nouns, describing words and names, in their base form. A later stage resolves them against memory and knowledge. This layer does not have to resolve everything.
+4. Each thing the user stated or asked becomes a separate circuit that a later stage can handle alone.
 
-A later stage can then handle each circuit alone: store it, look it up, or plan tools for it. The layer does not see what earlier requests produced. It works only from what the user wrote.
+The layer does not see what earlier requests produced. It works from the texts of the session.
 
-## The wire types
+## A wire
 
-A semantic-goal circuit holds one goal wire, the syntax wires it needs, and anaphora wires. The schema is declared in `schemas/semantic-goal/schema.sop`.
+A wire is one action, one state or one described thing. It has a content word and roles.
 
-| Goal wire | The user… |
+```sop
+@g1 semantic-goal.info concept="live" tense=present agent=$q1 location="Rome"
+@q1 semantic-goal.query concept="sister" possessor=user name="Anna"
+```
+
+This is "My sister Anna lives in Rome." The first wire is the state of living. The second is the person. An action and a thing have the same form: `concept` plus roles.
+
+## The kinds
+
+The type of a wire says what a later stage must do with it.
+
+| Type | What a later stage does |
 | --- | --- |
-| `semantic-goal.info` | States a fact. A later stage stores it. |
-| `semantic-goal.constraint` | Says how results must be or how to proceed. It is stored and applied to other goals; it is not carried out by itself. *Proposed.* |
-| `semantic-goal.material` | Supplies text or data to work on. The user does not assert it, so it is not stored as facts. *Proposed.* |
-| `semantic-goal.query` | Asks for information that is expected to exist: in the session, in the user's data, or in general knowledge. A later stage looks it up. |
-| `semantic-goal.task` | Asks for something to be done, made or worked out. A later stage plans and solves it. |
+| `semantic-goal.info` | Keeps it in mind: what the user states, or a new thing the user brings in. |
+| `semantic-goal.query` | Finds it: a question, or a thing that should already exist and must be looked up. |
+| `semantic-goal.task` | Does it or produces it: a request that needs work, or a thing that must be made. |
+| `semantic-goal.constraint` | Applies it: a rule that stays in force for the requests that follow. |
+| `semantic-goal.expressive` | Notes it: a greeting, thanks or reaction, tied to what is discussed. |
+| `semantic-goal.attachment` | Works on it: text or data handed over. Its text is kept whole and is not read. |
 
-Every goal wire has the same keys.
+**Query or task.** A query asks for information that is expected to exist: in the session, in the user's data, or in general knowledge. A task asks for something to be done, made or worked out. The border is flexible; a query may later turn out to be a task.
+
+## Values
+
+A value is one of four things.
+
+| Value | Example |
+| --- | --- |
+| One word in base form | `concept="live"`, `location="Rome"` |
+| A whole number | `quantity=3` |
+| A standard value (atom) | `tense=past`, `agent=user`, `location=asked` |
+| A reference to a wire of the same circuit | `agent=$q1` |
+
+A value is never several words. A thing that needs one word is written as that word; it gets no wire of its own. A thing that needs more (a property, a quantity, a possessor) gets a wire.
+
+Three atoms can stand in any role:
+
+| Atom | Meaning |
+| --- | --- |
+| `user` | The person writing. Replaces "I", "me", "my". |
+| `assistant` | The one addressed. Replaces "you", "your", and the unspoken subject of a command. |
+| `asked` | The answer is expected in this place. Replaces the question word. |
+
+## What grammar becomes
+
+| In the sentence | In the circuit |
+| --- | --- |
+| "a", "an", "the" | The type of the thing's wire: new, or to be found. See "New, known, or to be made". |
+| "he", "she", "it", "they", "the X" said before | The wire or word of the thing meant. |
+| "I", "you", "my", "your" | `user`, `assistant`. |
+| Subject and object; passive; command | `agent`, `theme`, `recipient`. A passive sentence gets the same roles as its active form. A command has `agent=assistant`. |
+| Prepositions; adverbs of place and time | A circumstance role: `location`, `time`, `source`, `destination` and the others below. |
+| Auxiliaries and verb endings | `tense`, `aspect`, `modality`, `polarity=negative`. The verb is written in base form. |
+| "do" in a question; "Can you…", "Could you…", "Please" as a request | Nothing: the type of the wire already says it. |
+| "who", "what", "where", "when", "why", "how" | `asked`, in the role where the answer goes. |
+| Plural; number words | `quantity`. The noun is written in the singular. |
+| "-est", "most"; "-er", "more" | `most="cheap"`, `more="cheap"`. |
+| "'s"; "of" for possession; "his", "her", "its", "their" | `possessor`. |
+| "is", "are" joining a subject to a description | Nothing: the description is the `concept`, the subject its `theme`. "My laptop is slow" is `concept="slow" theme=…`. |
+| "there is", "it" in "it rains" | Nothing. |
+| "and" between things | The role repeated: `agent="Tom" agent="Maria"`. |
+| "or" between things | `either`, on a wire of its own. |
+| "and", "then", "now" between requests | Separate circuits in order, with `depends` where one needs the other's result. |
+
+**When a role is not decided.** Some linking words have several meanings ("for", "with", "in"). When the role cannot be decided, the linking word stays as its own key: `for=$i1`, `in="Romanian"`. The count of such keys in a dataset measures what is not standardised yet.
+
+## The roles
+
+| Role | Answers |
+| --- | --- |
+| `agent` | Who does it, or who is in the state. |
+| `theme` | What it is done to, or what it is about. |
+| `recipient` | Who receives it or is told. |
+| `possessor` | Whose it is. |
+| `location` | Where. |
+| `time` | When. |
+| `source` | From where or from whom. |
+| `destination` | To where or into what. |
+| `beneficiary` | For whose benefit. |
+| `instrument` | With what means. |
+| `manner` | In what way. |
+| `cause` | Because of what. |
+| `purpose` | What for. |
+| `condition` | Under what condition. The condition is a `query` wire: it must be checked. |
+| `topic` | About what. |
+| `duration` | For how long. |
+| `frequency` | How often. |
+| `accompanier` | Together with whom or what. |
+
+The other keys of a wire:
 
 | Key | Holds |
 | --- | --- |
-| `content` | The clause or coordination of the input that states the goal. Its words belong to this goal alone. |
-| `given` | A clause stated elsewhere, in the same input or earlier in the session, that bears on this goal. It is copied into the circuit with its own wires. |
-| `unresolved` | A wire of the content that refers to something no text of the session states. A later stage should ask. |
+| `concept` | The content word in base form. |
+| `name` | The words of a proper name, in order. |
+| `property` | A describing word. |
+| `most`, `more`, `less`, `least` | A property held in a higher or lower degree. |
+| `quantity`, `minimum`, `maximum` | How many: a number; for `quantity` also `all`, `some`, `none`, `several`, `asked`. |
+| `tense` | `past`, `present`, `future`: when it holds, relative to the moment of speaking. Written for statements and questions about facts. A request and a condition have none. |
+| `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds). |
+| `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
+| `polarity` | `negative`: said not to hold. `asked`: the user asks whether it holds (a yes-or-no question). |
+| `speaker` | `assistant` or `system`, when the wire comes from a text the user did not write. |
+| `text` | Attachment only: the supplied text, unchanged. |
+| `given`, `depends` | Links to other goals. See below. |
 
-One more wire ties a word to what it stands for.
+## New, known, or to be made
 
-| Wire | Holds |
+A described thing gets the type that says what must be done with it.
+
+| The thing… | Sign in the sentence | Type |
+| --- | --- | --- |
+| …should already exist | "the", "my", "this", a name, a pronoun with nothing before it | `query`: find it |
+| …is brought in by the user | "a", "an", "some", a number, in a statement | `info`: keep it in mind |
+| …is what a request must deliver | "a", "an", a number, in a request | The type of the request: `query` or `task` |
+
+When the thing was already said in the session, no new wire is written: the earlier wire or word stands in the role.
+
+```sop
+@g1 semantic-goal.info concept="plan" tense=present aspect=progressive agent=user theme=$i1
+@i1 semantic-goal.info concept="party" property="birthday" for=$q1
+@q1 semantic-goal.query concept="daughter" possessor=user
+```
+
+"I am planning a birthday party for my daughter." The party is new: `info`. The daughter should exist: `query`. A reference that cannot be decided is also a query: "Can you fix it?" with nothing before gives `@q1 semantic-goal.query concept="it"`.
+
+A thing written as one word carries no type. A later stage resolves it by that word.
+
+## Questions
+
+The question word disappears. `asked` stands where the answer is expected.
+
+| Question | Circuit |
 | --- | --- |
-| `semantic-goal.anaphora` | `anaphor`: a wire of the content whose reading depends on an earlier wire: a pronoun, a definite phrase ("the party"), or a fragment that leaves words out ("And in Paris?"). `antecedent`: the wire or wires it stands for, copied from where they were stated. |
+| "Where does she live?" | `concept="live" tense=present agent=$q1 location=asked` |
+| "Did Anna call yesterday?" | `concept="call" tense=past polarity=asked agent="Anna" time="yesterday"` |
+| "How many days are there in February?" | `concept="day" quantity=asked in="February"` |
+| "What is the capital of Australia?" | `concept="capital" possessor="Australia"` |
 
-"I" and "you" are not bound: they always mean the user and the assistant.
+In the last one the question is the described thing itself: a query for the capital.
 
-## How a circuit is built
+## Links between goals
 
-1. The input is cut into sentences and layout parts, as the syntax readers already do.
-2. A syntax reader writes the circuit of each part.
-3. Each independent clause becomes the `content` of one goal. A subordinate clause stays with its main clause. Clauses joined by "and" become separate goals when each could stand alone.
-4. The goal gets its kind.
-5. Each pronoun, definite phrase or fragment of the content gets an `anaphora` wire, or is listed as `unresolved`.
-6. The clauses that bear on the goal are copied in as `given`.
+| Key | Holds |
+| --- | --- |
+| `given` | Earlier statements, rules or attachments that the goal must take into account. |
+| `depends` | Requests whose result is needed first. |
 
-The syntax wires are never changed. A circuit therefore has two parts that a program can tell apart:
+A **constraint** stays in force: every later query and task carries it in `given`, until another constraint replaces it. A constraint replaces an earlier one with the same `concept` and the same roles.
 
-- **Own part:** the wires reached from `content`. They are the syntax circuit of that clause.
-- **Copied part:** the wires reached from `given` and `antecedent`. They are syntax wires of other clauses of the session.
-
-A part that only addresses the listener ("Thanks!") yields no goal.
-
-Four details that the seed rows fix:
-
-- **Which goals get givens.** A query or a task gets givens. A constraint gets the tasks of its text. An info gets none.
-- **Which clauses can be givens.** Clauses of info, constraint and task goals. Never a query or material.
-- **A copied clause keeps its own bindings.** When a given holds a pronoun, its anaphora wire is copied too.
-- **Material can come after the phrase that names it.** In "Summarize the following text: …" the anaphor "the following text" stands before its antecedent.
-
-## Examples
-
-The session so far is "My sister Anna lives in Rome." The new input is "Where does she live?"
+A request also depends on every `query` wire among its things: the thing must be found before the request can be carried out. `depends` adds the dependence on another whole request.
 
 ```sop
-@g1 semantic-goal.query content=$c1 given=$c2
-@c1 syntax.clause form=interrogative modifier="Where" auxiliary="does" verb="live" subject=$n1
-@n1 syntax.nominal head="she"
-@a1 semantic-goal.anaphora anaphor=$n1 antecedent=$n2
-@c2 syntax.clause form=declarative verb="lives" subject=$n2
-@n2 syntax.nominal dependent="My" head="sister"
-@n3 syntax.nominal head="Anna"
-@r1 syntax.relation from=$n2 to=$n3
-@r2 syntax.relation from=$c2 to=$n4 marker="in"
-@n4 syntax.nominal head="Rome"
+@g1 semantic-goal.task concept="book" agent=assistant theme=$q1 depends=$g2
+@q1 semantic-goal.query concept="flight" most="cheap" destination="Rome"
+@g2 semantic-goal.query concept="find" agent=assistant theme=$q1
 ```
 
-The first three lines are the goal and its own part. The anaphora wire binds "she" to "My sister". The last six lines are the earlier statement, copied as a given.
+This is the second goal of "Find the cheapest flight to Rome and book it." The word "it" is gone: the thing booked is the wire of the flight.
 
-One input can yield several goals. "Write a short poem about autumn. Use at most eight lines. Do not mention leaves." yields one task and two constraints. The task carries both constraints as givens:
+## A goal circuit
+
+One circuit states one goal and can be handled alone.
+
+1. Its first wire, `@g1`, is the goal.
+2. Then come the wires of its things.
+3. Then come the goals it names in `given` and `depends`, each with its things, without their own `given` and `depends`.
+
+A thing named by several wires of the circuit is one wire. That shared wire is how the circuit says "the same thing".
+
+## More examples
+
+"Remind me to call the dentist tomorrow."
 
 ```sop
-@g1 semantic-goal.task content=$c1 given=$c2 given=$c3
-@c1 syntax.clause form=imperative verb="Write" complement=$n1
-@n1 syntax.nominal dependent="a" dependent="short" head="poem"
-@r1 syntax.relation from=$n1 to=$n2 marker="about"
-@n2 syntax.nominal head="autumn"
-@c2 syntax.clause form=imperative verb="Use" complement=$n3
-@n3 syntax.nominal dependent="at" dependent="most" dependent="eight" head="lines"
-@c3 syntax.clause form=imperative auxiliary="Do" negation="not" verb="mention" complement=$n4
-@n4 syntax.nominal head="leaves"
+@g1 semantic-goal.task concept="remind" agent=assistant theme=$t1 recipient=user
+@t1 semantic-goal.task concept="call" agent=user theme="dentist" time="tomorrow"
 ```
 
-A reference with nothing to bind to is marked. The input "Can you fix it?" in an empty session:
+"The budget was not approved by the council."
 
 ```sop
-@g1 semantic-goal.task content=$c1 unresolved=$n2
-@c1 syntax.clause form=interrogative auxiliary="Can" verb="fix" subject=$n1 complement=$n2
-@n1 syntax.nominal head="you"
-@n2 syntax.nominal head="it"
+@g1 semantic-goal.info concept="approve" tense=past polarity=negative agent="council" theme="budget"
 ```
 
-More examples are the 14 seed rows of `webmeet-dataset/semantic-goal/seed/0001.csv`.
+"Summarize the following text in two sentences: …"
 
-## Query or task
+```sop
+@g1 semantic-goal.task concept="summarize" agent=assistant theme=$a1 in=$t1
+@a1 semantic-goal.attachment concept="text" text="The city council met on Monday. It approved the new budget."
+@t1 semantic-goal.task concept="sentence" quantity=2
+```
 
-The owner's definition: a query retrieves data from memory; a task needs solving or thinking. The proposed working rule:
+"in two sentences" keeps its linking word: its role is not decided.
 
-- A question is a **query** when a statement of the session answers it directly, or when no statement of the session bears on it ("What is the capital of Australia?").
-- A question is a **task** when statements bear on it without answering it ("Mara earns 12 euros an hour… How much did she earn?"), or when it asks for a reason, a method, a choice or a calculation.
-- A request to do or make something is a task. A request to show, list or tell stored information is a query.
+"If it rains tomorrow, cancel the picnic."
 
-A later stage can always fall back from a query to a task when the lookup finds nothing.
+```sop
+@g1 semantic-goal.task concept="cancel" agent=assistant theme="picnic" condition=$q1
+@q1 semantic-goal.query concept="rain" time="tomorrow"
+```
+
+## Attachments
+
+An attachment is recognised by cues, not by a strict layout: a colon, quotation marks, a code block, a list, "the following", or a long block before or after an instruction that says "this" or "it". The rule is flexible and will sometimes be wrong; expecting exact form from the user is the greater risk. The attachment keeps what the user calls it as its `concept` ("code", "text").
 
 ## The session
 
-A caller opens a session, sends texts and closes it. Each call returns the goals of the new text only. The session keeps what earlier texts stated, as a language model keeps its context, so earlier text is read once.
+A caller opens a session, sends texts with a role, and closes it. The roles are those of a language-model API.
+
+| Role | What the session does |
+| --- | --- |
+| `request` | Reads the text and returns its goals. |
+| `response`, `system` | Reads the text and keeps its wires. Returns no goals. Its wires can be referred to later and carry `speaker`. |
 
 ```js
 const session = await createGoalSession({strategy, reader})
-const {goals} = await session.send('My sister Anna lives in Rome.')
-const next = await session.send('Where does she live?')
-// next.goals: [{kind: 'query', sop: '@g1 semantic-goal.query …', unresolved: []}]
+await session.send({role: 'system', text: 'Answer in at most two sentences.'})
+const {goals} = await session.send({role: 'request', text: 'Who wrote Hamlet?'})
 await session.close()
 ```
 
-The session stores the syntax circuits of earlier parts, the things mentioned so far, and the earlier goals. Input of any length is read part by part.
+Each call returns only the goals of the new text, qualified by what was said before. The session keeps the earlier wires, as a language model keeps its context, so earlier text is read once.
 
 ## The dataset
 
-`webmeet-dataset/semantic-goal/` holds CSV files with the columns `context`, `input`, `goal1` … `goalN`. `context` and `input` are plain text: what the user wrote before, and the new text. Each goal cell holds one circuit. A session of several turns is several rows.
+`webmeet-dataset/semantic-goal/` holds CSV files with the columns `context`, `input`, `goal1` … `goalN`. `context` and `input` are plain text. Messages of the context are separated by an empty line; a message that starts with `system:` or `response:` has that role, every other message is a request. Each goal cell holds one circuit. The keys of a wire are written in the order of the schema.
 
 ## What a program can check
 
@@ -147,65 +259,69 @@ These checks need no language model.
 
 | Check | What it verifies |
 | --- | --- |
-| Coverage | Every word of the input is in the own part of exactly one goal. Only listener-only parts and the joining word of split clauses stay outside. |
-| Provenance | Every copied wire repeats a clause or nominal of the session's text. Nothing is invented. |
-| Same syntax | The own part of each goal equals the syntax circuit of its clause. |
-| No free reference | Every third-person pronoun and demonstrative of an own part is an anaphor or is listed as unresolved. |
-| Agreement | An anaphor and its antecedent agree in number, as the function words show. |
-| Lookup | When a statement of the session answers a query, a fixed matcher finds it from the query circuit. |
-| Session order | Sending texts one by one gives the same goals as any other split of the same text. Later texts never change earlier goals. |
-| Changed input | Renaming a person throughout changes only that name. Adding an unrelated statement changes nothing. Removing the statement that holds an antecedent turns the anaphor into `unresolved`. |
+| Form | Types, keys and standard values follow the schema. Every reference points inside the circuit. The first wire is the goal. |
+| Content words | Every content word of the input appears, in base form, as a value of some goal. |
+| Grammar words | Every grammar word of the input is accounted for: it became a type, a role, a standard value or a decided reference. A table of grammar words says what each can become. |
+| Nothing invented | Every word value is the base form of a word of the session. |
+| No vague word | No pronoun, article, auxiliary or question word is a value, except as the `concept` of a query for an undecided reference. |
+| Order | A referred wire was stated earlier. Standing constraints are present on every later request. |
+| Changed input | Renaming a person throughout changes only that name. Removing the sentence that names a thing turns its later mentions into queries. |
+| Against syntax | The content words grouped under one clause or nominal of the syntax circuit are under one wire here. |
 
-A language model judges only what remains: whether the kind, the antecedent and the givens are plausible for a reader who sees the context and the input. That judgment is the final criterion, as for syntax.
+A language model judges what remains: whether the roles, the decided references and the types are plausible to a reader who sees the context and the input. That judgment is the final criterion, as for syntax.
 
 ## Planned strategies
 
 | Strategy | How it decides |
 | --- | --- |
-| Rules | Kind from the clause form and function words. Antecedent by recency, agreement and grammatical role. Givens from the same input and from statements that share a referent. It is the baseline. |
-| VSA memory | The session is a memory of star vectors, one per mentioned thing and one per clause. A small trained scorer ranks antecedents and givens by similarity. |
-| brainVSS extension | The transition reader gets three more decisions: the kind, a pointer to an antecedent, a pointer to a given. They are learned from the dataset and expressed in the same vector space as the text star. |
+| Rules | Converts the syntax circuit: removes grammar by the table above, takes base forms from the verb and noun form tables, gives the sure roles, keeps the linking word where the role is not sure, decides references by recency and agreement. It is the baseline. |
+| Written labels | A language model writes the circuits of real sessions; a second one judges them. Accepted circuits become the dataset. |
+| Trained reader | An extension of brainVSS reads goal wires from the text with the same moves it uses for syntax, plus a pointer for a shared wire. It learns the roles and references the rules cannot decide. |
 
-The own part of a goal is the syntax circuit, so its star vector is the one brainVSS already builds. The semantic additions are bindings on top of it. Two graded measures follow: how much of the input's vector the goals cover, and how much of each goal's vector the session's text explains. They are the vector forms of coverage and provenance, and they also apply to a strategy that does not copy wires exactly.
+**Vector comparison.** The roles here are not the roles of syntax, so the two circuits of one sentence no longer have the same vector by construction. Their content words can still be compared in the vector space; the correspondence of roles has to be learned.
 
 ## State of the implementation
 
-| Part | File | State on 2026-12-04 |
-| --- | --- | --- |
-| Checker | `lib/semantic-goal.mjs` | Schema, own and copied parts, coverage, provenance, free reference, agreement (a warning), same syntax. The lookup check is not written. |
-| Session | `lib/goal-session.mjs` | `createGoalSession`, `send`, `close`, and `goalsOf` for one dataset row. |
-| Rules baseline | `strategies/goal-rules/` | Kind, antecedent by recency, role and number, givens. Word lists hold function words, number words and the verbs show, list, tell. |
-| Tests | `tests/semantic-goal.test.mjs` | 10 tests: the seed is accepted, one broken variant per check is rejected, three changed-input tests. |
-
-**Measured so far.** On the 14 seed rows the baseline writes every goal as the seed does when it gets the seed's syntax, and 12 of 14 rows with the spaCy reader ([seed measurement](../../tests/benchmark/semantic-goal/README.md)). The rules were written with these rows in view, so this shows only that general rules reach the examples.
-
-A first look at unseen text: eight short sessions written by the coordinator after the rules were finished, read with spaCy. All 16 kinds were plausible. Of six references, three were bound right, two wrong and one was missed:
-
-| Text | What the baseline did |
+| Part | State on 2026-12-04 |
 | --- | --- |
-| "Tom and Maria moved to Lisbon. They opened a bakery." | Bound "They" to "Lisbon". Two joined names are not offered as one antecedent. |
-| "My laptop is slow. I have 8 GB of memory." then "Why is it slow?" | Bound "it" to "memory". The repeated "is slow" is not used as a cue. |
-| "List my meetings for tomorrow. Then cancel the last one." | Left "the last one" unbound and unmarked. |
+| Schema, this page, 26 seed rows (41 circuits) | Draft 1. |
+| Checker `lib/semantic-goal.mjs`, session `lib/goal-session.mjs`, rules `strategies/goal-rules/`, tests | Still draft 0; being rewritten. |
+| Real sessions without labels | 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*`, 291 of them held out. |
 
-These are the cases a trained scorer and real sessions are needed for.
+## Research this follows
 
-## Open questions for the owner
+| Idea | Source | Used here for |
+| --- | --- | --- |
+| A sentence describes an event; participants attach by named roles | Davidson 1967; Parsons 1990 | One wire per action or state, with roles. |
+| A small set of roles, with "who does" and "what is affected" at the centre | Fillmore 1968; VerbNet; PropBank; Dowty 1991 | `agent`, `theme`, `recipient` and the circumstance roles. |
+| A meaning graph without articles and word endings; one node for all mentions of a thing; "unknown" where the answer goes | Abstract Meaning Representation (Banarescu et al. 2013) | `concept`, shared wires, `asked`, a linking word kept as a key when its role is unclear. |
+| Tense, aspect, modality and links across sentences on top of that graph | Uniform Meaning Representation (Van Gysel et al. 2021) | `tense`, `aspect`, `modality`, `polarity`, links across the session. |
+| "a" introduces a new thing; "the" and pronouns find an existing one | Discourse Representation Theory (Kamp 1981); file change semantics (Heim 1982) | `info` for new things, `query` for known ones. |
+| Saying something is doing something: stating, requesting, expressing | Austin 1962; Searle 1976; dialogue acts, ISO 24617-2 | The types of wires. |
+| A question stands for its possible answers | Hamblin 1973 | `asked` in the role of the answer. |
+| The meanings of prepositions form a learnable but ambiguous set | Schneider et al. 2018 (SNACS) | Linking words kept as keys until a trained reader decides. |
 
-1. Are `constraint` and `material` accepted as kinds, or do both fold into `info`?
-2. Is the query-or-task rule above the intended border?
-3. Does the context hold only the user's texts, or also the assistant's replies when the caller has them?
-4. Should a goal say that it needs the result of another goal ("find the cheapest flight and book it"), beyond the anaphora wire that already ties "it" to the flight?
-5. A constraint sent in a later message ("Use at most eight lines." after "Write a short poem about autumn."): does it apply to the latest task, or to every later request? In one message it applies to the tasks of that message. The answer also decides whether sending a text sentence by sentence must give the same goals.
-6. Where does supplied material end: at the end of the message, or at the next paragraph break?
-7. The baseline's lists name a few words beyond linking words: greetings and thanks (to see that a part only addresses the listener), number words, and the verbs show, list, tell. Are these acceptable in rules?
+Researchers do not agree on one list of roles. The list here is the common core of those inventories, kept small.
+
+## Not resolved by this layer
+
+- **The sense of a content word.** "bank" stays "bank". Memory and context settle it later.
+- **Roles that need knowledge of each verb.** "Anna received a letter" has Anna as the one who receives, not the one who acts. The rules write `agent`; a trained reader and the verb list `worlds/en.valency` can correct it later.
+- **Scope.** Which part a "not" or an "every" covers is written only as `polarity` or `quantity` on one wire.
+
+## Open points for the owner
+
+1. A new thing in a statement is `info` and a thing a request must deliver has the type of the request. The alternative is `query` for everything that must be obtained.
+2. A thing written as one word loses the difference between "a bike" and "the bike". The alternative is a wire for every new thing, also when one word names it.
+3. A request wrapped in a wish ("I want you to write a poem") could be written as the request alone. The seed does not do this yet.
 
 ## Standard, new here, particular
 
-**Standard.** The kinds follow the communicative functions of dialogue-act annotation (inform, question, request; [ISO 24617-2](https://en.wikipedia.org/wiki/Dialog_act)). Anaphor and antecedent are the terms of [anaphora resolution](https://en.wikipedia.org/wiki/Anaphora_(linguistics)). "Given" is the term of problem statements. Checks under changed input are [metamorphic tests](https://en.wikipedia.org/wiki/Metamorphic_testing).
+**Standard.** Events with roles, thematic roles, meaning graphs without grammar words, new and known things, dialogue acts: see the table above.
 
-**New here.** A goal circuit keeps the syntax wires unchanged and copies what it depends on, so a program can check coverage and provenance without a judge.
+**New here.** The type of every wire, also of a described thing, says what a later stage must do with it. The circuit of each goal is complete by itself. An undecided linking word stays visible as a key, so the unstandardised part can be counted.
 
-**Particular.** The examples are English and were written for this draft; real sessions will replace them.
+**Particular.** The examples are English and were written for this draft; labelled real sessions will replace them.
 
 ---
 
