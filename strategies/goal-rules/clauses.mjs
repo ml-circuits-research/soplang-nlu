@@ -194,6 +194,8 @@ function clauseUnit(ctx, clause, {inheritedSubject, extraRelations = []}) {
       position: position + ctx.units.length * 1e-3 - 0.5})
   }
   if (result.mood === 'expressive' || !result.node) return result
+  // "Also, …": a discourse word that adds or hedges puts its value on the clause (settled case 21).
+  for (const w of discourse.flatMap(splitWords).map(lower)) { const row = nuanceRow(w); if (row && result.node.kind === 'event') putNuance(result.node, row) }
   ctx.units.push({kind: result.mood === 'fragment' ? 'fragment' : 'clause', ...result, part: ctx.part, position})
   return result
 }
@@ -346,6 +348,8 @@ function wrapperOf(info, auxRows) {
     if (one(row, 'form') === 'ing' && verb.form !== 'ing') continue
     if (one(row, 'form') === 'participle' && !(/participle|past/u.test(verb.form) && auxRows.some(r => one(r, 'chain') === 'be'))) continue
     if (one(row, 'mood') && one(row, 'mood') !== mood) continue
+    if ((one(row, 'negation') === 'yes') !== (info.polarity === 'negative') && (one(row, 'negation') === 'yes' || one(row, 'certainty') || one(row, 'emphasis'))) continue
+    if (one(row, 'speaker') && lower(val(ctx.byId.get(info.subjectId) ?? {slots: []}, 'head') ?? '') !== one(row, 'speaker')) continue
     const modifier = one(row, 'modifier') ? modifiers.find(m => lower(m.text) === one(row, 'modifier')) : null
     if (one(row, 'modifier') && !modifier) continue
     const object = row.attrs.object ? info.complements.find(id => row.attrs.object.includes(lower(val(ctx.byId.get(id), 'head') ?? ''))) : null
@@ -354,7 +358,7 @@ function wrapperOf(info, auxRows) {
     const verbAt = (ctx.pos.get(info.clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1
     const relation = relations.find(r => {
       const target = ctx.byId.get(refs(r, 'to')[0]), words = splitWords(vals(r, 'marker').join(' ')).map(lower)
-      if (target?.type !== 'syntax.clause' || (ctx.first.get(target.id) ?? Infinity) < verbAt) return false
+      if (target?.type !== 'syntax.clause' || one(row, 'place') !== 'any' && (ctx.first.get(target.id) ?? Infinity) < verbAt) return false
       return marker === 'none' ? words.every(w => isClass(w, 'relative')) : words.join(' ') === marker
     })
     if (relation) return {row, relation, modifier, object, target: ctx.byId.get(refs(relation, 'to')[0])}
@@ -375,11 +379,13 @@ function unwrap(info, {row, relation: wrapping, modifier, object, target}) {
   if (!inner?.node) return {mood, node: null}
   const n = inner.node
   if (n.kind === 'event') {
-    n.tense = one(row, 'tense') ?? info.tense
+    // A finite clause inside ("I think it was late") keeps its own tense.
+    n.tense = one(row, 'tense') ?? (n.tense && formOf(target) === 'declarative' ? n.tense : info.tense)
     if (one(row, 'modality') && mood !== 'request') n.modality ??= one(row, 'modality')
-    n.polarity ??= info.polarity
+    if (one(row, 'negation') !== 'yes') n.polarity ??= info.polarity
     n.form = info.clause && formOf(info.clause)
   }
+  putNuance(n, row)
   const host = n.kind === 'event' ? n : null
   if (host) {
     modifiersOf({...info, modifiers: info.modifiers.filter(m => m !== modifier)}, host)
@@ -539,14 +545,22 @@ function timeWords(wire) {
 const nominalHas = (n, key) => n.slots.some(([, v]) => v.node && v.node.slots.some(([k, x]) => k === key && x.atom === 'asked'))
 const drop = (n, key) => { n.slots = n.slots.filter(([k]) => k !== key) }
 
+// The keys of the speaker's nuance (docs/semantic-goal/form.md, settled case 21): a word or run of words.sop or
+// sequences.sop with one of these keys puts the standard value on the wire it bears on.
+const NUANCE = ['focus', 'certainty', 'emphasis', 'attitude']
+const nuanceRow = w => wordRows(w).find(r => NUANCE.some(k => one(r, k)))
+function putNuance(n, row) {
+  for (const k of NUANCE) if (one(row, k) && !has(n, k)) put(n, k, {atom: one(row, k)})
+}
+
 function modifiersOf(info, n) {
   const {ctx, mood} = info
   const mods = info.modifiers
   for (let i = 0; i < mods.length; i++) {
     const m = mods[i], w = lower(m.text)
     if (m.used) continue
-    const run = tables.sequences.find(r => (one(r, 'role') || one(r, 'mark') === 'silent') && r.words.every((x, k) => lower(mods[i + k]?.text) === x))
-    if (run) { if (one(run, 'role')) put(n, one(run, 'role'), {word: one(run, 'value')}); i += run.words.length - 1; continue }
+    const run = tables.sequences.find(r => (one(r, 'role') || one(r, 'mark') === 'silent' || NUANCE.some(k => one(r, k))) && r.words.every((x, k) => lower(mods[i + k]?.text) === x))
+    if (run) { if (one(run, 'role')) put(n, one(run, 'role'), {word: one(run, 'value')}); putNuance(n, run); i += run.words.length - 1; continue }
     if (ctx.scope.has(m.first) && mood === 'request') continue   // "from now on", "always" in a request: a standing rule
     if (ctx.scope.has(m.first) && !tables.linking.has(w) && !isClass(w, 'adverb') && !isClass(w, 'negation')) { put(n, 'frequency', {word: w}); continue }
     const question = rowOf(w, 'question')
@@ -561,6 +575,13 @@ function modifiersOf(info, n) {
       continue
     }
     if (isClass(w, 'negation')) continue
+    const nuance = nuanceRow(w)
+    if (nuance) {
+      // An adding word right before a describing word is a degree ("too big"): nothing.
+      const next = mods[i + 1]
+      if (!(one(nuance, 'focus') === 'addition' && next && next.first === m.first + 1 && describingWord(next.text))) putNuance(n, nuance)
+      continue
+    }
     const adverb = rowOf(w, 'adverb')
     const verbAt = info.clause ? (ctx.pos.get(info.clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1 : -1
     if (adverb && one(adverb, 'role') === 'location' && m.first < verbAt) continue   // "Hi there, I need…"
@@ -716,7 +737,7 @@ function copula(info) {
   // "My laptop is slow", "Anna is a teacher": the description is the concept, the subject its theme.
   const describing = info.modifiers.filter(m => !isClass(m.text, 'question') && !isClass(m.text, 'negation') && !isClass(m.text, 'adverb', 'silent', 'yes') &&
     !isClass(m.text, 'time_adverb') && !tables.linking.has(lower(m.text)) && !ctx.scope.has(m.first))
-  if (!describing.length && !comps.length && info.modifiers.length === 1 && isClass(info.modifiers[0].text, 'adverb', 'silent', 'yes')) describing.push(info.modifiers[0])
+  if (!describing.length && !comps.length && info.modifiers.length === 1 && isClass(info.modifiers[0].text, 'adverb', 'silent', 'yes') && !nuanceRow(info.modifiers[0].text)) describing.push(info.modifiers[0])
   if (!describing.length && !comps.length) return null
   const e = node('event', {concept: null, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0, finite: !!info.nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? ''),
     tense: info.tense, aspect: info.aspect, modality: info.modality, polarity: info.polarity, flags: info.facts})
@@ -944,6 +965,8 @@ function nominal(ctx, wire, role, owner, info) {
     if (w === '\'s' || w === '’s') { n.possessed = true; continue }
     const degreeWord = degreeOf(w)
     if (degreeWord) { put(n, degreeWord.degree, {word: degreeWord.lemma}); continue }
+    const nuance = nuanceRow(w)
+    if (nuance && !(one(nuance, 'focus') === 'addition' && deps[i + 1] && describingWord(deps[i + 1].text))) { putNuance(n, nuance); continue }
     if (isClass(w, 'adverb', 'silent', 'yes') || isClass(w, 'conjunction') || isClass(w, 'auxiliary') || isClass(w, 'relative') || tables.linking.has(w)) { count(memory, 'grammarWordsInNominalDropped'); continue }
     put(n, 'property', {word: capitalised(d.text) && d.first > 0 ? d.text : w})
   }

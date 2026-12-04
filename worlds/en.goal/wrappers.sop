@@ -6,12 +6,21 @@
 #   marker: the word that must open the clause inside ("to"; none: no marker or "that");
 #   mood=request: only in a request ("Would you mind…");
 #   modality, tense: the values the wrapper gives to the clause inside;
+#   certainty, emphasis: the speaker's nuance the wrapper gives to the clause inside (settled case 21: "I think",
+#   "make sure", "be sure to", "do not forget to");
+#   negation=yes: the wrapper must be negated ("do not forget to"); the clause inside is not;
+#   speaker="i": the wrapper's subject must be this word ("I think"); place=any: the wrapper may also follow the
+#   clause it wraps ("That would help, I think").
 @en.goal.wrap.have_to en.goal.wrapper verb="have" marker="to" modality=necessity
 @en.goal.wrap.able_to en.goal.wrapper verb="be" modifier="able" marker="to" modality=possibility
 @en.goal.wrap.going_to en.goal.wrapper verb="go" form=ing marker="to" tense=future
 @en.goal.wrap.supposed_to en.goal.wrapper verb="suppose" form=participle marker="to" modality=necessity
 @en.goal.wrap.mind en.goal.wrapper verb="mind" marker=none mood=request
-@en.goal.wrap.make_sure en.goal.wrapper verb="make" modifier="sure" marker=none
+@en.goal.wrap.make_sure en.goal.wrapper verb="make" modifier="sure" marker=none emphasis=strong
+@en.goal.wrap.be_sure en.goal.wrapper verb="be" modifier="sure" marker="to" emphasis=strong
+@en.goal.wrap.forget en.goal.wrapper verb="forget" negation=yes marker="to" emphasis=strong
+@en.goal.wrap.think en.goal.wrapper verb="think" speaker="i" marker=none place=any certainty=uncertain
+@en.goal.wrap.guess en.goal.wrapper verb="guess" speaker="i" marker=none place=any certainty=uncertain
 # object: the wrapper's object must be one of these words ("let's", "let us"); subject=we: the clause inside is done
 # by the user and the assistant together.
 @en.goal.wrap.lets en.goal.wrapper verb="let" object="'s" object="’s" object="us" marker=none subject=we
