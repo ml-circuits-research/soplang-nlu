@@ -12,7 +12,7 @@
 // with `< /dev/null`. If Codex reports a usage limit, the script stops with exit code 3 and keeps what is done.
 // Cost: every call is logged in <verdicts>.log (prompt and answer sizes, seconds).
 import {appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
-import {spawnSync} from 'node:child_process'
+import {llmCall} from '../llm-call.mjs'
 import {dirname, join, resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
@@ -63,9 +63,7 @@ ${batch.map(r => JSON.stringify({n: r.n, context: r.context, input: r.input, goa
 
 function call(text, {model, effort, log}) {
   const dir = mkdtempSync(join(tmpdir(), 'goal-judge-')), last = join(dir, 'last.txt'), started = Date.now()
-  const run = spawnSync('codex', ['exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, '-'],
-    {input: text, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
-  const answer = existsSync(last) ? readFileSync(last, 'utf8') : ''
+  const run = llmCall(text, {model, effort, dir}), answer = run.answer
   const stderrTail = (run.stderr ?? '').slice(-400)
   appendFileSync(log, JSON.stringify({model, effort, promptChars: text.length, answerChars: answer.length, seconds: Math.round((Date.now() - started) / 1000), status: run.status, stderrTail: stderrTail.slice(-200)}) + '\n')
   rmSync(dir, {recursive: true, force: true})

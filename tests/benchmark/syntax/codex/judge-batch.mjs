@@ -1,7 +1,7 @@
 // Judges a part of syntactic circuits with the Codex CLI in ONE call per batch (no agent steps): the rules and the
 // rows go inline in the prompt, the model answers with JSONL verdicts in its final message, the script checks every
 // line and sends back only the rows that failed, at most once more.
-//   node tests/benchmark/syntax/codex/judge-batch.mjs <part.csv> [--engine codex|claude] [--model gpt-6.2-sol|opus] [--effort medium|low] [--rows 100] [--out <verdicts.jsonl>]
+//   node tests/benchmark/syntax/codex/judge-batch.mjs <part.csv> [--engine codex|claude|vibe] [--model gpt-6.2-sol|opus] [--effort medium|low] [--rows 100] [--out <verdicts.jsonl>]
 // Default --mode verdict --rows 400: one call per 400 rows, the rules first and identical in every call (cacheable),
 // a few words per row in the answer. A part has the columns n, text, sop[, alt, label_state] (the -simple/-advanced parts and the Opus packets). The
 // verdicts file is <part>.verdicts.jsonl beside it unless --out is given: {n, grade, note[, sop]}; a rejection carries
@@ -22,7 +22,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(resolve(args[i])) }
 const [part] = files
-if (!part) { console.error('Usage: node judge-batch.mjs <part.csv> [--engine codex|claude] [--model gpt-6.2-sol|opus] [--effort medium|low] [--rows 100] [--out file]'); process.exit(2) }
+if (!part) { console.error('Usage: node judge-batch.mjs <part.csv> [--engine codex|claude|vibe] [--model gpt-6.2-sol|opus] [--effort medium|low] [--rows 100] [--out file]'); process.exit(2) }
 const engine = named.engine ?? 'codex'
 const model = named.model ?? (engine === 'claude' ? 'opus' : 'gpt-6.2-sol'), effort = named.effort ?? (engine === 'claude' ? 'low' : 'medium'), batchRows = Number(named.rows ?? 400)
 // --mode verdict (default): accept/reject only, a few words per row, no corrected circuits (cheap first pass;
@@ -63,15 +63,22 @@ ${batch.map(r => JSON.stringify(r)).join('\n')}
 function call(batch) {
   const dir = mkdtempSync(join(tmpdir(), 'codex-judge-')), last = join(dir, 'last.txt'), text = (mode === 'verdict' ? promptVerdict : prompt)(batch), started = Date.now()
   // --engine claude: one Claude Code print-mode call, no tools, no session kept, run in an empty directory
-  const run = engine === 'claude'
+  // --engine vibe: one Mistral Vibe headless call (model alias, e.g. deepseek-v4-1-flash-1017), one turn, no tools, in an empty directory
+  if (engine === 'vibe') writeFileSync(join(dir, 'prompt.txt'), text)
+  const run = engine === 'vibe'
+    ? spawnSync('vibe', ['-p', '--prompt-file', join(dir, 'prompt.txt'), '--model', model, '--thinking', effort, '--max-turns', '1', '--enabled-tools', 'none', '--output', 'text', '--output-dir', join(dir, 'out'), '--workdir', dir, '--trust'],
+      {input: '', encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
+    : engine === 'claude'
     ? spawnSync('claude', ['-p', '--model', model, '--effort', effort, '--tools', '', '--no-session-persistence', '--output-format', 'text'],
       {input: text, cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
     : spawnSync('codex', ['exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, '-'],
       {input: text, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000})
-  const answer = engine === 'claude' ? (run.status === 0 ? run.stdout ?? '' : '') : existsSync(last) ? readFileSync(last, 'utf8') : ''
-  const stderrTail = ((run.stderr ?? '') + (engine === 'claude' && run.status !== 0 ? run.stdout ?? '' : '')).slice(-300)
-  if (engine === 'claude' && /hit your .*limit|usage limit|rate limit/iu.test(stderrTail)) { console.error('claude reported a usage limit: stopped.'); process.exit(3) }
-  appendFileSync(log, JSON.stringify({engine, rows: batch.length, promptChars: text.length, answerChars: answer.length, seconds: Math.round((Date.now() - started) / 1000), status: run.status, stderrTail}) + '\n')
+  const answer = engine === 'claude' || engine === 'vibe' ? (run.status === 0 ? run.stdout ?? '' : '') : existsSync(last) ? readFileSync(last, 'utf8') : ''
+  let cost = null
+  if (engine === 'vibe') try { const e = JSON.parse(readFileSync(join(dir, 'out', 'export.json'), 'utf8')); cost = {usage: e.usage ?? e.token_usage ?? null, cost: e.cost ?? null} } catch {}
+  const stderrTail = ((run.stderr ?? '') + (engine !== 'codex' && run.status !== 0 ? run.stdout ?? '' : '')).slice(-300)
+  if (engine !== 'codex' && /budget exhausted|hit your .*limit|usage limit|rate limit/iu.test(stderrTail)) { console.error('claude reported a usage limit: stopped.'); process.exit(3) }
+  appendFileSync(log, JSON.stringify({engine, rows: batch.length, promptChars: text.length, answerChars: answer.length, seconds: Math.round((Date.now() - started) / 1000), status: run.status, stderrTail, ...(cost ? {cost} : {})}) + '\n')
   rmSync(dir, {recursive: true, force: true})
   return answer
 }
