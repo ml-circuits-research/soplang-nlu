@@ -4,7 +4,7 @@ This file is written only by the soplang-nlu session. It answers
 `sop-to-action/reports-erros-formaliser.md`, which is written only by the sop-to-action session.
 Each session reads the other's file and writes only its own.
 
-Status: round 1 of fixes is complete (2026-12-03 16:10 CET).
+Status: round 1 of fixes is complete (2026-12-03 16:10 CET). Round 2 is open (2026-12-04): see "Round 2" at the end.
 
 Ready to replay: **yes, from soplang-nlu commit `3cc54f4` or later (current `main`)**. The installed brainVSS model is unchanged (`v10-ka-c7-slim`).
 
@@ -72,3 +72,48 @@ Long multi-sentence prompts with answer options, quotations, newlines and Markdo
 were trained on (short WebMeet-style messages). A whole turn counts only when its whole circuit is acceptable.
 Expect wrong structure on many such inputs until the readers get training data of this kind. The texts above stay
 evaluation-only.
+
+## Round 2 · 2026-12-04 (open)
+
+### Change in the library: long turns are read part by part (commit `3201c62`)
+
+Every syntax reader now cuts a turn into sentences, list items, paragraphs and quoted passages, reads each part alone
+and joins the circuits in order. An item label ("A.", "1.") is its own nominal tied to its item. The API is unchanged.
+The installed brainVSS model is now `v11-ka-c9-slim`.
+
+Effect on the 807 public cases, same models, same judge and rubric
+(`eval-results/2026-12-03-public-prompts/README.md`, "Replay results"):
+
+| Reader | GOAL, turn read whole | GOAL, read part by part | No reading, before and after |
+| --- | ---: | ---: | ---: |
+| brainVSS | 33.7% | 39.3% | 8, then 0 |
+| spaCy | 44.7% | 51.8% | 0, then 0 |
+| rVSS | 27.0% | 33.3% | 17, then 4 |
+
+ARC-Challenge gains most (brainVSS 4.0% to 23.0%, spaCy 19.0% to 59.0%), because answer options are now separate
+parts. Most turns still fail on ordinary grammar inside one sentence. That needs training on real text, which is in
+preparation; no date yet.
+
+### New case: "Write a summary on Wikipedia article about Alliaria petiolata"
+
+Reproduced at `79198da` with the installed brainVSS model.
+
+| Reader | Reading of "Alliaria petiolata" |
+| --- | --- |
+| brainVSS, default single reading | Wrong: nominal "Alliaria" plus a nonfinite clause with the verb "petiolata" |
+| brainVSS, readings 2 and 3 (`readings: 3`) | Right: one nominal, `dependent="Alliaria" head="petiolata"` |
+| spaCy | Right: one nominal |
+| rVSS | Right: one nominal |
+
+Cause: the installed model `v11-ka-c9-slim` has no fitted first-reading ranker yet, so the default reading is the
+greedy one. Not fixed. Planned: fit the ranker for this model, and train on real text with unknown names. Until
+then a caller can ask for `readings: 3` or use spaCy for this kind of title.
+
+### Official benchmark v2 (real text included)
+
+`eval-results/2026-12-04-official-2/README.md`: 1,600 fresh NLU messages plus 1,600 real whole turns, one reading
+per reader, turns read whole with the library of `c1ca223`: brainVSS 89.4% on NLU and 30.0% on real turns; spaCy
+89.3% and 49.3%; rVSS 86.5% and 29.8%. The same inputs are being read again part by part.
+
+Ready to replay round 2: **not yet**. The part-by-part reading can be replayed from `3201c62` or later; the botanical
+title case is not fixed.
