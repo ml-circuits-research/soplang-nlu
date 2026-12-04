@@ -276,7 +276,8 @@ function modifiersOf(info, n) {
   const mods = info.modifiers
   for (let i = 0; i < mods.length; i++) {
     const m = mods[i], w = lower(m.text)
-    if (ctx.scope.has(m.first)) continue
+    if (ctx.scope.has(m.first) && mood === 'request') continue   // "from now on", "always" in a request: a standing rule
+    if (ctx.scope.has(m.first) && !tables.linking.has(w) && !isClass(w, 'adverb') && !isClass(w, 'negation')) { put(n, 'frequency', {word: w}); continue }
     const question = rowOf(w, 'question')
     if (question) {
       const next = lower(mods[i + 1]?.text)

@@ -100,7 +100,7 @@ export function typeAndLink(memory, text) {
 
 function topicOf(memory, goal) {
   const earlier = memory.goals.filter(g => g.turn < goal.turn && g.role === 'request' && g.kind !== 'expressive' && g.kind !== 'attachment')
-  const choice = decide(memory, 'expressive-topic', earlier.map(g => ({label: g.node.concept ?? g.kind, value: g})), {rule: 'latest'})
+  const choice = decide(memory, 'expressive-topic', earlier.map(g => ({label: g.node.concept ?? g.kind, value: g})), {rule: 'latest', part: goal.unit.part})
   if (choice) put(goal.node, 'topic', {node: choice.value.node})
 }
 
@@ -130,7 +130,7 @@ function link(memory, goal, textGoals) {
   }
   // The statements made before it in the same text.
   for (const g of textGoals) if (g.index < goal.index && g.kind === 'info') given.add(g)
-  decide(memory, 'bearing', statements.map(s => ({label: s.node.concept ?? '?', value: s})), {chosen: {label: [...given].filter(g => g.kind === 'info').map(g => g.node.concept).join('+') || 'none'}})
+  decide(memory, 'bearing', statements.map(s => ({label: s.node.concept ?? '?', value: s})), {chosen: {label: [...given].filter(g => g.kind === 'info').map(g => g.node.concept).join('+') || 'none'}, part: goal.unit.part})
   // Constraints: those of the same text and the standing ones.
   for (const g of textGoals) if (g.kind === 'constraint' && g !== goal) given.add(g)
   for (const s of memory.standing) if (s.index < goal.index || s.turn === goal.turn) given.add(s)
