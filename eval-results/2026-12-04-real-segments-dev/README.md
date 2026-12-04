@@ -12,7 +12,7 @@ Each segment has a class from comparing the circuits of two readers, spaCy and r
 | differ | Both valid, different cores. 100 per source. |
 | one | Only one reader wrote a valid circuit. 37 gsm8k, 20 oasst2, 20 wildchat. |
 
-The classes are drawn evenly, not in their pool shares, so the plain share of accepted segments here is not the reader's rate on real text. `score.mjs` weights each class by its share per source in the pool ([weights.json](weights.json), from `route-segments.mjs stats` over the pool files read so far: 34,535 segments, of which 35% agree, 64% differ, 1% one) and the sources by their pool size. Refresh the weights with `node score.mjs weights` when more of the pool is read.
+The classes are drawn evenly, not in their pool shares, so the plain share of accepted segments here is not the reader's rate on real text. `score.mjs` weights each class by its share per source in the pool ([weights.json](weights.json), from `route-segments.mjs stats` over the whole pool, read by both readers: 62,535 segments, of which 34.2% agree, 64.6% differ, 1.2% one, and 1 segment without a valid circuit from either reader, left out of the weights) and the sources by their pool size (WildChat 57%, GSM8K 31%, oasst2 12%). `node score.mjs weights` refreshes them if the pool changes.
 
 ## Files
 
@@ -49,17 +49,17 @@ brainVSS: the installed model `v11-ka-c9-slim`, one reading, on the CPU; its 314
 
 | Reader | Accepted segments, weighted estimate over the pool (plain share of the 677) |
 | --- | --- |
-| spaCy | 75.8% (537 of 677) |
-| brainVSS v11-ka-c9-slim | 52.5% (390 of 677) |
-| rVSS | 49.5% (377 of 677) |
+| spaCy | 74.9% (537 of 677) |
+| brainVSS v11-ka-c9-slim | 51.9% (390 of 677) |
+| rVSS | 48.8% (377 of 677) |
 
 Per source, weighted by class shares (brainVSS / spaCy / rVSS):
 
 | Source | brainVSS / spaCy / rVSS |
 | --- | --- |
-| gsm8k | 57.0% / 83.9% / 54.8% |
-| oasst2 | 67.3% / 82.2% / 68.6% |
-| wildchat | 45.8% / 68.4% / 41.3% |
+| gsm8k | 57.2% / 83.9% / 55.1% |
+| oasst2 | 67.4% / 82.2% / 68.8% |
+| wildchat | 45.7% / 68.3% / 41.2% |
 
 Per class, all sources (brainVSS / spaCy / rVSS):
 
@@ -69,4 +69,4 @@ Per class, all sources (brainVSS / spaCy / rVSS):
 | differ (300) | 125 / 205 / 92 |
 | one (77) | 19 / 47 / 0 |
 
-brainVSS loses most on the segments where spaCy and rVSS agree (82% against their 95%): those are the labels the training export gives by agreement. WildChat is the hardest source for every reader. The weighted total leans on GSM8K, which is 38% of the segments read so far; it moves when the whole pool is read and the weights are refreshed.
+brainVSS loses most on the segments where spaCy and rVSS agree (82% against their 95%): those are the labels the training export gives by agreement. WildChat is the hardest source for every reader, and the one where the readers agree least (26% of its segments).
