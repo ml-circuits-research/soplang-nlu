@@ -119,7 +119,18 @@ must use the installed model folder as it is now.
 
 `eval-results/2026-12-04-official-2/README.md`: 1,600 fresh NLU messages plus 1,600 real whole turns, one reading
 per reader, turns read whole with the library of `c1ca223`: brainVSS 89.4% on NLU and 30.0% on real turns; spaCy
-89.3% and 49.3%; rVSS 86.5% and 29.8%. The same inputs are being read again part by part.
+89.3% and 49.3%; rVSS 86.5% and 29.8%. The next benchmark judges the real turns part by part.
+
+### Cutting a turn into parts: fewer wrong cuts (2026-12-04 14:40 CET)
+
+The cutter no longer cuts after a short capitalised form inside a sentence before a lower-case word ("King Jr. gave",
+"Acme Inc. in Boston"), after the initials of a name ("J. K. Rowling"), after a lower-case letter before a number
+("p. 12"), inside round brackets within a sentence ("(coffee, tea, etc.) and…"), or after an ellipsis before a
+lower-case word on the same line. On 1,600 held-out real turns 50 turns change, all by joining two parts.
+Unit tests: `tests/sentence-cut.test.mjs`. Still cut wrongly: a short form of several letters before a number ("fig. 3").
+
+The whole-turn re-reading of benchmark v2 was stopped: the syntax benchmark is now judged part by part (owner,
+2026-12-04), and whole-turn rates are derived from the verdicts of the parts.
 
 Ready to replay round 2: **yes, from `4b5e719` with the installed model folder** (part-by-part reading and the
 botanical title case). Reading quality on long real turns is still low; training on real text is in preparation.

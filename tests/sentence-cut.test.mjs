@@ -53,23 +53,42 @@ test('sentences inside quotation marks in running text stay with their sentence'
   assert.deepEqual(cut('He said "Stop. Go back." and left. We stayed.'), ['He said "Stop. Go back." and left.', 'We stayed.'])
 })
 
-// Known wrong cuts on 2026-12-04, to fix in lib/syntax.mjs when no benchmark reading is running.
-// Each test states the wanted pieces; `todo` keeps the suite green until the fix lands.
-test('a dot followed by a word in lower case does not cut', {todo: 'cuts after "Jr.", "Inc." and "..."'}, () => {
+test('a short capitalised form inside a sentence, before a word in lower case, does not cut', () => {
   assert.deepEqual(cut('Martin Luther King Jr. gave a speech. It was long.'), ['Martin Luther King Jr. gave a speech.', 'It was long.'])
   assert.deepEqual(cut('She works at Acme Inc. in Boston. He works there too.'), ['She works at Acme Inc. in Boston.', 'He works there too.'])
-  assert.deepEqual(cut('Wait... what happened? I do not know!'), ['Wait... what happened?', 'I do not know!'])
 })
 
-test('the initials of a name do not cut', {todo: 'cuts after "J."'}, () => {
+test('a short word that starts a sentence still ends it before lower case', () => {
+  assert.deepEqual(cut('Yes. it works now.'), ['Yes.', 'it works now.'])
+  assert.deepEqual(cut('i like the new ATC. can you send it?'), ['i like the new ATC.', 'can you send it?'])
+})
+
+test('an ellipsis before a word in lower case does not cut; before a capital it does', () => {
+  assert.deepEqual(cut('Wait... what happened? I do not know!'), ['Wait... what happened?', 'I do not know!'])
+  assert.deepEqual(cut('I waited... Nobody came.'), ['I waited...', 'Nobody came.'])
+})
+
+test('the initials of a name do not cut', () => {
   assert.deepEqual(cut('J. K. Rowling wrote it. I read it twice.'), ['J. K. Rowling wrote it.', 'I read it twice.'])
 })
 
-test('a short form before a number does not cut', {todo: 'cuts after "fig." and "p."'}, () => {
-  assert.deepEqual(cut('See fig. 3 on p. 12. It shows the result.'), ['See fig. 3 on p. 12.', 'It shows the result.'])
+test('a lower-case letter before a number is a short form', () => {
+  assert.deepEqual(cut('See the table on p. 12. It shows the result.'), ['See the table on p. 12.', 'It shows the result.'])
 })
 
-test('a sentence inside round brackets stays with the sentence around it', {todo: 'cuts inside the brackets and after them'}, () => {
+test('text inside round brackets stays with the sentence around it', () => {
   assert.deepEqual(cut('The meeting (see the notes. They are long.) starts now. Come in.'),
     ['The meeting (see the notes. They are long.) starts now.', 'Come in.'])
+  assert.deepEqual(cut('Count the drinks (coffee, tea, etc.) and the food. Then report.'), ['Count the drinks (coffee, tea, etc.) and the food.', 'Then report.'])
+})
+
+test('a closing bracket at the end of a line still ends the piece', () => {
+  assert.deepEqual(cut('Call the first one (now!)\nthen call the second one.'), ['Call the first one (now!)', 'then call the second one.'])
+})
+
+// Known wrong cut. No shape separates "fig. 3" from "…in a day. 2 more left.": it needs statistics on which words
+// nearly always carry a dot, learned from text (Kiss and Strunk 2006). In 888,000 words of real user text "fig."
+// occurs 25 times. `todo` keeps the suite green until then.
+test('a short form of several letters before a number does not cut', {todo: 'cuts after "fig."'}, () => {
+  assert.deepEqual(cut('See fig. 3 for the result. It is clear.'), ['See fig. 3 for the result.', 'It is clear.'])
 })
