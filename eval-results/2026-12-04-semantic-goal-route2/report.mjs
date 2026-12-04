@@ -9,8 +9,8 @@ const lines = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Bo
 const rulesCommit = 'd4cecdd'
 const drawn = lines('drawn.jsonl')
 const ds = new Map(), dsGoals = []
-for (const i of [0, 1, 2, "rest-0", "rest-1", "rest-2"]) for (const v of lines(`ds-verdicts-${i}.jsonl`)) { if (v.kind === 'row') ds.set(v.input, v.verdict); else dsGoals.push(v) }
-const codex = readVerdicts(...[0, 1].map(i => `codex-verdicts-${i}.jsonl`))
+for (const i of [0, 1, 2, "rest-0", "rest-1", "rest-2", "retry"]) for (const v of lines(`ds-verdicts-${i}.jsonl`)) { if (v.kind === 'row') ds.set(v.input, v.verdict); else dsGoals.push(v) }
+const codex = readVerdicts(...[0, 1, 2].map(i => `codex-verdicts-${i}.jsonl`))
 const stage = r => {
   const s = {drawn: 1, converted: r.goals.length && !r.error ? 1 : 0, dsJudged: 0, dsComplete: 0, codexJudged: 0, codexComplete: 0}
   const d = ds.get(r.input); if (d) { s.dsJudged = 1; s.dsComplete = d === 'complete' ? 1 : 0 }
@@ -30,10 +30,10 @@ out.push(`Rules commit: ${rulesCommit}\n`, '| Group | Drawn | Converted | DeepSe
 for (const [g, t] of Object.entries(groups).sort((a, b) => (a[0] === 'all' ? -1 : b[0] === 'all' ? 1 : a[0].localeCompare(b[0])))) out.push(`| ${g} | ${t.drawn} | ${t.converted} | ${t.dsJudged} | ${t.dsComplete} | ${t.codexJudged} | ${t.codexComplete} |`)
 // tokens
 const tok = {calls: 0, input: 0, cached: 0, output: 0, failed: 0}
-for (const i of [0, 1, 2, "rest-0", "rest-1", "rest-2"]) for (const l of lines(`ds-verdicts-${i}.jsonl.log`)) { tok.calls++; if (l.status !== 0) tok.failed++; const u = l.cost?.usage; if (u) { tok.input += u.input_tokens ?? 0; tok.cached += u.cached_input_tokens ?? 0; tok.output += u.output_tokens ?? 0 } }
+for (const i of [0, 1, 2, "rest-0", "rest-1", "rest-2", "retry"]) for (const l of lines(`ds-verdicts-${i}.jsonl.log`)) { tok.calls++; if (l.status !== 0) tok.failed++; const u = l.cost?.usage; if (u) { tok.input += u.input_tokens ?? 0; tok.cached += u.cached_input_tokens ?? 0; tok.output += u.output_tokens ?? 0 } }
 const usd = (pi, po) => (tok.input * pi + tok.output * po) / 1e6
 out.push('', `DeepSeek: ${tok.calls} calls (${tok.failed} failed), input ${tok.input} tokens (${tok.cached} of them cached), output ${tok.output} tokens; USD at $0.30/$1.20 per million: ${usd(0.3, 1.2).toFixed(2)}; at $0.15/$0.60: ${usd(0.15, 0.6).toFixed(2)}`)
-const codexCalls = [0, 1].reduce((n, i) => n + (existsSync(`codex-verdicts-${i}.log`) ? readFileSync(`codex-verdicts-${i}.log`, 'utf8').split('\n').filter(Boolean).length : 0), 0)
+const codexCalls = [0, 1, 2].reduce((n, i) => n + (existsSync(`codex-verdicts-${i}.log`) ? readFileSync(`codex-verdicts-${i}.log`, 'utf8').split('\n').filter(Boolean).length : 0), 0)
 out.push(`Codex: ${codexCalls} calls (log lines)`)
 // Codex goal causes on DeepSeek-complete rows
 const cc = {}; for (const v of codex.goals.values()) if (v.verdict !== 'accept') cc[v.cause] = (cc[v.cause] ?? 0) + 1

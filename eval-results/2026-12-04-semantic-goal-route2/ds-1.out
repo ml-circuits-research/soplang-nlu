@@ -1,0 +1,10 @@
+file:///home/salboaie/work/sopworlds/soplang-nlu/tests/benchmark/semantic-goal/judge-checklist.mjs:43
+    r.goals.forEach((g, k) => appendFileSync(out, JSON.stringify({kind: 'goal', context: r.context, input: r.input, goal: g, verdict: e.goals[k + 1].checks.includes('N') ? 'reject' : 'accept', checks: e.goals[k + 1].checks, why: e.goals[k + 1].why}) + '\n'))
+                                                                                                                                                     ^
+
+TypeError: Cannot read properties of undefined (reading 'checks')
+    at file:///home/salboaie/work/sopworlds/soplang-nlu/tests/benchmark/semantic-goal/judge-checklist.mjs:43:150
+    at Array.forEach (<anonymous>)
+    at file:///home/salboaie/work/sopworlds/soplang-nlu/tests/benchmark/semantic-goal/judge-checklist.mjs:43:13
+
+Node.js v22.23.2
