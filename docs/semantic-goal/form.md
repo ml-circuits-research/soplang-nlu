@@ -2,7 +2,7 @@
 
 # Values, roles and what grammar becomes
 
-This page: the values a key may hold, what each part of English grammar becomes in a goal circuit, the standard roles and the other keys, new and known things, and questions. Part of [the semantic-goal layer, draft 1](README.md). Kind: Reference.
+This page: the values a key may hold, what each part of English grammar becomes in a goal circuit, the standard roles and the other keys, new and known things, the settled cases, and questions. Part of [the semantic-goal layer, draft 1](README.md). Kind: Reference.
 
 ## Values
 
@@ -82,9 +82,9 @@ The other keys of a wire:
 | `name` | The words of a proper name, in order. |
 | `property` | A describing word. |
 | `most`, `more`, `less`, `least` | A property held in a higher or lower degree. |
-| `quantity`, `minimum`, `maximum` | How many: a number; for `quantity` also `all`, `some`, `none`, `several`, `asked`. |
+| `quantity`, `minimum`, `maximum` | How many: a number; for `quantity` also `all`, `some`, `none`, `several`, `more`, `less`, `asked`. |
 | `tense` | `past`, `present`, `future`: when it holds, relative to the moment of speaking. Written for statements and questions about facts. A request and a condition have none. |
-| `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds). |
+| `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds); both for the perfect progressive. |
 | `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
 | `polarity` | `negative`: said not to hold. `asked`: the user asks whether it holds (a yes-or-no question). |
 | `speaker` | Who said it, when the user did not: `assistant` for a statement or rule from a `response` text of the session, `system` for one from a `system` text. It is written on the wire of the statement or rule only; the things inside it carry none. |
@@ -112,6 +112,30 @@ When the thing was already said in the session, no new wire is written: the earl
 "I am planning a birthday party for my daughter." The party is new: `info`. The daughter should exist: `query`. A reference that cannot be decided is also a query: "Can you fix it?" with nothing before gives `@q1 semantic-goal.query concept="it"`.
 
 A thing written as one word carries no type. A later stage resolves it by that word.
+
+## Settled cases
+
+Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-semantic-goal-1/README.md#open-questions-of-the-specification) (the number is that of its list of open questions). Decided provisionally on 2026-12-04, for the owner's review.
+
+| Case | Rule and example |
+| --- | --- |
+| 1. A question that asks what something is | A query wire with no `concept` and the thing in `topic`. "What is a language model?": `@g1 semantic-goal.query topic=$q1`, `@q1 semantic-goal.query concept="model" property="language"`. A question for a thing found by its description stays the thing itself ("the capital of Australia"). |
+| 2. The gap of a relative clause | The clause is a wire under `property` of the thing; the role of the gap is left out, because it is the thing that holds the property. "Which books did Tolkien write?": `@g1 semantic-goal.query concept="book" property=$q1`, `@q1 semantic-goal.query concept="write" tense=past agent="Tolkien"`. |
+| 3. Phrasal verbs and fixed idioms | One `concept`: the words in base form joined by hyphens. "Find out the price": `concept="find-out" theme="price"`; "they hit it off": `concept="hit-it-off"`. |
+| 4. "each", "per", "a", "an" for a rate | The counted thing carries `per` with the unit; "each X" as subject is X with `quantity=all`. "Each table has 4 legs": `agent=$i1 theme=$i2`, `@i1 … concept="table" quantity=all`, `@i2 … concept="leg" quantity=4 per="table"`. |
+| 5. Amounts without a stated degree | `quantity=more` or `quantity=less`; an approximate number is `around=N`; "more than N", "less than N" of counted things are `minimum=N+1`, `maximum=N-1`. "Tell me more": `theme=$t1`, `@t1 semantic-goal.task quantity=more`; "about 4000 words": `concept="word" around=4000`. |
+| 6. Perfect progressive | Both values of `aspect`, perfect first. "She has been recovering": `tense=present aspect=perfect aspect=progressive`. |
+| 7. Wrappers, labels and adverbs | Wrappers ("make sure that", "your task is to", "my first request is", "let's start with", section labels such as "Task:") are dropped: the request inside is the goal. Adverbs of stance or emphasis ("so", "just", "really", "also", "as well", "unfortunately") are dropped. Adverbs that change what is said ("already", "again", "only", "instead") stay as `time`, `frequency` or `manner`. "Your task is to summarize the text" is `concept="summarize" agent=assistant theme=…`. |
+| 8. Material with no request | Only what is said is written: pasted material alone is one attachment goal; a system prompt of rules is its constraints. No implied request is added. "Story prompt: They all screamed…": `@g1 semantic-goal.attachment concept="prompt" property="story" text="They all screamed…"`. |
+| 9. A text in another language | Values are the base forms of that language; its function words are removed like the English ones and roles are decided by meaning. "przekonwertuj ten kod na PyQt6": `concept="przekonwertować" agent=assistant theme=$a1 destination="PyQt6"`. |
+| 10. A role with no word in the input | Written when the context names the thing clearly (a fragment or ellipsis completed from an earlier turn), with the wire of that thing; otherwise left out. After "Adobe CC is too expensive", "Any FOSS alternatives?": `@g1 semantic-goal.query concept="alternative" property="FOSS" for=$q1`, `@q1 semantic-goal.query name="Adobe" name="CC"`. |
+| 11. Signs for units | A sign becomes the standard word of its unit. "$2,000": `concept="dollar" quantity=2000`; "25%": `concept="percent" quantity=25`. |
+| 12. Existence; "or" between describing words | "is there", "are there" ask a wire with no `concept`, `polarity=asked` and the things in `theme`: "Are there pros and cons?": `@g1 semantic-goal.query polarity=asked theme="pro" theme="con"`. Describing words joined by "or" go to a wire under `property` with `either` values: `property=$i1`, `@i1 semantic-goal.info either="true" either="false" either="uncertain"`. |
+| 13. Labels and multipliers | A label after a noun is a `name`: "story 1": `concept="story" name="1"`. A multiplier is a wire for "times": "five times the size of Sophie's": `concept="times" quantity=5 theme=$i1`, `@i1 … concept="size" possessor="Sophie"`. |
+| 14. Pointers into a text | A part of a supplied text has the attachment as `possessor`: "line 3 of this code": `concept="line" name="3" possessor=$a1`. A pointer to a text the row does not hold ("this reply") is an undecided reference: `@q1 semantic-goal.query concept="reply"`. |
+| 15. One request said twice; two verbs on one thing | A request said twice is one goal; details of the repeat join it. Two verbs are two goals that share the thing; in requests the second `depends` on the first. "The data were selected and preprocessed": two `info` goals, `concept="select"` and `concept="preprocess"`, each with `theme="data"`. |
+| 16. Misspelled and coined words | Values carry the corrected spelling of a misspelled word; a coined word or name keeps the user's form. "the moudel bellow": `concept="model"` and `location="below"`. The checker may flag a corrected word as invented; the flag is accepted. |
+| 17. Replies the context does not hold | A reference to an earlier reply that the row does not hold is an undecided reference to the noun, with `possessor=assistant` when "your" says whose. "your suggestion": `@q1 semantic-goal.query concept="suggestion" possessor=assistant`. |
 
 ## Questions
 

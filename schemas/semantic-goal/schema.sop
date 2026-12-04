@@ -28,7 +28,8 @@
 @semantic-goal.wire.less core.slot of=semantic-goal.wire key=less kind=string many=true
 # A property it has in the lowest degree.
 @semantic-goal.wire.least core.slot of=semantic-goal.wire key=least kind=string many=true
-# How many: a number, or all, some, none, several, asked.
+# How many: a number, or all, some, none, several, more, less, asked (more and less: an amount with no stated
+# degree, as in "tell me more").
 @semantic-goal.wire.quantity core.slot of=semantic-goal.wire key=quantity kind=integer kind=atom
 # At least this many.
 @semantic-goal.wire.minimum core.slot of=semantic-goal.wire key=minimum kind=integer
@@ -42,8 +43,8 @@
 # What the grammar said, as standard values.
 # When the action or state holds, relative to the moment of speaking.
 @semantic-goal.wire.tense core.slot of=semantic-goal.wire key=tense enum=past enum=present enum=future
-# Ongoing, or completed with a result that still holds.
-@semantic-goal.wire.aspect core.slot of=semantic-goal.wire key=aspect enum=progressive enum=perfect
+# Ongoing, or completed with a result that still holds; both for the perfect progressive (perfect first).
+@semantic-goal.wire.aspect core.slot of=semantic-goal.wire key=aspect enum=progressive enum=perfect many=true
 # Said as possible or permitted, or as necessary or required.
 @semantic-goal.wire.modality core.slot of=semantic-goal.wire key=modality enum=possibility enum=necessity
 # negative: said not to hold. asked: the user asks whether it holds.

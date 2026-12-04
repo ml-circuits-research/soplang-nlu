@@ -72,6 +72,7 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 1. A new thing in a statement is `info` and a thing a request must deliver has the type of the request. The alternative is `query` for everything that must be obtained.
 2. A thing written as one word loses the difference between "a bike" and "the bike", and its plural ("dinosaurs" becomes `"dinosaur"`). The alternative is a wire for every new thing, also when one word names it.
 3. A request wrapped in a wish ("I want you to write a poem") could be written as the request alone. The seed does not do this yet.
+4. **Decided provisionally, for review:** the 17 open questions of benchmark 1, each settled by one rule in [Settled cases](form.md#settled-cases). Two change the schema without a new key: `quantity` takes `more` and `less`, and `aspect` may be given twice (perfect progressive). The checker now accepts a statement named in `given` that comes after the request in the same text. The training rows written by Codex follow these rules.
 
 ## Standard, new here, particular
 
