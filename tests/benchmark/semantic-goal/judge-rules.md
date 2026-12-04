@@ -30,6 +30,11 @@ asked); `minimum`/`maximum` for at least/at most. "-est/most" → `most="word"`,
 for possession, "his/her/its/their" → `possessor`. "is/are" joining a subject to a description: the description is the
 `concept`, the subject its `theme`. "and" between things: the role repeated. "or" between things: a wire with `either`
 values. A one-word thing needs no wire of its own; a thing with a property, quantity or possessor gets a wire.
+A plural with no number is `quantity=several` (owner, 2026-12-04): a bare plural written as a plain word loses its
+number, which is an error (cause `missing`). The type of a REQUEST (and of the thing it must deliver) may be `query` or
+`task` (owner, 2026-12-04): "show me", "tell me", "find", "list" and the like accept either; never reject a goal only
+because it is `query` where you would write `task` or the reverse. The difference that stays: a thing that should
+already exist ("the", "my", "this", a name) is `query`, not `info`.
 
 Roles: agent (who does it / is in the state), theme (what it is done to or about), recipient, possessor, location,
 time, source, destination, beneficiary, instrument, manner, cause, purpose, condition (a query: it must be checked),

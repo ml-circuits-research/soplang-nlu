@@ -136,6 +136,8 @@ Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-sem
 | 15. One request said twice; two verbs on one thing | A request said twice is one goal; details of the repeat join it. Two verbs are two goals that share the thing; in requests the second `depends` on the first. "The data were selected and preprocessed": two `info` goals, `concept="select"` and `concept="preprocess"`, each with `theme="data"`. |
 | 16. Misspelled and coined words | Values carry the corrected spelling of a misspelled word; a coined word or name keeps the user's form. "the moudel bellow": `concept="model"` and `location="below"`. The checker may flag a corrected word as invented; the flag is accepted. |
 | 17. Replies the context does not hold | A reference to an earlier reply that the row does not hold is an undecided reference to the noun, with `possessor=assistant` when "your" says whose. "your suggestion": `@q1 semantic-goal.query concept="suggestion" possessor=assistant`. |
+| 18. Query or task for a request (owner, 2026-12-04) | A request may be typed `query` or `task`, and so may the thing it must deliver; both are right, and the next layer handles both. "Show me the flights to Rome": `semantic-goal.query` or `semantic-goal.task`. A thing that should already exist stays `query`. |
+| 19. A plural with no number (owner, 2026-12-04) | `quantity=several`, so the thing gets a wire; the number is never lost. "Recommend books about Rome": `theme=$t1`, `@t1 semantic-goal.task concept="book" quantity=several topic="Rome"`. |
 
 ## Questions
 
