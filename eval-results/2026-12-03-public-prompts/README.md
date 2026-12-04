@@ -175,3 +175,63 @@ The ARC row also counts in the ARC pool. Each cell lists the blind verdicts in r
 | Write an email to Ellis requesting the parcel in the side locker. | Attach in the side locker to parcel and retain locker as the location head. | L1, L3 | L8 | L3 |
 | Could you describe the River Of No Return? | Keep Of No Return inside the name that is the object of describe. | L8, L3 | L3 | L3 |
 | Could you describe the Shark Tank? | Keep Shark Tank together as one named complement of describe. | L8 | L8 | L8 |
+
+<!-- segmented replay -->
+
+## Whole-turn input and labelling replay · 3 December 2026
+
+### Why the original circuits failed
+
+Of 3,362 distinct prompt–circuit pairs, **2,553** received a rejection. The table codes the judge's stated reason for each pair once. A shared reading counts once in the distinct column and once for each reader that emitted it. Cases without a circuit have no judge reason. A turn can contribute several rejected readings and still meet GOAL.
+
+| Primary reason | Distinct | brainVSS | spaCy | rVSS | Example from the original verdicts |
+| --- | ---: | ---: | ---: | ---: | --- |
+| A. Boundary lost | 389 | 230 | 88 | 72 | The circuit merges “A. 3” and “B. 5” under the next label, “C” (21925412344764). |
+| B. Convention-sensitive structure | 394 | 201 | 103 | 91 | In “A. an observation”, the circuit uses the option label as the verb of a command (193732991467897). Other cases concern grouping quoted examples and literal delimiters. |
+| C. Ordinary grammatical reading | 1,762 | 1,133 | 251 | 408 | The reader makes “A student rapidly rubs” imperative (255022179087154). The error is inside the opening sentence of a multiple-choice turn. |
+| D. Disputed reason | 8 | 5 | 4 | 1 | Seven reasons demand a separate modal role for the single aligned word “cannot”. One requires a backslash excluded by the tokenizer (216895513484241). |
+
+The earlier decoder audit tracked 36 reported brainVSS greedy misses. With up to three readings, eight still returned no valid circuit. Across all 807 prompts, rVSS had 17 such misses and spaCy had zero. Those failures are recorded separately from the 2,553 rejections. [Decoder diagnostics](diagnostics.md)
+
+The audit used the recorded reason, source text, and circuit. A covers an explicit attachment or grouping across sentences, items, quoted material or markup boundaries. B covers the grammatical representation of labels, alternatives, displayed examples or literals. C covers local errors in clause form, word role, coordination or attachment, including within a correctly located item. D identifies a specific conflict with the alignment contract. A and B are diagnostic attributions. The short judge notes identify one fault and cannot establish which preprocessing change would fix it or how many other faults the circuit contains. A dispute leaves the historical grade in place. [Verdict IDs and classes](segmented/rejection-classes.jsonl) · [Original grades and reasons](verdicts.jsonl)
+
+### Where the readers disagree within a turn
+
+The deterministic input gives 2,623 sentence or layout segments across 807 turns. Of those turns, 670 have multiple segments. We projected the original first spaCy and brainVSS circuits onto each segment. On 1,572 segments both projections were independent, valid circuits. Their normalized cores matched on 600 (38.2%). Another 1,002 had a crossing tie, a spanning wire or an incomplete local circuit in at least one reader. A missing whole-turn reading accounted for 49. Cross-sentence ties can be grammatical, so an unavailable projection has its own category.
+
+Of 30,212 aligned words with both readings, 26,957 (89.2%) had the same wire type and key, including clause form for verbs. On the 343 multi-segment turns where **both readers produced circuits and neither met GOAL**, word roles agreed throughout 16 turns, differed in exactly one segment on 82, in several but not all segments on 187, and in every segment on 58. Local disagreements often recur within a failed turn. Matching roles can still hide an attachment error. Agreement measures consistency between readers, independently of the judge's choice of a preferred reading. [Analysis and coverage checks](segmented/analyse.mjs)
+
+### Replay protocol
+
+Each reader received the original 807 full turns through the library API on CPU. The common adapter reads ordered source slices and validates each returned circuit against the complete original text. It preserves soft wraps, recognizes paragraph breaks, consecutive enumeration labels, bullet and heading prefixes, quoted passages introduced by a colon, and fenced code. Visible symbols retain their existing alignment. Independent parts need no invented edge. An item label has its own nominal and an unmarked relation to its item. For a short mentioned expression or literal code, one nominal can cover the surface. The writer and judge use the same examples. [Writer guide](../../docs/schema/rules.md) · [Judge rubric](../../tests/benchmark/syntax/rules.md)
+
+The models, stations, reading budgets and CPU thread limits match the original replay. A model-local first-reading ranker arrived after the original measurement. The replay uses the same c7-slim checkpoint without that later selector to preserve greedy-first ordering. The baseline circuit IDs combine the exact prompt digest and normalized circuit core. Existing IDs retain their original grades, including disputed ones. Only new IDs went to `codex/judge-batch.mjs` with `gpt-6.2-sol`, medium effort and the original rubric, pinned as [rules-af788036606f.md](segmented/rules-af788036606f.md). Both columns therefore use one judge and one rubric, and the comparison shows the effect of input handling alone.
+
+### Replay results
+
+Segment-wise reading against whole-turn reading, same models, 1,900 new circuits judged ([score-replay.mjs](segmented/score-replay.mjs)).
+
+| Reader | Pool | Cases | GOAL before | GOAL after | First accepted before | First accepted after | No reading before → after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| brainVSS | All | 807 | 33.7% | 39.3% | 27.9% | 31.5% | 8 → 0 |
+| brainVSS | MT-Bench | 160 | 46.3% | 50.0% | 42.5% | 43.8% | 2 → 0 |
+| brainVSS | ARC-Challenge | 100 | 4.0% | 23.0% | 2.0% | 18.0% | 0 → 0 |
+| brainVSS | IFEval | 220 | 43.6% | 47.7% | 34.1% | 36.8% | 0 → 0 |
+| brainVSS | IFEval holdout | 321 | 29.0% | 32.4% | 23.4% | 24.9% | 6 → 0 |
+| brainVSS | Fixtures | 6 | 83.3% | 83.3% | 83.3% | 83.3% | 0 → 0 |
+| spaCy | All | 807 | 44.7% | 51.8% | 44.7% | 51.8% | 0 → 0 |
+| spaCy | MT-Bench | 160 | 68.8% | 68.8% | 68.8% | 68.8% | 0 → 0 |
+| spaCy | ARC-Challenge | 100 | 19.0% | 59.0% | 19.0% | 59.0% | 0 → 0 |
+| spaCy | IFEval | 220 | 49.5% | 51.4% | 49.5% | 51.4% | 0 → 0 |
+| spaCy | IFEval holdout | 321 | 36.8% | 40.8% | 36.8% | 40.8% | 0 → 0 |
+| spaCy | Fixtures | 6 | 83.3% | 83.3% | 83.3% | 83.3% | 0 → 0 |
+| rVSS | All | 807 | 27.0% | 33.3% | 27.0% | 33.3% | 17 → 4 |
+| rVSS | MT-Bench | 160 | 41.3% | 46.9% | 41.3% | 46.9% | 6 → 1 |
+| rVSS | ARC-Challenge | 100 | 4.0% | 21.0% | 4.0% | 21.0% | 3 → 1 |
+| rVSS | IFEval | 220 | 37.3% | 40.0% | 37.3% | 40.0% | 4 → 1 |
+| rVSS | IFEval holdout | 321 | 19.3% | 25.2% | 19.3% | 25.2% | 4 → 1 |
+| rVSS | Fixtures | 6 | 66.7% | 66.7% | 66.7% | 66.7% | 0 → 0 |
+
+Segment-wise reading adds 5.6 to 7.1 points of GOAL for each reader. The largest gain is on ARC-Challenge, where answer options are now separate parts. Most turns still fail: the remaining errors are ordinary grammatical readings inside single sentences (class C above), which need real-text training data.
+
+Two verdict files in `segmented/` are not used by the score. `verdicts-claude-opus-low.jsonl` holds 778 verdicts written by Claude Opus at low effort before Codex became the only judge. `verdicts-codex-rubric-d4e9163e0b20.jsonl` holds 1,614 Codex verdicts under the later rubric.
