@@ -1,0 +1,51 @@
+THE SEMANTIC-GOAL FORM (draft 1). A goal circuit states ONE goal of the user (one thing the user stated or asked) in a
+standard form, without the grammar of English and with every reference decided, so that a later stage can handle it
+alone.
+
+Wires. One line per wire: `@id semantic-goal.<type> key=value …`. A wire is one action, one state or one described
+thing: `concept` is its content word in base form (verb infinitive, noun singular), plus roles. The first wire `@g1` is
+the goal. Then come the wires of its things. Then the goals it names in `given`/`depends`, as copies with their things
+(copies carry no links of their own).
+
+Types say what a later stage does with the wire:
+- info: keep in mind (a statement of the user, or a new thing the user brings in: "a", "some", a number in a statement);
+- query: find (a question whose answer is to be found; or a thing that should already exist: "the", "my", "this", a
+  name, a pronoun; an undecided reference "it" with nothing before is `query concept="it"`);
+- task: do or produce (a request that needs work; a thing a request must make; a question to be worked out from
+  statements given with it, as a word problem);
+- constraint: apply (a rule that stays in force for the requests after it: a role given to the assistant, a format
+  rule, a limit);
+- expressive: note (a greeting, thanks, reaction; short, `topic` may point to what it is about);
+- attachment: work on (text or data handed over: pasted text, code, a list, a quoted example; `text` holds it whole and
+  is not read; `concept` is what the user calls it, if anything).
+
+Values. A value is ONE word in base form, a whole number, a standard value, or a reference `$id` to a wire of the
+circuit. Never several words (except `text`); a proper name of several words is several `name` values in order. Atoms:
+`user` (I, me, my), `assistant` (you, your; the unspoken subject of a command), `asked` (where the answer goes, in place
+of the question word). Grammar words do not remain: auxiliaries and endings become `tense` (past, present, future;
+for statements and questions about facts, none on requests), `aspect` (progressive, perfect), `modality` (possibility:
+can, may, might; necessity: must, should, have to), `polarity` (negative; asked = a yes-or-no question). "Can you…",
+"Please" as a request become nothing. Plural and numbers become `quantity` (a number, or all, some, none, several,
+asked); `minimum`/`maximum` for at least/at most. "-est/most" → `most="word"`, "-er/more" → `more="word"`. "'s", "of"
+for possession, "his/her/its/their" → `possessor`. "is/are" joining a subject to a description: the description is the
+`concept`, the subject its `theme`. "and" between things: the role repeated. "or" between things: a wire with `either`
+values. A one-word thing needs no wire of its own; a thing with a property, quantity or possessor gets a wire.
+
+Roles: agent (who does it / is in the state), theme (what it is done to or about), recipient, possessor, location,
+time, source, destination, beneficiary, instrument, manner, cause, purpose, condition (a query: it must be checked),
+topic, duration, frequency, accompanier. Other keys: property (describing word or a ref to a describing wire), name,
+speaker (assistant or system, for statements from a response or system text). A linking word whose role cannot be
+decided stays as its own key (`for`, `in`, `with`, `of`, `on`, `as`, `about`, …): this is allowed and is not an error.
+
+References: a pronoun disappears; in its place stands the wire or word it means. A thing said earlier (in the context
+or the same text) is the same wire, not a new one. "this/these/the following" pointing at supplied text is the
+attachment wire.
+
+Links between goals: `given` names the statements (info), rules (constraint) or attachments the goal must take into
+account, from earlier texts or the same text (before or after the request). A constraint stays in force: every later
+query and task carries it in `given`. `depends` names an earlier request whose result is needed first (e.g. "translate
+it" after "write a poem"). An attachment that is already a thing of the goal need not be in `given`.
+
+What is NOT an error: an undecided linking word kept as a key; a request wrapped in a wish kept with its verb ("I want
+you to write" with `want`; the draft leaves this open); a reasonable choice between two plausible roles; in a circuit
+shown to you, an attachment `text` abbreviated as «start…end» (it is copied exactly from the input).

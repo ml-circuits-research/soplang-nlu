@@ -1,11 +1,12 @@
 // Turn hand-written goals into dataset rows (the CSV of webmeet-dataset/semantic-goal) and check them.
-//   node tests/benchmark/semantic-goal/write-rows.mjs <written.sop> <sample.jsonl> <out.csv> [--only <key>]
-// <written.sop> holds one block per row, headed by "=== <key>" (the row's key in sample.jsonl: the first 16 hex digits
+//   node tests/benchmark/semantic-goal/write-rows.mjs <written.sop> <sample.jsonl> <out.csv> [--only <key>] [--judge <rows.jsonl>]
+// <written.sop> (or several files, separated by commas) holds one block per row, headed by "=== <key>" (the row's key in sample.jsonl: the first 16 hex digits
 // of the SHA-256 of context + "\0" + input). A block lists the wires of the row once, with ids unique in the block:
 //   - a wire whose id is g followed by a number is a goal; the goals become goal1 … goalN in the order written;
 //   - every other wire is a thing; a goal may also stand as a thing of another goal (an attachment, for example);
 //   - text=«start…end» in an attachment is the passage of the input (or the context) from the first occurrence of
-//     "start" to the end of the first occurrence of "end" after it, copied exactly; text=«*» is the whole input.
+//     "start" to the end of the first occurrence of "end" after it, copied exactly (\n in start or end is a line
+//     break); text=«*» is the whole input.
 // Each goal's circuit is written as docs/semantic-goal/goals.md asks: the goal as @g1, then its things, then each goal it
 // names in `given` and `depends` with its things and without its own links. Ids are renamed (goals g1, g2 …; things by
 // type: i info, q query, t task, c constraint, a attachment, e expressive) and keys are put in schema order.
@@ -37,7 +38,7 @@ function fillTexts(line, row) {
     let passage
     if (spec === '*') passage = row.input.trim()
     else {
-      const [start, end] = spec.split('…')
+      const [start, end] = spec.replaceAll('\\n', '\n').split('…')
       for (const where of [row.input, row.context]) {
         const from = where.indexOf(start)
         if (from < 0) continue
@@ -96,7 +97,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
   const [writtenFile, sampleFile, outFile] = files
   const sample = readFileSync(sampleFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
-  const written = readWritten(readFileSync(writtenFile, 'utf8'))
+  const written = readWritten(writtenFile.split(',').map(f => readFileSync(f, 'utf8')).join('\n'))
   const rows = [], problems = []
   let accepted = 0, goals = 0
   for (const row of sample) {
@@ -116,6 +117,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const lines = [header, ...rows.map(({row, circuits}) => [row.context, row.input, ...Array.from({length: width}, (_, i) => circuits[i] ?? '')])]
     writeFileSync(outFile, lines.map(cells => cells.map(csvCell).join(',')).join('\n') + '\n')
   }
+  // --judge <file>: the rows as judge.mjs reads them ({context, input, goals}).
+  if (named.judge) writeFileSync(named.judge, rows.map(({row, circuits}) => JSON.stringify({context: row.context, input: row.input, goals: circuits})).join('\n') + '\n')
   if (named.only) for (const {circuits} of rows) console.log(circuits.map((c, i) => `-- goal ${i + 1}\n${c}`).join('\n'))
   console.log(problems.join('\n'))
   console.log(`${rows.length} rows written (${goals} goals); the checker accepts ${accepted}; ${sample.length - rows.length - problems.filter(p => !p.includes('(')).length} rows of the sample not written yet`)
