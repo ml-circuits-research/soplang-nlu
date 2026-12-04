@@ -61,13 +61,16 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 | Part | State on 2026-12-04 |
 | --- | --- |
 | Schema, this page, 26 seed rows (41 circuits) | Draft 1. |
-| Checker `lib/semantic-goal.mjs`, session `lib/goal-session.mjs`, rules `strategies/goal-rules/`, tests | Still draft 0; being rewritten. |
+| Checker `lib/semantic-goal.mjs`, session `lib/goal-session.mjs`, tests | Draft 1. The checker accepts all 26 seed rows. |
+| Rules baseline `strategies/goal-rules/`, with its word and decision tables in `worlds/en.goal/` | Draft 1: three passes (each clause, references, types and links). It writes 34 of the 41 seed circuits exactly. [Measurements](../../tests/benchmark/semantic-goal/README.md). |
+| Trained scorer for the choices the rules cannot make (role of a linking word, what a pronoun means, which statements bear on a request) | Not started. The rules log every such choice with its candidates. |
+| Benchmark with written and judged circuits | Not started. |
 | Real sessions without labels | 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*`, 291 of them held out. |
 
 ## Open points for the owner
 
 1. A new thing in a statement is `info` and a thing a request must deliver has the type of the request. The alternative is `query` for everything that must be obtained.
-2. A thing written as one word loses the difference between "a bike" and "the bike". The alternative is a wire for every new thing, also when one word names it.
+2. A thing written as one word loses the difference between "a bike" and "the bike", and its plural ("dinosaurs" becomes `"dinosaur"`). The alternative is a wire for every new thing, also when one word names it.
 3. A request wrapped in a wish ("I want you to write a poem") could be written as the request alone. The seed does not do this yet.
 
 ## Standard, new here, particular

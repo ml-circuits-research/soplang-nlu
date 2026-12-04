@@ -8,7 +8,7 @@ This page: how goals link to each other, what one goal circuit holds, more examp
 
 | Key | Holds |
 | --- | --- |
-| `given` | Earlier statements, rules or attachments that the goal must take into account. |
+| `given` | The statements, rules or attachments that the goal must take into account, whoever made them: the user, a response or a system text. They come from earlier texts or from the same text, before or after the request. |
 | `depends` | Requests whose result is needed first. |
 
 A **constraint** stays in force: every later query and task carries it in `given`, until another constraint replaces it. A constraint replaces an earlier one with the same `concept` and the same roles.
@@ -67,7 +67,7 @@ A thing named by several wires of the circuit is one wire. That shared wire is h
 
 ## Attachments
 
-An attachment is recognised by cues, not by a strict layout: a colon, quotation marks, a code block, a list, "the following", or a long block before or after an instruction that says "this" or "it". The rule is flexible and will sometimes be wrong; expecting exact form from the user is the greater risk. The attachment keeps what the user calls it as its `concept` ("code", "text").
+An attachment is recognised by cues, not by a strict layout: a colon, quotation marks, a code block, a list, "the following", or a long block before or after an instruction that says "this" or "it". The rule is flexible and will sometimes be wrong; expecting exact form from the user is the greater risk. The attachment keeps what the user calls it as its `concept` ("code", "text"). When the user names nothing, the attachment has no `concept`.
 
 ## The session
 
@@ -76,7 +76,7 @@ A caller opens a session, sends texts with a role, and closes it. The roles are 
 | Role | What the session does |
 | --- | --- |
 | `request` | Reads the text and returns its goals. |
-| `response`, `system` | Reads the text and keeps its wires. Returns no goals. Its wires can be referred to later and carry `speaker`: `assistant` for a `response` text, `system` for a `system` text. |
+| `response`, `system` | Reads the text and keeps its wires. Returns no goals. Its wires can be referred to later. Its statements and rules carry `speaker`: `assistant` for a `response` text, `system` for a `system` text. |
 
 ```js
 const session = await createGoalSession({strategy, reader})
