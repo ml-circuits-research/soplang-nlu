@@ -38,8 +38,9 @@
 @semantic-goal.wire.minimum core.slot of=semantic-goal.wire key=minimum kind=integer
 # At most this many.
 @semantic-goal.wire.maximum core.slot of=semantic-goal.wire key=maximum kind=integer
-# The unit a quantity is measured in: "8 ounces of milk" is concept="milk" quantity=8 unit="ounce".
-@semantic-goal.wire.unit core.slot of=semantic-goal.wire key=unit kind=string
+# The unit a quantity is measured in: "8 ounces of milk" is concept="milk" quantity=8 unit="ounce"; "the volume in
+# cubic feet" is concept="volume" unit=$t1 (a unit with a describing word gets a wire).
+@semantic-goal.wire.unit core.slot of=semantic-goal.wire key=unit kind=string kind=ref type=semantic-goal.wire
 # The unit each quantity is counted against ("per", "a", "an", "each"): "12 euros an hour" is concept="euro"
 # quantity=12 rate="hour".
 @semantic-goal.wire.rate core.slot of=semantic-goal.wire key=rate kind=string kind=integer kind=ref type=semantic-goal.wire many=true

@@ -39,7 +39,7 @@ for (let b = 0; b < todo.length; b += Number(per)) {
     else if (/^[YN]{7}$/u.test(v?.trim() ?? '')) e.goals[Number(k)] = {checks: v.trim(), why}
   }
   for (const [r, e] of got) {
-    if (Object.keys(e.goals).length !== r.goals.length || !e.row) continue
+    if (!r.goals.every((g, k) => e.goals[k + 1]) || !e.row) continue   // every goal answered under its own number
     r.goals.forEach((g, k) => appendFileSync(out, JSON.stringify({kind: 'goal', context: r.context, input: r.input, goal: g, verdict: e.goals[k + 1].checks.includes('N') ? 'reject' : 'accept', checks: e.goals[k + 1].checks, why: e.goals[k + 1].why}) + '\n'))
     const allOk = r.goals.every((g, k) => !e.goals[k + 1].checks.includes('N'))
     appendFileSync(out, JSON.stringify({kind: 'row', context: r.context, input: r.input, goals: r.goals, verdict: e.row === 'complete' && allOk ? 'complete' : 'incomplete'}) + '\n')
