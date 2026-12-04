@@ -6,7 +6,9 @@
 # said keeps its word in the role R: docs/semantic-goal/form.md, settled case 7), particle=yes (a particle that forms a
 # phrasal verb with the verb before it: settled case 3), filler=yes (a hesitation word, nothing), repair=yes (a
 # discourse word that may mark a self-repair, "Stop yoga, oops, pilates": the corrected word replaces the word before;
-# outside a repair the word stays what its class says). Function words only.
+# outside a repair the word stays what its class says), focus=V, certainty=V, emphasis=V, attitude=V (a word that adds,
+# limits, hedges, insists or feels: the standard value V of that key on the wire the word bears on, never the word;
+# settled case 21). Function words only.
 
 # Articles: the type of the thing's wire.
 @en.goal.word.article.a en.goal.word word="a" class=article sign=new
@@ -143,18 +145,19 @@
 # Possession marks.
 @en.goal.word.possessive_mark.qs en.goal.word word="'s" class=possessive_mark
 @en.goal.word.possessive_mark.qs en.goal.word word="\u2019s" class=possessive_mark
-# Adverbs that order or soften a request or point at the speech: nothing; adverbs that change what is said: their role.
+# Adverbs that order or soften a request or point at the speech: nothing; adverbs that add, limit, hedge, insist or
+# feel: their standard value; adverbs that change what is said: their role.
 @en.goal.word.adverb.now en.goal.word word="now" class=adverb silent=yes
 @en.goal.word.adverb.then en.goal.word word="then" class=adverb silent=yes
-@en.goal.word.adverb.also en.goal.word word="also" class=adverb silent=yes
+@en.goal.word.adverb.also en.goal.word word="also" class=adverb silent=yes focus=addition
 @en.goal.word.adverb.just en.goal.word word="just" class=adverb silent=yes
-@en.goal.word.adverb.only en.goal.word word="only" class=adverb role=manner
-@en.goal.word.adverb.even en.goal.word word="even" class=adverb silent=yes
+@en.goal.word.adverb.only en.goal.word word="only" class=adverb silent=yes focus=only
+@en.goal.word.adverb.even en.goal.word word="even" class=adverb silent=yes focus=even
 @en.goal.word.adverb.still en.goal.word word="still" class=adverb role=time
 @en.goal.word.adverb.already en.goal.word word="already" class=adverb role=time
-@en.goal.word.adverb.too en.goal.word word="too" class=adverb silent=yes
+@en.goal.word.adverb.too en.goal.word word="too" class=adverb silent=yes focus=addition
 @en.goal.word.adverb.very en.goal.word word="very" class=adverb silent=yes
-@en.goal.word.adverb.really en.goal.word word="really" class=adverb silent=yes
+@en.goal.word.adverb.really en.goal.word word="really" class=adverb silent=yes emphasis=strong
 @en.goal.word.adverb.right en.goal.word word="right" class=adverb silent=yes
 @en.goal.word.adverb.so en.goal.word word="so" class=adverb silent=yes
 @en.goal.word.adverb.please en.goal.word word="please" class=adverb silent=yes
@@ -174,7 +177,19 @@
 @en.goal.word.adverb.somewhere en.goal.word word="somewhere" class=adverb role=location
 @en.goal.word.adverb.anywhere en.goal.word word="anywhere" class=adverb role=location
 @en.goal.word.adverb.actually en.goal.word word="actually" class=adverb silent=yes
-@en.goal.word.adverb.maybe en.goal.word word="maybe" class=adverb silent=yes
+@en.goal.word.adverb.maybe en.goal.word word="maybe" class=adverb silent=yes certainty=uncertain
+@en.goal.word.adverb.merely en.goal.word word="merely" class=adverb silent=yes focus=only
+@en.goal.word.adverb.perhaps en.goal.word word="perhaps" class=adverb silent=yes certainty=uncertain
+@en.goal.word.adverb.probably en.goal.word word="probably" class=adverb silent=yes certainty=uncertain
+@en.goal.word.adverb.definitely en.goal.word word="definitely" class=adverb silent=yes certainty=sure
+@en.goal.word.adverb.certainly en.goal.word word="certainly" class=adverb silent=yes certainty=sure
+@en.goal.word.adverb.surely en.goal.word word="surely" class=adverb silent=yes certainty=sure
+@en.goal.word.adverb.absolutely en.goal.word word="absolutely" class=adverb silent=yes emphasis=strong
+@en.goal.word.adverb.luckily en.goal.word word="luckily" class=adverb silent=yes attitude=positive
+@en.goal.word.adverb.fortunately en.goal.word word="fortunately" class=adverb silent=yes attitude=positive
+@en.goal.word.adverb.unfortunately en.goal.word word="unfortunately" class=adverb silent=yes attitude=negative
+@en.goal.word.adverb.sadly en.goal.word word="sadly" class=adverb silent=yes attitude=negative
+@en.goal.word.adverb.hopefully en.goal.word word="hopefully" class=adverb silent=yes attitude=hope
 # Deictic time adverbs: always `time`.
 @en.goal.word.time_adverb.today en.goal.word word="today" class=time_adverb time=yes
 @en.goal.word.time_adverb.tomorrow en.goal.word word="tomorrow" class=time_adverb time=yes
@@ -194,7 +209,7 @@
 @en.goal.word.discourse.or en.goal.word word="or" class=discourse silent=yes
 @en.goal.word.discourse.then en.goal.word word="then" class=discourse silent=yes
 @en.goal.word.discourse.now en.goal.word word="now" class=discourse silent=yes
-@en.goal.word.discourse.also en.goal.word word="also" class=discourse silent=yes
+@en.goal.word.discourse.also en.goal.word word="also" class=discourse silent=yes focus=addition
 @en.goal.word.discourse.please en.goal.word word="please" class=discourse silent=yes
 @en.goal.word.discourse.well en.goal.word word="well" class=discourse silent=yes
 @en.goal.word.discourse.oh en.goal.word word="oh" class=discourse silent=yes

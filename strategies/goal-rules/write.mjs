@@ -12,7 +12,11 @@ const rank = key => { const i = goalSchema.order.indexOf(key); return i < 0 ? 1e
 export function oneWord(n) {
   if (n.isGoal || n.kind !== 'thing' || n.slots.length) return null
   if (n.undecided) return null
-  if (n.demonstrative) return null   // "this X" with nothing before it: a thing to find
+  // "the X", "this X", "that X": a thing that should already exist gets a query wire even when one word names it
+  // (docs/semantic-goal/form.md, settled case 20).
+  if (n.demonstrative || n.definite) return null
+  // A plural with no number: quantity=several on a wire of its own (settled case 19).
+  if (n.pluralOnly) return null
   if (n.concept && !n.names.length) return n.concept
   if (!n.concept && n.names.length === 1) return n.names[0]
   return null

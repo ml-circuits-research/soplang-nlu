@@ -3,6 +3,7 @@
 #   mark=limit: an instruction that holds the run is a constraint (a limit on the answer).
 #   mark=scope: an instruction that holds the run is a constraint that stays in force; the run becomes nothing.
 #   asked=R: a question run: `asked` stands in the role R ("how long": duration=asked).
+#   focus=V, certainty=V: a run that adds or hedges: the standard value on the wire it bears on (settled case 21).
 #   quantity=V: a run that says an amount of the thing after "of" ("a lot of": quantity=several).
 @en.goal.seq.at_most en.goal.sequence words="at most" key=maximum mark=limit
 @en.goal.seq.at_least en.goal.sequence words="at least" key=minimum mark=limit
@@ -29,3 +30,6 @@
 # stresses what is said and becomes nothing ("at all").
 @en.goal.seq.right_now en.goal.sequence words="right now" role=time value="now"
 @en.goal.seq.at_all en.goal.sequence words="at all" mark=silent
+@en.goal.seq.as_well en.goal.sequence words="as well" focus=addition
+@en.goal.seq.in_addition en.goal.sequence words="in addition" focus=addition
+@en.goal.seq.of_course en.goal.sequence words="of course" certainty=sure
