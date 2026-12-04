@@ -167,14 +167,32 @@ messages, where it does worse.
   with the current library (`eval-results/2026-12-04-official-2-segmented/`, brainVSS c7 so that only the reading
   mode differs). 69% of the rejections on public prompts are ordinary grammatical readings inside one sentence, so
   the next training records (v12) add real segments: 62,535 segments are cut from the 25,026 real turns
-  (`webmeet-dataset/tools/real-turns/segments.mjs`) and wait for labels (Opus at low effort) and a Codex judge.
+  (`webmeet-dataset/tools/real-turns/segments.mjs`).
+- **Labels for the real segments by reader agreement (2026-12-04, 13:15).** rVSS and spaCy read the pool
+  (`webmeet-dataset/tools/real-turns/read-segments.mjs`), `route-segments.mjs` compares their circuits. On the first
+  8,260 segments they write the same circuit for 42.5%. Codex judged 977 sampled circuits: the shared circuit is
+  accepted 95.0% (285 of 300); where the readers differ, spaCy's circuit is accepted 68.3%, rVSS's 30.7% (both 72,
+  spaCy only 133, rVSS only 20, neither 75 of 300); spaCy alone valid 63.5% (47 of 74). Estimated accepted segments
+  over the pool: spaCy about 80%, rVSS about 58%. Plan: shared circuits become labels with `accepted_by=agreement`;
+  where the readers differ, Codex judges spaCy's circuit, then rVSS's; Opus at low effort writes only the segments
+  where neither is accepted (about 14% of the pool), then Codex judges those. The 677 sampled segments become a fixed
+  dev set on real segments (`eval-results/2026-12-04-real-segments-dev/`), kept out of training, for a quick measure
+  of each new brainVSS checkpoint. Labels go to `webmeet-dataset/syntactic/general/real-segments/`.
+- **v12 records and the next run (2026-12-04).** More epochs and a wider model no longer help on the v11 data:
+  internal dev "messages with every move right" is 67.12% for c9, 66.96% after one more epoch (c10), 67.18% and 67.44%
+  after one and two epochs with wider kind attention (8 heads, key size 32, `runs/v11-wide-a8k32-e2`). The next run
+  (`runs/v12-ka-c11`) starts from c9 with one difference: the real-segment labels added to the training records.
 - **Semantic-goal layer (owner, 2026-12-04; parallel to the reader work).** The layer above syntax: per input of a
-  session, separate circuits of kind info, query or task, with pronouns bound and earlier statements attached, each
-  one usable alone by a later planning stage. Draft 0: `docs/semantic-goal/README.md`,
-  `schemas/semantic-goal/schema.sop`, 14 seed rows in `webmeet-dataset/semantic-goal/seed/0001.csv`. Proposed beyond
-  the owner's three kinds: `constraint`, `material`, one `anaphora` wire, the keys `content`, `given`, `unresolved`.
-  Next: checker, session API and a rules baseline; then a VSA memory scorer and a brainVSS extension. Four questions
-  wait for the owner (bottom of the docs page).
+  session, separate circuits of kind info, query or task, each usable alone by a later planning stage. Draft 0 (on
+  disk: `docs/semantic-goal/README.md`, `schemas/semantic-goal/schema.sop`, checker, session, rules baseline, 14
+  seed rows) kept the syntax wires and one `anaphora` wire per reference; the owner rejected that form. Under
+  discussion with the owner, nothing implemented yet: the layer's own goal-oriented wires only; a value is one word
+  or a reference to a wire (never a wire per word, never several words in one value); a reference is decided, so
+  the referring word disappears (speaker words become `user` / `assistant`); a linking word becomes a key of the
+  wire it qualifies; a described thing that must be looked up is itself a `query`. Unlabelled real sessions for the
+  layer: 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*` (291 held out); on 300 of them the draft-0
+  rules baseline wrote 1,239 goals, and pasted code, lists and stories read as many goals were its largest failure
+  (`tests/benchmark/semantic-goal/README.md`).
 - Waiting for the Codex subscription (5% left on 2026-12-01; owner: use it only when absolutely needed). Then:
   judge the waiting readings of the best brainVSS (v8a-ls with 1-3 readings: 80 waiting, GOAL 89.1-94.1%), and
   improve the dataset from L10 verdicts (plausible new circuits become extra variants). A superficial review of
