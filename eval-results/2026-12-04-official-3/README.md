@@ -29,3 +29,19 @@ c12 (`v13-ka-c12-slim`: c9 plus one epoch with the real-segment labels including
 library 845700d: NLU 89.6% (1,433), real pieces 65.4% (3,436), 21-40 words 32.9%, 41+ 3.2%, turns 40.0%. It does not
 beat c11 and is not installed. Tables: `results-brainvss-c12-rvss-lab-spacy-lab.md`. Detailed tables: `results-brainvss-lab-rvss-lab-spacy-lab.md` (c9), `results-brainvss-c11-lab-rvss-lab-spacy-lab.md`
 (c11), `results.md` and `results-brainvss-c11-rvss-spacy.md` (before 845700d). Verdicts: `judging/verdicts.jsonl`.
+
+## c13 (v14), installed 2026-12-04 21:30
+
+`v14-ka-c13-slim`: c9 plus one epoch with the real-segment labels at webmeet-dataset `7b9935ccd` (33,443 rows, 5,411 of them
+written by Codex and judged by a separate Codex call, mostly 21-40 words), K = 3. Read with library 845700d.
+
+| Measure | c11 | c13 |
+| --- | ---: | ---: |
+| NLU messages | 90.2% | 90.8% |
+| Real pieces | 65.9% | 67.1% |
+| 1-5 / 6-10 / 11-20 words | 86.0 / 76.1 / 63.0% (c12 for reference: 86.1 / 75.9 / 62.6%) | 86.1 / 79.3 / 63.0% |
+| 21-40 words | 32.8% | 35.5% |
+| 41+ words | 9.7% | 14.0% |
+| Real turns, every piece accepted | 41.2% | 42.2% |
+
+Tables: `results-brainvss-c13-rvss-lab-spacy-lab.md`.
