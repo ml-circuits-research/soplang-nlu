@@ -1,0 +1,17 @@
+# en.goal/wrappers: verbs and runs of words that only wrap the clause they introduce (docs/semantic-goal/form.md,
+# settled case 7, and the semi-modals "have to", "be able to", "be going to", "be supposed to"). The clause inside is
+# the goal; the wrapper gives it the standard values below and nothing else. One wire per wrapper:
+#   verb: the lemma of the wrapping verb; modifier: a word that must stand beside it ("able" of "be able to");
+#   form: the form the verb must have (ing: "going to"; participle: "supposed to");
+#   marker: the word that must open the clause inside ("to"; none: no marker or "that");
+#   mood=request: only in a request ("Would you mind…");
+#   modality, tense: the values the wrapper gives to the clause inside;
+@en.goal.wrap.have_to en.goal.wrapper verb="have" marker="to" modality=necessity
+@en.goal.wrap.able_to en.goal.wrapper verb="be" modifier="able" marker="to" modality=possibility
+@en.goal.wrap.going_to en.goal.wrapper verb="go" form=ing marker="to" tense=future
+@en.goal.wrap.supposed_to en.goal.wrapper verb="suppose" form=participle marker="to" modality=necessity
+@en.goal.wrap.mind en.goal.wrapper verb="mind" marker=none mood=request
+@en.goal.wrap.make_sure en.goal.wrapper verb="make" modifier="sure" marker=none
+# object: the wrapper's object must be one of these words ("let's", "let us"); subject=we: the clause inside is done
+# by the user and the assistant together.
+@en.goal.wrap.lets en.goal.wrapper verb="let" object="'s" object="’s" object="us" marker=none subject=we
