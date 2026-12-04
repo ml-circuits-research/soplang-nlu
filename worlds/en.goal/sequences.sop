@@ -1,0 +1,19 @@
+# en.goal/sequences: runs of function words that act together. One wire per run.
+#   key=K: the number after the run is the value of K ("at most eight lines": maximum=8).
+#   mark=limit: an instruction that holds the run is a constraint (a limit on the answer).
+#   mark=scope: an instruction that holds the run is a constraint that stays in force; the run becomes nothing.
+@en.goal.seq.at_most en.goal.sequence words="at most" key=maximum mark=limit
+@en.goal.seq.at_least en.goal.sequence words="at least" key=minimum mark=limit
+@en.goal.seq.no_more_than en.goal.sequence words="no more than" key=maximum mark=limit
+@en.goal.seq.not_more_than en.goal.sequence words="not more than" key=maximum mark=limit
+@en.goal.seq.no_less_than en.goal.sequence words="no less than" key=minimum mark=limit
+@en.goal.seq.fewer_than en.goal.sequence words="fewer than" key=maximum mark=limit
+@en.goal.seq.less_than en.goal.sequence words="less than" key=maximum mark=limit
+@en.goal.seq.more_than en.goal.sequence words="more than" key=minimum mark=limit
+@en.goal.seq.up_to en.goal.sequence words="up to" key=maximum mark=limit
+@en.goal.seq.exactly en.goal.sequence words="exactly" key=quantity mark=limit
+@en.goal.seq.only en.goal.sequence words="only" mark=limit
+@en.goal.seq.from_now_on en.goal.sequence words="from now on" mark=scope
+@en.goal.seq.from_now en.goal.sequence words="from now" mark=scope
+@en.goal.seq.always en.goal.sequence words="always" mark=scope
+@en.goal.seq.never en.goal.sequence words="never" mark=scope

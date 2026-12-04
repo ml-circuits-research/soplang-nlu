@@ -1,0 +1,44 @@
+# en.goal/decisions: the decision tables of the rules baseline (strategies/goal-rules). Each table is read in order;
+# the first row whose conditions (when=) all hold gives the result. The conditions are named; the engine computes
+# them from the syntax circuit and the function words (strategies/goal-rules/index.mjs, function `holds`):
+#   negation        the clause has "not" or "never";
+#   limit, scope    the clause holds a run of sequences.sop marked limit or scope;
+#   show_verb       the verb is marked request=query in verbs.sop;
+#   request_aux     the first auxiliary is marked request=yes in auxiliaries.sop ("Can you…");
+#   assistant_subject  the subject is "you";
+#   necessity       an auxiliary gives modality=necessity;
+#   discourse_only  a fragment that holds only discourse words;
+#   quantity_asked  the clause asks for a quantity ("how many", "how much");
+#   same_text_statements  statements were made earlier in the same text.
+
+# Mood: what the clause does, by its syntax form. tense=yes: the wires of this mood carry tense (statements and
+# questions about facts; a request and a condition have none).
+@en.goal.mood.1 en.goal.mood form=imperative mood=request
+@en.goal.mood.2 en.goal.mood form=nonfinite mood=request
+@en.goal.mood.3 en.goal.mood form=interrogative when=request_aux when=assistant_subject mood=request
+@en.goal.mood.4 en.goal.mood form=interrogative mood=question tense=yes
+@en.goal.mood.5 en.goal.mood form=declarative when=assistant_subject when=necessity mood=request
+@en.goal.mood.6 en.goal.mood form=declarative mood=statement tense=yes
+@en.goal.mood.7 en.goal.mood form=fragment when=discourse_only mood=expressive
+@en.goal.mood.8 en.goal.mood form=fragment mood=fragment
+
+# Kind: the type of a goal wire, by its mood.
+@en.goal.kind.1 en.goal.kind mood=request when=negation kind=constraint
+@en.goal.kind.2 en.goal.kind mood=request when=limit kind=constraint
+@en.goal.kind.3 en.goal.kind mood=request when=scope kind=constraint
+@en.goal.kind.4 en.goal.kind mood=request when=show_verb kind=query
+@en.goal.kind.5 en.goal.kind mood=request kind=task
+@en.goal.kind.6 en.goal.kind mood=question when=quantity_asked when=same_text_statements kind=task
+@en.goal.kind.7 en.goal.kind mood=question kind=query
+@en.goal.kind.8 en.goal.kind mood=statement kind=info
+@en.goal.kind.9 en.goal.kind mood=expressive kind=expressive
+
+# Thing: the type of the wire of a described thing (docs/semantic-goal/form.md, "New, known, or to be made").
+# sign: known ("the", "my", "this", a name, a pronoun with nothing before it) or new ("a", "an", "some", a number,
+# or nothing). goal: the type of the goal the thing is said in.
+@en.goal.thing.1 en.goal.thing sign=known kind=query
+@en.goal.thing.2 en.goal.thing sign=new goal=info kind=info
+@en.goal.thing.3 en.goal.thing sign=new goal=query kind=query
+@en.goal.thing.4 en.goal.thing sign=new goal=task kind=task
+@en.goal.thing.5 en.goal.thing sign=new goal=constraint kind=constraint
+@en.goal.thing.6 en.goal.thing sign=new goal=expressive kind=info
