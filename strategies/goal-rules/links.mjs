@@ -36,7 +36,8 @@ export function expand(value) {
 function kindOf(unit, sameTextStatements) {
   if (unit.kind === 'attachment') return 'attachment'
   if (unit.kind === 'expressive') return 'expressive'
-  if (unit.kind === 'thing') return unit.question || unit.node.sign === 'known' ? 'query' : 'info'
+  // A known thing said alone ("the Jan the 19th please") asks for it; among statements of the same text it is told.
+  if (unit.kind === 'thing') return unit.question || unit.node.sign === 'known' && !sameTextStatements ? 'query' : 'info'
   const facts = {...unit.flags, same_text_statements: sameTextStatements}
   const row = tables.kinds.find(r => one(r, 'mood') === unit.mood && (r.attrs.when ?? []).every(c => facts[c]))
   return row ? one(row, 'kind') : 'info'
