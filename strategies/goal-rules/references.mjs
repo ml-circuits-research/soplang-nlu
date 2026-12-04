@@ -60,7 +60,8 @@ function bindAttachment(memory, text, unit) {
     .map(m => ({label: m.node.concept, weight: -Math.abs(m.part - partIndex) + (m.node.pointing ? 0.5 : 0), value: m.node}))
   const choice = decide(memory, 'attachment-target', candidates, {part: unit.part})
   if (choice) { a.concept = choice.value.concept; choice.value.target = {node: a} }
-  else a.concept = /code/u.test(a.cue ?? '') ? 'code' : a.cue === 'list after a colon' ? 'list' : 'text'
+  // No phrase names it: the attachment has no concept (the user did not call it anything).
+  else count(memory, 'attachmentsWithoutName')
 }
 
 function bindName(memory, n) {
@@ -78,6 +79,7 @@ function bindPronoun(memory, ref) {
     if (target?.node?.kind === 'ref' && !target.node.target) continue
     if (target?.node === ref) continue
     if (ref.refKind === 'pronoun' && m.subjectOf && m.subjectOf === ref.clause) continue
+    if (m.node && m.node.uid === ref.clause) continue   // the thing the pronoun itself hangs on ("40% of them")
     if (ref.refKind === 'reflexive' && m.subjectOf !== ref.clause) continue
     const number = m.group ? 'plural' : m.node?.kind === 'ref' ? (m.node.target?.group ? 'plural' : m.number) : m.number
     if (ref.number && number && ref.number !== number) continue
@@ -110,6 +112,13 @@ function bindDefinite(memory, n) {
 }
 
 function bindOne(memory, n) {
+  if (n.partitive) {
+    // "one of the cookies": one of the things named after "of".
+    const source = resolved({node: n.partitive})?.node
+    n.concept = source?.concept ?? (n.number === 'plural' ? 'ones' : 'one')
+    if (!n.slots.some(([k]) => k === 'quantity') && n.number !== 'plural') n.slots.unshift(['quantity', {num: 1}])
+    return
+  }
   const candidates = memory.mentions.filter(m => m.node && m.node !== n && before(m, n)).map(m => resolved({node: m.node})?.node)
     .filter(t => t && t !== n && t.kind === 'thing' && t.concept && !t.refKind)
   const unique = [...new Set(candidates)]

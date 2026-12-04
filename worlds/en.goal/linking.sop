@@ -8,8 +8,11 @@
 #               number word; quantity = the thing has a number word);
 #   may=R       a role the word can have when it is not decided: the candidates of the decision point "role of a
 #               linking word". When no row decides, the linking word stays as its own key.
-# The schema (schemas/semantic-goal/schema.sop) declares every word that can stay as a key.
+# The schema (schemas/semantic-goal/schema.sop) declares every word that can stay as a key. A marker of several words
+# ("out of", "based on") is read by its first word when that word has rows here, otherwise by its last linking word.
 @en.goal.link.about en.goal.linking word="about" sure=topic
+@en.goal.link.out en.goal.linking word="out" sure=source
+@en.goal.link.off en.goal.linking word="off" sure=source
 @en.goal.link.into en.goal.linking word="into" sure=destination
 @en.goal.link.onto en.goal.linking word="onto" sure=destination
 @en.goal.link.toward en.goal.linking word="toward" sure=destination
