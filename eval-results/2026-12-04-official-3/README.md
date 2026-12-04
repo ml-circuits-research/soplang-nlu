@@ -39,7 +39,7 @@ written by Codex and judged by a separate Codex call, mostly 21-40 words), K = 3
 | --- | ---: | ---: |
 | NLU messages | 90.2% | 90.8% |
 | Real pieces | 65.9% | 67.1% |
-| 1-5 / 6-10 / 11-20 words | 86.0 / 76.1 / 63.0% (c12 for reference: 86.1 / 75.9 / 62.6%) | 86.1 / 79.3 / 63.0% |
+| 1-5 / 6-10 / 11-20 words | 85.4 / 75.4 / 64.2% | 86.1 / 79.3 / 63.0% |
 | 21-40 words | 32.8% | 35.5% |
 | 41+ words | 9.7% | 14.0% |
 | Real turns, every piece accepted | 41.2% | 42.2% |
