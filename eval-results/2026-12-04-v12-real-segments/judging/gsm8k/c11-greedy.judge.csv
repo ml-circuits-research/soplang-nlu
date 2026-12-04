@@ -1,0 +1,835 @@
+n,text,sop
+1,"If Willy watches 2 episodes a day, how many days will it take for Willy to finish the entire series?","@x0 syntax.relation marker=""If"" from=$x7 to=$x5
+@x1 syntax.nominal dependent=""Willy"" head=""watches""
+@x3 syntax.nominal dependent=""2"" head=""episodes""
+@x4 syntax.nominal dependent=""a"" head=""day""
+@x6 syntax.nominal dependent=""how"" dependent=""many"" head=""days""
+@x7 syntax.clause form=interrogative auxiliary=""will"" verb=""take"" complement=$x6 subject=$x8
+@x8 syntax.nominal head=""it""
+@x9 syntax.relation marker=""for"" marker=""to"" from=$x7 to=$x11
+@x10 syntax.nominal head=""Willy""
+@x11 syntax.clause form=nonfinite verb=""finish"" subject=$x10 complement=$x12
+@x12 syntax.nominal dependent=""the"" dependent=""entire"" head=""series""
+@x2 syntax.relation from=$x1 to=$x3
+@x5 syntax.clause form=fragment complement=$x1 complement=$x4"
+2,The polo shirts are $50 each at the regular price.,"@x0 syntax.nominal dependent=""The"" dependent=""polo"" head=""shirts""
+@x1 syntax.clause form=declarative verb=""are"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""$"" head=""50"" dependent=""each""
+@x3 syntax.relation marker=""at"" from=$x2 to=$x4
+@x4 syntax.nominal dependent=""the"" dependent=""regular"" head=""price"""
+4,"If a kilogram of sugar costs $1.50, then how much is the price of three kilograms of sugar and a kilogram of salt?","@x0 syntax.relation marker=""If"" from=$x6 to=$x1
+@x1 syntax.nominal dependent=""a"" head=""kilogram""
+@x2 syntax.relation marker=""of"" from=$x1 to=$x3
+@x3 syntax.nominal dependent=""sugar"" head=""costs""
+@x5 syntax.nominal dependent=""$"" head=""1.50""
+@x6 syntax.clause form=imperative modifier=""then"" modifier=""how"" modifier=""much"" verb=""is"" complement=$x12
+@x7 syntax.nominal dependent=""the"" head=""price""
+@x8 syntax.relation marker=""of"" from=$x7 to=$x9
+@x9 syntax.nominal dependent=""three"" head=""kilograms""
+@x10 syntax.relation marker=""of"" from=$x9 to=$x11
+@x11 syntax.nominal head=""sugar""
+@x12 syntax.coordination conjunction=""and"" conjunct=$x7 conjunct=$x13
+@x13 syntax.nominal dependent=""a"" head=""kilogram""
+@x14 syntax.relation marker=""of"" from=$x13 to=$x15
+@x15 syntax.nominal head=""salt""
+@x4 syntax.relation from=$x1 to=$x5"
+5,He gets fouled 5 times a game.,"@x0 syntax.nominal head=""He""
+@x1 syntax.clause form=declarative verb=""gets"" subject=$x0 complement=$x2 complement=$x3
+@x2 syntax.nominal head=""fouled""
+@x3 syntax.nominal dependent=""5"" head=""times""
+@x5 syntax.nominal dependent=""a"" head=""game""
+@x4 syntax.relation from=$x3 to=$x5"
+6,"If I give my cat 60 grams per day and I always fill her bowl every 3 days, how much does her bowl weigh if after I ended up refilling her empty bowl she only ate 14 grams?","@x0 syntax.relation marker=""If"" from=$x12 to=$x7
+@x1 syntax.nominal head=""I""
+@x2 syntax.clause form=declarative verb=""give"" subject=$x1 complement=$x3 complement=$x4
+@x3 syntax.nominal dependent=""my"" head=""cat""
+@x4 syntax.nominal dependent=""60"" head=""grams""
+@x5 syntax.relation marker=""per"" from=$x4 to=$x6
+@x6 syntax.nominal head=""day""
+@x7 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x9
+@x8 syntax.nominal head=""I""
+@x9 syntax.clause form=declarative modifier=""always"" verb=""fill"" subject=$x8 complement=$x10 complement=$x11
+@x10 syntax.nominal dependent=""her"" head=""bowl""
+@x11 syntax.nominal dependent=""every"" dependent=""3"" head=""days""
+@x12 syntax.clause form=interrogative modifier=""how"" modifier=""much"" verb=""does""
+@x13 syntax.nominal dependent=""her"" head=""bowl""
+@x15 syntax.clause form=nonfinite verb=""weigh"" subject=$x13
+@x16 syntax.relation marker=""if after"" from=$x15 to=$x18
+@x17 syntax.nominal head=""I""
+@x18 syntax.clause form=declarative verb=""ended"" modifier=""up"" subject=$x17
+@x20 syntax.clause form=nonfinite verb=""refilling"" complement=$x21
+@x21 syntax.nominal dependent=""her"" dependent=""empty"" head=""bowl""
+@x22 syntax.nominal head=""she""
+@x24 syntax.clause form=declarative modifier=""only"" verb=""ate"" subject=$x22 complement=$x25
+@x25 syntax.nominal dependent=""14"" head=""grams""
+@x14 syntax.relation from=$x12 to=$x15
+@x19 syntax.relation from=$x18 to=$x20
+@x23 syntax.relation from=$x21 to=$x24"
+7,Kataleya went to the store and bought 400 peaches sold at forty cents each.,"@x0 syntax.nominal head=""Kataleya""
+@x1 syntax.clause form=declarative verb=""went"" subject=$x0
+@x2 syntax.relation marker=""to"" from=$x1 to=$x3
+@x3 syntax.nominal dependent=""the"" head=""store""
+@x4 syntax.coordination conjunction=""and"" conjunct=$x1 conjunct=$x5
+@x5 syntax.clause form=declarative verb=""bought"" complement=$x6
+@x6 syntax.nominal dependent=""400"" head=""peaches""
+@x8 syntax.clause form=nonfinite verb=""sold""
+@x9 syntax.relation marker=""at"" from=$x5 to=$x10
+@x10 syntax.nominal dependent=""forty"" head=""cents""
+@x12 syntax.nominal head=""each""
+@x7 syntax.relation from=$x6 to=$x8
+@x11 syntax.relation from=$x10 to=$x12"
+8,"If Arthur sells all 2,000 cards of his and buys as many comic books as he can, how much money does he have leftover?","@x0 syntax.relation marker=""If"" from=$x13 to=$x6
+@x1 syntax.nominal head=""Arthur""
+@x2 syntax.clause form=declarative verb=""sells"" subject=$x1 complement=$x3
+@x3 syntax.nominal dependent=""all"" dependent=""2"" dependent=""000"" head=""cards""
+@x4 syntax.relation marker=""of"" from=$x3 to=$x5
+@x5 syntax.nominal head=""his""
+@x6 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x7
+@x7 syntax.clause form=declarative verb=""buys"" complement=$x8
+@x8 syntax.nominal dependent=""as"" dependent=""many"" dependent=""comic"" head=""books""
+@x9 syntax.relation marker=""as"" from=$x7 to=$x11
+@x10 syntax.nominal head=""he""
+@x11 syntax.clause form=declarative verb=""can"" subject=$x10
+@x12 syntax.nominal dependent=""how"" dependent=""much"" head=""money""
+@x13 syntax.clause form=interrogative auxiliary=""does"" verb=""have"" complement=$x12 subject=$x14
+@x14 syntax.nominal head=""he""
+@x16 syntax.nominal head=""leftover""
+@x15 syntax.relation from=$x12 to=$x16"
+9,"Through advertising, 8 more became interested but a fourth of these dropped out within a day.","@x0 syntax.relation marker=""Through"" from=$x3 to=$x1
+@x1 syntax.nominal head=""advertising""
+@x2 syntax.nominal head=""8""
+@x3 syntax.clause form=declarative modifier=""more"" verb=""became"" modifier=""interested"" subject=$x2
+@x4 syntax.coordination conjunction=""but"" conjunct=$x3 conjunct=$x8
+@x5 syntax.nominal dependent=""a"" head=""fourth""
+@x6 syntax.relation marker=""of"" from=$x5 to=$x7
+@x7 syntax.nominal head=""these""
+@x8 syntax.clause form=nonfinite verb=""dropped"" modifier=""out"" subject=$x5
+@x9 syntax.relation marker=""within"" from=$x8 to=$x10
+@x10 syntax.nominal dependent=""a"" head=""day"""
+10,"At a laundromat, it costs $4 for a washer and a quarter for every 10 minutes in the dryer.","@x0 syntax.relation marker=""At"" from=$x3 to=$x1
+@x1 syntax.nominal dependent=""a"" head=""laundromat""
+@x2 syntax.nominal head=""it""
+@x3 syntax.clause form=declarative verb=""costs"" subject=$x2 complement=$x4
+@x4 syntax.nominal dependent=""$"" head=""4""
+@x5 syntax.relation marker=""for"" from=$x3 to=$x7
+@x6 syntax.nominal dependent=""a"" head=""washer""
+@x7 syntax.coordination conjunction=""and"" conjunct=$x6 conjunct=$x8
+@x8 syntax.nominal dependent=""a"" head=""quarter""
+@x9 syntax.relation marker=""for"" from=$x3 to=$x10
+@x10 syntax.nominal dependent=""every"" dependent=""10"" head=""minutes""
+@x11 syntax.relation marker=""in"" from=$x10 to=$x12
+@x12 syntax.nominal dependent=""the"" head=""dryer"""
+11,"Rhett has been late on two of his monthly rent payments, but his landlord does not charge late fees and so he will be able to pay their total cost with 3/5 of his next month's salary after taxes.","@x0 syntax.nominal head=""Rhett""
+@x1 syntax.clause form=declarative auxiliary=""has"" verb=""been"" modifier=""late"" subject=$x0
+@x2 syntax.relation marker=""on"" from=$x1 to=$x3
+@x3 syntax.nominal head=""two""
+@x4 syntax.relation marker=""of"" from=$x3 to=$x5
+@x5 syntax.nominal dependent=""his"" dependent=""monthly"" dependent=""rent"" head=""payments""
+@x6 syntax.coordination conjunction=""but"" conjunction=""and"" conjunct=$x1 conjunct=$x8 conjunct=$x10
+@x7 syntax.nominal dependent=""his"" head=""landlord""
+@x8 syntax.clause form=declarative auxiliary=""does"" negation=""not"" verb=""charge"" subject=$x7 complement=$x9
+@x9 syntax.nominal dependent=""late"" head=""fees""
+@x10 syntax.clause form=declarative modifier=""so"" auxiliary=""will"" verb=""be"" modifier=""able"" subject=$x11
+@x11 syntax.nominal head=""he""
+@x12 syntax.relation marker=""to"" from=$x10 to=$x13
+@x13 syntax.clause form=nonfinite verb=""pay"" complement=$x14
+@x14 syntax.nominal dependent=""their"" dependent=""total"" head=""cost""
+@x15 syntax.relation marker=""with"" from=$x13 to=$x16
+@x16 syntax.nominal head=""3/5""
+@x17 syntax.relation marker=""of"" from=$x16 to=$x20
+@x18 syntax.nominal dependent=""his"" dependent=""next"" head=""month""
+@x19 syntax.relation marker=""'s"" from=$x20 to=$x18
+@x20 syntax.nominal head=""salary""
+@x21 syntax.relation marker=""after"" from=$x13 to=$x22
+@x22 syntax.nominal head=""taxes"""
+12,"He puts $2 away in January, $4 away in February, $8 away in March, $16 away in April and follows this savings pattern through to December.","@x0 syntax.nominal head=""He""
+@x1 syntax.clause form=declarative verb=""puts"" modifier=""away"" modifier=""away"" modifier=""away"" modifier=""away"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""$"" head=""2""
+@x3 syntax.relation marker=""in"" from=$x1 to=$x4
+@x4 syntax.nominal head=""January""
+@x6 syntax.nominal dependent=""$"" head=""4""
+@x7 syntax.relation marker=""in"" from=$x1 to=$x8
+@x8 syntax.nominal head=""February""
+@x10 syntax.nominal dependent=""$"" head=""8""
+@x11 syntax.relation marker=""in"" from=$x1 to=$x12
+@x12 syntax.nominal head=""March""
+@x14 syntax.nominal dependent=""$"" head=""16""
+@x15 syntax.relation marker=""in"" from=$x1 to=$x16
+@x16 syntax.nominal head=""April""
+@x17 syntax.coordination conjunction=""and"" conjunct=$x1 conjunct=$x18
+@x18 syntax.clause form=declarative verb=""follows"" modifier=""through"" complement=$x19
+@x19 syntax.nominal dependent=""this"" dependent=""savings"" head=""pattern""
+@x20 syntax.relation marker=""to"" from=$x18 to=$x21
+@x21 syntax.nominal head=""December""
+@x5 syntax.relation from=$x4 to=$x6
+@x9 syntax.relation from=$x8 to=$x10
+@x13 syntax.relation from=$x12 to=$x14"
+13,"Jean the jaguar has a beautiful fur coat containing a pattern of many rose-shaped spots, as unique as a human fingerprint.","@x0 syntax.nominal head=""Jean""
+@x1 syntax.nominal dependent=""the"" head=""jaguar""
+@x2 syntax.clause form=declarative verb=""has"" complement=$x0 subject=$x1 complement=$x3
+@x3 syntax.nominal dependent=""a"" dependent=""beautiful"" dependent=""fur"" head=""coat""
+@x5 syntax.clause form=nonfinite verb=""containing"" complement=$x6
+@x6 syntax.nominal dependent=""a"" head=""pattern""
+@x7 syntax.relation marker=""of"" from=$x6 to=$x8
+@x8 syntax.nominal dependent=""many"" dependent=""rose"" dependent=""shaped"" head=""spots""
+@x9 syntax.relation marker=""as"" from=$x2 to=$x10
+@x10 syntax.nominal head=""unique""
+@x11 syntax.relation marker=""as"" from=$x10 to=$x12
+@x12 syntax.nominal dependent=""a"" dependent=""human"" head=""fingerprint""
+@x4 syntax.relation from=$x3 to=$x5"
+14,How many of the balls are neither red nor blue?,"@x0 syntax.nominal dependent=""How"" head=""many""
+@x1 syntax.relation marker=""of"" from=$x0 to=$x2
+@x2 syntax.nominal dependent=""the"" head=""balls""
+@x3 syntax.clause form=interrogative verb=""are"" complement=$x0 subject=$x5
+@x4 syntax.nominal dependent=""neither"" head=""red""
+@x5 syntax.coordination conjunction=""nor"" conjunct=$x4 conjunct=$x6
+@x6 syntax.nominal head=""blue"""
+15,"Twice Angie's age, plus 4, is 20.","@x0 syntax.clause form=fragment modifier=""Twice"" complement=$x4
+@x1 syntax.nominal head=""Angie""
+@x2 syntax.relation marker=""'s"" from=$x3 to=$x1
+@x3 syntax.nominal head=""age""
+@x4 syntax.coordination conjunction=""plus"" conjunct=$x3 conjunct=$x5
+@x5 syntax.nominal head=""4""
+@x6 syntax.clause form=interrogative verb=""is"" subject=$x7
+@x7 syntax.nominal head=""20"""
+16,"He loses 20 percent to taxes, 10 percent to healthcare, and 800$ to local union dues.","@x0 syntax.nominal head=""He""
+@x1 syntax.clause form=declarative verb=""loses"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""20"" head=""percent""
+@x3 syntax.relation marker=""to"" from=$x2 to=$x4
+@x4 syntax.nominal head=""taxes""
+@x6 syntax.nominal dependent=""10"" head=""percent""
+@x7 syntax.relation marker=""to"" from=$x6 to=$x8
+@x8 syntax.nominal head=""healthcare""
+@x9 syntax.coordination conjunction=""and"" conjunct=$x6 conjunct=$x10
+@x10 syntax.nominal dependent=""800"" head=""$""
+@x11 syntax.relation marker=""to"" from=$x10 to=$x12
+@x12 syntax.nominal dependent=""local"" dependent=""union"" head=""dues""
+@x5 syntax.relation from=$x2 to=$x9"
+17,Dane’s daughters harvested the flowers and split them between 5 different baskets.,"@x0 syntax.nominal head=""Dane""
+@x1 syntax.relation marker=""’s"" from=$x2 to=$x0
+@x2 syntax.nominal head=""daughters""
+@x3 syntax.clause form=declarative verb=""harvested"" subject=$x2 complement=$x4
+@x4 syntax.nominal dependent=""the"" head=""flowers""
+@x5 syntax.coordination conjunction=""and"" conjunct=$x3 conjunct=$x6
+@x6 syntax.clause form=nonfinite verb=""split"" complement=$x7
+@x7 syntax.nominal head=""them""
+@x8 syntax.relation marker=""between"" from=$x6 to=$x9
+@x9 syntax.nominal dependent=""5"" dependent=""different"" head=""baskets"""
+18,"He bought 3 sandwiches, for $3 each, and a bottle of water for $2.","@x0 syntax.nominal head=""He""
+@x1 syntax.clause form=declarative verb=""bought"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""3"" head=""sandwiches""
+@x3 syntax.relation marker=""for"" from=$x1 to=$x4
+@x4 syntax.nominal dependent=""$"" head=""3""
+@x6 syntax.nominal head=""each""
+@x7 syntax.coordination conjunction=""and"" conjunct=$x1 conjunct=$x13
+@x8 syntax.nominal dependent=""a"" head=""bottle""
+@x9 syntax.relation marker=""of"" from=$x8 to=$x10
+@x10 syntax.nominal head=""water""
+@x11 syntax.relation marker=""for"" from=$x8 to=$x12
+@x12 syntax.nominal dependent=""$"" head=""2""
+@x5 syntax.relation from=$x4 to=$x6
+@x13 syntax.clause form=fragment complement=$x8"
+19,Diane bakes four trays with 25 gingerbreads in each tray and three trays with 20 gingerbreads in each tray.,"@x0 syntax.clause form=imperative discourse=""Diane"" verb=""bakes"" complement=$x1
+@x1 syntax.nominal dependent=""four"" head=""trays""
+@x2 syntax.relation marker=""with"" from=$x1 to=$x6
+@x3 syntax.nominal dependent=""25"" head=""gingerbreads""
+@x4 syntax.relation marker=""in"" from=$x3 to=$x5
+@x5 syntax.nominal dependent=""each"" head=""tray""
+@x6 syntax.coordination conjunction=""and"" conjunct=$x3 conjunct=$x7
+@x7 syntax.nominal dependent=""three"" head=""trays""
+@x8 syntax.relation marker=""with"" from=$x7 to=$x9
+@x9 syntax.nominal dependent=""20"" head=""gingerbreads""
+@x10 syntax.relation marker=""in"" from=$x9 to=$x11
+@x11 syntax.nominal dependent=""each"" head=""tray"""
+20,The procedure cost $5000 but the insurance covers all but 20% of this.,"@x0 syntax.nominal dependent=""The"" head=""procedure""
+@x1 syntax.clause form=declarative verb=""cost"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""$"" head=""5000""
+@x3 syntax.coordination conjunction=""but"" conjunct=$x1 conjunct=$x5
+@x4 syntax.nominal dependent=""the"" head=""insurance""
+@x5 syntax.clause form=declarative verb=""covers"" subject=$x4 complement=$x6
+@x6 syntax.nominal head=""all""
+@x7 syntax.relation marker=""but"" from=$x6 to=$x8
+@x8 syntax.nominal dependent=""20"" head=""%""
+@x9 syntax.relation marker=""of"" from=$x8 to=$x10
+@x10 syntax.nominal head=""this"""
+21,Olivia pays 4 quarters for chips and 12 quarters for soda.,"@x0 syntax.nominal head=""Olivia""
+@x1 syntax.clause form=declarative verb=""pays"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""4"" head=""quarters""
+@x3 syntax.relation marker=""for"" from=$x1 to=$x5
+@x4 syntax.nominal head=""chips""
+@x5 syntax.coordination conjunction=""and"" conjunct=$x4 conjunct=$x6
+@x6 syntax.nominal dependent=""12"" head=""quarters""
+@x7 syntax.relation marker=""for"" from=$x1 to=$x8
+@x8 syntax.nominal head=""soda"""
+22,Julio receives a $1 commission for every customer that buys in Edgars Fashion Store.,"@x0 syntax.nominal head=""Julio""
+@x1 syntax.clause form=declarative verb=""receives"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""a"" dependent=""$"" dependent=""1"" head=""commission""
+@x3 syntax.relation marker=""for"" from=$x1 to=$x4
+@x4 syntax.nominal dependent=""every"" head=""customer""
+@x5 syntax.relation marker=""that"" from=$x4 to=$x6
+@x6 syntax.clause form=declarative verb=""buys""
+@x7 syntax.relation marker=""in"" from=$x6 to=$x8
+@x8 syntax.nominal dependent=""Edgars"" dependent=""Fashion"" head=""Store"""
+24,Heather made four times as many pizzas as Craig made on their first day at work at Mr. Pizza Inns.,"@x0 syntax.nominal head=""Heather""
+@x1 syntax.clause form=declarative verb=""made"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""four"" head=""times""
+@x3 syntax.relation marker=""as"" from=$x1 to=$x4
+@x4 syntax.nominal dependent=""many"" head=""pizzas""
+@x5 syntax.relation marker=""as"" from=$x4 to=$x6
+@x6 syntax.nominal head=""Craig""
+@x8 syntax.clause form=nonfinite verb=""made""
+@x9 syntax.relation marker=""on"" from=$x8 to=$x10
+@x10 syntax.nominal dependent=""their"" dependent=""first"" head=""day""
+@x11 syntax.relation marker=""at"" from=$x8 to=$x12
+@x12 syntax.nominal head=""work""
+@x13 syntax.relation marker=""at"" from=$x8 to=$x14
+@x14 syntax.nominal dependent=""Mr"" dependent=""Pizza"" head=""Inns""
+@x7 syntax.relation from=$x4 to=$x8"
+25,Tony drinks 72 ounces of water per day.,"@x0 syntax.nominal dependent=""Tony"" head=""drinks""
+@x1 syntax.nominal dependent=""72"" head=""ounces""
+@x2 syntax.relation marker=""of"" from=$x1 to=$x3
+@x3 syntax.nominal head=""water""
+@x4 syntax.relation marker=""per"" from=$x6 to=$x5
+@x5 syntax.nominal head=""day""
+@x6 syntax.clause form=fragment complement=$x0 complement=$x1"
+26,Chenny has 10 pieces of candies to be given out to her friends.,"@x0 syntax.nominal head=""Chenny""
+@x1 syntax.clause form=declarative verb=""has"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""10"" head=""pieces""
+@x3 syntax.relation marker=""of"" from=$x2 to=$x4
+@x4 syntax.nominal head=""candies""
+@x5 syntax.relation marker=""to"" from=$x1 to=$x6
+@x6 syntax.clause form=nonfinite auxiliary=""be"" verb=""given"" modifier=""out"" subject=$x2
+@x7 syntax.relation marker=""to"" from=$x6 to=$x8
+@x8 syntax.nominal dependent=""her"" head=""friends"""
+27,"If Amy is 150 cm tall, how many centimeters tall is Angela?","@x0 syntax.relation marker=""If"" from=$x7 to=$x2
+@x1 syntax.nominal head=""Amy""
+@x2 syntax.clause form=declarative verb=""is"" modifier=""tall"" subject=$x1 complement=$x3
+@x3 syntax.nominal dependent=""150"" head=""cm""
+@x4 syntax.nominal dependent=""how"" dependent=""many"" head=""centimeters""
+@x5 syntax.clause form=interrogative modifier=""tall"" verb=""is"" complement=$x4 subject=$x6
+@x6 syntax.nominal head=""Angela""
+@x7 syntax.clause form=fragment"
+28,How many more of these books has Peter read than his brother?,"@x0 syntax.nominal dependent=""How"" dependent=""many"" dependent=""more"" dependent=""of"" dependent=""these"" head=""books""
+@x1 syntax.clause form=interrogative auxiliary=""has"" verb=""read"" complement=$x0 subject=$x2
+@x2 syntax.nominal head=""Peter""
+@x3 syntax.relation marker=""than"" from=$x1 to=$x4
+@x4 syntax.nominal dependent=""his"" head=""brother"""
+29,"If Lyn donates $240 to a private organization each year where 1/3 of it goes to the community pantry project, 1/2 goes to the local crisis fund, 1/4 of the remaining goes to livelihood project funds, and the rest is for contingency funds.","@x0 syntax.relation marker=""If"" from=$x16 to=$x2
+@x1 syntax.nominal head=""Lyn""
+@x2 syntax.clause form=declarative verb=""donates"" subject=$x1 complement=$x3 complement=$x6
+@x3 syntax.nominal dependent=""$"" head=""240""
+@x4 syntax.relation marker=""to"" from=$x2 to=$x5
+@x5 syntax.nominal dependent=""a"" dependent=""private"" head=""organization""
+@x6 syntax.nominal dependent=""each"" head=""year""
+@x7 syntax.relation marker=""where"" from=$x6 to=$x11
+@x8 syntax.nominal head=""1/3""
+@x9 syntax.relation marker=""of"" from=$x8 to=$x10
+@x10 syntax.nominal head=""it""
+@x11 syntax.clause form=declarative verb=""goes"" subject=$x8
+@x12 syntax.relation marker=""to"" from=$x11 to=$x13
+@x13 syntax.nominal dependent=""the"" dependent=""community"" dependent=""pantry"" head=""project""
+@x15 syntax.nominal dependent=""1"" head=""2""
+@x16 syntax.clause form=declarative verb=""goes""
+@x17 syntax.relation marker=""to"" from=$x16 to=$x18
+@x18 syntax.nominal dependent=""the"" dependent=""local"" dependent=""crisis"" head=""fund""
+@x20 syntax.nominal head=""1/4""
+@x21 syntax.relation marker=""of"" from=$x20 to=$x22
+@x22 syntax.nominal dependent=""the"" head=""remaining""
+@x23 syntax.clause form=declarative verb=""goes""
+@x24 syntax.relation marker=""to"" from=$x23 to=$x25
+@x25 syntax.clause form=nonfinite verb=""livelihood"" complement=$x26
+@x26 syntax.nominal dependent=""project"" head=""funds""
+@x27 syntax.coordination conjunction=""and"" conjunct=$x23 conjunct=$x29
+@x28 syntax.nominal dependent=""the"" head=""rest""
+@x29 syntax.clause form=declarative verb=""is"" subject=$x28
+@x30 syntax.relation marker=""for"" from=$x29 to=$x31
+@x31 syntax.nominal dependent=""contingency"" head=""funds""
+@x14 syntax.relation from=$x13 to=$x15
+@x19 syntax.relation from=$x18 to=$x20"
+31,Each ice cream cone cost $5 and each cup of pudding cost $2.,"@x0 syntax.nominal dependent=""Each"" dependent=""ice"" dependent=""cream"" head=""cone""
+@x1 syntax.clause form=declarative verb=""cost"" subject=$x0 complement=$x3
+@x2 syntax.nominal dependent=""$"" head=""5""
+@x3 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x4
+@x4 syntax.nominal dependent=""each"" head=""cup""
+@x5 syntax.relation marker=""of"" from=$x4 to=$x6
+@x6 syntax.nominal head=""pudding""
+@x8 syntax.clause form=nonfinite verb=""cost"" complement=$x9 subject=$x3
+@x9 syntax.nominal dependent=""$"" head=""2""
+@x7 syntax.relation from=$x1 to=$x8"
+32,Maryann spends seven times as long doing accounting as calling clients.,"@x0 syntax.clause form=declarative discourse=""Maryann"" verb=""spends"" complement=$x1
+@x1 syntax.nominal dependent=""seven"" head=""times""
+@x2 syntax.relation marker=""as long"" from=$x0 to=$x3
+@x3 syntax.clause form=nonfinite verb=""doing"" complement=$x4
+@x4 syntax.nominal head=""accounting""
+@x5 syntax.relation marker=""as"" from=$x3 to=$x6
+@x6 syntax.clause form=nonfinite verb=""calling"" complement=$x7
+@x7 syntax.nominal head=""clients"""
+35,He also bought 3 oranges for $2.70 and plans to sell them at $1 each.,"@x0 syntax.nominal head=""He""
+@x1 syntax.clause form=declarative modifier=""also"" verb=""bought"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""3"" head=""oranges""
+@x3 syntax.relation marker=""for"" from=$x1 to=$x4
+@x4 syntax.nominal dependent=""$"" head=""2.70""
+@x5 syntax.coordination conjunction=""and"" conjunct=$x1 conjunct=$x14
+@x6 syntax.nominal head=""plans""
+@x7 syntax.relation marker=""to"" from=$x6 to=$x8
+@x8 syntax.clause form=nonfinite verb=""sell"" complement=$x9
+@x9 syntax.nominal head=""them""
+@x10 syntax.relation marker=""at"" from=$x8 to=$x11
+@x11 syntax.nominal dependent=""$"" head=""1""
+@x13 syntax.nominal head=""each""
+@x12 syntax.relation from=$x11 to=$x13
+@x14 syntax.clause form=fragment complement=$x6 ellipsis=$x1"
+36,"He bought 6 kilos of potatoes for $2 per kilo, 9 kilos of tomato for $3 per kilo, 5 kilos of cucumbers for $4 per kilo, and 3 kilos of bananas for $5 per kilo.","@x0 syntax.nominal head=""He""
+@x1 syntax.clause form=declarative verb=""bought"" subject=$x0 complement=$x2 complement=$x23
+@x2 syntax.nominal dependent=""6"" head=""kilos""
+@x3 syntax.relation marker=""of"" from=$x2 to=$x4
+@x4 syntax.nominal head=""potatoes""
+@x5 syntax.relation marker=""for"" from=$x1 to=$x6
+@x6 syntax.nominal dependent=""$"" head=""2""
+@x7 syntax.relation marker=""per"" from=$x6 to=$x8
+@x8 syntax.nominal head=""kilo""
+@x9 syntax.nominal dependent=""9"" head=""kilos""
+@x10 syntax.relation marker=""of"" from=$x9 to=$x11
+@x11 syntax.nominal head=""tomato""
+@x12 syntax.relation marker=""for"" from=$x9 to=$x13
+@x13 syntax.nominal dependent=""$"" head=""3""
+@x14 syntax.relation marker=""per"" from=$x13 to=$x15
+@x15 syntax.nominal head=""kilo""
+@x16 syntax.nominal dependent=""5"" head=""kilos""
+@x17 syntax.relation marker=""of"" from=$x16 to=$x18
+@x18 syntax.nominal head=""cucumbers""
+@x19 syntax.relation marker=""for"" from=$x16 to=$x20
+@x20 syntax.nominal dependent=""$"" head=""4""
+@x21 syntax.relation marker=""per"" from=$x20 to=$x22
+@x22 syntax.nominal head=""kilo""
+@x23 syntax.coordination conjunction=""and"" conjunct=$x9 conjunct=$x16 conjunct=$x24
+@x24 syntax.nominal dependent=""3"" head=""kilos""
+@x25 syntax.relation marker=""of"" from=$x24 to=$x26
+@x26 syntax.nominal head=""bananas""
+@x27 syntax.relation marker=""for"" from=$x1 to=$x28
+@x28 syntax.nominal dependent=""$"" head=""5""
+@x29 syntax.relation marker=""per"" from=$x28 to=$x30
+@x30 syntax.nominal head=""kilo"""
+37,"A pencil with an eraser, which costs $0.8 each, a regular pencil for $0.5 each, and a short pencil for $0.4 each.","@x0 syntax.nominal dependent=""A"" head=""pencil""
+@x1 syntax.relation marker=""with"" from=$x0 to=$x2
+@x2 syntax.nominal dependent=""an"" head=""eraser""
+@x3 syntax.nominal head=""which""
+@x5 syntax.clause form=declarative verb=""costs"" subject=$x3 complement=$x6
+@x6 syntax.nominal dependent=""$"" head=""0.8"" dependent=""each""
+@x7 syntax.nominal dependent=""a"" dependent=""regular"" head=""pencil""
+@x8 syntax.relation marker=""for"" from=$x7 to=$x9
+@x9 syntax.nominal dependent=""$"" head=""0.5""
+@x11 syntax.nominal head=""each""
+@x12 syntax.coordination conjunction=""and"" conjunct=$x0 conjunct=$x7 conjunct=$x13
+@x13 syntax.nominal dependent=""a"" dependent=""short"" head=""pencil""
+@x14 syntax.relation marker=""for"" from=$x13 to=$x15
+@x15 syntax.nominal dependent=""$"" head=""0.4""
+@x17 syntax.nominal head=""each""
+@x4 syntax.relation from=$x2 to=$x5
+@x10 syntax.relation from=$x9 to=$x11
+@x16 syntax.relation from=$x15 to=$x17
+@x18 syntax.clause form=fragment complement=$x12"
+38,"If Raj has eaten 70 bananas and has twice as many remaining in his basket, how many bananas were on the tree initially?","@x0 syntax.relation marker=""If"" from=$x10 to=$x4
+@x1 syntax.nominal head=""Raj""
+@x2 syntax.clause form=declarative auxiliary=""has"" verb=""eaten"" subject=$x1 complement=$x3
+@x3 syntax.nominal dependent=""70"" head=""bananas""
+@x4 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x5
+@x5 syntax.clause form=declarative verb=""has"" complement=$x6
+@x6 syntax.nominal dependent=""twice"" dependent=""as"" dependent=""many"" head=""remaining""
+@x7 syntax.relation marker=""in"" from=$x6 to=$x8
+@x8 syntax.nominal dependent=""his"" head=""basket""
+@x9 syntax.nominal dependent=""how"" dependent=""many"" head=""bananas""
+@x10 syntax.clause form=interrogative verb=""were"" modifier=""initially"" subject=$x9
+@x11 syntax.relation marker=""on"" from=$x10 to=$x12
+@x12 syntax.nominal dependent=""the"" head=""tree"""
+39,"Safari National park has 100 lions, half as many snakes, and 10 fewer giraffes than snakes.","@x0 syntax.nominal dependent=""Safari"" dependent=""National"" head=""park""
+@x1 syntax.clause form=declarative verb=""has"" subject=$x0 complement=$x6
+@x2 syntax.nominal dependent=""100"" head=""lions""
+@x3 syntax.nominal head=""half""
+@x4 syntax.relation marker=""as"" from=$x3 to=$x5
+@x5 syntax.nominal dependent=""many"" head=""snakes""
+@x6 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x3 conjunct=$x7
+@x7 syntax.nominal dependent=""10"" dependent=""fewer"" head=""giraffes""
+@x8 syntax.relation marker=""than"" from=$x7 to=$x9
+@x9 syntax.nominal head=""snakes"""
+40,On Thursday she rode as many as the sum of the kilometers from Monday and Wednesday.,"@x0 syntax.relation marker=""On"" from=$x3 to=$x1
+@x1 syntax.nominal head=""Thursday""
+@x2 syntax.nominal head=""she""
+@x3 syntax.clause form=declarative verb=""rode"" subject=$x2
+@x4 syntax.relation marker=""as"" from=$x3 to=$x5
+@x5 syntax.nominal head=""many""
+@x6 syntax.relation marker=""as"" from=$x3 to=$x7
+@x7 syntax.nominal dependent=""the"" head=""sum""
+@x8 syntax.relation marker=""of"" from=$x7 to=$x9
+@x9 syntax.nominal dependent=""the"" head=""kilometers""
+@x10 syntax.relation marker=""from"" from=$x9 to=$x12
+@x11 syntax.nominal head=""Monday""
+@x12 syntax.coordination conjunction=""and"" conjunct=$x11 conjunct=$x13
+@x13 syntax.nominal head=""Wednesday"""
+42,"If 20 kids attend Saturday’s class and half that many attend Sunday’s class, how much money does she make?","@x0 syntax.relation marker=""If"" from=$x14 to=$x2
+@x1 syntax.nominal dependent=""20"" head=""kids""
+@x2 syntax.clause form=declarative verb=""attend"" subject=$x1 complement=$x6
+@x3 syntax.nominal head=""Saturday""
+@x4 syntax.relation marker=""’s"" from=$x5 to=$x3
+@x5 syntax.nominal head=""class""
+@x6 syntax.coordination conjunction=""and"" conjunct=$x5 conjunct=$x7
+@x7 syntax.nominal dependent=""half"" dependent=""that"" head=""many""
+@x9 syntax.clause form=nonfinite verb=""attend"" complement=$x12
+@x10 syntax.nominal head=""Sunday""
+@x11 syntax.relation marker=""’s"" from=$x12 to=$x10
+@x12 syntax.nominal head=""class""
+@x13 syntax.nominal dependent=""how"" dependent=""much"" head=""money""
+@x14 syntax.clause form=interrogative auxiliary=""does"" verb=""make"" complement=$x13 subject=$x15
+@x15 syntax.nominal head=""she""
+@x8 syntax.relation from=$x7 to=$x9"
+43,"If Beth loses 5 red, twice as many blue, and three times as many yellow ones than red ones, how many marbles does she have left?","@x0 syntax.relation marker=""If"" from=$x14 to=$x6
+@x1 syntax.nominal head=""Beth""
+@x2 syntax.clause form=declarative verb=""loses"" modifier=""red"" modifier=""twice"" subject=$x1 complement=$x3
+@x3 syntax.nominal head=""5""
+@x4 syntax.relation marker=""as"" from=$x2 to=$x5
+@x5 syntax.nominal dependent=""many"" head=""blue""
+@x6 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x12
+@x7 syntax.nominal dependent=""three"" head=""times""
+@x8 syntax.relation marker=""as"" from=$x7 to=$x9
+@x9 syntax.nominal dependent=""many"" dependent=""yellow"" head=""ones""
+@x10 syntax.relation marker=""than"" from=$x9 to=$x11
+@x11 syntax.nominal dependent=""red"" head=""ones""
+@x13 syntax.nominal dependent=""how"" dependent=""many"" head=""marbles""
+@x14 syntax.clause form=interrogative auxiliary=""does"" verb=""have"" complement=$x13 subject=$x15
+@x15 syntax.nominal head=""she""
+@x17 syntax.clause form=nonfinite verb=""left""
+@x12 syntax.clause form=fragment complement=$x7 ellipsis=$x2
+@x16 syntax.relation from=$x13 to=$x17"
+44,"If all the ground beef delivered by the three butchers weighed 100 pounds, how many packages did the third butcher deliver?","@x0 syntax.relation marker=""If"" from=$x5 to=$x2
+@x1 syntax.nominal dependent=""all"" dependent=""the"" dependent=""ground"" head=""beef""
+@x2 syntax.clause form=nonfinite verb=""delivered"" subject=$x1
+@x3 syntax.relation marker=""by"" from=$x2 to=$x4
+@x4 syntax.nominal dependent=""the"" dependent=""three"" head=""butchers""
+@x5 syntax.clause form=declarative verb=""weighed"" complement=$x6
+@x6 syntax.nominal dependent=""100"" head=""pounds""
+@x7 syntax.nominal dependent=""how"" dependent=""many"" head=""packages""
+@x8 syntax.clause form=interrogative auxiliary=""did"" verb=""deliver"" complement=$x7 subject=$x9
+@x9 syntax.nominal dependent=""the"" dependent=""third"" head=""butcher"""
+45,"If Ken's house is twice as far from Dawn's house as Mary's house along a certain road, and Ken's house is 4 miles away from Dawn's house along this same road, how much distance (in miles) will Ken cover if he goes from his house to Dawn's house, then Mary's, then back to Dawn's before going back to his own house?","@x0 syntax.relation marker=""If"" from=$x30 to=$x15
+@x1 syntax.nominal head=""Ken""
+@x2 syntax.relation marker=""'s"" from=$x3 to=$x1
+@x3 syntax.nominal head=""house""
+@x4 syntax.clause form=declarative verb=""is"" modifier=""twice"" modifier=""as"" modifier=""far"" subject=$x3
+@x5 syntax.relation marker=""from"" from=$x4 to=$x8
+@x6 syntax.nominal head=""Dawn""
+@x7 syntax.relation marker=""'s"" from=$x8 to=$x6
+@x8 syntax.nominal head=""house""
+@x9 syntax.relation marker=""as"" from=$x4 to=$x12
+@x10 syntax.nominal head=""Mary""
+@x11 syntax.relation marker=""'s"" from=$x12 to=$x10
+@x12 syntax.nominal head=""house""
+@x13 syntax.relation marker=""along"" from=$x4 to=$x14
+@x14 syntax.nominal dependent=""a"" dependent=""certain"" head=""road""
+@x15 syntax.coordination conjunction=""and"" conjunct=$x4 conjunct=$x19
+@x16 syntax.nominal head=""Ken""
+@x17 syntax.relation marker=""'s"" from=$x18 to=$x16
+@x18 syntax.nominal head=""house""
+@x19 syntax.clause form=declarative verb=""is"" subject=$x18 complement=$x20
+@x20 syntax.nominal dependent=""4"" head=""miles""
+@x21 syntax.relation marker=""away from"" from=$x20 to=$x24
+@x22 syntax.nominal head=""Dawn""
+@x23 syntax.relation marker=""'s"" from=$x24 to=$x22
+@x24 syntax.nominal head=""house""
+@x25 syntax.relation marker=""along"" from=$x19 to=$x26
+@x26 syntax.nominal dependent=""this"" dependent=""same"" head=""road""
+@x27 syntax.nominal dependent=""how"" dependent=""much"" head=""distance""
+@x28 syntax.relation marker=""in"" from=$x27 to=$x29
+@x29 syntax.nominal head=""miles""
+@x30 syntax.clause form=interrogative auxiliary=""will"" verb=""cover"" complement=$x27 subject=$x31
+@x31 syntax.nominal head=""Ken""
+@x32 syntax.relation marker=""if"" from=$x30 to=$x41
+@x33 syntax.nominal head=""he""
+@x34 syntax.clause form=declarative verb=""goes"" subject=$x33
+@x35 syntax.relation marker=""from"" from=$x34 to=$x36
+@x36 syntax.nominal dependent=""his"" head=""house""
+@x37 syntax.relation marker=""to"" from=$x34 to=$x40
+@x38 syntax.nominal head=""Dawn""
+@x39 syntax.relation marker=""'s"" from=$x40 to=$x38
+@x40 syntax.nominal head=""house""
+@x41 syntax.coordination conjunction=""then"" conjunction=""then"" conjunct=$x34 conjunct=$x43 conjunct=$x44
+@x42 syntax.nominal head=""Mary"" dependent=""'s""
+@x44 syntax.clause form=fragment modifier=""back"" ellipsis=$x34
+@x45 syntax.relation marker=""to"" from=$x44 to=$x46
+@x46 syntax.nominal head=""Dawn"" dependent=""'s""
+@x47 syntax.relation marker=""before"" from=$x44 to=$x48
+@x48 syntax.clause form=nonfinite verb=""going"" modifier=""back""
+@x49 syntax.relation marker=""to"" from=$x48 to=$x50
+@x50 syntax.nominal dependent=""his"" dependent=""own"" head=""house""
+@x43 syntax.clause form=fragment complement=$x42 ellipsis=$x34"
+46,"In a conference room, 40 chairs with a capacity of 2 people each were arranged in rows in preparation for the board meeting of a company, whose number of members was the same as the chairs' capacity.","@x0 syntax.relation marker=""In"" from=$x9 to=$x1
+@x1 syntax.nominal dependent=""a"" dependent=""conference"" head=""room""
+@x2 syntax.nominal dependent=""40"" head=""chairs""
+@x3 syntax.relation marker=""with"" from=$x2 to=$x4
+@x4 syntax.nominal dependent=""a"" head=""capacity""
+@x5 syntax.relation marker=""of"" from=$x4 to=$x6
+@x6 syntax.nominal dependent=""2"" head=""people""
+@x8 syntax.nominal head=""each""
+@x9 syntax.clause form=declarative auxiliary=""were"" verb=""arranged"" subject=$x2
+@x10 syntax.relation marker=""in"" from=$x9 to=$x11
+@x11 syntax.nominal head=""rows""
+@x12 syntax.relation marker=""in"" from=$x11 to=$x13
+@x13 syntax.nominal head=""preparation""
+@x14 syntax.relation marker=""for"" from=$x9 to=$x15
+@x15 syntax.nominal dependent=""the"" dependent=""board"" head=""meeting""
+@x16 syntax.relation marker=""of"" from=$x15 to=$x17
+@x17 syntax.nominal dependent=""a"" head=""company""
+@x18 syntax.nominal dependent=""whose"" head=""number""
+@x19 syntax.relation marker=""of"" from=$x18 to=$x20
+@x20 syntax.nominal head=""members""
+@x22 syntax.clause form=declarative verb=""was"" modifier=""capacity"" complement=$x18 subject=$x23
+@x23 syntax.nominal dependent=""the"" head=""same""
+@x24 syntax.relation marker=""as"" from=$x23 to=$x25
+@x25 syntax.nominal dependent=""the"" head=""chairs""
+@x7 syntax.relation from=$x6 to=$x8
+@x21 syntax.relation from=$x17 to=$x22"
+47,"They scored 2 home runs in the third inning, 1 home run in the fifth inning and 2 more home runs in the eighth inning.","@x0 syntax.nominal head=""They""
+@x1 syntax.clause form=declarative verb=""scored"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""2"" dependent=""home"" head=""runs""
+@x3 syntax.relation marker=""in"" from=$x2 to=$x4
+@x4 syntax.nominal dependent=""the"" dependent=""third"" head=""inning""
+@x5 syntax.nominal dependent=""1"" dependent=""home"" head=""run""
+@x6 syntax.relation marker=""in"" from=$x5 to=$x7
+@x7 syntax.nominal dependent=""the"" dependent=""fifth"" head=""inning""
+@x8 syntax.coordination conjunction=""and"" conjunct=$x5 conjunct=$x9
+@x9 syntax.nominal dependent=""2"" dependent=""more"" dependent=""home"" head=""runs""
+@x10 syntax.relation marker=""in"" from=$x9 to=$x11
+@x11 syntax.nominal dependent=""the"" dependent=""eighth"" head=""inning""
+@x12 syntax.clause form=fragment complement=$x8"
+48,"He takes out 4 pairs of pants, 4 jumpers, 4 pajama sets (top and bottom), and 20 t-shirts, then asks his friends if they have anything they want to donate.","@x0 syntax.nominal head=""He""
+@x1 syntax.clause form=declarative verb=""takes"" modifier=""out"" modifier=""top"" subject=$x0 complement=$x8
+@x2 syntax.nominal dependent=""4"" head=""pairs""
+@x3 syntax.relation marker=""of"" from=$x2 to=$x4
+@x4 syntax.nominal head=""pants""
+@x6 syntax.nominal dependent=""4"" head=""jumpers""
+@x7 syntax.nominal dependent=""4"" dependent=""pajama"" head=""sets""
+@x8 syntax.coordination conjunction=""and"" conjunction=""and"" conjunct=$x2 conjunct=$x7 conjunct=$x9 conjunct=$x10
+@x9 syntax.nominal head=""bottom""
+@x10 syntax.nominal dependent=""20"" head=""t-shirts""
+@x11 syntax.coordination conjunction=""then"" conjunct=$x1 conjunct=$x12
+@x12 syntax.clause form=declarative verb=""asks"" complement=$x13
+@x13 syntax.nominal dependent=""his"" head=""friends""
+@x14 syntax.relation marker=""if"" from=$x12 to=$x16
+@x15 syntax.nominal head=""they""
+@x16 syntax.clause form=declarative verb=""have"" subject=$x15 complement=$x17
+@x17 syntax.nominal head=""anything""
+@x18 syntax.nominal head=""they""
+@x20 syntax.clause form=declarative verb=""want"" subject=$x18
+@x21 syntax.relation marker=""to"" from=$x20 to=$x22
+@x22 syntax.clause form=nonfinite verb=""donate""
+@x5 syntax.relation from=$x2 to=$x6
+@x19 syntax.relation from=$x17 to=$x20"
+49,"Five years ago, the sum of Sebastian's age and his sister's age was 3/4 of their father's age.","@x0 syntax.nominal dependent=""Five"" head=""years""
+@x1 syntax.clause form=fragment modifier=""ago"" complement=$x0
+@x2 syntax.nominal dependent=""the"" head=""sum""
+@x3 syntax.relation marker=""of"" from=$x2 to=$x6
+@x4 syntax.nominal head=""Sebastian""
+@x5 syntax.relation marker=""'s"" from=$x6 to=$x4
+@x6 syntax.nominal head=""age""
+@x7 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x10
+@x8 syntax.nominal dependent=""his"" head=""sister""
+@x9 syntax.relation marker=""'s"" from=$x10 to=$x8
+@x10 syntax.nominal head=""age""
+@x11 syntax.clause form=declarative verb=""was"" subject=$x7 complement=$x12
+@x12 syntax.nominal head=""3/4""
+@x13 syntax.relation marker=""of"" from=$x12 to=$x16
+@x14 syntax.nominal dependent=""their"" head=""father""
+@x15 syntax.relation marker=""'s"" from=$x16 to=$x14
+@x16 syntax.nominal head=""age"""
+50,"Mrs. Lopez needs to buy movie tickets for her husband, herself, her parents (ages 72 and 75), and her three children (ages 7, 10, 14).  How much money does she need to buy everyone’s tickets?","@x0 syntax.nominal dependent=""Mrs"" head=""Lopez""
+@x1 syntax.clause form=declarative verb=""needs"" subject=$x0
+@x2 syntax.relation marker=""to"" from=$x1 to=$x3
+@x3 syntax.clause form=nonfinite verb=""buy"" complement=$x4
+@x4 syntax.nominal dependent=""movie"" head=""tickets""
+@x5 syntax.relation marker=""for"" from=$x4 to=$x15
+@x6 syntax.nominal dependent=""her"" head=""husband""
+@x7 syntax.nominal head=""herself""
+@x8 syntax.nominal dependent=""her"" head=""parents""
+@x10 syntax.nominal head=""ages""
+@x12 syntax.nominal head=""72""
+@x13 syntax.coordination conjunction=""and"" conjunct=$x12 conjunct=$x14
+@x14 syntax.nominal head=""75""
+@x15 syntax.coordination conjunction=""and"" conjunct=$x6 conjunct=$x7 conjunct=$x8 conjunct=$x16
+@x16 syntax.nominal dependent=""her"" dependent=""three"" head=""children""
+@x18 syntax.nominal head=""ages""
+@x20 syntax.nominal head=""7""
+@x21 syntax.nominal head=""10""
+@x22 syntax.nominal head=""14""
+@x25 syntax.clause form=interrogative modifier=""How"" modifier=""much"" modifier=""money"" auxiliary=""does"" verb=""need"" subject=$x26
+@x26 syntax.nominal head=""she""
+@x27 syntax.relation marker=""to"" from=$x25 to=$x28
+@x28 syntax.clause form=nonfinite verb=""buy"" complement=$x31
+@x29 syntax.nominal head=""everyone""
+@x30 syntax.relation marker=""’s"" from=$x31 to=$x29
+@x31 syntax.nominal head=""tickets""
+@x9 syntax.relation from=$x8 to=$x10
+@x11 syntax.relation from=$x10 to=$x13
+@x17 syntax.relation from=$x16 to=$x18
+@x19 syntax.relation from=$x18 to=$x23
+@x23 syntax.coordination conjunct=$x20 conjunct=$x21 conjunct=$x22
+@x24 syntax.relation from=$x3 to=$x25"
+51,"If 1 nail costs $0.05, and one plank costs $3, what is the cost, in dollars, to build 4 birdhouses?","@x0 syntax.relation marker=""If"" from=$x9 to=$x4
+@x1 syntax.nominal dependent=""1"" head=""nail""
+@x2 syntax.clause form=declarative verb=""costs"" subject=$x1 complement=$x3
+@x3 syntax.nominal dependent=""$"" head=""0.05""
+@x4 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x6
+@x5 syntax.nominal dependent=""one"" head=""plank""
+@x6 syntax.clause form=declarative verb=""costs"" subject=$x5 complement=$x7
+@x7 syntax.nominal dependent=""$"" head=""3""
+@x8 syntax.nominal head=""what""
+@x9 syntax.clause form=interrogative verb=""is"" complement=$x8 subject=$x10
+@x10 syntax.nominal dependent=""the"" head=""cost""
+@x11 syntax.relation marker=""in"" from=$x9 to=$x12
+@x12 syntax.nominal head=""dollars""
+@x13 syntax.relation marker=""to"" from=$x9 to=$x14
+@x14 syntax.clause form=nonfinite verb=""build"" complement=$x15
+@x15 syntax.nominal dependent=""4"" head=""birdhouses"""
+52,"If Alice purchased 3600 acorns for nine times the price Bob paid, and Bob paid $6000 for his acorns, how much money did Alice pay for each acorn?","@x0 syntax.relation marker=""If"" from=$x19 to=$x12
+@x1 syntax.nominal head=""Alice""
+@x2 syntax.clause form=declarative verb=""purchased"" subject=$x1 complement=$x3
+@x3 syntax.nominal dependent=""3600"" head=""acorns""
+@x4 syntax.relation marker=""for"" from=$x2 to=$x5
+@x5 syntax.nominal dependent=""nine"" head=""times""
+@x6 syntax.nominal dependent=""the"" head=""price""
+@x7 syntax.nominal head=""Bob""
+@x9 syntax.clause form=nonfinite verb=""paid"" subject=$x7
+@x12 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x14
+@x13 syntax.nominal head=""Bob""
+@x14 syntax.clause form=declarative verb=""paid"" subject=$x13 complement=$x15
+@x15 syntax.nominal dependent=""$"" head=""6000""
+@x16 syntax.relation marker=""for"" from=$x14 to=$x17
+@x17 syntax.nominal dependent=""his"" head=""acorns""
+@x18 syntax.nominal dependent=""how"" dependent=""much"" head=""money""
+@x19 syntax.clause form=interrogative auxiliary=""did"" verb=""pay"" complement=$x18 subject=$x20
+@x20 syntax.nominal head=""Alice""
+@x21 syntax.relation marker=""for"" from=$x19 to=$x22
+@x22 syntax.nominal dependent=""each"" head=""acorn""
+@x8 syntax.relation from=$x6 to=$x9
+@x10 syntax.relation from=$x5 to=$x11
+@x11 syntax.clause form=fragment complement=$x6"
+54,"When he is all done making as many pickles as he has supplies for, how many ounces of vinegar are left?","@x0 syntax.clause form=interrogative modifier=""When"" auxiliary=""is"" modifier=""all"" verb=""done"" subject=$x1
+@x1 syntax.nominal head=""he""
+@x3 syntax.clause form=nonfinite verb=""making"" complement=$x4
+@x4 syntax.nominal dependent=""as"" dependent=""many"" head=""pickles""
+@x5 syntax.relation marker=""as"" from=$x0 to=$x7
+@x6 syntax.nominal head=""he""
+@x7 syntax.clause form=declarative verb=""has"" subject=$x6 complement=$x8
+@x8 syntax.nominal head=""supplies""
+@x9 syntax.relation marker=""for"" from=$x8 to=$x13
+@x10 syntax.nominal dependent=""how"" dependent=""many"" head=""ounces""
+@x11 syntax.relation marker=""of"" from=$x10 to=$x12
+@x12 syntax.nominal head=""vinegar""
+@x13 syntax.clause form=interrogative auxiliary=""are"" verb=""left"" subject=$x10
+@x2 syntax.relation from=$x0 to=$x3"
+55,"If the house they wish to build requires 2000 square meters, 10000 bricks, and 500 roof tiles, how much construction costs are required for this project?","@x0 syntax.relation marker=""If"" from=$x13 to=$x7
+@x1 syntax.nominal dependent=""the"" head=""house""
+@x2 syntax.nominal head=""they""
+@x4 syntax.clause form=declarative verb=""wish"" complement=$x1 subject=$x2
+@x5 syntax.relation marker=""to"" from=$x4 to=$x6
+@x6 syntax.clause form=nonfinite verb=""build""
+@x7 syntax.clause form=declarative verb=""requires"" complement=$x10
+@x8 syntax.nominal dependent=""2000"" dependent=""square"" head=""meters""
+@x9 syntax.nominal dependent=""10000"" head=""bricks""
+@x10 syntax.coordination conjunction=""and"" conjunct=$x8 conjunct=$x9 conjunct=$x11
+@x11 syntax.nominal dependent=""500"" dependent=""roof"" head=""tiles""
+@x12 syntax.nominal dependent=""how"" dependent=""much"" dependent=""construction"" head=""costs""
+@x13 syntax.clause form=interrogative auxiliary=""are"" verb=""required"" subject=$x12
+@x14 syntax.relation marker=""for"" from=$x13 to=$x15
+@x15 syntax.nominal dependent=""this"" head=""project""
+@x3 syntax.relation from=$x7 to=$x4"
+56,"The pasta costs $1.00 per box, a jar of sauce is $2.00 and 1 pound of meatballs is $5.00.","@x0 syntax.nominal dependent=""The"" head=""pasta""
+@x1 syntax.clause form=declarative verb=""costs"" subject=$x0 complement=$x2 complement=$x5
+@x2 syntax.nominal dependent=""$"" head=""1.00""
+@x3 syntax.relation marker=""per"" from=$x2 to=$x4
+@x4 syntax.nominal head=""box""
+@x5 syntax.nominal dependent=""a"" head=""jar""
+@x6 syntax.relation marker=""of"" from=$x5 to=$x7
+@x7 syntax.nominal head=""sauce""
+@x8 syntax.clause form=declarative verb=""is"" subject=$x10
+@x9 syntax.nominal dependent=""$"" head=""2.00""
+@x10 syntax.coordination conjunction=""and"" conjunct=$x9 conjunct=$x11
+@x11 syntax.nominal dependent=""1"" head=""pound""
+@x12 syntax.relation marker=""of"" from=$x11 to=$x13
+@x13 syntax.nominal head=""meatballs""
+@x14 syntax.relation marker=""is"" from=$x8 to=$x15
+@x15 syntax.nominal dependent=""$"" head=""5.00"""
+57,"At a shop in Japan, women's T-shirts are sold every 30 minutes for $18, and men's T-shirts are sold every 40 minutes for $15.","@x0 syntax.relation marker=""At"" from=$x7 to=$x1
+@x1 syntax.nominal dependent=""a"" head=""shop""
+@x2 syntax.relation marker=""in"" from=$x1 to=$x3
+@x3 syntax.nominal head=""Japan""
+@x4 syntax.nominal head=""women""
+@x5 syntax.relation marker=""'s"" from=$x6 to=$x4
+@x6 syntax.nominal dependent=""T"" head=""shirts""
+@x7 syntax.clause form=declarative auxiliary=""are"" verb=""sold"" subject=$x6 complement=$x8
+@x8 syntax.nominal dependent=""every"" dependent=""30"" head=""minutes""
+@x9 syntax.relation marker=""for"" from=$x8 to=$x10
+@x10 syntax.nominal dependent=""$"" head=""18""
+@x11 syntax.coordination conjunction=""and"" conjunct=$x7 conjunct=$x13
+@x12 syntax.nominal head=""men""
+@x13 syntax.clause form=declarative verb=""'s"" subject=$x12 complement=$x14
+@x14 syntax.nominal dependent=""T"" head=""shirts""
+@x15 syntax.clause form=declarative auxiliary=""are"" verb=""sold"" complement=$x16
+@x16 syntax.nominal dependent=""every"" dependent=""40"" head=""minutes""
+@x17 syntax.relation marker=""for"" from=$x15 to=$x18
+@x18 syntax.nominal dependent=""$"" head=""15"""
+58,"Talking segments last 10 minutes each, ad breaks last 5 minutes each and songs are played throughout the rest of the show.","@x0 syntax.nominal dependent=""Talking"" head=""segments""
+@x1 syntax.clause form=declarative verb=""last"" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent=""10"" head=""minutes""
+@x4 syntax.nominal head=""each""
+@x5 syntax.nominal head=""ad""
+@x6 syntax.clause form=declarative verb=""breaks"" modifier=""last"" subject=$x5 complement=$x10
+@x7 syntax.nominal dependent=""5"" head=""minutes""
+@x9 syntax.nominal head=""each""
+@x10 syntax.coordination conjunction=""and"" conjunct=$x7 conjunct=$x11
+@x11 syntax.nominal head=""songs""
+@x12 syntax.clause form=declarative auxiliary=""are"" verb=""played""
+@x13 syntax.relation marker=""throughout"" from=$x12 to=$x14
+@x14 syntax.nominal dependent=""the"" head=""rest""
+@x15 syntax.relation marker=""of"" from=$x14 to=$x16
+@x16 syntax.nominal dependent=""the"" head=""show""
+@x3 syntax.relation from=$x2 to=$x4
+@x8 syntax.relation from=$x7 to=$x9"
+59,"If the special dog food is only sold in 5-pound bags, and there are 16 ounces in a pound, how many bags will the family need to buy to feed the puppy until it is old enough to eat regular dog food?","@x0 syntax.relation marker=""If"" from=$x12 to=$x5
+@x1 syntax.nominal dependent=""the"" dependent=""special"" dependent=""dog"" head=""food""
+@x2 syntax.clause form=declarative auxiliary=""is"" modifier=""only"" verb=""sold"" subject=$x1
+@x3 syntax.relation marker=""in"" from=$x2 to=$x4
+@x4 syntax.nominal dependent=""5"" dependent=""pound"" head=""bags""
+@x5 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x7
+@x6 syntax.nominal head=""there""
+@x7 syntax.clause form=declarative verb=""are"" subject=$x6 complement=$x8
+@x8 syntax.nominal dependent=""16"" head=""ounces""
+@x9 syntax.relation marker=""in"" from=$x8 to=$x10
+@x10 syntax.nominal dependent=""a"" head=""pound""
+@x11 syntax.nominal dependent=""how"" dependent=""many"" head=""bags""
+@x12 syntax.clause form=interrogative auxiliary=""will"" verb=""need"" complement=$x11 subject=$x13
+@x13 syntax.nominal dependent=""the"" head=""family""
+@x14 syntax.relation marker=""to"" from=$x12 to=$x15
+@x15 syntax.clause form=nonfinite verb=""buy""
+@x16 syntax.relation marker=""to"" from=$x15 to=$x17
+@x17 syntax.clause form=nonfinite verb=""feed"" complement=$x18
+@x18 syntax.nominal dependent=""the"" head=""puppy""
+@x19 syntax.relation marker=""until"" from=$x17 to=$x21
+@x20 syntax.nominal head=""it""
+@x21 syntax.clause form=declarative verb=""is"" modifier=""old"" modifier=""enough"" subject=$x20
+@x22 syntax.relation marker=""to"" from=$x21 to=$x23
+@x23 syntax.clause form=nonfinite verb=""eat"" complement=$x24
+@x24 syntax.nominal dependent=""regular"" dependent=""dog"" head=""food"""
+60,How much will a 3-kilogram of chicken and a kilogram of pork cost?,"@x0 syntax.clause form=fragment modifier=""How"" modifier=""much"" auxiliary=""will"" subject=$x4
+@x1 syntax.nominal dependent=""a"" head=""3-kilogram""
+@x2 syntax.relation marker=""of"" from=$x1 to=$x3
+@x3 syntax.nominal head=""chicken""
+@x4 syntax.coordination conjunction=""and"" conjunct=$x1 conjunct=$x5
+@x5 syntax.nominal dependent=""a"" head=""kilogram""
+@x6 syntax.relation marker=""of"" from=$x5 to=$x7
+@x7 syntax.nominal dependent=""pork"" head=""cost"""
+62,The distance between city A and city B is 100 miles.,"@x0 syntax.nominal dependent=""The"" head=""distance""
+@x1 syntax.relation marker=""between"" from=$x0 to=$x3
+@x2 syntax.nominal head=""city"" dependent=""A""
+@x3 syntax.coordination conjunction=""and"" conjunct=$x2 conjunct=$x4
+@x4 syntax.nominal head=""city"" dependent=""B""
+@x5 syntax.clause form=declarative verb=""is"" subject=$x0 complement=$x6
+@x6 syntax.nominal dependent=""100"" head=""miles"""
