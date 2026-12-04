@@ -100,7 +100,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!out) { console.error('Usage: node judge.mjs <rows.jsonl> <verdicts.jsonl> [--part i/n] [--rows 8]'); process.exit(2) }
   const [part, parts] = (named.part ?? '0/1').split('/').map(Number)
   const options = {model: named.model ?? 'gpt-6.2-sol', effort: named.effort ?? 'medium', log: out.replace(/\.jsonl$/u, '') + '.log'}
-  const rules = readFileSync(join(here, 'judge-rules.md'), 'utf8')
+  // The rules, then the settled cases of the specification (docs/semantic-goal/form.md), so the judge applies them too.
+  const form = readFileSync(join(here, '../../../docs/semantic-goal/form.md'), 'utf8')
+  const settled = form.includes('## Settled cases') ? '\n' + form.slice(form.indexOf('## Settled cases'), form.indexOf('## Questions')).trim() + '\n' : ''
+  const rules = readFileSync(join(here, 'judge-rules.md'), 'utf8') + settled
   const done = readVerdicts(out)
   const rows = readFileSync(rowsFile, 'utf8').split('\n').filter(Boolean).map((line, n) => ({n: n + 1, ...JSON.parse(line)}))
     .map(r => ({...r, context: r.context ?? ''}))

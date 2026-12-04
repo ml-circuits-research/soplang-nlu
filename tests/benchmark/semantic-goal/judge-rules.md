@@ -46,6 +46,7 @@ account, from earlier texts or the same text (before or after the request). A co
 query and task carries it in `given`. `depends` names an earlier request whose result is needed first (e.g. "translate
 it" after "write a poem"). An attachment that is already a thing of the goal need not be in `given`.
 
-What is NOT an error: an undecided linking word kept as a key; a request wrapped in a wish kept with its verb ("I want
+What is NOT an error: an attachment written as a goal of its own besides being the thing of a request (every
+supplied text is also a goal, as in the seed); an undecided linking word kept as a key; a request wrapped in a wish kept with its verb ("I want
 you to write" with `want`; the draft leaves this open); a reasonable choice between two plausible roles; in a circuit
 shown to you, an attachment `text` abbreviated as «start…end» (it is copied exactly from the input).
