@@ -10,6 +10,7 @@
 // A row whose input is an input of a benchmark-*/ folder or of real-pending-eval/ stops the script (checked by text).
 // The rows stored on 2026-12-04 were then converted in place to the form without linking-word keys (relations.mjs
 // beside this file, column `converted`); this script does not convert: run relations.mjs again after it.
+// To add rows without rewriting the stored ones, use append-train.mjs beside this file.
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'

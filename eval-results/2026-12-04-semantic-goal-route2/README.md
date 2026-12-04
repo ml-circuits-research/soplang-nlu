@@ -6,6 +6,10 @@ seven-check list (`tests/benchmark/semantic-goal/judge-checklist.mjs`), and only
 the Codex judge (`judge.mjs`, gpt-6.2-sol, medium, 30 rows per call). Rows Codex judges complete are the training rows:
 `complete-rows.jsonl` (317 rows; fields key, source, context, input, syntax, goals, judged_by, rules_commit).
 
+Stored: all 317 rows were appended to `webmeet-dataset/semantic-goal/train/sentences/<source>/` by
+`tests/benchmark/semantic-goal/append-train.mjs` (written_by `goal-rules-d4cecdd`, accepted_by `codex-gpt-6.2-sol`,
+rules `5224847` or `2813998`; all pass the form check, none already stored or held out).
+
 ## Result
 
 | Stage | Rows |
