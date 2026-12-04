@@ -23,7 +23,7 @@ the writer's reasoning), plus the form checker of `lib/semantic-goal.mjs`. The a
 | Own check of 40 pilot rows (Claude, blind) | Agrees with the Codex judge on 58 of 79 goals (73%) and 30 of 40 rows. Most differences: the judge rejected plurals written as a bare word (the specification is on its side) and an attachment also written as its own goal (the seed does this; judge rules corrected after the pilot). Verdicts: `own-verdicts-40.jsonl`. |
 | Sentence stream, 2,950 more | 3,773 goals, 3,378 accepted (89.5%); 2,599 rows (88.1%). |
 | Real sessions, 2,594 more | 6,769 goals, 4,676 accepted (69.1%); 1,465 rows (56.5%). Written under the rules of `2bd2b84`, judged under `0e8c08d` (after the owner's settled cases 18 to 21), so "missing" (1,205 goals) includes nuances the writer was not yet asked for. |
-| Training rows stored | 4,142 rows, 6,300 goals: 2,638 sentence rows, 1,505 real rows (oasst2 868, WildChat 404, GSM8K 233). 1,523 rows left out (1,516 rejected by the judge, 7 failing the form check). |
+| Training rows stored | 4,142 rows, 6,300 goals: 2,637 sentence rows, 1,505 real rows (oasst2 868, WildChat 404, GSM8K 233). 1,523 rows left out (1,516 rejected by the judge, 7 failing the form check). |
 
 What the writer did with each undecided linking word in the sentence stream (an automatic alignment, approximate):
 `linking-roles.md`. Of 4,987 linking words: kept as their own key 2,533; a role decided 1,159 (theme 388, property
