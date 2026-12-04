@@ -3,6 +3,7 @@
 #   subject=none: the subject "it" of this verb refers to nothing ("it rains"): it disappears.
 #   wish=yes: "I want…", "I would like…" said to the assistant is a request (the verb is kept: judge rules).
 #   receive=yes: "Can I get…" is a request.
+#   repair=yes: "X, I mean Y" corrects X to Y; the clause "I mean" becomes nothing.
 @en.goal.verb.find en.goal.verb lemma="find" request=query
 @en.goal.verb.list en.goal.verb lemma="list" request=query
 @en.goal.verb.show en.goal.verb lemma="show" request=query
@@ -24,3 +25,4 @@
 @en.goal.verb.drizzle en.goal.verb lemma="drizzle" subject=none
 @en.goal.verb.sleet en.goal.verb lemma="sleet" subject=none
 @en.goal.verb.thunder en.goal.verb lemma="thunder" subject=none
+@en.goal.verb.mean en.goal.verb lemma="mean" repair=yes

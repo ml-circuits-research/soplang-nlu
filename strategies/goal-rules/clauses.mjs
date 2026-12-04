@@ -2,7 +2,7 @@
 // nodes hold content words in base form and standard roles; grammar is removed by the tables of worlds/en.goal
 // (lib/goal-words.mjs). References are left as placeholders for pass 2; types are left for pass 3.
 import {parseCircuit, validateSyntax, wordsOf} from '../../lib/syntax.mjs'
-import {degreeOf, isClass, isVerbLemma, knownLemma, nounBase, numberOf, one, rowOf, sequencesIn, tables, usageOf, verbBase, wordRows} from '../../lib/goal-words.mjs'
+import {degreeOf, grammarWord, isClass, isVerbLemma, knownLemma, nounBase, numberOf, one, rowOf, sequencesIn, tables, usageOf, verbBase, wordRows} from '../../lib/goal-words.mjs'
 import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {count, decide, get, has, node, put} from './decisions.mjs'
 
@@ -26,10 +26,14 @@ export function convertPiece(memory, part, piece) {
   const ctx = {memory, part, wires, byId: new Map(wires.map(w => [w.id, w])), pos: new Map(), first: new Map(), units: [],
     relsFrom: new Map(), words: []}
   const check = validateSyntax(piece.text, piece.sop)
-  for (const {wire, key, first} of check.placements) {
+  ctx.last = new Map()
+  for (const {wire, key, first, last} of check.placements) {
     ;(ctx.pos.get(wire) ?? ctx.pos.set(wire, []).get(wire)).push({key, first})
     ctx.first.set(wire, Math.min(ctx.first.get(wire) ?? Infinity, first))
+    ctx.last.set(wire, Math.max(ctx.last.get(wire) ?? -1, last))
   }
+  repairs(ctx)
+  wires = ctx.wires
   for (const w of wires) if (w.type === 'syntax.relation') {
     const from = refs(w, 'from')[0]
     ;(ctx.relsFrom.get(from) ?? ctx.relsFrom.set(from, []).get(from)).push(w)
@@ -50,6 +54,103 @@ export function convertPiece(memory, part, piece) {
     try { convertRoot(ctx, root) } catch (error) { count(memory, 'pass1Errors'); memory.lastError = error.stack }
   }
   return ctx.units.sort((a, b) => a.position - b.position)
+}
+
+// ---- self-repairs: the speaker corrects a word ("Stop yoga, oops, pilates", "my Amazon, I mean Walmart package",
+// "Would you cancel um cancel my ride?"). The corrected words replace the words they correct; the repair words become
+// nothing. The repair words are the rows with repair=yes (worlds/en.goal/words.sop, verbs.sop).
+
+function repairs(ctx) {
+  let wires = ctx.wires
+  const drop = ids => { wires = wires.filter(w => !ids.has(w.id)); for (const w of wires) w.slots = w.slots.filter(([, raw]) => !ids.has(raw.slice(1))) }
+  const nominal = id => ctx.byId.get(id)?.type === 'syntax.nominal'
+  const unmarked = w => w.type === 'syntax.relation' && !w.slots.some(([k]) => k === 'marker')
+  // Y takes X's place: X's grammar dependents ("my") go to Y when Y has none; relations from Y stay; X goes.
+  const replace = (x, y) => {
+    const X = ctx.byId.get(x), Y = ctx.byId.get(y)
+    // "my one hour yoga, I mean two hours": Y corrects the words of X ending in a word like its head; X stays.
+    const deps = vals(X, 'dependent'), yDeps = vals(Y, 'dependent'), base = w => nounBase(lower(w)).lemma
+    const k = deps.findIndex(d => base(d) === base(val(Y, 'head') ?? ''))
+    if (k >= yDeps.length && yDeps.length === Y.slots.filter(([key]) => key === 'dependent').length && Y.slots.length === yDeps.length + 1) {
+      const fixed = [...deps.slice(0, k - yDeps.length), ...yDeps, val(Y, 'head'), ...deps.slice(k + 1)]
+      let i = 0
+      X.slots = X.slots.map(([key, raw]) => key === 'dependent' ? [key, JSON.stringify(fixed[i++])] : [key, raw])
+      drop(new Set([y]))
+      return
+    }
+    const grammar = w => vals(w, 'dependent').filter(d => grammarWord(d))
+    if (!grammar(Y).length) {
+      // The moved words keep their places in the text (positioned() pairs a key's values with its places in order).
+      const places = (ctx.pos.get(x) ?? []).filter(p => p.key === 'dependent')
+      const moved = vals(X, 'dependent').map((d, i) => [d, places[i]]).filter(([d]) => grammarWord(d))
+      Y.slots.unshift(...moved.map(([d]) => ['dependent', JSON.stringify(d)]))
+      ctx.pos.set(y, [...moved.map(([, p]) => p ?? {key: 'dependent', first: -1}), ...(ctx.pos.get(y) ?? [])])
+    }
+    for (const w of wires) if (w.id !== y) w.slots = w.slots.map(([k, raw]) => raw === '$' + x && !(w.type === 'syntax.relation' && k === 'from') ? [k, '$' + y] : [k, raw])
+    const gone = new Set([x, ...wires.filter(w => w.type === 'syntax.relation' && (refs(w, 'from')[0] === x || refs(w, 'to')[0] === x)).map(w => w.id)])
+    drop(gone)
+  }
+  const repairWord = w => one(rowOf(lower(w), 'discourse') ?? {attrs: {}}, 'repair') === 'yes'
+  // "X, oops, Y": a clause with a repair word and a relation without a linking word from X to Y.
+  for (const clause of wires.filter(w => w.type === 'syntax.clause' && vals(w, 'discourse').some(repairWord))) {
+    const r = wires.find(w => unmarked(w) && nominal(refs(w, 'from')[0]) && nominal(refs(w, 'to')[0]) &&
+      (ctx.first.get(refs(w, 'from')[0]) ?? Infinity) < (ctx.first.get(refs(w, 'to')[0]) ?? -1))
+    if (!r) continue
+    const [x, y] = [refs(r, 'from')[0], refs(r, 'to')[0]]
+    const i = clause.slots.findIndex(([k, raw]) => k === 'discourse' && repairWord(JSON.parse(raw)))
+    clause.slots.splice(i, 1)
+    drop(new Set([r.id]))
+    replace(x, y)
+  }
+  // "X, I mean Y": a clause of a repair verb with the subject "I" and one complement Y, right after X.
+  for (const m of wires.filter(w => w.type === 'syntax.clause' && one(tables.verbs.get(mainVerb(val(w, 'verb') ?? '').lemma) ?? {attrs: {}}, 'repair') === 'yes')) {
+    const subject = refs(m, 'subject')[0], [y, ...more] = refs(m, 'complement')
+    if (!subject || !y || more.length || lower(val(ctx.byId.get(subject), 'head')) !== 'i' || !nominal(y)) continue
+    if (m.slots.some(([k]) => !['form', 'verb', 'subject', 'complement'].includes(k))) continue
+    const at = ctx.first.get(subject)
+    const linked = wires.find(w => unmarked(w) && refs(w, 'to')[0] === y && nominal(refs(w, 'from')[0]))
+    const x = linked ? refs(linked, 'from')[0] : wires.find(w => w.type === 'syntax.nominal' && w.id !== subject && ctx.last.get(w.id) === at - 1)?.id
+    if (!x) continue
+    drop(new Set([m.id, subject, ...wires.filter(w => w.type === 'syntax.relation' && (refs(w, 'to')[0] === m.id || refs(w, 'from')[0] === m.id)).map(w => w.id), ...(linked ? [linked.id] : [])]))
+    replace(x, y)
+  }
+  // "Would you cancel um cancel my ride?": two clauses of the same verb side by side without a conjunction; the first
+  // has no complement: the second restarts it and keeps its subject.
+  for (const k of wires.filter(w => w.type === 'syntax.coordination' && !w.slots.some(([key]) => key === 'conjunction'))) {
+    const [a, b, ...rest] = refs(k, 'conjunct').map(id => ctx.byId.get(id))
+    if (rest.length || a?.type !== 'syntax.clause' || b?.type !== 'syntax.clause') continue
+    if (lower(val(a, 'verb')) !== lower(val(b, 'verb')) || refs(a, 'complement').length || refs(b, 'subject').length) continue
+    b.slots.unshift(...a.slots.filter(([key]) => key === 'auxiliary' || key === 'subject'))
+    const form = a.slots.find(([key]) => key === 'form'); b.slots = b.slots.map(([key, raw]) => key === 'form' ? form : [key, raw])
+    drop(new Set([a.id]))
+    for (const w of wires) if (w.id !== k.id) w.slots = w.slots.map(([key, raw]) => raw === '$' + k.id ? [key, '$' + b.id] : [key, raw])
+    drop(new Set([k.id]))
+  }
+  // "the Butcher's Daughter": a capitalised name owned by a capitalised name with no other word is one name.
+  for (const r of wires.filter(w => w.type === 'syntax.relation' && ["'s", '’s'].includes(val(w, 'marker')))) {
+    const X = ctx.byId.get(refs(r, 'from')[0]), Y = ctx.byId.get(refs(r, 'to')[0])
+    if (X?.type !== 'syntax.nominal' || Y?.type !== 'syntax.nominal' || X.slots.length !== 1) continue
+    const [xh, yh] = [val(X, 'head') ?? '', val(Y, 'head') ?? '']
+    if (!capitalised(xh) || !capitalised(yh) || /\s/u.test(xh + yh) || vals(Y, 'dependent').some(d => !rowOf(lower(d), 'article'))) continue
+    if (wires.some(w => w !== r && w.type === 'syntax.relation' && refs(w, 'from')[0] === Y.id)) continue
+    X.slots = [...Y.slots.filter(([k]) => k === 'dependent'), ['head', JSON.stringify(`${yh}${val(r, 'marker')} ${xh}`)]]
+    ctx.pos.set(X.id, [...(ctx.pos.get(Y.id) ?? [])])
+    for (const w of wires) w.slots = w.slots.map(([k, raw]) => raw === '$' + Y.id && w !== r ? [k, '$' + X.id] : [k, raw])
+    drop(new Set([r.id, Y.id]))
+  }
+  // "the 4:30 PM": a clock time said in two words is one value ("4:30pm"), as "9am" (worlds/en.goal/words.sop, class clock).
+  for (const X of wires.filter(w => w.type === 'syntax.nominal' && rowOf(lower(val(w, 'head') ?? ''), 'clock'))) {
+    const deps = vals(X, 'dependent'), last = deps[deps.length - 1]
+    if (!/^\d{1,2}(?:[:.]\d\d)?$/u.test(last ?? '')) continue
+    let seen = 0
+    X.slots = X.slots.filter(([k]) => k !== 'dependent' || ++seen < deps.length)
+      .map(([k, raw]) => k === 'head' ? [k, JSON.stringify(last + lower(JSON.parse(raw)).replaceAll('.', ''))] : [k, raw])
+    const places = ctx.pos.get(X.id) ?? [], dp = places.filter(p => p.key === 'dependent'), lastPlace = dp[dp.length - 1]
+    ctx.pos.set(X.id, places.filter(p => p !== lastPlace).map(p => p.key === 'head' && lastPlace ? {...p, first: lastPlace.first} : p))
+  }
+  if (wires.length === ctx.wires.length) return
+  ctx.wires = wires
+  ctx.byId = new Map(wires.map(w => [w.id, w]))
 }
 
 function convertRoot(ctx, root) {
@@ -801,6 +902,8 @@ function nominal(ctx, wire, role, owner, info) {
       put(n, 'possessor', {node: ref})
       continue
     }
+    // "Five Guys", "The First Bite": a capitalised word inside the text before a name is a word of the name.
+    if (capitalised(d.text) && d.first > 0 && n.names.length && !n.concept && !isClass(w, 'question')) { n.names.splice(n.names.length - 1, 0, d.text); continue }
     if (isClass(w, 'question')) {
       if ((w === 'how') && ['many', 'much'].includes(lower(deps[i + 1]?.text))) { put(n, 'quantity', {atom: 'asked'}); i++; n.sign ??= 'new'; continue }
       n.asked = w; continue
