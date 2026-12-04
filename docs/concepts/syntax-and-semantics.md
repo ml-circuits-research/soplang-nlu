@@ -1,120 +1,124 @@
-[Home](../README.md) › [Concepts](README.md) › Syntax and semantics
+[Home](../README.md) › [Concepts](README.md) › Syntax and semantic goals
 
-# Syntax and semantics: the two layers
+# Syntax and semantic goals: the two layers
 
-This page: the same message in both layers, the syntactic circuit and the semantic circuit, and why
-syntax comes first. Kind: Explanation.
+This page: the two layers of the project side by side, on the same sentences, and why syntax comes first.
+Kind: Explanation.
 
-## Two circuits for each message
+## Two layers, two schemas
 
-The project writes two different circuits for one message, each with its own schema:
+The project reads a user's English text in two steps. Each step writes a circuit in SOP Lang, in its own
+schema.
 
-- the **syntactic circuit**, schema `syntax`: how the sentence is built. This repository writes it.
-- the **semantic circuit**, schema `w.request`: what the message asks of the application. It is written
-  outside this repository.
+| Layer | What its circuit says |
+| --- | --- |
+| Syntax | How each sentence is built: clauses, nominals, the ties between them. Every word is kept; nothing is decided about what a word refers to. Schema `syntax`. |
+| Semantic goal | What was understood: one wire per action, state or thing, with standard roles; each reference decided; one circuit per thing the user stated or asked. Schema `semantic-goal`, draft 1 of 2026-12-04. |
 
-## One message in both layers
+The syntax layer is the measured, working part. The semantic-goal layer is a draft under discussion with
+the owner ([its page](../semantic-goal/README.md)).
 
-The message "schedule a meeting with Ana tomorrow", as both circuits stand in the WebMeet dataset (file
-`calendar/meetings-07.csv` of each layer).
+## One sentence in both layers
 
-**Syntactic circuit.** Settled by agreement of the formalizers spacy, spacy-direct and hmm-rules:
+"My sister Anna lives in Rome."
+
+**Syntax.** A clause with the verb "lives"; its subject is the nominal "My sister"; "Anna" stands beside
+it; "in" ties "Rome" to the clause.
 
 ```sop
-@c1 syntax.clause form=imperative verb="schedule" modifier="tomorrow" complement=$n1
-@n1 syntax.nominal dependent="a" head="meeting"
-@r1 syntax.relation marker="with" from=$n1 to=$n2
-@n2 syntax.nominal head="Ana"
+@c1 syntax.clause form=declarative verb="lives" subject=$n1
+@n1 syntax.nominal dependent="My" head="sister"
+@n2 syntax.nominal head="Anna"
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$c1 to=$n3 marker="in"
+@n3 syntax.nominal head="Rome"
 ```
 
-**Semantic circuit:**
+**Semantic goal.** One state, "live", with who is in it and where. "lives" becomes `concept="live"` and
+`tense=present`. "My" becomes `possessor=user`. "in" becomes the role `location`. The sister should
+already exist for the user, so her wire is a `query`: a later stage must find her.
 
 ```sop
-@r1 w.request.request act=make mood=do predicate=schedule
-@r1.t w.request.target request=$r1 family=meeting mode=new determiner=indefinite sort=meeting
-@r1.c1 w.request.constraint request=$r1 on=attribute attribute=meeting.people value=Ana operator=eq phase=result
-@r1.c2 w.request.constraint request=$r1 on=attribute attribute=meeting.day value=tomorrow operator=eq phase=result
+@g1 semantic-goal.info concept="live" tense=present agent=$q1 location="Rome"
+@q1 semantic-goal.query concept="sister" name="Anna" possessor=user
 ```
 
-## How the two layers differ
+## A reference decided
 
-### The syntactic circuit
+The user then asks "Where does she live?"
 
-| Aspect | Syntactic circuit |
+**Syntax.** The sentence alone: "she" stays the word "she".
+
+```sop
+@c1 syntax.clause form=interrogative modifier="Where" auxiliary="does" verb="live" subject=$n1
+@n1 syntax.nominal head="she"
+```
+
+**Semantic goal.** "she" is replaced by the sister's wire. "Where" becomes `location=asked`: the answer
+goes there. `given` brings in the earlier statement the answer needs.
+
+```sop
+@g1 semantic-goal.query concept="live" tense=present agent=$q1 location=asked given=$g2
+@q1 semantic-goal.query concept="sister" name="Anna" possessor=user
+@g2 semantic-goal.info concept="live" tense=present agent=$q1 location="Rome"
+```
+
+## A request
+
+"Can you fix it?", with nothing said before.
+
+**Syntax.** A question: auxiliary "Can", subject "you", complement "it".
+
+```sop
+@c1 syntax.clause form=interrogative auxiliary="Can" verb="fix" subject=$n1 complement=$n2
+@n1 syntax.nominal head="you"
+@n2 syntax.nominal head="it"
+```
+
+**Semantic goal.** The question form is a polite request, so the wire is a `task`. "you" becomes
+`assistant`. "it" cannot be decided, so it stays as a `query` to be resolved later.
+
+```sop
+@g1 semantic-goal.task concept="fix" agent=assistant theme=$q1
+@q1 semantic-goal.query concept="it"
+```
+
+## Side by side
+
+| Aspect | Syntax · Semantic goal |
 | --- | --- |
-| Says | "schedule" is the verb of a command; "a meeting" is its complement; "with" ties "Ana" to the meeting; "tomorrow" modifies the clause. |
-| Values | The message's own words, in quotes. |
-| Checked | By a program, from the words alone: every word in exactly one place, and the schema's types and keys. |
-| Written by | The formalizers of this repository. |
+| Reads | One sentence alone · The text with what was said before in the session. |
+| Values | The words as written · Content words in base form, plus standard values (`user`, `asked`, `past` …). |
+| Grammar words | Kept in place · Turned into types, roles and standard values. |
+| References | Not decided · Decided, or left as a `query`. |
+| Output | One circuit per sentence · One circuit per thing stated or asked. |
+| Checked by | A program (schema, every word once) and a judge · A program (form, content words) and a judge; the checker is being rewritten. |
 
-### The semantic circuit
-
-| Aspect | Semantic circuit |
-| --- | --- |
-| Says | The act is *make*; the target is a new *meeting*; its *people* include Ana; its *day* is tomorrow. |
-| Values | Names from the application's vocabulary: `make`, `meeting.people`, `meeting.day`. |
-| Checked | Against the `w.request` schema by the dataset's checker. Whether the meaning is right needs knowledge of the application. |
-| Written by | A later reader that knows the application; not part of this repository. |
+The sources: [the syntax schema in brief](../schema/overview.md), the semantic-goal
+[purpose and kinds](../semantic-goal/README.md) and [what grammar becomes](../semantic-goal/form.md#what-grammar-becomes).
+The circuits above are the seed examples, `webmeet-dataset/semantic-goal/seed/0001.csv`, and their syntax in
+`tests/fixtures/semantic-goal/seed-syntax.sop`.
 
 ## Why syntax first
 
-The structure can be found from the words alone, for any application, and a program can check it. The
-meaning layer can then start from a checked structure instead of raw text. This repository's goal is the
-syntactic layer only: the owner's decision [D4](../project/decisions.md#d4) has every formalizer write
-the syntax circuit directly, with no knowledge repository.
+How a sentence is built can be found from the words alone, for any application, and a program can check
+it. The semantic-goal layer then starts from a checked structure instead of raw text. Neither layer knows
+the application: the sense of a word ("bank") and the objects of an application are settled by a later
+stage, with knowledge ([Worlds of knowledge](worlds.md)).
 
-## The semantic schema in brief
-
-`w.request` is declared in the sibling repository `sop-knowledge-worlds`, file
-`docs/worlds/w.request/schema.sop`. Its main wire types (the full names start with `w.request.`):
-
-| Wire type | What it holds |
-| --- | --- |
-| `request` | One request of the message: its act (make, change, remove, place …), its mood (do, ask, check, propose) and the verb as said (`predicate`). A message can hold several. |
-| `target` | What the request acts on: its family (meeting, drawn, chart, …), whether it is new, existing, or bound (made or named by an earlier request), and its kind. |
-| `constraint` | A condition: an attribute such as `meeting.day` with its value, and whether it picks the target or is the result wanted (`phase`). |
-| `lookup` | Something the request needs that the text does not say, to be found in the context. |
-| `unread` | A content word that no constraint took. |
-| `filler` | Words that carry no part of a request: "please", "thank you", hedges. |
-
-Two rules of that schema matter for comparing the layers:
-
-- **No word is dropped silently.** Every content word (a noun, an adjective, a verb …) is the evidence of
-  some wire (the request's verb, the words of a target or of a constraint, an unread wire) or is filler.
-  Grammar words such as "the" or "with" need no wire of their own: the structure expresses them, for
-  example `determiner=indefinite` for "a".
-- **A lookup instead of a variable.** A fact cannot hold a variable such as `?x` (see
-  [SOP Lang](sop-lang.md#the-values)), so a circuit states what is missing with a lookup wire. The
-  application then looks it up in its context: the page, the previous messages, the preferences.
-
-An example from `webmeet-dataset/legacy/semantic/README.md`, for "please switch to the robot preset", where the text does
-not say which face is meant:
-
-```sop
-@f1 w.request.filler text=please
-@r1 w.request.request act=change mood=do predicate=switch
-@r1.t w.request.target request=$r1 family=face mode=existing determiner=definite fill=context
-@r1.l1 w.request.lookup request=$r1 target=$r1.t key=thing from=page
-@r1.c1 w.request.constraint request=$r1 on=attribute attribute=face.preset value=robot operator=eq phase=result key_words=preset
-```
-
-## The two layers in the dataset
-
-The dataset keeps the layers in two mirrored folders, `semantic/` and `syntactic/`: the same files, the
-same messages in the same order, only the circuits differ. See
-[The WebMeet dataset and its labels](../evaluation/dataset.md).
+An earlier version of this page compared syntax with `w.request`, the meaning schema of the WebMeet
+application: [Syntax and w.request (history)](../history/syntax-and-w-request.md).
 
 ## Standard, new here, particular
 
-**Standard.** Separating [syntax](https://en.wikipedia.org/wiki/Syntax) (structure) from
-[semantics](https://en.wikipedia.org/wiki/Semantics) (meaning).
+**Standard.** Separating [syntax](https://en.wikipedia.org/wiki/Syntax) from
+[semantics](https://en.wikipedia.org/wiki/Semantics); events with roles and meaning graphs without
+grammar words ([Research](../semantic-goal/research.md)).
 
-**New here.** Both layers written as SOP Lang circuits over the same messages, each checked against a
-schema written in that same notation.
+**New here.** Both layers written as SOP Lang circuits, each checked against a schema in the same
+notation; the type of a semantic wire says what a later stage must do with it.
 
-**Particular.** The vocabulary inside the semantic circuits (families such as `meeting` or `drawn`,
-attributes such as `meeting.day`) is that of WebMeet's four areas, although the schema file calls
-`w.request` a reusable world.
+**Particular.** The examples are English and were written for the semantic-goal draft.
 
 ---
 

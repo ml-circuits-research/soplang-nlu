@@ -25,7 +25,7 @@ New to circuits? Read [Schemas: which wires may exist](../concepts/schemas.md) a
 - **The checker.** A strategy that declares `schema: 'syntax'` is always checked by `lib/syntax.mjs`, called by the common reader `lib/reader.mjs`: the types and keys of the schema, and every word of the message in exactly one value. The functions are on [Library API](../reference/library.md).
 - **Judges** accept a circuit or reject it with a grade, by written rules that build on this specification: [Judges and the judging rule](../evaluation/judging.md).
 - **Labels.** Accepted circuits become the labels of the WebMeet dataset: [The WebMeet dataset and its labels](../evaluation/dataset.md).
-- **The next layer** reads the circuit later, with context and knowledge, and decides what the message means. It is not part of this repository: [Syntax and semantics: the two layers](../concepts/syntax-and-semantics.md).
+- **The next layer** reads the circuit later, with the context of the session, and writes what was understood: the [semantic-goal layer](../semantic-goal/README.md), a draft since 2026-12-04. Both layers side by side: [Syntax and semantic goals](../concepts/syntax-and-semantics.md).
 
 ## In brief
 
