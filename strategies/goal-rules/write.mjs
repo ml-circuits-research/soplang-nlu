@@ -12,6 +12,7 @@ const rank = key => { const i = goalSchema.order.indexOf(key); return i < 0 ? 1e
 export function oneWord(n) {
   if (n.isGoal || n.kind !== 'thing' || n.slots.length) return null
   if (n.undecided) return null
+  if (n.demonstrative) return null   // "this X" with nothing before it: a thing to find
   if (n.concept && !n.names.length) return n.concept
   if (!n.concept && n.names.length === 1) return n.names[0]
   return null

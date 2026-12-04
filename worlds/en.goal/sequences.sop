@@ -2,6 +2,8 @@
 #   key=K: the number after the run is the value of K ("at most eight lines": maximum=8).
 #   mark=limit: an instruction that holds the run is a constraint (a limit on the answer).
 #   mark=scope: an instruction that holds the run is a constraint that stays in force; the run becomes nothing.
+#   asked=R: a question run: `asked` stands in the role R ("how long": duration=asked).
+#   quantity=V: a run that says an amount of the thing after "of" ("a lot of": quantity=several).
 @en.goal.seq.at_most en.goal.sequence words="at most" key=maximum mark=limit
 @en.goal.seq.at_least en.goal.sequence words="at least" key=minimum mark=limit
 @en.goal.seq.no_more_than en.goal.sequence words="no more than" key=maximum mark=limit
@@ -17,3 +19,8 @@
 @en.goal.seq.from_now en.goal.sequence words="from now" mark=scope
 @en.goal.seq.always en.goal.sequence words="always" mark=scope
 @en.goal.seq.never en.goal.sequence words="never" mark=scope
+@en.goal.seq.how_long en.goal.sequence words="how long" asked=duration
+@en.goal.seq.how_often en.goal.sequence words="how often" asked=frequency
+@en.goal.seq.a_lot_of en.goal.sequence words="a lot of" quantity=several
+@en.goal.seq.lots_of en.goal.sequence words="lots of" quantity=several
+@en.goal.seq.plenty_of en.goal.sequence words="plenty of" quantity=several

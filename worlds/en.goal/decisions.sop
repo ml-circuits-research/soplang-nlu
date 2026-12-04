@@ -9,15 +9,22 @@
 #   necessity       an auxiliary gives modality=necessity;
 #   discourse_only  a fragment that holds only discourse words;
 #   quantity_asked  the clause asks for a quantity ("how many", "how much");
-#   same_text_statements  statements were made earlier in the same text.
+#   same_text_statements  statements were made earlier in the same text;
+#   user_subject    the subject is "I" or "we";
+#   wish_verb       the verb is marked wish=yes in verbs.sop ("I want…", "I would like…", "I need…");
+#   receive_verb    the verb is marked receive=yes in verbs.sop ("Can I get…", "Can I have…");
+#   past            the clause speaks of the past (a past auxiliary or a past verb form).
+# A condition written unless=C must not hold.
 
 # Mood: what the clause does, by its syntax form. tense=yes: the wires of this mood carry tense (statements and
 # questions about facts; a request and a condition have none).
 @en.goal.mood.1 en.goal.mood form=imperative mood=request
 @en.goal.mood.2 en.goal.mood form=nonfinite mood=request
 @en.goal.mood.3 en.goal.mood form=interrogative when=request_aux when=assistant_subject mood=request
+@en.goal.mood.3b en.goal.mood form=interrogative when=request_aux when=user_subject when=receive_verb mood=request
 @en.goal.mood.4 en.goal.mood form=interrogative mood=question tense=yes
 @en.goal.mood.5 en.goal.mood form=declarative when=assistant_subject when=necessity mood=request
+@en.goal.mood.5b en.goal.mood form=declarative when=user_subject when=wish_verb unless=negation unless=past mood=request
 @en.goal.mood.6 en.goal.mood form=declarative mood=statement tense=yes
 @en.goal.mood.7 en.goal.mood form=fragment when=discourse_only mood=expressive
 @en.goal.mood.8 en.goal.mood form=fragment mood=fragment
