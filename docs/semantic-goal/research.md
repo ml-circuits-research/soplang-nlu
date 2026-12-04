@@ -10,7 +10,7 @@ This page: the established research each part of the semantic-goal layer follows
 | --- | --- |
 | Davidson 1967; Parsons 1990 | A sentence describes an event; participants attach by named roles. Used here for: one wire per action or state, with roles. |
 | Fillmore 1968; VerbNet; PropBank; Dowty 1991 | A small set of roles, with "who does" and "what is affected" at the centre. Used here for: `agent`, `theme`, `recipient` and the circumstance roles. |
-| Abstract Meaning Representation (Banarescu et al. 2013) | A meaning graph without articles and word endings; one node for all mentions of a thing; "unknown" where the answer goes. Used here for: `concept`, shared wires, `asked`, a linking word kept as a key when its role is unclear. |
+| Abstract Meaning Representation (Banarescu et al. 2013) | A meaning graph without articles and word endings; one node for all mentions of a thing; "unknown" where the answer goes. Used here for: `concept`, shared wires, `asked`. (A linking word kept as a key when its role was unclear was dropped on 2026-12-04: every link is a standard role; form.md, settled case 23.) |
 | Uniform Meaning Representation (Van Gysel et al. 2021) | Tense, aspect, modality and links across sentences on top of that graph. Used here for: `tense`, `aspect`, `modality`, `polarity`, links across the session. |
 | Discourse Representation Theory (Kamp 1981); file change semantics (Heim 1982) | "a" introduces a new thing; "the" and pronouns find an existing one. Used here for: `info` for new things, `query` for known ones. |
 | Austin 1962; Searle 1976; dialogue acts, ISO 24617-2 | Saying something is doing something: stating, requesting, expressing. Used here for: the types of wires. |

@@ -44,11 +44,20 @@ hope (hopefully, I hope); `degree` high (very) / low (slightly) / excess (too) /
 A goal that drops one of these nuances when the input states it is rejected (cause `missing`). Politeness and
 fillers carry nothing.
 
-Roles: agent (who does it / is in the state), theme (what it is done to or about), recipient, possessor, location,
-time, source, destination, beneficiary, instrument, manner, cause, purpose, condition (a query: it must be checked),
-topic, duration, frequency, accompanier. Other keys: property (describing word or a ref to a describing wire), name,
-speaker (assistant or system, for statements from a response or system text). A linking word whose role cannot be
-decided stays as its own key (`for`, `in`, `with`, `of`, `on`, `as`, `about`, …): this is allowed and is not an error.
+Roles: agent (who does it / is in the state), theme (what it is done to or about), recipient, possessor, whole (the
+whole a part is taken from: "one of the actors"), location, time, source, destination, beneficiary, instrument, manner,
+cause, concession (although, despite), purpose, condition (a query: it must be checked), topic, duration, frequency,
+accompanier, standard (what a comparison is made against: "than"), exception (except). Other keys: property (describing
+word or a ref to a describing wire), name, unit ("8 ounces of milk": concept="milk" quantity=8 unit="ounce"), rate
+("12 euros an hour": quantity=12 rate="hour"), speaker (assistant or system, for statements from a response or system
+text). No linking word is a key (owner, 2026-12-04): `for=`, `of=`, `in=`, `with=`, `until=`, `between=`, … are form
+errors (cause `form`); every link is a standard role chosen by meaning ("answer in French" is manner). Order and
+position are a `relation` value on the thing's wire (before, after, until, since, during, within, between, around,
+near, inside, outside, above, below, behind, across, along, against, beyond, toward, through), the role staying
+standard: "keep it until Friday" is time=$i1 with @i1 … concept="friday" relation=until; "between the station and the
+park" is location=$i2 with @i2 … relation=between theme=… theme=…; "on Friday", "at the station" need none. An
+approximate number is quantity=N relation=around. "without", "unless" give polarity=negative to the thing or condition.
+A role that is a reasonable reading of an ambiguous linking word is not an error.
 
 References: a pronoun disappears; in its place stands the wire or word it means. A thing said earlier (in the context
 or the same text) is the same wire, not a new one. "this/these/the following" pointing at supplied text is the
@@ -60,6 +69,6 @@ query and task carries it in `given`. `depends` names an earlier request whose r
 it" after "write a poem"). An attachment that is already a thing of the goal need not be in `given`.
 
 What is NOT an error: an attachment written as a goal of its own besides being the thing of a request (every
-supplied text is also a goal, as in the seed); an undecided linking word kept as a key; a request wrapped in a wish kept with its verb ("I want
+supplied text is also a goal, as in the seed); a request wrapped in a wish kept with its verb ("I want
 you to write" with `want`; the draft leaves this open); a reasonable choice between two plausible roles; in a circuit
 shown to you, an attachment `text` abbreviated as «start…end» (it is copied exactly from the input).
