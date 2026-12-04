@@ -159,6 +159,22 @@ messages, where it does worse.
 
 ## In progress
 
+- **Real text first (2026-12-04).** Official benchmark v2, seed 2, is judged by Codex alone
+  (`eval-results/2026-12-04-official-2/`). Baseline with whole-input reading, one reading per reader: brainVSS c7
+  NLU 89.44%, REAL 30.00%, NLU + REAL 59.72%; spaCy 89.25% / 49.31% / 69.28%; rVSS 86.50% / 29.81% / 58.16%.
+  Segment-wise reading, already the library default, adds 5.6 to 7.1 points on the 807 public prompts (brainVSS
+  33.7% -> 39.3%; `eval-results/2026-12-03-public-prompts/README.md`). The same seed-2 inputs are being read again
+  with the current library (`eval-results/2026-12-04-official-2-segmented/`, brainVSS c7 so that only the reading
+  mode differs). 69% of the rejections on public prompts are ordinary grammatical readings inside one sentence, so
+  the next training records (v12) add real segments: 62,535 segments are cut from the 25,026 real turns
+  (`webmeet-dataset/tools/real-turns/segments.mjs`) and wait for labels (Opus at low effort) and a Codex judge.
+- **Semantic-goal layer (owner, 2026-12-04; parallel to the reader work).** The layer above syntax: per input of a
+  session, separate circuits of kind info, query or task, with pronouns bound and earlier statements attached, each
+  one usable alone by a later planning stage. Draft 0: `docs/semantic-goal/README.md`,
+  `schemas/semantic-goal/schema.sop`, 14 seed rows in `webmeet-dataset/semantic-goal/seed/0001.csv`. Proposed beyond
+  the owner's three kinds: `constraint`, `material`, one `anaphora` wire, the keys `content`, `given`, `unresolved`.
+  Next: checker, session API and a rules baseline; then a VSA memory scorer and a brainVSS extension. Four questions
+  wait for the owner (bottom of the docs page).
 - Waiting for the Codex subscription (5% left on 2026-12-01; owner: use it only when absolutely needed). Then:
   judge the waiting readings of the best brainVSS (v8a-ls with 1-3 readings: 80 waiting, GOAL 89.1-94.1%), and
   improve the dataset from L10 verdicts (plausible new circuits become extra variants). A superficial review of

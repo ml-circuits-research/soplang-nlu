@@ -45,6 +45,7 @@ Each line is one wire: a clause (the command "Move"), two nominals (the box, the
 - **Compare the formalizers (most accurate, fastest)**: [CPU speed and first-reading acceptance](../eval-results/2026-12-03-speed-and-combination/README.md) ›
   [Formalizers](formalizers/README.md) › [Speed and cost](formalizers/speed.md).
 - **See what is being worked on now**: [Current plan and journal](../improvements-ideas.md).
+- **See the proposed layer above syntax (kinds of goals, pronouns, sessions)**: [The semantic-goal layer, draft 0](semantic-goal/README.md).
 - **Run or write a formalizer**: [Run a formalizer](guides/run-a-formalizer.md) ›
   [Library API](reference/library.md) › [Write a new formalizer](guides/write-a-formalizer.md).
 - **Run the benchmark and judge it**: [Run the benchmark](guides/run-benchmark.md) ›
