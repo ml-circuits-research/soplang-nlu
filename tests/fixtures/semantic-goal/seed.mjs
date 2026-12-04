@@ -1,7 +1,9 @@
-// The seed rows of the semantic-goal dataset and a stub syntax reader that answers with their own syntax ("gold
-// syntax", seed-syntax.sop beside this file). Used by the unit tests and by tests/benchmark/semantic-goal/seed.mjs.
+// The seed rows of the semantic-goal dataset and a stub syntax reader that answers with the syntax the spaCy reader
+// wrote for their parts (seed-syntax.sop beside this file, written by read-seed-syntax.mjs). Used by the unit tests
+// and by tests/benchmark/semantic-goal/seed.mjs.
 import {readFileSync} from 'node:fs'
 import {readCsv} from '../../benchmark/syntax/lib.mjs'
+export {messagesOf} from '../../../lib/goal-session.mjs'
 
 export const seedFile = new URL('../../../../webmeet-dataset/semantic-goal/seed/0001.csv', import.meta.url)
 

@@ -1,0 +1,19 @@
+# en.goal: the word tables and decision tables of the semantic-goal rules baseline (strategies/goal-rules) and of
+# the checker (lib/semantic-goal.mjs). Function words and common verbs only. Each file starts with a comment that
+# says how it is read.
+@en.goal core.module name=en.goal version=1 exports=word exports=class exports=auxiliary exports=linking exports=sequence exports=verb exports=mood exports=kind exports=thing
+@en.goal.word core.type of=en.goal.word closed=true
+@en.goal.word.word core.slot of=en.goal.word key=word kind=string required=true
+@en.goal.word.class core.slot of=en.goal.word key=class kind=atom required=true
+@en.goal.class core.type of=en.goal.class closed=true
+@en.goal.class.outcome core.slot of=en.goal.class key=outcome kind=atom many=true
+@en.goal.auxiliary core.type of=en.goal.auxiliary closed=true
+@en.goal.linking core.type of=en.goal.linking closed=true
+@en.goal.linking.may core.slot of=en.goal.linking key=may kind=atom many=true
+@en.goal.sequence core.type of=en.goal.sequence closed=true
+@en.goal.verb core.type of=en.goal.verb closed=true
+@en.goal.mood core.type of=en.goal.mood closed=true
+@en.goal.mood.when core.slot of=en.goal.mood key=when kind=atom many=true
+@en.goal.kind core.type of=en.goal.kind closed=true
+@en.goal.kind.when core.slot of=en.goal.kind key=when kind=atom many=true
+@en.goal.thing core.type of=en.goal.thing closed=true
