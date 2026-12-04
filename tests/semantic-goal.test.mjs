@@ -153,3 +153,64 @@ test('input of any length is read part by part, and a part the reader cannot rea
   assert.match(error, /Nobody wrote/u)
   await session.close()
 })
+
+// ---- general rules found on real sessions (tests/benchmark/semantic-goal/README.md, "Real sessions")
+const syntaxOf = blocks => stubReader(new Map(Object.entries(blocks).map(([text, lines]) => [text, lines.join('\n')])))
+const realRules = syntaxOf({
+  'Tom and Maria moved to Lisbon.': ['@c1 syntax.clause form=declarative verb="moved" subject=$k1', '@k1 syntax.coordination conjunction="and" conjunct=$n1 conjunct=$n2',
+    '@n1 syntax.nominal head="Tom"', '@n2 syntax.nominal head="Maria"', '@r1 syntax.relation from=$c1 to=$n3 marker="to"', '@n3 syntax.nominal head="Lisbon"'],
+  'Tom or Maria moved to Lisbon.': ['@c1 syntax.clause form=declarative verb="moved" subject=$k1', '@k1 syntax.coordination conjunction="or" conjunct=$n1 conjunct=$n2',
+    '@n1 syntax.nominal head="Tom"', '@n2 syntax.nominal head="Maria"', '@r1 syntax.relation from=$c1 to=$n3 marker="to"', '@n3 syntax.nominal head="Lisbon"'],
+  'They opened a bakery.': ['@c1 syntax.clause form=declarative verb="opened" subject=$n1 complement=$n2', '@n1 syntax.nominal head="They"',
+    '@n2 syntax.nominal dependent="a" head="bakery"'],
+  'Anna bought 10 blue chairs.': ['@c1 syntax.clause form=declarative verb="bought" subject=$n1 complement=$n2', '@n1 syntax.nominal head="Anna"',
+    '@n2 syntax.nominal dependent="10" dependent="blue" head="chairs"'],
+  ...Object.fromEntries([['the', 'green'], ['the'], ['these']].map(dependents => [`Tom painted ${dependents.join(' ')} chairs.`,
+    ['@c1 syntax.clause form=declarative verb="painted" subject=$n1 complement=$n2', '@n1 syntax.nominal head="Tom"',
+      `@n2 syntax.nominal ${dependents.map(d => `dependent="${d}"`).join(' ')} head="chairs"`]])),
+  'Mara has 3 pears.': ['@c1 syntax.clause form=declarative verb="has" subject=$n1 complement=$n2', '@n1 syntax.nominal head="Mara"',
+    '@n2 syntax.nominal dependent="3" head="pears"'],
+  'Tom has 2 apples.': ['@c1 syntax.clause form=declarative verb="has" subject=$n1 complement=$n2', '@n1 syntax.nominal head="Tom"',
+    '@n2 syntax.nominal dependent="2" head="apples"'],
+  'How many fruits are there?': ['@c1 syntax.clause form=interrogative verb="are" complement=$n1 subject=$n2',
+    '@n1 syntax.nominal dependent="How" dependent="many" head="fruits"', '@n2 syntax.nominal head="there"']
+})
+const oneGoal = async (context, input) => {
+  const {goals, error} = await goalsOf({context, input, strategy: goalRules, reader: realRules})
+  assert.equal(error, null)
+  assert.ok(validateGoals({context, input, goals: goals.map(g => g.sop)}).valid, input)
+  return goals.at(-1)
+}
+
+test('nominals joined by "and" are one plural antecedent; joined by "or" they are not', async () => {
+  const joined = await oneGoal('Tom and Maria moved to Lisbon.', 'They opened a bakery.')
+  assert.match(joined.sop, /semantic-goal\.anaphora anaphor=\$n1 antecedent=\$k\d+\n/u)
+  assert.match(joined.sop, /syntax\.coordination conjunction="and"/u)
+  const either = await oneGoal('Tom or Maria moved to Lisbon.', 'They opened a bakery.')
+  assert.doesNotMatch(either.sop, /antecedent=\$k/u)
+})
+
+test('a definite or demonstrative phrase takes up an earlier nominal only when it adds no description', async () => {
+  const bound = sop => /semantic-goal\.anaphora anaphor=\$n2 /u.test(sop)
+  assert.ok(bound((await oneGoal('Anna bought 10 blue chairs.', 'Tom painted the chairs.')).sop))
+  assert.ok(bound((await oneGoal('Anna bought 10 blue chairs.', 'Tom painted these chairs.')).sop))
+  assert.ok(!bound((await oneGoal('Anna bought 10 blue chairs.', 'Tom painted the green chairs.')).sop))
+})
+
+test('a question takes the statements made before it in the same text, not those of earlier texts', async () => {
+  const same = await oneGoal('', 'Mara has 3 pears. Tom has 2 apples. How many fruits are there?')
+  assert.equal(same.kind, 'task')
+  assert.equal(same.sop.split('\n')[0].match(/given=/gu)?.length, 2)
+  const earlier = await oneGoal('Mara has 3 pears. Tom has 2 apples.', 'How many fruits are there?')
+  assert.equal(earlier.kind, 'query')
+  assert.doesNotMatch(earlier.sop, /given=/u)
+})
+
+test('the checker reads a clitic written alone in a value as one word, as validateSyntax does', () => {
+  for (const mark of ["'", '’']) {
+    const input = `Anna${mark}s cat sleeps.`
+    const goal = ['@g1 semantic-goal.info content=$c1', '@c1 syntax.clause form=declarative verb="sleeps" subject=$n1', '@n1 syntax.nominal head="cat"',
+      `@r1 syntax.relation from=$n1 to=$n2 marker="${mark}s"`, '@n2 syntax.nominal head="Anna"'].join('\n')
+    assert.deepEqual(validateGoals({input, goals: [goal]}).findings, [], input)
+  }
+})

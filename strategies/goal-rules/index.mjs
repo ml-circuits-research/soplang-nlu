@@ -4,13 +4,17 @@
 //   Antecedent: by recency, number agreement and grammatical role, the salience approach of Lappin and Leass (1994):
 //     a candidate's weight is its role (subject 80, complement 50, end of a relation 40), halved for every part
 //     (sentence) between it and the pronoun; a pronoun takes the heaviest candidate that agrees with it.
+//     Nominals joined by "and" ("Tom and Maria") are also one plural candidate; "or" offers a choice, not a group.
+//   Definite phrases: "the X" and "this X" take up an earlier nominal with the head X whose descriptive dependents
+//     include all of their own ("the jar" after "the cookie jar"; not "the green chairs" after "10 blue chairs").
 //   Givens: the clauses that hold an antecedent, the clauses that share a referent with those (coreference), the
-//     constraints of the same text, and the standing constraints of the session.
+//     statements made earlier in the same text (for a question or a request), the constraints of the same text, and
+//     the standing constraints of the session.
 // The strategy keeps its memory in the object the session passes in: parts, units (one per goal) and referents.
 import {closure, numberOf, parseGoalCircuit, refsOf, THIRD_PERSON, valuesOf} from '../../lib/semantic-goal.mjs'
 import {readerInput, validateSyntax} from '../../lib/syntax.mjs'
-import {CARDINAL, FIRST_SECOND, FUNCTION, LIMIT, MODAL, NEUTER, NOT_REFERRING, PERSONAL, POSSESSIVE, QUESTION, SCOPE, SHOW,
-  WORKED_OUT} from './words.mjs'
+import {CARDINAL, DEMONSTRATIVE, DETERMINER, FIRST_SECOND, FUNCTION, LIMIT, MODAL, NEUTER, NOT_REFERRING, PERSONAL, POSSESSIVE, QUESTION,
+  SCOPE, SHOW, WORKED_OUT} from './words.mjs'
 
 const ROLE = {subject: 80, complement: 50, relation: 40, other: 30}
 const PERSON_CUE = 30
@@ -106,24 +110,33 @@ function mentions(memory, unit) {
   const out = []
   for (const earlier of memory.units) {
     if (earlier === unit || earlier.kind === 'material' || earlier.index > unit.index) continue
-    for (const {part, ids} of earlier.members) for (const id of ids) {
-      const wire = part.byId.get(id)
-      if (wire.type !== 'syntax.nominal') continue
-      const head = lower(value(wire, 'head'))
-      if (FIRST_SECOND.has(head) || QUESTION.has(head) || NOT_REFERRING.has(head) || CARDINAL.test(head)) continue
-      if (clauseOf(part, id)?.slots.some(([key]) => key === 'negation')) continue   // nothing under "not" is introduced
-      const ref = {part, id}
-      out.push({mention: ref, wire, referent: memory.antecedentOf.get(keyOf(ref)) ?? (THIRD_PERSON.has(head) ? null : ref)})
-    }
+    for (const member of earlier.members) out.push(...mentionsIn(memory, member))
   }
-  return out.filter(m => m.referent)
+  return out
+}
+// The mentions of one member (one clause of a unit): its nominals, and its nominals joined by "and" as one plural thing.
+const isNominalCoordination = (part, wire) => wire.type === 'syntax.coordination' && lower(value(wire, 'conjunction')) === 'and' &&
+  refsOf(wire, 'conjunct').every(id => part.byId.get(id)?.type === 'syntax.nominal')
+function mentionsIn(memory, {part, ids}) {
+  const out = []
+  for (const id of ids) {
+    const wire = part.byId.get(id)
+    if (clauseOf(part, id)?.slots.some(([key]) => key === 'negation')) continue   // nothing under "not" is introduced
+    const ref = {part, id}
+    if (isNominalCoordination(part, wire)) { out.push({mention: ref, wire, referent: ref, number: 'plural'}); continue }
+    if (wire.type !== 'syntax.nominal') continue
+    const head = lower(value(wire, 'head'))
+    if (FIRST_SECOND.has(head) || QUESTION.has(head) || NOT_REFERRING.has(head) || CARDINAL.test(head)) continue
+    const referent = memory.antecedentOf.get(keyOf(ref)) ?? (THIRD_PERSON.has(head) ? null : ref)
+    if (referent) out.push({mention: ref, wire, referent, number: memory.numberOf.get(keyOf(referent)) ?? numberOf(wire)})
+  }
+  return out
 }
 
 function resolvePronoun(memory, unit, part, wire) {
   const head = lower(value(wire, 'head')), number = numberOf(wire)
   let best = null
-  for (const {mention, wire: candidate, referent} of mentions(memory, unit)) {
-    const theirs = numberOf(candidate)
+  for (const {mention, wire: candidate, referent, number: theirs} of mentions(memory, unit)) {
     if (number && theirs && number !== theirs) continue
     let weight = ROLE[mention.part.role.get(mention.id)] ?? ROLE.other
     if (PERSONAL.has(head)) weight += personLike(candidate) ? PERSON_CUE : 0
@@ -135,11 +148,16 @@ function resolvePronoun(memory, unit, part, wire) {
   return best?.referent ?? null
 }
 
-// "the party" after "a birthday party": a definite nominal whose head repeats the head of an earlier nominal.
+// "the party" after "a birthday party", "this jar" after "the cookie jar": a nominal opened by "the" or a
+// demonstrative whose head repeats the head of an earlier nominal, and whose descriptive dependents (all but
+// determiners) are all among the earlier nominal's: "the green chairs" or "the second bush" names another thing.
+const descriptive = wire => values(wire, 'dependent').map(lower).filter(word => !DETERMINER.has(word))
 function resolveDefinite(memory, unit, wire) {
-  if (lower(values(wire, 'dependent')[0]) !== 'the') return null
-  const head = lower(value(wire, 'head'))
-  return mentions(memory, unit).filter(m => lower(value(m.wire, 'head')) === head).at(-1)?.referent ?? null
+  const opener = lower(values(wire, 'dependent')[0])
+  if (opener !== 'the' && !DEMONSTRATIVE.has(opener)) return null
+  const head = lower(value(wire, 'head')), own = descriptive(wire)
+  return mentions(memory, unit).filter(m => m.wire.type === 'syntax.nominal' && lower(value(m.wire, 'head')) === head &&
+    own.every(word => descriptive(m.wire).includes(word))).at(-1)?.referent ?? null
 }
 
 function resolve(memory, unit) {
@@ -149,6 +167,7 @@ function resolve(memory, unit) {
     unit.anaphora.push({anaphor, antecedents})
     if (antecedents.length === 1 && part.byId.get(anaphor.id).type === 'syntax.nominal') {
       memory.antecedentOf.set(keyOf(anaphor), antecedents[0]); join(memory, keyOf(anaphor), keyOf(antecedents[0]))
+      if (antecedents[0].part.byId.get(antecedents[0].id).type === 'syntax.coordination') memory.numberOf.set(keyOf(antecedents[0]), 'plural')
     }
   }
   const done = new Set()
@@ -254,7 +273,7 @@ export const goalRules = {
   name: 'goal-rules',
   schema: 'semantic-goal',
   read(memory, {turn, parts}) {
-    memory.parts ??= []; memory.units ??= []; memory.same ??= new Map(); memory.names ??= new Map(); memory.antecedentOf ??= new Map()
+    memory.parts ??= []; memory.units ??= []; memory.same ??= new Map(); memory.names ??= new Map(); memory.antecedentOf ??= new Map(); memory.numberOf ??= new Map()
     let units = parts.map(p => readPart(memory, turn, p)).flatMap(part => part.wires.length ? unitsOf(part) : [])
     // Material: what follows an instruction that ends with a colon, to the end of the text, is one material goal.
     const opener = units.findIndex((unit, i) => i < units.length - 1 && instruction(unit) &&
@@ -270,6 +289,11 @@ export const goalRules = {
       if (unit.kind === 'material') continue
       resolve(memory, unit)
       unit.givens = bearing(memory, unit)
+      // A question or a request takes the statements made before it in the same text.
+      if (instruction(unit) || formOf(rootWire(unit)) === 'interrogative') {
+        const stated = memory.units.filter(u => u.turn === turn && u.index < unit.index && u.kind === 'info')
+        unit.givens = [...new Set([...unit.givens, ...stated])].sort((a, b) => a.index - b.index)
+      }
       unit.kind = kindOf(unit)
       if (unit.kind === 'info' || unit.kind === 'constraint') unit.givens = []
     }

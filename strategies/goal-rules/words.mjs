@@ -8,6 +8,9 @@ export const FIRST_SECOND = set('i me my mine myself we us our ours ourselves yo
 export const PERSONAL = set('he him his himself she her hers herself')
 export const NEUTER = set('it its itself this that')
 export const POSSESSIVE = set('my your his her its our their')
+export const DEMONSTRATIVE = set('this that these those')
+/** Determiners and possessive pronouns: they open a nominal but do not describe the thing. */
+export const DETERMINER = set('the a an this that these those my your his her its our their some any each every all no')
 /** Question words; why, how and which ask for a reason, a method, an amount or a choice: something worked out. */
 export const QUESTION = set('what who whom whose which where when why how')
 export const WORKED_OUT = set('why how which')
