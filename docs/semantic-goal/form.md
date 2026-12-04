@@ -87,7 +87,7 @@ The other keys of a wire:
 | `property` | A describing word. |
 | `most`, `more`, `less`, `least` | A property held in a higher or lower degree. |
 | `quantity`, `minimum`, `maximum` | How many: a number; for `quantity` also `all`, `some`, `none`, `several`, `more`, `less`, `asked`. |
-| `unit` | The unit a quantity is measured in: "8 ounces of milk" is `concept="milk" quantity=8 unit="ounce"`. |
+| `unit` | The unit a quantity is measured in: "8 ounces of milk" is `concept="milk" quantity=8 unit="ounce"`; "the volume in cubic feet" is `concept="volume" unit=$t1` (a unit with a describing word gets a wire). |
 | `rate` | The unit each quantity is counted against ("per", "a", "an", "each"): "12 euros an hour" is `concept="euro" quantity=12 rate="hour"`. |
 | `relation` | How the thing stands to what it is said of, in order or position: `before`, `after`, `until`, `since`, `during`, `within`, `between`, `around`, `near`, `inside`, `outside`, `above`, `below`, `behind`, `across`, `along`, `against`, `beyond`, `toward`, `through`. Settled case 23. |
 | `tense` | `past`, `present`, `future`: when it holds, relative to the moment of speaking. Written for statements and questions about facts. A request and a condition have none. |

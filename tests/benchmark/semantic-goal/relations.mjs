@@ -26,7 +26,8 @@
 //   every other linking word (of, for, in, with, as, like, on, by, at, from, over, through, while, without, among, …):
 //     one role chosen by the classifier from a closed list (classify-roles.mjs), by meaning; through, while, among get
 //     their relation when the role is time or location; without gives polarity=negative to the thing; the role
-//     `unit` ("8 ounces of milk") makes the thing the concept and the unit word its `unit`.
+//     `unit` of "of" ("8 ounces of milk") makes the thing the concept and the unit word its `unit`; of another word
+//     ("the volume in cubic feet") makes the value the `unit`.
 // Occurrences are found by text: the id of one is a hash of the row's text, the wire's normal form with its things,
 // the key and the value, so that a goal and its copy in another goal get the same decision.
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
@@ -198,10 +199,21 @@ export function convertCircuit(context, input, sop, decisionOf) {
     if (slotIndex < 0) continue
     methods.add(decision.method)
     if (decision.relation || decision.approximate) methods.add('relation')
-    const {role} = decision
+    let {role} = decision
+    // A number or an atom the chosen role cannot hold ("a sum of -147", "by how much"): an amount.
+    const kind = valueKind(occ.raw), slot = goalSchema.slots[role]
+    if (slot && !slot.kinds.includes(kind)) {
+      role = (kind === 'integer' || occ.raw === 'asked') && !wire.slots.some(([k]) => k === 'quantity') ? 'quantity' : 'theme'
+      notes.push('kind-fallback')
+    }
     if (decision.approximate) {
       if (!wire.slots.some(([k]) => k === 'quantity' || k === 'relation')) { wire.slots.splice(slotIndex, 1, ['quantity', occ.raw], ['relation', 'around']) }
       else wire.slots.splice(slotIndex, 1, ['theme', '$' + newWire(wire, [['quantity', occ.raw], ['relation', 'around']]).id])
+      sortSlots(wire); continue
+    }
+    // "the volume in cubic feet": the value is the unit of this wire.
+    if (role === 'unit' && occ.key !== 'of') {
+      wire.slots[slotIndex] = [wire.slots.some(([k]) => k === 'unit') ? 'manner' : 'unit', occ.raw]
       sortSlots(wire); continue
     }
     if (role === 'unit') {
