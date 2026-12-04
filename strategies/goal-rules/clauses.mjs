@@ -107,7 +107,13 @@ function expressiveNode(phrase) {
 }
 
 // ---- a clause
-function convertClause(ctx, clause, {inheritedSubject = null, extraRelations = [], nested = null}) {
+function convertClause(ctx, clause, options) {
+  ctx.visiting ??= new Set()
+  if (ctx.visiting.has(clause.id)) { count(ctx.memory, 'syntaxCycles'); return {mood: 'statement', node: null} }
+  ctx.visiting.add(clause.id)
+  try { return convertClauseOnce(ctx, clause, options) } finally { ctx.visiting.delete(clause.id) }
+}
+function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations = [], nested = null}) {
   const {memory} = ctx
   const verbWords = splitWords(val(clause, 'verb') ?? '')
   if (verbWords.length > 1) count(ctx.memory, 'verbWordsDropped', verbWords.length - 1)
@@ -340,7 +346,9 @@ function relation(info, n, r) {
   if (clauseTargets) {
     const otherTheme = n.slots.some(([k, v]) => k === 'theme' && !isPerson(v))
     const facts = {clause: true, clause_theme: !otherTheme, passive: info.passive}
-    const role = !marker ? (has(n, 'theme') ? 'theme' : 'theme') : linkRole(ctx, marker, facts)
+    // No marker, "that", or a question word opening the clause: the clause is what is said, known or asked: theme.
+    const complementizer = !marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))
+    const role = complementizer ? 'theme' : linkRole(ctx, marker, facts)
     if (!role) return
     const controller = n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
     const nestedMood = role === 'condition' ? 'condition' : info.mood
@@ -437,6 +445,12 @@ function fragment(ctx, clause, {relations, modifiers, complements, subjectId, fa
 // ---- arguments: nominals, coordinations, clauses
 /** The values a syntax wire stands for in a role: [{atom}|{num}|{word}|{node}]. Registers the mentions. */
 export function convertArg(ctx, id, role, owner, info) {
+  ctx.visiting ??= new Set()
+  if (ctx.visiting.has(id)) { count(ctx.memory, 'syntaxCycles'); return [] }   // a wire that holds itself through a relation
+  ctx.visiting.add(id)
+  try { return convertArgOnce(ctx, id, role, owner, info) } finally { ctx.visiting.delete(id) }
+}
+function convertArgOnce(ctx, id, role, owner, info) {
   const wire = ctx.byId.get(id)
   if (!wire) return []
   if (wire.type === 'syntax.coordination') {
@@ -576,7 +590,7 @@ function nominal(ctx, wire, role, owner, info) {
     if (target.type === 'syntax.clause') {
       const inner = convertClause(ctx, target, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: n}})
       if (!inner?.node) continue
-      if (!marker) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
+      if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
       else { const role = linkRole(ctx, marker, {clause: true, clause_theme: false}); if (role) put(n, role, {node: inner.node}) }
       continue
     }
