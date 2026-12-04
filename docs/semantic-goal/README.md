@@ -4,7 +4,7 @@
 
 This page: the proposal for the layer above syntax: its purpose, the wire, the kinds of wire, the state of the work and the open points. The details are on four pages listed below. Kind: Explanation.
 
-**Status.** Draft 1 of 2026-12-04, under discussion with the owner. The schema (`schemas/semantic-goal/schema.sop`) and the seed examples (`webmeet-dataset/semantic-goal/seed/0001.csv`) follow this page. The checker, the session and the rules baseline in the library still implement draft 0 and are being rewritten.
+**Status.** Draft 1 of 2026-12-04, under discussion with the owner. The schema (`schemas/semantic-goal/schema.sop`) and the seed examples (`webmeet-dataset/semantic-goal/seed/0001.csv`) follow these pages. The checker, the session and the rules baseline in the library still implement draft 0 and are being rewritten.
 
 **What changed from draft 0.** Draft 0 kept the syntax wires inside each circuit and added one wire per reference. The owner rejected that form: the result must be the layer's own, compact, and must say what was understood. Draft 1 keeps no syntax wire and no word of grammar.
 
@@ -23,11 +23,11 @@ The layer does not see what earlier requests produced. It works from the texts o
 
 ## A wire
 
-A wire is one action, one state or one described thing. It has a content word and roles.
+A wire is one action, one state or one described thing. It has a content word and roles. A wire can lack the content word when only a role or a quantity is known: "how much" is `@t1 semantic-goal.task quantity=asked`.
 
 ```sop
 @g1 semantic-goal.info concept="live" tense=present agent=$q1 location="Rome"
-@q1 semantic-goal.query concept="sister" possessor=user name="Anna"
+@q1 semantic-goal.query concept="sister" name="Anna" possessor=user
 ```
 
 This is "My sister Anna lives in Rome." The first wire is the state of living. The second is the person. An action and a thing have the same form: `concept` plus roles.

@@ -76,7 +76,7 @@ A caller opens a session, sends texts with a role, and closes it. The roles are 
 | Role | What the session does |
 | --- | --- |
 | `request` | Reads the text and returns its goals. |
-| `response`, `system` | Reads the text and keeps its wires. Returns no goals. Its wires can be referred to later and carry `speaker`. |
+| `response`, `system` | Reads the text and keeps its wires. Returns no goals. Its wires can be referred to later and carry `speaker`: `assistant` for a `response` text, `system` for a `system` text. |
 
 ```js
 const session = await createGoalSession({strategy, reader})
