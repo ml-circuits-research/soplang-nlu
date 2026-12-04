@@ -150,3 +150,8 @@ Ready to replay: **yes, from `868b504` with the installed model folder**.
 
 The installed brainVSS model is now `v14-ka-c13-slim`. On official benchmark v3: NLU 90.8%, real pieces 67.1% (c11 65.9%),
 real pieces of 21-40 words 35.5%. Ready to replay: **yes, from the current `main` with the installed model folder**.
+
+### New brainVSS model c14 (2026-12-05 00:30 CET)
+
+The installed brainVSS model is now `v14-ka-c14-slim`. On official benchmark v3: NLU 90.5% (c13 90.8%), real pieces 69.0%
+(c13 67.1%), real pieces of 21-40 words 38.7%. Ready to replay: **yes, from the current `main` with the installed model folder**.
