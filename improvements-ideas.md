@@ -202,6 +202,14 @@ messages, where it does worse.
   the next run after c11 adds the judged labels. Even spaCy's transformer parser gets only 59% of the 21-40 word
   pieces wholly right, so labels alone will not bring long sentences to 95%: a long sentence has to be read in
   shorter units.
+- **Measured, no gain: reading a long sentence clause by clause (2026-12-04, 14:40).** A scratch experiment on the
+  373 dev segments of 11 words or more, brainVSS c9: cut at a comma or semicolon with "and", "but", "or", "so", "yet",
+  at a bare semicolon, or at a leading or trailing clause opened by "if", "because", "when" and the like; read the
+  parts alone; compose with one coordination or relation wire when every part reads as one finite clause. Only 109
+  segments have such a separator and 62 could be composed; 31 composed circuits equal the whole reading. Of the 31
+  that differ (Codex judged the 25 new ones), 5 turn a rejected segment into an accepted one and 3 do the opposite:
+  net +2 of 373. The errors are inside the clauses (attachments, clause analysis), not at their joints. Not added
+  to the library.
 - **Semantic-goal layer (owner, 2026-12-04; parallel to the reader work).** The layer above syntax: per input of a
   session, separate circuits of kind info, query or task, each usable alone by a later planning stage. Draft 0 (on
   disk: `docs/semantic-goal/README.md`, `schemas/semantic-goal/schema.sop`, checker, session, rules baseline, 14
