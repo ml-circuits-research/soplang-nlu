@@ -105,3 +105,20 @@ Goals accepted: 152 of 289 (set 1), 169 of 307 (set 2). Rows that lost it: "just
 "just" as `focus=only`; the rules keep "just" a filler), "I'd rather" (unchanged fault, now visible), "Let the kite turn
 into…" (the nominal is both object of "let" and subject of "turn" and is now written as two query wires: before, one
 word stood for both), "Does the View has reserved parking?" (type of the new plural wire).
+
+## Cheaper judges for semantic goals (2026-12-04 evening)
+
+60 pilot rows (320 goals) in `judges-60/`, judged again by Codex under the rules of 19:00 (settled cases 18-22):
+Codex rejects 143 goals and finds 22 rows complete.
+
+| Judge | Goals agreeing with Codex | Accepts what Codex rejects | Rejects what Codex accepts | Rows agreeing | Rows it calls complete (Codex agrees) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DeepSeek Flash, full rules, high | 179 | 140 | 1 | 25 of 60 | 57 (22) |
+| GLM 5.3, full rules, high | 221 | 98 | 1 | 26 of 60 | 56 (22) |
+| DeepSeek Flash, seven-check list, low | 207 | 81 | 31 | 42 of 59 | 22 (13) |
+| DeepSeek Flash, seven-check list, high | 216 | 78 | 26 | 47 of 60 | 21 (15) |
+
+GLM 5.3 Flash and Mistral Large 4 behaved like DeepSeek with the full rules (3-4 rejections of 320). With the full rules the
+cheap models accept almost everything; a short checklist of seven yes/no checks (`tests/benchmark/semantic-goal/judge-checklist.mjs`)
+makes DeepSeek judge, but it still misses about half of Codex's rejections. Cost of the checklist at high effort: about
+40,000 tokens per 10 rows; Vibe reports 0 USD per call.

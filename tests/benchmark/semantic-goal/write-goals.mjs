@@ -63,7 +63,7 @@ function call(text, {model, effort, log}) {
   const dir = mkdtempSync(join(tmpdir(), 'goal-write-')), last = join(dir, 'last.txt'), started = Date.now()
   const run = llmCall(text, {model, effort, dir}), answer = run.answer
   const stderrTail = (run.stderr ?? '').slice(-400)
-  appendFileSync(log, JSON.stringify({model, effort, promptChars: text.length, answerChars: answer.length, seconds: Math.round((Date.now() - started) / 1000), status: run.status, stderrTail: stderrTail.slice(-200)}) + '\n')
+  appendFileSync(log, JSON.stringify({model, effort, promptChars: text.length, answerChars: answer.length, seconds: Math.round((Date.now() - started) / 1000), status: run.status, stderrTail: stderrTail.slice(-200), ...(run.cost ? {cost: run.cost} : {})}) + '\n')
   rmSync(dir, {recursive: true, force: true})
   if (/usage limit|hit your .*limit|rate limit|quota/iu.test(stderrTail) && !answer.trim()) usageLimit = true
   return answer
