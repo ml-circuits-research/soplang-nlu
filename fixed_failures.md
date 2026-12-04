@@ -145,3 +145,8 @@ Official benchmark v3 (`eval-results/2026-12-04-official-3/README.md`), real tur
 of pieces (c9: 59.9%), spaCy 82.3%, rVSS 60.1%; NLU messages unchanged (brainVSS 90.2%).
 
 Ready to replay: **yes, from `868b504` with the installed model folder**.
+
+### New brainVSS model c13 (2026-12-04 21:30 CET)
+
+The installed brainVSS model is now `v14-ka-c13-slim`. On official benchmark v3: NLU 90.8%, real pieces 67.1% (c11 65.9%),
+real pieces of 21-40 words 35.5%. Ready to replay: **yes, from the current `main` with the installed model folder**.
