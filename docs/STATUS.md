@@ -41,7 +41,7 @@ Each section below gives the main figures. Its full tables are on a page of thei
 | Fastest | hmm-rules, 0.47 ms per message (median) |
 | Dataset | 49.0% of 183,497 messages have a circuit (89,863) |
 
-GOAL is the share of the 1,831 benchmark messages whose circuit is accepted ([Levels and GOAL](evaluation/levels.md)). hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history. What the project does: [the home page](README.md#what-this-is).
+GOAL is the share of the 1,831 benchmark messages whose circuit is accepted ([Levels and GOAL](evaluation/levels.md)). hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history. What the project does: [the home page](README.md#what-the-project-is-for).
 
 ## Working on now
 
