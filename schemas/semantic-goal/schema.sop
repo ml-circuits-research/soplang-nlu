@@ -1,0 +1,52 @@
+# The semantic-goal layer. DRAFT 0 of 2026-12-04, proposed to the owner, not yet confirmed.
+# The syntax layer reads each sentence by itself and binds no pronoun. This layer reads the new
+# input of a session together with what the user said before, and writes one circuit for each
+# thing the user stated or asked: its kind, what its pronouns and short forms refer to, and the
+# earlier statements that bear on it. Each circuit can then be handled alone by a later stage
+# (storing, looking up, planning tools). The syntax wires inside a circuit are kept unchanged.
+# info, query and task are the owner's kinds; constraint and material are proposed additions.
+@semantic-goal core.module name=semantic-goal version=0 exports=info exports=constraint exports=material exports=query exports=task exports=anaphora
+
+# The keys of a goal wire, the same for every kind:
+# content: the clause or coordination of the input that states it. Its words belong to this goal alone.
+# given: a clause stated elsewhere, in the same input or earlier in the session, that bears on
+#   this goal. It is copied into the circuit with its own wires.
+# unresolved: a wire of the content that refers to something no text of the session states.
+
+# The user states a fact. A later stage stores it.
+@semantic-goal.info core.type of=semantic-goal.info closed=true
+@semantic-goal.info.content core.slot of=semantic-goal.info key=content kind=ref type=syntax.clause type=syntax.coordination many=true required=true present=true
+@semantic-goal.info.given core.slot of=semantic-goal.info key=given kind=ref type=syntax.clause type=syntax.coordination many=true
+@semantic-goal.info.unresolved core.slot of=semantic-goal.info key=unresolved kind=ref type=syntax.nominal type=syntax.clause many=true
+
+# The user says how results must be or how to proceed ("use at most eight lines", "from now on
+# answer in Romanian"). It is not carried out by itself. A later stage stores it and applies it.
+@semantic-goal.constraint core.type of=semantic-goal.constraint closed=true
+@semantic-goal.constraint.content core.slot of=semantic-goal.constraint key=content kind=ref type=syntax.clause type=syntax.coordination many=true required=true present=true
+@semantic-goal.constraint.given core.slot of=semantic-goal.constraint key=given kind=ref type=syntax.clause type=syntax.coordination many=true
+@semantic-goal.constraint.unresolved core.slot of=semantic-goal.constraint key=unresolved kind=ref type=syntax.nominal type=syntax.clause many=true
+
+# The user supplies text or data to work on (a passage to summarise, code to fix). The user does
+# not assert it, so it is not stored as facts, and nothing inside it is resolved.
+@semantic-goal.material core.type of=semantic-goal.material closed=true
+@semantic-goal.material.content core.slot of=semantic-goal.material key=content kind=ref type=syntax.clause type=syntax.coordination many=true required=true present=true
+
+# The user asks for information that is expected to exist: in what the session stated, in the
+# user's data, or in general knowledge. A later stage looks it up.
+@semantic-goal.query core.type of=semantic-goal.query closed=true
+@semantic-goal.query.content core.slot of=semantic-goal.query key=content kind=ref type=syntax.clause type=syntax.coordination many=true required=true present=true
+@semantic-goal.query.given core.slot of=semantic-goal.query key=given kind=ref type=syntax.clause type=syntax.coordination many=true
+@semantic-goal.query.unresolved core.slot of=semantic-goal.query key=unresolved kind=ref type=syntax.nominal type=syntax.clause many=true
+
+# The user asks for something to be done, made or worked out. A later stage plans and solves it.
+@semantic-goal.task core.type of=semantic-goal.task closed=true
+@semantic-goal.task.content core.slot of=semantic-goal.task key=content kind=ref type=syntax.clause type=syntax.coordination many=true required=true present=true
+@semantic-goal.task.given core.slot of=semantic-goal.task key=given kind=ref type=syntax.clause type=syntax.coordination many=true
+@semantic-goal.task.unresolved core.slot of=semantic-goal.task key=unresolved kind=ref type=syntax.nominal type=syntax.clause many=true
+
+# A wire whose reading depends on an earlier wire: a pronoun, a definite phrase ("the party"),
+# or a fragment that leaves words out ("And in Paris?"). anaphor: the dependent wire, in the
+# content. antecedent: the wire or wires it stands for, copied from where they were stated.
+@semantic-goal.anaphora core.type of=semantic-goal.anaphora closed=true
+@semantic-goal.anaphora.anaphor core.slot of=semantic-goal.anaphora key=anaphor kind=ref type=syntax.nominal type=syntax.clause required=true present=true
+@semantic-goal.anaphora.antecedent core.slot of=semantic-goal.anaphora key=antecedent kind=ref type=syntax.nominal type=syntax.clause type=syntax.coordination many=true required=true present=true
