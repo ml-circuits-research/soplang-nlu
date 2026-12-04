@@ -263,6 +263,16 @@ messages, where it does worse.
 
 - Documentation rebuilt as a hierarchical Markdown wiki in docs/ (workflow).
 
+- **State at 2026-12-04 22:45 (before a context compaction).**
+  - Installed brainVSS: `v14-ka-c13-slim` (c13). Official benchmark v3 (`eval-results/2026-12-04-official-3/README.md`): NLU 90.8%, real pieces 67.1%, 21-40 words 35.5% (spaCy 82.3% / 67.7%).
+  - Running: `runs/v14-ka-c14` (second epoch of v14 records from c13, `.local-data/brainvss/e1/v14/train-c14.sh`). A background script then exports `v14-ka-c14-slim`, reads v3 as `brainvss-c14`, has DeepSeek judge the new circuits (packets r7) and scores (`judging/c14.log`). Install c14 only if it beats c13 on NLU and real pieces.
+  - Capacity diagnosis (`eval-results/2026-12-04-brainvss-capacity/`): D = 1024 does not saturate; long-sentence errors come from far attachment and unseen constructions (lists of 10+ members), adding up over many decisions. Next for brainVSS: Codex-written labels for 41+ word sentences and long lists, judged by DeepSeek; then a proposal (to show the owner first) for reaching an open phrase far back.
+  - Judges: syntax judging goes to DeepSeek Flash through Mistral Vibe (`judge-batch.mjs --engine vibe`, agrees with Codex 49/50); semantic-goal judging stays on Codex, with the DeepSeek seven-check list (`tests/benchmark/semantic-goal/judge-checklist.mjs`) as a pre-filter (owner approved, to save Codex). DeepSeek is also a good closed-choice classifier (87% on roles).
+  - Semantic-goal: owner decisions of 2026-12-04 in docs/semantic-goal/form.md settled cases 18-23 (query or task both accepted; plural quantity=several; known things a query wire; nuance keys focus, certainty, emphasis, attitude, degree; no linking-word keys: roles from the schema plus `relation`, `whole`, `unit`, `rate`, `standard`, `concession`, `exception`). Training rows: webmeet-dataset/semantic-goal/train/ (4,142 rows, converted to the new form, stamped `converted`; 2,698 accepted under old rules need re-judging through DeepSeek checklist then Codex; rejected ones rewritten).
+  - Running: `eval-results/2026-12-04-semantic-goal-route2/` (3,000 sentences from all sources: rules write, DeepSeek checklist, Codex judges what passes). Its rows use the old linking-word keys: convert them with `tests/benchmark/semantic-goal/relations.mjs` (needs a JSONL input mode) before storing. `store-train.mjs` undoes the conversion if re-run: run `relations.mjs collect` and `apply` after it.
+  - Rules baseline: 46% / 43% complete rows on the rules-only sets (from 29% / 23%); remaining errors need noun meaning (owner forbids nouns in rules) -> trained scorer at the decision points, trained on the rows above.
+  - Owner reviews pending: the 16 provisional semantic-goal decisions 1-17 (case 7 superseded by 21).
+
 ## Next steps, in order
 
 **First measurement on the official benchmark (NLU, all 16,000, judged by Codex Sol; eval-results/2026-11-29-nlu-benchmark/):**

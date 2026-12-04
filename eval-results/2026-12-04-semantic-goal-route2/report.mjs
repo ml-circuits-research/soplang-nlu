@@ -2,14 +2,14 @@
 // the training rows (complete-rows.jsonl: rows DeepSeek calls complete AND Codex judges complete).
 //   node report.mjs > report.md
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
-import {spawnSync} from 'node:child_process'
 const nlu = '/home/salboaie/work/sopworlds/soplang-nlu'
 const {readVerdicts, rowKey} = await import(nlu + '/tests/benchmark/semantic-goal/judge.mjs')
 const lines = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
-const rulesCommit = spawnSync('git', ['log', '-1', '--format=%h', '--', 'strategies/goal-rules', 'worlds/en.goal', 'lib/goal-session.mjs', 'lib/semantic-goal.mjs'], {cwd: nlu, encoding: 'utf8'}).stdout.trim()
+// The rows were converted at 20:45 on 2026-12-04, when the last commit of the rules was d4cecdd (2813998 came at 21:42).
+const rulesCommit = 'd4cecdd'
 const drawn = lines('drawn.jsonl')
 const ds = new Map(), dsGoals = []
-for (const i of [0, 1, 2]) for (const v of lines(`ds-verdicts-${i}.jsonl`)) { if (v.kind === 'row') ds.set(v.input, v.verdict); else dsGoals.push(v) }
+for (const i of [0, 1, 2, "rest-0", "rest-1", "rest-2"]) for (const v of lines(`ds-verdicts-${i}.jsonl`)) { if (v.kind === 'row') ds.set(v.input, v.verdict); else dsGoals.push(v) }
 const codex = readVerdicts(...[0, 1].map(i => `codex-verdicts-${i}.jsonl`))
 const stage = r => {
   const s = {drawn: 1, converted: r.goals.length && !r.error ? 1 : 0, dsJudged: 0, dsComplete: 0, codexJudged: 0, codexComplete: 0}
@@ -30,7 +30,7 @@ out.push(`Rules commit: ${rulesCommit}\n`, '| Group | Drawn | Converted | DeepSe
 for (const [g, t] of Object.entries(groups).sort((a, b) => (a[0] === 'all' ? -1 : b[0] === 'all' ? 1 : a[0].localeCompare(b[0])))) out.push(`| ${g} | ${t.drawn} | ${t.converted} | ${t.dsJudged} | ${t.dsComplete} | ${t.codexJudged} | ${t.codexComplete} |`)
 // tokens
 const tok = {calls: 0, input: 0, cached: 0, output: 0, failed: 0}
-for (const i of [0, 1, 2]) for (const l of lines(`ds-verdicts-${i}.jsonl.log`)) { tok.calls++; if (l.status !== 0) tok.failed++; const u = l.cost?.usage; if (u) { tok.input += u.input_tokens ?? 0; tok.cached += u.cached_input_tokens ?? 0; tok.output += u.output_tokens ?? 0 } }
+for (const i of [0, 1, 2, "rest-0", "rest-1", "rest-2"]) for (const l of lines(`ds-verdicts-${i}.jsonl.log`)) { tok.calls++; if (l.status !== 0) tok.failed++; const u = l.cost?.usage; if (u) { tok.input += u.input_tokens ?? 0; tok.cached += u.cached_input_tokens ?? 0; tok.output += u.output_tokens ?? 0 } }
 const usd = (pi, po) => (tok.input * pi + tok.output * po) / 1e6
 out.push('', `DeepSeek: ${tok.calls} calls (${tok.failed} failed), input ${tok.input} tokens (${tok.cached} of them cached), output ${tok.output} tokens; USD at $0.30/$1.20 per million: ${usd(0.3, 1.2).toFixed(2)}; at $0.15/$0.60: ${usd(0.15, 0.6).toFixed(2)}`)
 const codexCalls = [0, 1].reduce((n, i) => n + (existsSync(`codex-verdicts-${i}.log`) ? readFileSync(`codex-verdicts-${i}.log`, 'utf8').split('\n').filter(Boolean).length : 0), 0)
