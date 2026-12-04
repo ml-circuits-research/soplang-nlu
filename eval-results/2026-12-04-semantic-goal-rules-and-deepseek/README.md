@@ -52,6 +52,7 @@ stay clean (no decision with more than one candidate).
 | Round 1, commit dc586fe (`round1-v*.jsonl`) | 100 (42%) | 85 (35%) |
 | Round 2, commit b38c71d (`round2-v*.jsonl`) | 107 (45%) | 99 (41%) |
 | Round 3, commit ecb730f (`after-v*.jsonl`) | 111 (46%) | 102 (43%) |
+| Round 4, commit d4cecdd (`round4-v*.jsonl`): owner decisions 19-21 | 111 (46%) | 109 (45%) |
 
 Goals accepted after round 3: 152 of 289 (set 1), 159 of 307 (set 2). The 213 complete rows of round 3 are in
 `complete-rows.jsonl` (source, input, syntax, goals).
@@ -87,3 +88,20 @@ grammar 12, split 10):
 
 Benchmark 1 overlap with spaCy syntax (`run-baseline.mjs goals/score` in a copy of `../2026-12-04-semantic-goal-1`):
 F1 0.293 (was 0.289), precision 0.266, recall 0.325, exact circuits 12 of 479 (was 14).
+
+## Round 4: owner decisions 19-21 (2026-12-04)
+
+Commit d4cecdd: a thing with "the", "this", "that" gets a `query` wire even when one word names it (case 20); a plural
+with no number gets a wire with `quantity=several` (case 19); nuance words, runs and wrappers give `focus`,
+`certainty`, `emphasis`, `attitude` (case 21: `words.sop`, `sequences.sop`, `wrappers.sop`). Case 18 needed no rule
+change. 46 rows of set 1 and 51 of set 2 changed; Codex judged them again (`*.judge.out`).
+
+| Set | Complete before | Complete after | Changed rows that became complete | Changed rows that lost it |
+| --- | --- | --- | --- | --- |
+| 1 | 111 | 111 | 2 | 2 |
+| 2 | 102 | 109 | 9 | 2 |
+
+Goals accepted: 152 of 289 (set 1), 169 of 307 (set 2). Rows that lost it: "just tell me the address" (Codex reads
+"just" as `focus=only`; the rules keep "just" a filler), "I'd rather" (unchanged fault, now visible), "Let the kite turn
+into…" (the nominal is both object of "let" and subject of "turn" and is now written as two query wires: before, one
+word stood for both), "Does the View has reserved parking?" (type of the new plural wire).
