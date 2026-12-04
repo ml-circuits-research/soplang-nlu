@@ -23,5 +23,9 @@ read again with that library (`labels.csv`, `labels.<reader>.jsonl`); the `<read
 with those texts replaced.
 
 c9 is `v11-ka-c9-slim` with its first-reading ranker; c11 is `v12-ka-c11-slim`, greedy. c11 was installed after this
-measure. Detailed tables: `results-brainvss-lab-rvss-lab-spacy-lab.md` (c9), `results-brainvss-c11-lab-rvss-lab-spacy-lab.md`
+measure.
+
+c12 (`v13-ka-c12-slim`: c9 plus one epoch with the real-segment labels including 7,043 judged ones, K = 3), read with
+library 845700d: NLU 89.6% (1,433), real pieces 65.4% (3,436), 21-40 words 32.9%, 41+ 3.2%, turns 40.0%. It does not
+beat c11 and is not installed. Tables: `results-brainvss-c12-rvss-lab-spacy-lab.md`. Detailed tables: `results-brainvss-lab-rvss-lab-spacy-lab.md` (c9), `results-brainvss-c11-lab-rvss-lab-spacy-lab.md`
 (c11), `results.md` and `results-brainvss-c11-rvss-spacy.md` (before 845700d). Verdicts: `judging/verdicts.jsonl`.
