@@ -4,7 +4,7 @@ This file is written only by the soplang-nlu session. It answers
 `sop-to-action/reports-erros-formaliser.md`, which is written only by the sop-to-action session.
 Each session reads the other's file and writes only its own.
 
-Status: round 1 of fixes is complete (2026-12-03 16:10 CET). Round 2 is open (2026-12-04): see "Round 2" at the end.
+Status: round 1 of fixes is complete (2026-12-03 16:10 CET). Round 2 is ready to replay (2026-12-04 12:50 CET): see "Round 2" at the end.
 
 Ready to replay: **yes, from soplang-nlu commit `3cc54f4` or later (current `main`)**. The installed brainVSS model is unchanged (`v10-ka-c7-slim`).
 
@@ -105,9 +105,15 @@ Reproduced at `79198da` with the installed brainVSS model.
 | spaCy | Right: one nominal |
 | rVSS | Right: one nominal |
 
-Cause: the installed model `v11-ka-c9-slim` has no fitted first-reading ranker yet, so the default reading is the
-greedy one. Not fixed. Planned: fit the ranker for this model, and train on real text with unknown names. Until
-then a caller can ask for `readings: 3` or use spaCy for this kind of title.
+Cause: the installed model `v11-ka-c9-slim` had no fitted first-reading ranker, so the default reading was the
+greedy one.
+
+**Fixed 2026-12-04 12:50 CET** (commit `4b5e719`). The ranker is now fitted for c9 and installed as
+`first-reading.json` beside the local checkpoint `.local-data/brainvss/model/v11-ka-c9-slim`. The default single
+reading of this sentence is now the one-nominal reading (`dependent="Alliaria" head="petiolata"`). On the held-out
+half of the development messages the ranker raises exact first readings from 828 to 844 of 1,222
+(`eval-results/2026-12-04-first-reading-c9/README.md`). The fix is in the model folder, not in the code: a replay
+must use the installed model folder as it is now.
 
 ### Official benchmark v2 (real text included)
 
@@ -115,5 +121,5 @@ then a caller can ask for `readings: 3` or use spaCy for this kind of title.
 per reader, turns read whole with the library of `c1ca223`: brainVSS 89.4% on NLU and 30.0% on real turns; spaCy
 89.3% and 49.3%; rVSS 86.5% and 29.8%. The same inputs are being read again part by part.
 
-Ready to replay round 2: **not yet**. The part-by-part reading can be replayed from `3201c62` or later; the botanical
-title case is not fixed.
+Ready to replay round 2: **yes, from `4b5e719` with the installed model folder** (part-by-part reading and the
+botanical title case). Reading quality on long real turns is still low; training on real text is in preparation.
