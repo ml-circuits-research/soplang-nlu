@@ -1,6 +1,7 @@
 // Count, for rows of the sentence stream, what the writer did with each undecided linking word: kept it as its own key,
 // or decided a role (location, time, beneficiary, …), and how often the judge accepted the goal.
-//   node tests/benchmark/semantic-goal/linking-roles.mjs <written.jsonl> [<verdicts.jsonl> …]
+//   node tests/benchmark/semantic-goal/linking-roles.mjs <selection.jsonl> <written.jsonl> [<verdicts.jsonl> …]
+// <selection.jsonl>: the rows of select-sentences.mjs, which give the linking words of each sentence (by key).
 // For each sentence and each linking word it holds (the `linking` list of the row): if a goal has the word as a key, the
 // word was kept. Otherwise the decided role is the key whose value is the word after the linking word (in base form,
 // compared by its first four letters) or a reference to a wire whose concept or name is that word. If neither is found,
@@ -9,13 +10,15 @@ import {readFileSync} from 'node:fs'
 import {parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {readVerdicts, goalKey} from './judge.mjs'
 
-const [written, ...verdictFiles] = process.argv.slice(2)
+const [selection, written, ...verdictFiles] = process.argv.slice(2)
+const linkingOf = new Map(readFileSync(selection, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(r => [r.key, r.linking]))
 const verdicts = readVerdicts(...verdictFiles)
 const ROLES = new Set(['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary', 'instrument', 'manner', 'cause', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier', 'property'])
 const stem = w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').slice(0, 4)
 const table = new Map(), byRole = new Map()
 for (const line of readFileSync(written, 'utf8').split('\n').filter(Boolean)) {
   const r = JSON.parse(line)
+  r.linking ??= linkingOf.get(r.key)
   if (!r.linking) continue
   const wires = r.goals.flatMap(g => { try { return parseGoalCircuit(g) } catch { return [] } })
   const accepted = r.goals.length && r.goals.every(g => verdicts.goals.get(goalKey(r.context ?? '', r.input, g))?.verdict === 'accept')

@@ -21,6 +21,8 @@ const jsonl = f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => 
 const names = readdirSync(run).sort()
 const written = new Map()
 for (const f of names.filter(n => /written.*\.jsonl$/u.test(n))) for (const r of jsonl(join(run, f))) written.set(JSON.stringify([r.context ?? '', r.input]), {...r, file: f})
+// Rows of the sentence stream: their keys are in the selection files of select-sentences.mjs (lines with `syntax`).
+const sentenceKeys = new Set(names.filter(n => /^sentences-\d.*\.jsonl$/u.test(n) && !/written|verdicts/u.test(n)).flatMap(n => jsonl(join(run, n)).filter(r => r.syntax).map(r => r.key)))
 const verdicts = readVerdicts(...names.filter(n => /verdicts.*\.jsonl$/u.test(n)).map(n => join(run, n)))
 
 const csvInputs = folder => !existsSync(folder) ? [] : readdirSync(folder, {withFileTypes: true}).flatMap(e => e.isDirectory() ? csvInputs(join(folder, e.name))
@@ -49,7 +51,7 @@ for (const e of existsSync(out) ? readdirSync(out, {withFileTypes: true}) : []) 
 mkdirSync(out, {recursive: true})
 const groups = new Map()
 for (const r of kept) {
-  const folder = r.syntax ? join('sentences', r.source) : r.source
+  const folder = r.syntax || sentenceKeys.has(r.key) ? join('sentences', r.source) : r.source
   if (!groups.has(folder)) groups.set(folder, [])
   groups.get(folder).push(r)
 }
