@@ -95,8 +95,8 @@ On 1,600 whole real user turns (chat prompts, maths questions, instructions; man
 | All three combined | 33.94% / 57.69% |
 
 **Real segments, 2026-12-04** ([results](../eval-results/2026-12-04-real-segments-dev/README.md)): 677
-sentences and list items cut from real turns, weighted to estimate the whole pool: spaCy 75.8%, brainVSS
-(model `v11-ka-c9-slim`) 52.5%, rVSS 49.5%.
+sentences and list items cut from real turns, weighted to estimate the whole pool: spaCy 74.9%, brainVSS
+(model `v11-ka-c9-slim`) 51.9%, rVSS 48.8%.
 
 **Speed on CPU, 2026-12-03** ([results](../eval-results/2026-12-03-speed-and-combination/README.md)), median
 per message: rVSS 56.1 ms, spaCy 144.0 ms, brainVSS (model c7, one reading) 160.6 ms.
