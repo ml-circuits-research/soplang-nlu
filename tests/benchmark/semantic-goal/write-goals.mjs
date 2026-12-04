@@ -123,7 +123,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const r of batch) {
       const v = second.get(r.n) ?? (first.has(r.n) ? {...first.get(r.n), attempts: first.get(r.n).form.length ? 2 : 1} : null)
       if (!v) { console.error(`no answer for row ${r.key} after a retry`); continue }
-      appendFileSync(out, JSON.stringify({key: r.key, source: r.source, context: r.context, input: r.input, goals: v.goals, form: v.form, checks: v.checks, attempts: v.attempts}) + '\n')
+      appendFileSync(out, JSON.stringify({key: r.key, source: r.source, ...(r.linking ? {linking: r.linking} : {}), ...(r.syntax ? {syntax: true} : {}), context: r.context, input: r.input, goals: v.goals, form: v.form, checks: v.checks, attempts: v.attempts}) + '\n')
       written++
       if (v.form.length) formBad++
     }
