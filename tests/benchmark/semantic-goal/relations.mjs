@@ -15,7 +15,7 @@
 //     cause) -> time; within, between, around, near, beside, inside, outside, above, below, under, beneath, behind,
 //     across, along, against, beyond, past -> time when the value says a time by the tables of
 //     worlds/en.goal (a deictic time adverb, a time determiner on the thing, a clock value, an ordinal date, a year) or
-//     is a number with a unit (a wire with a number and a concept, "within 2 days"), or is a clause; otherwise the
+//     is a clause; otherwise (also a number with a unit: "within 2 days", "within five miles") the
 //     classifier gives the role (mostly location; "the difference between A and B" is theme) and the relation stays
 //     whatever the role; toward(s) -> destination. The
 //     relation value is the word's `relation=` in worlds/en.goal/linking.sop. "around N" / "about N" with a number:
@@ -88,9 +88,9 @@ function timeValue(wires, raw) {
   if (!t) return false
   const values = t.slots.filter(([, v]) => v.startsWith('"')).map(([k, v]) => [k, JSON.parse(v)])
   if (values.some(([k, v]) => (k === 'concept' || k === 'name') && timeWord(v))) return true
-  if (values.some(([k, v]) => k === 'property' && (isClass(word(v), 'time_determiner') || isClass(word(v), 'time_adverb')))) return true
-  // A number with a unit: a wire with a number and a concept ("2 days").
-  return t.slots.some(([k, v]) => k === 'quantity' && /^\d+$/u.test(v)) && t.slots.some(([k]) => k === 'concept') && t.slots.length <= 4
+  // A number with a unit ("within 2 days", "within five miles") is left to the classifier: the Codex judge rejected
+  // distances made time by the number-and-unit pattern (README of the run).
+  return values.some(([k, v]) => k === 'property' && (isClass(word(v), 'time_determiner') || isClass(word(v), 'time_adverb')))
 }
 const isEvent = (wires, raw) => { const t = raw.startsWith('$') && wires.find(w => w.id === raw.slice(1)); return !!t && t.slots.some(([k]) => k === 'tense' || k === 'agent') }
 
@@ -182,6 +182,8 @@ export function convertCircuit(context, input, sop, decisionOf) {
     const extra = [...(relation ? [['relation', relation]] : []), ...(polarity ? [['polarity', polarity]] : [])]
     if (raw.startsWith('$')) {
       const t = byId.get(raw.slice(1))
+      // Already there (a clause that is already a yes-or-no question): nothing to add.
+      if (t && extra.every(([k, v]) => t.slots.some(([kk, vv]) => kk === k && vv === v))) return raw
       if (t && t !== wires[0] && refCount(wires, t.id) === 1 && !t.slots.some(([k]) => extra.some(([e]) => e === k)) && !/^@g/u.test('@' + t.id)) {
         t.slots.push(...extra); sortSlots(t); return raw
       }
