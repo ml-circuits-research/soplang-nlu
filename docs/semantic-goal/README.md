@@ -64,7 +64,7 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 | Checker `lib/semantic-goal.mjs`, session `lib/goal-session.mjs`, tests | Draft 1. The checker accepts all 26 seed rows. |
 | Rules baseline `strategies/goal-rules/`, with its word and decision tables in `worlds/en.goal/` | Draft 1: three passes (each clause, references, types and links). It writes 34 of the 41 seed circuits exactly. [Measurements](../../tests/benchmark/semantic-goal/README.md). |
 | Trained scorer for the choices the rules cannot make (role of a linking word, what a pronoun means, which statements bear on a request) | Not started. The rules log every such choice with its candidates. |
-| Benchmark with written and judged circuits | Not started. |
+| Benchmark with written and judged circuits | Benchmark 1: 100 held-out real rows (40 long, 30 medium, 30 with context), 479 goal circuits written by Claude Opus; the judge (Codex) accepts 376 (78.5%) and finds 59 rows complete. The rules baseline with spaCy syntax: 14 circuits equal, overlap F1 0.289 (Smatch-style), the judge accepts 59 of its 580 goals; brainVSS syntax: 13, 0.267, 49 of 589. [Results and open questions](../../eval-results/2026-12-04-semantic-goal-1/README.md). |
 | Real sessions without labels | 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*`, 291 of them held out. |
 
 ## Open points for the owner

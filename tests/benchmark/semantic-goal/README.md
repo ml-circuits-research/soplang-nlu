@@ -11,6 +11,14 @@ written on real rows; the real-row counts below need no judgment of meaning.
 Draft 0 (syntax wires kept inside goals) was measured here on 14 seed rows and on the same 300 real rows; those
 numbers describe a form that no longer exists and are in the history of this file (commit `34d9487`).
 
+## Benchmark 1: written and judged circuits on held-out rows
+
+100 held-out real rows with written and judged circuits (`webmeet-dataset/semantic-goal/benchmark-1/`), the judge, the
+Smatch-style overlap score and the measurement of this baseline with spaCy and brainVSS syntax:
+[eval-results/2026-12-04-semantic-goal-1](../../../eval-results/2026-12-04-semantic-goal-1/README.md). Scripts here:
+`sample.mjs` (draws the rows), `write-rows.mjs` (written wires to dataset rows, checked), `judge.mjs` with
+`judge-rules.md` (Codex judge), `overlap.mjs` (the score), `run-baseline.mjs` (read, goals, score).
+
 ## How the baseline works
 
 | Pass | File | What it does |
