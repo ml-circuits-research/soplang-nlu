@@ -135,7 +135,8 @@ function continueFragment(memory, unit) {
   const choice = decide(memory, 'fragment', earlier.map(g => ({label: g.node.concept ?? g.node.names.join(' '), value: g})), {rule: 'latest', part: unit.part})
   const host = unit.node
   if (!choice) {
-    const thing = host.slots.find(([k, v]) => k === 'theme' && v.node)?.[1].node
+    // "And the museum?", "How about an Indian restaurant?": the thing said is the goal.
+    const thing = (host.slots.find(([k, v]) => k === 'theme' && v.node) ?? host.slots.find(([k, v]) => k === 'topic' && v.node))?.[1].node
     if (thing) { unit.kind = 'thing'; unit.node = thing; unit.mood = 'fragment' }
     else { unit.kind = 'dropped'; count(memory, 'fragmentsWithoutGoal') }
     return
