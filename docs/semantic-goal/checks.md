@@ -15,7 +15,7 @@ These checks need no language model.
 | Grammar words | Every grammar word of the input is accounted for: it became a type, a role, a standard value or a decided reference. A table of grammar words says what each can become. |
 | Nothing invented | Every word value is the base form of a word of the session. |
 | No vague word | No pronoun, article, auxiliary or question word is a value, except as the `concept` of a query for an undecided reference. |
-| Order | A referred wire was stated earlier. Standing constraints are present on every later request. |
+| Order | A referred wire was stated in an earlier text or in the same text. Standing constraints are present on every later request. |
 | Changed input | Renaming a person throughout changes only that name. Removing the sentence that names a thing turns its later mentions into queries. |
 | Against syntax | The content words grouped under one clause or nominal of the syntax circuit are under one wire here. |
 

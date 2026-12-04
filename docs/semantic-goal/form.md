@@ -39,7 +39,8 @@ Three atoms can stand in any role:
 | Auxiliaries and verb endings | `tense`, `aspect`, `modality`, `polarity=negative`. The verb is written in base form. |
 | "do" in a question; "Can you…", "Could you…", "Please" as a request | Nothing: the type of the wire already says it. |
 | "who", "what", "where", "when", "why", "how" | `asked`, in the role where the answer goes. |
-| Plural; number words | `quantity`. The noun is written in the singular. |
+| Plural; number words | `quantity`. The noun is written in the singular. A word that exists only in the plural keeps its form ("thanks", "news"). |
+| "this", "that", "these", "the following", "below", pointing at something | The wire or word of the thing pointed at. For supplied text, the attachment wire. |
 | "-est", "most"; "-er", "more" | `most="cheap"`, `more="cheap"`. |
 | "'s"; "of" for possession; "his", "her", "its", "their" | `possessor`. |
 | "is", "are" joining a subject to a description | Nothing: the description is the `concept`, the subject its `theme`. "My laptop is slow" is `concept="slow" theme=…`. |
@@ -86,7 +87,7 @@ The other keys of a wire:
 | `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds). |
 | `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
 | `polarity` | `negative`: said not to hold. `asked`: the user asks whether it holds (a yes-or-no question). |
-| `speaker` | Who said it, when the user did not: `assistant` for a wire from a `response` text of the session, `system` for a wire from a `system` text. |
+| `speaker` | Who said it, when the user did not: `assistant` for a statement or rule from a `response` text of the session, `system` for one from a `system` text. It is written on the wire of the statement or rule only; the things inside it carry none. |
 | `text` | Attachment only: the supplied text, unchanged. |
 | `given`, `depends` | Links to other goals. See [Links between goals](goals.md#links-between-goals). |
 
@@ -122,8 +123,11 @@ The question word disappears. `asked` stands where the answer is expected.
 | "Did Anna call yesterday?" | `concept="call" tense=past polarity=asked agent="Anna" time="yesterday"` |
 | "How many days are there in February?" | `concept="day" quantity=asked in="February"` |
 | "What is the capital of Australia?" | `concept="capital" possessor="Australia"` |
+| "What time is my first meeting?" | `concept="meeting" property="first" possessor=user time=asked` |
 
-In the last one the question is the described thing itself: a query for the capital.
+In the fourth one the question is the described thing itself: a query for the capital. In the last one the noun after the question word names a standard role ("what time", "which place"), so `asked` stands in that role.
+
+**Query or task.** A question is a `query` when its answer is to be found: in the session, in memory or in the world. It is a `task` when the answer has to be worked out from statements given with it, as in "Mara earns 12 euros an hour. Yesterday she worked for 3 hours. How much did she earn?".
 
 ---
 
