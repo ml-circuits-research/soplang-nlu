@@ -13,11 +13,16 @@
 // Cost: every call is logged in <verdicts>.log (prompt and answer sizes, seconds).
 import {appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {llmCall} from '../llm-call.mjs'
+import {spawnSync} from 'node:child_process'
 import {dirname, join, resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
+// The commit of the last change to the rules the judge reads (judge-rules.md, docs/semantic-goal/form.md), stamped on
+// every verdict, so verdicts given under older rules can be found and judged again.
+export const RULES_COMMIT = spawnSync('git', ['log', '-1', '--format=%h', '--', 'tests/benchmark/semantic-goal/judge-rules.md', 'docs/semantic-goal/form.md'],
+  {cwd: join(here, '../../..'), encoding: 'utf8'}).stdout?.trim() || 'unknown'
 export const CAUSES = ['role', 'reference', 'type', 'missing', 'invented', 'grammar', 'merged', 'split', 'link', 'form']
 export const goalKey = (context, input, goal) => JSON.stringify([context ?? '', input, goal])
 export const rowKey = (context, input, goals) => JSON.stringify([context ?? '', input, goals])
@@ -120,8 +125,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (let attempt = 0; attempt < 2 && todo.length; attempt++) {
       const good = parse(todo, call(prompt(rules, todo), options))
       for (const {row, goals, whole} of good) {
-        for (const [index, v] of goals) appendFileSync(out, JSON.stringify({kind: 'goal', context: row.context, input: row.input, goal: row.goals[index], ...v}) + '\n')
-        appendFileSync(out, JSON.stringify({kind: 'row', context: row.context, input: row.input, goals: row.goals, ...whole}) + '\n')
+        for (const [index, v] of goals) appendFileSync(out, JSON.stringify({kind: 'goal', context: row.context, input: row.input, goal: row.goals[index], ...v, rules: RULES_COMMIT}) + '\n')
+        appendFileSync(out, JSON.stringify({kind: 'row', context: row.context, input: row.input, goals: row.goals, ...whole, rules: RULES_COMMIT}) + '\n')
         judged++
       }
       const ok = new Set(good.map(g => g.row.n))
