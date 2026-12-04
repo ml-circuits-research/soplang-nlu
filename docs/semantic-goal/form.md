@@ -87,6 +87,10 @@ The other keys of a wire:
 | `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds); both for the perfect progressive. |
 | `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
 | `polarity` | `negative`: said not to hold. `asked`: the user asks whether it holds (a yes-or-no question). |
+| `focus` | `addition` ("also", "too", "as well"), `only` ("only", "just" meaning only), `even` ("even"). |
+| `certainty` | `uncertain` ("I think", "maybe", "probably"), `sure` ("definitely", "certainly", "of course"). |
+| `emphasis` | `strong`: insistence ("make sure", "really", "do not forget to"). |
+| `attitude` | The speaker's feeling about it: `positive` ("luckily"), `negative` ("unfortunately"), `hope` ("hopefully"). |
 | `speaker` | Who said it, when the user did not: `assistant` for a statement or rule from a `response` text of the session, `system` for one from a `system` text. It is written on the wire of the statement or rule only; the things inside it carry none. |
 | `text` | Attachment only: the supplied text, unchanged. |
 | `given`, `depends` | Links to other goals. See [Links between goals](goals.md#links-between-goals). |
@@ -138,6 +142,8 @@ Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-sem
 | 17. Replies the context does not hold | A reference to an earlier reply that the row does not hold is an undecided reference to the noun, with `possessor=assistant` when "your" says whose. "your suggestion": `@q1 semantic-goal.query concept="suggestion" possessor=assistant`. |
 | 18. Query or task for a request (owner, 2026-12-04) | A request may be typed `query` or `task`, and so may the thing it must deliver; both are right, and the next layer handles both. "Show me the flights to Rome": `semantic-goal.query` or `semantic-goal.task`. A thing that should already exist stays `query`. |
 | 19. A plural with no number (owner, 2026-12-04) | `quantity=several`, so the thing gets a wire; the number is never lost. "Recommend books about Rome": `theme=$t1`, `@t1 semantic-goal.task concept="book" quantity=several topic="Rome"`. |
+| 20. Known or new, for a thing of one word (owner, 2026-12-04: keep the nuance) | A plain word value is a new thing, singular: "send a bike" is `theme="bike"`. A thing that should already exist ("the", "my", "this", "that") gets a `query` wire even when one word names it: "send the bike" is `theme=$q1`, `@q1 semantic-goal.query concept="bike"`. A pointing word ("this", "that") or "my" adds nothing else ("my" is `possessor=user`). |
+| 21. Nuances of the speaker (owner, 2026-12-04) | Words that add, limit, hedge, insist or feel become standard values on the wire they bear on, never the words: `focus`, `certainty`, `emphasis`, `attitude`. "Also send it to Ana": `focus=addition`. "I think the meeting is at 5": `certainty=uncertain` on the statement. "Make sure you save it": `emphasis=strong` on the request. "Unfortunately the train is late": `attitude=negative`. Politeness ("please", "could you") and fillers ("so", "well", "just" as a filler) carry nothing and are dropped. This replaces the dropping of stance adverbs in case 7 and of wrappers that insist ("make sure"). |
 
 ## Questions
 

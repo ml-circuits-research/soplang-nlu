@@ -49,6 +49,15 @@
 @semantic-goal.wire.modality core.slot of=semantic-goal.wire key=modality enum=possibility enum=necessity
 # negative: said not to hold. asked: the user asks whether it holds.
 @semantic-goal.wire.polarity core.slot of=semantic-goal.wire key=polarity enum=negative enum=asked
+# What the speaker adds to it (owner, 2026-12-04: keep the nuance as a semantic value, not as the word).
+# addition: also, too, as well, in addition. only: only, just (= only), merely. even: even.
+@semantic-goal.wire.focus core.slot of=semantic-goal.wire key=focus enum=addition enum=only enum=even
+# How sure the speaker is: uncertain (I think, maybe, probably, I guess), sure (definitely, certainly, of course).
+@semantic-goal.wire.certainty core.slot of=semantic-goal.wire key=certainty enum=uncertain enum=sure
+# Insistence: strong (make sure, really, absolutely, be sure to, do not forget to).
+@semantic-goal.wire.emphasis core.slot of=semantic-goal.wire key=emphasis enum=strong
+# The speaker's feeling about it: positive (luckily, fortunately, glad), negative (unfortunately, sadly), hope (hopefully).
+@semantic-goal.wire.attitude core.slot of=semantic-goal.wire key=attitude enum=positive enum=negative enum=hope
 # Who said it, when it was not the user.
 @semantic-goal.wire.speaker core.slot of=semantic-goal.wire key=speaker enum=assistant enum=system
 
