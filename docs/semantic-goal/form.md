@@ -17,6 +17,8 @@ A value is one of four things.
 
 A value is never several words. A thing that needs one word is written as that word; it gets no wire of its own. A thing that needs more (a property, a quantity, a possessor) gets a wire.
 
+Two keys are special. A proper name of several words is written as several `name` values, one word each, in order: `name="William" name="Shakespeare"`. The `text` of an attachment holds the whole supplied text, because that text is not read.
+
 Three atoms can stand in any role:
 
 | Atom | Meaning |
@@ -43,7 +45,7 @@ Three atoms can stand in any role:
 | "is", "are" joining a subject to a description | Nothing: the description is the `concept`, the subject its `theme`. "My laptop is slow" is `concept="slow" theme=…`. |
 | "there is", "it" in "it rains" | Nothing. |
 | "and" between things | The role repeated: `agent="Tom" agent="Maria"`. |
-| "or" between things | `either`, on a wire of its own. |
+| "or" between things | A wire that lists the alternatives in `either`: for "tea or coffee", `either="tea" either="coffee"`. The role points at that wire. |
 | "and", "then", "now" between requests | Separate circuits in order, with `depends` where one needs the other's result. |
 
 **When a role is not decided.** Some linking words have several meanings ("for", "with", "in"). When the role cannot be decided, the linking word stays as its own key: `for=$i1`, `in="Romanian"`. The count of such keys in a dataset measures what is not standardised yet.
@@ -84,7 +86,7 @@ The other keys of a wire:
 | `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds). |
 | `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
 | `polarity` | `negative`: said not to hold. `asked`: the user asks whether it holds (a yes-or-no question). |
-| `speaker` | `assistant` or `system`, when the wire comes from a text the user did not write. |
+| `speaker` | Who said it, when the user did not: `assistant` for a wire from a `response` text of the session, `system` for a wire from a `system` text. |
 | `text` | Attachment only: the supplied text, unchanged. |
 | `given`, `depends` | Links to other goals. See [Links between goals](goals.md#links-between-goals). |
 
