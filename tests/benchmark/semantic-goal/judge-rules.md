@@ -39,7 +39,9 @@ Nuances are kept as standard values, never as words (owner, 2026-12-04): a plain
 thing with "the", "my", "this" or "that" gets a `query` wire even when one word names it (a plain value there loses
 "known": cause `missing`). `focus` addition (also, too, as well) / only / even; `certainty` uncertain (I think, maybe,
 probably) / sure; `emphasis` strong (make sure, really, do not forget); `attitude` positive / negative (unfortunately) /
-hope. A goal that drops one of these nuances when the input states it is rejected (cause `missing`). Politeness and
+hope (hopefully, I hope); `degree` high (very) / low (slightly) / excess (too) / enough on a property's own wire
+("too expensive": property=$p1, @p1 … concept="expensive" degree=excess). "just" before a request's verb is focus=only.
+A goal that drops one of these nuances when the input states it is rejected (cause `missing`). Politeness and
 fillers carry nothing.
 
 Roles: agent (who does it / is in the state), theme (what it is done to or about), recipient, possessor, location,

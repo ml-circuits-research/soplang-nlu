@@ -90,7 +90,8 @@ The other keys of a wire:
 | `focus` | `addition` ("also", "too", "as well"), `only` ("only", "just" meaning only), `even` ("even"). |
 | `certainty` | `uncertain` ("I think", "maybe", "probably"), `sure` ("definitely", "certainly", "of course"). |
 | `emphasis` | `strong`: insistence ("make sure", "really", "do not forget to"). |
-| `attitude` | The speaker's feeling about it: `positive` ("luckily"), `negative` ("unfortunately"), `hope` ("hopefully"). |
+| `attitude` | The speaker's feeling about it: `positive` ("luckily"), `negative` ("unfortunately"), `hope` ("hopefully", "I hope"). |
+| `degree` | How far a property holds: `high` ("very", "extremely"), `low` ("slightly", "a bit"), `excess` ("too"), `enough` ("enough"). |
 | `speaker` | Who said it, when the user did not: `assistant` for a statement or rule from a `response` text of the session, `system` for one from a `system` text. It is written on the wire of the statement or rule only; the things inside it carry none. |
 | `text` | Attachment only: the supplied text, unchanged. |
 | `given`, `depends` | Links to other goals. See [Links between goals](goals.md#links-between-goals). |
@@ -144,6 +145,7 @@ Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-sem
 | 19. A plural with no number (owner, 2026-12-04) | `quantity=several`, so the thing gets a wire; the number is never lost. "Recommend books about Rome": `theme=$t1`, `@t1 semantic-goal.task concept="book" quantity=several topic="Rome"`. |
 | 20. Known or new, for a thing of one word (owner, 2026-12-04: keep the nuance) | A plain word value is a new thing, singular: "send a bike" is `theme="bike"`. A thing that should already exist ("the", "my", "this", "that") gets a `query` wire even when one word names it: "send the bike" is `theme=$q1`, `@q1 semantic-goal.query concept="bike"`. A pointing word ("this", "that") or "my" adds nothing else ("my" is `possessor=user`). |
 | 21. Nuances of the speaker (owner, 2026-12-04) | Words that add, limit, hedge, insist or feel become standard values on the wire they bear on, never the words: `focus`, `certainty`, `emphasis`, `attitude`. "Also send it to Ana": `focus=addition`. "I think the meeting is at 5": `certainty=uncertain` on the statement. "Make sure you save it": `emphasis=strong` on the request. "Unfortunately the train is late": `attitude=negative`. Politeness ("please", "could you") and fillers ("so", "well", "just" as a filler) carry nothing and are dropped. This replaces the dropping of stance adverbs in case 7 and of wrappers that insist ("make sure"). |
+| 22. "just", "too", degrees (2026-12-04) | "just" before the verb of a request means only: "just tell me the address" is `focus=only`; elsewhere "just" is a filler or a time word ("just now": `time`). "too" before a describing word is a degree, not an addition. A property with a degree gets its own wire: "too expensive" is `property=$p1`, `@p1 semantic-goal.info concept="expensive" degree=excess`; "very small" is `degree=high`. "I hope" is `attitude=hope`, like "hopefully". A nuance goes on the wire it is meant for, also when the syntax ties the word elsewhere ("vegetarian food only": `focus=only` on the food). |
 
 ## Questions
 
