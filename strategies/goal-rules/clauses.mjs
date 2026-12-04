@@ -1,0 +1,589 @@
+// Pass 1 of goal-rules: each piece of a text by itself. A syntax circuit becomes units (one per goal to be) whose
+// nodes hold content words in base form and standard roles; grammar is removed by the tables of worlds/en.goal
+// (lib/goal-words.mjs). References are left as placeholders for pass 2; types are left for pass 3.
+import {parseCircuit, validateSyntax, wordsOf} from '../../lib/syntax.mjs'
+import {degreeOf, isClass, knownLemma, nounBase, numberOf, one, rowOf, sequencesIn, tables, usageOf, verbBase} from '../../lib/goal-words.mjs'
+import {goalSchema} from '../../lib/semantic-goal.mjs'
+import {count, decide, get, has, node, put} from './decisions.mjs'
+
+const lower = text => (text ?? '').toLowerCase()
+const vals = (wire, key) => wire.slots.filter(([k]) => k === key).map(([, raw]) => JSON.parse(raw))
+const val = (wire, key) => vals(wire, key)[0]
+const refs = (wire, key) => wire.slots.filter(([k, raw]) => (!key || k === key) && raw.startsWith('$')).map(([, raw]) => raw.slice(1))
+const formOf = wire => wire.slots.find(([k]) => k === 'form')?.[1]
+const capitalised = word => /^\p{Lu}/u.test(word)
+
+/** The units of one piece: [{kind, node, mood, form, flags, part, position}]. */
+export function convertPiece(memory, part, piece) {
+  if (piece.attachment) {
+    const n = node('attachment', {text: piece.text, cue: piece.cue, part: part.index, position: 0, sign: 'new'})
+    memory.mentions.push({node: n, part: part.index, turn: part.turn, position: 0, role: 'subject', number: 'singular', personLike: false, attachment: true})
+    return [{kind: 'attachment', node: n, mood: 'attachment', part, position: 0, flags: {}}]
+  }
+  if (!piece.sop) { count(memory, 'unreadPieces'); return [] }
+  let wires
+  try { wires = parseCircuit(piece.sop) } catch { count(memory, 'unreadPieces'); return [] }
+  const ctx = {memory, part, wires, byId: new Map(wires.map(w => [w.id, w])), pos: new Map(), first: new Map(), units: [],
+    relsFrom: new Map(), words: []}
+  const check = validateSyntax(piece.text, piece.sop)
+  for (const {wire, key, first} of check.placements) {
+    ;(ctx.pos.get(wire) ?? ctx.pos.set(wire, []).get(wire)).push({key, first})
+    ctx.first.set(wire, Math.min(ctx.first.get(wire) ?? Infinity, first))
+  }
+  for (const w of wires) if (w.type === 'syntax.relation') {
+    const from = refs(w, 'from')[0]
+    ;(ctx.relsFrom.get(from) ?? ctx.relsFrom.set(from, []).get(from)).push(w)
+  }
+  ctx.words = piece.text.split(/\s+/u)
+  // Positions covered by a scope run ("from now on"): those words become nothing.
+  const partWords = wordsOf(piece.text).map(w => lower(w.text))
+  ctx.scope = new Set()
+  for (const {row, at} of sequencesIn(partWords)) if (one(row, 'mark') === 'scope') for (let k = 0; k < row.words.length; k++) ctx.scope.add(at + k)
+  const tied = new Set()
+  for (const w of wires) {
+    if (w.type === 'syntax.relation') refs(w, 'to').forEach(id => tied.add(id))
+    else refs(w).forEach(id => tied.add(id))
+  }
+  let roots = wires.filter(w => !tied.has(w.id) && (w.type === 'syntax.clause' || w.type === 'syntax.coordination'))
+  if (!roots.length) roots = wires.filter(w => !tied.has(w.id) && w.type === 'syntax.nominal')
+  for (const root of roots) {
+    try { convertRoot(ctx, root) } catch (error) { count(memory, 'pass1Errors'); memory.lastError = error.stack }
+  }
+  return ctx.units.sort((a, b) => a.position - b.position)
+}
+
+function convertRoot(ctx, root) {
+  if (root.type === 'syntax.coordination') {
+    const conjuncts = refs(root, 'conjunct').map(id => ctx.byId.get(id))
+    if (conjuncts.every(c => c?.type === 'syntax.clause')) {
+      let subject = null
+      for (const c of conjuncts) {
+        const unit = clauseUnit(ctx, c, {inheritedSubject: refs(c, 'subject').length ? null : subject, extraRelations: ctx.relsFrom.get(root.id) ?? []})
+        subject = unit?.subjectValues ?? subject
+      }
+      return
+    }
+  }
+  if (root.type === 'syntax.clause') return clauseUnit(ctx, root, {})
+  // A nominal or a coordination of nominals said alone: the thing itself.
+  const values = convertArg(ctx, root.id, 'subject', null, {mood: 'fragment'})
+  const n = values.find(v => v.node)?.node
+  if (n) ctx.units.push({kind: 'thing', node: n, mood: 'fragment', form: 'fragment', flags: {}, part: ctx.part, position: ctx.first.get(root.id) ?? 0,
+    question: /\?\s*$/u.test(ctx.part.text)})
+}
+
+// ---- conditions of the decision tables (worlds/en.goal/decisions.sop and linking.sop)
+function holds(name, facts) {
+  return !!facts[name]
+}
+function fromTable(rows, facts, match) {
+  return rows.find(row => Object.entries(match).every(([k, v]) => one(row, k) === v) && (row.attrs.when ?? []).every(c => holds(c, facts)))
+}
+
+/** A clause as a unit of its own, and the expressive units of its discourse words. */
+function clauseUnit(ctx, clause, {inheritedSubject, extraRelations = []}) {
+  const result = convertClause(ctx, clause, {inheritedSubject, extraRelations})
+  const discourse = vals(clause, 'discourse')
+  const position = ctx.first.get(clause.id) ?? 0
+  for (const phrase of discourse) {
+    const words = phrase.split(/\s+/u).map(lower)
+    if (words.every(w => isClass(w, 'discourse', 'silent', 'yes'))) continue
+    ctx.units.push({kind: 'expressive', node: expressiveNode(phrase), mood: 'expressive', form: 'fragment', flags: {}, part: ctx.part,
+      position: position + ctx.units.length * 1e-3 - 0.5})
+  }
+  if (result.mood === 'expressive' || !result.node) return result
+  ctx.units.push({kind: result.mood === 'fragment' ? 'fragment' : 'clause', ...result, part: ctx.part, position})
+  return result
+}
+
+/** "Thanks" -> concept "thanks"; "thank you" -> concept "thank", agent user, recipient assistant. */
+function expressiveNode(phrase) {
+  const words = phrase.split(/\s+/u)
+  const content = words.filter(w => !isClass(w, 'pronoun') && !isClass(w, 'discourse', 'silent', 'yes'))
+  const toYou = words.some(w => isClass(w, 'pronoun', 'person', 'assistant'))
+  const n = node('event', {concept: toYou ? verbBase(content[0] ?? words[0]).lemma : lower(content[0] ?? words[0])})
+  if (toYou) { put(n, 'agent', {atom: 'user'}); put(n, 'recipient', {atom: 'assistant'}) }
+  return n
+}
+
+// ---- a clause
+function convertClause(ctx, clause, {inheritedSubject = null, extraRelations = [], nested = null}) {
+  const {memory} = ctx
+  const form = formOf(clause), verbWord = val(clause, 'verb'), auxes = vals(clause, 'auxiliary').map(lower)
+  const negations = vals(clause, 'negation'), discourse = vals(clause, 'discourse')
+  let modifiers = positioned(ctx, clause, 'modifier')
+  let complements = refs(clause, 'complement').sort((a, b) => (ctx.first.get(a) ?? 0) - (ctx.first.get(b) ?? 0))
+  const relations = [...(ctx.relsFrom.get(clause.id) ?? []), ...extraRelations]
+  const subjectId = refs(clause, 'subject')[0]
+  const subjectWire = ctx.byId.get(subjectId)
+  const subjectHead = lower(subjectWire && val(subjectWire, 'head'))
+  // A linking word read as a modifier right before a complement is the marker of that complement ("Answer in at
+  // most two sentences" read with "in" as a modifier).
+  const repaired = []
+  for (const m of modifiers) {
+    if (!tables.linking.has(lower(m.text))) continue
+    const next = complements.find(id => ctx.first.get(id) === m.first + 1)
+    if (next) { repaired.push({marker: m.text, to: next}); complements = complements.filter(id => id !== next); m.used = true }
+  }
+  modifiers = modifiers.filter(m => !m.used)
+  // Facts for the decision tables.
+  const subtree = clauseWords(ctx, clause)
+  const auxRows = auxes.map(a => tables.auxiliaries.get(a)).filter(Boolean)
+  const questionWords = subtree.filter(w => isClass(w, 'question'))
+  const facts = {
+    negation: negations.length > 0 || modifiers.some(m => lower(m.text) === 'never'),
+    limit: sequencesIn(subtree).some(s => one(s.row, 'mark') === 'limit'),
+    scope: sequencesIn(subtree).some(s => one(s.row, 'mark') === 'scope'),
+    show_verb: one(tables.verbs.get(mainVerb(verbWord).lemma) ?? {attrs: {}}, 'request') === 'query',
+    request_aux: auxRows.length > 0 && one(auxRows[0], 'request') === 'yes',
+    assistant_subject: isClass(subjectHead, 'pronoun', 'person', 'assistant'),
+    necessity: auxRows.some(r => one(r, 'modality') === 'necessity'),
+    discourse_only: !verbWord && !complements.length && !relations.length && !subjectId && discourse.length > 0,
+    quantity_asked: hasSequence(subtree, ['how', 'many']) || hasSequence(subtree, ['how', 'much'])
+  }
+  const moodRow = fromTable(tables.moods, facts, {form}) ?? {attrs: {mood: ['statement']}}
+  const mood = nested?.mood ?? one(moodRow, 'mood')
+  if (mood === 'expressive') return {mood, node: null}
+  if (mood === 'fragment' && !nested) return fragment(ctx, clause, {relations, modifiers, complements, subjectId, facts})
+  const verb = mainVerb(verbWord)
+  if (verbWord && !verb.verified) count(memory, 'unverifiedVerbForms')
+  // Tense, aspect, modality, voice, from the auxiliary chain (auxiliaries.sop) and the verb ending.
+  let tense = null, aspect = null, modality = null
+  for (const row of auxRows) {
+    tense ??= one(row, 'tense') ?? null
+    if (one(row, 'modality') && !(mood === 'request' && one(row, 'request') === 'yes')) modality ??= one(row, 'modality')
+  }
+  const hasBe = auxRows.some(r => one(r, 'chain') === 'be'), hasHave = auxRows.some(r => one(r, 'chain') === 'have')
+  const participle = /participle|past/u.test(verb.form)
+  const passive = hasBe && participle && verb.lemma !== 'be' && verb.form !== 'ing'
+  if (verb.form === 'ing' && hasBe) aspect = 'progressive'
+  if (hasHave && participle && !passive) aspect = 'perfect'
+  tense ??= /past/u.test(verb.form) && !auxRows.length ? 'past' : 'present'
+  const polarity = facts.negation ? 'negative' : form === 'interrogative' && !questionWords.length && !facts.request_aux ? 'asked' : null
+  const info = {ctx, clause, mood, facts, tense, aspect, modality, polarity, passive, relations, repaired, modifiers, complements, subjectId,
+    subjectHead, inheritedSubject, nested, verb}
+  if (verb.lemma === 'be' && !auxRows.some(r => one(r, 'chain') !== 'be' && one(r, 'chain') !== 'do' && one(r, 'chain') !== 'modal') && (complements.length || modifiers.length || subjectHead === 'there')) {
+    const collapsed = copula(info)
+    if (collapsed) return collapsed
+  }
+  return event(info)
+}
+
+/** The base form of a clause's verb; a form of "be", "have" or "do" read by its row in auxiliaries.sop. */
+function mainVerb(word) {
+  const row = tables.auxiliaries.get(lower(word))
+  const chain = row && one(row, 'chain')
+  if (chain === 'be' || chain === 'have' || chain === 'do') {
+    return {lemma: chain, form: one(row, 'tense') === 'past' ? 'past' : lower(word) === 'been' ? 'participle' : lower(word) === 'being' ? 'ing' : 'third', verified: true}
+  }
+  return verbBase(word ?? '')
+}
+const hasSequence = (words, seq) => words.some((_, i) => seq.every((w, k) => words[i + k] === w))
+function positioned(ctx, wire, key) {
+  const places = (ctx.pos.get(wire.id) ?? []).filter(p => p.key === key)
+  return vals(wire, key).map((text, i) => ({text, first: places[i]?.first ?? -1}))
+}
+/** The lower-case words of a clause and of the nominals hanging on it (not of nested clauses), in text order. */
+function clauseWords(ctx, clause) {
+  const ids = new Set([clause.id]), queue = [clause.id]
+  while (queue.length) {
+    const id = queue.pop(), wire = ctx.byId.get(id)
+    if (!wire) continue
+    const next = [...refs(wire), ...(ctx.relsFrom.get(id) ?? []).flatMap(r => [r.id, ...refs(r, 'to')])]
+    for (const n of next) if (!ids.has(n) && ctx.byId.get(n)?.type !== 'syntax.clause') { ids.add(n); queue.push(n) }
+  }
+  const positions = []
+  for (const id of ids) {
+    const wire = ctx.byId.get(id), places = ctx.pos.get(id) ?? []
+    const counters = {}
+    for (const [k, raw] of wire.slots) if (raw.startsWith('"')) {
+      const list = places.filter(p => p.key === k), i = counters[k] = (counters[k] ?? -1) + 1
+      const at = list[i]?.first ?? 1e6
+      JSON.parse(raw).split(/\s+/u).forEach((w, j) => positions.push({w: lower(w), at: at + j / 100}))
+    }
+  }
+  return positions.sort((a, b) => a.at - b.at).map(p => p.w)
+}
+
+// ---- roles of a clause
+function event(info) {
+  const {ctx, clause, mood, tense, aspect, modality, polarity, passive, verb, nested} = info
+  const n = node('event', {concept: verb.lemma || null, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0,
+    tense, aspect, modality, polarity, flags: info.facts, uid0: clause.id})
+  ctx.memory.events.set(n.uid, n)
+  // The subject: agent, or theme of a passive. A command's subject is the assistant.
+  let subjectValues = info.inheritedSubject
+  if (!subjectValues && info.subjectId) {
+    const weatherIt = one(tables.verbs.get(verb.lemma) ?? {attrs: {}}, 'subject') === 'none' && info.subjectHead === 'it'
+    subjectValues = weatherIt ? [] : convertArg(ctx, info.subjectId, 'subject', n, info)
+  }
+  if (!subjectValues?.length && !info.subjectId && (mood === 'request') && !nested) subjectValues = [{atom: 'assistant'}]
+  if (!subjectValues?.length && !info.subjectId && nested?.controller) subjectValues = nested.controller
+  for (const v of subjectValues ?? []) put(n, passive ? 'theme' : 'agent', v)
+  if (mood === 'request' && !nested && !info.subjectId && !has(n, 'agent') && !passive) put(n, 'agent', {atom: 'assistant'})
+  if (mood === 'request' && info.facts.assistant_subject) { drop(n, 'agent'); put(n, 'agent', {atom: 'assistant'}) }
+  // Complements: two nominals are recipient and theme; a person with a clause is the recipient.
+  const nominal = info.complements
+  const clauseLike = id => { const w = ctx.byId.get(id); return w?.type === 'syntax.clause' || w?.type === 'syntax.coordination' && refs(w, 'conjunct').every(c => ctx.byId.get(c)?.type === 'syntax.clause') }
+  const clauseThemes = info.relations.filter(r => clauseLike(refs(r, 'to')[0]) && (!vals(r, 'marker').length || lower(vals(r, 'marker')[0]) === 'to'))
+  let compValues = nominal.map(id => ({id, values: convertArg(ctx, id, 'complement', n, info)}))
+  // A rate: "12 euros an hour" — a thing with "a"/"an" and nothing else, after a thing with a number, is `per`.
+  compValues = compValues.filter(({id, values}, i) => {
+    const wire = ctx.byId.get(id), prev = compValues[i - 1]?.values.find(v => v.node)?.node
+    const deps = wire?.type === 'syntax.nominal' ? vals(wire, 'dependent').map(lower) : []
+    const thing = values.find(v => v.node)?.node
+    if (i > 0 && prev && prev.slots.some(([k, v]) => k === 'quantity' && v.num !== undefined) && deps.length === 1 && rowOf(deps[0], 'article')?.attrs.sign?.[0] === 'new' && thing) {
+      put(prev, 'per', thing.concept ? {word: thing.concept} : {node: thing}); thing.discarded = true
+      return false
+    }
+    return true
+  })
+  const personComplement = compValues.length === 1 && compValues[0].values.every(isPerson)
+  compValues.forEach(({values}, i) => {
+    const role = compValues.length >= 2 && i === 0 ? 'recipient' : compValues.length === 1 && clauseThemes.length && personComplement ? 'recipient' : 'theme'
+    for (const v of values) put(n, role, v)
+  })
+  // Modifiers: question words, time words, descriptions of manner.
+  modifiersOf(info, n)
+  // Relations: a linking word gives a role by linking.sop or stays as its own key.
+  for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, n, r)
+  if (info.facts.quantity_asked && !has(n, 'theme') && !nominalHas(n, 'quantity')) {
+    put(n, 'theme', {node: node('thing', {sign: 'new', slots: [['quantity', {atom: 'asked'}]], part: ctx.part.index, position: n.position})})
+  }
+  return {node: n, mood, form: formOf(clause), flags: info.facts, subjectValues}
+}
+const nominalHas = (n, key) => n.slots.some(([, v]) => v.node && v.node.slots.some(([k, x]) => k === key && x.atom === 'asked'))
+const drop = (n, key) => { n.slots = n.slots.filter(([k]) => k !== key) }
+
+function modifiersOf(info, n) {
+  const {ctx, mood} = info
+  const mods = info.modifiers
+  for (let i = 0; i < mods.length; i++) {
+    const m = mods[i], w = lower(m.text)
+    if (ctx.scope.has(m.first)) continue
+    const question = rowOf(w, 'question')
+    if (question) {
+      const next = lower(mods[i + 1]?.text)
+      if (w === 'how' && (next === 'much' || next === 'many')) { i++; continue }   // quantity asked: see event()
+      if (w === 'how' && next && !isClass(next, 'question')) { put(n, 'manner', {atom: 'asked'}); count(ctx.memory, 'howWithDescription'); i++; continue }
+      const role = one(question, 'role')
+      if (role !== 'place') put(n, role, {atom: 'asked'})
+      continue
+    }
+    if (isClass(w, 'negation')) continue
+    if (mood === 'request' && isClass(w, 'adverb', 'silent', 'yes')) continue
+    if (isClass(w, 'time_adverb')) { put(n, 'time', {word: w}); continue }
+    if (isClass(w, 'adverb', 'silent', 'yes') || isClass(w, 'discourse', 'silent', 'yes')) continue
+    if (tables.linking.has(w)) { count(ctx.memory, 'particlesDropped'); continue }
+    const degree = rowOf(w, 'degree')
+    if (degree && mods[i + 1]) { put(n, one(degree, 'key'), {word: lower(mods[i + 1].text)}); i++; continue }
+    if (rowOf(w, 'quantity')) { put(n, 'quantity', {atom: one(rowOf(w, 'quantity'), 'value')}); continue }
+    const number = numberOf(w)
+    if (number?.kind === 'times') { put(n, 'frequency', {num: number.value}); continue }
+    if (isClass(w, 'pointing')) continue
+    put(n, 'manner', {word: w})
+    count(ctx.memory, 'adverbAsManner')
+  }
+}
+
+function isPerson(v) {
+  if (v.atom === 'user' || v.atom === 'assistant') return true
+  const n = v.node
+  if (!n) return false
+  return n.kind === 'ref' && n.referent === 'person'
+}
+const isName = v => !!v.node && v.node.kind === 'thing' && v.node.names.length > 0 && !v.node.concept
+
+/** The role key of a linking word (linking.sop), deciding where the table leaves several roles. */
+function linkRole(ctx, marker, facts) {
+  const words = lower(marker).split(/\s+/u)
+  const w = [...words].reverse().find(x => tables.linking.has(x) || goalSchema.slots[x]) ?? words.at(-1)
+  if (w === '\'s' || w === '’s') return 'possessor'
+  const rows = tables.linking.get(w) ?? []
+  for (const row of rows) {
+    if (one(row, 'sure')) return one(row, 'sure')
+    if (row.attrs.when && row.attrs.when.every(c => holds(c, facts))) {
+      if (one(row, 'role')) return one(row, 'role')
+      const options = (row.attrs.may ?? []).map(role => ({label: role}))
+      return decide(ctx.memory, 'linking-role', options, {rule: 'first', part: ctx.part}).label
+    }
+  }
+  const may = rows.filter(row => !row.attrs.when).flatMap(row => row.attrs.may ?? [])
+  const candidates = [{label: w}, ...may.map(role => ({label: role}))]
+  if (goalSchema.slots[w]) return decide(ctx.memory, 'linking-role', candidates, {chosen: candidates[0], part: ctx.part}).label
+  if (may.length) return decide(ctx.memory, 'linking-role', candidates.slice(1), {rule: 'first', part: ctx.part}).label
+  count(ctx.memory, 'linkingWordsDropped')
+  ctx.memory.stats.droppedLinking ??= {}
+  ctx.memory.stats.droppedLinking[w] = (ctx.memory.stats.droppedLinking[w] ?? 0) + 1
+  return null
+}
+
+function relation(info, n, r) {
+  const {ctx} = info
+  const marker = r.repaired ? r.repaired.marker : vals(r, 'marker').join(' ')
+  const targetId = r.repaired ? r.repaired.to : refs(r, 'to')[0]
+  const target = ctx.byId.get(targetId)
+  if (!target) return
+  if (!r.repaired && ctx.scope.has(ctx.first.get(r.id) ?? -1)) return   // "From now on": the run becomes nothing
+  const clauseTargets = target.type === 'syntax.coordination' && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause')
+    ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : target.type === 'syntax.clause' ? [target] : null
+  if (clauseTargets) {
+    const otherTheme = n.slots.some(([k, v]) => k === 'theme' && !isPerson(v))
+    const facts = {clause: true, clause_theme: !otherTheme, passive: info.passive}
+    const role = !marker ? (has(n, 'theme') ? 'theme' : 'theme') : linkRole(ctx, marker, facts)
+    if (!role) return
+    const controller = n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
+    const nestedMood = role === 'condition' ? 'condition' : info.mood
+    for (const t of clauseTargets) {
+      const inner = convertClause(ctx, t, {nested: {mood: nestedMood, controller: controller.length ? controller : n.slots.filter(([k]) => k === 'agent').map(([, v]) => v), role}})
+      if (inner?.node) { inner.node.nestedRole = role; put(n, role, {node: inner.node}) }
+    }
+    if (clauseTargets.length > 1) count(ctx.memory, 'coordinatedClausesInOneRole')
+    return
+  }
+  const values = convertArg(ctx, targetId, 'relation', n, info)
+  if (!marker) { for (const v of values) put(n, 'theme', v); return }
+  const facts = {passive: info.passive, person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')),
+    plain: !values.some(v => v.node && has(v.node, 'quantity')), quantity: values.some(v => v.node && has(v.node, 'quantity'))}
+  let role = linkRole(ctx, marker, facts)
+  if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) role = 'time'
+  if (!role) return
+  for (const v of values) put(n, role, v)
+}
+
+// ---- "is", "are": the description is the concept, or the question is the thing itself
+function copula(info) {
+  const {ctx, clause, mood} = info
+  const subject = info.subjectId && ctx.byId.get(info.subjectId)
+  const comps = info.complements.map(id => ctx.byId.get(id))
+  const questionHead = w => w?.type === 'syntax.nominal' && isClass(val(w, 'head'), 'question')
+  const questionDependent = w => w?.type === 'syntax.nominal' && vals(w, 'dependent').some(d => isClass(d, 'question'))
+  const moveOnto = target => {
+    const host = node('event', {concept: null})
+    modifiersOf({...info, mood: 'question'}, host)
+    for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, host, r)
+    for (const [k, v] of host.slots) if (k !== 'manner' || !target.slots.length) put(target, k, v)
+    return target
+  }
+  const asThing = values => values.find(v => v.node)?.node ?? (values[0]?.word ? node('thing', {concept: values[0].word, sign: 'known', part: ctx.part.index}) : null)
+  // "there is/are X": X is the thing.
+  if (info.subjectHead === 'there' && comps.length) {
+    const t = asThing(convertArg(ctx, comps[0].id, 'complement', null, info))
+    if (t) return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+  }
+  // "What is X?", "what time X is": X is the thing; a question noun that names a role gets asked there.
+  const q = comps.find(c => questionHead(c) || questionDependent(c))
+  if (q && subject && !questionHead(subject)) {
+    const t = asThing(convertArg(ctx, subject.id, 'subject', null, info))
+    if (t) {
+      if (questionDependent(q)) {
+        const noun = nounBase(val(q, 'head')).lemma
+        if (goalSchema.slots[noun] && !['concept', 'name', 'text'].includes(noun)) put(t, noun, {atom: 'asked'})
+        else { const what = asThing(convertArg(ctx, q.id, 'complement', null, info)); if (what) put(t, 'property', {node: what}); count(ctx.memory, 'questionNounNotARole') }
+      }
+      return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+    }
+  }
+  // "Who is X?": X is the thing.
+  if (subject && questionHead(subject) && comps.length) {
+    const t = asThing(convertArg(ctx, comps[0].id, 'complement', null, info))
+    if (t) return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+  }
+  // "My laptop is slow", "Anna is a teacher": the description is the concept, the subject its theme.
+  const describing = info.modifiers.filter(m => !isClass(m.text, 'question') && !isClass(m.text, 'negation') && !isClass(m.text, 'adverb', 'silent', 'yes') &&
+    !isClass(m.text, 'time_adverb') && !tables.linking.has(lower(m.text)) && !ctx.scope.has(m.first))
+  if (!describing.length && !comps.length) return null
+  const e = node('event', {concept: null, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0,
+    tense: info.tense, aspect: info.aspect, modality: info.modality, polarity: info.polarity, flags: info.facts})
+  ctx.memory.events.set(e.uid, e)
+  if (describing.length) {
+    const degree = degreeOf(describing[0].text)
+    e.concept = degree ? degree.lemma : lower(describing[0].text)
+    if (degree) put(e, degree.degree, {word: degree.lemma})
+    info.modifiers = info.modifiers.filter(m => m !== describing[0])
+  } else {
+    const values = convertArg(ctx, comps[0].id, 'complement', null, info)
+    const c = values.find(v => v.node)?.node
+    if (c && c.kind === 'thing' && c.concept) { e.concept = c.concept; e.names = c.names; e.slots.push(...c.slots) }
+    else if (values[0]?.word) e.concept = values[0].word
+    else if (values[0]) put(e, 'theme', values[0])
+  }
+  for (const v of (info.subjectId ? convertArg(ctx, info.subjectId, 'subject', e, info) : info.inheritedSubject ?? [])) put(e, 'theme', v)
+  modifiersOf(info, e)
+  for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, e, r)
+  return {node: e, mood, form: formOf(clause), flags: info.facts}
+}
+
+// ---- a fragment: its pieces, for pass 2 to complete from the earlier clause
+function fragment(ctx, clause, {relations, modifiers, complements, subjectId, facts}) {
+  const host = node('event', {concept: null, fragment: true, part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0})
+  const info = {ctx, clause, mood: 'fragment', facts, relations, repaired: [], modifiers, complements, subjectId, passive: false}
+  modifiersOf(info, host)
+  for (const r of relations) relation(info, host, r)
+  for (const id of [subjectId, ...complements].filter(Boolean)) for (const v of convertArg(ctx, id, 'complement', host, info)) put(host, 'theme', v)
+  return {node: host, mood: 'fragment', form: 'fragment', flags: facts, question: /\?\s*$/u.test(ctx.part.text)}
+}
+
+// ---- arguments: nominals, coordinations, clauses
+/** The values a syntax wire stands for in a role: [{atom}|{num}|{word}|{node}]. Registers the mentions. */
+export function convertArg(ctx, id, role, owner, info) {
+  const wire = ctx.byId.get(id)
+  if (!wire) return []
+  if (wire.type === 'syntax.coordination') {
+    const conjunction = lower(vals(wire, 'conjunction')[0])
+    const parts = refs(wire, 'conjunct').flatMap(c => convertArg(ctx, c, role, owner, info))
+    if (conjunction === 'or' || conjunction === 'nor') {
+      const choice = node('thing', {sign: 'new', part: ctx.part.index, position: ctx.first.get(id) ?? 0})
+      for (const v of parts) put(choice, 'either', v)
+      return [{node: choice}]
+    }
+    if (parts.length > 1) ctx.memory.mentions.push({group: parts, part: ctx.part.index, turn: ctx.part.turn, position: ctx.first.get(id) ?? 0,
+      role, number: 'plural', personLike: parts.every(isPerson), clause: owner?.uid})
+    return parts
+  }
+  if (wire.type === 'syntax.clause') {
+    const inner = convertClause(ctx, wire, {nested: {mood: info?.mood ?? 'statement', controller: null}})
+    return inner?.node ? [{node: inner.node}] : []
+  }
+  if (wire.type === 'syntax.relation') return []
+  return nominal(ctx, wire, role, owner, info)
+}
+
+function nominal(ctx, wire, role, owner, info) {
+  const {memory, part} = ctx
+  const head = val(wire, 'head') ?? '', h = lower(head)
+  const position = ctx.first.get(wire.id) ?? 0
+  const deps = positioned(ctx, wire, 'dependent')
+  const mention = (n, extra = {}) => memory.mentions.push({node: n, part: part.index, turn: part.turn, position, role, clause: owner?.uid,
+    subjectOf: role === 'subject' ? owner?.uid : null, ...extra})
+  // Pronouns.
+  const pronoun = rowOf(h, 'pronoun')
+  if (pronoun && !deps.length) {
+    const person = one(pronoun, 'person')
+    if (person === 'user') return [{atom: 'user'}]
+    if (person === 'assistant') return [{atom: 'assistant'}]
+    const ref = node('ref', {refKind: one(pronoun, 'case') === 'reflexive' ? 'reflexive' : 'pronoun', word: h, number: one(pronoun, 'number') ?? 'plural',
+      referent: one(pronoun, 'referent'), case: one(pronoun, 'case'), part: part.index, turn: part.turn, position, clause: owner?.uid, role})
+    mention(ref, {number: ref.number, personLike: ref.referent === 'person'})
+    return [{node: ref}]
+  }
+  if (isClass(h, 'demonstrative') && !deps.length) {
+    const row = rowOf(h, 'demonstrative')
+    const ref = node('ref', {refKind: 'pronoun', word: h, number: one(row, 'number'), referent: 'thing', part: part.index, turn: part.turn, position, clause: owner?.uid, role})
+    mention(ref, {number: ref.number, personLike: false})
+    return [{node: ref}]
+  }
+  if (isClass(h, 'question') && !deps.length) return [{atom: 'asked'}]
+  if (h === 'there' || h === 'here') return h === 'here' ? [{word: 'here'}] : []
+  const indefinite = rowOf(h, 'indefinite')
+  // A number said alone ("turning seven").
+  const number = numberOf(head)
+  if (number && (number.kind === 'cardinal' || number.kind === 'numeral') && !deps.length && !(ctx.relsFrom.get(wire.id) ?? []).length) return [{num: number.value}]
+  // A thing.
+  const n = node('thing', {sign: null, part: part.index, position, role, plural: false})
+  const substitute = rowOf(h, 'substitute')
+  if (substitute) { n.refKind = 'one'; n.number = one(substitute, 'number') }
+  else if (indefinite) put(n, 'quantity', {atom: one(indefinite, 'value')})
+  else if (number && number.kind === 'ordinal') n.concept = h
+  else {
+    const atStart = position === 0
+    const nameLike = capitalised(head) && !rowOf(h, 'article') && (!atStart || !knownLemma(h) || !deps.some(d => isClass(d.text, 'article') || isClass(d.text, 'pronoun')) && !nounBase(head).plural)
+    if (nameLike) { n.names.push(head); n.sign = 'known' }
+    else {
+      const base = nounBase(head)
+      let lemma = base.lemma
+      if (/ing$/u.test(h) && !((usageOf(h).noun ?? 0) > 0)) { const v = verbBase(h); if (v.verified) lemma = v.lemma }
+      if (!base.verified && /s$/u.test(h)) count(memory, 'unverifiedNounForms')
+      n.concept = lemma
+      n.plural = base.plural
+    }
+  }
+  // Dependents, in order.
+  for (let i = 0; i < deps.length; i++) {
+    const d = deps[i], w = lower(d.text)
+    const seq = sequencesIn(deps.slice(i).map(x => lower(x.text))).find(s => s.at === 0)
+    if (seq && one(seq.row, 'key')) {
+      const next = deps[i + seq.row.words.length], value = next && numberOf(next.text)
+      if (value) { put(n, one(seq.row, 'key'), {num: value.value}); i += seq.row.words.length; n.sign ??= 'new'; continue }
+    }
+    if (seq && one(seq.row, 'mark')) { i += seq.row.words.length - 1; continue }
+    const article = rowOf(w, 'article')
+    if (article) { n.sign = one(article, 'sign'); if (n.sign === 'known') n.definite = true; continue }
+    const demonstrative = rowOf(w, 'demonstrative')
+    if (demonstrative) { n.sign = 'known'; n.demonstrative = w; if (one(demonstrative, 'number') === 'plural') n.plural = true; continue }
+    const pronoun = rowOf(w, 'pronoun')
+    if (pronoun) {
+      n.sign = 'known'
+      const person = one(pronoun, 'person')
+      if (person === 'user' || person === 'assistant') { put(n, 'possessor', {atom: person}); n.personLike ||= true; continue }
+      const ref = node('ref', {refKind: 'possessive', word: w, number: one(pronoun, 'number') ?? 'plural', referent: one(pronoun, 'referent'), case: 'possessive',
+        part: part.index, turn: part.turn, position: d.first, clause: owner?.uid, role: 'possessor'})
+      memory.mentions.push({node: ref, part: part.index, turn: part.turn, position: d.first, role: 'other', number: ref.number, personLike: ref.referent === 'person', clause: owner?.uid})
+      put(n, 'possessor', {node: ref})
+      continue
+    }
+    if (isClass(w, 'question')) {
+      if ((w === 'how') && ['many', 'much'].includes(lower(deps[i + 1]?.text))) { put(n, 'quantity', {atom: 'asked'}); i++; n.sign ??= 'new'; continue }
+      n.asked = w; continue
+    }
+    if (isClass(w, 'pointing')) { n.pointing = w; continue }
+    if (isClass(w, 'negation')) { put(n, 'quantity', {atom: 'none'}); continue }
+    const quantity = rowOf(w, 'quantity')
+    if (quantity) { put(n, 'quantity', {atom: one(quantity, 'value')}); continue }
+    const degree = rowOf(w, 'degree')
+    if (degree && deps[i + 1]) { put(n, one(degree, 'key'), {word: lower(deps[i + 1].text)}); i++; continue }
+    const value = numberOf(d.text)
+    if (value && (value.kind === 'cardinal' || value.kind === 'numeral')) {
+      const nextValue = deps[i + 1] && numberOf(deps[i + 1].text)
+      if (nextValue?.kind === 'group' || ['hundred', 'thousand', 'million', 'billion'].includes(lower(deps[i + 1]?.text))) { put(n, 'quantity', {num: value.value * nextValue.value}); i++ }
+      else put(n, 'quantity', {num: value.value})
+      n.sign ??= 'new'
+      continue
+    }
+    if (value?.kind === 'group') { put(n, 'quantity', {num: value.value}); n.sign ??= 'new'; continue }
+    if (value?.kind === 'ordinal') { put(n, 'property', {word: w}); continue }
+    if (/^\d/u.test(w)) { put(n, 'property', {word: w}); count(memory, 'numbersNotWhole'); continue }
+    if (capitalised(d.text) && n.names.length && !n.concept) { n.names.splice(n.names.length - 1, 0, d.text); continue }
+    if (w === '\'s' || w === '’s') continue
+    const degreeWord = degreeOf(w)
+    if (degreeWord) { put(n, degreeWord.degree, {word: degreeWord.lemma}); continue }
+    if (isClass(w, 'adverb', 'silent', 'yes') || isClass(w, 'conjunction')) continue
+    put(n, 'property', {word: capitalised(d.text) && d.first > 0 ? d.text : w})
+  }
+  // Relations hanging on the thing.
+  for (const r of ctx.relsFrom.get(wire.id) ?? []) {
+    const marker = vals(r, 'marker').join(' ')
+    const target = ctx.byId.get(refs(r, 'to')[0])
+    if (!target) continue
+    if (target.type === 'syntax.clause') {
+      const inner = convertClause(ctx, target, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: n}})
+      if (!inner?.node) continue
+      if (!marker) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
+      else { const role = linkRole(ctx, marker, {clause: true, clause_theme: false}); if (role) put(n, role, {node: inner.node}) }
+      continue
+    }
+    const values = convertArg(ctx, target.id, 'relation', n, info)
+    if (!marker) {
+      // "My sister Anna": a name in apposition is the thing's name.
+      for (const v of values) {
+        if (v.node && v.node.names.length && !v.node.concept && !v.node.slots.length) { n.names.push(...v.node.names); v.node.target = {node: n} }
+        else put(n, 'property', v)
+      }
+      continue
+    }
+    const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
+      time_word: values.some(v => v.word && isClass(v.word, 'time_adverb'))}
+    let roleKey = linkRole(ctx, marker, facts)
+    if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) roleKey = 'time'
+    if (!roleKey) continue
+    for (const v of values) put(n, roleKey, v)
+  }
+  n.sign ??= 'new'
+  if (n.plural && !has(n, 'quantity') && !has(n, 'minimum') && !has(n, 'maximum')) n.pluralOnly = true
+  const personLike = n.names.length > 0 || n.slots.some(([k, v]) => k === 'possessor' && (v.atom || v.node?.referent === 'person'))
+  n.personLike = personLike
+  mention(n, {number: n.plural || (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular', personLike})
+  // A deictic time word stays a word.
+  if (!n.names.length && n.concept && isClass(n.concept, 'time_adverb') && !n.slots.length) return [{word: n.concept, node: n, timeWord: true}].map(v => ({word: v.word}))
+  return [{node: n}]
+}

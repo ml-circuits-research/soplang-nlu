@@ -1,0 +1,71 @@
+// Write a goal as a circuit (docs/semantic-goal/goals.md, "A goal circuit"): the goal wire @g1, the wires of its
+// things, then the goals it names in `given` and `depends` (in the order they were said), each with its things and
+// without links of its own. A thing that one word names is written as that word; keys in schema order.
+import {goalSchema} from '../../lib/semantic-goal.mjs'
+import {expand} from './links.mjs'
+
+const LETTER = {info: 'i', query: 'q', task: 't', constraint: 'c', expressive: 'e', attachment: 'a'}
+const rank = key => { const i = goalSchema.order.indexOf(key); return i < 0 ? 1e6 : i }
+
+/** A thing that needs no wire: one word names it. */
+export function oneWord(n) {
+  if (n.isGoal || n.kind !== 'thing' || n.slots.length) return null
+  if (n.undecided) return null
+  if (n.concept && !n.names.length) return n.concept
+  if (!n.concept && n.names.length === 1) return n.names[0]
+  return null
+}
+
+export function writeGoal(memory, goal) {
+  const ids = new Map(), counters = {}, order = []
+  let goalNumber = 0
+  const name = n => {
+    if (ids.has(n)) return ids.get(n)
+    const id = n.isGoal ? 'g' + ++goalNumber : (LETTER[n.type] ?? 'i') + (counters[n.type] = (counters[n.type] ?? 0) + 1)
+    ids.set(n, id); order.push(n)
+    return id
+  }
+  const render = (n, withLinks) => {
+    const slots = []
+    if (n.kind === 'ref') return [['concept', JSON.stringify(n.word)]]
+    if (n.concept) slots.push(['concept', JSON.stringify(n.concept)])
+    for (const w of n.names) slots.push(['name', JSON.stringify(w)])
+    if (n.kind === 'attachment') slots.push(['text', JSON.stringify(n.text)])
+    if (n.tense) slots.push(['tense', n.tense])
+    if (n.aspect) slots.push(['aspect', n.aspect])
+    if (n.modality) slots.push(['modality', n.modality])
+    if (n.polarity) slots.push(['polarity', n.polarity])
+    if (n.speaker) slots.push(['speaker', n.speaker])
+    if (n.pluralOnly && n.kind === 'thing' && !n.slots.some(([k]) => k === 'quantity')) slots.push(['quantity', 'several'])
+    for (const [key, value] of n.slots) for (const v of expand(value)) {
+      if (v.atom) slots.push([key, v.atom])
+      else if (v.num !== undefined) slots.push([key, String(v.num)])
+      else if (v.word) slots.push([key, JSON.stringify(v.word)])
+      else if (v.node) {
+        const word = oneWord(v.node)
+        slots.push([key, word ? JSON.stringify(word) : '$' + name(v.node)])
+      }
+    }
+    if (withLinks) {
+      for (const g of goal.given) slots.push(['given', '$' + name(g.node)])
+      for (const g of goal.depends) slots.push(['depends', '$' + name(g.node)])
+    }
+    return slots.map((s, i) => [...s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).map(([k, v]) => [k, v])
+  }
+  const lines = new Map()
+  const emit = (n, withLinks) => {
+    const id = name(n)
+    if (lines.has(id)) return
+    lines.set(id, null)
+    const slots = render(n, withLinks)
+    lines.set(id, ['@' + id + ' semantic-goal.' + (n.type ?? 'info'), ...slots.map(([k, v]) => k + '=' + v)].join(' '))
+    for (const [, v] of slots) if (v.startsWith('$')) {
+      const target = [...ids].find(([, i]) => i === v.slice(1))?.[0]
+      if (target && !(target.isGoal && (goal.given.includes(target.isGoal) || goal.depends.includes(target.isGoal)))) emit(target, false)
+    }
+  }
+  emit(goal.node, true)
+  for (const g of [...goal.given, ...goal.depends].sort((a, b) => a.index - b.index)) emit(g.node, false)
+  // Wires in the order: the goal, its things, then each linked goal with its things.
+  return [...lines.values()].join('\n')
+}

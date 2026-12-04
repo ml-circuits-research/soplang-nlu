@@ -1,0 +1,141 @@
+// Pass 3 of goal-rules: the types of the wires and the links between goals (docs/semantic-goal/goals.md).
+//   The type of a goal: the kind table of worlds/en.goal/decisions.sop, by mood and named conditions.
+//   The type of a thing: the thing table (known: query; new: info in a statement, the goal's type in a request).
+//   A condition is a query; a nested action takes the type of its goal. Tense stays only where the mood keeps it.
+//   given: for a query or a task, the user's earlier statements whose things it refers to or that share a thing with
+//     those (decision "bearing"), the statements made before it in the same text, the constraints of the same text,
+//     and the standing constraints of the session. depends: the earlier requests whose things it refers to.
+//   A constraint stays in force until a constraint with the same concept, polarity and role keys replaces it.
+//   An expressive is about the latest goal of an earlier request (decision "expressive-topic").
+import {one, tables} from '../../lib/goal-words.mjs'
+import {count, decide, put, resolved} from './decisions.mjs'
+import {nodesOf} from './references.mjs'
+
+const ROLE_KEYS = new Set(['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary', 'instrument',
+  'manner', 'cause', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier'])
+
+/** The nodes a goal holds, following bindings: [node]. */
+export function heldNodes(root) {
+  const out = [], seen = new Set(), queue = [root]
+  while (queue.length) {
+    const n = queue.shift()
+    if (!n || seen.has(n)) continue
+    seen.add(n); out.push(n)
+    for (const [, v] of n.slots) for (const x of expand(v)) if (x.node) queue.push(x.node)
+  }
+  return out
+}
+/** A value with its binding followed: [value] (a group gives several). */
+export function expand(value) {
+  const r = resolved(value)
+  if (r?.group) return r.group.flatMap(expand)
+  if (r?.node?.target?.group) return r.node.target.group.flatMap(expand)
+  return r ? [r] : []
+}
+
+function kindOf(unit, sameTextStatements) {
+  if (unit.kind === 'attachment') return 'attachment'
+  if (unit.kind === 'expressive') return 'expressive'
+  if (unit.kind === 'thing') return unit.question ? 'query' : 'info'
+  const facts = {...unit.flags, same_text_statements: sameTextStatements}
+  const row = tables.kinds.find(r => one(r, 'mood') === unit.mood && (r.attrs.when ?? []).every(c => facts[c]))
+  return row ? one(row, 'kind') : 'info'
+}
+const keepsTense = mood => tables.moods.some(r => one(r, 'mood') === mood && one(r, 'tense') === 'yes')
+
+function typeNodes(goal) {
+  const {node: root, kind} = goal
+  root.type ??= kind
+  if (root.kind === 'event' && !keepsTense(goal.mood)) root.tense = null
+  const visit = (n, ownerKind, inheritedTense) => {
+    for (const [key, v] of n.slots) for (const x of expand(v)) {
+      const c = x.node
+      if (!c || c.home) continue
+      c.home = goal
+      if (c.kind === 'attachment') c.type = 'attachment'
+      else if (c.kind === 'ref') c.type = 'query'   // an undecided reference: find it
+      else if (c.kind === 'event') {
+        c.type ??= key === 'condition' ? 'query' : kind === 'info' || kind === 'query' ? kind : kind
+        if (key === 'condition' || !inheritedTense) c.tense = null
+      } else c.type ??= thingType(c, kind)
+      visit(c, c.type, inheritedTense && key !== 'condition')
+    }
+  }
+  root.home ??= goal
+  visit(root, kind, keepsTense(goal.mood))
+}
+function thingType(n, goalKind) {
+  const sign = n.sign === 'known' ? 'known' : 'new'
+  const row = tables.things.find(r => one(r, 'sign') === sign && (!one(r, 'goal') || one(r, 'goal') === goalKind))
+  return row ? one(row, 'kind') : 'info'
+}
+
+const sameConstraint = (a, b) => a.node.concept === b.node.concept && (a.node.polarity ?? null) === (b.node.polarity ?? null) &&
+  [...new Set(a.node.slots.map(([k]) => k).filter(k => ROLE_KEYS.has(k)))].sort().join() === [...new Set(b.node.slots.map(([k]) => k).filter(k => ROLE_KEYS.has(k)))].sort().join()
+
+export function typeAndLink(memory, text) {
+  const goals = []
+  for (const unit of text.units) {
+    if (unit.kind === 'dropped' || !unit.node) continue
+    const sameText = goals.some(g => g.kind === 'info')
+    const goal = {node: unit.node, kind: kindOf(unit, sameText), mood: unit.mood, flags: unit.flags, role: text.role, turn: text.turn,
+      index: memory.goals.length, given: [], depends: [], unit}
+    unit.node.isGoal = goal
+    if (text.role !== 'request') unit.node.speaker = text.role === 'response' ? 'assistant' : 'system'
+    typeNodes(goal)
+    memory.goals.push(goal); goals.push(goal)
+  }
+  // Constraints: the new ones replace the standing ones they repeat.
+  for (const c of goals.filter(g => g.kind === 'constraint')) {
+    memory.standing = memory.standing.filter(s => !sameConstraint(s, c))
+    memory.standing.push(c)
+  }
+  for (const goal of goals) {
+    if (goal.kind === 'expressive') { topicOf(memory, goal); continue }
+    if (goal.kind !== 'query' && goal.kind !== 'task') continue
+    link(memory, goal, goals)
+  }
+  return goals.filter(g => text.role === 'request' || true)
+}
+
+function topicOf(memory, goal) {
+  const earlier = memory.goals.filter(g => g.turn < goal.turn && g.role === 'request' && g.kind !== 'expressive' && g.kind !== 'attachment')
+  const choice = decide(memory, 'expressive-topic', earlier.map(g => ({label: g.node.concept ?? g.kind, value: g})), {rule: 'latest'})
+  if (choice) put(goal.node, 'topic', {node: choice.value.node})
+}
+
+function link(memory, goal, textGoals) {
+  const held = new Set(heldNodes(goal.node))
+  const given = new Set(), depends = new Set()
+  // The homes of the things it refers to.
+  for (const n of held) {
+    const sources = [n.home, n.copiedFrom?.home].filter(h => h && h !== goal && h.index < goal.index)
+    for (const home of sources) {
+      if (home.role === 'response') continue
+      if (home.kind === 'info' || home.kind === 'constraint') given.add(home)
+      else if (home.kind === 'query' || home.kind === 'task') depends.add(home)
+    }
+  }
+  // Statements that share a thing with the goal or with its givens (the user's statements only).
+  const statements = memory.goals.filter(g => g.index < goal.index && g.kind === 'info' && g.role === 'request' && !given.has(g))
+  const shared = new Set([...held, ...[...given].flatMap(g => heldNodes(g.node))])
+  const bearing = []
+  for (let grown = true; grown;) {
+    grown = false
+    for (const s of statements) {
+      if (given.has(s)) continue
+      const nodes = heldNodes(s.node).filter(n => n !== s.node)
+      if (nodes.some(n => shared.has(n))) { given.add(s); bearing.push(s); nodes.forEach(n => shared.add(n)); grown = true }
+    }
+  }
+  // The statements made before it in the same text.
+  for (const g of textGoals) if (g.index < goal.index && g.kind === 'info') given.add(g)
+  decide(memory, 'bearing', statements.map(s => ({label: s.node.concept ?? '?', value: s})), {chosen: {label: [...given].filter(g => g.kind === 'info').map(g => g.node.concept).join('+') || 'none'}})
+  // Constraints: those of the same text and the standing ones.
+  for (const g of textGoals) if (g.kind === 'constraint' && g !== goal) given.add(g)
+  for (const s of memory.standing) if (s.index < goal.index || s.turn === goal.turn) given.add(s)
+  for (const d of depends) given.delete(d)
+  goal.given = [...given].filter(g => g !== goal).sort((a, b) => a.index - b.index)
+  goal.depends = [...depends].sort((a, b) => a.index - b.index)
+  if (goal.given.length > 5) count(memory, 'goalsWithMoreThan5Givens')
+}

@@ -3,7 +3,8 @@
 #   sure=R      the role is R whatever follows;
 #   when=C role=R   the role is R when condition C holds (conditions the engine knows: passive = the clause is
 #               passive; person = the thing is the user, the assistant or a person pronoun; clause = the thing is
-#               a clause; clause_theme = a clause and the verb has no other theme; time_word = the thing is a deictic time adverb (words.sop); plain = the thing has no
+#               a clause; name = the thing is a proper name (a person or a place: not decided, the first may= is
+#               taken and the decision logged); clause_theme = a clause and the verb has no other theme; time_word = the thing is a deictic time adverb (words.sop); plain = the thing has no
 #               number word; quantity = the thing has a number word);
 #   may=R       a role the word can have when it is not decided: the candidates of the decision point "role of a
 #               linking word". When no row decides, the linking word stays as its own key.
@@ -23,6 +24,7 @@
 @en.goal.link.to.clause_theme en.goal.linking word="to" when=clause_theme role=theme
 @en.goal.link.to.clause en.goal.linking word="to" when=clause role=purpose
 @en.goal.link.to.person en.goal.linking word="to" when=person role=recipient
+@en.goal.link.to.name en.goal.linking word="to" when=name may=destination may=recipient
 @en.goal.link.to en.goal.linking word="to" sure=destination
 @en.goal.link.of.plain en.goal.linking word="of" when=plain role=possessor
 @en.goal.link.of en.goal.linking word="of" may=possessor may=theme may=quantity

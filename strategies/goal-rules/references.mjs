@@ -1,0 +1,143 @@
+// Pass 2 of goal-rules: references bound within the text and the session.
+//   Attachments: the phrase of an instruction that points at an attachment ("the following text", "this code") is
+//     the attachment; the attachment takes its head as concept.
+//   Names: the same name names the same thing.
+//   Pronouns: by recency, agreement and grammatical role, the salience approach of Lappin and Leass (1994): a
+//     candidate weighs by its role (subject 80, complement 50, end of a relation 40, other 30), halved for every part
+//     (sentence) between it and the pronoun; a person pronoun adds 30 to a person-like candidate, "it" takes 30 from
+//     one. A non-reflexive pronoun does not take the subject of its own clause; a reflexive takes only that.
+//     Things joined by "and" are also one plural candidate. A candidate in the same role of an earlier action with
+//     the same concept adds 60 (parallel predicates).
+//   Definite phrases: "the X", "this X" take up the latest earlier thing with the concept X whose descriptions include
+//     all of their own.
+//   "one": "the last one" copies the latest earlier thing with a concept, without its quantity.
+//   Fragments: "And in Paris?" continues the latest earlier goal, with the keys the fragment gives replaced.
+// Every choice among several candidates goes through decide() (decisions.mjs) and is logged.
+import {count, decide, get, node, put, resolved} from './decisions.mjs'
+
+const ROLE = {subject: 80, attachment: 80, complement: 50, relation: 40, other: 30}
+const PERSON_CUE = 30
+const PARALLEL = 60
+const DESCRIPTIVE = new Set(['property', 'most', 'more', 'less', 'least'])
+
+/** The nodes of a node tree, in order of position (not following bindings). */
+export function nodesOf(root) {
+  const out = [], seen = new Set(), queue = [root]
+  while (queue.length) {
+    const n = queue.shift()
+    if (!n || seen.has(n)) continue
+    seen.add(n); out.push(n)
+    for (const [, v] of n.slots) if (v.node) queue.push(v.node)
+  }
+  return out
+}
+
+const describe = n => {
+  const r = resolved({node: n})?.node ?? n
+  return r.kind === 'attachment' ? 'attachment:' + (r.concept ?? r.cue) : r.kind === 'ref' ? r.word : (r.concept ?? r.names.join(' ') ?? '?')
+}
+const before = (m, ref) => m.part < ref.part || m.part === ref.part && m.position < ref.position
+
+export function bindReferences(memory, text) {
+  for (const unit of text.units.filter(u => u.kind === 'attachment')) bindAttachment(memory, text, unit)
+  for (const unit of text.units) {
+    if (unit.kind === 'fragment') continueFragment(memory, unit)
+    const nodes = nodesOf(unit.node).sort((a, b) => (a.part - b.part) || ((a.position ?? 0) - (b.position ?? 0)))
+    for (const n of nodes) {
+      if (n.target) continue
+      if (n.kind === 'ref') bindPronoun(memory, n)
+      else if (n.kind === 'thing' && n.refKind === 'one') bindOne(memory, n)
+      else if (n.kind === 'thing' && n.names.length && !n.concept) bindName(memory, n)
+      else if (n.kind === 'thing' && n.sign === 'known' && n.concept && !n.slots.some(([k]) => k === 'possessor')) bindDefinite(memory, n)
+    }
+  }
+}
+
+function bindAttachment(memory, text, unit) {
+  const a = unit.node, partIndex = unit.part.index
+  const candidates = memory.mentions.filter(m => m.node?.kind === 'thing' && m.turn === text.turn && (m.node.pointing || m.node.demonstrative) &&
+    Math.abs(m.part - partIndex) <= 1 && m.node.concept)
+    .map(m => ({label: m.node.concept, weight: -Math.abs(m.part - partIndex) + (m.node.pointing ? 0.5 : 0), value: m.node}))
+  const choice = decide(memory, 'attachment-target', candidates, {part: unit.part})
+  if (choice) { a.concept = choice.value.concept; choice.value.target = {node: a} }
+  else a.concept = /code/u.test(a.cue ?? '') ? 'code' : a.cue === 'list after a colon' ? 'list' : 'text'
+}
+
+function bindName(memory, n) {
+  const key = n.names.join(' ')
+  if (memory.names.has(key) && memory.names.get(key) !== n && n.slots.length === 0) n.target = {node: memory.names.get(key)}
+  else if (!memory.names.has(key)) memory.names.set(key, n)
+}
+
+function bindPronoun(memory, ref) {
+  const candidates = []
+  for (const m of memory.mentions) {
+    if (m.node === ref || !before(m, ref)) continue
+    if (m.node && m.node.kind === 'ref' && !m.node.target) continue
+    const target = m.group ? null : resolved({node: m.node})
+    if (target?.node?.kind === 'ref' && !target.node.target) continue
+    if (target?.node === ref) continue
+    if (ref.refKind === 'pronoun' && m.subjectOf && m.subjectOf === ref.clause) continue
+    if (ref.refKind === 'reflexive' && m.subjectOf !== ref.clause) continue
+    const number = m.group ? 'plural' : m.node?.kind === 'ref' ? (m.node.target?.group ? 'plural' : m.number) : m.number
+    if (ref.number && number && ref.number !== number) continue
+    let weight = ROLE[m.role] ?? ROLE.other
+    if (ref.referent === 'person' && m.personLike) weight += PERSON_CUE
+    if (ref.referent === 'thing' && m.personLike) weight -= PERSON_CUE
+    // Parallel predicates: a candidate in the same role of an earlier action with the same concept ("My laptop is
+    // slow." … "Why is it slow?").
+    const theirs = memory.events.get(m.clause), ours = memory.events.get(ref.clause)
+    if (theirs && ours && theirs !== ours && theirs.concept && theirs.concept === ours.concept && m.role === ref.role) weight += PARALLEL
+    weight /= 2 ** (ref.part - m.part)
+    candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m})
+  }
+  const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}})
+  if (!choice) { ref.undecided = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
+  const m = choice.value
+  ref.target = m.group ? {group: m.group} : (resolved({node: m.node}).group ? {group: resolved({node: m.node}).group} : {node: resolved({node: m.node}).node})
+}
+
+const descriptions = n => n.slots.filter(([k]) => DESCRIPTIVE.has(k)).map(([k, v]) => k + '=' + (v.word ?? ''))
+function bindDefinite(memory, n) {
+  if (!n.definite && !n.demonstrative) return
+  const own = descriptions(n)
+  const candidates = memory.mentions.filter(m => m.node && m.node !== n && before(m, n)).map(m => resolved({node: m.node})?.node)
+    .filter(t => t && t !== n && t.kind === 'thing' && t.concept === n.concept && own.every(d => descriptions(t).includes(d)))
+  const unique = [...new Set(candidates)]
+  if (!unique.length) return
+  const choice = decide(memory, 'definite', unique.map(t => ({label: t.concept + (descriptions(t).length ? '[' + descriptions(t).join(',') + ']' : ''), value: t})), {rule: 'latest', part: {index: n.part}})
+  if (choice) n.target = {node: choice.value}
+}
+
+function bindOne(memory, n) {
+  const candidates = memory.mentions.filter(m => m.node && m.node !== n && before(m, n)).map(m => resolved({node: m.node})?.node)
+    .filter(t => t && t !== n && t.kind === 'thing' && t.concept && !t.refKind)
+  const unique = [...new Set(candidates)]
+  const choice = decide(memory, 'one-anaphora', unique.map(t => ({label: t.concept, value: t})), {rule: 'latest', part: {index: n.part}})
+  if (!choice) { n.concept = n.number === 'plural' ? 'ones' : 'one'; n.undecided = true; count(memory, 'undecidedReferences'); return }
+  const source = choice.value
+  n.concept = source.concept
+  n.copiedFrom = source
+  n.slots = [...source.slots.filter(([k]) => k !== 'quantity'), ...n.slots]
+}
+
+function continueFragment(memory, unit) {
+  const earlier = memory.goals.filter(g => g.node.kind !== 'attachment' && g.kind !== 'expressive' && g.kind !== 'attachment' && (g.node.concept || g.node.names.length))
+  const choice = decide(memory, 'fragment', earlier.map(g => ({label: g.node.concept ?? g.node.names.join(' '), value: g})), {rule: 'latest', part: unit.part})
+  const host = unit.node
+  if (!choice) {
+    const thing = host.slots.find(([k, v]) => k === 'theme' && v.node)?.[1].node
+    if (thing) { unit.kind = 'thing'; unit.node = thing; unit.mood = 'fragment' }
+    else { unit.kind = 'dropped'; count(memory, 'fragmentsWithoutGoal') }
+    return
+  }
+  const g = choice.value, source = g.node
+  const copy = node(source.kind, {concept: source.concept, names: [...source.names], part: unit.part.index, position: unit.position,
+    tense: source.tense, aspect: source.aspect, modality: source.modality, polarity: source.polarity, sign: source.sign, flags: source.flags})
+  const given = new Set(host.slots.map(([k]) => k))
+  copy.slots = [...source.slots.filter(([k]) => !given.has(k)), ...host.slots]
+  unit.node = copy; unit.kind = 'clause'; unit.mood = g.mood; unit.flags = g.flags ?? {}; unit.continues = g
+  if (unit.question && g.mood === 'statement') unit.mood = 'question'
+}
+
+export {get, put}
