@@ -1,0 +1,128 @@
+[Home](../README.md) › [Semantic-goal layer](README.md) › Values, roles, grammar
+
+# Values, roles and what grammar becomes
+
+This page: the values a key may hold, what each part of English grammar becomes in a goal circuit, the standard roles and the other keys, new and known things, and questions. Part of [the semantic-goal layer, draft 1](README.md). Kind: Reference.
+
+## Values
+
+A value is one of four things.
+
+| Value | Example |
+| --- | --- |
+| One word in base form | `concept="live"`, `location="Rome"` |
+| A whole number | `quantity=3` |
+| A standard value (atom) | `tense=past`, `agent=user`, `location=asked` |
+| A reference to a wire of the same circuit | `agent=$q1` |
+
+A value is never several words. A thing that needs one word is written as that word; it gets no wire of its own. A thing that needs more (a property, a quantity, a possessor) gets a wire.
+
+Three atoms can stand in any role:
+
+| Atom | Meaning |
+| --- | --- |
+| `user` | The person writing. Replaces "I", "me", "my". |
+| `assistant` | The one addressed. Replaces "you", "your", and the unspoken subject of a command. |
+| `asked` | The answer is expected in this place. Replaces the question word. |
+
+## What grammar becomes
+
+| In the sentence | In the circuit |
+| --- | --- |
+| "a", "an", "the" | The type of the thing's wire: new, or to be found. See "New, known, or to be made". |
+| "he", "she", "it", "they", "the X" said before | The wire or word of the thing meant. |
+| "I", "you", "my", "your" | `user`, `assistant`. |
+| Subject and object; passive; command | `agent`, `theme`, `recipient`. A passive sentence gets the same roles as its active form. A command has `agent=assistant`. |
+| Prepositions; adverbs of place and time | A circumstance role: `location`, `time`, `source`, `destination` and the others below. |
+| Auxiliaries and verb endings | `tense`, `aspect`, `modality`, `polarity=negative`. The verb is written in base form. |
+| "do" in a question; "Can you…", "Could you…", "Please" as a request | Nothing: the type of the wire already says it. |
+| "who", "what", "where", "when", "why", "how" | `asked`, in the role where the answer goes. |
+| Plural; number words | `quantity`. The noun is written in the singular. |
+| "-est", "most"; "-er", "more" | `most="cheap"`, `more="cheap"`. |
+| "'s"; "of" for possession; "his", "her", "its", "their" | `possessor`. |
+| "is", "are" joining a subject to a description | Nothing: the description is the `concept`, the subject its `theme`. "My laptop is slow" is `concept="slow" theme=…`. |
+| "there is", "it" in "it rains" | Nothing. |
+| "and" between things | The role repeated: `agent="Tom" agent="Maria"`. |
+| "or" between things | `either`, on a wire of its own. |
+| "and", "then", "now" between requests | Separate circuits in order, with `depends` where one needs the other's result. |
+
+**When a role is not decided.** Some linking words have several meanings ("for", "with", "in"). When the role cannot be decided, the linking word stays as its own key: `for=$i1`, `in="Romanian"`. The count of such keys in a dataset measures what is not standardised yet.
+
+## The roles
+
+| Role | Answers |
+| --- | --- |
+| `agent` | Who does it, or who is in the state. |
+| `theme` | What it is done to, or what it is about. |
+| `recipient` | Who receives it or is told. |
+| `possessor` | Whose it is. |
+| `location` | Where. |
+| `time` | When. |
+| `source` | From where or from whom. |
+| `destination` | To where or into what. |
+| `beneficiary` | For whose benefit. |
+| `instrument` | With what means. |
+| `manner` | In what way. |
+| `cause` | Because of what. |
+| `purpose` | What for. |
+| `condition` | Under what condition. The condition is a `query` wire: it must be checked. |
+| `topic` | About what. |
+| `duration` | For how long. |
+| `frequency` | How often. |
+| `accompanier` | Together with whom or what. |
+
+The other keys of a wire:
+
+| Key | Holds |
+| --- | --- |
+| `concept` | The content word in base form. |
+| `name` | The words of a proper name, in order. |
+| `property` | A describing word. |
+| `most`, `more`, `less`, `least` | A property held in a higher or lower degree. |
+| `quantity`, `minimum`, `maximum` | How many: a number; for `quantity` also `all`, `some`, `none`, `several`, `asked`. |
+| `tense` | `past`, `present`, `future`: when it holds, relative to the moment of speaking. Written for statements and questions about facts. A request and a condition have none. |
+| `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds). |
+| `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
+| `polarity` | `negative`: said not to hold. `asked`: the user asks whether it holds (a yes-or-no question). |
+| `speaker` | `assistant` or `system`, when the wire comes from a text the user did not write. |
+| `text` | Attachment only: the supplied text, unchanged. |
+| `given`, `depends` | Links to other goals. See [Links between goals](goals.md#links-between-goals). |
+
+## New, known, or to be made
+
+A described thing gets the type that says what must be done with it.
+
+| The thing… | Sign in the sentence, and type |
+| --- | --- |
+| …should already exist | "the", "my", "this", a name, a pronoun with nothing before it. Type: `query`: find it. |
+| …is brought in by the user | "a", "an", "some", a number, in a statement. Type: `info`: keep it in mind. |
+| …is what a request must deliver | "a", "an", a number, in a request. Type: the type of the request, `query` or `task`. |
+
+When the thing was already said in the session, no new wire is written: the earlier wire or word stands in the role.
+
+```sop
+@g1 semantic-goal.info concept="plan" tense=present aspect=progressive agent=user theme=$i1
+@i1 semantic-goal.info concept="party" property="birthday" for=$q1
+@q1 semantic-goal.query concept="daughter" possessor=user
+```
+
+"I am planning a birthday party for my daughter." The party is new: `info`. The daughter should exist: `query`. A reference that cannot be decided is also a query: "Can you fix it?" with nothing before gives `@q1 semantic-goal.query concept="it"`.
+
+A thing written as one word carries no type. A later stage resolves it by that word.
+
+## Questions
+
+The question word disappears. `asked` stands where the answer is expected.
+
+| Question | Circuit |
+| --- | --- |
+| "Where does she live?" | `concept="live" tense=present agent=$q1 location=asked` |
+| "Did Anna call yesterday?" | `concept="call" tense=past polarity=asked agent="Anna" time="yesterday"` |
+| "How many days are there in February?" | `concept="day" quantity=asked in="February"` |
+| "What is the capital of Australia?" | `concept="capital" possessor="Australia"` |
+
+In the last one the question is the described thing itself: a query for the capital.
+
+---
+
+Next: [Goals, examples and the session](goals.md) · Up: [Semantic-goal layer](README.md)

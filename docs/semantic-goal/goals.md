@@ -1,0 +1,96 @@
+[Home](../README.md) › [Semantic-goal layer](README.md) › Goals, examples, session
+
+# Goals, examples, attachments and the session
+
+This page: how goals link to each other, what one goal circuit holds, more examples, attachments, the session API and the dataset format. Part of [the semantic-goal layer, draft 1](README.md). Kind: Reference.
+
+## Links between goals
+
+| Key | Holds |
+| --- | --- |
+| `given` | Earlier statements, rules or attachments that the goal must take into account. |
+| `depends` | Requests whose result is needed first. |
+
+A **constraint** stays in force: every later query and task carries it in `given`, until another constraint replaces it. A constraint replaces an earlier one with the same `concept` and the same roles.
+
+A request also depends on every `query` wire among its things: the thing must be found before the request can be carried out. `depends` adds the dependence on another whole request.
+
+```sop
+@g1 semantic-goal.task concept="book" agent=assistant theme=$q1 depends=$g2
+@q1 semantic-goal.query concept="flight" most="cheap" destination="Rome"
+@g2 semantic-goal.query concept="find" agent=assistant theme=$q1
+```
+
+This is the second goal of "Find the cheapest flight to Rome and book it." The word "it" is gone: the thing booked is the wire of the flight.
+
+## A goal circuit
+
+One circuit states one goal and can be handled alone.
+
+1. Its first wire, `@g1`, is the goal.
+2. Then come the wires of its things.
+3. Then come the goals it names in `given` and `depends`, each with its things, without their own `given` and `depends`.
+
+A thing named by several wires of the circuit is one wire. That shared wire is how the circuit says "the same thing".
+
+## More examples
+
+"Remind me to call the dentist tomorrow."
+
+```sop
+@g1 semantic-goal.task concept="remind" agent=assistant theme=$t1 recipient=user
+@t1 semantic-goal.task concept="call" agent=user theme="dentist" time="tomorrow"
+```
+
+"The budget was not approved by the council."
+
+```sop
+@g1 semantic-goal.info concept="approve" tense=past polarity=negative agent="council" theme="budget"
+```
+
+"Summarize the following text in two sentences: …"
+
+```sop
+@g1 semantic-goal.task concept="summarize" agent=assistant theme=$a1 in=$t1
+@a1 semantic-goal.attachment concept="text" text="The city council met on Monday. It approved the new budget."
+@t1 semantic-goal.task concept="sentence" quantity=2
+```
+
+"in two sentences" keeps its linking word: its role is not decided.
+
+"If it rains tomorrow, cancel the picnic."
+
+```sop
+@g1 semantic-goal.task concept="cancel" agent=assistant theme="picnic" condition=$q1
+@q1 semantic-goal.query concept="rain" time="tomorrow"
+```
+
+## Attachments
+
+An attachment is recognised by cues, not by a strict layout: a colon, quotation marks, a code block, a list, "the following", or a long block before or after an instruction that says "this" or "it". The rule is flexible and will sometimes be wrong; expecting exact form from the user is the greater risk. The attachment keeps what the user calls it as its `concept` ("code", "text").
+
+## The session
+
+A caller opens a session, sends texts with a role, and closes it. The roles are those of a language-model API.
+
+| Role | What the session does |
+| --- | --- |
+| `request` | Reads the text and returns its goals. |
+| `response`, `system` | Reads the text and keeps its wires. Returns no goals. Its wires can be referred to later and carry `speaker`. |
+
+```js
+const session = await createGoalSession({strategy, reader})
+await session.send({role: 'system', text: 'Answer in at most two sentences.'})
+const {goals} = await session.send({role: 'request', text: 'Who wrote Hamlet?'})
+await session.close()
+```
+
+Each call returns only the goals of the new text, qualified by what was said before. The session keeps the earlier wires, as a language model keeps its context, so earlier text is read once.
+
+## The dataset
+
+`webmeet-dataset/semantic-goal/` holds CSV files with the columns `context`, `input`, `goal1` … `goalN`. `context` and `input` are plain text. Messages of the context are separated by an empty line; a message that starts with `system:` or `response:` has that role, every other message is a request. Each goal cell holds one circuit. The keys of a wire are written in the order of the schema.
+
+---
+
+Next: [Checks and strategies](checks.md) · Up: [Semantic-goal layer](README.md)
