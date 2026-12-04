@@ -90,6 +90,7 @@ These rules make formalizers agree where a free choice would make their circuits
 5. **A number or a name right after a noun.** "block 2", "x 120", "the node Intro": the number or name is a `dependent` in the noun's nominal, or a nominal of its own tied to the noun by a relation without a marker. Both are accepted; neither may leave it tied to nothing. The same holds for a word, letter or phrase cited after a noun that says what kind of expression it is ("the letter q", "the word bombs", "the word 'SALE'"): the noun before it is the `head`, and the cited expression is a `dependent` of that nominal or, as most labels write it, a nominal of its own tied to it by a relation without a marker. The cited expression as `head` with the noun as a `dependent` is not used (label majority, 2026-12-03).
 6. **A word that grades a linking word.** "right behind", "just above": the word is a `modifier` of the clause the relation belongs to. A relation has no key for it.
 7. **"And", "Then" or "So" at the start of a message.** With nothing before it to join, the word is a `discourse` word.
+8. **A conjunction between two words that describe the same noun.** "a savings and credit sacco", "a great and wonderful day": both words and the conjunction between them are `dependent` words of the noun's nominal, in the order of the text. The schema has no wire that joins two dependents. Judged labels write it this way 1,301 times against 40 (counted 2026-12-04).
 
 ## Where the judges apply these
 
