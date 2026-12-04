@@ -35,6 +35,12 @@ number, which is an error (cause `missing`). The type of a REQUEST (and of the t
 `task` (owner, 2026-12-04): "show me", "tell me", "find", "list" and the like accept either; never reject a goal only
 because it is `query` where you would write `task` or the reverse. The difference that stays: a thing that should
 already exist ("the", "my", "this", a name) is `query`, not `info`.
+Nuances are kept as standard values, never as words (owner, 2026-12-04): a plain word value is a NEW singular thing; a
+thing with "the", "my", "this" or "that" gets a `query` wire even when one word names it (a plain value there loses
+"known": cause `missing`). `focus` addition (also, too, as well) / only / even; `certainty` uncertain (I think, maybe,
+probably) / sure; `emphasis` strong (make sure, really, do not forget); `attitude` positive / negative (unfortunately) /
+hope. A goal that drops one of these nuances when the input states it is rejected (cause `missing`). Politeness and
+fillers carry nothing.
 
 Roles: agent (who does it / is in the state), theme (what it is done to or about), recipient, possessor, location,
 time, source, destination, beneficiary, instrument, manner, cause, purpose, condition (a query: it must be checked),

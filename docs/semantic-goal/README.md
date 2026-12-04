@@ -70,7 +70,7 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 ## Open points for the owner
 
 1. **Decided (owner, 2026-12-04):** a request and the thing it must deliver may be `query` or `task`; both are accepted ([settled case 18](form.md#settled-cases)). A new thing in a statement is `info`; a thing that should already exist is `query`.
-2. **Plural decided (owner, 2026-12-04):** a plural with no number is `quantity=several` and gets a wire ([settled case 19](form.md#settled-cases)). Still open: a thing written as one word loses the difference between "a bike" and "the bike". The alternative is a wire for every thing, also when one word names it.
+2. **Plural decided (owner, 2026-12-04):** a plural with no number is `quantity=several` and gets a wire ([settled case 19](form.md#settled-cases)). Known or new and the speaker's nuances decided too (owner, 2026-12-04: keep every nuance, as semantic values, not words): [settled cases 20 and 21](form.md#settled-cases), keys `focus`, `certainty`, `emphasis`, `attitude`.
 3. A request wrapped in a wish ("I want you to write a poem") could be written as the request alone. The seed does not do this yet.
 4. **Decided provisionally, for review:** the 17 open questions of benchmark 1, each settled by one rule in [Settled cases](form.md#settled-cases). Two change the schema without a new key: `quantity` takes `more` and `less`, and `aspect` may be given twice (perfect progressive). The checker now accepts a statement named in `given` that comes after the request in the same text. The training rows written by Codex follow these rules.
 
