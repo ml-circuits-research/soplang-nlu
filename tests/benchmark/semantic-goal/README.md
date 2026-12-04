@@ -1,179 +1,173 @@
-# Semantic-goal layer: seed measurement
+# Semantic-goal layer: measurements of the rules baseline (draft 1)
 
-This page: how the goal-rules strategy (`strategies/goal-rules`) does on the 14 seed rows of
-`webmeet-dataset/semantic-goal/seed/0001.csv`, with the seed's own syntax and with the spaCy reader. Kind: Reference.
+This page: how the rules baseline `goal-rules` (`strategies/goal-rules`) does on the 26 seed rows of
+`webmeet-dataset/semantic-goal/seed/0001.csv` and on 300 real rows, and the exact list of what the rules cannot
+decide. Kind: Reference. The form is described in [docs/semantic-goal](../../../docs/semantic-goal/README.md).
 
-Run: `node tests/benchmark/semantic-goal/seed.mjs [gold|spacy|both]` (CPU only; spaCy needs the model under
-`~/models/sop-nlu-trf`, as `tests/benchmark/syntax/official/read-v2.mjs`).
+**Read with care.** The seed rows were written by hand for the draft, and the rules were written while looking at
+them: a high score on the seed shows that general rules reach the examples, not quality. No judge has read the goals
+written on real rows; the real-row counts below need no judgment of meaning.
 
-**Read with care.** The rules were written while looking at these 14 rows, and the rows were written by hand for the
-draft. A full score here shows that general rules can reach the examples. It does not measure quality on real
-sessions. No judge has read the rows.
+Draft 0 (syntax wires kept inside goals) was measured here on 14 seed rows and on the same 300 real rows; those
+numbers describe a form that no longer exists and are in the history of this file (commit `34d9487`).
 
-## Columns
+## How the baseline works
 
-| Column | Right when |
-| --- | --- |
-| Checker valid | `validateGoals` finds no error in the goals written (coverage, provenance, free reference…). |
-| Kind | Every goal has the seed's kind, and the number of goals is the seed's. |
-| Anaphora | Every goal binds the same words to the same words, and lists the same words as unresolved. |
-| Givens | Every goal copies the same clauses as givens (compared by their words). |
-| Whole circuit | Every goal equals the seed's by `goalCore`: the syntax wires too. |
-
-## Results of 2026-12-04
-
-| Measure | Gold syntax | spaCy syntax |
+| Pass | File | What it does |
 | --- | --- | --- |
-| Checker valid | 14/14 rows | 14/14 rows |
-| Kind | 14/14 rows, 21/21 goals | 13/14 rows, 20/21 goals |
-| Anaphora | 14/14 rows, 21/21 goals | 13/14 rows, 20/21 goals |
-| Givens | 14/14 rows, 21/21 goals | 13/14 rows, 20/21 goals |
-| Whole circuit | 14/14 rows, 21/21 goals | 12/14 rows, 18/21 goals |
+| Cut | `pieces.mjs` | Cuts a message into sentences and attachments (colon after "the following"/"this", code block, quotation, list after a colon, long block next to an instruction that says "this"/"it"). |
+| 1 | `clauses.mjs` | Converts each clause by itself: grammar removed, roles, base forms. |
+| 2 | `references.mjs` | Binds pronouns, "the X", "one", names, attachments and fragments within the text and the session. |
+| 3 | `links.mjs` | Gives the types of wires and the links: `given`, `depends`, standing constraints, the topic of an expressive. |
+| Write | `write.mjs` | Writes each goal circuit. |
 
-## The rows that fail with spaCy
+Every word list and decision table is a SOP file under `worlds/en.goal/` (function words, auxiliaries, linking
+words, runs such as "at most", common verbs, the mood, kind and thing tables), read by one generic reader in
+`lib/goal-words.mjs`. Base forms: the verb lemmas of `worlds/en.valency`, the lemma list of its `pos.sop`, and the
+irregular forms and number words of `worlds/en.forms` (copied from sop-knowledge-worlds by `import.mjs` there).
 
-| Row | Why |
+Every choice among several possibilities is made in one function, `decide()` of `decisions.mjs`, which logs the kind
+of decision, the candidates and the choice. Those logs are the input for the trained scorer that comes next.
+
+## Seed: 26 rows, 41 circuits
+
+Run: `node tests/benchmark/semantic-goal/seed.mjs`. Syntax: the spaCy reader (`en_core_web_trf`, CPU), its circuits
+kept in `tests/fixtures/semantic-goal/seed-syntax.sop` (written by `read-seed-syntax.mjs` beside it).
+
+| Measure | Result |
 | --- | --- |
-| 11 | spaCy reads "Remind me to call the dentist tomorrow and tell me what time my first meeting is" as one command whose "to" governs both "call…" and "tell…". The two requests are then one task, and the query is lost. A syntax reading, not a goal rule. |
-| 9 | Kind, anaphora and givens are right. spaCy adds `attachment=ambiguous` to "in two sentences", so the circuits differ from the seed's in that key. |
+| Circuits written exactly (equal `goalCore`) | 34 of 41 |
+| Rows whose goals the checker accepts | 26 of 26 |
+| Rows with the seed's number of goals | 25 of 26 (row 11: 2 goals for 3) |
 
-## Real sessions: real-sample-1 (2026-12-04)
+The 7 circuits that differ, by cause:
 
-Run: `node tests/benchmark/semantic-goal/real-sample.mjs <label>`. Outputs go to `.local-data/semantic-goal/real-sample-1/`
-(not in git): the sample, the goals written, the counts and 60 goals laid out for reading. Every part read by spaCy
-is kept in `syntax-cache.jsonl` there, so a run with changed goal rules reads nothing again.
+| Cause | Circuits | Seed | Rules |
+| --- | --- | --- | --- |
+| "in" + a place: the role needs to know the noun | 3 (rows 1, 2, 12) | `location="Rome"`, `location="Paris"` | `in="Rome"`, `in="Paris"` (undecided, as "in February", "in Romanian", "in two sentences" in the seed itself) |
+| "for" + an amount of time: the role needs to know the noun | 2 (row 4, goals 2 and 3) | `duration=$i1` ("for 3 hours") | `for=$i1` (undecided, as "for babysitting", "for my daughter") |
+| Two requests joined under one "to" | 2 (row 11, goals 2 and 3) | "Remind me to call the dentist tomorrow" and "tell me what time my first meeting is" as two goals | spaCy reads "to" as governing both "call…" and "tell…"; the rules write `remind theme=$t1 theme=$t2`, one goal. Grammar allows both readings: only meaning separates them. |
 
-**The sample.** 300 rows of `webmeet-dataset/semantic-goal/real-pending` (the training part; the held-out
-`real-pending-eval` was not read), drawn by a fixed SHA-256 rank within four groups:
+No difference comes from a reference, a type, a tense, a base form or a link: those 34 circuits are equal in all keys.
 
-| Group | Rows |
+## Real rows: real-sample-1 (300 rows)
+
+Run: `node tests/benchmark/semantic-goal/real-sample.mjs [label]`. It reads nothing with a syntax reader: every part
+comes from the syntax cache of the draft-0 run (`.local-data/semantic-goal/real-sample-1/syntax-cache.jsonl`, spaCy on
+the CPU). Outputs (not in git): `goals.<label>.jsonl`, `counts.<label>.json`, `reading.<label>.md`.
+
+Sample: 100 GSM8K word problems, 100 WildChat first turns, 50 OpenAssistant first turns, 50 OpenAssistant later turns
+(the earlier user turns are the context), drawn from `webmeet-dataset/semantic-goal/real-pending` by a fixed SHA-256
+rank. The held-out `real-pending-eval` was not read.
+
+### What was written (label `draft1`, 2026-12-04)
+
+| Measure | Count |
 | --- | --- |
-| GSM8K word problems (one text, no context) | 100 |
-| WildChat first turns (one text, no context) | 100 |
-| OpenAssistant (oasst2), first turn of a conversation | 50 |
-| OpenAssistant, a later turn (the earlier user turns are the context) | 50 |
+| Rows with a part missing from the cache (the new cut makes pieces draft 0 never read; not read now) | 23 rows, 65 parts |
+| Rows where the strategy failed | 0 |
+| Goals written | 1,024 (1 goal: 96 rows, 2: 62, 3: 47, 4: 27, 5: 29, 6 or more: 39) |
+| Goal types | info 536, task 234, query 114, attachment 104, expressive 27, constraint 9 |
+| By source | GSM8K: info 313, task 85, query 16, attachment 1. WildChat: info 175, task 108, attachment 99, query 24, expressive 11, constraint 8. OpenAssistant: query 74, info 48, task 41, expressive 16, attachment 4, constraint 1 |
+| Wires of the goals themselves (copies of linked goals not counted) | 3,130: info 1,451, query 829, task 695, attachment 110, expressive 27, constraint 18 |
+| Requests (query, task) by number of givens | 0: 157, 1: 52, 2: 58, 3: 18, 4: 23, 5: 14, 6 or more: 26 |
+| Goals with `depends` | 24 |
+| Attachments | 110 attachment wires, 104 attachment goals; 98 of them named by no phrase (no `concept`); named: story 4, pair 3, guideline 3, error 2 |
 
-Syntax: the spaCy reader (`strategies/spacy`, `en_core_web_trf`) on the CPU, one process.
+### Checker findings
 
-**Read with care.** No judge has read these goals. The counts below need no judgment of meaning. The classes in
-"Reading of 60 goals" are the reading of the agent that wrote the rules, not an official judgment; the same agent
-then changed rules, so that reading is biased towards the changes.
+| Finding | Rows (of 300) | Findings |
+| --- | --- | --- |
+| Rows the checker accepts | 196 (GSM8K 68, WildChat 57, OpenAssistant 71) | |
+| `content-word-missing`: a content word of the input in no goal | 76 | 270 |
+| `grammar-word-unaccounted`: a grammar word that became nothing its row allows | 51 | 75 |
+| `vague-word`: "the", "can", "that", "you", "how", "why" as a value | 7 | 11 |
+| `invented-word`: a value that is no base form of a word of the session | 3 | 3 |
+| `empty-wire`, `goal-referred` (form) | 1 each | 8, 1 |
 
-### Counts
+On the 277 rows read whole, the checker accepts 195; `content-word-missing` falls to 54 rows and 140 findings. The
+words most often lost there: "based" ("based on": the marker is read by "on"), "get", "against", numbers inside
+measures ("5", "12"), "up", "including", "minus", "whereas", "due" (linking words with no row). The rest are single
+cases: words in syntax cycles, in fragments without a goal, or in pieces the syntax reader read as code. Grammar words left unaccounted: "in" 8, "out" 6, "has" 5, "as" 5, "like" 5,
+"off" 4, "with" 4, "if" 4, "I" 4 (in clauses the rules lost).
 
-"Before" is the goal-rules strategy and checker of commit `fb150c0`. "After" adds the changes listed under
-"Changes". The checker fix alone moves "checker accepts" from 242 to 284 and changes nothing else.
+### Undecided linking words
 
-| Measure | Before → after |
+Of 3,833 role keys on the wires of the goals, **712 (18.6%) are a linking word kept as its own key** because its
+role is not decided:
+
+| Linking word | Keys |
 | --- | --- |
-| Rows where the syntax reader failed on a part | 0 → 0 |
-| Goals written | 1,239 → 1,239 (the rules do not change the split into goals) |
-| Goals per row | 1: 102 rows, 2: 56, 3: 49, 4: 26, 5: 28, 6 or more: 39 (both) |
-| Kinds | info 693 → 693, task 400 → 418, query 131 → 113, material 9 → 9, constraint 6 → 6 |
-| GSM8K questions written as query | 21 → 7 (a word problem's question needs its statements: a task) |
-| Rows the checker (`validateGoals`) accepts | 242 → 284 of 300 |
-| Third-person pronouns in own parts | bound 246, marked unresolved 28, unmarked 3 (both; the bindings changed, see below) |
-| Definite phrases ("the X") in own parts | bound 165 → 129, unmarked 418 → 454 |
-| Possessive and demonstrative words as dependents ("her brother", "this code") | bound 5 → 17, unmarked 184 → 172 |
-| Goals whose content is a fragment (no verb) | 299: bound to an earlier clause 253, unresolved 42, unmarked 4 (both) |
-| Material goals | 9; their own parts hold 12, 25, 43, 117, 215, 226, 231, 352 and 405 words |
-| Givens per query, task or constraint goal | 0: 287 → 209, 1: 139 → 127, 2: 50 → 57, 3: 26 → 44, 4: 13 → 20, 5: 5 → 24, 6 or more: 17 → 56 |
-| Goals with more than 5 givens | 17 → 56 |
+| in | 158 |
+| for | 128 |
+| of | 100 |
+| on | 68 |
+| with | 52 |
+| at | 39 |
+| as | 37 |
+| than | 20 |
+| after | 17 |
+| by | 16 |
+| per, between | 15 each |
+| like | 9 |
+| while | 8 |
+| before | 7 |
+| over | 5 |
+| within | 4 |
+| since, through, around, against | 2 each |
+| above, throughout, inside, until, across, without | 1 each |
 
-"Bound" means the word heads or opens an anaphor of an `anaphora` wire; "unresolved" means the goal lists it as
-`unresolved`; "unmarked" means neither. The unmarked pronouns are inside material goals, where nothing is resolved.
+The decided roles: theme 1,176, agent 1,004, possessor 381, manner 156, destination 90, recipient 73, purpose 71,
+source 50, condition 48, topic 37, time 19, cause 10, frequency 4, location 2.
 
-**Checker findings, before** (rows with the finding; a row can have several):
+### References
 
-| Finding | Rows |
+| Measure | Count |
 | --- | --- |
-| `not-the-syntax-of-its-clause` (own part differs from the syntax circuit of its part) | 57 |
-| `uncovered-word` (a word of the input in no goal) | 51 |
-| `own-words-not-in-input` (a value of the own part not found in the input) | 49 |
-| `copy-not-from-one-sentence` (a copied clause matches no sentence of the session) | 25 |
-| `wire-in-own-and-copied-part`, `antecedent-in-own-part` | 2 each |
-| `wrong-wire-type` | 1 |
+| Pronoun decisions in the inputs | 306 |
+| Pronouns with no candidate: written as a query for the word (`concept="it"`) | 9 pronouns; 11 such query wires in the goals ("it" 3, "their" 2, "themselves" 2, "herself", "she", "this", "that" 1 each) |
+| "the X" / "this X" taking up an earlier thing | 107 |
+| "one" copying an earlier thing | 7 |
 
-42 of the 58 rejected rows were one checker defect: a clitic written alone in a value ("'s", "’re", "'m") was split
-by `wordsOf` into "s", so it never matched the input. Fixed (see "Changes"). **After**, 16 rows are rejected:
-`not-the-syntax-of-its-clause` 15, `uncovered-word` 4, `wire-in-own-and-copied-part` 2, `antecedent-in-own-part` 2,
-`own-words-not-in-input` 2, `wrong-wire-type` 1. The ones looked at come from the checker's alignment: it places each
-value at the earliest free run of the same words, so when a word repeats inside one part ("blue chairs, green chairs,
-and white chairs … the green and blue chairs") a goal can take another goal's occurrence. Two rows come from long
-pasted lists where material is copied as a given.
+## What the rules cannot decide
 
-**The most frequent reference words left unbound, after** (word, its place, its state: count):
+The decision points logged by `decide()` in the inputs of the 300 rows. "Candidates" is the size of the set the rules
+chose from; a decision with more than one candidate is a choice a trained scorer should make.
 
-| Word | Count |
+| Decision | Decisions | More than one candidate | Candidate-set sizes (0 / 1 / 2 / 3 / 4 / 5 / 6+) | What the rules choose now |
+| --- | --- | --- | --- | --- |
+| `linking-role`: the role of a linking word whose rows leave several | 657 | 621 | 0 / 36 / 96 / 53 / 191 / 15 / 266 | The word itself as a key (undecided), or, when the schema has no key for it, its first possible role |
+| `reference`: which earlier thing a pronoun means | 306 | 259 | 9 / 38 / 36 / 33 / 31 / 28 / 131 | The heaviest by role, distance, person cue and parallel predicate (Lappin and Leass) |
+| `bearing`: which earlier user statements bear on a request (`given`) | 348 | 107 | 175 / 66 / 44 / 17 / 19 / 8 / 19 | Statements sharing a thing with the request or with each other, plus all statements before it in the same text |
+| `fragment`: which earlier goal a fragment continues | 114 | 6 | 106 / 2 / 4 / 1 / 0 / 0 / 1 | The latest; with none, the fragment's thing is a goal by itself |
+| `definite`: which earlier thing "the X" takes up | 107 | 15 | 0 / 92 / 10 / 1 / 2 / 1 / 1 | The latest with the same concept and no description of its own that the earlier one lacks |
+| `attachment-target`: which phrase names an attachment | 104 | 0 | 98 / 6 / 0 / 0 / 0 / 0 / 0 | The nearest pointing or demonstrative phrase; none in 98 cases |
+| `expressive-topic`: what an expressive is about | 27 | 9 | 14 / 4 / 6 / 2 / 0 / 0 / 1 | The latest goal of an earlier request |
+| `one-anaphora`: which thing "the last one" copies | 7 | 4 | 0 / 3 / 0 / 1 / 0 / 1 / 2 | The latest thing with a concept |
+
+Other things the rules do not decide, counted but not chosen among candidates (`strategyStats` in the counts file):
+
+| Gap | Count | What the rules do |
+| --- | --- | --- |
+| Adverbs that are no time word, question word or function word | 152 | Written as `manner` without checking that they are one |
+| Relative clauses ("the box she wants to fill") | 114 | The clause is a `property` wire of the thing; the place of the thing inside the clause (the gap) is not filled |
+| New or plural nouns that no lemma list knows (euro, dinosaur) | 70 | Base form by the plain regular ending, unverified; 5 such verb forms |
+| Grammar words read by spaCy as describing words of a noun | 68 | Dropped |
+| Fragments with nothing earlier to continue and no thing | 33 | Dropped |
+| Particles of phrasal verbs ("go back", "pick up") | 27 | Dropped: the concept keeps one word |
+| Syntax circuits where a wire holds itself through a relation | 23 | The cycle is cut |
+| Two clauses under one linking word ("to call … and tell …") | 21 | Both in the same role: one goal |
+| Heads of several words that are no name | 20 | Last word as concept, the others as descriptions |
+| Repeated values of a one-value key | 15 | The first is kept |
+| "be" with no description, a modal with no verb | 21 | A wire with no concept |
+| Linking words with no row and no schema key ("including", "minus", "whereas", "versus", "due") | 13 | Dropped |
+| Numbers that are not whole ("1/4", ".50") | 7 | Written as a `property` word |
+| "how" + a describing word ("how old") | 7 | `manner=asked`, the describing word kept as manner |
+
+## Changes in this version
+
+| Change | Why |
 | --- | --- |
-| her (dependent, unmarked) | 42 |
-| his (dependent, unmarked) | 41 |
-| this (dependent, unmarked) | 23 |
-| their (dependent, unmarked) | 16 |
-| one (head, unmarked) | 12 |
-| same (dependent, unmarked) | 10 |
-| following (dependent, unmarked) | 10 |
-| other (dependent, unmarked) | 9 |
-| it (pronoun, unresolved) | 9 |
-| its (dependent, unmarked) | 8 |
-| he (pronoun, unresolved) | 6 |
-| these (dependent, unmarked) | 5 |
-| that (dependent, unmarked) | 4 |
-| them, that (pronoun, unresolved) | 3 each |
-| they, this (pronoun, unresolved); it (pronoun, unmarked); such (dependent, unmarked) | 2 each |
-| the same, the other, either, both, ones (head, unmarked); herself, him, themselves (pronoun, unresolved); them (pronoun, unmarked); those, above (dependent, unmarked) | 1 each |
-
-Before the changes "this" (dependent) was 31, "these" 8 and "that" 8.
-
-### Reading of 60 goals
-
-60 goals of the "before" run, 20 per source, drawn by a fixed SHA-256 rank over all goals (so long texts with many
-goals are drawn more often: four of the 20 WildChat goals come from one pasted program). Each goal was put in one
-class: the first error that a reader of the context and the input would see.
-
-| Class | Before → after |
-| --- | --- |
-| Plausible | 21 → 26 |
-| Wrong split (pasted code, lists, headings or a story read as many goals) | 11 → 11 |
-| Missed reference (a reference that has its antecedent in the session left unbound) | 9 → 11 |
-| Wrong antecedent | 9 → 5 |
-| Wrong kind | 5 → 5 |
-| Wrong givens | 4 → 1 |
-| Syntax reader error | 1 → 1 |
-
-"After" re-reads only the 15 of the 60 goals whose kind, givens or anaphora changed. By source, before: GSM8K 7
-plausible, 4 wrong antecedent, 6 missed reference, 3 wrong givens; WildChat 2 plausible, 11 wrong split, 4 wrong
-kind, 2 missed reference, 1 wrong antecedent; OpenAssistant 12 plausible, 4 wrong antecedent, 1 missed reference,
-1 wrong givens, 1 wrong kind, 1 syntax reader error.
-
-| Class | Examples (source id: clipped text, what the baseline did) |
-| --- | --- |
-| Wrong split | WildChat ee8d14f8…: "Optimize the clip by keeping same functionality. code :import os …" — every line of the program is a goal ("import create_final_clip", task). WildChat 4a61a2d2…: "CONSTRAINTS: 1. ~4000 word limit … COMMANDS: 1. Google Search …" — 31 goals, the list items as fragments bound to an earlier clause. WildChat 3a5fda10…: "Translate the value of the following key-value pair … "yes": "Yes", …" — 43 goals. |
-| Missed reference | GSM8K train/4459: "Kendall is counting her change." — "her" stays unbound (no wire can hold a possessive dependent). GSM8K train/7009: "Pablo’s mother agrees to pay him one cent for every page he reads." — "him", "he" unresolved; the antecedent is in the same clause. oasst2 a86c6f03…: "Could you produce a short example … to elucidate each of these concepts" — "these concepts" (the four noble truths of the context) unmarked. |
-| Wrong antecedent | GSM8K train/6959: "Debelyn had 20 dolls before she gave Andrena 2 dolls." — "she" → Andrena. oasst2 9e0fcc16…: context "write a c++ program that calculates the perimeter of a square", input "Could you rewrite this to be generic?" — "this" → "the perimeter". oasst2 ca6acc6e…: "I have heard people talking about the chess move "en passant", but I don't know what it is" — "it" → "people". Fixed by the changes: GSM8K train/710 "Travis and his brother … They" → "his brother"; GSM8K train/7445 "the next stop" → "the first stop". |
-| Wrong kind | WildChat 45908608…: "write a formal letter about the problems in your city and how to solve them" — info (spaCy read the command as a coordination, which the kind rule does not see as an instruction). WildChat 905e99ed…: "The content will go inside H3 heading" — info, a constraint on the request. oasst2 7e08d6f6…: a pasted continuation "due to the inefficient distribution of goods and services." — a fragment that continues the earlier request and becomes a task. |
-| Wrong givens | GSM8K train/3630: "How many doors does the company need to buy?" — only the first statement is a given; "Each floor has 6 apartments …" is missing (fixed). oasst2 0cf13b82…: "Please provide me with a list of 10 names … so the city names should reflect that." — the second sentence does not reach the request. |
-| Syntax reader error | oasst2 54e3942b…: "What are the most respected and/or recent studies about coffee consumption and whether it's healthy?" — spaCy detaches "whether it's healthy" as a clause of its own, which becomes a goal. |
-
-### Changes
-
-| Change | Effect on the 300 rows |
-| --- | --- |
-| Checker: a clitic written alone in a value ("'s", "’re") is one word, as in `validateSyntax` (`lib/semantic-goal.mjs`) | Checker accepts 242 → 284 rows. |
-| Nominals joined by "and" are one plural candidate antecedent; "or" offers a choice and is not | 6 pronouns of own parts change antecedent, 4 rightly: "Travis and his brother … They" (twice), "MC and Sayori … They", "Steve and Georgia … they buy a dozen". Wrong: "ship all of them" (the pineapples), "Give reasons why these should be mandatory" (the strategies, not "production and consumption"). |
-| A definite phrase takes up an earlier nominal with the same head only when its descriptive dependents (all but determiners and possessives) are among the earlier one's | Of the own-part bindings of "the" phrases, about 45 are removed or moved, nearly all wrong ones: "The second rose bush → the first rose bush", "The green chairs → 10 blue chairs", "the next stop → the first stop", "the Christian bible → the bible", "the other two cookies → another 3 cookies", "the largest cow → the smallest cow". Right ones lost: "the city names → 10 names", "the step-by-step recipe → a cooking recipe", "the good candies → 300 candies", "the main video → a video". |
-| A demonstrative phrase ("this car", "these shoes") is taken up by the same head rule as "the" | Demonstrative dependents bound 5 → 17: "this car → An old car", "this movie → a movie", "that code → Python code". |
-| A question or a request takes as givens the statements made before it in the same text | GSM8K questions written as query 21 → 7; goals with no given 287 → 209; goals with more than 5 givens 17 → 56 (long word problems and pasted texts). |
-
-Each change has a unit test in `tests/semantic-goal.test.mjs`. The word lists name only function words
-(determiners, demonstratives, possessive pronouns, "and", "or").
-
-**Not changed, and why:**
-
-| Gap | Why not now |
-| --- | --- |
-| Possessive pronouns as dependents ("her brother": 107 unmarked "her", "his", "their", "its") | The schema cannot express it: an `anaphora` wire ties a nominal or a clause, and "her" is a value inside the nominal "her brother". Binding the nominal would say that the brother is the woman. Needs a schema decision. |
-| An antecedent in the same clause ("Kendall is counting her change", "Pablo’s mother agrees to pay him") | Tried: 23 unresolved pronouns found an antecedent, but the checker rejects an antecedent in the goal's own part (`antecedent-in-own-part`), as the draft says antecedents are copied from where they were stated. Needs a schema decision. |
-| "one"-anaphora ("the first one", "which one") | 12 unmarked "one" heads in 300 rows, most of them "one of the cookies" (a part, not an anaphor). Too rare here to tune. |
-| A repeated predicate as a cue ("My laptop is slow … Why is it slow?") | Not seen in the 60 goals read; would need a measure of its own. |
-| Pasted programs, lists, headings and stories read as many goals | The most frequent failure on WildChat (11 of 20 goals). Material is recognised only after an instruction that ends with a colon. A general rule needs the layout parts (code blocks, list items) of the syntax reader and a decision on question 6 of the docs ("where does supplied material end"). |
+| Draft-1 checker, session and baseline replace draft 0 | The owner's draft 1: no syntax wire in the goal, references decided, grammar removed. |
+| Word and decision tables moved to `worlds/en.goal/*.sop` | Owner's direction: a decision table read by a small engine, not rules spread through the code. |
+| Three named passes, one `decide()` with a log | The logged decision points are what a trained scorer replaces. |
