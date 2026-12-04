@@ -129,7 +129,7 @@ labels independently: 300 accepted ([2026-11-29-nlu-codex](../../eval-results/20
 | training | `syntactic/general/long-texts/`: The other long texts of the same import, for training (being added on 2026-11-29). |
 
 Long texts are formalized in parts cut only where no wire crosses, joined in text order
-([Splitting long texts](../validation/official-benchmark.md#splitting-long-texts)).
+([Splitting long texts](../validation/official-benchmark.md#splitting-long-texts-in-v1)).
 
 ## Files and size
 

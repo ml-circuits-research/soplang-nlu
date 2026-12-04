@@ -88,7 +88,7 @@ Owner's decisions of 2026-11-29 (afternoon):
 - **Re-judge the old agreement labels.** Their conventions differ from today's judges (one group over a whole
   multi-sentence message in 37.3% of agreement labels, 6.3% of fresh-f judged labels), and rVSS learns them.
 - **Long texts.** A streaming reader with safe cuts is being built around rVSS
-  (`tests/benchmark/syntax/longtext/`; [Splitting long texts](../validation/official-benchmark.md#splitting-long-texts)).
+  (`tests/benchmark/syntax/longtext/`; [Splitting long texts](../validation/official-benchmark.md#splitting-long-texts-in-v1)).
 - **Measure on the official benchmark** (NLU, never trained on), by GOAL, with 1-3 readings.
 
 Parts of the design still missing: re-placement, the bottom-up reader, judged weights with negatives from rejected

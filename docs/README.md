@@ -1,121 +1,149 @@
 # soplang-nlu documentation
 
-This page: the start of the documentation: what the project is, reading paths and sections. Kind: Explanation.
+This page: the start of the documentation: what the project is for, its two layers, its schemas, its readers,
+how quality is measured, and the map of the pages. Kind: Explanation.
 
-## What this is
+## What the project is for
 
-soplang-nlu reads one English message typed to an application and writes how the sentence is built (its
-[syntax](concepts/syntax-and-semantics.md)) as a small graph of facts in the [SOP Lang](concepts/sop-lang.md) notation,
-called a **circuit**. It uses only the words of the message: no knowledge of the application, no earlier messages.
-Several programs, called [formalizers](formalizers/README.md), do this from different sources of knowledge. A circuit
-is accepted when a language-model **judge** accepts it by written rules, or when formalizers built from different
-sources write the same circuit; a judge still checks a random share of these (the [audit](evaluation/audit.md)).
-Accepted circuits become the **labels** of the [WebMeet dataset](evaluation/dataset.md). The aim: [GOAL](evaluation/levels.md),
-the share of messages whose circuit is accepted, ideally over 99%.
+soplang-nlu is a library that turns a user's English text into small formal **circuits**: lists of facts in
+the [SOP Lang](concepts/sop-lang.md) notation, one fact (a **wire**) per line, written `@id type key=value …`.
+A later program can check a circuit and act on it, which it cannot do with free text.
 
-**Why it stops at syntax.** Turning a message into an action takes two steps: how the sentence is built
-(syntax), then what it asks of the application (meaning). The first step can be done from the words
-alone, for any application, and a program can check it. The second needs knowledge of the application,
-so a later reader, outside this repository, does it, starting from a checked structure
-([Syntax and semantics](concepts/syntax-and-semantics.md#why-syntax-first)).
+One example. The user writes "My sister Anna lives in Rome."
 
-## An example
-
-One reading of “Move the blue box towards the yellow circle.” is
+The **syntax** circuit says how the sentence is built, with the words as written:
 
 ```sop
-@c1 syntax.clause form=imperative verb="Move" complement=$n1
-@n1 syntax.nominal dependent="the" dependent="blue" head="box"
-@r1 syntax.relation marker="towards" from=$c1 to=$n2
-@n2 syntax.nominal dependent="the" dependent="yellow" head="circle"
+@c1 syntax.clause form=declarative verb="lives" subject=$n1
+@n1 syntax.nominal dependent="My" head="sister"
+@n2 syntax.nominal head="Anna"
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$c1 to=$n3 marker="in"
+@n3 syntax.nominal head="Rome"
 ```
 
-Each line is one wire: a clause (the command "Move"), two nominals (the box, the circle) and a relation
-("towards") from the clause to the circle. [Read your first circuit](concepts/first-circuit.md) explains every part.
+The **semantic-goal** circuit says what was understood, without the grammar: a state "live", who is in it,
+where, and that the sister is someone to look up (`query`), the user's own (`possessor=user`).
 
-## I want to…
+```sop
+@g1 semantic-goal.info concept="live" tense=present agent=$q1 location="Rome"
+@q1 semantic-goal.query concept="sister" name="Anna" possessor=user
+```
 
-- **Understand the project from zero**: [Concepts](concepts/README.md), then follow *Next* at the bottom of
-  each page.
-- **Read a circuit**: [Read your first circuit](concepts/first-circuit.md) ›
-  [The schema in brief](schema/overview.md) › [The five rules](schema/rules.md) ›
-  [Read judged circuits](evaluation/judged-examples.md).
-- **See the current results and how far to trust them**: [Official results](../eval-results/2026-11-30-official-1/README.md) ›
-  [The benchmark](evaluation/benchmark.md) › [Limits of the measurements](evaluation/validity.md).
-- **Compare the formalizers (most accurate, fastest)**: [CPU speed and first-reading acceptance](../eval-results/2026-12-03-speed-and-combination/README.md) ›
-  [Formalizers](formalizers/README.md) › [Speed and cost](formalizers/speed.md).
-- **See what is being worked on now**: [Current plan and journal](../improvements-ideas.md).
-- **See the proposed layer above syntax (what was understood, without grammar; kinds of goals; sessions)**: [The semantic-goal layer, draft 1](semantic-goal/README.md).
-- **Run or write a formalizer**: [Run a formalizer](guides/run-a-formalizer.md) ›
-  [Library API](reference/library.md) › [Write a new formalizer](guides/write-a-formalizer.md).
-- **Run the benchmark and judge it**: [Run the benchmark](guides/run-benchmark.md) ›
-  [Judge a packet](guides/judge-a-packet.md) › [Levels and GOAL](evaluation/levels.md).
-- **Understand rVSS**: [rVSS](rvss/README.md) › [The story](rvss/story.md) ›
-  [rvss as an HMM plus a VSA memory](rvss/hmm-plus-vsa.md) › [What research says](rvss/what-research-says.md) ›
-  [The current model and what is next](rvss/current-model.md).
-- **Understand brainVSS, the book's route book made recursive**: [brainVSS](brainvss/README.md) ›
-  [What works: B0, B1, B2](brainvss/experiments-working.md) › [What failed as tried](brainvss/experiments-failed.md) ›
-  [E1 and E1c](brainvss/e1.md) › [Astra's review and the plan](brainvss/plan.md).
-- **Know how circuits and trained readers are validated**: [Validating circuits](validation/README.md) ›
-  [How a circuit is judged](validation/judging-a-circuit.md) › [The judges](validation/judges.md) ›
-  [The verifiers](validation/verifiers.md) › [Calibration](validation/calibration.md) ›
-  [The two-reading rule](validation/two-readings.md) › [Held-out measurement](validation/held-out.md) ›
-  [The official benchmark](validation/official-benchmark.md).
-- **Use Codex to judge, write and publish labels**: [Judge and write with Codex](guides/codex-judge.md) ›
-  [Publish Codex verdicts](guides/codex-publish.md).
-- **Review the method**: [What is new here](project/what-is-new.md) ›
-  [Related work](schema/related-work.md) › [Judges](evaluation/judging.md) ›
-  [Limits of the measurements](evaluation/validity.md).
-- **Add labels to the dataset**: [The dataset](evaluation/dataset.md) ›
-  [The datasets: syntactic, legacy and nlu](evaluation/datasets.md) ›
-  [Converting the dataset](evaluation/conversion.md) › [Convert in batch](guides/batch-conversion.md) ›
-  [Run a conversion round](guides/conversion-round.md).
+`$n1` is a reference to the wire named `@n1`. Both circuits are taken from the project's examples
+(`tests/fixtures/semantic-goal/seed-syntax.sop`, `webmeet-dataset/semantic-goal/seed/0001.csv`).
 
-## Sections
+## The two layers
 
-- [Concepts](concepts/README.md): the ideas from zero (message to action, SOP Lang, schemas, syntax and
-  semantics, worlds, grammar, how circuits are judged), ending in a tutorial on reading a circuit.
-- [The syntax schema](schema/README.md): the four wire types, the five rules and the design decisions, in full.
-- [Formalizers](formalizers/README.md): the programs that write circuits, one page each, and what to consider
-  about speed and cost.
-- [Evaluation and labels](evaluation/README.md): the dataset and its three folders (syntactic, legacy, nlu),
-  judging, levels and GOAL, the benchmark, agreement, the audit, conversion, limits.
-- [rVSS](rvss/README.md): the vector-symbolic reader being built: the story in the words of the original
-  reader, the formulas, rvss as an HMM plus a VSA memory, what research says for it, and its milestones.
-- [brainVSS](brainvss/README.md): the second vector-symbolic reader, keeping the book's drawings and vote: what
-  works (long-text blocks, placement, the verifier), what failed as tried and why, the book's reader E1, and the
-  plan.
-- [Validating circuits](validation/README.md): how a circuit and a trained reader are checked: levels and GOAL,
-  the judges (Opus, Codex Sol, Codex Astra), the verifiers, calibration, the two-reading rule, held-out measurement
-  and the official NLU benchmark.
-- [How-to guides](guides/README.md): run, test, benchmark, judge, convert, find faults, add rules, retrain,
-  write a formalizer, judge and publish with Codex.
-- [Reference](reference/README.md): glossary, SOP Lang rules, library API, tools and options, storage, folders.
-- [Project](project/README.md): goal and plan, decisions, what was tried and dropped, history, the full reports.
+| Layer | What it does |
+| --- | --- |
+| Syntax | Reads each sentence by itself into clauses, nominals, relations and coordinations. Every word is kept in exactly one place; no reference is decided ("she" stays "she"). Working and measured. |
+| Semantic goal | Starts from the syntax reading and writes what was understood: one wire per action, state or thing, with standard roles; each reference decided; one circuit per thing the user stated or asked, typed by what a later stage must do with it. Draft 1 of 2026-12-04, under discussion. |
 
-## How the pages are labelled
+Both layers on the same sentences: [Syntax and semantic goals](concepts/syntax-and-semantics.md).
 
-Where a page describes a piece of the project, it says what is **Standard** (an established idea or tool, used
-as the field knows it), what is **New here** (designed in this project) and what is **Particular** (holds only
-for this project's language, data or setting). Every page also names its kind, after
-[Diátaxis](https://diataxis.fr): **Tutorial** (learn by doing), **How-to guide** (one task, step by step),
-**Reference** (exact facts) or **Explanation** (why, and the concepts).
+## The schemas
 
-## Status now
+A schema says which wire types and keys a circuit may use. All of them, one line per wire type:
+[The schemas](reference/schemas.md).
 
-The current numbers (scores, speed, how much of the dataset is labelled, what runs now) are only on the
-[status page](STATUS.md). It is generated by `docs/status/build.mjs`; the other pages link to it instead of
-repeating its numbers.
+| Schema | Status |
+| --- | --- |
+| [`syntax`](schema/README.md) | Current. Four wire types: clause, nominal, relation, coordination. |
+| [`semantic-goal`](semantic-goal/README.md) | Draft 1. Six wire types: info, query, task, constraint, expressive, attachment. |
+| [`nlu`](reference/schemas.md#nlu-earlier) | Earlier, replaced by `syntax` on 2026-11-27; kept for old tools. |
+| `w.request` | The WebMeet meaning schema, outside this repository; used by the older semantic labels. |
 
-## Also
+## The readers
 
-- The plan and journal: [improvements-ideas.md](../improvements-ideas.md) (wide tables), or its copy with
-  the tables as lists, [The journal, as lists](status/journal.md).
-- The three full reports in HTML, and how to open them: [The full reports](project/reports.md).
-- Outside this repository, in the sibling repositories: `soplang-words-lib/docs/language.md` (the definition
-  of SOP Lang), `sop-knowledge-worlds/README.md` (the worlds), `webmeet-dataset/README.md` (the data).
-- The check of these pages (links, tables, the page template): `node docs/tools/check-docs.mjs`
-  ([how](guides/refresh-status.md#step-3-check-the-documentation)).
+A **reader** (the code says *strategy*, older pages say *formalizer*) is a program that writes syntax
+circuits. Three are worked on:
+
+| Reader | What it is |
+| --- | --- |
+| [brainVSS](brainvss/README.md) | A small reader trained on accepted circuits, built on vector-symbolic representations. The project's favourite. Can return up to three readings. |
+| [rVSS](rvss/README.md) | An earlier trained vector-symbolic reader, smaller and faster. |
+| [spaCy](formalizers/spacy.md) | spaCy's pretrained transformer parser plus this project's circuit writer. |
+
+Others are on hold or retired, among them hmm-rules (retired 2026-12-03): [Formalizers](formalizers/README.md).
+The semantic-goal layer has no measured reader yet; its rules baseline is being rewritten for draft 1.
+
+## How quality is measured
+
+A language-model **judge** reads the text and a circuit and accepts or rejects it by written rules. **GOAL**
+is the share of messages whose reading is accepted, or equal to a stored, earlier accepted label
+([Levels and GOAL](evaluation/levels.md)). "1 reading" counts only the reader's first reading; "up to 3"
+counts a message when any of its readings is accepted.
+
+**Official benchmark v2, seed 2, 2026-12-04** ([results](../eval-results/2026-12-04-official-2/README.md),
+[protocol](validation/official-benchmark.md)). On 1,600 held-out messages from public NLU datasets:
+
+| Reader | GOAL, 1 reading / up to 3 |
+| --- | --- |
+| brainVSS | 89.44% / 92.63% |
+| spaCy | 89.25% / 89.25% |
+| rVSS | 86.50% / 86.50% |
+| All three combined | 91.63% / 97.69% |
+
+On 1,600 whole real user turns (chat prompts, maths questions, instructions; many have several sentences):
+
+| Reader | GOAL, 1 reading / up to 3 |
+| --- | --- |
+| brainVSS | 30.00% / 36.69% |
+| spaCy | 49.31% / 49.31% |
+| rVSS | 29.81% / 29.81% |
+| All three combined | 33.94% / 57.69% |
+
+**Real segments, 2026-12-04** ([results](../eval-results/2026-12-04-real-segments-dev/README.md)): 677
+sentences and list items cut from real turns, weighted to estimate the whole pool: spaCy 75.8%, brainVSS
+(model `v11-ka-c9-slim`) 52.5%, rVSS 49.5%.
+
+**Speed on CPU, 2026-12-03** ([results](../eval-results/2026-12-03-speed-and-combination/README.md)), median
+per message: rVSS 56.1 ms, spaCy 144.0 ms, brainVSS (model c7, one reading) 160.6 ms.
+
+The target of the official benchmark is GOAL 98% on the NLU part
+([seed-1 run](../eval-results/2026-11-30-official-1/README.md)). How far to trust the numbers:
+[Limits of the measurements](evaluation/validity.md).
+
+## Map of the documentation
+
+| Section | What is there |
+| --- | --- |
+| [Concepts](concepts/README.md) | The ideas from zero: SOP Lang, schemas, the two layers, grammar terms, judging; ends in a tutorial. |
+| [Syntax schema](schema/README.md) | The four syntax wire types, the five rules, the design decisions. |
+| [Semantic-goal layer](semantic-goal/README.md) | The draft layer above syntax: kinds, roles, grammar table, session, checks, research. |
+| [Formalizers](formalizers/README.md) | The readers: what each is, which are active, on hold or retired; speed and cost. |
+| [brainVSS](brainvss/README.md) | The favourite reader: design, what works, what failed, the plan. |
+| [rVSS](rvss/README.md) | The recursive vector-symbolic reader: the story, the formulas, the model. |
+| [Validating circuits](validation/README.md) | How a circuit and a reader are checked: judges, verifiers, calibration, the official benchmark. |
+| [Evaluation and labels](evaluation/README.md) | The dataset, levels and GOAL, agreement, the audit, conversion, limits. |
+| [How-to guides](guides/README.md) | Run a reader, run the tests and the benchmark, judge, convert, write a reader. |
+| [Reference](reference/README.md) | Glossary, SOP Lang rules, the schemas, library API, tools, storage, folders. |
+| [Project](project/README.md) | Goal and plan, the owner's decisions, what was tried and dropped, history. |
+| [History](history/README.md) | Pages kept for the record: earlier layers, schemas and status pages. |
+
+## Where to start
+
+1. This page, then [Syntax and semantic goals](concepts/syntax-and-semantics.md).
+2. [Read your first circuit](concepts/first-circuit.md) and [The syntax schema in brief](schema/overview.md).
+3. [The semantic-goal layer](semantic-goal/README.md).
+4. [The official benchmark](validation/official-benchmark.md) and its latest results above.
+
+## How the pages are written
+
+Each page starts with where it sits (Home › section › page) and a line "This page: … Kind: …". The kinds
+follow [Diátaxis](https://diataxis.fr): **Tutorial** (learn by doing), **How-to guide** (one task, step by
+step), **Reference** (exact facts) or **Explanation** (why, and the concepts). Pages about a piece of the
+project say what is **Standard** (used as the field knows it), **New here** (designed in this project) and
+**Particular** (holds only for this project's data or setting).
+
+Numbers appear only with their source and date. The status page [STATUS.md](STATUS.md) was generated on
+2026-11-27 for the old 1,831-message WebMeet benchmark and is kept as history. The plan and journal of the
+current work: [improvements-ideas.md](../improvements-ideas.md). Check these pages with
+`node docs/tools/check-docs.mjs` ([how](guides/refresh-status.md#step-3-check-the-documentation)).
+
+Outside this repository: `soplang-words-lib/docs/language.md` (the definition of SOP Lang),
+`sop-knowledge-worlds/README.md` (the worlds), `webmeet-dataset/README.md` (the data).
 
 ---
 

@@ -1301,7 +1301,7 @@ function relink(md, depth) {
       if (id.startsWith('g-')) return `](${up}reference/glossary.md#${GLOSSARY_GROUP[id] ?? 'project-terms'})`
       const found = sections.find(s => s.id === id)
       if (!found) return whole
-      if (found.where === 'html') return `](${up}README.md#what-this-is)`
+      if (found.where === 'html') return `](${up}README.md#what-the-project-is-for)`
       return `](${status}#${slug(found.title)})`
     }
     return depth ? `](${up}${target})` : whole

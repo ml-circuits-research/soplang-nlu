@@ -14,6 +14,8 @@ This page: the index of the rvss section. It says what rvss is, where it stands,
 
 ## Where it stands
 
+> **Dated 2026-11-29.** Since 2026-12-01 the installed model is `vsa2k2hmm-d20-e8` (the repository's [README](../../README.md)). Current numbers: [Official benchmark v2, 2026-12-04](../../eval-results/2026-12-04-official-2/README.md).
+
 rvss is built and is one of the two readers the project relies on, beside spaCy (2026-11-29). The current model is
 **a19b**: judged GOAL 91.5% on fresh sample f, against spaCy's 93.1%. a19b had trained on every dataset text, fresh f
 included; the same recipe trained without those texts reaches 87.0% (exact match 67.4% webmeet, 72.3% general, flat
@@ -21,7 +23,7 @@ from epoch 4). With spaCy, the two-reading rule (one reading when they agree, bo
 circuit for about 96% of messages. The owner's direction: no neural model for now, more and more varied data. All of
 this is on [The current model and what is next](current-model.md); every run is in
 [strategies/rvss/README.md](../../strategies/rvss/README.md). The design is in its third revision:
-[strategies/rvss/DESIGN.md](../../strategies/rvss/DESIGN.md). Current numbers: [Working on now](../STATUS.md#working-on-now).
+[strategies/rvss/DESIGN.md](../../strategies/rvss/DESIGN.md). 
 
 **Before you read.** These pages assume you know what a circuit, a wire, a clause, a nominal and a relation are: [Read your first circuit](../concepts/first-circuit.md) and [The syntax schema in brief](../schema/overview.md). Any other term: [Glossary](../reference/glossary.md).
 
