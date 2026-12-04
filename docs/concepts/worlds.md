@@ -13,8 +13,10 @@ and, for a knowledge world, its facts.
 - The worlds are kept in the sibling repository `sop-knowledge-worlds`.
 - They are run by **sopworld**, the library of the sibling repository `soplang-words-lib`.
 
-The meaning layer of the [previous page](syntax-and-semantics.md) needs such knowledge: what a calendar
-is, what a meeting has, which acts exist. Its own schema, `w.request`, is one of these worlds.
+A meaning stage that acts for an application needs such knowledge: what a calendar is, what a meeting
+has, which acts exist. The WebMeet meaning schema, `w.request`, is one of these worlds
+([Syntax and w.request (history)](../history/syntax-and-w-request.md)). The semantic-goal layer of the
+[previous page](syntax-and-semantics.md) uses none: it leaves the sense of words to such a stage.
 
 ## Three kinds of worlds
 

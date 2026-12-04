@@ -7,7 +7,8 @@ zero. Kind: Explanation.
 
 The project reads one English message that a person typed to an application, and writes down how the
 sentence is built: its syntax. It writes this as a **circuit**, a small set of facts in the **SOP Lang**
-notation. Programs called **formalizers** write the circuits; language-model **judges** check them.
+notation. Programs called **formalizers** write the circuits; language-model **judges** check them. A
+second layer, the **semantic-goal** layer (a draft since 2026-12-04), writes what was understood.
 
 The pages below explain each of these ideas from zero. Each page builds on the one before it, and the last
 one is a tutorial in which you read a real circuit line by line. Read them in order the first time; later,
@@ -20,10 +21,10 @@ use the [Glossary](../reference/glossary.md) to look a term up.
 2. [SOP Lang: the notation](sop-lang.md): wires, circuits, values and references, with small examples.
 3. [Schemas: which wires may exist](schemas.md): how a schema is declared in SOP Lang, read from the
    syntax schema's own file.
-4. [Syntax and semantics: the two layers](syntax-and-semantics.md): one message written in both layers, and
-   why syntax comes first.
-5. [Worlds of knowledge](worlds.md): the knowledge the meaning layer uses, and why the formalizers of this
-   repository use none.
+4. [Syntax and semantic goals: the two layers](syntax-and-semantics.md): the same sentences in the syntax
+   layer and in the semantic-goal layer, and why syntax comes first.
+5. [Worlds of knowledge](worlds.md): the knowledge a later meaning stage uses, and why the formalizers of
+   this repository use none.
 
 ## Grammar
 

@@ -27,7 +27,7 @@ Before the application can act, the message passes through three steps. This rep
 
 | Question | What is asked, in the terms of the application? |
 | --- | --- |
-| Who | A later reader that knows the application. It is not part of this repository. |
+| Who | First the [semantic-goal layer](../semantic-goal/README.md) of this repository (a draft since 2026-12-04): what was understood, without grammar. Then a reader that knows the application, outside this repository. |
 | Result | Make a new thing of the kind *meeting*; its people include Ana; its day is tomorrow. |
 
 ### Step 3. Action
@@ -53,7 +53,7 @@ purpose, [The syntax schema in brief](../schema/overview.md).)
 
 Step 1 and step 2 write their results in the same notation, **SOP Lang**. The result of step 1 for one
 message is called a **circuit**. The next page, [SOP Lang: the notation](sop-lang.md), shows how to read
-one; [Syntax and semantics](syntax-and-semantics.md) shows the example above written in both steps.
+one; [Syntax and semantic goals](syntax-and-semantics.md) shows sentences written in both layers.
 
 ## What this repository produces
 

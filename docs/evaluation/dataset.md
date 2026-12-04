@@ -71,7 +71,7 @@ holds more than 1,000 messages; a larger source is split into parts `<name>.01.c
 model. It compares messages only, never circuits, so a wrong or missing circuit passes. How to run
 it: [Convert or refill the dataset in batch](../guides/batch-conversion.md).
 
-The two layers are explained in [Syntax and semantics](../concepts/syntax-and-semantics.md).
+The two layers of this dataset, `w.request` and syntax, are compared in [Syntax and w.request (history)](../history/syntax-and-w-request.md). The newer layer above syntax is the [semantic-goal layer](../semantic-goal/README.md).
 
 ## A syntactic file
 

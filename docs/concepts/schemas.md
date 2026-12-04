@@ -98,12 +98,16 @@ also checks the message: every word in exactly one quoted value. The checker rea
 since the syntax schema sets `present` on the same keys, the outcome is the same. Its other checks and its
 companions are on [Library API](../reference/library.md).
 
-## Two schemas in this story
+## The schemas in this story
 
 - **`syntax`**, in this repository: how a sentence is built. Its full specification is the section
   [The syntax schema](../schema/README.md).
-- **`w.request`**, in the sibling repository `sop-knowledge-worlds`: what a request asks of the
-  application. The [next page](syntax-and-semantics.md) shows both for one message.
+- **`semantic-goal`**, in this repository, a draft since 2026-12-04: what was understood, without
+  grammar. The [next page](syntax-and-semantics.md) shows it beside syntax for the same sentences.
+- **`w.request`**, in the sibling repository `sop-knowledge-worlds`: what a request asks of the WebMeet
+  application; used by the older semantic labels.
+
+All schemas, with one line per wire type: [The schemas](../reference/schemas.md).
 
 ## Standard, new here, particular
 
