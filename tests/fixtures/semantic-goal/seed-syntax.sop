@@ -1,0 +1,148 @@
+# The syntax circuit of every part (sentence) of the seed rows of webmeet-dataset/semantic-goal/seed/0001.csv:
+# "gold syntax" for the semantic-goal tests. Each block starts with "> " and the part's text, as readerInput cuts it.
+# The wires are those of the seed's goal circuits, joined back into whole sentences. Three parts are not
+# written whole in the seed and were completed here by the syntax rules (docs/schema/rules.md):
+# "Thanks!" (a thanks alone is a fragment with the word in discourse), the colon sentence (two clauses side by
+# side, as the spaCy reader writes them), and "Remind me ... and tell me ..." (two imperatives joined by "and").
+
+> My sister Anna lives in Rome.
+@c1 syntax.clause form=declarative verb="lives" subject=$n1
+@n1 syntax.nominal dependent="My" head="sister"
+@n2 syntax.nominal head="Anna"
+@r1 syntax.relation from=$n1 to=$n2
+@r2 syntax.relation from=$c1 to=$n3 marker="in"
+@n3 syntax.nominal head="Rome"
+
+> Where does she live?
+@c1 syntax.clause form=interrogative modifier="Where" auxiliary="does" verb="live" subject=$n1
+@n1 syntax.nominal head="she"
+
+> How many days are there in February?
+@c1 syntax.clause form=interrogative verb="are" complement=$n1 subject=$n2
+@n1 syntax.nominal dependent="How" dependent="many" head="days"
+@n2 syntax.nominal head="there"
+@r1 syntax.relation from=$c1 to=$n3 marker="in"
+@n3 syntax.nominal head="February"
+
+> Mara earns 12 euros an hour for babysitting.
+@c1 syntax.clause form=declarative verb="earns" subject=$n1 complement=$n2 complement=$n3
+@n1 syntax.nominal head="Mara"
+@n2 syntax.nominal dependent="12" head="euros"
+@n3 syntax.nominal dependent="an" head="hour"
+@r1 syntax.relation from=$c1 to=$n4 marker="for"
+@n4 syntax.nominal head="babysitting"
+
+> Yesterday she worked for 3 hours.
+@c1 syntax.clause form=declarative modifier="Yesterday" verb="worked" subject=$n1
+@n1 syntax.nominal head="she"
+@r1 syntax.relation from=$c1 to=$n2 marker="for"
+@n2 syntax.nominal dependent="3" head="hours"
+
+> How much did she earn?
+@c1 syntax.clause form=interrogative modifier="How" modifier="much" auxiliary="did" verb="earn" subject=$n1
+@n1 syntax.nominal head="she"
+
+> Write a short poem about autumn.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal dependent="a" dependent="short" head="poem"
+@r1 syntax.relation from=$n1 to=$n2 marker="about"
+@n2 syntax.nominal head="autumn"
+
+> Use at most eight lines.
+@c1 syntax.clause form=imperative verb="Use" complement=$n1
+@n1 syntax.nominal dependent="at" dependent="most" dependent="eight" head="lines"
+
+> Do not mention leaves.
+@c1 syntax.clause form=imperative auxiliary="Do" negation="not" verb="mention" complement=$n1
+@n1 syntax.nominal head="leaves"
+
+> Now translate it into French.
+@c1 syntax.clause form=imperative modifier="Now" verb="translate" complement=$n1
+@n1 syntax.nominal head="it"
+@r1 syntax.relation from=$c1 to=$n2 marker="into"
+@n2 syntax.nominal head="French"
+
+> From now on, answer in Romanian.
+@c1 syntax.clause form=imperative modifier="on" verb="answer"
+@r1 syntax.relation from=$c1 to=$n1 marker="From"
+@n1 syntax.nominal head="now"
+@r2 syntax.relation from=$c1 to=$n2 marker="in"
+@n2 syntax.nominal head="Romanian"
+
+> What is the capital of Australia?
+@c1 syntax.clause form=interrogative verb="is" complement=$n1 subject=$n2
+@n1 syntax.nominal head="What"
+@n2 syntax.nominal dependent="the" head="capital"
+@r1 syntax.relation from=$n2 to=$n3 marker="of"
+@n3 syntax.nominal head="Australia"
+
+> Summarize the following text in two sentences: The city council met on Monday.
+@c1 syntax.clause form=imperative verb="Summarize" complement=$n1
+@n1 syntax.nominal dependent="the" dependent="following" head="text"
+@r1 syntax.relation from=$c1 to=$n2 marker="in"
+@n2 syntax.nominal dependent="two" head="sentences"
+@c2 syntax.clause form=declarative verb="met" subject=$n3
+@n3 syntax.nominal dependent="The" dependent="city" head="council"
+@r2 syntax.relation from=$c2 to=$n4 marker="on"
+@n4 syntax.nominal head="Monday"
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2
+
+> It approved the new budget.
+@c1 syntax.clause form=declarative verb="approved" subject=$n1 complement=$n2
+@n1 syntax.nominal head="It"
+@n2 syntax.nominal dependent="the" dependent="new" head="budget"
+
+> Can you fix it?
+@c1 syntax.clause form=interrogative auxiliary="Can" verb="fix" subject=$n1 complement=$n2
+@n1 syntax.nominal head="you"
+@n2 syntax.nominal head="it"
+
+> Thanks!
+@c1 syntax.clause form=fragment discourse="Thanks"
+
+> Remind me to call the dentist tomorrow and tell me what time my first meeting is.
+@c1 syntax.clause form=imperative verb="Remind" complement=$n1
+@n1 syntax.nominal head="me"
+@r1 syntax.relation from=$c1 to=$c2 marker="to"
+@c2 syntax.clause form=nonfinite verb="call" modifier="tomorrow" complement=$n2
+@n2 syntax.nominal dependent="the" head="dentist"
+@c3 syntax.clause form=imperative verb="tell" complement=$n3
+@n3 syntax.nominal head="me"
+@r2 syntax.relation from=$c3 to=$c4
+@c4 syntax.clause form=declarative verb="is" complement=$n4 subject=$n5
+@n4 syntax.nominal dependent="what" head="time"
+@n5 syntax.nominal dependent="my" dependent="first" head="meeting"
+@k1 syntax.coordination conjunct=$c1 conjunct=$c3 conjunction="and"
+
+> What is the weather in Rome tomorrow?
+@c1 syntax.clause form=interrogative verb="is" modifier="tomorrow" complement=$n1 subject=$n2
+@n1 syntax.nominal head="What"
+@n2 syntax.nominal dependent="the" head="weather"
+@r1 syntax.relation from=$n2 to=$n3 marker="in"
+@n3 syntax.nominal head="Rome"
+
+> And in Paris?
+@c1 syntax.clause form=fragment discourse="And"
+@r1 syntax.relation from=$c1 to=$n1 marker="in"
+@n1 syntax.nominal head="Paris"
+
+> I am planning a birthday party for my daughter.
+@c1 syntax.clause form=declarative auxiliary="am" verb="planning" subject=$n1 complement=$n2
+@n1 syntax.nominal head="I"
+@n2 syntax.nominal dependent="a" dependent="birthday" head="party"
+@r1 syntax.relation from=$n2 to=$n3 marker="for"
+@n3 syntax.nominal dependent="my" head="daughter"
+
+> She is turning seven and loves dinosaurs.
+@k1 syntax.coordination conjunct=$c1 conjunct=$c2 conjunction="and"
+@c1 syntax.clause form=declarative auxiliary="is" verb="turning" subject=$n1 complement=$n2
+@n1 syntax.nominal head="She"
+@n2 syntax.nominal head="seven"
+@c2 syntax.clause form=declarative verb="loves" complement=$n3
+@n3 syntax.nominal head="dinosaurs"
+
+> Suggest three games for the party.
+@c1 syntax.clause form=imperative verb="Suggest" complement=$n1
+@n1 syntax.nominal dependent="three" head="games"
+@r1 syntax.relation from=$n1 to=$n2 marker="for"
+@n2 syntax.nominal dependent="the" head="party"
