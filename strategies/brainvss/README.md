@@ -47,7 +47,10 @@ Options (or environment variables):
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
 directly and explicitly requests three readings.
 
-**The installed model.** `.local-data/brainvss/model/current` points to `v11-ka-c9-slim`, the
+**The installed model.** Since 2026-12-04 18:24 `.local-data/brainvss/model/current` points to `v12-ka-c11-slim`
+(25.9 MB, run `e1/runs/v12-ka-c11`: c9 plus one epoch with the real-segment labels; greedy first reading, no
+`first-reading.json` yet). On official benchmark v3 (`eval-results/2026-12-04-official-3/README.md`) it keeps NLU at 90.2%
+and raises the real pieces from 59.9% (c9) to 65.9%. Before it, `current` pointed to `v11-ka-c9-slim`, the
 24.0 MB export of `e1/runs/v11-ka-c9`. On the official v1 sample of 1,600 messages, c9 scored
 **93.88% GOAL with 1–3 readings** (1,502 accepted, 97 rejected, one with no reading).
 It gained three acceptances over c7. With greedy-first ordering, c9 scored 89.94% on the
