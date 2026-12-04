@@ -9,9 +9,10 @@ import {readJsonl, normalForm} from '../../tests/benchmark/syntax/lib.mjs'
 const [shard, shards] = process.argv.slice(2).map(Number)
 assert(Number.isInteger(shard) && shard >= 0 && shard < shards)
 const dev = readJsonl('.local-data/brainvss/e1/v11/dev.inputs.jsonl')
+// FIRST_READING_MODEL fits the ranker of another checkpoint; the default is the recorded c7 run.
 const allowed = new Set(readJsonl('.local-data/brainvss/first-reading/allowed.jsonl'))
 const python = process.env.SOP_NLU_BRAINVSS_PYTHON
-const worker = await openWorker({python, modelPath: '.local-data/brainvss/model/v10-ka-c7-slim'})
+const worker = await openWorker({python, modelPath: process.env.FIRST_READING_MODEL ?? '.local-data/brainvss/model/v10-ka-c7-slim'})
 const peer = await createReader({strategy: rvss, python, device: 'cpu', modelPath: '.local-data/rvss/model/vsa2k2hmm-d20-e8'})
 try {
   for (let i = shard; i < dev.length; i += shards) {
