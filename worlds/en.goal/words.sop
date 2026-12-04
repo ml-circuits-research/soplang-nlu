@@ -4,7 +4,9 @@
 # (person or thing), case, sign (new or known thing), value (a standard quantity value), role (where a question word's
 # answer goes), time=yes (a deictic time adverb, always `time`), silent=yes (becomes nothing), role=R (an adverb that changes what is
 # said keeps its word in the role R: docs/semantic-goal/form.md, settled case 7), particle=yes (a particle that forms a
-# phrasal verb with the verb before it: settled case 3), filler=yes (a hesitation word, nothing). Function words only.
+# phrasal verb with the verb before it: settled case 3), filler=yes (a hesitation word, nothing), repair=yes (a
+# discourse word that may mark a self-repair, "Stop yoga, oops, pilates": the corrected word replaces the word before;
+# outside a repair the word stays what its class says). Function words only.
 
 # Articles: the type of the thing's wire.
 @en.goal.word.article.a en.goal.word word="a" class=article sign=new
@@ -204,6 +206,8 @@
 @en.goal.word.discourse.er en.goal.word word="er" class=discourse silent=yes
 @en.goal.word.discourse.erm en.goal.word word="erm" class=discourse silent=yes
 @en.goal.word.discourse.ah en.goal.word word="ah" class=discourse silent=yes
+@en.goal.word.discourse.no en.goal.word word="no" class=discourse repair=yes
+@en.goal.word.discourse.oops en.goal.word word="oops" class=discourse repair=yes
 # Relative pronouns and the complementizer "that": the thing they stand for, or nothing.
 @en.goal.word.relative.who en.goal.word word="who" class=relative
 @en.goal.word.relative.whom en.goal.word word="whom" class=relative
@@ -240,3 +244,8 @@
 @en.goal.word.greeting.dear en.goal.word word="dear" class=greeting
 @en.goal.word.greeting.bye en.goal.word word="bye" class=greeting
 @en.goal.word.greeting.goodbye en.goal.word word="goodbye" class=greeting
+# Clock words: joined to the number before them into one time value ("4:30 PM" -> "4:30pm").
+@en.goal.word.clock.am en.goal.word word="am" class=clock
+@en.goal.word.clock.pm en.goal.word word="pm" class=clock
+@en.goal.word.clock.am_dots en.goal.word word="a.m." class=clock
+@en.goal.word.clock.pm_dots en.goal.word word="p.m." class=clock
