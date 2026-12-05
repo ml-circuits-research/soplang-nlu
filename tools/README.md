@@ -20,6 +20,21 @@ not counted as any process's memory, so the kernel cannot see which job is respo
 | Decoding and measuring run on the CPU | the rVSS worker's default device is `cpu` |
 | Large models and environments never live in `/tmp` | `/tmp` is emptied at every restart; use `~/models/` or `.local-data/` |
 
+## The local LLM server (holds the GPU lock while it runs)
+
+`tools/local-llm.sh start|stop|status` runs Qwen4-35B-A3B (Q4_K_M) under llama.cpp's `llama-server` on
+127.0.0.1:8090 only, for slow but unlimited judging and writing (route `local:qwen4-35b-a3b` of
+`tests/benchmark/llm-call.mjs`). The weights and the llama.cpp build live outside the repos, in
+`~/work/sopworlds/local-llm/` (its README.md gives sources and licences).
+
+| Point | How |
+| --- | --- |
+| It holds the GPU lock for as long as it runs | it starts through `gpu-run.sh`; **stop it before any training**, or the training waits |
+| It does not start while another GPU job runs | `start` refuses when the lock is taken; `start --wait` queues for it |
+| Fixed memory | context 32k tokens, one slot, host prompt cache off (`--cache-ram 0`); measured flat over 200 requests (eval-results/2026-12-05-local-qwen4) |
+| The watchdog can stop it | it is registered like any `gpu-run.sh` job, first in line for the out-of-memory killer |
+| Stop kills only the server | `stop` sends SIGTERM to the exact PID in `local-llm/run/server.pid`, SIGKILL after 30 s |
+
 ## Start the watchdog after a restart
 
 ```sh
