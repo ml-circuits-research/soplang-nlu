@@ -1,14 +1,15 @@
 // End-to-end check of the tiny cutter: cut the long rows with the tiny model (model.py predict, CPU), read the pieces
 // with brainVSS (mechanical pieces, and standalone forms written by the local Qwen4 at read time) and optionally with
 // qa-formaliser, join with cut-then-read's join, and check validity.
-//   node strategies/cutter/e2e.mjs <rows.jsonl> <out dir> (--ckpt=<cutter ckpt dir> [--style=deepseek-flash] | --cuts=<answers.jsonl of write.mjs>) [--readers=brainvss,brainvss-standalone,qa]
+//   node strategies/cutter/e2e.mjs <rows.jsonl> <out dir> (--ckpt=<cutter ckpt dir> [--style=deepseek-flash] | --cuts=<answers.jsonl of write.mjs>) [--readers=brainvss,brainvss-standalone,qa] [--max=20]
 //        [--qa-engine=agy:gemini-4-hydrogen-low] [--qa-cache=<dir>]
+// --max: merge pieces back along their attachments up to that many words (cut-then-read mergePieces); default 0.
 // Writes <out>/cuts.jsonl and <out>/readings-<reader>.jsonl ({id, text, bucket, sop, valid, problems, pieces}).
 import {writeFileSync, mkdirSync} from 'node:fs'
 import {join as joinPath} from 'node:path'
 import {homedir} from 'node:os'
 import {spawnSync} from 'node:child_process'
-import {readCut, checkCut, wholeCut, cutLines, attachItems, pieceText, join} from '../cut-then-read/core.mjs'
+import {readCut, checkCut, wholeCut, cutLines, attachItems, pieceText, join, mergePieces} from '../cut-then-read/core.mjs'
 import {readJsonl} from '../qa-formaliser/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {writeForms, formText, backToPiece, formItems} from './standalone.mjs'
@@ -40,7 +41,8 @@ for (const r of rows) {
   const o = pred.get(r.id), {pieces, how} = usable(r.text, o?.cut ?? [])
   const attach = new Map()
   for (const p of attachItems(pieces)) { const a = how === 'as given' ? o.attach[p.id] : undefined; if (a === 'none' || (typeof a === 'number' && !p.words.includes(a) && !p.joint.includes(a))) attach.set(p.id, a) }
-  cuts.set(r.id, {pieces, attach, how})
+  const merged = +opt('max', 0) ? mergePieces(r.text, pieces, attach, +opt('max', 0)).pieces : pieces
+  cuts.set(r.id, {pieces: merged, attach, how})
 }
 log(`cuts: as given ${[...cuts.values()].filter(c => c.how === 'as given').length}, joints dropped ${[...cuts.values()].filter(c => c.how === 'joints dropped').length}, whole ${[...cuts.values()].filter(c => c.how === 'whole').length}`)
 
