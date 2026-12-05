@@ -3,7 +3,7 @@
 # llama-server, an OpenAI-compatible endpoint on 127.0.0.1 only, for slow but unlimited judging and writing of
 # training data (route `local:<name>` of tests/benchmark/llm-call.mjs).
 #
-# Memory: the server is a fixed load. The context (32k tokens), the single slot and the weights are allocated once
+# Memory: the server is a fixed load. The context (64k tokens), the slots (4) and the weights are allocated once
 # at start; the host prompt cache is off (--cache-ram 0) and context checkpoints of the recurrent layers are capped at 8
 # (--ctx-checkpoints 8), so nothing grows without bound with requests. The 20B per-layer n-gram
 # table stays on disk and is read on demand (llama.cpp --lazy-mode auto), so it shows as reclaimable page cache.
@@ -17,7 +17,8 @@
 #         tools/local-llm.sh stop             stop the exact server PID (SIGTERM, SIGKILL after 30 s)
 #         tools/local-llm.sh status           running or not, PID, health, memory
 # Files: weights, llama.cpp and the server log live outside the repos in ../local-llm/ (see its README.md).
-# Settings: LOCAL_LLM_DIR (../local-llm), LOCAL_LLM_PORT (8090), LOCAL_LLM_CTX (32768), LOCAL_LLM_MTP (1 = MTP speculative decoding head on)
+# Settings: LOCAL_LLM_DIR (../local-llm), LOCAL_LLM_PORT (8090), LOCAL_LLM_PARALLEL (4 slots, requests served at once),
+#           LOCAL_LLM_CTX (65536 in all, shared by the slots: 16k tokens each with 4), LOCAL_LLM_MTP (1 = MTP speculative decoding head on)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 llm="${LOCAL_LLM_DIR:-$(cd "$root/.." && pwd)/local-llm}"  # outside the git repos: weights and the llama.cpp build
@@ -29,7 +30,8 @@ state="$llm/run"
 pidfile="$state/server.pid"
 log="$state/server.log"
 port="${LOCAL_LLM_PORT:-8090}"
-ctx="${LOCAL_LLM_CTX:-32768}"
+ctx="${LOCAL_LLM_CTX:-65536}"
+parallel="${LOCAL_LLM_PARALLEL:-4}"
 lock="${SOP_GPU_LOCK:-/tmp/soplang-gpu.lock}"
 mkdir -p "$state"
 
@@ -41,8 +43,8 @@ start() {
     echo "local-llm: the GPU lock is taken ($(cat "${SOP_GPU_JOBS:-/tmp/soplang-gpu-jobs}"/* 2>/dev/null | head -1)); not starting (use --wait to queue)" >&2
     return 1
   fi
-  local args=(-m "$model" --host 127.0.0.1 --port "$port" --ctx-size "$ctx" --parallel 1 --n-gpu-layers 999
-    --flash-attn on --cache-ram 0 --ctx-checkpoints 8 --no-webui --alias qwen4-35b-a3b --jinja)
+  local args=(-m "$model" --host 127.0.0.1 --port "$port" --ctx-size "$ctx" --parallel "$parallel" --n-gpu-layers 999
+    --flash-attn on --cache-ram 0 --ctx-checkpoints 8 --metrics --no-webui --alias qwen4-35b-a3b --jinja)
   [[ "${LOCAL_LLM_MTP:-1}" == 1 && -f "$mtp" ]] && args+=(--model-draft "$mtp" --spec-type draft-mtp --spec-draft-n-max 3)
   echo "$(date +%FT%T) start: $bin ${args[*]}" >> "$log"
   setsid nohup "$root/tools/gpu-run.sh" "$bin" "${args[@]}" >> "$log" 2>&1 < /dev/null &
