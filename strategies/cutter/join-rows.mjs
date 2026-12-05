@@ -12,15 +12,17 @@ import {readJsonl} from '../qa-formaliser/lib.mjs'
 
 const [rowsFile, dir, out, ...outs] = process.argv.slice(2)
 const units = new Map(readJsonl(joinPath(dir, 'units.jsonl')).map(u => [u.text, u]))
-const got = new Map()   // unit id -> labelled line
-for (const f of outs) if (existsSync(f)) for (const l of readJsonl(f)) if (l.valid && !got.has(l.id)) got.set(l.id, l)
+const got = new Map(), tried = new Set()   // unit id -> labelled line; units some engine has answered
+for (const f of outs) if (existsSync(f)) for (const l of readJsonl(f)) { tried.add(l.id); if (l.valid && !got.has(l.id)) got.set(l.id, l) }
 const cuts = new Map(readJsonl(joinPath(dir, 'cuts.jsonl')).map(c => [c.id, c]))
 const short = e => e?.replace(/^local:/u, '').replace(/^vibe:/u, '').replace(/-v4-1-flash-1017$/u, '-flash') ?? null
 const doubts = l => [...l.problems.map(p => `problem ${p.label}: ${p.why}`), ...Object.entries(l.flags ?? {}).map(([s, f]) => `flag ${s}: ${f.join(',')}`)]
-const stats = {rows: 0, valid: 0, whole: 0, joined: 0, noUnit: 0, joinInvalid: 0}
+const stats = {rows: 0, valid: 0, whole: 0, joined: 0, pending: 0, noUnit: 0, joinInvalid: 0}
 const lines = readJsonl(rowsFile).map(r => {
   stats.rows++
   const c = cuts.get(r.id)
+  const ids = c.cut ? c.cut.pieces.filter(p => p.text).map(p => units.get(p.text)?.id) : [units.get(r.text)?.id]
+  if (ids.some(id => !tried.has(id))) { stats.pending++; return {...r, sop: null, valid: false, pending: true, engines: [], checks: []} }
   if (!c.cut) {
     const l = got.get(units.get(r.text)?.id)
     if (!l) { stats.noUnit++; return {...r, sop: null, valid: false, engines: [], checks: ['no valid circuit from any engine']} }

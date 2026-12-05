@@ -3,7 +3,7 @@
 // not dropped: the assembler's problems (items code had to settle) and the code checks of pipeline.mjs (flagged()).
 //   node strategies/qa-formaliser/label-rows.mjs <rows.jsonl> <out.jsonl> --model=local:qwen4-35b-a3b|vibe:deepseek-v4-1-flash-1017
 //        [--cache=<folder>] [--chunk=800] [--width=4] [--size=8] [--words=220] [--budget=40] [--only=<ids file>]
-//        [--order=asc|desc (by words; default file order)] [--others=<out.jsonl,...> (another engine's output, re-read
+//        [--order=asc|desc (by words) | reverse (file order reversed); default file order] [--others=<out.jsonl,...> (another engine's output, re-read
 //        before each chunk: rows it has done are skipped, so two engines can work from the two ends of one list)]
 // rows: {id, text, ...}. Appends one line per row to <out.jsonl>: the row's fields plus engine, sop (null when no valid
 // circuit), valid, problems (assembler), flags ({clauses, nps, ties}: words or tie items a code check flags), seconds of
@@ -21,8 +21,9 @@ mkdirSync(cacheDir, {recursive: true})
 const done = new Set(existsSync(out) ? readJsonl(out).map(r => r.id) : [])
 const only = opt('only') ? new Set(readFileSync(opt('only'), 'utf8').split('\n').filter(Boolean)) : null
 let rows = readJsonl(rowsFile).filter(r => !done.has(r.id) && (!only || only.has(r.id)))
-if (opt('order')) { const n = r => r.words ?? r.text.split(/\s+/u).length; rows.sort((a, b) => opt('order') === 'desc' ? n(b) - n(a) : n(a) - n(b)) }
-const others = (opt('others') ?? '').split(',').filter(Boolean)
+if (opt('order') === 'reverse') rows.reverse()
+else if (opt('order')) { const n = r => r.words ?? r.text.split(/\s+/u).length; rows.sort((a, b) => opt('order') === 'desc' ? n(b) - n(a) : n(a) - n(b)) }
+const others = (opt('others') ?? '').split(',').filter(Boolean).filter(f => f !== out)
 const doneElsewhere = () => new Set(others.filter(existsSync).flatMap(f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l).id } catch { return null } })))
 const chunk = +(opt('chunk') ?? 800)
 console.error(`${model}: ${rows.length} rows to label (${done.size} done before)`)
