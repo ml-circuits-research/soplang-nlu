@@ -165,7 +165,7 @@ on 11-20 words (+38) and worse on 6-10 (-54). The c14 and c17ns normal-text line
 verdicts with the current `score-v3.mjs`. Tables: `results-brainvss-c18-rvss-lab-spacy-lab.md`.
 
 
-## c19 (v16ns plus a contextual word-role channel), not installed
+## c19 (v16ns plus a contextual word-role channel), installed 2026-12-05 23:58
 
 `v16ns-ka-c19`: the c17ns recipe (v16ns records, from c14, one epoch) with one difference, `--ctx-role`. A small
 tagger (`strategies/brainvss/ctxrole/`, 8.7M parameters) reads the whole message and gives each word its role in the
