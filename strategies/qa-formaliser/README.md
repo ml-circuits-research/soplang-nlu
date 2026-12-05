@@ -48,7 +48,9 @@ on the same input, and the answers are combined before the next question:
   engines' answers.
 
 For each text and question, `agreement` gives the share of items on which all engines answered the same. This is a
-measure of uncertainty.
+measure of uncertainty. Measured with Gemini, DeepSeek and the local Qwen4 (eval-results): where all three agree, the
+answer equals the label on 98-99% of items. A majority vote is barely better than the best engine alone. So use
+unanimity to pick the circuits that can be trusted, and send the rest to a repair question or to a judge.
 
 ## How to run
 
