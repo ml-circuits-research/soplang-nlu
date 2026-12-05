@@ -99,3 +99,24 @@ Better on long pieces and whole turns, worse on short pieces and NLU (net 17 few
 installed. More epochs on labels of this kind no longer move the total.
 Tables: `results-brainvss-c16-rvss-lab-spacy-lab.md`.
 
+
+## c17ns (v16ns: v15 plus pieces cut without a style token), not installed
+
+`v16ns-ka-c17ns` (run renamed from `v16-ka-c17`): c14 plus one epoch on v15's records plus 27,804 clause pieces whose
+circuits are derived from the judged real-segment labels (webmeet-dataset `03279b3d6`). The tiny cutter cut them
+without its style token by mistake (a mode it never saw in training, coarser cuts); `c17` below is the same recipe
+with the cutter's DeepSeek style token. Details: `../2026-12-05-pieces-c17/README.md`. Packet r10, 703 circuits judged by
+DeepSeek (about $0.53).
+
+| Measure | c14 | c17ns |
+| --- | ---: | ---: |
+| NLU messages | 90.5% | **91.0%** |
+| Real pieces | 69.0% | **70.6%** |
+| 1-5 / 6-10 / 11-20 words | 86.5 / 80.2 / 65.8% | 84.8 / 82.6 / 67.7% |
+| 21-40 words | 38.7% | 42.0% |
+| 41+ words | 14.0% | 14.0% |
+| Real turns, every piece accepted | 43.8% | 46.1% |
+| Rejected pieces L1 / L3 / L5 | 484 / 904 / 167 | 467 / 849 / 157 |
+
+The first model since c14 that is better on both parts (NLU +8 messages, real pieces +86 occurrences); only 1-5 word
+pieces lose (-14). Tables: `results-brainvss-c17ns-rvss-lab-spacy-lab.md`.
