@@ -1,6 +1,8 @@
 // Piece labels derived from gold, no model call but the tiny cutter: cut every judged real-segment row with the tiny
 // cutter (model.py predict, CPU) and derive each piece's circuit from the row's whole circuit.
-//   node strategies/cutter/derive-pieces.mjs <work dir> [--ckpt=.local-data/cutter/ckpt-it2] [--max=0|20] [--write=<dataset folder>]
+//   node strategies/cutter/derive-pieces.mjs <work dir> [--ckpt=.local-data/cutter/ckpt-it2] [--style=deepseek-flash] [--max=0|20]
+// --style: the writer style token of the cutter; without it no style token is given (the real-segments-pieces rows of
+// webmeet-dataset 03279b3d6 were cut so; e2e.mjs and the tiny-cutter measures use --style=deepseek-flash).
 // Writes <work>/input.jsonl, <work>/tiny.jsonl (the cuts; reused when present), <work>/pieces-max<max>.jsonl (every
 // derived piece, before the text checks), <work>/stats-max<max>.json; with --write, the dataset CSV folder.
 //
@@ -51,7 +53,7 @@ for (const path of walk(seg).filter(f => f.endsWith('.csv'))) {
 const input = joinPath(work, 'input.jsonl'), tiny = joinPath(work, 'tiny.jsonl')
 if (!existsSync(tiny)) {
   writeFileSync(input, rows.map(r => JSON.stringify({id: r.id, text: r.text, spans: wordsOf(r.text).map(w => [w.start, w.end])})).join('\n') + '\n')
-  const run = spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt', joinPath(nlu, '.local-data/cutter/ckpt-it2')), '--input', input, '--output', tiny, '--device', 'cpu'],
+  const run = spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt', joinPath(nlu, '.local-data/cutter/ckpt-it2')), '--input', input, '--output', tiny, '--device', 'cpu', ...(opt('style') ? ['--style', opt('style')] : [])],
     {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}, maxBuffer: 1 << 26})
   if (run.status) { console.error(run.stderr); process.exit(1) }
   console.error(run.stdout.trim())
