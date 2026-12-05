@@ -100,7 +100,7 @@ installed. More epochs on labels of this kind no longer move the total.
 Tables: `results-brainvss-c16-rvss-lab-spacy-lab.md`.
 
 
-## c17ns (v16ns: v15 plus pieces cut without a style token), not installed
+## c17ns (v16ns: v15 plus pieces cut without a style token), installed 2026-12-05 17:36
 
 `v16ns-ka-c17ns` (run renamed from `v16-ka-c17`): c14 plus one epoch on v15's records plus 27,804 clause pieces whose
 circuits are derived from the judged real-segment labels (webmeet-dataset `03279b3d6`). The tiny cutter cut them

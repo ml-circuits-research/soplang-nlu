@@ -155,3 +155,8 @@ real pieces of 21-40 words 35.5%. Ready to replay: **yes, from the current `main
 
 The installed brainVSS model is now `v14-ka-c14-slim`. On official benchmark v3: NLU 90.5% (c13 90.8%), real pieces 69.0%
 (c13 67.1%), real pieces of 21-40 words 38.7%. Ready to replay: **yes, from the current `main` with the installed model folder**.
+
+### New brainVSS model c17ns (2026-12-05 17:36 CET)
+
+The installed brainVSS model is now `v16ns-ka-c17ns-slim` (c14 plus training on clause pieces of real text). On official benchmark v3: NLU 91.0%
+(c14 90.5%), real pieces 70.6% (c14 69.0%), real pieces of 21-40 words 42.0%. Ready to replay: **yes, from the current `main` with the installed model folder**.
