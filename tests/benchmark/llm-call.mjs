@@ -1,5 +1,13 @@
 // One LLM call with no tools, for the batch writers and judges: Codex by default, Mistral Vibe when the model is
-// written `vibe:<alias>` (e.g. vibe:deepseek-v4-1-flash-1017; effort becomes Vibe's thinking level).
+// written `vibe:<alias>` (e.g. vibe:deepseek-v4-1-flash-1017; effort becomes Vibe's thinking level), Google's models
+// through the agy CLI when written `agy:<model>` (e.g. agy:gemini-4-hydrogen-low; the tier is in the model id, effort
+// is passed as --effort). agy is an agent: it runs in `dir` with --sandbox and --mode plan (no edits); its print mode
+// takes the prompt as one argument, so a prompt is limited to about 120 KB (Linux MAX_ARG_STRLEN is 128 KiB).
+// `kiro:<model>` (e.g. kiro:qwen3-coder-next) runs kiro-cli chat --no-interactive with no trusted tools in `dir`; the
+// prompt is one argument too (120 KB); kiro reports credits (cost.credits) and context use, not tokens.
+// `local:<name>` (e.g. local:qwen4-35b-a3b) posts to the local llama-server of tools/local-llm.sh (OpenAI-compatible
+// /v1/chat/completions at LOCAL_LLM_URL, default http://127.0.0.1:8090); effort becomes reasoning_effort (none/off =
+// no thinking); tokens are in cost.usage (input_tokens, output_tokens), the server's timings in cost.timings.
 // Returns {status, stdout, stderr, answer}; the caller owns `dir` (an empty folder) and removes it.
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
@@ -15,6 +23,42 @@ export function llmCall(text, {model, effort, dir}) {
     try { const e = JSON.parse(readFileSync(join(dir, 'out', 'export.json'), 'utf8')); cost = {usage: e.usage ?? e.token_usage ?? null, cost: e.cost_usd ?? null} } catch {}
     const stderr = (run.stderr ?? '') + (run.status !== 0 ? run.stdout ?? '' : '')
     return {status: run.status, stderr: /budget exhausted/iu.test(stderr) ? stderr + ' usage limit' : stderr, answer: run.status === 0 ? run.stdout ?? '' : '', cost}
+  }
+  if (model.startsWith('agy:')) {
+    if (Buffer.byteLength(text) > 120000) return {status: 1, stderr: 'prompt over 120 KB: agy takes it as one argument', answer: '', cost: null}
+    const run = spawnSync('agy', [`--print=${text}`, '--output-format', 'json', '--model', model.slice(4), '--effort', effort, '--sandbox', '--mode', 'plan', '--disable-slash-commands'], {...options, cwd: dir, input: ''})
+    let e = null
+    try { e = JSON.parse(run.stdout) } catch {}
+    const good = run.status === 0 && e?.status === 'SUCCESS'
+    const stderr = (run.stderr ?? '') + (good ? '' : run.stdout ?? '')
+    return {status: good ? 0 : run.status || 1, stderr: /quota|rate limit|exhausted/iu.test(stderr) ? stderr + ' usage limit' : stderr, answer: good ? e.response ?? '' : '', cost: e?.usage ? {usage: e.usage, cost: null} : null}
+  }
+  if (model.startsWith('kiro:')) {
+    if (Buffer.byteLength(text) > 120000) return {status: 1, stderr: 'prompt over 120 KB: kiro-cli takes it as one argument', answer: '', cost: null}
+    const args = ['chat', '--no-interactive', '--model', model.slice(5), '--trust-tools=', '--output-format', 'stream-json', '--wrap', 'never']
+    if (effort && effort !== 'none') args.push('--effort', effort)
+    const run = spawnSync('kiro-cli', [...args, text], {...options, cwd: dir, input: ''})
+    let final = null, credits = 0, context = null
+    for (const line of (run.stdout ?? '').split('\n')) {
+      let e; try { e = JSON.parse(line) } catch { continue }
+      if (e.type === 'runFinished') final = e.data
+      if (e.type === 'metadata') { for (const m of e.data?.meteringUsage ?? []) credits += m.value; context = e.data?.contextUsagePercentage ?? context }
+    }
+    const good = run.status === 0 && final?.status === 'success' && !final.finalTextTruncated
+    const stderr = (run.stderr ?? '') + (good ? '' : (run.stdout ?? '').slice(-2000))
+    return {status: good ? 0 : run.status || 1, stderr: /quota|limit reached|insufficient credit/iu.test(stderr) ? stderr + ' usage limit' : stderr, answer: good ? final.finalText ?? '' : '', cost: {usage: null, credits, contextPercent: context}}
+  }
+  if (model.startsWith('local:')) {
+    const url = (process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
+    writeFileSync(join(dir, 'request.json'), JSON.stringify({model: model.slice(6), messages: [{role: 'user', content: text}], ...(effort ? {reasoning_effort: effort} : {})}))
+    const run = spawnSync('curl', ['-sS', '--max-time', '1800', '-H', 'Content-Type: application/json', '--data-binary', '@' + join(dir, 'request.json'), url], {...options, input: ''})
+    let e = null
+    try { e = JSON.parse(run.stdout) } catch {}
+    const answer = e?.choices?.[0]?.message?.content ?? ''
+    const good = run.status === 0 && !e?.error && e?.choices?.[0]?.finish_reason === 'stop'
+    const u = e?.usage
+    return {status: good ? 0 : run.status || 1, stderr: (run.stderr ?? '') + (good ? '' : (run.stdout ?? '').slice(-2000)), answer: good ? answer : '',
+      cost: u ? {usage: {input_tokens: u.prompt_tokens, output_tokens: u.completion_tokens, thinking_tokens: u.completion_tokens_details?.reasoning_tokens}, timings: e.timings ?? null} : null}
   }
   const last = join(dir, 'last.txt')
   const run = spawnSync('codex', ['exec', '-m', model, '-c', `model_reasoning_effort=${effort}`, '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', dir, '-o', last, '-'], {...options, input: text})
