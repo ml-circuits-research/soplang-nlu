@@ -122,6 +122,33 @@ Discounting about 20% of the judge-accepted non-exact circuits gives roughly 80%
 measure set. That is still above spaCy's figure with the same judge (75%, itself inflated in the same way and by its
 own labels). A strict judge (Codex) on a sample is the next check before the method writes labels.
 
+## Strict judge (Claude)
+
+To replace the lenient DeepSeek figure, a strict judge (Claude Opus) read all 100 measure texts. It judged the Gemini v3
+circuit and the spaCy circuit of each text blind: shuffled, labelled A/B, and normalised so the reader's style does
+not show. It used the rules and grades of `judge-batch.mjs`. Any real error in attachment, clause, noun phrase or
+coordination rejects; the documented alternative conventions above are accepted. Details, packet, key and verdicts
+are in [strict-judge/](strict-judge/README.md).
+
+| Reader | 1-10 | 11-20 | 21-40 | 41+ | all | lenient (above) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| qa, Gemini, v3 | 96% | 96% | 88% | 64% | **86%** | 91% |
+| spaCy | 96% | 80% | 60% | 36% | **68%** | 75% |
+
+- Of the 91 Gemini circuits counted as accepted above, the strict judge rejects 7. All 7 were accepted by DeepSeek
+  without an exact label match (7 of 52, 13%); no exact match was rejected. It accepts 2 that DeepSeek rejected.
+  Gemini v3 is therefore at about 86% strictly, a little better than the ~80% guessed above.
+- Gemini's 14 errors grow with length (1, 1, 3, 9 per bucket):
+  - linking words or quantity phrases of several words split ("half as many", "as well as");
+  - parentheticals, item labels and item numbers placed wrong;
+  - wrong coordinations (an imperative joined with a gerund inside a "by" relation);
+  - clause structure ("how dystopian stories … tend to be");
+  - a lost pairing of numbers with places;
+  - code and quoted titles.
+- spaCy's 32 errors are mostly lost commands, linking words held as dependents, and swapped subjects. On 24 texts
+  only Gemini is accepted, on 6 only spaCy.
+- Limits: one judge, one pass. The v3 questions were tuned on about ten of these rows.
+
 ## Speed and cost
 
 Each question goes to a batch of up to 8 texts or 220 words, so 100 texts take about 68 calls (17 batches × 4
@@ -221,4 +248,5 @@ Before scaling:
 | `measure-local-subset.jsonl` | The 30 rows of the local Qwen4 probe. |
 | `readers/` | spaCy and brainVSS c14 circuits of the same texts (`read-segments.mjs` of webmeet-dataset). |
 | `judge/` | The circuits sent to the judge (`packets.jsonl`, `to-judge.csv`) and its verdicts. |
+| `strict-judge/` | Blind strict judgment (Claude) of the Gemini v3 and spaCy circuits: packet, key, verdicts, scoring. |
 | `cache/ledger.jsonl` | Every model call: question, engine, tokens, seconds. The prompts and answers stay in `cache/` and are not in git. |
