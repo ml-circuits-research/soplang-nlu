@@ -354,10 +354,41 @@ export function join(text, pieces, readings, attach, second = null) {
     if (jointSpan) rel.slots.push({key: 'marker', span: jointSpan})
     wires.push(rel)
   }
+  nonfiniteAfterTo(w, wires, problems)
   let sop
   try { sop = writeCircuit(text, wires) } catch (error) { return {sop: null, valid: false, findings: [{code: 'write-failed', message: error.message}], problems, disputed} }
   const check = validateSyntax(text, sop)
   return {sop, valid: check.valid, findings: check.findings, problems, disputed}
+}
+
+/**
+ * A clause opened by the infinitive marker "to", or a bare infinitive after "help", is nonfinite, never a command. A
+ * short-text reader reads a piece alone and often writes the second verb of "to develop ideas and present them" or the
+ * "rank" of "help rank" as imperative; the join sets them back (eval-results/2026-12-05-c18). Applies to the clause a
+ * relation with the marker "to" ends at, to every clause conjunct of a coordination it ends at (recursively), and to
+ * a clause tied without a marker to a clause whose verb is a form of "help". Each change is logged in problems.
+ * Wires: the join's internal form ({id, type, slots: [{key, span|ref|value}]}); w: wordsOf(text).
+ */
+export function nonfiniteAfterTo(w, wires, problems = []) {
+  const byId = new Map(wires.map(x => [x.id, x]))
+  const words = (x, key) => x.slots.filter(s => s.key === key && s.span).map(s => w.slice(s.span[0], s.span[1] + 1).map(t => t.text.toLowerCase()).join(' '))
+  const fix = (id, why, seen = new Set()) => {
+    const x = byId.get(id)
+    if (!x || seen.has(id)) return
+    seen.add(id)
+    if (x.type === 'syntax.coordination') { for (const s of x.slots) if (s.key === 'conjunct' && s.ref) fix(s.ref, why, seen); return }
+    if (x.type !== 'syntax.clause') return
+    const form = x.slots.find(s => s.key === 'form')
+    if (form?.value === 'imperative' && x.slots.some(s => s.key === 'verb')) { form.value = 'nonfinite'; problems.push(`${id}: imperative after ${why} set to nonfinite`) }
+  }
+  for (const r of wires) {
+    if (r.type !== 'syntax.relation') continue
+    const to = r.slots.find(s => s.key === 'to')?.ref, from = byId.get(r.slots.find(s => s.key === 'from')?.ref)
+    const marker = words(r, 'marker')
+    if (marker.length === 1 && marker[0] === 'to') fix(to, '"to"')
+    else if (!marker.length && from?.type === 'syntax.clause' && words(from, 'verb').some(v => /^help(s|ed|ing)?$/u.test(v))) fix(to, '"help"')
+  }
+  return wires
 }
 
 // ---------- merging short pieces back ----------
