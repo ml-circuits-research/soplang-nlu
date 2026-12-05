@@ -1,0 +1,167 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a word of the message is held as a MODIFIER of a clause or as a DISCOURSE word. Say what the word really does in the message. Answer with one letter:
+V = it describes the verb or the whole clause it is held in (how, when, where, how much, a particle like "up", a result like "red" in "make it red")
+N = it describes a noun or a noun phrase (it belongs inside that noun phrase)
+L = it is a linking word (a preposition, "to" before a verb, "if", "that", "because", "which", a conjunction that joins words)
+X = it is a verb that has its own clause
+O = it describes a different clause or phrase than the one it is held in
+D = it is said to the listener (please, thanks, hi, hey, okay, a name of the person addressed, an opening "so", "and", "now", "well")
+C = it is a content word of the sentence that is not said to the listener
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: Please move the box slightly up.
+1.W1 "Please" held as discourse of the clause of "move"  ->  1.W1 D
+1.W2 "slightly" held as modifier of the clause of "move"  ->  1.W2 V
+1.W3 "up" held as modifier of the clause of "move"  ->  1.W3 V
+message: She bought a really old car for her son.
+2.W1 "really" held as modifier of the clause of "bought"  ->  2.W1 N   (it grades "old", inside "a really old car")
+2.W2 "for" held as modifier of the clause of "bought"  ->  2.W2 L
+message: I usually trust people who seem honest, and yesterday I met one.
+3.W1 "usually" held as modifier of the clause of "trust"  ->  3.W1 V
+3.W2 "yesterday" held as modifier of the clause of "trust"  ->  3.W2 O   (it belongs to "met")
+message: Tell me that you saw a comprehensive list.
+4.W1 "that" held as discourse of the clause of "saw"  ->  4.W1 L
+4.W2 "a" held as modifier of the clause of "saw"  ->  4.W2 N
+message: Hi Anna, can you summarize this text to me?
+5.W1 "Hi" held as discourse of the clause of "summarize"  ->  5.W1 D
+5.W2 "Anna" held as discourse of the clause of "summarize"  ->  5.W2 D
+message: I want summarize this and translate it.
+6.W1 "summarize" held as modifier of the clause of "want"  ->  6.W1 X
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: 6-Teach appropriate scratching behavior: Provide your cat with suitable scratching posts and encourage them to use them by rubbing catnip on the posts or using interactive toys.
+42.W1 "6" held as modifier of the clause of "Teach"
+message: A dialogue of a professor with his colleague professor on the film 'Hobbit" and its special effects , however one who started the dialogue didn't like the film.
+44.W1 "however" held as modifier of the clause of "did n't like"
+message: also mixed up between socket weld, sealed weld and threaded all joints have be categories separately please do the careful review and don’t mix up again meanwhile for your reference I added my calculation file with final evaluation .
+45.W1 "also" held as modifier of the clause of "mixed"
+45.W2 "up" held as modifier of the clause of "mixed"
+45.W3 "separately" held as modifier of the clause of "mixed"
+45.W4 "please" held as discourse of the clause of "do"
+45.W5 "up" held as modifier of the clause of "do n’t mix"
+45.W6 "again" held as modifier of the clause of "do n’t mix"
+45.W7 "meanwhile" held as modifier of the clause of "added"
+message: If the eagle, the falcon, the pelican, and the hummingbird flew for 2 hours straight, how many miles in total did the birds fly?
+46.W1 "straight" held as modifier of the clause of "flew"
+message: If each child consumes 3 bottles a day, how many more bottles of water does the camp organizer still need to buy?
+47.W1 "still" held as modifier of the clause of "does need"
+message: Please give me a list of possible created items (can be magical but dont need to be) or alternatively activities that the player characters can make/do and functions including descriptions for both level 1 and 2 of the Mason room.
+56.W1 "Please" held as discourse of the clause of "give"
+56.W2 "magical" held as modifier of the clause of "can be"
+56.W3 "both" held as discourse of the clause of no verb
+message: She went to a bookstore halfway through the year and bought 5 more books, then bought 2 books at yard sales later.
+59.W1 "halfway" held as modifier of the clause of "went"
+59.W2 "then" held as modifier of the clause of "bought"
+59.W3 "later" held as modifier of the clause of "bought"
+message: The same concentration also enhanced the cellular viability significantly (P < 0.0001) by 1.53 and by 2.04 folds; respectively, for Neuro 2a cells compared to Aβ group.
+60.W1 "also" held as modifier of the clause of "enhanced"
+60.W2 "significantly" held as modifier of the clause of "enhanced"
+60.W3 "<" held as modifier of the clause of "enhanced"
+60.W4 "respectively" held as modifier of the clause of "enhanced"
+message: One major takeaway from the interview was that after Peruvians were deported, they were pretty much left to fend off on their own like Japanese-Americans.
+61.W1 "pretty" held as modifier of the clause of "were left"
+61.W2 "much" held as modifier of the clause of "were left"
+61.W3 "off" held as modifier of the clause of "fend"
+message: n <- 100
+data <- data.frame(time       = abs(rnorm(n, mean=5, sd=3)),
+                   status     = rbinom(n, 1, prob=0.6),
+                   age        = sample(30:80, n, replace=T),
+                   gender     = as.factor(sample(c("Male", "Female"), n, replace=T)),
+                   time_interval = as.factor(sample(1:4, n, replace=T)))
+62.W1 "=" held as modifier of the clause of "replace"
+message: Write me an engaging eciting short story that I can present in five minutes about the development of cooperativsin emiglia romania and how they posively affected the region.
+63.W1 "how" held as modifier of the clause of "affected"
+63.W2 "posively" held as modifier of the clause of "affected"
+message: how to fix below code  :  dat <-list()
+for (i in 1:group) {
+  dat[[i]] <- sim(
+    ode = pk1,
+    parameters = p[[i]],
+    regimen = r[[i]],
+    n_ind=3,
+    only_obs=TRUE,## only output concentration##
+    t_obs=ACTHOUR
+  )%>%
+    rename(ACTHOUR=t)%>%
+    mutate(
+      trtpn=i
+    ) %>%
+    mutate(conc=format(y,scientific = FALSE)*100000)%>%
+    mutate(min_random = 0,max_random = 0.2)%>%
+    mutate(random_value = runif(1, min_random, max_random))%>%  ### randomization logic need to update
+    mutate(y1=y+ random_value)
+  ##this section need to double confirmed
+64.W1 "how" held as modifier of the clause of "fix"
+64.W2 "to" held as discourse of the clause of "fix"
+64.W3 "below" held as modifier of the clause of "fix"
+64.W4 "<" held as modifier of the clause of "dat"
+64.W5 "list" held as modifier of the clause of "dat"
+64.W6 "dat" held as modifier of the clause of "dat"
+64.W7 "i" held as modifier of the clause of "dat"
+64.W8 "<" held as modifier of the clause of "dat"
+64.W9 "=" held as modifier of the clause of "dat"
+64.W10 "=" held as modifier of the clause of "dat"
+64.W11 "=" held as modifier of the clause of "dat"
+64.W12 "mutate" held as modifier of the clause of "dat"
+64.W13 "%" held as modifier of the clause of "dat"
+64.W14 ">" held as modifier of the clause of "dat"
+64.W15 "%" held as modifier of the clause of "dat"
+64.W16 "mutate" held as modifier of the clause of "dat"
+64.W17 "conc" held as modifier of the clause of "dat"
+64.W18 "#" held as modifier of the clause of "dat"
+64.W19 "#" held as modifier of the clause of "need"
+64.W20 "#" held as modifier of the clause of "need"
+64.W21 "=" held as modifier of the clause of "mutate y1"
+64.W22 "y" held as modifier of the clause of "mutate y1"
+64.W23 "+" held as modifier of the clause of "mutate y1"
+64.W24 "#" held as modifier of the clause of "need"
+64.W25 "#" held as modifier of the clause of "need"
+64.W26 "double" held as modifier of the clause of "confirmed"
+message: During that time, it seemed that all the negative problems left in the heart of my heart suddenly broke out, and I kept doubting myself, denying myself, and feeling inferior to myself.
+70.W1 "suddenly" held as modifier of the clause of "broke"
+70.W2 "out" held as modifier of the clause of "broke"
+70.W3 "inferior" held as modifier of the clause of "feeling"
+message: During the Iron Age, there are several future predictions and one of them was the dream and hope that someday in the near future sailing ships would be made from iron instead of wood
+72.W1 "someday" held as modifier of the clause of "would be made"
+72.W2 "instead" held as modifier of the clause of "would be made"
+72.W3 "of" held as modifier of the clause of "would be made"
+message: If the remaining shirts are each equal in value, what is the cost, in dollars, of one of the remaining shirts?
+73.W1 "equal" held as modifier of the clause of "are"
+message: He thinks they are much simpler and are kind of overshadowed by The Line because of its storytelling which he personally very politely doesn't like.
+74.W1 "much" held as modifier of the clause of "are"
+74.W2 "simpler" held as modifier of the clause of "are"
+74.W3 "kind" held as modifier of the clause of "are overshadowed"
+74.W4 "of" held as modifier of the clause of "are overshadowed"
+74.W5 "personally" held as modifier of the clause of "does n't like"
+74.W6 "very" held as modifier of the clause of "does n't like"
+74.W7 "politely" held as modifier of the clause of "does n't like"
+message: I want to change this by building a more open diplomacy approach for China to change this image of my country where the government’s wrong doings do not really represent the people.(400 words, Include much detail)
+78.W1 "really" held as modifier of the clause of "do not represent"
+message: can you organize a text so it will be understood better but do not change any phrases.bhowever, you can eliminate characters for better.
+80.W1 "better" held as modifier of the clause of "will be understood"
+80.W2 "any" held as modifier of the clause of no verb
+80.W3 "phrases" held as modifier of the clause of no verb
+80.W4 "bhowever" held as modifier of the clause of no verb
+message: I just want to emphasize that I have never disputed the $100, and that the $100 reversal was due to a different underlying issue, and I am available by call and email all day today to help you and Erin get to the bottom of this.
+81.W1 "just" held as modifier of the clause of "want"
+81.W2 "available" held as modifier of the clause of "am"
+81.W3 "today" held as modifier of the clause of "am"
+message: The conditional probability for taking the actions a1, a2, a3, a4 and a5 in state s under policy  π2 is 0.13, 0.05, 0.27, 0.5 and 0.05 respectively.
+82.W1 "respectively" held as modifier of the clause of "is"
+message: Please write me a video script for an education video for kids describing 12 Months of the Year with lyrics and Actions
+84.W1 "Please" held as discourse of the clause of "write"
+message: Hypothetical: What would happen over the next 24 hours if every human's nose hairs suddenly magically turned into icicles of the same size as the nose hairs?
+85.W1 "suddenly" held as modifier of the clause of "turned"
+85.W2 "magically" held as modifier of the clause of "turned"
+message: When electing to purchase specific types of seats, the user is able to select their reserved seats and input their method of payment.
+86.W1 "able" held as modifier of the clause of "is"
+message: Please offer 30 examples of The oracle-bone inscriptions of the western Zhou and write an academical article about its religious thoughts and its impacts.
+92.W1 "Please" held as discourse of the clause of "offer"
+message: She divides the total into 3 equal parts, removes some beads from each part, and doubles the rest to have 6 beads in each part now.
+93.W1 "now" held as modifier of the clause of "have"

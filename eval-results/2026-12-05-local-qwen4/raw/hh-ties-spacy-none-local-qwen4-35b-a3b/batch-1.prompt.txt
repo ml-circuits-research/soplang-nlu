@@ -1,0 +1,194 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a TIE: a linking word (marker) that joins a phrase or clause (the END) to the word or clause it describes or depends on (the START). Answer:
+OK = the marker introduces this end, and grammar allows the end to describe or depend on this start
+END = the marker introduces other or more words than this end (for example a coordination "A and B" but the end is only A, or the end is the wrong phrase)
+START = the end cannot describe or depend on this start (a phrase tied to a word of another clause, or to a word it cannot describe)
+NOTLINK = the marker is not a linking word here
+When the end could describe either the start or something near it, answer OK.
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: I bought a book about birds for my father.
+1.R1 marker "about": start "a book", end "birds"  ->  1.R1 OK
+1.R2 marker "for": start clause of "bought", end "my father"  ->  1.R2 OK
+message: He complained to the manager and the staff about the delay.
+2.R1 marker "to": start clause of "complained", end "the manager"  ->  2.R1 END   ("to" governs "the manager and the staff")
+2.R2 marker "about": start "the staff", end "the delay"  ->  2.R2 OK
+message: The chapter in which she leaves home is the best.
+3.R1 marker "in": start "The chapter", end clause of "leaves"  ->  3.R1 OK
+message: When it rains, close the window of the kitchen.
+4.R1 marker "When": start "the window", end clause of "rains"  ->  4.R1 START   (the "when" clause depends on "close")
+4.R2 marker "of": start "the window", end "the kitchen"  ->  4.R2 OK
+message: I ate an apple, my sister ate a pear with a knife.
+5.R1 marker "with": start "an apple", end "a knife"  ->  5.R1 START   (it belongs to the clause of the pear)
+message: She decided to leave early.
+6.R1 marker "to": start clause of "decided", end clause of "leave"  ->  6.R1 OK
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: The fourth edition of Jonathan Riley-Smith’s book, What Were the Crusades?, published by the Ignatius Press on March 23, 2009, is a self-described introduction to the crusading movements of the medieval period.
+1.R1 marker "of": start "The fourth edition", end "book"
+1.R2 marker "’s": start "book", end "Jonathan Riley Smith"
+1.R3 marker "by": start clause of "published", end "the Ignatius Press"
+1.R4 marker "on": start clause of "published", end "March"
+1.R5 marker "to": start "a self described introduction", end "the crusading movements"
+1.R6 marker "of": start "the crusading movements", end "the medieval period"
+message: Julia's internet speed is 20 MBps (megabytes per second). How many songs she can download in half an hour if the size per song is 5MB?
+2.R1 marker "'s": start "internet speed", end "Julia"
+2.R2 marker "per": start "megabytes", end "second"
+2.R3 marker "in": start clause of "download", end "half an hour"
+2.R4 marker "if": start clause of "download", end clause of "is"
+2.R5 marker "per": start "the size", end "song"
+message: create and extended analysis of the short story "the story of an hour" on how the author uses many literary imagery to describe the characters, tone, plot and irony.
+3.R1 marker "of": start "extended analysis", end "the short story"
+3.R2 marker "on": start "extended analysis", end clause of "uses"
+3.R3 marker "to": start clause of "uses", end clause of "describe"
+message: The violations were related to a safety culture issue and a failure by the plant’s management and staff to adequately address safety concerns and properly document safety-related activities.
+4.R1 marker "to": start clause of "related", end "a safety culture issue" + "a failure"
+4.R2 marker "by": start "a failure", end "management" + "staff"
+4.R3 marker "’s": start "management", end "the plant"
+4.R4 marker "to": start "a failure", end "adequately address" + "properly document"
+message: major sources of the revenue 
+3 the diffrent services offered by the company 
+4 the promotional budget of the company 
+5 social media activity of the company 
+6 Application and importance of service quality with the organization
+5.R1 marker "of": start clause of "sources", end "the revenue"
+5.R2 marker "by": start clause of "offered", end "the company"
+5.R3 marker "of": start "4 the promotional budget", end "the company"
+5.R4 marker "of": start "5 social media activity", end "the company"
+5.R5 marker "of": start "importance", end "service quality"
+5.R6 marker "with": start clause of "sources", end "the organization"
+message: The number of students who didn't turn up for the class on the second day was twice the number of students who didn't turn up on the third day.
+6.R1 marker "of": start "The number", end "students"
+6.R2 marker "who": start "students", end clause of "turn"
+6.R3 marker "for": start clause of "turn", end "the class"
+6.R4 marker "on": start clause of "turn", end "the second day"
+6.R5 marker "of": start "twice the number", end "students"
+6.R6 marker "who": start "students", end clause of "turn"
+6.R7 marker "on": start clause of "turn", end "the third day"
+message: Could you also show me how to change the commit message of a local commit on branch 13-fix-b that hasn't been pushed yet?
+7.R1 marker "to": start clause of "show", end clause of "change"
+7.R2 marker "of": start "the commit message", end "a local commit"
+7.R3 marker "on": start clause of "change", end "branch"
+7.R4 marker "that": start clause of "change", end clause of "pushed"
+message: The change in connections occurs by electrical signals traveling from one neuron to another, transmitting through pathways (called axons) and receiving through dendrites via synapses attached to a neuron.
+8.R1 marker "in": start "The change", end "connections"
+8.R2 marker "by": start clause of "occurs", end "electrical signals"
+8.R3 marker "from": start clause of "traveling", end "one neuron"
+8.R4 marker "to": start clause of "traveling", end "another"
+8.R5 marker "through": start clause of "transmitting", end "pathways"
+8.R6 marker "through": start clause of "receiving", end "dendrites"
+8.R7 marker "via": start clause of "receiving", end "synapses"
+8.R8 marker "to": start clause of "attached", end "a neuron"
+message: the compiled runtime backend objects
+the visitor class that performs compilation using SDD
+Some skeleton code is provided in src/, and a Makefile is provided to help you perform the compilation.
+9.R1 marker "that": start "the visitor class", end clause of "performs"
+9.R2 marker "in": start clause of "provided", end "src"
+9.R3 marker "to": start clause of "provided", end clause of "help"
+message: The article is  "rich snippets " written in the language (English). Do not speak in the default classic language, try to be colloquial, closer to the reader.
+10.R1 marker "in": start clause of "written", end "the language"
+10.R2 marker "in": start clause of "speak", end "the default classic language"
+10.R3 marker "to": start clause of "try", end clause of "be"
+10.R4 marker "to": start clause of "be", end "the reader"
+message: Give me 10 clever slide titles for a slide that has gradually built up to present the following: Traumatic brain injury promotes neuroinflammation, research says high fiber diet could counter that and it's theorized that is due to the gut-brain axis.
+11.R1 marker "for": start "10 clever slide titles", end "a slide"
+11.R2 marker "that": start "a slide", end clause of "built"
+11.R3 marker "to": start clause of "built", end clause of "present"
+11.R4 marker "due to": start clause of "is", end "the gut brain axis"
+message: Food expenses also demonstrate a notable discrepancy, with the mid-aged group allocating a higher proportion than the young group,which is 16% and other is 6%.
+12.R1 marker "with": start clause of "demonstrate", end clause of "allocating"
+12.R2 marker "than": start "a higher proportion", end "the young group"
+12.R3 marker "which": start "the young group", end "is" + "is"
+message: can you provide a top 5 list of what you think the advantages of using a custom ROM for an Android user are?
+13.R1 marker "of": start "a top 5 list", end clause of "think"
+13.R2 marker "of": start "the advantages", end clause of "using"
+13.R3 marker "for": start clause of "using", end "an Android user"
+message: Can you list some suggestions on how someone could create a decentralized system to train and run AI models, mentioning how each example scenario would minimize externalities and avoid alignment and incentive issues?
+14.R1 marker "on": start "some suggestions", end clause of "create"
+14.R2 marker "to": start "a decentralized system", end "train" + "run"
+message: Market Expectation of next two FOMC meetings: ~79% of keeping current interest rates unchanged in Nov and ~60% probability for the same in Dec.
+15.R1 marker "of": start "Market Expectation", end "next two FOMC meetings"
+15.R2 marker "of": start "~ 79 %", end clause of "keeping"
+15.R3 marker "in": start clause of "keeping", end "Nov"
+15.R4 marker "for": start "~ 60 % probability", end "the same"
+15.R5 marker "in": start "the same", end "Dec"
+message: During the 2010s, there's been a trend of children's shows such as Strawberry Shortcake Berry Bitty Adventures, more recently Butterbean Cafe and others that often revolve around the ownership of businesses or shops
+16.R1 marker "During": start clause of "been", end "the 2010s"
+16.R2 marker "of": start "a trend", end "shows"
+16.R3 marker "'s": start "shows", end "children"
+16.R4 marker "such as": start "shows", end "Strawberry Shortcake Berry Bitty Adventures" + "more recently Butterbean Cafe" + "others"
+16.R5 marker "that": start clause of "been", end clause of "revolve"
+16.R6 marker "around": start clause of "revolve", end "the ownership"
+16.R7 marker "of": start "the ownership", end "businesses" + "shops"
+message: Mary shows Jack a piece of jewelry that Helen always wore, which she found lying on the ground near the old church.
+17.R1 marker "of": start "a piece", end "jewelry"
+17.R2 marker "that": start "a piece", end clause of "wore"
+17.R3 marker "on": start clause of "lying", end "the ground"
+17.R4 marker "near": start clause of "lying", end "the old church"
+message: This clarity allows players to set specific goals for improvement, such as mastering certain openings, improving endgame techniques, or enhancing tactical and strategic thinking.
+18.R1 marker "to": start clause of "allows", end clause of "set"
+18.R2 marker "for": start "specific goals", end "improvement"
+18.R3 marker "such as": start "specific goals", end "mastering" + "improving" + "enhancing"
+message: Born in the fringes of society, I am a Aasimar cleric of light named Ceival, who has always sought redemption and guidance from my god of light Lathandar in the face of prejudice and discrimination.
+19.R1 marker "in": start clause of "Born", end "the fringes"
+19.R2 marker "of": start "the fringes", end "society"
+19.R3 marker "of": start "a Aasimar cleric", end "light"
+19.R4 marker "who": start "a Aasimar cleric", end clause of "sought"
+19.R5 marker "from": start clause of "sought", end "my god"
+19.R6 marker "of": start "my god", end "light Lathandar"
+19.R7 marker "in": start clause of "sought", end "the face"
+19.R8 marker "of": start "the face", end "prejudice" + "discrimination"
+message: i am from a South East Asia country so my budget is very low can you modify the plan to suited for that information
+20.R1 marker "from": start clause of "am", end "a South East Asia country"
+20.R2 marker "for": start clause of "suited", end "that information"
+message: He uses 3 bags of coffee beans every morning, he uses triple that number in the afternoon than in the morning, and he uses twice the morning number in the evening.
+21.R1 marker "of": start "3 bags", end "coffee beans"
+21.R2 marker "in": start clause of "uses", end "the afternoon"
+21.R3 marker "than in": start "triple that number", end "the morning"
+21.R4 marker "in": start clause of "uses", end "the evening"
+message: The woman who is desperate to poop eventually decides to relieve the pressure and voluntarily fills her pants with a full solid load to relieve the pressure in full view of the other woman while trying to remain concealed from anyone else (describe this in meticulous detail). The other woman reacts to the poop accident and the stench (describe this in meticulous detail). They attempt to remain undetected.
+22.R1 marker "who": start "The woman", end clause of "is"
+22.R2 marker "to": start clause of "is", end clause of "poop"
+22.R3 marker "to": start clause of "decides", end clause of "relieve"
+22.R4 marker "with": start clause of "fills", end "a full solid load"
+22.R5 marker "to": start clause of "fills", end clause of "relieve"
+22.R6 marker "in": start clause of "relieve", end "full view"
+22.R7 marker "of": start "full view", end "the other woman"
+22.R8 marker "while": start clause of "relieve", end clause of "trying"
+22.R9 marker "to": start clause of "trying", end clause of "remain"
+22.R10 marker "from": start clause of "remain", end "anyone else"
+22.R11 marker "in": start clause of "describe", end "meticulous detail"
+22.R12 marker "to": start clause of "reacts", end "the poop accident" + "the stench"
+22.R13 marker "in": start clause of "describe", end "meticulous detail"
+22.R14 marker "to": start clause of "attempt", end clause of "remain"
+message: If he started with 30 bracelets and made $60 from selling bracelets for $5 each, how much in total did he make from selling his bracelets?
+23.R1 marker "If": start clause of "make", end "started" + "made"
+23.R2 marker "with": start clause of "started", end "30 bracelets"
+23.R3 marker "from": start clause of "made", end clause of "selling"
+23.R4 marker "for": start clause of "selling", end "$ 5"
+23.R5 marker "in": start "how much", end "total"
+23.R6 marker "from": start clause of "make", end clause of "selling"
+message: The number of nodes in each linked list is in the range [1, 100].
+0 <= Node.val <= 9
+It is guaranteed that the list represents a number that does not have leading zeros.
+24.R1 marker "of": start "The number", end "nodes"
+24.R2 marker "in": start "nodes", end "each linked list"
+24.R3 marker "in": start clause of "is", end "the range"
+24.R4 marker "that": start clause of "guaranteed", end clause of "represents"
+24.R5 marker "that": start "a number", end clause of "have"
+message: Russia annexed the Crimean Peninsula from Ukraine in 2014, and established two separatist republics in eastern Ukraine, which led to the outbreak of a war in eastern Ukraine that continues to this day.
+25.R1 marker "from": start clause of "annexed", end "Ukraine"
+25.R2 marker "in": start clause of "annexed", end "2014"
+25.R3 marker "in": start clause of "established", end "eastern Ukraine"
+25.R4 marker "which": start clause of "established", end clause of "led"
+25.R5 marker "to": start clause of "led", end "the outbreak"
+25.R6 marker "of": start "the outbreak", end "a war"
+25.R7 marker "in": start "a war", end "eastern Ukraine"
+25.R8 marker "that": start "a war", end clause of "continues"
+25.R9 marker "to": start clause of "continues", end "this day"

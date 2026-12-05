@@ -1,0 +1,100 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, the list of verbs that the circuit gives a clause. Is there ANOTHER word in the message that is a verb with its own clause (it has its own subject, object or "to", or it is a command) but is missing from the list? Answer NONE, or the missing verb words separated by "/". Do not count adjectives made from verbs ("a broken cup", "the crusading movement"), nouns, or auxiliaries ("can", "will", "is" before another verb).
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: I think the cup is broken, so please get me a new one.
+1.V verbs: "think", "is", "get"  ->  1.V NONE
+message: Can you summerize this text and make it shorter?
+2.V verbs: "make"  ->  2.V summerize
+message: The report, published last year, shows growth.
+3.V verbs: "shows"  ->  3.V published
+message: She wants to learn how to swim.
+4.V verbs: "wants", "learn", "swim"  ->  4.V NONE
+message: Running every day keeps him healthy.
+5.V verbs: "Running", "keeps"  ->  5.V NONE
+message: Tell me who called and what they wanted.
+6.V verbs: "Tell", "called"  ->  6.V wanted
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: He is greeted by a female robot called Dyna, who welcomes him to the colony and leads him to his quarters.
+51.V verbs: "greeted", "called", "welcomes", "leads"
+message: The show Magic King was on the air for 10 seasons and 20 episodes per season for the first half of seasons and 25 for the second half of the show.
+52.V verbs: "was"
+message: "Having the 'minimal' amount of physical posessions helps the adherent make room in space and time, for things that would otherwise be cluttered by too many things around the house."
+53.V verbs: (none)
+message: Outline the serial as a series of arcs, each including a problem, a turning point in solving that problem, and the outcome.
+54.V verbs: "Outline", "solving"
+message: Other options exercised prior to today's 4 pm ET deadline: Joe Burrow, Andrew Thomas, Justin Herbert, Derrick Brown, Jedrick Wills Jr., Tristan Wirfs, Jerry Jeudy, AJ Terrell, CeeDee Lamb, Justin Jefferson and Brandon Aiyuk.
+55.V verbs: "exercised"
+message: Please give me a list of possible created items (can be magical but dont need to be) or alternatively activities that the player characters can make/do and functions including descriptions for both level 1 and 2 of the Mason room.
+56.V verbs: "give", "be", "need", "be", "make", "do"
+message: The Body Corporate forced us to sell the management rights by issuing the invalid 3 RANs but we had no intention to sell the management rights.
+57.V verbs: "forced", "sell", "issuing", "had", "sell"
+message: The goal of this assignment is to
+acquire experience in defining and solving a reinforcement learning (RL) environment,
+following Gym standards.
+58.V verbs: "is", "acquire", "defining", "solving", "following"
+message: She went to a bookstore halfway through the year and bought 5 more books, then bought 2 books at yard sales later.
+59.V verbs: "went", "bought", "bought"
+message: The same concentration also enhanced the cellular viability significantly (P < 0.0001) by 1.53 and by 2.04 folds; respectively, for Neuro 2a cells compared to Aβ group.
+60.V verbs: "enhanced"
+message: One major takeaway from the interview was that after Peruvians were deported, they were pretty much left to fend off on their own like Japanese-Americans.
+61.V verbs: "was", "deported", "left", "fend"
+message: n <- 100
+data <- data.frame(time       = abs(rnorm(n, mean=5, sd=3)),
+                   status     = rbinom(n, 1, prob=0.6),
+                   age        = sample(30:80, n, replace=T),
+                   gender     = as.factor(sample(c("Male", "Female"), n, replace=T)),
+                   time_interval = as.factor(sample(1:4, n, replace=T)))
+62.V verbs: "replace"
+message: Write me an engaging eciting short story that I can present in five minutes about the development of cooperativsin emiglia romania and how they posively affected the region.
+63.V verbs: "Write", "present", "affected"
+message: how to fix below code  :  dat <-list()
+for (i in 1:group) {
+  dat[[i]] <- sim(
+    ode = pk1,
+    parameters = p[[i]],
+    regimen = r[[i]],
+    n_ind=3,
+    only_obs=TRUE,## only output concentration##
+    t_obs=ACTHOUR
+  )%>%
+    rename(ACTHOUR=t)%>%
+    mutate(
+      trtpn=i
+    ) %>%
+    mutate(conc=format(y,scientific = FALSE)*100000)%>%
+    mutate(min_random = 0,max_random = 0.2)%>%
+    mutate(random_value = runif(1, min_random, max_random))%>%  ### randomization logic need to update
+    mutate(y1=y+ random_value)
+  ##this section need to double confirmed
+64.V verbs: "fix", "update", "confirmed", "dat", "need", "mutate y1", "need"
+message: Bill needs to soak his clothes for 4 minutes to get rid of each grass stain and 7 additional minutes to get rid of each marinara stain.
+65.V verbs: "needs", "soak", "get", "rid", "rid"
+message: using Turings reaction diffusion model create a mathematical model for human population growth, where the reaction is population and the diffusion is information.
+66.V verbs: "using", "create", "is", "is"
+message: A decrease in the portal blood flow leads to a rise in adenosine level and hepatic arteriolar dilation,
+Despite this autoregulation mechanism, most of the hepatic circulation via the portal vein system is not autoregulated, but depends on the mesenteric circulation and gradient between portal and hepatic veins pressure.
+67.V verbs: "leads", "autoregulated", "depends"
+message: Describe gear ratios optimized for competitive track and fixed gear cycling that use prime and odd numbered chainring (45-53t) and sprocket sizes (13-17t).
+68.V verbs: "Describe", "optimized", "use"
+message: If Biff rows at a speed of 50 yards per minute and Kenneth rows at a speed of 51 yards per minute, how many yards past the finish line will Kenneth be when Biff crosses the finish line?
+69.V verbs: "rows", "rows", "be", "crosses"
+message: During that time, it seemed that all the negative problems left in the heart of my heart suddenly broke out, and I kept doubting myself, denying myself, and feeling inferior to myself.
+70.V verbs: "seemed", "left", "broke", "kept", "doubting", "denying", "feeling"
+message: Need an experienced 3D modelling and architectural rendering person who can produce realistic 3d model of the reception area of a boutique mall.
+71.V verbs: "Need", "produce"
+message: During the Iron Age, there are several future predictions and one of them was the dream and hope that someday in the near future sailing ships would be made from iron instead of wood
+72.V verbs: "are", "was", "made"
+message: If the remaining shirts are each equal in value, what is the cost, in dollars, of one of the remaining shirts?
+73.V verbs: "are", "is"
+message: He thinks they are much simpler and are kind of overshadowed by The Line because of its storytelling which he personally very politely doesn't like.
+74.V verbs: "thinks", "are", "overshadowed", "like"
+message: Rhonda runs the first 200 meters of the race, Sally runs the second 200 meters of the race, and Diane runs the final 200 meters of the race.
+75.V verbs: "runs", "runs", "runs"

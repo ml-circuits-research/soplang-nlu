@@ -1,0 +1,272 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a group of words that the circuit holds as ONE noun phrase, with its head word in [brackets]. Check the group. Answer:
+OK = the words form one noun phrase of the message and the bracketed word is its main word
+HEAD <word> = the group is right but the main word is another one
+OUT <word> = this word does not belong in this noun phrase (a preposition, "'s" of a possessive, "to", an adverb that describes a verb, a word of another phrase)
+TWO = the group holds two noun phrases that should be separate (for example two phrases joined by a preposition or by "'s")
+Names of several words may have the whole name or its last word as head. A number or code right after a noun may stay in the phrase.
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: The old man's dog barked at the mail carrier.
+1.N1 The old man 's [dog]  ->  1.N1 TWO   ("the old man" and "dog" are tied by "'s")
+1.N2 the mail [carrier]  ->  1.N2 OK
+message: Show me the sales by region in 2023 quickly.
+2.N1 the [sales]  ->  2.N1 OK
+2.N2 [region] in  ->  2.N2 OUT in
+2.N3 [2023] quickly  ->  2.N3 OUT quickly
+message: A list of the five biggest rivers in Europe.
+3.N1 A [list]  ->  3.N1 OK
+3.N2 the five [biggest] rivers  ->  3.N2 HEAD rivers
+3.N3 [Europe]  ->  3.N3 OK
+message: She read a cookbook for runners over 40 last week.
+4.N1 a [cookbook] for runners over 40  ->  4.N1 TWO
+4.N2 last [week]  ->  4.N2 OK
+message: Book block 7 on the Grand Hotel website.
+5.N1 [block] 7  ->  5.N1 OK
+5.N2 the Grand Hotel [website]  ->  5.N2 OK
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: Hi I am having error while using stylegan2-ada-pytorch:  line 1555, in _run_ninja_build
+...
+    raise ImportError(_ERR_MSG.format(name), name=name)
+ImportError: No module named 'upfirdn2d_plugin'
+26.N1 [I]
+26.N2 [error]
+26.N3 [stylegan2] [ada] [pytorch]
+26.N4 [line] [1555] [in] [_run_ninja_build] [raise] [ImportError] [_ERR_MSG] [format] [name] [name] [=] [name] [ImportError] [No] [module] [named] [upfirdn2d_plugin]
+message: Out for the 4 roads, one road is the entry to the junction, the other is the exit from the junction and there are two other roads.
+27.N1 the 4 [roads]
+27.N2 one [road]
+27.N3 the [entry]
+27.N4 the [junction]
+27.N5 the [other]
+27.N6 the [exit]
+27.N7 the [junction]
+27.N8 [there]
+27.N9 two other [roads]
+message: Also I don't know beforehand the size of the window nor the size to resize the template to, to fit the window
+28.N1 [I]
+28.N2 the [size]
+28.N3 the [window]
+28.N4 the [size]
+28.N5 the [template]
+28.N6 the [window]
+message: Employees in all cultures view fairness as an important aspect of worker organization relationships, and react negatively to actions that they perceive are unfair.
+29.N1 [Employees]
+29.N2 all [cultures]
+29.N3 [fairness]
+29.N4 an important [aspect]
+29.N5 worker organization [relationships]
+29.N6 [actions]
+29.N7 [they]
+message: Born in the fringes of society, I am a Aasimar cleric of light named Ceival, who has always sought redemption and guidance from my god of light Lathandar in the face of prejudice and discrimination.
+30.N1 the [fringes]
+30.N2 [society]
+30.N3 [I]
+30.N4 a Aasimar [cleric]
+30.N5 [light]
+30.N6 [Ceival]
+30.N7 [redemption]
+30.N8 [guidance]
+30.N9 my [god]
+30.N10 [light]
+30.N11 [Lathandar]
+30.N12 [prejudice]
+30.N13 [discrimination]
+message: The emergence of Activision as the first third-party console video game developer also broke the one-game-per-type-or-genre ruled that had dominated game console libraries up to the point
+31.N1 The [emergence]
+31.N2 [Activision]
+31.N3 the first third party console video game [developer]
+31.N4 the one game per type or genre [ruled]
+31.N5 game console [libraries]
+31.N6 the [point]
+message: The logo changes colors, showing quickly each variant, zooms in a camera-like fashion, and zooms out to reveal each variant of the logo.
+32.N1 The [logo]
+32.N2 [colors]
+32.N3 each [variant]
+32.N4 a camera like [fashion]
+32.N5 each [variant]
+32.N6 the [logo]
+message: Identify gear ratios (assuming a 700c rim and 25mm tire) optimised for competitive track cycling and use prime or odd-numbered chainrings (47t-53t) and rear sprockets (13t-19t).
+33.N1 gear [ratios]
+33.N2 a 700c [rim]
+33.N3 25mm [tire]
+33.N4 competitive track [cycling]
+33.N5 prime or odd numbered [chainrings] 47t 53t
+33.N6 rear [sprockets] 13t 19t
+message: That is, find Pr(A).
+Hint: use the law of total probability with E = "A wins in round 1", E₂ = "B or C wins in round I", E3="nobody wins in round I".
+1b.
+34.N1 [That]
+34.N2 [Pr] [A]
+34.N3 [Hint]
+34.N4 the [law]
+34.N5 total [probability]
+34.N6 [E] [=] [A] [wins] [in] [round] [1]
+34.N7 [E₂] [=] [B] [or] [C] [wins] [in] [round] [I]
+34.N8 [E3] [=] [nobody] [wins] [in] [round] [I]
+34.N9 [1b]
+message: The article is “ healthy ice cream recipe without machine ” Written in the language (English) Do not speak in the default classical language, try to be colloquial, closer to the reader.
+35.N1 The [article]
+35.N2 [healthy] [ice] [cream] [recipe] [without] [machine]
+35.N3 the [language]
+35.N4 [English]
+35.N5 the default classical [language]
+35.N6 the [reader]
+message: Fill in the blank with either Janet or Keith; do not give an explanation, only your answer: Janet and Keith were working at a school.
+36.N1 the [blank]
+36.N2 [Janet]
+36.N3 [Keith]
+36.N4 an [explanation]
+36.N5 your [answer]
+36.N6 [Janet]
+36.N7 [Keith]
+36.N8 a [school]
+message: complete the sentence below: I recently visited the program's website, and I noticed that you are listed as a point of contact for providing information on the application process,
+37.N1 the [sentence] below
+37.N2 [I]
+37.N3 the [program]
+37.N4 [website]
+37.N5 [I]
+37.N6 [you]
+37.N7 a [point]
+37.N8 [contact]
+37.N9 [information]
+37.N10 the application [process]
+message: Following the format and purpose of a TED Talk, in your Module Exam 3, you will present well-formed ideas from any of the specific issues under Module 3 – Issues in Science, Technology, and Society.
+38.N1 the [format]
+38.N2 [purpose]
+38.N3 a TED [Talk]
+38.N4 your Module [Exam] 3
+38.N5 [you]
+38.N6 well formed [ideas]
+38.N7 [any]
+38.N8 the specific [issues]
+38.N9 [Module] 3
+38.N10 [Issues]
+38.N11 [Science]
+38.N12 [Technology]
+38.N13 [Society]
+message: One charged 150K but very push, even called me to ask for my decision for I told him I will make the decision in the weekend.
+39.N1 [One]
+39.N2 [150K]
+39.N3 [me]
+39.N4 my [decision]
+39.N5 [I]
+39.N6 [him]
+39.N7 [I]
+39.N8 the [decision]
+39.N9 the [weekend]
+message: Explain in simple terms  wht  In the anatomical position, the subject stands erect facing the observer, with the head level and the eyes facing directly forward.
+40.N1 simple [terms]
+40.N2 [wht]
+40.N3 the anatomical [position]
+40.N4 the [subject]
+40.N5 the [observer]
+40.N6 the [head]
+40.N7 the [eyes]
+message: The idea behind Mongoose is that the data stored in the database is given a schema at the level of the application that defines the shape of the documents stored in any given collection.
+41.N1 The [idea]
+41.N2 [Mongoose]
+41.N3 the [data]
+41.N4 the [database]
+41.N5 a [schema]
+41.N6 the [level]
+41.N7 the [application]
+41.N8 the [shape]
+41.N9 the [documents]
+41.N10 any given [collection]
+message: I am a graduate student in Marxist theory and I want to write a thesis on Gorz, can you help me think of some new ideas
+42.N1 [I]
+42.N2 a graduate [student]
+42.N3 Marxist [theory]
+42.N4 [I]
+42.N5 a [thesis]
+42.N6 [Gorz]
+42.N7 [you]
+42.N8 [me]
+42.N9 some new [ideas]
+message: Please inspect this letter and suggest amendments to language and style: Human Relations Manager
+Hi Claire,
+Please find my comments as per your request for feedback of your email 29 March 2023.
+43.N1 this [letter]
+43.N2 [amendments]
+43.N3 [language]
+43.N4 [style]
+43.N5 Human Relations [Manager]
+43.N6 [Claire]
+43.N7 my [comments]
+43.N8 your [request]
+43.N9 [feedback]
+43.N10 your [email]
+43.N11 29 [March] 2023
+message: Write long, original, creative and unusual scene featuring Patricia and Gloria who are currently both hospitalized and being treated for respiratory issues.
+44.N1 long original creative and unusual [scene]
+44.N2 [Patricia]
+44.N3 [Gloria]
+44.N4 respiratory [issues]
+message: Help me tweet a catchy hashtag with this paragraph: Practice controlled breathing: Slow, deep, and controlled breathing can help lower your heart rate and calm your nerves when you feel anxious.
+45.N1 [me]
+45.N2 a catchy [hashtag]
+45.N3 this [paragraph]
+45.N4 controlled [breathing]
+45.N5 Slow deep and controlled [breathing]
+45.N6 your heart [rate]
+45.N7 your [nerves]
+45.N8 [you]
+message: Can you change this "This is no analogy, no uncertainties cloud our path,
+We forge our own reality, through the aftermath.
+46.N1 [you]
+46.N2 [this]
+46.N3 [This]
+46.N4 no [analogy]
+46.N5 no [uncertainties]
+46.N6 our [path]
+46.N7 [We]
+46.N8 our own [reality]
+46.N9 the [aftermath]
+message: Let M denote the message space, K denote the key space and C denote the ciphertext space of a private-key encryption scheme.
+47.N1 [M]
+47.N2 the message [space]
+47.N3 [K]
+47.N4 the key [space]
+47.N5 [C]
+47.N6 the ciphertext [space]
+47.N7 a private key encryption [scheme]
+message: Now you are a translator, plz translate the texts I provide you below into Chinese, and pay attention to the grammar and the language style.
+48.N1 [you]
+48.N2 a [translator]
+48.N3 the [texts]
+48.N4 [I]
+48.N5 [you]
+48.N6 [Chinese]
+48.N7 [attention]
+48.N8 the [grammar]
+48.N9 the language [style]
+message: However, when Nitazar was 17, terrible news had spread throughout the Dragon Isles - Cindrethresh, the Scalecommander of the Dark Talons, had tragically died; and no successors have taken on role of the Horde Scalecommander.
+49.N1 [Nitazar]
+49.N2 [17]
+49.N3 terrible [news]
+49.N4 the Dragon [Isles]
+49.N5 [Cindrethresh]
+49.N6 the [Scalecommander]
+49.N7 the Dark [Talons]
+49.N8 no [successors]
+49.N9 [role]
+49.N10 the Horde [Scalecommander]
+message: Over the coming weeks, Iolana and Kai found themselves drawn to one another due to their shared love for Pokémon and their aspirations to become Pokémon trainers.
+50.N1 the coming [weeks]
+50.N2 [Iolana]
+50.N3 [Kai]
+50.N4 [themselves]
+50.N5 [one] [another]
+50.N6 their shared [love]
+50.N7 [Pokémon]
+50.N8 their [aspirations]
+50.N9 Pokémon [trainers]

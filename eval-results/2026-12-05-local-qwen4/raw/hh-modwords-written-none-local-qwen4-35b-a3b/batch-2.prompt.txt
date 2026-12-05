@@ -1,0 +1,136 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a word of the message is held as a MODIFIER of a clause or as a DISCOURSE word. Say what the word really does in the message. Answer with one letter:
+V = it describes the verb or the whole clause it is held in (how, when, where, how much, a particle like "up", a result like "red" in "make it red")
+N = it describes a noun or a noun phrase (it belongs inside that noun phrase)
+L = it is a linking word (a preposition, "to" before a verb, "if", "that", "because", "which", a conjunction that joins words)
+X = it is a verb that has its own clause
+O = it describes a different clause or phrase than the one it is held in
+D = it is said to the listener (please, thanks, hi, hey, okay, a name of the person addressed, an opening "so", "and", "now", "well")
+C = it is a content word of the sentence that is not said to the listener
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: Please move the box slightly up.
+1.W1 "Please" held as discourse of the clause of "move"  ->  1.W1 D
+1.W2 "slightly" held as modifier of the clause of "move"  ->  1.W2 V
+1.W3 "up" held as modifier of the clause of "move"  ->  1.W3 V
+message: She bought a really old car for her son.
+2.W1 "really" held as modifier of the clause of "bought"  ->  2.W1 N   (it grades "old", inside "a really old car")
+2.W2 "for" held as modifier of the clause of "bought"  ->  2.W2 L
+message: I usually trust people who seem honest, and yesterday I met one.
+3.W1 "usually" held as modifier of the clause of "trust"  ->  3.W1 V
+3.W2 "yesterday" held as modifier of the clause of "trust"  ->  3.W2 O   (it belongs to "met")
+message: Tell me that you saw a comprehensive list.
+4.W1 "that" held as discourse of the clause of "saw"  ->  4.W1 L
+4.W2 "a" held as modifier of the clause of "saw"  ->  4.W2 N
+message: Hi Anna, can you summarize this text to me?
+5.W1 "Hi" held as discourse of the clause of "summarize"  ->  5.W1 D
+5.W2 "Anna" held as discourse of the clause of "summarize"  ->  5.W2 D
+message: I want summarize this and translate it.
+6.W1 "summarize" held as modifier of the clause of "want"  ->  6.W1 X
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: complete the sentence below: I recently visited the program's website, and I noticed that you are listed as a point of contact for providing information on the application process,
+37.W1 "recently" held as modifier of the clause of "visited"
+message: One charged 150K but very push, even called me to ask for my decision for I told him I will make the decision in the weekend.
+39.W1 "very" held as modifier of the clause of no verb
+39.W2 "push" held as modifier of the clause of no verb
+39.W3 "even" held as modifier of the clause of "called"
+message: Explain in simple terms  wht  In the anatomical position, the subject stands erect facing the observer, with the head level and the eyes facing directly forward.
+40.W1 "erect" held as modifier of the clause of "stands"
+40.W2 "level" held as modifier of the clause of no verb
+40.W3 "directly" held as modifier of the clause of "facing"
+40.W4 "forward" held as modifier of the clause of "facing"
+message: Please inspect this letter and suggest amendments to language and style: Human Relations Manager
+Hi Claire,
+Please find my comments as per your request for feedback of your email 29 March 2023.
+43.W1 "Please" held as discourse of the clause of "inspect"
+43.W2 "Hi" held as discourse of the clause of no verb
+43.W3 "Please" held as discourse of the clause of "find"
+message: Write long, original, creative and unusual scene featuring Patricia and Gloria who are currently both hospitalized and being treated for respiratory issues.
+44.W1 "currently" held as modifier of the clause of "are hospitalized"
+44.W2 "both" held as modifier of the clause of "are hospitalized"
+message: Help me tweet a catchy hashtag with this paragraph: Practice controlled breathing: Slow, deep, and controlled breathing can help lower your heart rate and calm your nerves when you feel anxious.
+45.W1 "anxious" held as modifier of the clause of "feel"
+message: Now you are a translator, plz translate the texts I provide you below into Chinese, and pay attention to the grammar and the language style.
+48.W1 "Now" held as modifier of the clause of "are"
+48.W2 "plz" held as discourse of the clause of "translate"
+48.W3 "below" held as modifier of the clause of "provide"
+message: However, when Nitazar was 17, terrible news had spread throughout the Dragon Isles - Cindrethresh, the Scalecommander of the Dark Talons, had tragically died; and no successors have taken on role of the Horde Scalecommander.
+49.W1 "However" held as modifier of the clause of "had spread"
+49.W2 "tragically" held as modifier of the clause of "had died"
+49.W3 "on" held as modifier of the clause of "have taken"
+message: It was the first time I lived away from friends and family, and experiencing it alone in a small town was difficult to tolerate.
+51.W1 "away" held as modifier of the clause of "lived"
+51.W2 "alone" held as modifier of the clause of "experiencing"
+51.W3 "difficult" held as modifier of the clause of "was"
+message: What is a 'relief'?
+A person who looks after the baron's lands when he is gone
+Money that could be demanded from a baron's heir
+A forest official
+52.W1 "gone" held as modifier of the clause of "is"
+message: The article is “Profit from walking app” Written in the language ( English ). Do not speak in the default classical language, try to be colloquial, closer to the reader.
+53.W1 "colloquial" held as modifier of the clause of "be"
+53.W2 "closer" held as modifier of the clause of "be"
+message: However, I would like to wait until Bec is back from her conference to double check as she is much more senior than me to deal with budget.
+54.W1 "However" held as discourse of the clause of "would like"
+54.W2 "back" held as modifier of the clause of "is"
+54.W3 "double" held as modifier of the clause of "check"
+54.W4 "much" held as modifier of the clause of "is"
+54.W5 "more" held as modifier of the clause of "is"
+54.W6 "senior" held as modifier of the clause of "is"
+message: At this point, all the participants have a poker hand, and they start raising the stakes until they go all-in, which will see everyone as winners.
+55.W1 "all" held as modifier of the clause of "go"
+55.W2 "in" held as modifier of the clause of "go"
+message: for (i in 1:(length(trt$Subject_ID)-1)) {
+  if (trt$Subject_ID[i] == trt$Subject_ID[i+1]) {
+    interval <- difftime(trt$datetime[i+1], trt$datetime[i], units = "hours")
+    intervals <- c(intervals, interval)
+  } how to fix this code
+56.W1 "how" held as modifier of the clause of no verb
+message: This for the most part shocked everyone, but what John didn't realize it gave the three girls a slightly concerning ego boost on their heritage.
+57.W1 "for" held as modifier of the clause of "shocked"
+57.W2 "the" held as modifier of the clause of "shocked"
+57.W3 "most" held as modifier of the clause of "shocked"
+57.W4 "part" held as modifier of the clause of "shocked"
+message: produce a structured paragraph for the body of an academic essay according to the following: the paragraph should have linking words for as it progresses.
+59.W1 "for" held as modifier of the clause of "should have"
+message: A dialogue of a professor with his colleague professor on the film 'Hobbit" and its special effects , however one who started the dialogue didn't like the film.
+60.W1 "however" held as discourse of the clause of "did n't like"
+message: also mixed up between socket weld, sealed weld and threaded all joints have be categories separately please do the careful review and don’t mix up again meanwhile for your reference I added my calculation file with final evaluation .
+61.W1 "also" held as modifier of the clause of "mixed"
+61.W2 "up" held as modifier of the clause of "mixed"
+61.W3 "separately" held as modifier of the clause of "have be"
+61.W4 "please" held as discourse of the clause of "do"
+61.W5 "up" held as modifier of the clause of "do n’t mix"
+61.W6 "again" held as modifier of the clause of "do n’t mix"
+61.W7 "meanwhile" held as modifier of the clause of "added"
+message: “Act as a professional writer specializing in {“The Impact of Artificial Intelligence on the Future of Work”}. Write a comprehensive and showcases your expertise in the field.
+62.W1 "a" held as modifier of the clause of "Write"
+62.W2 "comprehensive" held as modifier of the clause of "Write"
+message: Please give me a list of possible created items (can be magical but dont need to be) or alternatively activities that the player characters can make/do and functions including descriptions for both level 1 and 2 of the Mason room.
+63.W1 "Please" held as discourse of the clause of "give"
+63.W2 "magical" held as modifier of the clause of "can be"
+63.W3 "alternatively" held as modifier of the clause of "can make"
+message: The future of insurance in ANZ
+With seamless and innovative digital experiences, we predict that successful insurance organisations in 2025 will be able to:
+64.W1 "able" held as modifier of the clause of "will be"
+64.W2 "to" held as modifier of the clause of "will be"
+message: Write me an engaging eciting short story that I can present in five minutes about the development of cooperativsin emiglia romania and how they posively affected the region.
+65.W1 "posively" held as modifier of the clause of "affected"
+message: Enumerate and describe gear ratios optimal for competitive track and fixed gear cycling that use prime or odd numbered chainrings and rear sprockets.
+66.W1 "optimal" held as modifier of the clause of "describe"
+message: What if: What if Naruto was a Water dragons (Water dragons are based on fish and other forms of aquatic life, with their bodies being blue (or light purple) and their ears resembling fish fins.
+67.W1 "if" held as modifier of the clause of no verb
+67.W2 "blue" held as modifier of the clause of "being"
+67.W3 "or" held as discourse of the clause of "being"
+67.W4 "light" held as modifier of the clause of "being"
+67.W5 "purple" held as modifier of the clause of "being"
+message: For an RPG video game, how could I incorporate Customisable Matte painting story slides, where your Character in the Matte painting looks exactly like whatever you make them look in the character customiser.
+68.W1 "how" held as modifier of the clause of "could incorporate"
+68.W2 "exactly" held as modifier of the clause of "looks"

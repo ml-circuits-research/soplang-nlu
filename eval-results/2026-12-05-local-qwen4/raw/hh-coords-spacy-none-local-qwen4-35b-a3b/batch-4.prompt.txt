@@ -1,0 +1,41 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a COORDINATION: parts joined side by side (by a conjunction or a comma). Answer:
+OK = the parts are exactly the things joined
+MISSING = a joined part is left out, or a part is cut short
+EXTRA = a part is not joined with the others (it belongs elsewhere), or a part holds more than what is joined
+A command cannot be joined with a clause that depends on another word (after "if", "so", "that", a relative word).
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: I bought apples, pears and plums at the market.
+1.K1 parts: "apples" + "plums"  ->  1.K1 MISSING
+message: She sang and he played the piano.
+2.K1 parts: clause of "sang" + clause of "played"  ->  2.K1 OK
+message: The dog that barks and bites is mine, and the cat sleeps.
+3.K1 parts: clause of "barks" + clause of "bites"  ->  3.K1 OK
+3.K2 parts: clause of "bites" + clause of "sleeps"  ->  3.K2 EXTRA   (it joins "is" with "sleeps")
+message: Ask him how he did it and why.
+4.K1 parts: "him" + "why"  ->  4.K1 EXTRA
+message: Move the star so it sits low, then color it red.
+5.K1 parts: clause of "sits" + clause of "color"  ->  5.K1 EXTRA   ("then" joins "move" and "color")
+message: Workshops or meetings for teachers and parents.
+6.K1 parts: "Workshops" + "meetings"  ->  6.K1 OK
+6.K2 parts: "teachers" + "parents"  ->  6.K2 OK
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: Think of Lord of the Rings, when Bilbo is celebrating his eleventy-first birthday—it clues us in to how long hobbits live.
+95.K1 parts: clause of "Think" + clause of "clues"
+message: In this assignment, you are to implement an end-to-end program execution pipeline that compiles source code directly to the runtime backend objects, and then run the compiled program.
+96.K1 parts: clause of "implement" + clause of "run"
+message: Consider a Scheme representation of Roman numerals where, for example, the number XI is represented as the list of symbols '(X I). Let r1 and r2 be two Roman numerals in that form.
+98.K1 parts: "r1" + "r2"
+message: Back in my country, Iran, people have to endure crushing poverty, and people may not be able to comprehend what it really means.
+99.K1 parts: clause of "have" + clause of "be"
+message: If 3 of Teairra's shirts are plaid and 5 of Teairra's pants are purple, how many shirts and pants does Teairra has which are neither plaid nor purple?
+100.K1 parts: clause of "are" + clause of "are"
+100.K2 parts: "how many shirts" + "pants"
