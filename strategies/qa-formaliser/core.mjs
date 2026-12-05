@@ -148,7 +148,7 @@ For each message write its id line (T1, T2, ...) and then:
 - one line per verb that makes a clause: C<k> verb=<n> aux=<n,n or -> neg=<n or -> form=<form>
 - one line per part with no verb that stands by itself (a title, a list item, a heading, "Thanks", a question with no verb): F<k> words=<first>-<last>
 - one line with the words said to the listener: D <n,n or ->`,
-    rules: `1. Every verb makes a clause: main verbs, a verb after "to", a verb after "if", "when", "because", "that", "which", "who", "how", "what", a participle or gerund that has words of its own ("stored on my phone", "using Python", "facing left"), and a gerund after a verb ("stop gossiping", "keep running").
+    rules: `1. Every verb makes a clause: main verbs, a verb after "to", a verb after "if", "when", "because", "that", "which", "who", "how", "what", a participle or gerund that has words of its own ("stored on my phone", "using Python", "facing left"), a gerund after a verb ("stop gossiping", "keep running"), and a participle right after the noun it describes ("the work done", "the file attached").
 1b. "based on", "according to", "due to", "compared to", "given" before a noun are linking words, not verbs.
 2. verb = the main verb. aux = helping verbs before it: can, could, will, would, shall, should, may, might, must, do, does, did, am, is, are, was, were, be, been, being, have, has, had, 's, 're, 'll, 'd, 've, 'm when another verb follows. neg = not, n't, never.
 3. A form of "be", "have" or "do" that is the only verb of its clause is the verb.
@@ -163,7 +163,7 @@ For each message write its id line (T1, T2, ...) and then one line per noun phra
 Write "none" when the message has no noun phrase.`,
     rules: `1. A noun phrase is a noun with the words before it that describe it: the, a, an, this, that, these, my, your, his, her, our, their, its, some, any, every, each, all, no, which, what, how many, numbers, adjectives, and nouns that describe ("the sales team").
 2. A pronoun (I, you, me, it, we, they, them, this, that, something, everything, anyone, one), a name, a number alone, "what", "who" or "which" standing alone is a noun phrase of one word.
-3. A noun phrase never holds a verb of the clauses, a linking word (of, in, on, at, for, to, with, from, by, about, into, between, than, as, like, per, "'s"), a conjunction (and, or, but), or "that", "which", "who" opening a clause that describes a noun.
+3. A noun phrase never holds a verb of the clauses, a linking word (of, in, on, at, for, to, with, from, by, about, into, between, than, as, like, per, "such as", "'s"), a conjunction (and, or, but), or "that", "which", "who" opening a clause that describes a noun.
 4. A linking word splits: "the capital of Peru" is "the capital" and "Peru"; "Anna's answer" is "Anna" and "answer".
 5. head = the main noun, usually the last noun of the phrase. In a name of several words the last word is the head. A title in quotes, a code snippet or a quoted passage mentioned as one thing is one noun phrase whose head is the whole run: head=<first>-<last>. A number or a letter right after a noun labels it and stays in the phrase with the noun as head ("block 7", "chapter 3").
 6. An adjective after the noun, after "is" or after a verb like "make" or "keep" is not in a noun phrase ("the box is red", "make it bigger").
@@ -202,7 +202,8 @@ Answers for a clause C or a part F:
 Rules:
 1. "of" after a noun phrase starts at that noun phrase. For "'s" the start is the thing owned and the end is the owner.
 2. A preposition after a verb and its object starts at the clause when it says where, when, how or why of the action; at the noun phrase before it when it says which thing.
-3. "to" before a verb: from = the clause or noun phrase before it, to = the clause of that verb.
+3. "to" before a verb is always a marker, never a modifier: from = the clause or noun phrase before it, to = the clause of that verb ("how to use it": "to" is marker from=<the clause of "how", or the clause before> to=<the clause of "use">).
+3b. A linking word of several words ("such as", "next to", "due to", "because of", "in front of", "according to"): every word of it gets the same marker line.
 4. "that", "which", "who" opening a clause that describes a noun: marker from=<that noun phrase> to=<the clause>.
 5. if, because, when, while, so that, unless: marker from=<the main clause> to=<the clause it opens>.
 6. A member of a group has no role of its own: the group answers (K1 complement of=C1).
