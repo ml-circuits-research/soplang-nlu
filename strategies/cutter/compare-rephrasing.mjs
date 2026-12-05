@@ -19,12 +19,12 @@ for (const f of ['train.jsonl', 'dev.jsonl', 'test.jsonl']) for (const r of load
 }
 const pct = x => (100 * x).toFixed(1) + '%'
 const noKind = rows => rows.map(r => ({...r, pieces: r.pieces.map(p => ({...p, kind: 'main'}))}))
-console.log('| Writer | texts | exact cut | exact (no kinds) | boundary F1 | piece F1 | attach (found) | pieces per text, writer / circuit |')
-console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |')
+console.log('| Writer | texts | exact cut | exact (no kinds) | boundary F1 | piece F1 | attach (found) | pieces per text, writer / circuit | exact 1-10 / 11-20 / 21-40 / 41+ |')
+console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |')
 for (const [w, xs] of Object.entries(byWriter)) {
   const refs = xs.map(x => x.ref), ans = new Map(xs.map(x => [x.ans.id, x.ans]))
   const s = score(refs, ans)
   const s2 = score(noKind(refs), new Map(xs.map(x => [x.ans.id, {...x.ans, cut: x.ans.cut.map(l => l.replace(/^(P\d+) \w+/u, '$1 main'))}])))
   const pw = xs.reduce((a, x) => a + x.ans.cut.length, 0) / xs.length, pc = xs.reduce((a, x) => a + x.ref.pieces.length, 0) / xs.length
-  console.log(`| ${w} | ${xs.length} | ${pct(s.exact)} | ${pct(s2.exact)} | ${pct(s.boundaryF1)} | ${pct(s.pieceF1)} | ${pct(s.attachFound)} | ${pw.toFixed(2)} / ${pc.toFixed(2)} |`)
+  console.log(`| ${w} | ${xs.length} | ${pct(s.exact)} | ${pct(s2.exact)} | ${pct(s.boundaryF1)} | ${pct(s.pieceF1)} | ${pct(s.attachFound)} | ${pw.toFixed(2)} / ${pc.toFixed(2)} | ${['1-10', '11-20', '21-40', '41+'].map(k => s.byBucket[k] ? `${pct(s.byBucket[k].exact / s.byBucket[k].n)} (${s.byBucket[k].n})` : '-').join(' / ')} |`)
 }
