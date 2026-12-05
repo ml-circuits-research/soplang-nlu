@@ -7,7 +7,8 @@
 // prompt is one argument too (120 KB); kiro reports credits (cost.credits) and context use, not tokens.
 // `local:<name>` (e.g. local:qwen4-35b-a3b) posts to the local llama-server of tools/local-llm.sh (OpenAI-compatible
 // /v1/chat/completions at LOCAL_LLM_URL, default http://127.0.0.1:8090); effort becomes reasoning_effort (none/off =
-// no thinking); tokens are in cost.usage (input_tokens, output_tokens), the server's timings in cost.timings.
+// no thinking); temperature from LOCAL_LLM_TEMPERATURE (default 0.3; the server's own default, 1.0, is too random for
+// structured answers); tokens are in cost.usage (input_tokens, output_tokens), the server's timings in cost.timings.
 // Returns {status, stdout, stderr, answer}; the caller owns `dir` (an empty folder) and removes it.
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
@@ -50,7 +51,7 @@ export function llmCall(text, {model, effort, dir}) {
   }
   if (model.startsWith('local:')) {
     const url = (process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
-    writeFileSync(join(dir, 'request.json'), JSON.stringify({model: model.slice(6), messages: [{role: 'user', content: text}], ...(effort ? {reasoning_effort: effort} : {})}))
+    writeFileSync(join(dir, 'request.json'), JSON.stringify({model: model.slice(6), messages: [{role: 'user', content: text}], temperature: +(process.env.LOCAL_LLM_TEMPERATURE ?? 0.3), ...(effort ? {reasoning_effort: effort} : {})}))
     const run = spawnSync('curl', ['-sS', '--max-time', '1800', '-H', 'Content-Type: application/json', '--data-binary', '@' + join(dir, 'request.json'), url], {...options, input: ''})
     let e = null
     try { e = JSON.parse(run.stdout) } catch {}
