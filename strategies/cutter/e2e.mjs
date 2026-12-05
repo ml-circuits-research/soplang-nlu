@@ -3,6 +3,7 @@
 // qa-formaliser, join with cut-then-read's join, and check validity.
 //   node strategies/cutter/e2e.mjs <rows.jsonl> <out dir> (--ckpt=<cutter ckpt dir> [--style=deepseek-flash] | --cuts=<answers.jsonl of write.mjs>) [--readers=brainvss,brainvss-standalone,qa] [--max=20]
 //        [--qa-engine=agy:gemini-4-hydrogen-low] [--qa-cache=<dir>]
+// --attach-all=1: use the attach answer of every piece (models trained on cut-from-circuit data).
 // --max: merge pieces back along their attachments up to that many words (cut-then-read mergePieces); default 0.
 // Writes <out>/cuts.jsonl and <out>/readings-<reader>.jsonl ({id, text, bucket, sop, valid, problems, pieces}).
 import {writeFileSync, mkdirSync} from 'node:fs'
@@ -40,7 +41,9 @@ const cuts = new Map()
 for (const r of rows) {
   const o = pred.get(r.id), {pieces, how} = usable(r.text, o?.cut ?? [])
   const attach = new Map()
-  for (const p of attachItems(pieces)) { const a = how === 'as given' ? o.attach[p.id] : undefined; if (a === 'none' || (typeof a === 'number' && !p.words.includes(a) && !p.joint.includes(a))) attach.set(p.id, a) }
+  // --attach-all: every piece's attach answer is used, also a main piece without a joint (a coordination with no
+  // conjunction; models trained on circuit-derived cuts answer "none" for an untied piece)
+  for (const p of opt('attach-all') ? pieces : attachItems(pieces)) { const a = how === 'as given' ? o.attach[p.id] : undefined; if (a === 'none' || (typeof a === 'number' && !p.words.includes(a) && !p.joint.includes(a))) attach.set(p.id, a) }
   const merged = +opt('max', 0) ? mergePieces(r.text, pieces, attach, +opt('max', 0)).pieces : pieces
   cuts.set(r.id, {pieces: merged, attach, how})
 }

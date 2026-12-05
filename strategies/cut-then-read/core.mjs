@@ -308,11 +308,13 @@ export function join(text, pieces, readings, attach, second = null) {
     if (where(a) === null || where(a) !== where(b)) disputed.push(p.id)
   }
   let tie = 0
+  const madeCoord = new Map()   // clause id -> the coordination this join made with it as a conjunct
   for (const p of pieces) {
     const {top} = info.get(p.id) ?? {}
     const jointSpan = p.joint.length ? [Math.min(...p.joint) - 1, Math.max(...p.joint) - 1] : null
     const answer = attach.get(p.id)
-    const isItem = attachItems(pieces).includes(p)
+    // a main piece without a joint is tied only when an attach word is given (a coordination with no conjunction)
+    const isItem = attachItems(pieces).includes(p) || (p.kind === 'main' && typeof answer === 'number')
     if (!isItem) continue
     let target = typeof answer === 'number' ? startAt(answer) : null
     if (p.kind === 'main') {
@@ -324,7 +326,16 @@ export function join(text, pieces, readings, attach, second = null) {
         if (!k.slots.some(s => s.ref === conj)) { k.slots.unshift({key: 'conjunct', ref: conj}); k.slots.push({key: 'conjunction', span: jointSpan}); continue }
       }
       if (conj && top && conj !== top && allById.get(top).type !== 'syntax.coordination') {
-        wires.push({id: 'k' + (++tie), type: 'syntax.coordination', slots: [{key: 'conjunct', ref: conj}, {key: 'conjunction', span: jointSpan}, {key: 'conjunct', ref: top}]})
+        const conjunction = jointSpan ? [{key: 'conjunction', span: jointSpan}] : []
+        // the earlier clause is already a conjunct of a coordination made here ("A, B and C"): one coordination
+        const had = madeCoord.get(conj)
+        if (had) { had.slots.push(...conjunction, {key: 'conjunct', ref: top}); madeCoord.set(top, had); continue }
+        const k = {id: 'k' + (++tie), type: 'syntax.coordination', slots: [{key: 'conjunct', ref: conj}, ...conjunction, {key: 'conjunct', ref: top}]}
+        wires.push(k); allById.set(k.id, k); madeCoord.set(conj, k); madeCoord.set(top, k)
+        // a relation made here that ends at the earlier clause now ends at the coordination: the two clauses stand
+        // together inside it ("if A and B, ..."); rules.md: the earlier wire a coordination joins can be a wire
+        // that holds it
+        for (const r of wires) if (r.type === 'syntax.relation' && /^r\d+$/u.test(r.id)) { const to = r.slots.find(s => s.key === 'to'); if (to.ref === conj) to.ref = k.id }
         continue
       }
       // no earlier clause to join: the joint is a word said to the listener on the piece's clause ("And then ...")
