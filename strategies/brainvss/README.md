@@ -47,7 +47,9 @@ Options (or environment variables):
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
 directly and explicitly requests three readings.
 
-**The installed model.** Since 2026-12-05 00:29 `.local-data/brainvss/model/current` points to `v14-ka-c14-slim`
+**The installed model.** Since 2026-12-05 17:36 `.local-data/brainvss/model/current` points to `v16ns-ka-c17ns-slim`
+(c14 plus one epoch on the v15 records and 27,804 clause pieces cut by the tiny cutter, circuits derived from the judged
+real-segment labels; v3: NLU 91.0%, real pieces 70.6%). From 2026-12-05 00:29 it pointed to `v14-ka-c14-slim`
 (c13 plus a second epoch on the v14 records; v3: NLU 90.5%, real pieces 69.0%). From 2026-12-04 21:30 it pointed to `v14-ka-c13-slim`
 (c9 plus one epoch with 33,443 real-segment labels; v3: NLU 90.8%, real pieces 67.1%). From 18:24 to 21:30 it pointed to `v12-ka-c11-slim`
 (25.9 MB, run `e1/runs/v12-ka-c11`: c9 plus one epoch with the real-segment labels; greedy first reading, no
