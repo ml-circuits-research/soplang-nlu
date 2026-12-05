@@ -19,8 +19,8 @@ from net import VSA, LogReg
 
 L = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/rvss/model/'
 TYPES = ['M', 'nominal', 'relation', 'clause', 'coordination']
-WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntactic/general), plausible, codex, pick (d20: accepted_by)
-ORIGINS = ['spacy', 'agreement', 'judge', 'written', 'general', 'plausible', 'codex', 'pick']   # prep.py's origin codes
+WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.0, 8: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntactic/general), plausible, codex, pick (d20: accepted_by), real-segment (d21r: judged real-segment rows and the pieces derived from them)
+ORIGINS = ['spacy', 'agreement', 'judge', 'written', 'general', 'plausible', 'codex', 'pick', 'real-segment']   # prep.py's origin codes
 
 
 def load(name, split, maxw):
