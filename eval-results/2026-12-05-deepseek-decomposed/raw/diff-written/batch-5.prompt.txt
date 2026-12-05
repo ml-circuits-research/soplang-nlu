@@ -1,0 +1,899 @@
+You are a careful judge of syntactic circuits. First the judges' RULES, then a TASK, then ROWS.
+
+RULES
+# Rules for judging a syntax circuit
+
+Read these rules before every packet, and again in the middle of a long one.
+Each line of a packet holds one message (`text`) and one circuit written for it (`sop`) in the `syntax` schema, version 3. The circuit comes from a formalizer that saw the message and nothing else: no context, no knowledge of the world. A next layer reads the circuit later, with context, and decides what the message means.
+
+Judge each line by one question:
+
+**Can the next layer continue from this circuit by completing it, or must it first undo a wrong statement?**
+
+If it can continue, the circuit is acceptable: grade L8. If it must undo a statement, or if something the words give is lost, reject it. A rejection must quote the words and name the wrong statement or the lost information. **If you cannot quote the words, the circuit is acceptable.**
+
+Judge each line by itself. The same message can stand in several lines with different circuits, and several of them can be acceptable. Do not compare a circuit with the one you would have written.
+
+## The schema
+
+| Wire | What it is | Keys |
+| --- | --- | --- |
+| `syntax.clause` | one verb with what belongs to it, or a group of words with no verb | `form`, `verb`, `auxiliary`, `negation`, `subject`, `complement`, `modifier`, `discourse`, `ellipsis` |
+| `syntax.nominal` | the words that describe one thing | `head`, `dependent` |
+| `syntax.relation` | a tie between two wires | `from`, `to`, `marker`, `negation`, `attachment` |
+| `syntax.coordination` | wires put side by side | `conjunct`, `conjunction` |
+
+`form` is `imperative`, `declarative`, `interrogative`, `fragment` (the clause has no verb) or `nonfinite` (a verb form that cannot make a sentence by itself: "facing left", "delete it" after "to"). `complement` holds the nominals the verb takes, whatever they are to it. `modifier` holds words that are neither nominals nor markers: "red", "slightly", "up". `discourse` holds words said to the listener: "please", "hey", "thanks". `marker` is the linking word: a preposition, "'s", "if", the "to" of an infinitive. Dataset labels omit `attachment=ambiguous` and choose one start per relation. Readers can express uncertainty across one to three readings. `ellipsis` on a fragment names the clause whose verb it shares.
+
+A program has already checked that every word of the message stands in exactly one value. Punctuation stands in no wire.
+
+## What must be right
+
+1. The split into clauses, and the `form` of each clause.
+2. The `verb` of each clause, or that it has none. Its `auxiliary` and `negation` words.
+3. Whether a fragment shares the verb of another clause (`ellipsis`).
+4. Which words form each nominal, and which word is its `head`.
+5. The `subject`, when the words show one. Which nominals are complements of which clause.
+6. The end of every relation, its `marker`, and its start when the words settle it.
+7. The conjuncts of every coordination.
+
+## Where several readings pass
+
+- The start of a relation with a marker: the clause, or any nominal of that clause that grammar allows, with or without `attachment=ambiguous`.
+- Which earlier wire a coordination joins, when grammar allows several: "profit by ship mode and customer segment".
+- A word that grammar allows as a noun or as a verb: "make y axis scale linear".
+- A misspelt or unknown word, held where it stands, when the words do not settle what it is.
+
+## What is not judged
+
+- What a complement is to the verb (who receives, what is given), and what a modifier says (manner, result, degree, direction).
+- Which clause holds a `discourse` word. The order and the names of the wires.
+- Whether a question is meant as a request. What a pronoun refers to.
+- Whether the request makes sense, and anything only context or knowledge of the world would settle.
+
+## Grades
+
+Give L8, or the first of L1 to L6 that applies.
+
+| Grade | When |
+| --- | --- |
+| L8 | Acceptable. |
+| L1 | A clause that the circuit writes is wrong. Its `form` is wrong: a clear question written as `imperative` or `declarative`, or the reverse; a clause with a verb written as `fragment`. Its `verb` is a word that is no verb here, or an auxiliary while the main verb stands elsewhere. An `auxiliary` or `negation` word is held in another place, or negates the wrong clause. Words of one written clause are held in another. A fragment that clearly shares a verb ("make A blue and B green") has no `ellipsis`, or names the wrong clause. |
+| L2 | A word with content is held in `discourse`, so its place in the sentence is lost. |
+| L3 | Words stand in the wrong wire, or a tie is wrong. The words of one nominal are split between wires, or two nominals are merged. The `head` is wrong. The `subject` is wrong, or subject and complement are swapped. A nominal is the complement of the wrong clause. A relation has the wrong end, a `marker` that is no linking word, or a start the words rule out, such as a nominal of another clause. A linking word is held as a modifier or a dependent. A coordination has a wrong conjunct. |
+| L4 | The circuit states what the message does not say: `ellipsis` on a fragment that shares no verb ("move the box, and thanks"); a `subject` the words do not show; a relation or a coordination between wires that the message does not relate. |
+| L5 | A clause of the message is not written: its verb is held as a modifier, a dependent, a head or a discourse word, and no clause has it as `verb`. |
+| L6 | Something is left untied inside a clause's own structure. A nominal is tied to nothing in the clause it belongs to. A pairing the words give is not written: "x 120" with "120" in another wire and tied to nothing, a measure not tied to the relation it measures, measures paired with words ("160 wide and 100 high") without saying which goes with which. Ties between clauses and sentences (owner, 2026-11-28) are recommended, not required: a part that refers to an earlier sentence or paragraph (thanks, a comment, a clarification, a reason, the next step) should be tied to what it refers to when the circuit can say so, also across a full stop or a semicolon, dash or colon; left untied, it is acceptable, because the wires keep the order of the message and such references are resolved by later steps of the pipeline, like pronouns. A circuit that writes its wires out of the message's order, so that the order of the parts is lost, is L6. Punctuation never decides a tie by itself. |
+
+## Settled cases
+
+- "Could you move it?" is one `interrogative` clause: "Could" is an `auxiliary`, "you" the `subject`.
+- A form of "be" that is the only verb of its clause is the `verb`.
+- "That would help" and "I appreciate it" are clauses with their verb, not discourse words. "Thanks" or "Hey" alone is a fragment with the word in `discourse`. In a detached "Hi assistant", "Hey assistant" or "Hello assistant", both words address the listener. Before a comma and a finite request, their usual place is the request clause’s `discourse`.
+- A message or a part with no verb ("pie radius smaller", "legend on the right", "a fireplace") is a `fragment`. Its nominals that are not the end of a relation are its `complement`. A noun made its `verb` is L1.
+- An elliptical tag ("would you", "if you can") may be a clause of its own with the auxiliary as `verb`.
+- A word after the verb that is neither a nominal nor a marker is a `modifier`: "tidy up", "move it left".
+- "make the box red": "red" is a `modifier` of the clause, since "the box" is a complement. "with outline gold": "gold" is a `dependent` of "outline", since "outline" ends a relation with a marker.
+- The "to" of an infinitive is the `marker` of the relation that ends at the nonfinite clause. When nothing stands before it ("to fix the details, edit the members"), the relation starts at the main clause.
+- "two inches from the edge": the measure is a nominal, and the relation marked "from" starts at it.
+- "of" after a nominal: the relation starts at that nominal or at its clause, never at another nominal.
+- A question word stands where grammar puts it: a `dependent` in "what colour", the `head` of a nominal in "what is this?", a `modifier` in "where is it?". A direct question with a subject before "be" and "what" or "which" in its complement is `interrogative` even without inversion or a question mark.
+- A name of several words ("Team lunch", "Sales 3") may stand whole in `head`, or with its last word as `head` and the others as `dependent`. For an unquoted two-word proper name, the usual training label puts the first word in `dependent` and the last in `head`. A two-word quoted title usually stands whole in `head`.
+- A participle or a subordinate clause tied to nothing is L6. Any relation to its clause or to the nominal it describes is enough.
+- A number or a name right after a noun ("block 2", "x 120", "the node Intro") may be a `dependent` in that noun's nominal, or a nominal of its own tied to the noun by a relation without a marker. Both pass. Left tied to nothing, it is L6. A word, letter or phrase cited after a noun that says what kind of expression it is ("the letter q", "the word bombs", "the word 'SALE'") follows the same rule: the noun is the `head`, and the cited expression is a `dependent` or a nominal of its own tied to it by a relation without a marker. Both pass. The cited expression as `head` with that noun as a `dependent` fails: L3.
+- When a time nominal consists of an hour and its half-day suffix, the suffix is the `head` and the hour its `dependent`. When it consists of a clock time and a zone abbreviation, the clock time is the `head` and the zone its `dependent`.
+- A conjunction between two words that describe the same noun ("a savings and credit sacco", "a great and wonderful day", "kind and uplifting words") is a `dependent` of that noun's nominal, written between the two words: it passes, because the schema has no wire that joins two dependents (judged labels: 1,301 against 40). A coordination of two nominals also passes where grammar allows that reading ("the red and the blue box").
+- A word that grades a linking word ("right behind", "just above") may be a `modifier` of the clause the relation belongs to.
+- An opening "then" that gives the order of an action is a clause `modifier`. As a connective addressed to the listener, "and", "then" or "so" with nothing before it to join is `discourse`. So is a conjunction between two `modifier` words of one clause ("flat and dry"): the schema has no wire for that pair.
+- A quantity phrase before a noun ("a pair of trees", "a couple of boxes", "all of the cushions", "every one of the clouds") may be held as `dependent` words of that noun.
+- Two bare nouns side by side after a marker ("with id neck", "type radar"): either may be the `head`.
+- A fixed phrase of time or manner ("from now on", "after that", "for now", "side by side", "at once") may be held whole as a `modifier`.
+- A participle that names or describes ("a group called g2", "a bird facing left") is the `verb` of a nonfinite clause tied to the thing. Written as the `marker` of a relation between the thing and its name, it also passes.
+- A command needs its verb. When the first word of a message with no other verb can be a noun or a verb ("book design review", "schedule the kickoff"), it is the `verb`; held as a noun in a fragment, the command is lost: L1.
+- Words that grade a graded word ("a bit longer", "way shorter", "a little smaller") are `modifier` words of the clause, as one run or word by word; "a bit" or "a little" may also stand as a nominal of its own (a measure). A nominal whose `head` is the graded word ("a bit longer" with head "longer") or the lone grading word ("way") fails: L3.
+- Words said to the listener that are mentioned as content ("a paragraph saying Thank you", "add the paragraph Please review") are that content: a nominal, or a clause tied to the word of saying. Held as `discourse`, the content is lost: L2.
+- A day, an hour or a length of time set off by commas after a phrase with a marker ("book the sync at 16:00, Friday, for 60 minutes") belongs to the clause: a relation from the clause with no marker passes, and so does a coordination with the time before it. A coordination with what the verb acts on states a second thing acted on: L3.
+- "left of the hill", "right of the road": "left of" may be one `marker`, or "left" a nominal or a clause `modifier` with the relation marked "of" starting at the clause or at "left". A relation marked "of" that starts at the thing placed ("a gazelle of the hill") fails: L3.
+- A clause that opens with a question word after a verb of telling or asking ("tell me which events are scheduled") must be tied to that verb's clause; any relation is enough. Untied it is L6.
+- "let's add a box", "let us put it there": "let" is the `verb`; "'s" or "us" is a nominal that is its `complement`, and may be the `subject` of the nonfinite clause of "add", tied to the clause of "let". Holding "let's" or "let us" as `discourse` words of an imperative clause of "add" also passes. When two coordinated verbs together form the complement of "let", tie their coordination to "let" and give both verbs `nonfinite` form. "'s" or "us" as the `subject` of "let", or "add" written as a declarative clause, fails: L1.
+- A verb can take a whole bare nonfinite clause as its complement. When a relation ties the clauses and the embedded clause has its own explicit subject, the outer verb need not also reference that subject as a nominal complement if the grammar allows the whole-clause reading.
+- A search fragment may list several search terms as complements. When a reading explicitly makes one term describe a coordinated group, the tie must reach the whole group. Ordinary nominal grouping still applies within each term.
+- "everything else", "something else", "anyone else": one nominal, with "else" a `dependent` of the pronoun. "else" held as a `modifier` of a clause splits the nominal: L3. A description immediately after "something" that identifies what is wanted belongs in its nominal as a `dependent`. A separate result, time or manner belongs to the clause.
+- A clause that opens with a question word inside another clause ("tell me where it is", "show what I said", "how the picture goes" after a verb) states: its form is `declarative`, and it is tied to the clause it belongs to. Written as `interrogative` it is L1. A clause that asks, at the start of a sentence ("where is it?"), is `interrogative`.
+- "the Gate box should go right under Path, and align their tops", "the Q3 title should be Arial and keep everything inside the page margins": a verb after "and" or "then" that follows a clause with a `subject` and an `auxiliary`, in the form that auxiliary takes, may share them: a clause with no subject of its own, `declarative` or `nonfinite`. Written as a command, `imperative`, it passes too. Grammar allows both readings; which one is meant is for the next layer.
+- A word of place after a nominal ("near the lake there", "the one above") may be a `dependent` of that nominal or a `modifier` of the clause: grammar lets it describe either. A word of time or order cannot describe a noun from where it stands ("orders by week first", "beside the sun next", "the shed walls too", "now a second wooden boat"): it is a `modifier` of the clause; held as a `dependent`, it fails: L3.
+- A word after a nominal that is a `complement` of its clause and says how the thing should be is a `modifier` of the clause, also in a part with no verb: "font bigger", "bar gap small", "line thinner", "pie radius smaller". So is the word after a measure: "move block 6 two spaces left", "the dog a size bigger", with "two spaces" and "a size" nominals of their own. Held as a `dependent` of the nominal, the word becomes part of the description by which the thing is found: L3.
+- A word that grades a linking word says nothing about the thing before it. It may be a `modifier` of the clause the relation belongs to (the clause that holds the start of the relation, not a participle clause that only stands near it), or stand in the `marker` with the linking word ("right on"). Held as a `dependent` of a nominal ("a small girl with a smiling face right on the swing" with "right" in the nominal of "face" or of "girl"), it fails: L3.
+- "And", "Then" or "So" at the start of a later sentence ("sweep the two yellow blocks from the board. And after that, build two red blocks") may be a `discourse` word, as at the start of a message, or the `conjunction` of a coordination of the clauses of the two sentences. "Now" at the start of a message or a sentence ("now lean the lamp to the left") may be a `discourse` word or a `modifier` of its clause. Each way passes.
+- "Have the legend switched on.": a message that opens with "have", a nominal and a participle, with no question mark, is a command. "Have" is the `verb` of an `imperative` clause, "the legend" its `complement`, and the participle the `verb` of a `nonfinite` clause tied to that clause or to "the legend". Written as an `interrogative` clause with "Have" as `auxiliary`, it fails: L1.
+- A clause with a marker that stands between two clauses, after a dash, a semicolon or a full stop and before a comma, opens the clause after the comma: in "flip the slice labels over to a medium distance — while you're at it, give it the title Where the money goes" the relation marked "while" starts at the clause of "give" or at a nominal of it. Started at the clause before the dash, it fails: L3.
+- A clause that ends a relation with a marker ("so it sits under the table", "if you build two purple blocks") stands inside the clause where the relation starts. A command or a question cannot stand inside another clause, so a coordination that joins an `imperative` or `interrogative` clause with such a clause has a wrong conjunct: L3. In "move the star so it sits under the table, then give it a thin outline", "then" joins "give" with "move". Two clauses inside one relation may be joined ("so each layer can be told apart and every colour is explained").
+- The earlier wire a coordination joins is the wire that ends right before the conjunction, or a wire that holds it. A coordination with a clause between two of its conjuncts that belongs to none of them fails: L3. In "I walked the team through Sales …; … so as a first pass make the matrix colour scale transparent green to blue, then we revisit next week, and give it the title …", "and" cannot join "give" with "I walked" across "make".
+- The quantity phrase of the case "a pair of trees" may be any word of quantity, a number among them, before "of" and a nominal: "any of my meetings", "each of the flowers", "one of the birds", "all of them". Held as `dependent` words of the nominal after "of", or as a nominal of its own with the relation marked "of" starting at it, both pass. The usual form for "one of" before a determiner is a nominal headed by "one" with the "of" relation starting there.
+- A nominal that opens a message or a sentence and is tied to nothing ("Bank of America how much do I owe the internet company?", "Gina, could you arrange a ride?", "Help. I have a stolen card!") stands in a `fragment` clause as its `complement`. That clause may be written right after the nominal or as the last wire of the message, after the clauses that follow: the nominal's own wire stands first, so the order of the parts is kept. Both pass. When the fragment adds only the reference to that opening nominal, the usual placement is last.
+- "from high to low order", "from low to high order": "low order" (or "high order") may be one nominal with "order" as `head` and "low" as a `dependent`, the end of the relation marked "to"; "high" is the end of the relation marked "from". It passes.
+- "row M standard seats please": the first word can be a noun or a verb and the message has no other verb, so `row` as the `verb` of an `imperative` clause passes (the case of "book design review"). Since a letter or a number right after the noun names a thing with it ("row M", "gate 12"), "row M" held as a nominal of a `fragment` also passes.
+- A range of numbers or hours ("10-12", "9-5") counts as a number in the case "block 2": right after a noun ("away from the office 10-12 today") it may be a `dependent` of that noun's nominal or a nominal of its own tied to the noun or to the clause. As the `head` of the noun's nominal, with the noun as a `dependent`, it fails: L3. When "from" and "to" introduce the two consecutive numeric endpoints of a single range with one governor, both relations start at that governor.
+- Odd messages (owner, 2026-11-28): a message with no subject, no verb, a broken-off end, an agreement mismatch, scrambled or telegraphic word order, repeated or missing words, or a real-word slip ("set the axis nut inverted") is still given wires, and its only criterion is plausibility: every word of the message is placed on a syntactic key of some wire, the wires follow the message, and the reading is one a flexible reader could take. Do not reject such a circuit for the oddness of the message, nor ask which reading was meant; reject it only when a word is left out, a word is on a key no reading allows, or the order is lost. The folders syntactic/general/odd-sentences/ and syntactic/general/real-word-variants/ hold such messages on purpose (their labels are marked accepted_by "plausible"); later layers decide what the odd wires mean.
+
+## Whole turns, lists and quoted material
+
+Read each turn in surface order. A blank line separates blocks. A single line break can wrap a phrase. A heading stands on its own. Use the clause form its words support, or a fragment with a nominal complement for a bare heading. Keep the internal grammar of each sentence, including sentences inside an item or a quotation. Independent blocks can stand in order without an edge. Ordinary dependencies within a sentence still apply across a line wrap.
+
+A run of lettered, numbered or bulleted alternatives has a separate reading for each item in the same circuit. Keep the question as an interrogative. Give a verbal item its own clause, and a bare nominal item a fragment with that nominal as complement. An item number or letter is a nominal head attached to its item by a relation without a marker. Write the label once. Layout alone supplies neither an answer, a conjunction, a shared verb nor a subject. A list that grammatically continues a clause can fill its ordinary syntactic slot.
+
+For example, the complete circuit for `Which is it? A. This B. That` can be written as follows.
+
+```sop
+@q syntax.clause form=interrogative verb="is" subject=$it complement=$which
+@which syntax.nominal head="Which"
+@it syntax.nominal head="it"
+@a syntax.nominal head="A"
+@f syntax.clause form=fragment complement=$this
+@this syntax.nominal head="This"
+@ra syntax.relation from=$f to=$a
+@b syntax.nominal head="B"
+@g syntax.clause form=fragment complement=$that
+@that syntax.nominal head="That"
+@rb syntax.relation from=$g to=$b
+```
+
+A short quoted expression mentioned as a unit can be one nominal. For a passage presented for reading, preserve the clauses inside the quotation and their own forms. Keep the instruction outside it. Use an unmarked relation when a quoted clause is a grammatical argument. A separately presented passage following a completed instruction can stand alongside it in order. A direct question inside quotation keeps its interrogative form.
+
+For example, `Do this: “Is it? It is.”` admits the following circuit.
+
+```sop
+@i syntax.clause form=imperative verb="Do" complement=$this
+@this syntax.nominal head="this"
+@q syntax.clause form=interrogative verb="Is" subject=$it
+@it syntax.nominal head="it"
+@c syntax.clause form=declarative verb="is" subject=$other
+@other syntax.nominal head="It"
+```
+
+Keep the existing word alignment for Markdown and literal code. Punctuation omitted by the tokenizer needs no wire, including a hyphen bullet, quote delimiters and the period after a label. Symbols counted as words, including `#`, `*`, `+`, `>` and backticks, must be covered. A visible heading, bullet or quotation prefix can be a nominal head tied to the marked clause by an unmarked relation, just like an item label. Paired emphasis marks can stay with the marked surface or stand as literal symbols tied to it. A code span mentioned as a unit can be a single nominal head with its delimiters. A standalone fenced literal can be a fragment with that literal as its nominal complement. Keep words and operators in their original order.
+
+For example, for the heading `## This`, write a nominal with `head="##"`, a fragment with a nominal complement headed by `This`, and an unmarked relation from the fragment to the prefix. A following paragraph starts its own wires.
+
+## What you write
+
+For `packet-<k>.jsonl` write `verdicts-<k>.jsonl` in the same folder, one line for every line of the packet:
+
+```json
+{"n": 12, "grade": "L8", "note": ""}
+{"n": 13, "grade": "L3", "note": "'red' is held as a dependent of 'circle', but the words say 'the red box'"}
+```
+
+`n` is the number of the packet line. `grade` is L8, or one of L1 to L6. `note` is one sentence; for a rejection it quotes the words of the message in single quotes and names the wrong statement or the lost information. Then run `node check.mjs <k>` in that folder: it checks the format and says how many lines are judged.
+
+
+TASK
+For each message, two formalizers wrote circuits. They agree on most words; below are only the POINTS where they differ. Each point names some words of the message and says, word by word, how reading A holds them and how reading B holds them (which wire and key, and how that wire is tied). For each point, decide by the rules which reading is right for those words:
+A    - reading A is right and reading B is wrong here
+B    - reading B is right and reading A is wrong here
+BOTH - grammar allows both ("Where several readings pass", the settled cases)
+NEITHER - both are wrong here
+Decide each point by the words of the message alone. Neither reading is known to be the better one.
+
+ANSWER
+One line for every point, in row order, nothing else:
+<n>.<label> A|B|BOTH|NEITHER <one short reason>
+
+ROWS
+--- row 82
+message: Give each time you can the list of efficient KPIs to follow, the workshops or meeting to organize, the deliverables to produce.
+82.P1 words: Give
+   A: "Give": verb of the imperative (clause of "Give"), which is tied to nothing
+   B: "Give": verb of the imperative (clause of "Give"), which is start of tie to "each time", marker no marker
+82.P2 words: each time
+   A: "each": dependent of the noun phrase "each time", which is complement of (clause of "Give"); start of tie to (clause of "can"), marker no marker
+      "time": head of the noun phrase "each time", which is complement of (clause of "Give"); start of tie to (clause of "can"), marker no marker
+   B: "each": dependent of the noun phrase "each time", which is end of tie from (clause of "Give"), marker no marker; start of tie to (clause of "can"), marker no marker
+      "time": head of the noun phrase "each time", which is end of tie from (clause of "Give"), marker no marker; start of tie to (clause of "can"), marker no marker
+82.P3 words: the list
+   A: "the": dependent of the noun phrase "the list", which is complement of (clause of "Give"); start of tie to "efficient KPIs", marker "of"; start of tie to "the deliverables", marker no marker
+      "list": head of the noun phrase "the list", which is complement of (clause of "Give"); start of tie to "efficient KPIs", marker "of"; start of tie to "the deliverables", marker no marker
+   B: "the": dependent of the noun phrase "the list", which is start of tie to "efficient KPIs", marker "of"; conjunct of 
+      "list": head of the noun phrase "the list", which is start of tie to "efficient KPIs", marker "of"; conjunct of 
+82.P4 words: efficient KPIs
+   A: "efficient": dependent of the noun phrase "efficient KPIs", which is end of tie from "the list", marker "of"; start of tie to (clause of "follow"), marker "to"; start of tie to ( "the workshops" + "meeting"), marker no marker
+      "KPIs": head of the noun phrase "efficient KPIs", which is end of tie from "the list", marker "of"; start of tie to (clause of "follow"), marker "to"; start of tie to ( "the workshops" + "meeting"), marker no marker
+   B: "efficient": dependent of the noun phrase "efficient KPIs", which is end of tie from "the list", marker "of"; start of tie to (clause of "follow"), marker "to"
+      "KPIs": head of the noun phrase "efficient KPIs", which is end of tie from "the list", marker "of"; start of tie to (clause of "follow"), marker "to"
+82.P5 words: the workshops
+   A: "the": dependent of the noun phrase "the workshops", which is conjunct of ; conjunct of 
+      "workshops": head of the noun phrase "the workshops", which is conjunct of ; conjunct of 
+   B: "the": dependent of the noun phrase "the workshops", which is conjunct of 
+      "workshops": head of the noun phrase "the workshops", which is conjunct of 
+82.P6 words: meeting
+   A: "meeting": head of the noun phrase "meeting", which is conjunct of ; conjunct of 
+   B: "meeting": head of the noun phrase "meeting", which is conjunct of 
+82.P7 words: the deliverables
+   A: "the": dependent of the noun phrase "the deliverables", which is start of tie to (clause of "produce"), marker "to"; conjunct of 
+      "deliverables": head of the noun phrase "the deliverables", which is start of tie to (clause of "produce"), marker "to"; conjunct of 
+   B: "the": dependent of the noun phrase "the deliverables", which is start of tie to (clause of "produce"), marker "to"; end of tie from "the list", marker no marker
+      "deliverables": head of the noun phrase "the deliverables", which is start of tie to (clause of "produce"), marker "to"; end of tie from "the list", marker no marker
+
+--- row 83
+message: As a testament to my efforts, I successfully negotiated two investment contracts with the state, wherein in my main role was to secure tax advantages fot the investors.
+83.P1 words: successfully negotiated
+   A: "successfully": modifier of the declarative (clause of "negotiated"), which is start of tie to "a testament", marker "As"; start of tie to "the state", marker "with"; start of tie to (clause of "was"), marker "wherein"
+      "negotiated": verb of the declarative (clause of "negotiated"), which is start of tie to "a testament", marker "As"; start of tie to "the state", marker "with"; start of tie to (clause of "was"), marker "wherein"
+   B: "successfully": modifier of the declarative (clause of "negotiated"), which is start of tie to "a testament", marker "As"; start of tie to "the state", marker "with"
+      "negotiated": verb of the declarative (clause of "negotiated"), which is start of tie to "a testament", marker "As"; start of tie to "the state", marker "with"
+83.P2 words: the state
+   A: "the": dependent of the noun phrase "the state", which is end of tie from (clause of "negotiated"), marker "with"
+      "state": head of the noun phrase "the state", which is end of tie from (clause of "negotiated"), marker "with"
+   B: "the": dependent of the noun phrase "the state", which is end of tie from (clause of "negotiated"), marker "with"; start of tie to (clause of "was"), marker "wherein"
+      "state": head of the noun phrase "the state", which is end of tie from (clause of "negotiated"), marker "with"; start of tie to (clause of "was"), marker "wherein"
+83.P3 words: wherein
+   A: "wherein": marker of a tie from "the state" to (clause of "was")
+   B: "wherein": marker of a tie from (clause of "negotiated") to (clause of "was")
+83.P4 words: in
+   A: "in": dependent of the noun phrase "in my main role", which is subject of (clause of "was")
+   B: "in": modifier of the declarative (clause of "was"), which is end of tie from "the state", marker "wherein"; start of tie to (clause of "secure"), marker "to"
+83.P5 words: my main role
+   A: "my": dependent of the noun phrase "my main role", which is subject of (clause of "was")
+      "main": dependent of the noun phrase "my main role", which is subject of (clause of "was")
+      "role": head of the noun phrase "my main role", which is subject of (clause of "was")
+   B: "my": dependent of the noun phrase "in my main role", which is subject of (clause of "was")
+      "main": dependent of the noun phrase "in my main role", which is subject of (clause of "was")
+      "role": head of the noun phrase "in my main role", which is subject of (clause of "was")
+83.P6 words: was
+   A: "was": verb of the declarative (clause of "was"), which is end of tie from (clause of "negotiated"), marker "wherein"; start of tie to (clause of "secure"), marker "to"
+   B: "was": verb of the declarative (clause of "was"), which is end of tie from "the state", marker "wherein"; start of tie to (clause of "secure"), marker "to"
+83.P7 words: secure
+   A: "secure": verb of the nonfinite (clause of "secure"), which is end of tie from (clause of "was"), marker "to"; start of tie to "the investors", marker "fot"
+   B: "secure": verb of the nonfinite (clause of "secure"), which is end of tie from (clause of "was"), marker "to"
+83.P8 words: tax advantages
+   A: "tax": dependent of the noun phrase "tax advantages", which is complement of (clause of "secure")
+      "advantages": head of the noun phrase "tax advantages", which is complement of (clause of "secure")
+   B: "tax": dependent of the noun phrase "tax advantages", which is complement of (clause of "secure"); start of tie to "the investors", marker "fot"
+      "advantages": head of the noun phrase "tax advantages", which is complement of (clause of "secure"); start of tie to "the investors", marker "fot"
+83.P9 words: fot
+   A: "fot": marker of a tie from (clause of "secure") to "the investors"
+   B: "fot": marker of a tie from "tax advantages" to "the investors"
+83.P10 words: the investors
+   A: "the": dependent of the noun phrase "the investors", which is end of tie from (clause of "secure"), marker "fot"
+      "investors": head of the noun phrase "the investors", which is end of tie from (clause of "secure"), marker "fot"
+   B: "the": dependent of the noun phrase "the investors", which is end of tie from "tax advantages", marker "fot"
+      "investors": head of the noun phrase "the investors", which is end of tie from "tax advantages", marker "fot"
+
+--- row 84
+message: While it is successful and she is expected to fully recover, unfortunately, there are number of complications during it, which mean that Patricia will have to use wheelchair for mobility for several weeks or even months.
+84.P1 words: unfortunately are
+   A: "unfortunately": modifier of the declarative (clause of "are"), which is start of tie to ( (clause of "is") + (clause of "is expected")), marker "While"; start of tie to "it", marker "during"; start of tie to (clause of "mean"), marker "which"
+      "are": verb of the declarative (clause of "are"), which is start of tie to ( (clause of "is") + (clause of "is expected")), marker "While"; start of tie to "it", marker "during"; start of tie to (clause of "mean"), marker "which"
+   B: "unfortunately": modifier of the declarative (clause of "are"), which is start of tie to ( (clause of "is") + (clause of "is expected")), marker "While"
+      "are": verb of the declarative (clause of "are"), which is start of tie to ( (clause of "is") + (clause of "is expected")), marker "While"
+84.P2 words: complications
+   A: "complications": head of the noun phrase "complications", which is end of tie from "number", marker "of"; start of tie to "it", marker "during"; start of tie to (clause of "mean"), marker "which"
+   B: "complications": head of the noun phrase "complications", which is end of tie from "number", marker "of"
+84.P3 words: during
+   A: "during": marker of a tie from "complications" to "it"
+   B: "during": marker of a tie from (clause of "are") to "it"
+84.P4 words: it
+   A: "it": head of the noun phrase "it", which is end of tie from (clause of "are"), marker "during"
+   B: "it": head of the noun phrase "it", which is end of tie from "complications", marker "during"
+84.P5 words: which
+   A: "which": marker of a tie from "complications" to (clause of "mean")
+   B: "which": marker of a tie from (clause of "are") to (clause of "mean")
+84.P6 words: mean
+   A: "mean": verb of the declarative (clause of "mean"), which is end of tie from "complications", marker "which"; start of tie to (clause of "will have"), marker "that"
+   B: "mean": verb of the declarative (clause of "mean"), which is end of tie from (clause of "are"), marker "which"; start of tie to (clause of "will have"), marker "that"
+84.P7 words: use
+   A: "use": verb of the nonfinite (clause of "use"), which is end of tie from (clause of "will have"), marker "to"; start of tie to "mobility", marker "for"; start of tie to ( "several weeks" + "months"), marker "for"
+   B: "use": verb of the nonfinite (clause of "use"), which is end of tie from (clause of "will have"), marker "to"; start of tie to "mobility", marker "for"; start of tie to ( "several weeks" + "even months"), marker "for"
+84.P8 words: for
+   A: "for": marker of a tie from (clause of "use") to ("several weeks" + "even months")
+   B: "for": marker of a tie from (clause of "use") to ("several weeks" + "months")
+84.P9 words: or
+   A: "or": conjunction joining "several weeks" and "even months"
+   B: "or": conjunction joining "several weeks" and "months"
+84.P10 words: even
+   A: "even": dependent of the noun phrase "even months", which is conjunct of 
+   B: "even": modifier of the fragment (clause of no verb), which is end of tie from "months", marker no marker
+84.P11 words: months
+   A: "months": head of the noun phrase "months", which is conjunct of ; start of tie to (clause of no verb), marker no marker
+   B: "months": head of the noun phrase "even months", which is conjunct of 
+
+--- row 85
+message: Analysts at a security firm were tasked with monitoring a series of live cameras to detect possible threats, but this led to user error and missing potential red flags.
+85.P1 words: but
+   A: "but": conjunction joining (clause of "were tasked") and (clause of "led")
+   B: "but": conjunction joining (clause of "were tasked") and (clause of "led") and (clause of "missing")
+85.P2 words: led
+   A: "led": verb of the nonfinite (clause of "led"), which is conjunct of ; start of tie to "user error", marker "to"
+   B: "led": verb of the declarative (clause of "led"), which is conjunct of ; start of tie to "user error", marker "to"; start of tie to (clause of "missing"), marker no marker
+85.P3 words: and
+   A: "and": conjunction joining (clause of "were tasked") and (clause of "led") and (clause of "missing")
+   B: "and": conjunction joining (tie (clause of "led") -> "user error") and (tie (clause of "led") -> (clause of "missing"))
+85.P4 words: missing
+   A: "missing": verb of the nonfinite (clause of "missing"), which is conjunct of 
+   B: "missing": verb of the nonfinite (clause of "missing"), which is end of tie from (clause of "led"), marker no marker
+
+--- row 86
+message: explain me this :with A = Ni, Co, Fe, Mn, in which the largest spin varies from S = 1 to 5/2.
+86.P1 words: explain
+   A: "explain": verb of the imperative (clause of "explain"), which is start of tie to "A", marker "with"
+   B: "explain": verb of the imperative (clause of "explain"), which is start of tie to "A = Ni Co Fe Mn", marker "with"
+86.P2 words: with
+   A: "with": marker of a tie from (clause of "explain") to "A"
+   B: "with": marker of a tie from (clause of "explain") to "A = Ni Co Fe Mn"
+86.P3 words: A
+   A: "A": head of the noun phrase "A", which is end of tie from (clause of "explain"), marker "with"; start of tie to "= Ni Co Fe Mn", marker no marker; start of tie to (clause of "varies"), marker no marker
+   B: "A": head of the noun phrase "A = Ni Co Fe Mn", which is end of tie from (clause of "explain"), marker "with"; start of tie to (clause of "varies"), marker "in"
+86.P4 words: = Ni Co Fe Mn
+   A: "=": head of the noun phrase "A = Ni Co Fe Mn", which is end of tie from (clause of "explain"), marker "with"; start of tie to (clause of "varies"), marker "in"
+      "Ni": head of the noun phrase "A = Ni Co Fe Mn", which is end of tie from (clause of "explain"), marker "with"; start of tie to (clause of "varies"), marker "in"
+      "Co": head of the noun phrase "A = Ni Co Fe Mn", which is end of tie from (clause of "explain"), marker "with"; start of tie to (clause of "varies"), marker "in"
+      "Fe": head of the noun phrase "A = Ni Co Fe Mn", which is end of tie from (clause of "explain"), marker "with"; start of tie to (clause of "varies"), marker "in"
+      "Mn": head of the noun phrase "A = Ni Co Fe Mn", which is end of tie from (clause of "explain"), marker "with"; start of tie to (clause of "varies"), marker "in"
+   B: "=": dependent of the noun phrase "= Ni Co Fe Mn", which is end of tie from "A", marker no marker
+      "Ni": dependent of the noun phrase "= Ni Co Fe Mn", which is end of tie from "A", marker no marker
+      "Co": dependent of the noun phrase "= Ni Co Fe Mn", which is end of tie from "A", marker no marker
+      "Fe": dependent of the noun phrase "= Ni Co Fe Mn", which is end of tie from "A", marker no marker
+      "Mn": head of the noun phrase "= Ni Co Fe Mn", which is end of tie from "A", marker no marker
+86.P5 words: in
+   A: "in": marker of a tie from (clause of "varies") to "which"
+   B: "in": marker of a tie from "A = Ni Co Fe Mn" to (clause of "varies")
+86.P6 words: which
+   A: "which": head of the noun phrase "which", which is end of tie from (clause of "varies"), marker no marker
+   B: "which": head of the noun phrase "which", which is end of tie from (clause of "varies"), marker "in"
+86.P7 words: varies
+   A: "varies": verb of the declarative (clause of "varies"), which is end of tie from "A = Ni Co Fe Mn", marker "in"; start of tie to "which", marker no marker; start of tie to "S = 1", marker "from"; start of tie to "5 2", marker "to"
+   B: "varies": verb of the declarative (clause of "varies"), which is start of tie to "which", marker "in"; start of tie to "S = 1", marker "from"; start of tie to "5 2", marker "to"; end of tie from "A", marker no marker
+86.P8 words: S =
+   A: "S": head of the noun phrase "S = 1", which is end of tie from (clause of "varies"), marker "from"
+      "=": head of the noun phrase "S = 1", which is end of tie from (clause of "varies"), marker "from"
+   B: "S": dependent of the noun phrase "S = 1", which is end of tie from (clause of "varies"), marker "from"
+      "=": dependent of the noun phrase "S = 1", which is end of tie from (clause of "varies"), marker "from"
+
+--- row 87
+message: that consciousness, more specifically, certain mentalities can recur across spacetime in an infinite (or finite but near-infinite) universe via random but deterministic processes
+87.P1 words: that
+   A: "that": dependent of the noun phrase "that consciousness", which is complement of (clause of no verb)
+   B: "that": discourse of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"
+87.P2 words: consciousness
+   A: "consciousness": head of the noun phrase "that consciousness", which is complement of (clause of no verb)
+   B: "consciousness": head of the noun phrase "consciousness", which is end of tie from "certain mentalities", marker no marker
+87.P3 words: more specifically can recur
+   A: "more": modifier of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"
+      "specifically": modifier of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"
+      "can": auxiliary of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"
+      "recur": verb of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"
+   B: "more": modifier of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"; conjunct of 
+      "specifically": modifier of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"; conjunct of 
+      "can": auxiliary of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"; conjunct of 
+      "recur": verb of the declarative (clause of "can recur"), which is start of tie to "spacetime", marker "across"; start of tie to "an infinite or finite but near infinite universe", marker "in"; start of tie to "random but deterministic processes", marker "via"; conjunct of 
+87.P4 words: certain mentalities
+   A: "certain": dependent of the noun phrase "certain mentalities", which is subject of (clause of "can recur")
+      "mentalities": head of the noun phrase "certain mentalities", which is subject of (clause of "can recur")
+   B: "certain": dependent of the noun phrase "certain mentalities", which is subject of (clause of "can recur"); start of tie to "consciousness", marker no marker
+      "mentalities": head of the noun phrase "certain mentalities", which is subject of (clause of "can recur"); start of tie to "consciousness", marker no marker
+
+--- row 88
+message: The immune system plays very important role in tumor formation and growth and inducing anti-tumor immunity would be beneficial for cancer patients.
+88.P1 words: would be beneficial
+   A: "would": auxiliary of the declarative (clause of "would be"), which is conjunct of ; start of tie to (clause of "inducing"), marker no marker; start of tie to "cancer patients", marker "for"
+      "be": verb of the declarative (clause of "would be"), which is conjunct of ; start of tie to (clause of "inducing"), marker no marker; start of tie to "cancer patients", marker "for"
+      "beneficial": modifier of the declarative (clause of "would be"), which is conjunct of ; start of tie to (clause of "inducing"), marker no marker; start of tie to "cancer patients", marker "for"
+   B: "would": auxiliary of the declarative (clause of "would be"), which is conjunct of ; start of tie to "cancer patients", marker "for"; start of tie to (clause of "inducing"), marker no marker
+      "be": verb of the declarative (clause of "would be"), which is conjunct of ; start of tie to "cancer patients", marker "for"; start of tie to (clause of "inducing"), marker no marker
+      "beneficial": modifier of the declarative (clause of "would be"), which is conjunct of ; start of tie to "cancer patients", marker "for"; start of tie to (clause of "inducing"), marker no marker
+
+--- row 89
+message: 润色如下内容：My interest in public policy and management stems from Principal Zhang Guimei, a general welfare principal who changes girls' fate in poor mountainous areas and is also one of the top ten figures in 2020 elected by Touched by China.
+89.P1 words: 润色如下内容 ：
+   A: "润色如下内容": verb of the imperative (clause of "润色如下内容 ："), which is tied to nothing
+      "：": verb of the imperative (clause of "润色如下内容 ："), which is tied to nothing
+   B: "润色如下内容": head of the noun phrase "润色如下内容 ： My", which is end of tie from "interest", marker no marker
+      "：": head of the noun phrase "润色如下内容 ： My", which is end of tie from "interest", marker no marker
+89.P2 words: My
+   A: "My": dependent of the noun phrase "My interest", which is start of tie to ( "public policy" + "management"), marker "in"; subject of (clause of "stems")
+   B: "My": head of the noun phrase "润色如下内容 ： My", which is end of tie from "interest", marker no marker
+89.P3 words: interest
+   A: "interest": head of the noun phrase "interest", which is start of tie to ( "public policy" + "management"), marker "in"; subject of (clause of "stems"); start of tie to "润色如下内容 ： My", marker no marker
+   B: "interest": head of the noun phrase "My interest", which is start of tie to ( "public policy" + "management"), marker "in"; subject of (clause of "stems")
+89.P4 words: in
+   A: "in": marker of a tie from "My interest" to ("public policy" + "management")
+   B: "in": marker of a tie from "interest" to ("public policy" + "management")
+89.P5 words: a general welfare principal
+   A: "a": dependent of the noun phrase "a general welfare principal", which is start of tie to ( (clause of "changes") + (clause of "is")), marker "who"; end of tie from "Principal Zhang Guimei", marker no marker
+      "general": dependent of the noun phrase "a general welfare principal", which is start of tie to ( (clause of "changes") + (clause of "is")), marker "who"; end of tie from "Principal Zhang Guimei", marker no marker
+      "welfare": dependent of the noun phrase "a general welfare principal", which is start of tie to ( (clause of "changes") + (clause of "is")), marker "who"; end of tie from "Principal Zhang Guimei", marker no marker
+      "principal": head of the noun phrase "a general welfare principal", which is start of tie to ( (clause of "changes") + (clause of "is")), marker "who"; end of tie from "Principal Zhang Guimei", marker no marker
+   B: "a": dependent of the noun phrase "a general welfare principal", which is end of tie from "Principal Zhang Guimei", marker no marker; start of tie to ( (clause of "changes") + (clause of "is")), marker no marker
+      "general": dependent of the noun phrase "a general welfare principal", which is end of tie from "Principal Zhang Guimei", marker no marker; start of tie to ( (clause of "changes") + (clause of "is")), marker no marker
+      "welfare": dependent of the noun phrase "a general welfare principal", which is end of tie from "Principal Zhang Guimei", marker no marker; start of tie to ( (clause of "changes") + (clause of "is")), marker no marker
+      "principal": head of the noun phrase "a general welfare principal", which is end of tie from "Principal Zhang Guimei", marker no marker; start of tie to ( (clause of "changes") + (clause of "is")), marker no marker
+89.P6 words: who
+   A: "who": head of the noun phrase "who", which is subject of (clause of "changes")
+   B: "who": marker of a tie from "a general welfare principal" to ((clause of "changes") + (clause of "is"))
+89.P7 words: elected
+   A: "elected": verb of the nonfinite (clause of "elected"), which is end of tie from "the top ten figures", marker no marker; start of tie to "Touched by China", marker "by"
+   B: "elected": verb of the nonfinite (clause of "elected"), which is start of tie to "Touched", marker "by"; end of tie from "the top ten figures", marker no marker
+89.P8 words: by
+   A: "by": marker of a tie from (clause of "elected") to "Touched"
+   B: "by": marker of a tie from (clause of "elected") to "Touched by China"
+89.P9 words: Touched
+   A: "Touched": head of the noun phrase "Touched by China", which is end of tie from (clause of "elected"), marker "by"
+   B: "Touched": head of the noun phrase "Touched", which is end of tie from (clause of "elected"), marker "by"; start of tie to "China", marker "by"
+89.P10 words: by
+   A: "by": head of the noun phrase "Touched by China", which is end of tie from (clause of "elected"), marker "by"
+   B: "by": marker of a tie from "Touched" to "China"
+89.P11 words: China
+   A: "China": head of the noun phrase "China", which is end of tie from "Touched", marker "by"
+   B: "China": head of the noun phrase "Touched by China", which is end of tie from (clause of "elected"), marker "by"
+
+--- row 90
+message: Teaching-illiterate women-(women for women) organisation
+•
+Teaching kankor subjects-Noore Elem institute
+•
+Membership of Avaaz organisation" and what to apply for a health intern position make a about me section out of it very summerize in one sentance
+90.P1 words: Teaching
+   A: "Teaching": verb of the nonfinite (clause of "Teaching illiterate"), which is conjunct of ; start of tie to "one sentance", marker "in"; start of tie to (clause of "Teaching"), marker no marker
+   B: "Teaching": verb of the nonfinite (clause of "Teaching"), which is start of tie to "organisation", marker no marker
+90.P2 words: illiterate
+   A: "illiterate": verb of the nonfinite (clause of "Teaching illiterate"), which is conjunct of ; start of tie to "one sentance", marker "in"; start of tie to (clause of "Teaching"), marker no marker
+   B: "illiterate": dependent of the noun phrase "illiterate women", which is complement of (clause of "Teaching")
+90.P3 words: women
+   A: "women": head of the noun phrase "illiterate women", which is complement of (clause of "Teaching")
+   B: "women": dependent of the noun phrase "women women organisation", which is complement of (clause of "Teaching illiterate"); start of tie to "women", marker "for"
+90.P4 words: women
+   A: "women": head of the noun phrase "women for women", which is end of tie from "organisation", marker no marker
+   B: "women": dependent of the noun phrase "women women organisation", which is complement of (clause of "Teaching illiterate"); start of tie to "women", marker "for"
+90.P5 words: for
+   A: "for": marker of a tie from "women women organisation" to "women"
+   B: "for": head of the noun phrase "women for women", which is end of tie from "organisation", marker no marker
+90.P6 words: women
+   A: "women": head of the noun phrase "women for women", which is end of tie from "organisation", marker no marker
+   B: "women": head of the noun phrase "women", which is end of tie from "women women organisation", marker "for"
+90.P7 words: organisation
+   A: "organisation": head of the noun phrase "women women organisation", which is complement of (clause of "Teaching illiterate"); start of tie to "women", marker "for"
+   B: "organisation": head of the noun phrase "organisation", which is start of tie to "women for women", marker no marker; end of tie from (clause of "Teaching"), marker no marker
+90.P8 words: •
+   A: "•": modifier of the nonfinite (clause of "Teaching illiterate"), which is conjunct of ; start of tie to "one sentance", marker "in"; start of tie to (clause of "Teaching"), marker no marker
+   B: "•": head of the noun phrase "•", which is end of tie from (clause of "Teaching"), marker no marker
+90.P9 words: Teaching
+   A: "Teaching": verb of the nonfinite (clause of "Teaching"), which is start of tie to "•", marker no marker; start of tie to "Noore Elem institute", marker no marker
+   B: "Teaching": verb of the nonfinite (clause of "Teaching"), which is end of tie from (clause of "Teaching illiterate"), marker no marker
+90.P10 words: kankor subjects
+   A: "kankor": dependent of the noun phrase "kankor subjects", which is complement of (clause of "Teaching")
+      "subjects": head of the noun phrase "kankor subjects", which is complement of (clause of "Teaching")
+   B: "kankor": dependent of the noun phrase "kankor subjects Noore", which is complement of (clause of "Teaching"); start of tie to "Elem institute", marker no marker
+      "subjects": head of the noun phrase "kankor subjects Noore", which is complement of (clause of "Teaching"); start of tie to "Elem institute", marker no marker
+90.P11 words: Noore
+   A: "Noore": head of the noun phrase "kankor subjects Noore", which is complement of (clause of "Teaching"); start of tie to "Elem institute", marker no marker
+   B: "Noore": dependent of the noun phrase "Noore Elem institute", which is end of tie from (clause of "Teaching"), marker no marker
+90.P12 words: Elem institute
+   A: "Elem": dependent of the noun phrase "Noore Elem institute", which is end of tie from (clause of "Teaching"), marker no marker
+      "institute": head of the noun phrase "Noore Elem institute", which is end of tie from (clause of "Teaching"), marker no marker
+   B: "Elem": dependent of the noun phrase "Elem institute", which is end of tie from "kankor subjects Noore", marker no marker
+      "institute": head of the noun phrase "Elem institute", which is end of tie from "kankor subjects Noore", marker no marker
+90.P13 words: •
+   A: "•": modifier of the nonfinite (clause of "Teaching illiterate"), which is conjunct of ; start of tie to "one sentance", marker "in"; start of tie to (clause of "Teaching"), marker no marker
+   B: "•": head of the noun phrase "•", which is end of tie from (clause of no verb), marker no marker
+90.P14 words: Membership
+   A: "Membership": head of the noun phrase "Membership", which is complement of (clause of no verb); start of tie to "Avaaz organisation", marker "of"
+   B: "Membership": head of the noun phrase "Membership", which is complement of (clause of "Teaching illiterate"); start of tie to "Avaaz organisation", marker "of"
+90.P15 words: and
+   A: "and": conjunction joining (clause of "Teaching illiterate") and (clause of "apply") and (clause of "make")
+   B: "and": conjunction joining (clause of no verb) and (clause of no verb)
+90.P16 words: what
+   A: "what": head of the noun phrase "what", which is complement of (clause of "apply")
+   B: "what": head of the noun phrase "what", which is complement of (clause of no verb)
+90.P17 words: to
+   A: "to": conjunction joining (clause of "Teaching illiterate") and (clause of "apply") and (clause of "make")
+   B: "to": marker of a tie from (clause of no verb) to (clause of "apply")
+90.P18 words: apply
+   A: "apply": verb of the nonfinite (clause of "apply"), which is end of tie from (clause of no verb), marker "to"; start of tie to "a health intern position", marker "for"
+   B: "apply": verb of the nonfinite (clause of "apply"), which is conjunct of ; start of tie to "a health intern position", marker "for"
+90.P19 words: make very summerize
+   A: "make": verb of the imperative (clause of "make"), which is conjunct of ; start of tie to "it", marker "out of"
+      "very": modifier of the imperative (clause of "make"), which is conjunct of ; start of tie to "it", marker "out of"
+      "summerize": modifier of the imperative (clause of "make"), which is conjunct of ; start of tie to "it", marker "out of"
+   B: "make": verb of the imperative (clause of "make"), which is start of tie to "it", marker "out of"; start of tie to "one sentance", marker "in"
+      "very": modifier of the imperative (clause of "make"), which is start of tie to "it", marker "out of"; start of tie to "one sentance", marker "in"
+      "summerize": modifier of the imperative (clause of "make"), which is start of tie to "it", marker "out of"; start of tie to "one sentance", marker "in"
+90.P20 words: in
+   A: "in": marker of a tie from (clause of "make") to "one sentance"
+   B: "in": marker of a tie from (clause of "Teaching illiterate") to "one sentance"
+90.P21 words: one sentance
+   A: "one": dependent of the noun phrase "one sentance", which is end of tie from (clause of "make"), marker "in"
+      "sentance": head of the noun phrase "one sentance", which is end of tie from (clause of "make"), marker "in"
+   B: "one": dependent of the noun phrase "one sentance", which is end of tie from (clause of "Teaching illiterate"), marker "in"
+      "sentance": head of the noun phrase "one sentance", which is end of tie from (clause of "Teaching illiterate"), marker "in"
+
+--- row 91
+message: “Sonic Charcters Don’t know Saiyan race, Transformation and Who is Goku”. Sonic, Shadow and Silver: (stunned by Goku’s transformation) “WHAT, How he became super without the Chaos Emeralds”.
+91.P1 words: Sonic Charcters
+   A: "Sonic": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+      "Charcters": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+   B: "Sonic": dependent of the noun phrase "Sonic Charcters", which is subject of (clause of "Do n’t know")
+      "Charcters": head of the noun phrase "Sonic Charcters", which is subject of (clause of "Do n’t know")
+91.P2 words: Do n’t know
+   A: "Do": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+      "n’t": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+      "know": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+   B: "Do": auxiliary of the declarative (clause of "Do n’t know"), which is start of tie to (clause of "is"), marker no marker
+      "n’t": negation of the declarative (clause of "Do n’t know"), which is start of tie to (clause of "is"), marker no marker
+      "know": verb of the declarative (clause of "Do n’t know"), which is start of tie to (clause of "is"), marker no marker
+91.P3 words: Saiyan race
+   A: "Saiyan": dependent of the noun phrase "Saiyan race", which is conjunct of 
+      "race": head of the noun phrase "Saiyan race", which is conjunct of 
+   B: "Saiyan": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+      "race": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+91.P4 words: Transformation
+   A: "Transformation": head of the noun phrase "Transformation", which is conjunct of 
+   B: "Transformation": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+91.P5 words: and
+   A: "and": conjunction joining "Saiyan race" and "Transformation"
+   B: "and": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+91.P6 words: Who
+   A: "Who": head of the noun phrase "Who", which is complement of (clause of "is")
+   B: "Who": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+91.P7 words: is
+   A: "is": verb of the interrogative (clause of "is"), which is end of tie from (clause of "Do n’t know"), marker no marker
+   B: "is": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+91.P8 words: Goku
+   A: "Goku": head of the noun phrase "Sonic Charcters Do n’t know Saiyan race Transformation and Who is Goku", which is complement of (clause of no verb)
+   B: "Goku": head of the noun phrase "Goku", which is subject of (clause of "is")
+91.P9 words: stunned
+   A: "stunned": verb of the nonfinite (clause of "stunned"), which is end of tie from ( "Sonic" + "Shadow" + "Silver"), marker no marker; start of tie to "transformation", marker "by"
+   B: "stunned": verb of the nonfinite (clause of "stunned"), which is start of tie to "transformation", marker "by"; end of tie from (clause of no verb), marker no marker
+91.P10 words: WHAT
+   A: "WHAT": head of the noun phrase "WHAT", which is complement of (clause of no verb)
+   B: "WHAT": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+91.P11 words: How became super
+   A: "How": modifier of the interrogative (clause of "became"), which is start of tie to "the Chaos Emeralds", marker "without"
+      "became": verb of the interrogative (clause of "became"), which is start of tie to "the Chaos Emeralds", marker "without"
+      "super": modifier of the interrogative (clause of "became"), which is start of tie to "the Chaos Emeralds", marker "without"
+   B: "How": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+      "became": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+      "super": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+91.P12 words: he
+   A: "he": head of the noun phrase "he", which is subject of (clause of "became")
+   B: "he": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+91.P13 words: without
+   A: "without": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+   B: "without": marker of a tie from (clause of "became") to "the Chaos Emeralds"
+91.P14 words: the Chaos Emeralds
+   A: "the": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+      "Chaos": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+      "Emeralds": head of the noun phrase "WHAT How he became super without the Chaos Emeralds", which is complement of (clause of no verb)
+   B: "the": dependent of the noun phrase "the Chaos Emeralds", which is end of tie from (clause of "became"), marker "without"
+      "Chaos": dependent of the noun phrase "the Chaos Emeralds", which is end of tie from (clause of "became"), marker "without"
+      "Emeralds": head of the noun phrase "the Chaos Emeralds", which is end of tie from (clause of "became"), marker "without"
+
+--- row 92
+message: he then come up with a company"s name for his formula Coca-Cola (1892): He then partner with other people like Asa Candler, businessman, who wants a stake hole in the Business.
+92.P1 words: then come up
+   A: "then": modifier of the declarative (clause of "come"), which is start of tie to "name", marker "with"; start of tie to "1892", marker no marker
+      "come": verb of the declarative (clause of "come"), which is start of tie to "name", marker "with"; start of tie to "1892", marker no marker
+      "up": modifier of the declarative (clause of "come"), which is start of tie to "name", marker "with"; start of tie to "1892", marker no marker
+   B: "then": modifier of the nonfinite (clause of "come"), which is start of tie to "a company s", marker "with"; end of tie from (clause of "partner"), marker no marker
+      "come": verb of the nonfinite (clause of "come"), which is start of tie to "a company s", marker "with"; end of tie from (clause of "partner"), marker no marker
+      "up": modifier of the nonfinite (clause of "come"), which is start of tie to "a company s", marker "with"; end of tie from (clause of "partner"), marker no marker
+92.P2 words: with
+   A: "with": marker of a tie from (clause of "come") to "name"
+   B: "with": marker of a tie from (clause of "come") to "a company s"
+92.P3 words: a company
+   A: "a": dependent of the noun phrase "a company s", which is end of tie from (clause of "come"), marker "with"; start of tie to "name", marker no marker
+      "company": head of the noun phrase "a company s", which is end of tie from (clause of "come"), marker "with"; start of tie to "name", marker no marker
+   B: "a": dependent of the noun phrase "a company", which is end of tie from "name", marker "s"
+      "company": head of the noun phrase "a company", which is end of tie from "name", marker "s"
+92.P4 words: s
+   A: "s": head of the noun phrase "a company s", which is end of tie from (clause of "come"), marker "with"; start of tie to "name", marker no marker
+   B: "s": marker of a tie from "name" to "a company"
+92.P5 words: name
+   A: "name": head of the noun phrase "name", which is start of tie to "his formula", marker "for"; end of tie from "a company s", marker no marker
+   B: "name": head of the noun phrase "name", which is end of tie from (clause of "come"), marker "with"; start of tie to "a company", marker "s"; start of tie to "his formula Coca Cola", marker "for"
+92.P6 words: for
+   A: "for": marker of a tie from "name" to "his formula Coca Cola"
+   B: "for": marker of a tie from "name" to "his formula"
+92.P7 words: his formula
+   A: "his": dependent of the noun phrase "his formula", which is end of tie from "name", marker "for"; start of tie to "Coca Cola", marker no marker; start of tie to "1892", marker no marker
+      "formula": head of the noun phrase "his formula", which is end of tie from "name", marker "for"; start of tie to "Coca Cola", marker no marker; start of tie to "1892", marker no marker
+   B: "his": dependent of the noun phrase "his formula Coca Cola", which is end of tie from "name", marker "for"
+      "formula": head of the noun phrase "his formula Coca Cola", which is end of tie from "name", marker "for"
+92.P8 words: Coca Cola
+   A: "Coca": head of the noun phrase "Coca Cola", which is end of tie from "his formula", marker no marker
+      "Cola": head of the noun phrase "Coca Cola", which is end of tie from "his formula", marker no marker
+   B: "Coca": dependent of the noun phrase "his formula Coca Cola", which is end of tie from "name", marker "for"
+      "Cola": dependent of the noun phrase "his formula Coca Cola", which is end of tie from "name", marker "for"
+92.P9 words: 1892
+   A: "1892": head of the noun phrase "1892", which is end of tie from (clause of "come"), marker no marker
+   B: "1892": head of the noun phrase "1892", which is end of tie from "his formula", marker no marker
+92.P10 words: then partner
+   A: "then": modifier of the declarative (clause of "partner"), which is start of tie to "other people", marker "with"; start of tie to (clause of "come"), marker no marker
+      "partner": verb of the declarative (clause of "partner"), which is start of tie to "other people", marker "with"; start of tie to (clause of "come"), marker no marker
+   B: "then": modifier of the declarative (clause of "partner"), which is start of tie to "other people", marker "with"
+      "partner": verb of the declarative (clause of "partner"), which is start of tie to "other people", marker "with"
+92.P11 words: Asa Candler
+   A: "Asa": dependent of the noun phrase "Asa Candler", which is end of tie from "other people", marker "like"; start of tie to "businessman", marker no marker; start of tie to (clause of "wants"), marker "who"
+      "Candler": head of the noun phrase "Asa Candler", which is end of tie from "other people", marker "like"; start of tie to "businessman", marker no marker; start of tie to (clause of "wants"), marker "who"
+   B: "Asa": dependent of the noun phrase "Asa Candler", which is end of tie from "other people", marker "like"; start of tie to (clause of "wants"), marker "who"; start of tie to "businessman", marker no marker
+      "Candler": head of the noun phrase "Asa Candler", which is end of tie from "other people", marker "like"; start of tie to (clause of "wants"), marker "who"; start of tie to "businessman", marker no marker
+
+--- row 93
+message: b) The sender uses the continued arrival of each duplicate ACK as an indication it may slide the window forward one segment?用中文回答
+93.P1 words: b
+   A: "b": modifier of the declarative (clause of "uses"), which is start of tie to "an indication", marker "as"
+   B: "b": head of the noun phrase "b", which is end of tie from (clause of "uses"), marker no marker
+93.P2 words: uses
+   A: "uses": verb of the interrogative (clause of "uses"), which is start of tie to "b", marker no marker; start of tie to "an indication", marker "as"
+   B: "uses": verb of the declarative (clause of "uses"), which is start of tie to "an indication", marker "as"
+93.P3 words: one
+   A: "one": head of the noun phrase "one", which is complement of (clause of "may slide")
+   B: "one": dependent of the noun phrase "one segment", which is complement of (clause of "may slide")
+93.P4 words: segment
+   A: "segment": modifier of the declarative (clause of "may slide"), which is end of tie from "an indication", marker no marker
+   B: "segment": head of the noun phrase "one segment", which is complement of (clause of "may slide")
+93.P5 words: 用中文回答
+   A: "用中文回答": verb of the imperative (clause of "用中文回答"), which is tied to nothing
+   B: "用中文回答": modifier of the declarative (clause of "may slide"), which is end of tie from "an indication", marker no marker
+
+--- row 94
+message: Please give me a list of possible created items (can be magical but dont need to be) or alternatively activities that the player characters can make/do and functions including descriptions for both level 1 and 2 of the Poisoner room.
+94.P1 words: Please give
+   A: "Please": discourse of the imperative (clause of "give"), which is tied to nothing
+      "give": verb of the imperative (clause of "give"), which is tied to nothing
+   B: "Please": discourse of the imperative (clause of "give"), which is conjunct of 
+      "give": verb of the imperative (clause of "give"), which is conjunct of 
+94.P2 words: a list
+   A: "a": dependent of the noun phrase "a list", which is complement of (clause of "give"); start of tie to ( "possible created items" + "activities"), marker "of"; conjunct of ; start of tie to ( "a list" + "functions"), marker no marker
+      "list": head of the noun phrase "a list", which is complement of (clause of "give"); start of tie to ( "possible created items" + "activities"), marker "of"; conjunct of ; start of tie to ( "a list" + "functions"), marker no marker
+   B: "a": dependent of the noun phrase "a list", which is complement of (clause of "give"); start of tie to ( "possible created items" + "alternatively activities" + "functions"), marker "of"
+      "list": head of the noun phrase "a list", which is complement of (clause of "give"); start of tie to ( "possible created items" + "alternatively activities" + "functions"), marker "of"
+94.P3 words: of
+   A: "of": marker of a tie from "a list" to ("possible created items" + "activities")
+   B: "of": marker of a tie from "a list" to ("possible created items" + "alternatively activities" + "functions")
+94.P4 words: possible created items
+   A: "possible": dependent of the noun phrase "possible created items", which is start of tie to ( (clause of "can be") + (clause of "dont need")), marker no marker; conjunct of 
+      "created": dependent of the noun phrase "possible created items", which is start of tie to ( (clause of "can be") + (clause of "dont need")), marker no marker; conjunct of 
+      "items": head of the noun phrase "possible created items", which is start of tie to ( (clause of "can be") + (clause of "dont need")), marker no marker; conjunct of 
+   B: "possible": dependent of the noun phrase "possible created items", which is conjunct of 
+      "created": dependent of the noun phrase "possible created items", which is conjunct of 
+      "items": head of the noun phrase "possible created items", which is conjunct of 
+94.P5 words: but
+   A: "but": conjunction joining (clause of "give") and (clause of "can be") and (clause of "dont need")
+   B: "but": conjunction joining (clause of "can be") and (clause of "dont need")
+94.P6 words: or
+   A: "or": conjunction joining "possible created items" and "alternatively activities" and "functions"
+   B: "or": conjunction joining "possible created items" and "activities"
+94.P7 words: alternatively
+   A: "alternatively": dependent of the noun phrase "alternatively activities", which is conjunct of ; start of tie to ( (clause of "can make") + (clause of "do")), marker "that"
+   B: "alternatively": modifier of the nonfinite (clause of "can make"), which is conjunct of 
+94.P8 words: activities
+   A: "activities": head of the noun phrase "activities", which is conjunct of ; start of tie to ( (clause of "can make") + (clause of "do")), marker "that"
+   B: "activities": head of the noun phrase "alternatively activities", which is conjunct of ; start of tie to ( (clause of "can make") + (clause of "do")), marker "that"
+94.P9 words: that
+   A: "that": marker of a tie from "activities" to ((clause of "can make") + (clause of "do"))
+   B: "that": marker of a tie from "alternatively activities" to ((clause of "can make") + (clause of "do"))
+94.P10 words: can make
+   A: "can": auxiliary of the declarative (clause of "can make"), which is conjunct of 
+      "make": verb of the declarative (clause of "can make"), which is conjunct of 
+   B: "can": auxiliary of the nonfinite (clause of "can make"), which is conjunct of 
+      "make": verb of the nonfinite (clause of "can make"), which is conjunct of 
+94.P11 words: do
+   A: "do": verb of the nonfinite (clause of "do"), which is conjunct of 
+   B: "do": verb of the imperative (clause of "do"), which is conjunct of 
+94.P12 words: and
+   A: "and": conjunction joining "possible created items" and "alternatively activities" and "functions"
+   B: "and": conjunction joining "a list" and "functions"
+94.P13 words: functions
+   A: "functions": head of the noun phrase "functions", which is conjunct of 
+   B: "functions": head of the noun phrase "functions", which is conjunct of ; start of tie to "descriptions", marker "including"
+94.P14 words: including
+   A: "including": marker of a tie from ("a list" + "functions") to "descriptions"
+   B: "including": marker of a tie from "functions" to "descriptions"
+94.P15 words: descriptions
+   A: "descriptions": head of the noun phrase "descriptions", which is end of tie from ( "a list" + "functions"), marker "including"
+   B: "descriptions": head of the noun phrase "descriptions", which is end of tie from "functions", marker "including"; start of tie to "level", marker "for"
+94.P16 words: for
+   A: "for": marker of a tie from ("a list" + "functions") to ("level 1" + "2")
+   B: "for": marker of a tie from "descriptions" to "level"
+94.P17 words: both
+   A: "both": discourse of the imperative (clause of "give"), which is conjunct of 
+   B: "both": dependent of the noun phrase "both the Poisoner room", which is end of tie from ( "level 1" + "2"), marker "of"
+94.P18 words: level
+   A: "level": head of the noun phrase "level 1", which is conjunct of 
+   B: "level": head of the noun phrase "level", which is end of tie from "descriptions", marker "for"; start of tie to "the Poisoner room", marker "of"; start of tie to ( "1" + "2"), marker no marker
+94.P19 words: 1
+   A: "1": dependent of the noun phrase "level 1", which is conjunct of 
+   B: "1": head of the noun phrase "1", which is conjunct of 
+94.P20 words: and
+   A: "and": conjunction joining "level 1" and "2"
+   B: "and": conjunction joining "1" and "2"
+94.P21 words: of
+   A: "of": marker of a tie from "level" to "the Poisoner room"
+   B: "of": marker of a tie from ("level 1" + "2") to "both the Poisoner room"
+94.P22 words: the Poisoner room
+   A: "the": dependent of the noun phrase "both the Poisoner room", which is end of tie from ( "level 1" + "2"), marker "of"
+      "Poisoner": dependent of the noun phrase "both the Poisoner room", which is end of tie from ( "level 1" + "2"), marker "of"
+      "room": head of the noun phrase "both the Poisoner room", which is end of tie from ( "level 1" + "2"), marker "of"
+   B: "the": dependent of the noun phrase "the Poisoner room", which is end of tie from "level", marker "of"
+      "Poisoner": dependent of the noun phrase "the Poisoner room", which is end of tie from "level", marker "of"
+      "room": head of the noun phrase "the Poisoner room", which is end of tie from "level", marker "of"
+
+--- row 95
+message: Applying this technique with WEKA on the given datasets discover that using Bayesian net algorithm’s accuracy raises by 8% while Logistic Regression algorithem’s best accuracy is more than 93%.
+95.P1 words: discover
+   A: "discover": verb of the imperative (clause of "discover"), which is start of tie to (clause of "Applying"), marker no marker; start of tie to (clause of "raises"), marker "that"
+   B: "discover": verb of the imperative (clause of "discover"), which is start of tie to (clause of "raises"), marker "that"; start of tie to (clause of "Applying"), marker no marker
+95.P2 words: Bayesian net algorithm
+   A: "Bayesian": dependent of the noun phrase "Bayesian net algorithm", which is complement of (clause of "using"); end of tie from "accuracy", marker "’s"
+      "net": dependent of the noun phrase "Bayesian net algorithm", which is complement of (clause of "using"); end of tie from "accuracy", marker "’s"
+      "algorithm": head of the noun phrase "Bayesian net algorithm", which is complement of (clause of "using"); end of tie from "accuracy", marker "’s"
+   B: "Bayesian": dependent of the noun phrase "Bayesian net algorithm", which is end of tie from "accuracy", marker "’s"
+      "net": dependent of the noun phrase "Bayesian net algorithm", which is end of tie from "accuracy", marker "’s"
+      "algorithm": head of the noun phrase "Bayesian net algorithm", which is end of tie from "accuracy", marker "’s"
+95.P3 words: raises
+   A: "raises": verb of the declarative (clause of "raises"), which is end of tie from (clause of "discover"), marker "that"; start of tie to "8 %", marker "by"; start of tie to (clause of "is"), marker "while"; start of tie to (clause of "using"), marker no marker
+   B: "raises": verb of the declarative (clause of "raises"), which is end of tie from (clause of "discover"), marker "that"; start of tie to (clause of "using"), marker no marker; start of tie to "8 %", marker "by"; start of tie to (clause of "is"), marker "while"
+95.P4 words: 8
+   A: "8": dependent of the noun phrase "8 %", which is end of tie from (clause of "raises"), marker "by"
+   B: "8": head of the noun phrase "8 %", which is end of tie from (clause of "raises"), marker "by"
+95.P5 words: is
+   A: "is": verb of the declarative (clause of "is"), which is end of tie from (clause of "raises"), marker "while"; start of tie to "93 %", marker "than"
+   B: "is": verb of the declarative (clause of "is"), which is end of tie from (clause of "raises"), marker "while"
+95.P6 words: more
+   A: "more": dependent of the noun phrase "more %", which is complement of (clause of "is"); start of tie to "93", marker "than"
+   B: "more": modifier of the declarative (clause of "is"), which is end of tie from (clause of "raises"), marker "while"; start of tie to "93 %", marker "than"
+95.P7 words: than
+   A: "than": marker of a tie from "more %" to "93"
+   B: "than": marker of a tie from (clause of "is") to "93 %"
+95.P8 words: 93
+   A: "93": head of the noun phrase "93", which is end of tie from "more %", marker "than"
+   B: "93": head of the noun phrase "93 %", which is end of tie from (clause of "is"), marker "than"
+95.P9 words: %
+   A: "%": head of the noun phrase "more %", which is complement of (clause of "is"); start of tie to "93", marker "than"
+   B: "%": head of the noun phrase "93 %", which is end of tie from (clause of "is"), marker "than"
+
+--- row 96
+message: What materials and how to make a time machine so as not to violate all the laws of physics and chemistry?
+96.P1 words: how make
+   A: "how": modifier of the nonfinite (clause of "make"), which is conjunct of ; start of tie to (clause of "not violate"), marker "so as to"
+      "make": verb of the nonfinite (clause of "make"), which is conjunct of ; start of tie to (clause of "not violate"), marker "so as to"
+   B: "how": modifier of the nonfinite (clause of "make"), which is conjunct of ; end of tie from (clause of no verb), marker "to"; start of tie to (clause of "not violate"), marker "so as to"
+      "make": verb of the nonfinite (clause of "make"), which is conjunct of ; end of tie from (clause of no verb), marker "to"; start of tie to (clause of "not violate"), marker "so as to"
+96.P2 words: to
+   A: "to": conjunction joining (clause of no verb) and (clause of "make")
+   B: "to": marker of a tie from (clause of no verb) to (clause of "make")
+
+--- row 97
+message: Write long, original, creative, unusual and amusing chapter, narrated by Wilhelmina from the first person perspective, in which she tells about several times she almost died due to her conditions.
+97.P1 words: long original creative unusual and amusing chapter
+   A: "long": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to (clause of "tells"), marker no marker
+      "original": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to (clause of "tells"), marker no marker
+      "creative": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to (clause of "tells"), marker no marker
+      "unusual": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to (clause of "tells"), marker no marker
+      "and": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to (clause of "tells"), marker no marker
+      "amusing": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to (clause of "tells"), marker no marker
+      "chapter": head of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to (clause of "tells"), marker no marker
+   B: "long": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to "which", marker "in"; start of tie to (clause of "tells"), marker no marker
+      "original": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to "which", marker "in"; start of tie to (clause of "tells"), marker no marker
+      "creative": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to "which", marker "in"; start of tie to (clause of "tells"), marker no marker
+      "unusual": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to "which", marker "in"; start of tie to (clause of "tells"), marker no marker
+      "and": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to "which", marker "in"; start of tie to (clause of "tells"), marker no marker
+      "amusing": dependent of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to "which", marker "in"; start of tie to (clause of "tells"), marker no marker
+      "chapter": head of the noun phrase "long original creative unusual and amusing chapter", which is complement of (clause of "Write"); start of tie to (clause of "narrated"), marker no marker; start of tie to "which", marker "in"; start of tie to (clause of "tells"), marker no marker
+97.P2 words: narrated
+   A: "narrated": verb of the nonfinite (clause of "narrated"), which is start of tie to "Wilhelmina", marker "by"; start of tie to "the first person perspective", marker "from"; end of tie from "long original creative unusual and amusing chapter", marker no marker
+   B: "narrated": verb of the nonfinite (clause of "narrated"), which is end of tie from "long original creative unusual and amusing chapter", marker no marker; start of tie to "Wilhelmina", marker "by"; start of tie to "the first person perspective", marker "from"
+97.P3 words: in
+   A: "in": marker of a tie from "long original creative unusual and amusing chapter" to "which"
+   B: "in": marker of a tie from (clause of "tells") to "which"
+97.P4 words: which
+   A: "which": head of the noun phrase "which", which is end of tie from "long original creative unusual and amusing chapter", marker "in"
+   B: "which": head of the noun phrase "which", which is end of tie from (clause of "tells"), marker "in"
+97.P5 words: tells
+   A: "tells": verb of the declarative (clause of "tells"), which is start of tie to "which", marker "in"; start of tie to "several times", marker "about"; end of tie from "long original creative unusual and amusing chapter", marker no marker
+   B: "tells": verb of the declarative (clause of "tells"), which is end of tie from "long original creative unusual and amusing chapter", marker no marker; start of tie to "several times", marker "about"
+97.P6 words: almost died
+   A: "almost": modifier of the declarative (clause of "died"), which is start of tie to "to", marker "due"; end of tie from "several times", marker no marker
+      "died": verb of the declarative (clause of "died"), which is start of tie to "to", marker "due"; end of tie from "several times", marker no marker
+   B: "almost": modifier of the declarative (clause of "died"), which is end of tie from "several times", marker no marker; start of tie to "her conditions", marker "due to"
+      "died": verb of the declarative (clause of "died"), which is end of tie from "several times", marker no marker; start of tie to "her conditions", marker "due to"
+97.P7 words: due
+   A: "due": marker of a tie from (clause of "died") to "her conditions"
+   B: "due": marker of a tie from (clause of "died") to "to"
+97.P8 words: to
+   A: "to": head of the noun phrase "to", which is end of tie from (clause of "died"), marker "due"
+   B: "to": marker of a tie from (clause of "died") to "her conditions"
+97.P9 words: her conditions
+   A: "her": dependent of the noun phrase "her conditions", which is complement of (clause of "died")
+      "conditions": head of the noun phrase "her conditions", which is complement of (clause of "died")
+   B: "her": dependent of the noun phrase "her conditions", which is end of tie from (clause of "died"), marker "due to"
+      "conditions": head of the noun phrase "her conditions", which is end of tie from (clause of "died"), marker "due to"
+
+--- row 98
+message: Write an academical article about the New Chinese Film and Television for the promotion of Chinese culture in the world and its impact.
+98.P1 words: Write
+   A: "Write": verb of the imperative (clause of "Write"), which is tied to nothing
+   B: "Write": verb of the imperative (clause of "Write"), which is start of tie to ( "the promotion" + "its impact"), marker "for"; start of tie to "the world", marker "in"
+98.P2 words: an academical article
+   A: "an": dependent of the noun phrase "an academical article", which is complement of (clause of "Write"); start of tie to ( "the promotion" + "its impact"), marker "about"; start of tie to ( "the New Chinese Film" + "Television"), marker no marker
+      "academical": dependent of the noun phrase "an academical article", which is complement of (clause of "Write"); start of tie to ( "the promotion" + "its impact"), marker "about"; start of tie to ( "the New Chinese Film" + "Television"), marker no marker
+      "article": head of the noun phrase "an academical article", which is complement of (clause of "Write"); start of tie to ( "the promotion" + "its impact"), marker "about"; start of tie to ( "the New Chinese Film" + "Television"), marker no marker
+   B: "an": dependent of the noun phrase "an academical article", which is complement of (clause of "Write"); start of tie to ( "the New Chinese Film" + "Television"), marker "about"
+      "academical": dependent of the noun phrase "an academical article", which is complement of (clause of "Write"); start of tie to ( "the New Chinese Film" + "Television"), marker "about"
+      "article": head of the noun phrase "an academical article", which is complement of (clause of "Write"); start of tie to ( "the New Chinese Film" + "Television"), marker "about"
+98.P3 words: about
+   A: "about": marker of a tie from "an academical article" to ("the promotion" + "its impact")
+   B: "about": marker of a tie from "an academical article" to ("the New Chinese Film" + "Television")
+98.P4 words: for
+   A: "for": marker of a tie from (clause of "Write") to ("the promotion" + "its impact")
+   B: "for": marker of a tie from ("the New Chinese Film" + "Television") to "the promotion"
+98.P5 words: the promotion
+   A: "the": dependent of the noun phrase "the promotion", which is end of tie from ( "the New Chinese Film" + "Television"), marker "for"; start of tie to "Chinese culture", marker "of"; start of tie to "the world", marker "in"; conjunct of 
+      "promotion": head of the noun phrase "the promotion", which is end of tie from ( "the New Chinese Film" + "Television"), marker "for"; start of tie to "Chinese culture", marker "of"; start of tie to "the world", marker "in"; conjunct of 
+   B: "the": dependent of the noun phrase "the promotion", which is start of tie to "Chinese culture", marker "of"; conjunct of 
+      "promotion": head of the noun phrase "the promotion", which is start of tie to "Chinese culture", marker "of"; conjunct of 
+98.P6 words: in
+   A: "in": marker of a tie from (clause of "Write") to "the world"
+   B: "in": marker of a tie from "the promotion" to "the world"
+98.P7 words: the world
+   A: "the": dependent of the noun phrase "the world", which is end of tie from (clause of "Write"), marker "in"
+      "world": head of the noun phrase "the world", which is end of tie from (clause of "Write"), marker "in"
+   B: "the": dependent of the noun phrase "the world", which is end of tie from "the promotion", marker "in"
+      "world": head of the noun phrase "the world", which is end of tie from "the promotion", marker "in"
+
+--- row 99
+message: can u write a code in Unity C# in which an object moves through a pre-defined distance under a specified time range?
+99.P1 words: can write
+   A: "can": auxiliary of the interrogative (clause of "can write"), which is start of tie to "Unity C #", marker "in"
+      "write": verb of the interrogative (clause of "can write"), which is start of tie to "Unity C #", marker "in"
+   B: "can": auxiliary of the interrogative (clause of "can write"), which is tied to nothing
+      "write": verb of the interrogative (clause of "can write"), which is tied to nothing
+99.P2 words: a code
+   A: "a": dependent of the noun phrase "a code", which is complement of (clause of "can write"); start of tie to "Unity C", marker "in"; start of tie to (clause of "moves"), marker no marker
+      "code": head of the noun phrase "a code", which is complement of (clause of "can write"); start of tie to "Unity C", marker "in"; start of tie to (clause of "moves"), marker no marker
+   B: "a": dependent of the noun phrase "a code", which is complement of (clause of "can write"); start of tie to (clause of "moves"), marker "in"
+      "code": head of the noun phrase "a code", which is complement of (clause of "can write"); start of tie to (clause of "moves"), marker "in"
+99.P3 words: in
+   A: "in": marker of a tie from (clause of "can write") to "Unity C #"
+   B: "in": marker of a tie from "a code" to "Unity C"
+99.P4 words: Unity C
+   A: "Unity": dependent of the noun phrase "Unity C #", which is end of tie from (clause of "can write"), marker "in"
+      "C": head of the noun phrase "Unity C #", which is end of tie from (clause of "can write"), marker "in"
+   B: "Unity": dependent of the noun phrase "Unity C", which is end of tie from "a code", marker "in"; start of tie to "#", marker no marker
+      "C": head of the noun phrase "Unity C", which is end of tie from "a code", marker "in"; start of tie to "#", marker no marker
+99.P5 words: #
+   A: "#": head of the noun phrase "#", which is end of tie from "Unity C", marker no marker
+   B: "#": head of the noun phrase "Unity C #", which is end of tie from (clause of "can write"), marker "in"
+99.P6 words: in
+   A: "in": marker of a tie from "a code" to (clause of "moves")
+   B: "in": marker of a tie from (clause of "moves") to "which"
+99.P7 words: which
+   A: "which": head of the noun phrase "which", which is end of tie from (clause of "moves"), marker "in"
+   B: "which": head of the noun phrase "which", which is end of tie from (clause of "moves"), marker no marker
+99.P8 words: moves
+   A: "moves": verb of the declarative (clause of "moves"), which is end of tie from "a code", marker "in"; start of tie to "which", marker no marker; start of tie to "a pre defined distance", marker "through"; start of tie to "a specified time range", marker "under"
+   B: "moves": verb of the declarative (clause of "moves"), which is start of tie to "which", marker "in"; start of tie to "a pre defined distance", marker "through"; start of tie to "a specified time range", marker "under"; end of tie from "a code", marker no marker
+
+--- row 100
+message: The SUAV agents discuss what fake injuries and treatments should they create to prevent possibility of escape, what chemicals to use on Patricia to enhance the illusion, how to proceed with the con, etc.
+100.P1 words: discuss
+   A: "discuss": verb of the declarative (clause of "discuss"), which is start of tie to ( (clause of "should create") + (clause of "use")), marker no marker
+   B: "discuss": verb of the declarative (clause of "discuss"), which is start of tie to ( (clause of "should create") + (clause of "use") + (clause of "proceed")), marker no marker; start of tie to (clause of "use"), marker "to"; start of tie to (clause of "proceed"), marker "to"
+100.P2 words: to
+   A: "to": conjunction joining (clause of "should create") and (clause of "use")
+   B: "to": marker of a tie from (clause of "discuss") to (clause of "use")
+100.P3 words: use
+   A: "use": verb of the nonfinite (clause of "use"), which is conjunct of ; start of tie to "Patricia", marker "on"; start of tie to (clause of "enhance"), marker "to"; start of tie to ( (clause of "proceed") + (clause of no verb)), marker "how to"
+   B: "use": verb of the nonfinite (clause of "use"), which is end of tie from (clause of "discuss"), marker "to"; start of tie to "Patricia", marker "on"; start of tie to (clause of "enhance"), marker "to"; conjunct of 
+100.P4 words: how
+   A: "how": marker of a tie from (clause of "use") to ((clause of "proceed") + (clause of no verb))
+   B: "how": modifier of the nonfinite (clause of "proceed"), which is end of tie from (clause of "discuss"), marker "to"; start of tie to "the con", marker "with"; conjunct of 
+100.P5 words: to
+   A: "to": marker of a tie from (clause of "discuss") to (clause of "proceed")
+   B: "to": marker of a tie from (clause of "use") to ((clause of "proceed") + (clause of no verb))
+100.P6 words: proceed
+   A: "proceed": verb of the nonfinite (clause of "proceed"), which is start of tie to "the con", marker "with"; conjunct of 
+   B: "proceed": verb of the nonfinite (clause of "proceed"), which is end of tie from (clause of "discuss"), marker "to"; start of tie to "the con", marker "with"; conjunct of 
+100.P7 words: etc
+   A: "etc": modifier of the nonfinite (clause of "proceed"), which is end of tie from (clause of "discuss"), marker "to"; start of tie to "the con", marker "with"; conjunct of 
+   B: "etc": head of the noun phrase "etc", which is complement of (clause of no verb)

@@ -1,0 +1,863 @@
+You are a careful judge of syntactic circuits. First the judges' RULES, then a TASK with ONE narrow check, then ROWS.
+
+RULES
+# Rules for judging a syntax circuit
+
+Read these rules before every packet, and again in the middle of a long one.
+Each line of a packet holds one message (`text`) and one circuit written for it (`sop`) in the `syntax` schema, version 3. The circuit comes from a formalizer that saw the message and nothing else: no context, no knowledge of the world. A next layer reads the circuit later, with context, and decides what the message means.
+
+Judge each line by one question:
+
+**Can the next layer continue from this circuit by completing it, or must it first undo a wrong statement?**
+
+If it can continue, the circuit is acceptable: grade L8. If it must undo a statement, or if something the words give is lost, reject it. A rejection must quote the words and name the wrong statement or the lost information. **If you cannot quote the words, the circuit is acceptable.**
+
+Judge each line by itself. The same message can stand in several lines with different circuits, and several of them can be acceptable. Do not compare a circuit with the one you would have written.
+
+## The schema
+
+| Wire | What it is | Keys |
+| --- | --- | --- |
+| `syntax.clause` | one verb with what belongs to it, or a group of words with no verb | `form`, `verb`, `auxiliary`, `negation`, `subject`, `complement`, `modifier`, `discourse`, `ellipsis` |
+| `syntax.nominal` | the words that describe one thing | `head`, `dependent` |
+| `syntax.relation` | a tie between two wires | `from`, `to`, `marker`, `negation`, `attachment` |
+| `syntax.coordination` | wires put side by side | `conjunct`, `conjunction` |
+
+`form` is `imperative`, `declarative`, `interrogative`, `fragment` (the clause has no verb) or `nonfinite` (a verb form that cannot make a sentence by itself: "facing left", "delete it" after "to"). `complement` holds the nominals the verb takes, whatever they are to it. `modifier` holds words that are neither nominals nor markers: "red", "slightly", "up". `discourse` holds words said to the listener: "please", "hey", "thanks". `marker` is the linking word: a preposition, "'s", "if", the "to" of an infinitive. Dataset labels omit `attachment=ambiguous` and choose one start per relation. Readers can express uncertainty across one to three readings. `ellipsis` on a fragment names the clause whose verb it shares.
+
+A program has already checked that every word of the message stands in exactly one value. Punctuation stands in no wire.
+
+## What must be right
+
+1. The split into clauses, and the `form` of each clause.
+2. The `verb` of each clause, or that it has none. Its `auxiliary` and `negation` words.
+3. Whether a fragment shares the verb of another clause (`ellipsis`).
+4. Which words form each nominal, and which word is its `head`.
+5. The `subject`, when the words show one. Which nominals are complements of which clause.
+6. The end of every relation, its `marker`, and its start when the words settle it.
+7. The conjuncts of every coordination.
+
+## Where several readings pass
+
+- The start of a relation with a marker: the clause, or any nominal of that clause that grammar allows, with or without `attachment=ambiguous`.
+- Which earlier wire a coordination joins, when grammar allows several: "profit by ship mode and customer segment".
+- A word that grammar allows as a noun or as a verb: "make y axis scale linear".
+- A misspelt or unknown word, held where it stands, when the words do not settle what it is.
+
+## What is not judged
+
+- What a complement is to the verb (who receives, what is given), and what a modifier says (manner, result, degree, direction).
+- Which clause holds a `discourse` word. The order and the names of the wires.
+- Whether a question is meant as a request. What a pronoun refers to.
+- Whether the request makes sense, and anything only context or knowledge of the world would settle.
+
+## Grades
+
+Give L8, or the first of L1 to L6 that applies.
+
+| Grade | When |
+| --- | --- |
+| L8 | Acceptable. |
+| L1 | A clause that the circuit writes is wrong. Its `form` is wrong: a clear question written as `imperative` or `declarative`, or the reverse; a clause with a verb written as `fragment`. Its `verb` is a word that is no verb here, or an auxiliary while the main verb stands elsewhere. An `auxiliary` or `negation` word is held in another place, or negates the wrong clause. Words of one written clause are held in another. A fragment that clearly shares a verb ("make A blue and B green") has no `ellipsis`, or names the wrong clause. |
+| L2 | A word with content is held in `discourse`, so its place in the sentence is lost. |
+| L3 | Words stand in the wrong wire, or a tie is wrong. The words of one nominal are split between wires, or two nominals are merged. The `head` is wrong. The `subject` is wrong, or subject and complement are swapped. A nominal is the complement of the wrong clause. A relation has the wrong end, a `marker` that is no linking word, or a start the words rule out, such as a nominal of another clause. A linking word is held as a modifier or a dependent. A coordination has a wrong conjunct. |
+| L4 | The circuit states what the message does not say: `ellipsis` on a fragment that shares no verb ("move the box, and thanks"); a `subject` the words do not show; a relation or a coordination between wires that the message does not relate. |
+| L5 | A clause of the message is not written: its verb is held as a modifier, a dependent, a head or a discourse word, and no clause has it as `verb`. |
+| L6 | Something is left untied inside a clause's own structure. A nominal is tied to nothing in the clause it belongs to. A pairing the words give is not written: "x 120" with "120" in another wire and tied to nothing, a measure not tied to the relation it measures, measures paired with words ("160 wide and 100 high") without saying which goes with which. Ties between clauses and sentences (owner, 2026-11-28) are recommended, not required: a part that refers to an earlier sentence or paragraph (thanks, a comment, a clarification, a reason, the next step) should be tied to what it refers to when the circuit can say so, also across a full stop or a semicolon, dash or colon; left untied, it is acceptable, because the wires keep the order of the message and such references are resolved by later steps of the pipeline, like pronouns. A circuit that writes its wires out of the message's order, so that the order of the parts is lost, is L6. Punctuation never decides a tie by itself. |
+
+## Settled cases
+
+- "Could you move it?" is one `interrogative` clause: "Could" is an `auxiliary`, "you" the `subject`.
+- A form of "be" that is the only verb of its clause is the `verb`.
+- "That would help" and "I appreciate it" are clauses with their verb, not discourse words. "Thanks" or "Hey" alone is a fragment with the word in `discourse`. In a detached "Hi assistant", "Hey assistant" or "Hello assistant", both words address the listener. Before a comma and a finite request, their usual place is the request clause’s `discourse`.
+- A message or a part with no verb ("pie radius smaller", "legend on the right", "a fireplace") is a `fragment`. Its nominals that are not the end of a relation are its `complement`. A noun made its `verb` is L1.
+- An elliptical tag ("would you", "if you can") may be a clause of its own with the auxiliary as `verb`.
+- A word after the verb that is neither a nominal nor a marker is a `modifier`: "tidy up", "move it left".
+- "make the box red": "red" is a `modifier` of the clause, since "the box" is a complement. "with outline gold": "gold" is a `dependent` of "outline", since "outline" ends a relation with a marker.
+- The "to" of an infinitive is the `marker` of the relation that ends at the nonfinite clause. When nothing stands before it ("to fix the details, edit the members"), the relation starts at the main clause.
+- "two inches from the edge": the measure is a nominal, and the relation marked "from" starts at it.
+- "of" after a nominal: the relation starts at that nominal or at its clause, never at another nominal.
+- A question word stands where grammar puts it: a `dependent` in "what colour", the `head` of a nominal in "what is this?", a `modifier` in "where is it?". A direct question with a subject before "be" and "what" or "which" in its complement is `interrogative` even without inversion or a question mark.
+- A name of several words ("Team lunch", "Sales 3") may stand whole in `head`, or with its last word as `head` and the others as `dependent`. For an unquoted two-word proper name, the usual training label puts the first word in `dependent` and the last in `head`. A two-word quoted title usually stands whole in `head`.
+- A participle or a subordinate clause tied to nothing is L6. Any relation to its clause or to the nominal it describes is enough.
+- A number or a name right after a noun ("block 2", "x 120", "the node Intro") may be a `dependent` in that noun's nominal, or a nominal of its own tied to the noun by a relation without a marker. Both pass. Left tied to nothing, it is L6. A word, letter or phrase cited after a noun that says what kind of expression it is ("the letter q", "the word bombs", "the word 'SALE'") follows the same rule: the noun is the `head`, and the cited expression is a `dependent` or a nominal of its own tied to it by a relation without a marker. Both pass. The cited expression as `head` with that noun as a `dependent` fails: L3.
+- When a time nominal consists of an hour and its half-day suffix, the suffix is the `head` and the hour its `dependent`. When it consists of a clock time and a zone abbreviation, the clock time is the `head` and the zone its `dependent`.
+- A conjunction between two words that describe the same noun ("a savings and credit sacco", "a great and wonderful day", "kind and uplifting words") is a `dependent` of that noun's nominal, written between the two words: it passes, because the schema has no wire that joins two dependents (judged labels: 1,301 against 40). A coordination of two nominals also passes where grammar allows that reading ("the red and the blue box").
+- A word that grades a linking word ("right behind", "just above") may be a `modifier` of the clause the relation belongs to.
+- An opening "then" that gives the order of an action is a clause `modifier`. As a connective addressed to the listener, "and", "then" or "so" with nothing before it to join is `discourse`. So is a conjunction between two `modifier` words of one clause ("flat and dry"): the schema has no wire for that pair.
+- A quantity phrase before a noun ("a pair of trees", "a couple of boxes", "all of the cushions", "every one of the clouds") may be held as `dependent` words of that noun.
+- Two bare nouns side by side after a marker ("with id neck", "type radar"): either may be the `head`.
+- A fixed phrase of time or manner ("from now on", "after that", "for now", "side by side", "at once") may be held whole as a `modifier`.
+- A participle that names or describes ("a group called g2", "a bird facing left") is the `verb` of a nonfinite clause tied to the thing. Written as the `marker` of a relation between the thing and its name, it also passes.
+- A command needs its verb. When the first word of a message with no other verb can be a noun or a verb ("book design review", "schedule the kickoff"), it is the `verb`; held as a noun in a fragment, the command is lost: L1.
+- Words that grade a graded word ("a bit longer", "way shorter", "a little smaller") are `modifier` words of the clause, as one run or word by word; "a bit" or "a little" may also stand as a nominal of its own (a measure). A nominal whose `head` is the graded word ("a bit longer" with head "longer") or the lone grading word ("way") fails: L3.
+- Words said to the listener that are mentioned as content ("a paragraph saying Thank you", "add the paragraph Please review") are that content: a nominal, or a clause tied to the word of saying. Held as `discourse`, the content is lost: L2.
+- A day, an hour or a length of time set off by commas after a phrase with a marker ("book the sync at 16:00, Friday, for 60 minutes") belongs to the clause: a relation from the clause with no marker passes, and so does a coordination with the time before it. A coordination with what the verb acts on states a second thing acted on: L3.
+- "left of the hill", "right of the road": "left of" may be one `marker`, or "left" a nominal or a clause `modifier` with the relation marked "of" starting at the clause or at "left". A relation marked "of" that starts at the thing placed ("a gazelle of the hill") fails: L3.
+- A clause that opens with a question word after a verb of telling or asking ("tell me which events are scheduled") must be tied to that verb's clause; any relation is enough. Untied it is L6.
+- "let's add a box", "let us put it there": "let" is the `verb`; "'s" or "us" is a nominal that is its `complement`, and may be the `subject` of the nonfinite clause of "add", tied to the clause of "let". Holding "let's" or "let us" as `discourse` words of an imperative clause of "add" also passes. When two coordinated verbs together form the complement of "let", tie their coordination to "let" and give both verbs `nonfinite` form. "'s" or "us" as the `subject` of "let", or "add" written as a declarative clause, fails: L1.
+- A verb can take a whole bare nonfinite clause as its complement. When a relation ties the clauses and the embedded clause has its own explicit subject, the outer verb need not also reference that subject as a nominal complement if the grammar allows the whole-clause reading.
+- A search fragment may list several search terms as complements. When a reading explicitly makes one term describe a coordinated group, the tie must reach the whole group. Ordinary nominal grouping still applies within each term.
+- "everything else", "something else", "anyone else": one nominal, with "else" a `dependent` of the pronoun. "else" held as a `modifier` of a clause splits the nominal: L3. A description immediately after "something" that identifies what is wanted belongs in its nominal as a `dependent`. A separate result, time or manner belongs to the clause.
+- A clause that opens with a question word inside another clause ("tell me where it is", "show what I said", "how the picture goes" after a verb) states: its form is `declarative`, and it is tied to the clause it belongs to. Written as `interrogative` it is L1. A clause that asks, at the start of a sentence ("where is it?"), is `interrogative`.
+- "the Gate box should go right under Path, and align their tops", "the Q3 title should be Arial and keep everything inside the page margins": a verb after "and" or "then" that follows a clause with a `subject` and an `auxiliary`, in the form that auxiliary takes, may share them: a clause with no subject of its own, `declarative` or `nonfinite`. Written as a command, `imperative`, it passes too. Grammar allows both readings; which one is meant is for the next layer.
+- A word of place after a nominal ("near the lake there", "the one above") may be a `dependent` of that nominal or a `modifier` of the clause: grammar lets it describe either. A word of time or order cannot describe a noun from where it stands ("orders by week first", "beside the sun next", "the shed walls too", "now a second wooden boat"): it is a `modifier` of the clause; held as a `dependent`, it fails: L3.
+- A word after a nominal that is a `complement` of its clause and says how the thing should be is a `modifier` of the clause, also in a part with no verb: "font bigger", "bar gap small", "line thinner", "pie radius smaller". So is the word after a measure: "move block 6 two spaces left", "the dog a size bigger", with "two spaces" and "a size" nominals of their own. Held as a `dependent` of the nominal, the word becomes part of the description by which the thing is found: L3.
+- A word that grades a linking word says nothing about the thing before it. It may be a `modifier` of the clause the relation belongs to (the clause that holds the start of the relation, not a participle clause that only stands near it), or stand in the `marker` with the linking word ("right on"). Held as a `dependent` of a nominal ("a small girl with a smiling face right on the swing" with "right" in the nominal of "face" or of "girl"), it fails: L3.
+- "And", "Then" or "So" at the start of a later sentence ("sweep the two yellow blocks from the board. And after that, build two red blocks") may be a `discourse` word, as at the start of a message, or the `conjunction` of a coordination of the clauses of the two sentences. "Now" at the start of a message or a sentence ("now lean the lamp to the left") may be a `discourse` word or a `modifier` of its clause. Each way passes.
+- "Have the legend switched on.": a message that opens with "have", a nominal and a participle, with no question mark, is a command. "Have" is the `verb` of an `imperative` clause, "the legend" its `complement`, and the participle the `verb` of a `nonfinite` clause tied to that clause or to "the legend". Written as an `interrogative` clause with "Have" as `auxiliary`, it fails: L1.
+- A clause with a marker that stands between two clauses, after a dash, a semicolon or a full stop and before a comma, opens the clause after the comma: in "flip the slice labels over to a medium distance — while you're at it, give it the title Where the money goes" the relation marked "while" starts at the clause of "give" or at a nominal of it. Started at the clause before the dash, it fails: L3.
+- A clause that ends a relation with a marker ("so it sits under the table", "if you build two purple blocks") stands inside the clause where the relation starts. A command or a question cannot stand inside another clause, so a coordination that joins an `imperative` or `interrogative` clause with such a clause has a wrong conjunct: L3. In "move the star so it sits under the table, then give it a thin outline", "then" joins "give" with "move". Two clauses inside one relation may be joined ("so each layer can be told apart and every colour is explained").
+- The earlier wire a coordination joins is the wire that ends right before the conjunction, or a wire that holds it. A coordination with a clause between two of its conjuncts that belongs to none of them fails: L3. In "I walked the team through Sales …; … so as a first pass make the matrix colour scale transparent green to blue, then we revisit next week, and give it the title …", "and" cannot join "give" with "I walked" across "make".
+- The quantity phrase of the case "a pair of trees" may be any word of quantity, a number among them, before "of" and a nominal: "any of my meetings", "each of the flowers", "one of the birds", "all of them". Held as `dependent` words of the nominal after "of", or as a nominal of its own with the relation marked "of" starting at it, both pass. The usual form for "one of" before a determiner is a nominal headed by "one" with the "of" relation starting there.
+- A nominal that opens a message or a sentence and is tied to nothing ("Bank of America how much do I owe the internet company?", "Gina, could you arrange a ride?", "Help. I have a stolen card!") stands in a `fragment` clause as its `complement`. That clause may be written right after the nominal or as the last wire of the message, after the clauses that follow: the nominal's own wire stands first, so the order of the parts is kept. Both pass. When the fragment adds only the reference to that opening nominal, the usual placement is last.
+- "from high to low order", "from low to high order": "low order" (or "high order") may be one nominal with "order" as `head` and "low" as a `dependent`, the end of the relation marked "to"; "high" is the end of the relation marked "from". It passes.
+- "row M standard seats please": the first word can be a noun or a verb and the message has no other verb, so `row` as the `verb` of an `imperative` clause passes (the case of "book design review"). Since a letter or a number right after the noun names a thing with it ("row M", "gate 12"), "row M" held as a nominal of a `fragment` also passes.
+- A range of numbers or hours ("10-12", "9-5") counts as a number in the case "block 2": right after a noun ("away from the office 10-12 today") it may be a `dependent` of that noun's nominal or a nominal of its own tied to the noun or to the clause. As the `head` of the noun's nominal, with the noun as a `dependent`, it fails: L3. When "from" and "to" introduce the two consecutive numeric endpoints of a single range with one governor, both relations start at that governor.
+- Odd messages (owner, 2026-11-28): a message with no subject, no verb, a broken-off end, an agreement mismatch, scrambled or telegraphic word order, repeated or missing words, or a real-word slip ("set the axis nut inverted") is still given wires, and its only criterion is plausibility: every word of the message is placed on a syntactic key of some wire, the wires follow the message, and the reading is one a flexible reader could take. Do not reject such a circuit for the oddness of the message, nor ask which reading was meant; reject it only when a word is left out, a word is on a key no reading allows, or the order is lost. The folders syntactic/general/odd-sentences/ and syntactic/general/real-word-variants/ hold such messages on purpose (their labels are marked accepted_by "plausible"); later layers decide what the odd wires mean.
+
+## Whole turns, lists and quoted material
+
+Read each turn in surface order. A blank line separates blocks. A single line break can wrap a phrase. A heading stands on its own. Use the clause form its words support, or a fragment with a nominal complement for a bare heading. Keep the internal grammar of each sentence, including sentences inside an item or a quotation. Independent blocks can stand in order without an edge. Ordinary dependencies within a sentence still apply across a line wrap.
+
+A run of lettered, numbered or bulleted alternatives has a separate reading for each item in the same circuit. Keep the question as an interrogative. Give a verbal item its own clause, and a bare nominal item a fragment with that nominal as complement. An item number or letter is a nominal head attached to its item by a relation without a marker. Write the label once. Layout alone supplies neither an answer, a conjunction, a shared verb nor a subject. A list that grammatically continues a clause can fill its ordinary syntactic slot.
+
+For example, the complete circuit for `Which is it? A. This B. That` can be written as follows.
+
+```sop
+@q syntax.clause form=interrogative verb="is" subject=$it complement=$which
+@which syntax.nominal head="Which"
+@it syntax.nominal head="it"
+@a syntax.nominal head="A"
+@f syntax.clause form=fragment complement=$this
+@this syntax.nominal head="This"
+@ra syntax.relation from=$f to=$a
+@b syntax.nominal head="B"
+@g syntax.clause form=fragment complement=$that
+@that syntax.nominal head="That"
+@rb syntax.relation from=$g to=$b
+```
+
+A short quoted expression mentioned as a unit can be one nominal. For a passage presented for reading, preserve the clauses inside the quotation and their own forms. Keep the instruction outside it. Use an unmarked relation when a quoted clause is a grammatical argument. A separately presented passage following a completed instruction can stand alongside it in order. A direct question inside quotation keeps its interrogative form.
+
+For example, `Do this: “Is it? It is.”` admits the following circuit.
+
+```sop
+@i syntax.clause form=imperative verb="Do" complement=$this
+@this syntax.nominal head="this"
+@q syntax.clause form=interrogative verb="Is" subject=$it
+@it syntax.nominal head="it"
+@c syntax.clause form=declarative verb="is" subject=$other
+@other syntax.nominal head="It"
+```
+
+Keep the existing word alignment for Markdown and literal code. Punctuation omitted by the tokenizer needs no wire, including a hyphen bullet, quote delimiters and the period after a label. Symbols counted as words, including `#`, `*`, `+`, `>` and backticks, must be covered. A visible heading, bullet or quotation prefix can be a nominal head tied to the marked clause by an unmarked relation, just like an item label. Paired emphasis marks can stay with the marked surface or stand as literal symbols tied to it. A code span mentioned as a unit can be a single nominal head with its delimiters. A standalone fenced literal can be a fragment with that literal as its nominal complement. Keep words and operators in their original order.
+
+For example, for the heading `## This`, write a nominal with `head="##"`, a fragment with a nominal complement headed by `This`, and an unmarked relation from the fragment to the prefix. A following paragraph starts its own wires.
+
+## What you write
+
+For `packet-<k>.jsonl` write `verdicts-<k>.jsonl` in the same folder, one line for every line of the packet:
+
+```json
+{"n": 12, "grade": "L8", "note": ""}
+{"n": 13, "grade": "L3", "note": "'red' is held as a dependent of 'circle', but the words say 'the red box'"}
+```
+
+`n` is the number of the packet line. `grade` is L8, or one of L1 to L6. `note` is one sentence; for a rejection it quotes the words of the message in single quotes and names the wrong statement or the lost information. Then run `node check.mjs <k>` in that folder: it checks the format and says how many lines are judged.
+
+
+TASK
+Each row gives a message and its circuit, written as numbered items in plain words. You do not grade the whole circuit: you answer one narrow check for each asked item. Judge by the rules above ("Where several readings pass" and the settled cases still apply: a reading that grammar allows passes). Look at each asked item on its own and compare it with the words of the message. Do not assume the circuit is right: about half of these circuits contain an error.
+
+Check every WORD item (label W...): a single word the circuit holds as a clause modifier or a discourse word. Check only this: is the word right where it is?
+A modifier must describe its clause or verb (an adverb, a particle, a word that says how the thing should be, a word of time or order). It is WRONG when the word describes a noun or a noun phrase (then it belongs in that noun phrase as a dependent), when it is a determiner, when it is a linking word (a preposition, "to", "if", "that", "for", a relative word), when it is a verb that should head a clause, or when it qualifies another clause or phrase than the one it is held in.
+A discourse word must be said to the listener (please, thanks, hey, hi, okay, a name addressed, an opening "so"/"and"/"now"). It is WRONG when it has content in the sentence (a linking word, a word that introduces a clause, a noun or verb of the sentence).
+
+ANSWER
+One line for every asked item, in row order, nothing else:
+<n>.<label> OK
+<n>.<label> WRONG '<quoted words of the message>' <one short reason>
+
+ROWS
+--- row 69
+message: The conditional probability for taking the actions a1, a2, a3, a4 and a5 in state s under policy  π2 is 0.13, 0.05, 0.27, 0.5 and 0.05 respectively.
+circuit items:
+N1 noun phrase: The conditional [probability]   (head in brackets) | start of tie R1 to C1 (clause of "taking"), marker "for"; subject of C2 (clause of "is")
+R1 tie: from N1 "The conditional probability" to C1 (clause of "taking"), marker "for" | tied to nothing
+C1 clause, form nonfinite | verb "taking" | auxiliary - | negation - | subject - | complement N2 "the actions" | modifier - | discourse - | end of tie R1 from N1 "The conditional probability", marker "for"; start of tie R3 to N8 "state s", marker "in"; start of tie R4 to N9 "policy π2", marker "under"
+N2 noun phrase: the [actions]   (head in brackets) | complement of C1 (clause of "taking"); start of tie R2 to K1 (N3 "a1" + N4 "a2" + N5 "a3" + N6 "a4" + N7 "a5"), marker no marker
+N3 noun phrase: [a1]   (head in brackets) | conjunct of K1
+N4 noun phrase: [a2]   (head in brackets) | conjunct of K1
+N5 noun phrase: [a3]   (head in brackets) | conjunct of K1
+N6 noun phrase: [a4]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N3 "a1" + N4 "a2" + N5 "a3" + N6 "a4" + N7 "a5", conjunction "and" | end of tie R2 from N2 "the actions", marker no marker
+N7 noun phrase: [a5]   (head in brackets) | conjunct of K1
+R2 tie: from N2 "the actions" to K1 (N3 "a1" + N4 "a2" + N5 "a3" + N6 "a4" + N7 "a5"), marker no marker | tied to nothing
+R3 tie: from C1 (clause of "taking") to N8 "state s", marker "in" | tied to nothing
+N8 noun phrase: [state] s   (head in brackets) | end of tie R3 from C1 (clause of "taking"), marker "in"
+R4 tie: from C1 (clause of "taking") to N9 "policy π2", marker "under" | tied to nothing
+N9 noun phrase: [policy] π2   (head in brackets) | end of tie R4 from C1 (clause of "taking"), marker "under"
+C2 clause, form declarative | verb "is" | auxiliary - | negation - | subject N1 "The conditional probability" | complement K2 (N10 "0.13" + N11 "0.05" + N12 "0.27" + N13 "0.5" + N14 "0.05") | modifier "respectively" | discourse - | tied to nothing
+N10 noun phrase: [0.13]   (head in brackets) | conjunct of K2
+N11 noun phrase: [0.05]   (head in brackets) | conjunct of K2
+N12 noun phrase: [0.27]   (head in brackets) | conjunct of K2
+N13 noun phrase: [0.5]   (head in brackets) | conjunct of K2
+K2 coordination: conjuncts N10 "0.13" + N11 "0.05" + N12 "0.27" + N13 "0.5" + N14 "0.05", conjunction "and" | complement of C2 (clause of "is")
+N14 noun phrase: [0.05]   (head in brackets) | conjunct of K2
+W1 word "respectively" (word 27 of the message) is a modifier of C2 (clause of "is")
+asked: W1
+
+--- row 71
+message: You usually talk for 100 minutes a month, so your total monthly bill is $90 ($0.50 per minute times 100 minutes, plus the $40 fixed fee). Under these circumstances, should you make the call?
+circuit items:
+N1 noun phrase: [You]   (head in brackets) | subject of C1 (clause of "talk")
+C1 clause, form declarative | verb "talk" | auxiliary - | negation - | subject N1 "You" | complement N3 "a month" | modifier "usually" | discourse - | start of tie R1 to N2 "100 minutes", marker "for"; start of tie R2 to C2 (clause of "is"), marker "so"
+R1 tie: from C1 (clause of "talk") to N2 "100 minutes", marker "for" | tied to nothing
+N2 noun phrase: 100 [minutes]   (head in brackets) | end of tie R1 from C1 (clause of "talk"), marker "for"
+N3 noun phrase: a [month]   (head in brackets) | complement of C1 (clause of "talk")
+R2 tie: from C1 (clause of "talk") to C2 (clause of "is"), marker "so" | tied to nothing
+N4 noun phrase: your total monthly [bill]   (head in brackets) | subject of C2 (clause of "is")
+C2 clause, form declarative | verb "is" | auxiliary - | negation - | subject N4 "your total monthly bill" | complement N5 "$ 90" | modifier - | discourse - | end of tie R2 from C1 (clause of "talk"), marker "so"
+N5 noun phrase: [$] [90]   (head in brackets) | complement of C2 (clause of "is"); start of tie R3 to K1 (N6 "$ 0.50" + N9 "the $ 40 fixed fee"), marker no marker
+N6 noun phrase: [$] [0.50]   (head in brackets) | start of tie R4 to N7 "minute", marker "per"; start of tie R5 to N8 "100 minutes", marker "times"; conjunct of K1
+R3 tie: from N5 "$ 90" to K1 (N6 "$ 0.50" + N9 "the $ 40 fixed fee"), marker no marker | tied to nothing
+R4 tie: from N6 "$ 0.50" to N7 "minute", marker "per" | tied to nothing
+N7 noun phrase: [minute]   (head in brackets) | end of tie R4 from N6 "$ 0.50", marker "per"
+R5 tie: from N6 "$ 0.50" to N8 "100 minutes", marker "times" | tied to nothing
+N8 noun phrase: 100 [minutes]   (head in brackets) | end of tie R5 from N6 "$ 0.50", marker "times"
+K1 coordination: conjuncts N6 "$ 0.50" + N9 "the $ 40 fixed fee", conjunction "plus" | end of tie R3 from N5 "$ 90", marker no marker
+N9 noun phrase: the $ 40 fixed [fee]   (head in brackets) | conjunct of K1
+R6 tie: from C3 (clause of "should make") to N10 "these circumstances", marker "Under" | tied to nothing
+N10 noun phrase: these [circumstances]   (head in brackets) | end of tie R6 from C3 (clause of "should make"), marker "Under"
+C3 clause, form interrogative | verb "make" | auxiliary "should" | negation - | subject N11 "you" | complement N12 "the call" | modifier - | discourse - | start of tie R6 to N10 "these circumstances", marker "Under"
+N11 noun phrase: [you]   (head in brackets) | subject of C3 (clause of "should make")
+N12 noun phrase: the [call]   (head in brackets) | complement of C3 (clause of "should make")
+W1 word "usually" (word 2 of the message) is a modifier of C1 (clause of "talk")
+asked: W1
+
+--- row 72
+message: in cricket especially in limited overs format, is taking wickets sometimes counterproductive because it allows fresh batters to enter who might have a better run average?
+circuit items:
+R1 tie: from C1 (clause of "is") to N1 "cricket", marker "in" | tied to nothing
+N1 noun phrase: [cricket]   (head in brackets) | end of tie R1 from C1 (clause of "is"), marker "in"
+C1 clause, form interrogative | verb "is" | auxiliary - | negation - | subject - | complement - | modifier "especially", "sometimes", "counterproductive" | discourse - | start of tie R1 to N1 "cricket", marker "in"; start of tie R2 to N2 "limited overs format", marker "in"; start of tie R3 to C2 (clause of "taking"), marker no marker; start of tie R4 to C3 (clause of "allows"), marker "because"
+R2 tie: from C1 (clause of "is") to N2 "limited overs format", marker "in" | tied to nothing
+N2 noun phrase: limited overs [format]   (head in brackets) | end of tie R2 from C1 (clause of "is"), marker "in"
+C2 clause, form nonfinite | verb "taking" | auxiliary - | negation - | subject - | complement N3 "wickets" | modifier - | discourse - | end of tie R3 from C1 (clause of "is"), marker no marker
+R3 tie: from C1 (clause of "is") to C2 (clause of "taking"), marker no marker | tied to nothing
+N3 noun phrase: [wickets]   (head in brackets) | complement of C2 (clause of "taking")
+R4 tie: from C1 (clause of "is") to C3 (clause of "allows"), marker "because" | tied to nothing
+N4 noun phrase: [it]   (head in brackets) | subject of C3 (clause of "allows")
+C3 clause, form declarative | verb "allows" | auxiliary - | negation - | subject N4 "it" | complement N5 "fresh batters" | modifier - | discourse - | end of tie R4 from C1 (clause of "is"), marker "because"; start of tie R5 to C4 (clause of "enter"), marker "to"
+N5 noun phrase: fresh [batters]   (head in brackets) | complement of C3 (clause of "allows"); start of tie R6 to C5 (clause of "might have"), marker "who"
+R5 tie: from C3 (clause of "allows") to C4 (clause of "enter"), marker "to" | tied to nothing
+C4 clause, form nonfinite | verb "enter" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R5 from C3 (clause of "allows"), marker "to"
+R6 tie: from N5 "fresh batters" to C5 (clause of "might have"), marker "who" | tied to nothing
+C5 clause, form declarative | verb "have" | auxiliary "might" | negation - | subject - | complement N6 "a better run average" | modifier - | discourse - | end of tie R6 from N5 "fresh batters", marker "who"
+N6 noun phrase: a better run [average]   (head in brackets) | complement of C5 (clause of "might have")
+W1 word "especially" (word 3 of the message) is a modifier of C1 (clause of "is")
+W2 word "sometimes" (word 11 of the message) is a modifier of C1 (clause of "is")
+W3 word "counterproductive" (word 12 of the message) is a modifier of C1 (clause of "is")
+asked: W1 W2 W3
+
+--- row 73
+message: He thought he knew all there was to know about his power and how he could use it to control the mortal world.
+circuit items:
+N1 noun phrase: [He]   (head in brackets) | subject of C1 (clause of "thought")
+C1 clause, form declarative | verb "thought" | auxiliary - | negation - | subject N1 "He" | complement - | modifier - | discourse - | start of tie R1 to C2 (clause of "knew"), marker no marker
+N2 noun phrase: [he]   (head in brackets) | subject of C2 (clause of "knew")
+C2 clause, form declarative | verb "knew" | auxiliary - | negation - | subject N2 "he" | complement N3 "all" | modifier - | discourse - | end of tie R1 from C1 (clause of "thought"), marker no marker
+R1 tie: from C1 (clause of "thought") to C2 (clause of "knew"), marker no marker | tied to nothing
+N3 noun phrase: [all]   (head in brackets) | complement of C2 (clause of "knew"); start of tie R2 to C3 (clause of "was"), marker no marker
+C3 clause, form declarative | verb "was" | auxiliary - | negation - | subject - | complement - | modifier "there" | discourse - | end of tie R2 from N3 "all", marker no marker; start of tie R3 to C4 (clause of "know"), marker "to"
+R2 tie: from N3 "all" to C3 (clause of "was"), marker no marker | tied to nothing
+R3 tie: from C3 (clause of "was") to C4 (clause of "know"), marker "to" | tied to nothing
+C4 clause, form nonfinite | verb "know" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R3 from C3 (clause of "was"), marker "to"; start of tie R4 to N4 "his power", marker "about"
+R4 tie: from C4 (clause of "know") to N4 "his power", marker "about" | tied to nothing
+N4 noun phrase: his [power]   (head in brackets) | end of tie R4 from C4 (clause of "know"), marker "about"; conjunct of K1
+K1 coordination: conjuncts N4 "his power" + N5 "how", conjunction "and" | tied to nothing
+N5 noun phrase: [how]   (head in brackets) | conjunct of K1; start of tie R5 to C5 (clause of "could use"), marker no marker
+N6 noun phrase: [he]   (head in brackets) | subject of C5 (clause of "could use")
+C5 clause, form declarative | verb "use" | auxiliary "could" | negation - | subject N6 "he" | complement N7 "it" | modifier - | discourse - | end of tie R5 from N5 "how", marker no marker; start of tie R6 to C6 (clause of "control"), marker "to"
+R5 tie: from N5 "how" to C5 (clause of "could use"), marker no marker | tied to nothing
+N7 noun phrase: [it]   (head in brackets) | complement of C5 (clause of "could use")
+R6 tie: from C5 (clause of "could use") to C6 (clause of "control"), marker "to" | tied to nothing
+C6 clause, form nonfinite | verb "control" | auxiliary - | negation - | subject - | complement N8 "the mortal world" | modifier - | discourse - | end of tie R6 from C5 (clause of "could use"), marker "to"
+N8 noun phrase: the mortal [world]   (head in brackets) | complement of C6 (clause of "control")
+W1 word "there" (word 6 of the message) is a modifier of C3 (clause of "was")
+asked: W1
+
+--- row 74
+message: I do not own a motorcycle, I like to ride my friend’s motorcycle from time to time and like watching videos on them.
+circuit items:
+N1 noun phrase: [I]   (head in brackets) | subject of C1 (clause of "do not own")
+C1 clause, form declarative | verb "own" | auxiliary "do" | negation "not" | subject N1 "I" | complement N2 "a motorcycle" | modifier - | discourse - | tied to nothing
+N2 noun phrase: a [motorcycle]   (head in brackets) | complement of C1 (clause of "do not own")
+N3 noun phrase: [I]   (head in brackets) | subject of C2 (clause of "like")
+C2 clause, form declarative | verb "like" | auxiliary - | negation - | subject N3 "I" | complement - | modifier - | discourse - | start of tie R1 to C3 (clause of "ride"), marker "to"; conjunct of K1
+R1 tie: from C2 (clause of "like") to C3 (clause of "ride"), marker "to" | tied to nothing
+C3 clause, form nonfinite | verb "ride" | auxiliary - | negation - | subject - | complement N4 "motorcycle" | modifier "from", "time", "to", "time" | discourse - | end of tie R1 from C2 (clause of "like"), marker "to"
+N4 noun phrase: [motorcycle]   (head in brackets) | complement of C3 (clause of "ride"); start of tie R2 to N5 "my friend", marker "’s"
+N5 noun phrase: my [friend]   (head in brackets) | end of tie R2 from N4 "motorcycle", marker "’s"
+R2 tie: from N4 "motorcycle" to N5 "my friend", marker "’s" | tied to nothing
+K1 coordination: conjuncts C2 (clause of "like") + C4 (clause of "like"), conjunction "and" | tied to nothing
+C4 clause, form declarative | verb "like" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | conjunct of K1; start of tie R3 to C5 (clause of "watching"), marker no marker
+C5 clause, form nonfinite | verb "watching" | auxiliary - | negation - | subject - | complement N6 "videos" | modifier - | discourse - | end of tie R3 from C4 (clause of "like"), marker no marker
+R3 tie: from C4 (clause of "like") to C5 (clause of "watching"), marker no marker | tied to nothing
+N6 noun phrase: [videos]   (head in brackets) | complement of C5 (clause of "watching"); start of tie R4 to N7 "them", marker "on"
+R4 tie: from N6 "videos" to N7 "them", marker "on" | tied to nothing
+N7 noun phrase: [them]   (head in brackets) | end of tie R4 from N6 "videos", marker "on"
+W1 word "from" (word 15 of the message) is a modifier of C3 (clause of "ride")
+W2 word "time" (word 16 of the message) is a modifier of C3 (clause of "ride")
+W3 word "to" (word 17 of the message) is a modifier of C3 (clause of "ride")
+W4 word "time" (word 18 of the message) is a modifier of C3 (clause of "ride")
+asked: W1 W2 W3 W4
+
+--- row 75
+message: Write a 800 words article about advanced packaging failure analysis, emphasize the challenges and limitations  and how 3D X-ray microscopy and laser fib can help.
+circuit items:
+C1 clause, form imperative | verb "Write" | auxiliary - | negation - | subject - | complement N1 "a 800 words article" | modifier - | discourse - | tied to nothing
+N1 noun phrase: a 800 words [article]   (head in brackets) | complement of C1 (clause of "Write"); start of tie R1 to N2 "advanced packaging failure analysis", marker "about"
+R1 tie: from N1 "a 800 words article" to N2 "advanced packaging failure analysis", marker "about" | tied to nothing
+N2 noun phrase: advanced packaging failure [analysis]   (head in brackets) | end of tie R1 from N1 "a 800 words article", marker "about"
+C2 clause, form imperative | verb "emphasize" | auxiliary - | negation - | subject - | complement K1 (N3 "the challenges" + N4 "limitations") | modifier - | discourse - | start of tie R2 to C3 (clause of "can help"), marker "and"
+N3 noun phrase: the [challenges]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N3 "the challenges" + N4 "limitations", conjunction "and" | complement of C2 (clause of "emphasize")
+N4 noun phrase: [limitations]   (head in brackets) | conjunct of K1
+R2 tie: from C2 (clause of "emphasize") to C3 (clause of "can help"), marker "and" | tied to nothing
+C3 clause, form declarative | verb "help" | auxiliary "can" | negation - | subject K2 (N5 "3D X ray microscopy" + N6 "laser fib") | complement - | modifier "how" | discourse - | end of tie R2 from C2 (clause of "emphasize"), marker "and"
+N5 noun phrase: 3D X ray [microscopy]   (head in brackets) | conjunct of K2
+K2 coordination: conjuncts N5 "3D X ray microscopy" + N6 "laser fib", conjunction "and" | subject of C3 (clause of "can help")
+N6 noun phrase: laser [fib]   (head in brackets) | conjunct of K2
+W1 word "how" (word 17 of the message) is a modifier of C3 (clause of "can help")
+asked: W1
+
+--- row 76
+message: Write a current and up to date 100% unique guide for my intermittent fasting for women over 50 cookbook on “Introduction” with humanlike style, using transitional phrases, and avoidance of unnatural sentence structure while explaining in details extensively and comprehensively.
+circuit items:
+C1 clause, form imperative | verb "Write" | auxiliary - | negation - | subject - | complement N1 "a current and up to date 100 % unique guide" | modifier - | discourse - | start of tie R3 to N4 "humanlike style", marker "with"; start of tie R4 to C2 (clause of "using"), marker no marker; start of tie R6 to C3 (clause of "explaining"), marker "while"
+N1 noun phrase: a current and up to date 100 % unique [guide]   (head in brackets) | complement of C1 (clause of "Write"); start of tie R1 to N2 "my intermittent fasting for women over 50 cookbook", marker "for"; start of tie R2 to N3 "Introduction", marker "on"
+R1 tie: from N1 "a current and up to date 100 % unique guide" to N2 "my intermittent fasting for women over 50 cookbook", marker "for" | tied to nothing
+N2 noun phrase: my intermittent fasting for women over 50 [cookbook]   (head in brackets) | end of tie R1 from N1 "a current and up to date 100 % unique guide", marker "for"
+R2 tie: from N1 "a current and up to date 100 % unique guide" to N3 "Introduction", marker "on" | tied to nothing
+N3 noun phrase: [Introduction]   (head in brackets) | end of tie R2 from N1 "a current and up to date 100 % unique guide", marker "on"
+R3 tie: from C1 (clause of "Write") to N4 "humanlike style", marker "with" | tied to nothing
+N4 noun phrase: humanlike [style]   (head in brackets) | end of tie R3 from C1 (clause of "Write"), marker "with"
+C2 clause, form nonfinite | verb "using" | auxiliary - | negation - | subject - | complement K1 (N5 "transitional phrases" + N6 "avoidance") | modifier - | discourse - | end of tie R4 from C1 (clause of "Write"), marker no marker
+R4 tie: from C1 (clause of "Write") to C2 (clause of "using"), marker no marker | tied to nothing
+N5 noun phrase: transitional [phrases]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N5 "transitional phrases" + N6 "avoidance", conjunction "and" | complement of C2 (clause of "using")
+N6 noun phrase: [avoidance]   (head in brackets) | conjunct of K1; start of tie R5 to N7 "unnatural sentence structure", marker "of"
+R5 tie: from N6 "avoidance" to N7 "unnatural sentence structure", marker "of" | tied to nothing
+N7 noun phrase: unnatural sentence [structure]   (head in brackets) | end of tie R5 from N6 "avoidance", marker "of"
+R6 tie: from C1 (clause of "Write") to C3 (clause of "explaining"), marker "while" | tied to nothing
+C3 clause, form nonfinite | verb "explaining" | auxiliary - | negation - | subject - | complement - | modifier "extensively", "comprehensively" | discourse "and" | end of tie R6 from C1 (clause of "Write"), marker "while"; start of tie R7 to N8 "details", marker "in"
+R7 tie: from C3 (clause of "explaining") to N8 "details", marker "in" | tied to nothing
+N8 noun phrase: [details]   (head in brackets) | end of tie R7 from C3 (clause of "explaining"), marker "in"
+W1 word "extensively" (word 39 of the message) is a modifier of C3 (clause of "explaining")
+W2 word "and" (word 40 of the message) is a discourse of C3 (clause of "explaining")
+W3 word "comprehensively" (word 41 of the message) is a modifier of C3 (clause of "explaining")
+asked: W1 W2 W3
+
+--- row 77
+message: make me a 100 word of description only of Machu Picchu, like places, how it is, the surroundings and explain also why it is a world heritage site
+circuit items:
+C1 clause, form imperative | verb "make" | auxiliary - | negation - | subject - | complement N1 "me", N2 "a 100 word" | modifier "only" | discourse - | conjunct of K2
+N1 noun phrase: [me]   (head in brackets) | complement of C1 (clause of "make")
+N2 noun phrase: a 100 [word]   (head in brackets) | complement of C1 (clause of "make"); start of tie R1 to N3 "description", marker "of"
+R1 tie: from N2 "a 100 word" to N3 "description", marker "of" | tied to nothing
+N3 noun phrase: [description]   (head in brackets) | end of tie R1 from N2 "a 100 word", marker "of"; start of tie R2 to N4 "Machu Picchu", marker "of"; start of tie R3 to K1 (N5 "places" + N7 "the surroundings"), marker "like"; start of tie R4 to C2 (clause of "is"), marker no marker
+R2 tie: from N3 "description" to N4 "Machu Picchu", marker "of" | tied to nothing
+N4 noun phrase: Machu [Picchu]   (head in brackets) | end of tie R2 from N3 "description", marker "of"
+R3 tie: from N3 "description" to K1 (N5 "places" + N7 "the surroundings"), marker "like" | tied to nothing
+N5 noun phrase: [places]   (head in brackets) | conjunct of K1
+C2 clause, form declarative | verb "is" | auxiliary - | negation - | subject N6 "it" | complement - | modifier "how" | discourse - | end of tie R4 from N3 "description", marker no marker
+R4 tie: from N3 "description" to C2 (clause of "is"), marker no marker | tied to nothing
+N6 noun phrase: [it]   (head in brackets) | subject of C2 (clause of "is")
+N7 noun phrase: the [surroundings]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N5 "places" + N7 "the surroundings", conjunction - | end of tie R3 from N3 "description", marker "like"
+K2 coordination: conjuncts C1 (clause of "make") + C3 (clause of "explain"), conjunction "and" | tied to nothing
+C3 clause, form imperative | verb "explain" | auxiliary - | negation - | subject - | complement - | modifier "also" | discourse - | conjunct of K2; start of tie R5 to C4 (clause of "is"), marker no marker
+C4 clause, form declarative | verb "is" | auxiliary - | negation - | subject N8 "it" | complement N9 "a world heritage site" | modifier "why" | discourse - | end of tie R5 from C3 (clause of "explain"), marker no marker
+R5 tie: from C3 (clause of "explain") to C4 (clause of "is"), marker no marker | tied to nothing
+N8 noun phrase: [it]   (head in brackets) | subject of C4 (clause of "is")
+N9 noun phrase: a world heritage [site]   (head in brackets) | complement of C4 (clause of "is")
+W1 word "only" (word 8 of the message) is a modifier of C1 (clause of "make")
+W2 word "how" (word 14 of the message) is a modifier of C2 (clause of "is")
+W3 word "also" (word 21 of the message) is a modifier of C3 (clause of "explain")
+W4 word "why" (word 22 of the message) is a modifier of C4 (clause of "is")
+asked: W1 W2 W3 W4
+
+--- row 78
+message: Explain "partition problem" and show how solving "partition problem" can solve "3-SAT" problem with examples and explain how partition problem is an NP-complete problem
+circuit items:
+C1 clause, form imperative | verb "Explain" | auxiliary - | negation - | subject - | complement N1 "partition problem" | modifier - | discourse - | conjunct of K1
+N1 noun phrase: [partition] [problem]   (head in brackets) | complement of C1 (clause of "Explain")
+K1 coordination: conjuncts C1 (clause of "Explain") + C2 (clause of "show") + C5 (clause of "explain"), conjunction "and and" | tied to nothing
+C2 clause, form imperative | verb "show" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | conjunct of K1; start of tie R1 to C3 (clause of "can solve"), marker no marker; start of tie R3 to N4 "examples", marker "with"
+C3 clause, form declarative | verb "solve" | auxiliary "can" | negation - | subject - | complement N3 "3 SAT problem" | modifier "how" | discourse - | end of tie R1 from C2 (clause of "show"), marker no marker; start of tie R2 to C4 (clause of "solving"), marker no marker
+R1 tie: from C2 (clause of "show") to C3 (clause of "can solve"), marker no marker | tied to nothing
+C4 clause, form nonfinite | verb "solving" | auxiliary - | negation - | subject - | complement N2 "partition problem" | modifier - | discourse - | end of tie R2 from C3 (clause of "can solve"), marker no marker
+R2 tie: from C3 (clause of "can solve") to C4 (clause of "solving"), marker no marker | tied to nothing
+N2 noun phrase: [partition] [problem]   (head in brackets) | complement of C4 (clause of "solving")
+N3 noun phrase: 3 SAT [problem]   (head in brackets) | complement of C3 (clause of "can solve")
+R3 tie: from C2 (clause of "show") to N4 "examples", marker "with" | tied to nothing
+N4 noun phrase: [examples]   (head in brackets) | end of tie R3 from C2 (clause of "show"), marker "with"
+C5 clause, form imperative | verb "explain" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | conjunct of K1; start of tie R4 to C6 (clause of "is"), marker no marker
+C6 clause, form declarative | verb "is" | auxiliary - | negation - | subject N5 "partition problem" | complement N6 "an NP complete problem" | modifier "how" | discourse - | end of tie R4 from C5 (clause of "explain"), marker no marker
+N5 noun phrase: partition [problem]   (head in brackets) | subject of C6 (clause of "is")
+N6 noun phrase: an NP complete [problem]   (head in brackets) | complement of C6 (clause of "is")
+R4 tie: from C5 (clause of "explain") to C6 (clause of "is"), marker no marker | tied to nothing
+W1 word "how" (word 6 of the message) is a modifier of C3 (clause of "can solve")
+W2 word "how" (word 19 of the message) is a modifier of C6 (clause of "is")
+asked: W1 W2
+
+--- row 79
+message: “When …………. and …………. thus join hands the most commanding motive for human action will be reached” (Dewey, 1897)
+Select one alternative:
+circuit items:
+R1 tie: from C2 (clause of "will be reached") to C1 (clause of "join"), marker "When" | tied to nothing
+C1 clause, form declarative | verb "join" | auxiliary - | negation - | subject - | complement N1 "hands" | modifier "thus" | discourse "and" | end of tie R1 from C2 (clause of "will be reached"), marker "When"
+N1 noun phrase: [hands]   (head in brackets) | complement of C1 (clause of "join")
+N2 noun phrase: the most commanding [motive]   (head in brackets) | start of tie R2 to N3 "human action", marker "for"; subject of C2 (clause of "will be reached")
+R2 tie: from N2 "the most commanding motive" to N3 "human action", marker "for" | tied to nothing
+N3 noun phrase: human [action]   (head in brackets) | end of tie R2 from N2 "the most commanding motive", marker "for"
+C2 clause, form declarative | verb "reached" | auxiliary "will be" | negation - | subject N2 "the most commanding motive" | complement - | modifier - | discourse - | start of tie R1 to C1 (clause of "join"), marker "When"; start of tie R3 to N4 "Dewey 1897", marker no marker
+N4 noun phrase: Dewey [1897]   (head in brackets) | end of tie R3 from C2 (clause of "will be reached"), marker no marker
+R3 tie: from C2 (clause of "will be reached") to N4 "Dewey 1897", marker no marker | tied to nothing
+C3 clause, form imperative | verb "Select" | auxiliary - | negation - | subject - | complement N5 "one alternative" | modifier - | discourse - | tied to nothing
+N5 noun phrase: one [alternative]   (head in brackets) | complement of C3 (clause of "Select")
+W1 word "and" (word 2 of the message) is a discourse of C1 (clause of "join")
+W2 word "thus" (word 3 of the message) is a modifier of C1 (clause of "join")
+asked: W1 W2
+
+--- row 80
+message: The most impressive aspect of this serum is its high concentration of Vitamin C, which has helped even out my skin tone and fade dark spots.
+circuit items:
+N1 noun phrase: The most impressive [aspect]   (head in brackets) | start of tie R1 to N2 "this serum", marker "of"; subject of C1 (clause of "is")
+R1 tie: from N1 "The most impressive aspect" to N2 "this serum", marker "of" | tied to nothing
+N2 noun phrase: this [serum]   (head in brackets) | end of tie R1 from N1 "The most impressive aspect", marker "of"
+C1 clause, form declarative | verb "is" | auxiliary - | negation - | subject N1 "The most impressive aspect" | complement N3 "its high concentration" | modifier - | discourse - | tied to nothing
+N3 noun phrase: its high [concentration]   (head in brackets) | complement of C1 (clause of "is"); start of tie R2 to N4 "Vitamin C", marker "of"; start of tie R3 to C2 (clause of "has helped"), marker "which"
+R2 tie: from N3 "its high concentration" to N4 "Vitamin C", marker "of" | tied to nothing
+N4 noun phrase: [Vitamin] C   (head in brackets) | end of tie R2 from N3 "its high concentration", marker "of"
+R3 tie: from N3 "its high concentration" to C2 (clause of "has helped"), marker "which" | tied to nothing
+C2 clause, form declarative | verb "helped" | auxiliary "has" | negation - | subject - | complement - | modifier - | discourse - | end of tie R3 from N3 "its high concentration", marker "which"; start of tie R4 to K1 (C3 (clause of "even") + C4 (clause of "fade")), marker no marker
+C3 clause, form nonfinite | verb "even" | auxiliary - | negation - | subject - | complement N5 "my skin tone" | modifier "out" | discourse - | conjunct of K1
+R4 tie: from C2 (clause of "has helped") to K1 (C3 (clause of "even") + C4 (clause of "fade")), marker no marker | tied to nothing
+N5 noun phrase: my skin [tone]   (head in brackets) | complement of C3 (clause of "even")
+K1 coordination: conjuncts C3 (clause of "even") + C4 (clause of "fade"), conjunction "and" | end of tie R4 from C2 (clause of "has helped"), marker no marker
+C4 clause, form nonfinite | verb "fade" | auxiliary - | negation - | subject - | complement N6 "dark spots" | modifier - | discourse - | conjunct of K1
+N6 noun phrase: dark [spots]   (head in brackets) | complement of C4 (clause of "fade")
+W1 word "out" (word 19 of the message) is a modifier of C3 (clause of "even")
+asked: W1
+
+--- row 83
+message: As a testament to my efforts, I successfully negotiated two investment contracts with the state, wherein in my main role was to secure tax advantages fot the investors.
+circuit items:
+R1 tie: from C1 (clause of "negotiated") to N1 "a testament", marker "As" | tied to nothing
+N1 noun phrase: a [testament]   (head in brackets) | end of tie R1 from C1 (clause of "negotiated"), marker "As"; start of tie R2 to N2 "my efforts", marker "to"
+R2 tie: from N1 "a testament" to N2 "my efforts", marker "to" | tied to nothing
+N2 noun phrase: my [efforts]   (head in brackets) | end of tie R2 from N1 "a testament", marker "to"
+N3 noun phrase: [I]   (head in brackets) | subject of C1 (clause of "negotiated")
+C1 clause, form declarative | verb "negotiated" | auxiliary - | negation - | subject N3 "I" | complement N4 "two investment contracts" | modifier "successfully" | discourse - | start of tie R1 to N1 "a testament", marker "As"; start of tie R3 to N5 "the state", marker "with"; start of tie R4 to C2 (clause of "was"), marker "wherein"
+N4 noun phrase: two investment [contracts]   (head in brackets) | complement of C1 (clause of "negotiated")
+R3 tie: from C1 (clause of "negotiated") to N5 "the state", marker "with" | tied to nothing
+N5 noun phrase: the [state]   (head in brackets) | end of tie R3 from C1 (clause of "negotiated"), marker "with"
+R4 tie: from C1 (clause of "negotiated") to C2 (clause of "was"), marker "wherein" | tied to nothing
+N6 noun phrase: in my main [role]   (head in brackets) | subject of C2 (clause of "was")
+C2 clause, form declarative | verb "was" | auxiliary - | negation - | subject N6 "in my main role" | complement - | modifier - | discourse - | end of tie R4 from C1 (clause of "negotiated"), marker "wherein"; start of tie R5 to C3 (clause of "secure"), marker "to"
+R5 tie: from C2 (clause of "was") to C3 (clause of "secure"), marker "to" | tied to nothing
+C3 clause, form nonfinite | verb "secure" | auxiliary - | negation - | subject - | complement N7 "tax advantages" | modifier - | discourse - | end of tie R5 from C2 (clause of "was"), marker "to"; start of tie R6 to N8 "the investors", marker "fot"
+N7 noun phrase: tax [advantages]   (head in brackets) | complement of C3 (clause of "secure")
+R6 tie: from C3 (clause of "secure") to N8 "the investors", marker "fot" | tied to nothing
+N8 noun phrase: the [investors]   (head in brackets) | end of tie R6 from C3 (clause of "secure"), marker "fot"
+W1 word "successfully" (word 8 of the message) is a modifier of C1 (clause of "negotiated")
+asked: W1
+
+--- row 84
+message: While it is successful and she is expected to fully recover, unfortunately, there are number of complications during it, which mean that Patricia will have to use wheelchair for mobility for several weeks or even months.
+circuit items:
+R1 tie: from C4 (clause of "are") to K1 (C1 (clause of "is") + C2 (clause of "is expected")), marker "While" | tied to nothing
+N1 noun phrase: [it]   (head in brackets) | subject of C1 (clause of "is")
+C1 clause, form declarative | verb "is" | auxiliary - | negation - | subject N1 "it" | complement - | modifier "successful" | discourse - | conjunct of K1
+K1 coordination: conjuncts C1 (clause of "is") + C2 (clause of "is expected"), conjunction "and" | end of tie R1 from C4 (clause of "are"), marker "While"
+N2 noun phrase: [she]   (head in brackets) | subject of C2 (clause of "is expected")
+C2 clause, form declarative | verb "expected" | auxiliary "is" | negation - | subject N2 "she" | complement - | modifier - | discourse - | conjunct of K1; start of tie R2 to C3 (clause of "recover"), marker "to"
+R2 tie: from C2 (clause of "is expected") to C3 (clause of "recover"), marker "to" | tied to nothing
+C3 clause, form nonfinite | verb "recover" | auxiliary - | negation - | subject - | complement - | modifier "fully" | discourse - | end of tie R2 from C2 (clause of "is expected"), marker "to"
+C4 clause, form declarative | verb "are" | auxiliary - | negation - | subject N3 "there" | complement N4 "number" | modifier "unfortunately" | discourse - | start of tie R1 to K1 (C1 (clause of "is") + C2 (clause of "is expected")), marker "While"
+N3 noun phrase: [there]   (head in brackets) | subject of C4 (clause of "are")
+N4 noun phrase: [number]   (head in brackets) | complement of C4 (clause of "are"); start of tie R3 to N5 "complications", marker "of"
+R3 tie: from N4 "number" to N5 "complications", marker "of" | tied to nothing
+N5 noun phrase: [complications]   (head in brackets) | end of tie R3 from N4 "number", marker "of"; start of tie R4 to N6 "it", marker "during"; start of tie R5 to C5 (clause of "mean"), marker "which"
+R4 tie: from N5 "complications" to N6 "it", marker "during" | tied to nothing
+N6 noun phrase: [it]   (head in brackets) | end of tie R4 from N5 "complications", marker "during"
+R5 tie: from N5 "complications" to C5 (clause of "mean"), marker "which" | tied to nothing
+C5 clause, form declarative | verb "mean" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R5 from N5 "complications", marker "which"; start of tie R6 to C6 (clause of "will have"), marker "that"
+R6 tie: from C5 (clause of "mean") to C6 (clause of "will have"), marker "that" | tied to nothing
+N7 noun phrase: [Patricia]   (head in brackets) | subject of C6 (clause of "will have")
+C6 clause, form declarative | verb "have" | auxiliary "will" | negation - | subject N7 "Patricia" | complement - | modifier - | discourse - | end of tie R6 from C5 (clause of "mean"), marker "that"; start of tie R7 to C7 (clause of "use"), marker "to"
+R7 tie: from C6 (clause of "will have") to C7 (clause of "use"), marker "to" | tied to nothing
+C7 clause, form nonfinite | verb "use" | auxiliary - | negation - | subject - | complement N8 "wheelchair" | modifier - | discourse - | end of tie R7 from C6 (clause of "will have"), marker "to"; start of tie R8 to N9 "mobility", marker "for"; start of tie R9 to K2 (N10 "several weeks" + N11 "months"), marker "for"
+N8 noun phrase: [wheelchair]   (head in brackets) | complement of C7 (clause of "use")
+R8 tie: from C7 (clause of "use") to N9 "mobility", marker "for" | tied to nothing
+N9 noun phrase: [mobility]   (head in brackets) | end of tie R8 from C7 (clause of "use"), marker "for"
+R9 tie: from C7 (clause of "use") to K2 (N10 "several weeks" + N11 "months"), marker "for" | tied to nothing
+N10 noun phrase: several [weeks]   (head in brackets) | conjunct of K2
+K2 coordination: conjuncts N10 "several weeks" + N11 "months", conjunction "or" | end of tie R9 from C7 (clause of "use"), marker "for"
+N11 noun phrase: [months]   (head in brackets) | conjunct of K2; start of tie R10 to C8 (clause of no verb), marker no marker
+C8 clause, form fragment | verb - | auxiliary - | negation - | subject - | complement - | modifier "even" | discourse - | end of tie R10 from N11 "months", marker no marker
+R10 tie: from N11 "months" to C8 (clause of no verb), marker no marker | tied to nothing
+W1 word "successful" (word 4 of the message) is a modifier of C1 (clause of "is")
+W2 word "fully" (word 10 of the message) is a modifier of C3 (clause of "recover")
+W3 word "unfortunately" (word 12 of the message) is a modifier of C4 (clause of "are")
+W4 word "even" (word 35 of the message) is a modifier of C8 (clause of no verb)
+asked: W1 W2 W3 W4
+
+--- row 87
+message: that consciousness, more specifically, certain mentalities can recur across spacetime in an infinite (or finite but near-infinite) universe via random but deterministic processes
+circuit items:
+C1 clause, form declarative | verb "recur" | auxiliary "can" | negation - | subject N2 "certain mentalities" | complement - | modifier "more", "specifically" | discourse "that" | start of tie R2 to N3 "spacetime", marker "across"; start of tie R3 to N4 "an infinite or finite but near infinite universe", marker "in"; start of tie R4 to N5 "random but deterministic processes", marker "via"
+N1 noun phrase: [consciousness]   (head in brackets) | end of tie R1 from N2 "certain mentalities", marker no marker
+N2 noun phrase: certain [mentalities]   (head in brackets) | subject of C1 (clause of "can recur"); start of tie R1 to N1 "consciousness", marker no marker
+R1 tie: from N2 "certain mentalities" to N1 "consciousness", marker no marker | tied to nothing
+R2 tie: from C1 (clause of "can recur") to N3 "spacetime", marker "across" | tied to nothing
+N3 noun phrase: [spacetime]   (head in brackets) | end of tie R2 from C1 (clause of "can recur"), marker "across"
+R3 tie: from C1 (clause of "can recur") to N4 "an infinite or finite but near infinite universe", marker "in" | tied to nothing
+N4 noun phrase: an infinite or finite but near infinite [universe]   (head in brackets) | end of tie R3 from C1 (clause of "can recur"), marker "in"
+R4 tie: from C1 (clause of "can recur") to N5 "random but deterministic processes", marker "via" | tied to nothing
+N5 noun phrase: random but deterministic [processes]   (head in brackets) | end of tie R4 from C1 (clause of "can recur"), marker "via"
+W1 word "that" (word 1 of the message) is a discourse of C1 (clause of "can recur")
+W2 word "more" (word 3 of the message) is a modifier of C1 (clause of "can recur")
+W3 word "specifically" (word 4 of the message) is a modifier of C1 (clause of "can recur")
+asked: W1 W2 W3
+
+--- row 88
+message: The immune system plays very important role in tumor formation and growth and inducing anti-tumor immunity would be beneficial for cancer patients.
+circuit items:
+N1 noun phrase: The immune [system]   (head in brackets) | subject of C1 (clause of "plays")
+C1 clause, form declarative | verb "plays" | auxiliary - | negation - | subject N1 "The immune system" | complement N2 "very important role" | modifier - | discourse - | conjunct of K2
+N2 noun phrase: very important [role]   (head in brackets) | complement of C1 (clause of "plays"); start of tie R1 to K1 (N3 "tumor formation" + N4 "growth"), marker "in"
+R1 tie: from N2 "very important role" to K1 (N3 "tumor formation" + N4 "growth"), marker "in" | tied to nothing
+N3 noun phrase: tumor [formation]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N3 "tumor formation" + N4 "growth", conjunction "and" | end of tie R1 from N2 "very important role", marker "in"
+N4 noun phrase: [growth]   (head in brackets) | conjunct of K1
+K2 coordination: conjuncts C1 (clause of "plays") + C3 (clause of "would be"), conjunction "and" | tied to nothing
+C2 clause, form nonfinite | verb "inducing" | auxiliary - | negation - | subject - | complement N5 "anti tumor immunity" | modifier - | discourse - | end of tie R2 from C3 (clause of "would be"), marker no marker
+N5 noun phrase: anti tumor [immunity]   (head in brackets) | complement of C2 (clause of "inducing")
+C3 clause, form declarative | verb "be" | auxiliary "would" | negation - | subject - | complement - | modifier "beneficial" | discourse - | conjunct of K2; start of tie R2 to C2 (clause of "inducing"), marker no marker; start of tie R3 to N6 "cancer patients", marker "for"
+R2 tie: from C3 (clause of "would be") to C2 (clause of "inducing"), marker no marker | tied to nothing
+R3 tie: from C3 (clause of "would be") to N6 "cancer patients", marker "for" | tied to nothing
+N6 noun phrase: cancer [patients]   (head in brackets) | end of tie R3 from C3 (clause of "would be"), marker "for"
+W1 word "beneficial" (word 20 of the message) is a modifier of C3 (clause of "would be")
+asked: W1
+
+--- row 89
+message: 润色如下内容：My interest in public policy and management stems from Principal Zhang Guimei, a general welfare principal who changes girls' fate in poor mountainous areas and is also one of the top ten figures in 2020 elected by Touched by China.
+circuit items:
+C1 clause, form imperative | verb "润色如下内容 ：" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | tied to nothing
+N1 noun phrase: My [interest]   (head in brackets) | start of tie R1 to K1 (N2 "public policy" + N3 "management"), marker "in"; subject of C2 (clause of "stems")
+R1 tie: from N1 "My interest" to K1 (N2 "public policy" + N3 "management"), marker "in" | tied to nothing
+N2 noun phrase: public [policy]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N2 "public policy" + N3 "management", conjunction "and" | end of tie R1 from N1 "My interest", marker "in"
+N3 noun phrase: [management]   (head in brackets) | conjunct of K1
+C2 clause, form declarative | verb "stems" | auxiliary - | negation - | subject N1 "My interest" | complement - | modifier - | discourse - | start of tie R2 to N4 "Principal Zhang Guimei", marker "from"
+R2 tie: from C2 (clause of "stems") to N4 "Principal Zhang Guimei", marker "from" | tied to nothing
+N4 noun phrase: Principal Zhang [Guimei]   (head in brackets) | end of tie R2 from C2 (clause of "stems"), marker "from"; start of tie R3 to N5 "a general welfare principal", marker no marker
+N5 noun phrase: a general welfare [principal]   (head in brackets) | end of tie R3 from N4 "Principal Zhang Guimei", marker no marker; start of tie R4 to K2 (C3 (clause of "changes") + C4 (clause of "is")), marker no marker
+R3 tie: from N4 "Principal Zhang Guimei" to N5 "a general welfare principal", marker no marker | tied to nothing
+N6 noun phrase: [who]   (head in brackets) | subject of C3 (clause of "changes")
+C3 clause, form declarative | verb "changes" | auxiliary - | negation - | subject N6 "who" | complement N8 "fate" | modifier - | discourse - | start of tie R6 to N9 "poor mountainous areas", marker "in"; conjunct of K2
+R4 tie: from N5 "a general welfare principal" to K2 (C3 (clause of "changes") + C4 (clause of "is")), marker no marker | tied to nothing
+N7 noun phrase: [girls]   (head in brackets) | end of tie R5 from N8 "fate", marker no marker
+N8 noun phrase: [fate]   (head in brackets) | complement of C3 (clause of "changes"); start of tie R5 to N7 "girls", marker no marker
+R5 tie: from N8 "fate" to N7 "girls", marker no marker | tied to nothing
+R6 tie: from C3 (clause of "changes") to N9 "poor mountainous areas", marker "in" | tied to nothing
+N9 noun phrase: poor mountainous [areas]   (head in brackets) | end of tie R6 from C3 (clause of "changes"), marker "in"
+K2 coordination: conjuncts C3 (clause of "changes") + C4 (clause of "is"), conjunction "and" | end of tie R4 from N5 "a general welfare principal", marker no marker
+C4 clause, form declarative | verb "is" | auxiliary - | negation - | subject - | complement N10 "one" | modifier "also" | discourse - | conjunct of K2
+N10 noun phrase: [one]   (head in brackets) | complement of C4 (clause of "is"); start of tie R7 to N11 "the top ten figures", marker "of"
+R7 tie: from N10 "one" to N11 "the top ten figures", marker "of" | tied to nothing
+N11 noun phrase: the top ten [figures]   (head in brackets) | end of tie R7 from N10 "one", marker "of"; start of tie R8 to N12 "2020", marker "in"; start of tie R9 to C5 (clause of "elected"), marker no marker
+R8 tie: from N11 "the top ten figures" to N12 "2020", marker "in" | tied to nothing
+N12 noun phrase: [2020]   (head in brackets) | end of tie R8 from N11 "the top ten figures", marker "in"
+C5 clause, form nonfinite | verb "elected" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R9 from N11 "the top ten figures", marker no marker; start of tie R10 to N13 "Touched by China", marker "by"
+R9 tie: from N11 "the top ten figures" to C5 (clause of "elected"), marker no marker | tied to nothing
+R10 tie: from C5 (clause of "elected") to N13 "Touched by China", marker "by" | tied to nothing
+N13 noun phrase: [Touched] [by] [China]   (head in brackets) | end of tie R10 from C5 (clause of "elected"), marker "by"
+W1 word "also" (word 29 of the message) is a modifier of C4 (clause of "is")
+asked: W1
+
+--- row 90
+message: Teaching-illiterate women-(women for women) organisation
+•
+Teaching kankor subjects-Noore Elem institute
+•
+Membership of Avaaz organisation" and what to apply for a health intern position make a about me section out of it very summerize in one sentance
+circuit items:
+C1 clause, form nonfinite | verb "Teaching" | auxiliary - | negation - | subject - | complement N1 "illiterate women" | modifier - | discourse - | start of tie R2 to N3 "organisation", marker no marker
+N1 noun phrase: illiterate [women]   (head in brackets) | complement of C1 (clause of "Teaching")
+N2 noun phrase: [women] [for] [women]   (head in brackets) | end of tie R1 from N3 "organisation", marker no marker
+N3 noun phrase: [organisation]   (head in brackets) | start of tie R1 to N2 "women for women", marker no marker; end of tie R2 from C1 (clause of "Teaching"), marker no marker
+R1 tie: from N3 "organisation" to N2 "women for women", marker no marker | tied to nothing
+R2 tie: from C1 (clause of "Teaching") to N3 "organisation", marker no marker | tied to nothing
+N4 noun phrase: [•]   (head in brackets) | end of tie R3 from C2 (clause of "Teaching"), marker no marker
+C2 clause, form nonfinite | verb "Teaching" | auxiliary - | negation - | subject - | complement N5 "kankor subjects" | modifier - | discourse - | start of tie R3 to N4 "•", marker no marker; start of tie R4 to N6 "Noore Elem institute", marker no marker
+R3 tie: from C2 (clause of "Teaching") to N4 "•", marker no marker | tied to nothing
+N5 noun phrase: kankor [subjects]   (head in brackets) | complement of C2 (clause of "Teaching")
+N6 noun phrase: Noore Elem [institute]   (head in brackets) | end of tie R4 from C2 (clause of "Teaching"), marker no marker
+R4 tie: from C2 (clause of "Teaching") to N6 "Noore Elem institute", marker no marker | tied to nothing
+N7 noun phrase: [•]   (head in brackets) | end of tie R5 from C3 (clause of no verb), marker no marker
+C3 clause, form fragment | verb - | auxiliary - | negation - | subject - | complement N8 "Membership" | modifier - | discourse - | start of tie R5 to N7 "•", marker no marker; conjunct of K1
+R5 tie: from C3 (clause of no verb) to N7 "•", marker no marker | tied to nothing
+N8 noun phrase: [Membership]   (head in brackets) | complement of C3 (clause of no verb); start of tie R6 to N9 "Avaaz organisation", marker "of"
+R6 tie: from N8 "Membership" to N9 "Avaaz organisation", marker "of" | tied to nothing
+N9 noun phrase: Avaaz [organisation]   (head in brackets) | end of tie R6 from N8 "Membership", marker "of"
+K1 coordination: conjuncts C3 (clause of no verb) + C4 (clause of no verb), conjunction "and" | tied to nothing
+C4 clause, form fragment | verb - | auxiliary - | negation - | subject - | complement N10 "what" | modifier - | discourse - | conjunct of K1; start of tie R7 to C5 (clause of "apply"), marker "to"
+N10 noun phrase: [what]   (head in brackets) | complement of C4 (clause of no verb)
+R7 tie: from C4 (clause of no verb) to C5 (clause of "apply"), marker "to" | tied to nothing
+C5 clause, form nonfinite | verb "apply" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R7 from C4 (clause of no verb), marker "to"; start of tie R8 to N11 "a health intern position", marker "for"
+R8 tie: from C5 (clause of "apply") to N11 "a health intern position", marker "for" | tied to nothing
+N11 noun phrase: a health intern [position]   (head in brackets) | end of tie R8 from C5 (clause of "apply"), marker "for"
+C6 clause, form imperative | verb "make" | auxiliary - | negation - | subject - | complement N12 "a about me section" | modifier "very", "summerize" | discourse - | start of tie R9 to N13 "it", marker "out of"; start of tie R10 to N14 "one sentance", marker "in"
+N12 noun phrase: a about me [section]   (head in brackets) | complement of C6 (clause of "make")
+R9 tie: from C6 (clause of "make") to N13 "it", marker "out of" | tied to nothing
+N13 noun phrase: [it]   (head in brackets) | end of tie R9 from C6 (clause of "make"), marker "out of"
+R10 tie: from C6 (clause of "make") to N14 "one sentance", marker "in" | tied to nothing
+N14 noun phrase: one [sentance]   (head in brackets) | end of tie R10 from C6 (clause of "make"), marker "in"
+W1 word "very" (word 37 of the message) is a modifier of C6 (clause of "make")
+W2 word "summerize" (word 38 of the message) is a modifier of C6 (clause of "make")
+asked: W1 W2
+
+--- row 91
+message: “Sonic Charcters Don’t know Saiyan race, Transformation and Who is Goku”. Sonic, Shadow and Silver: (stunned by Goku’s transformation) “WHAT, How he became super without the Chaos Emeralds”.
+circuit items:
+N1 noun phrase: Sonic [Charcters]   (head in brackets) | subject of C1 (clause of "Do n’t know")
+C1 clause, form declarative | verb "know" | auxiliary "Do" | negation "n’t" | subject N1 "Sonic Charcters" | complement K1 (N2 "Saiyan race" + N3 "Transformation") | modifier - | discourse - | start of tie R1 to C2 (clause of "is"), marker no marker
+N2 noun phrase: Saiyan [race]   (head in brackets) | conjunct of K1
+N3 noun phrase: [Transformation]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N2 "Saiyan race" + N3 "Transformation", conjunction "and" | complement of C1 (clause of "Do n’t know")
+N4 noun phrase: [Who]   (head in brackets) | complement of C2 (clause of "is")
+C2 clause, form interrogative | verb "is" | auxiliary - | negation - | subject N5 "Goku" | complement N4 "Who" | modifier - | discourse - | end of tie R1 from C1 (clause of "Do n’t know"), marker no marker
+N5 noun phrase: [Goku]   (head in brackets) | subject of C2 (clause of "is")
+R1 tie: from C1 (clause of "Do n’t know") to C2 (clause of "is"), marker no marker | tied to nothing
+C3 clause, form fragment | verb - | auxiliary - | negation - | subject - | complement K2 (N6 "Sonic" + N7 "Shadow" + N8 "Silver") | modifier - | discourse - | tied to nothing
+N6 noun phrase: [Sonic]   (head in brackets) | conjunct of K2
+N7 noun phrase: [Shadow]   (head in brackets) | conjunct of K2
+K2 coordination: conjuncts N6 "Sonic" + N7 "Shadow" + N8 "Silver", conjunction "and" | complement of C3 (clause of no verb); start of tie R2 to C4 (clause of "stunned"), marker no marker
+N8 noun phrase: [Silver]   (head in brackets) | conjunct of K2
+C4 clause, form nonfinite | verb "stunned" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R2 from K2 (N6 "Sonic" + N7 "Shadow" + N8 "Silver"), marker no marker; start of tie R3 to N10 "transformation", marker "by"
+R2 tie: from K2 (N6 "Sonic" + N7 "Shadow" + N8 "Silver") to C4 (clause of "stunned"), marker no marker | tied to nothing
+R3 tie: from C4 (clause of "stunned") to N10 "transformation", marker "by" | tied to nothing
+N9 noun phrase: [Goku]   (head in brackets) | end of tie R4 from N10 "transformation", marker "’s"
+R4 tie: from N10 "transformation" to N9 "Goku", marker "’s" | tied to nothing
+N10 noun phrase: [transformation]   (head in brackets) | end of tie R3 from C4 (clause of "stunned"), marker "by"; start of tie R4 to N9 "Goku", marker "’s"
+C5 clause, form fragment | verb - | auxiliary - | negation - | subject - | complement N11 "WHAT" | modifier - | discourse - | tied to nothing
+N11 noun phrase: [WHAT]   (head in brackets) | complement of C5 (clause of no verb)
+C6 clause, form interrogative | verb "became" | auxiliary - | negation - | subject N12 "he" | complement - | modifier "How", "super" | discourse - | start of tie R5 to N13 "the Chaos Emeralds", marker "without"
+N12 noun phrase: [he]   (head in brackets) | subject of C6 (clause of "became")
+R5 tie: from C6 (clause of "became") to N13 "the Chaos Emeralds", marker "without" | tied to nothing
+N13 noun phrase: the Chaos [Emeralds]   (head in brackets) | end of tie R5 from C6 (clause of "became"), marker "without"
+W1 word "How" (word 23 of the message) is a modifier of C6 (clause of "became")
+W2 word "super" (word 26 of the message) is a modifier of C6 (clause of "became")
+asked: W1 W2
+
+--- row 92
+message: he then come up with a company"s name for his formula Coca-Cola (1892): He then partner with other people like Asa Candler, businessman, who wants a stake hole in the Business.
+circuit items:
+N1 noun phrase: [he]   (head in brackets) | subject of C1 (clause of "come")
+C1 clause, form declarative | verb "come" | auxiliary - | negation - | subject N1 "he" | complement - | modifier "then", "up" | discourse - | start of tie R1 to N3 "name", marker "with"; start of tie R4 to N5 "1892", marker no marker
+R1 tie: from C1 (clause of "come") to N3 "name", marker "with" | tied to nothing
+N2 noun phrase: a [company]   (head in brackets) | end of tie R2 from N3 "name", marker "s"
+R2 tie: from N3 "name" to N2 "a company", marker "s" | tied to nothing
+N3 noun phrase: [name]   (head in brackets) | end of tie R1 from C1 (clause of "come"), marker "with"; start of tie R2 to N2 "a company", marker "s"; start of tie R3 to N4 "his formula Coca Cola", marker "for"
+R3 tie: from N3 "name" to N4 "his formula Coca Cola", marker "for" | tied to nothing
+N4 noun phrase: his [formula] Coca Cola   (head in brackets) | end of tie R3 from N3 "name", marker "for"
+N5 noun phrase: [1892]   (head in brackets) | end of tie R4 from C1 (clause of "come"), marker no marker
+R4 tie: from C1 (clause of "come") to N5 "1892", marker no marker | tied to nothing
+N6 noun phrase: [He]   (head in brackets) | subject of C2 (clause of "partner")
+C2 clause, form declarative | verb "partner" | auxiliary - | negation - | subject N6 "He" | complement - | modifier "then" | discourse - | start of tie R5 to N7 "other people", marker "with"
+R5 tie: from C2 (clause of "partner") to N7 "other people", marker "with" | tied to nothing
+N7 noun phrase: other [people]   (head in brackets) | end of tie R5 from C2 (clause of "partner"), marker "with"; start of tie R6 to N8 "Asa Candler", marker "like"
+R6 tie: from N7 "other people" to N8 "Asa Candler", marker "like" | tied to nothing
+N8 noun phrase: Asa [Candler]   (head in brackets) | end of tie R6 from N7 "other people", marker "like"; start of tie R7 to N9 "businessman", marker no marker; start of tie R8 to C3 (clause of "wants"), marker "who"
+N9 noun phrase: [businessman]   (head in brackets) | end of tie R7 from N8 "Asa Candler", marker no marker
+R7 tie: from N8 "Asa Candler" to N9 "businessman", marker no marker | tied to nothing
+R8 tie: from N8 "Asa Candler" to C3 (clause of "wants"), marker "who" | tied to nothing
+C3 clause, form declarative | verb "wants" | auxiliary - | negation - | subject - | complement N10 "a stake hole" | modifier - | discourse - | end of tie R8 from N8 "Asa Candler", marker "who"
+N10 noun phrase: a stake [hole]   (head in brackets) | complement of C3 (clause of "wants"); start of tie R9 to N11 "the Business", marker "in"
+R9 tie: from N10 "a stake hole" to N11 "the Business", marker "in" | tied to nothing
+N11 noun phrase: the [Business]   (head in brackets) | end of tie R9 from N10 "a stake hole", marker "in"
+W1 word "then" (word 2 of the message) is a modifier of C1 (clause of "come")
+W2 word "up" (word 4 of the message) is a modifier of C1 (clause of "come")
+W3 word "then" (word 17 of the message) is a modifier of C2 (clause of "partner")
+asked: W1 W2 W3
+
+--- row 93
+message: b) The sender uses the continued arrival of each duplicate ACK as an indication it may slide the window forward one segment?用中文回答
+circuit items:
+N1 noun phrase: [b]   (head in brackets) | end of tie R1 from C1 (clause of "uses"), marker no marker
+N2 noun phrase: The [sender]   (head in brackets) | subject of C1 (clause of "uses")
+C1 clause, form interrogative | verb "uses" | auxiliary - | negation - | subject N2 "The sender" | complement N3 "the continued arrival" | modifier - | discourse - | start of tie R1 to N1 "b", marker no marker; start of tie R3 to N5 "an indication", marker "as"
+R1 tie: from C1 (clause of "uses") to N1 "b", marker no marker | tied to nothing
+N3 noun phrase: the continued [arrival]   (head in brackets) | complement of C1 (clause of "uses"); start of tie R2 to N4 "each duplicate ACK", marker "of"
+R2 tie: from N3 "the continued arrival" to N4 "each duplicate ACK", marker "of" | tied to nothing
+N4 noun phrase: each duplicate [ACK]   (head in brackets) | end of tie R2 from N3 "the continued arrival", marker "of"
+R3 tie: from C1 (clause of "uses") to N5 "an indication", marker "as" | tied to nothing
+N5 noun phrase: an [indication]   (head in brackets) | end of tie R3 from C1 (clause of "uses"), marker "as"; start of tie R4 to C2 (clause of "may slide"), marker no marker
+R4 tie: from N5 "an indication" to C2 (clause of "may slide"), marker no marker | tied to nothing
+N6 noun phrase: [it]   (head in brackets) | subject of C2 (clause of "may slide")
+C2 clause, form declarative | verb "slide" | auxiliary "may" | negation - | subject N6 "it" | complement N7 "the window", N8 "one segment" | modifier "forward" | discourse - | end of tie R4 from N5 "an indication", marker no marker
+N7 noun phrase: the [window]   (head in brackets) | complement of C2 (clause of "may slide")
+N8 noun phrase: one [segment]   (head in brackets) | complement of C2 (clause of "may slide")
+C3 clause, form imperative | verb "用中文回答" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | tied to nothing
+W1 word "forward" (word 20 of the message) is a modifier of C2 (clause of "may slide")
+asked: W1
+
+--- row 94
+message: Please give me a list of possible created items (can be magical but dont need to be) or alternatively activities that the player characters can make/do and functions including descriptions for both level 1 and 2 of the Poisoner room.
+circuit items:
+C1 clause, form imperative | verb "give" | auxiliary - | negation - | subject - | complement N1 "me", N2 "a list" | modifier - | discourse "Please" | tied to nothing
+N1 noun phrase: [me]   (head in brackets) | complement of C1 (clause of "give")
+N2 noun phrase: a [list]   (head in brackets) | complement of C1 (clause of "give"); start of tie R1 to K2 (N3 "possible created items" + N4 "activities"), marker "of"; conjunct of K4; start of tie R5 to K4 (N2 "a list" + N6 "functions"), marker no marker
+R1 tie: from N2 "a list" to K2 (N3 "possible created items" + N4 "activities"), marker "of" | tied to nothing
+N3 noun phrase: possible created [items]   (head in brackets) | start of tie R3 to K1 (C2 (clause of "can be") + C3 (clause of "dont need")), marker no marker; conjunct of K2
+C2 clause, form declarative | verb "be" | auxiliary "can" | negation - | subject - | complement - | modifier "magical" | discourse - | conjunct of K1
+K1 coordination: conjuncts C2 (clause of "can be") + C3 (clause of "dont need"), conjunction "but" | end of tie R3 from N3 "possible created items", marker no marker
+C3 clause, form declarative | verb "need" | auxiliary - | negation "dont" | subject - | complement - | modifier - | discourse - | conjunct of K1; start of tie R2 to C4 (clause of "be"), marker "to"
+R2 tie: from C3 (clause of "dont need") to C4 (clause of "be"), marker "to" | tied to nothing
+C4 clause, form nonfinite | verb "be" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R2 from C3 (clause of "dont need"), marker "to"
+R3 tie: from N3 "possible created items" to K1 (C2 (clause of "can be") + C3 (clause of "dont need")), marker no marker | tied to nothing
+K2 coordination: conjuncts N3 "possible created items" + N4 "activities", conjunction "or" | end of tie R1 from N2 "a list", marker "of"
+C5 clause, form nonfinite | verb "make" | auxiliary "can" | negation - | subject N5 "the player characters" | complement - | modifier "alternatively" | discourse - | conjunct of K3
+N4 noun phrase: [activities]   (head in brackets) | conjunct of K2; start of tie R4 to K3 (C5 (clause of "can make") + C6 (clause of "do")), marker "that"
+R4 tie: from N4 "activities" to K3 (C5 (clause of "can make") + C6 (clause of "do")), marker "that" | tied to nothing
+N5 noun phrase: the player [characters]   (head in brackets) | subject of C5 (clause of "can make")
+C6 clause, form nonfinite | verb "do" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | conjunct of K3
+K3 coordination: conjuncts C5 (clause of "can make") + C6 (clause of "do"), conjunction - | end of tie R4 from N4 "activities", marker "that"
+K4 coordination: conjuncts N2 "a list" + N6 "functions", conjunction "and" | end of tie R5 from N2 "a list", marker no marker; start of tie R6 to N7 "descriptions", marker "including"; start of tie R7 to K5 (N8 "level 1" + N9 "2"), marker "for"
+N6 noun phrase: [functions]   (head in brackets) | conjunct of K4
+R5 tie: from N2 "a list" to K4 (N2 "a list" + N6 "functions"), marker no marker | tied to nothing
+R6 tie: from K4 (N2 "a list" + N6 "functions") to N7 "descriptions", marker "including" | tied to nothing
+N7 noun phrase: [descriptions]   (head in brackets) | end of tie R6 from K4 (N2 "a list" + N6 "functions"), marker "including"
+R7 tie: from K4 (N2 "a list" + N6 "functions") to K5 (N8 "level 1" + N9 "2"), marker "for" | tied to nothing
+N8 noun phrase: [level] 1   (head in brackets) | conjunct of K5
+K5 coordination: conjuncts N8 "level 1" + N9 "2", conjunction "and" | end of tie R7 from K4 (N2 "a list" + N6 "functions"), marker "for"; start of tie R8 to N10 "both the Poisoner room", marker "of"
+N9 noun phrase: [2]   (head in brackets) | conjunct of K5
+R8 tie: from K5 (N8 "level 1" + N9 "2") to N10 "both the Poisoner room", marker "of" | tied to nothing
+N10 noun phrase: both the Poisoner [room]   (head in brackets) | end of tie R8 from K5 (N8 "level 1" + N9 "2"), marker "of"
+W1 word "Please" (word 1 of the message) is a discourse of C1 (clause of "give")
+W2 word "magical" (word 12 of the message) is a modifier of C2 (clause of "can be")
+W3 word "alternatively" (word 19 of the message) is a modifier of C5 (clause of "can make")
+asked: W1 W2 W3
+
+--- row 95
+message: Applying this technique with WEKA on the given datasets discover that using Bayesian net algorithm’s accuracy raises by 8% while Logistic Regression algorithem’s best accuracy is more than 93%.
+circuit items:
+C1 clause, form nonfinite | verb "Applying" | auxiliary - | negation - | subject - | complement N1 "this technique" | modifier - | discourse - | start of tie R1 to N2 "WEKA", marker "with"; start of tie R2 to N3 "the given datasets", marker "on"; end of tie R3 from C2 (clause of "discover"), marker no marker
+N1 noun phrase: this [technique]   (head in brackets) | complement of C1 (clause of "Applying")
+R1 tie: from C1 (clause of "Applying") to N2 "WEKA", marker "with" | tied to nothing
+N2 noun phrase: [WEKA]   (head in brackets) | end of tie R1 from C1 (clause of "Applying"), marker "with"
+R2 tie: from C1 (clause of "Applying") to N3 "the given datasets", marker "on" | tied to nothing
+N3 noun phrase: the given [datasets]   (head in brackets) | end of tie R2 from C1 (clause of "Applying"), marker "on"
+C2 clause, form imperative | verb "discover" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | start of tie R3 to C1 (clause of "Applying"), marker no marker; start of tie R4 to C4 (clause of "raises"), marker "that"
+R3 tie: from C2 (clause of "discover") to C1 (clause of "Applying"), marker no marker | tied to nothing
+R4 tie: from C2 (clause of "discover") to C4 (clause of "raises"), marker "that" | tied to nothing
+C3 clause, form nonfinite | verb "using" | auxiliary - | negation - | subject - | complement N4 "Bayesian net algorithm" | modifier - | discourse - | end of tie R5 from C4 (clause of "raises"), marker no marker
+R5 tie: from C4 (clause of "raises") to C3 (clause of "using"), marker no marker | tied to nothing
+N4 noun phrase: Bayesian net [algorithm]   (head in brackets) | complement of C3 (clause of "using"); end of tie R6 from N5 "accuracy", marker "’s"
+R6 tie: from N5 "accuracy" to N4 "Bayesian net algorithm", marker "’s" | tied to nothing
+N5 noun phrase: [accuracy]   (head in brackets) | start of tie R6 to N4 "Bayesian net algorithm", marker "’s"; subject of C4 (clause of "raises")
+C4 clause, form declarative | verb "raises" | auxiliary - | negation - | subject N5 "accuracy" | complement - | modifier - | discourse - | end of tie R4 from C2 (clause of "discover"), marker "that"; start of tie R5 to C3 (clause of "using"), marker no marker; start of tie R7 to N6 "8 %", marker "by"; start of tie R8 to C5 (clause of "is"), marker "while"
+R7 tie: from C4 (clause of "raises") to N6 "8 %", marker "by" | tied to nothing
+N6 noun phrase: [8] [%]   (head in brackets) | end of tie R7 from C4 (clause of "raises"), marker "by"
+R8 tie: from C4 (clause of "raises") to C5 (clause of "is"), marker "while" | tied to nothing
+N7 noun phrase: Logistic Regression [algorithem]   (head in brackets) | end of tie R9 from N8 "best accuracy", marker "’s"
+R9 tie: from N8 "best accuracy" to N7 "Logistic Regression algorithem", marker "’s" | tied to nothing
+N8 noun phrase: best [accuracy]   (head in brackets) | start of tie R9 to N7 "Logistic Regression algorithem", marker "’s"; subject of C5 (clause of "is")
+C5 clause, form declarative | verb "is" | auxiliary - | negation - | subject N8 "best accuracy" | complement - | modifier "more" | discourse - | end of tie R8 from C4 (clause of "raises"), marker "while"; start of tie R10 to N9 "93 %", marker "than"
+R10 tie: from C5 (clause of "is") to N9 "93 %", marker "than" | tied to nothing
+N9 noun phrase: [93] [%]   (head in brackets) | end of tie R10 from C5 (clause of "is"), marker "than"
+W1 word "more" (word 30 of the message) is a modifier of C5 (clause of "is")
+asked: W1
+
+--- row 96
+message: What materials and how to make a time machine so as not to violate all the laws of physics and chemistry?
+circuit items:
+C1 clause, form fragment | verb - | auxiliary - | negation - | subject - | complement N1 "What materials" | modifier - | discourse - | conjunct of K1; start of tie R1 to C2 (clause of "make"), marker "to"
+N1 noun phrase: What [materials]   (head in brackets) | complement of C1 (clause of no verb)
+K1 coordination: conjuncts C1 (clause of no verb) + C2 (clause of "make"), conjunction "and" | tied to nothing
+C2 clause, form nonfinite | verb "make" | auxiliary - | negation - | subject - | complement N2 "a time machine" | modifier "how" | discourse - | conjunct of K1; end of tie R1 from C1 (clause of no verb), marker "to"; start of tie R2 to C3 (clause of "not violate"), marker "so as to"
+R1 tie: from C1 (clause of no verb) to C2 (clause of "make"), marker "to" | tied to nothing
+N2 noun phrase: a time [machine]   (head in brackets) | complement of C2 (clause of "make")
+R2 tie: from C2 (clause of "make") to C3 (clause of "not violate"), marker "so as to" | tied to nothing
+C3 clause, form nonfinite | verb "violate" | auxiliary - | negation "not" | subject - | complement N3 "all the laws" | modifier - | discourse - | end of tie R2 from C2 (clause of "make"), marker "so as to"
+N3 noun phrase: all the [laws]   (head in brackets) | complement of C3 (clause of "not violate"); start of tie R3 to K2 (N4 "physics" + N5 "chemistry"), marker "of"
+R3 tie: from N3 "all the laws" to K2 (N4 "physics" + N5 "chemistry"), marker "of" | tied to nothing
+N4 noun phrase: [physics]   (head in brackets) | conjunct of K2
+K2 coordination: conjuncts N4 "physics" + N5 "chemistry", conjunction "and" | end of tie R3 from N3 "all the laws", marker "of"
+N5 noun phrase: [chemistry]   (head in brackets) | conjunct of K2
+W1 word "how" (word 4 of the message) is a modifier of C2 (clause of "make")
+asked: W1
+
+--- row 97
+message: Write long, original, creative, unusual and amusing chapter, narrated by Wilhelmina from the first person perspective, in which she tells about several times she almost died due to her conditions.
+circuit items:
+C1 clause, form imperative | verb "Write" | auxiliary - | negation - | subject - | complement N1 "long original creative unusual and amusing chapter" | modifier - | discourse - | tied to nothing
+N1 noun phrase: long original creative unusual and amusing [chapter]   (head in brackets) | complement of C1 (clause of "Write"); start of tie R1 to C2 (clause of "narrated"), marker no marker; start of tie R4 to N4 "which", marker "in"; start of tie R5 to C3 (clause of "tells"), marker no marker
+C2 clause, form nonfinite | verb "narrated" | auxiliary - | negation - | subject - | complement - | modifier - | discourse - | end of tie R1 from N1 "long original creative unusual and amusing chapter", marker no marker; start of tie R2 to N2 "Wilhelmina", marker "by"; start of tie R3 to N3 "the first person perspective", marker "from"
+R1 tie: from N1 "long original creative unusual and amusing chapter" to C2 (clause of "narrated"), marker no marker | tied to nothing
+R2 tie: from C2 (clause of "narrated") to N2 "Wilhelmina", marker "by" | tied to nothing
+N2 noun phrase: [Wilhelmina]   (head in brackets) | end of tie R2 from C2 (clause of "narrated"), marker "by"
+R3 tie: from C2 (clause of "narrated") to N3 "the first person perspective", marker "from" | tied to nothing
+N3 noun phrase: the first person [perspective]   (head in brackets) | end of tie R3 from C2 (clause of "narrated"), marker "from"
+R4 tie: from N1 "long original creative unusual and amusing chapter" to N4 "which", marker "in" | tied to nothing
+N4 noun phrase: [which]   (head in brackets) | end of tie R4 from N1 "long original creative unusual and amusing chapter", marker "in"
+N5 noun phrase: [she]   (head in brackets) | subject of C3 (clause of "tells")
+C3 clause, form declarative | verb "tells" | auxiliary - | negation - | subject N5 "she" | complement - | modifier - | discourse - | end of tie R5 from N1 "long original creative unusual and amusing chapter", marker no marker; start of tie R6 to N6 "several times", marker "about"
+R5 tie: from N1 "long original creative unusual and amusing chapter" to C3 (clause of "tells"), marker no marker | tied to nothing
+R6 tie: from C3 (clause of "tells") to N6 "several times", marker "about" | tied to nothing
+N6 noun phrase: several [times]   (head in brackets) | end of tie R6 from C3 (clause of "tells"), marker "about"; start of tie R7 to C4 (clause of "died"), marker no marker
+N7 noun phrase: [she]   (head in brackets) | subject of C4 (clause of "died")
+C4 clause, form declarative | verb "died" | auxiliary - | negation - | subject N7 "she" | complement - | modifier "almost" | discourse - | end of tie R7 from N6 "several times", marker no marker; start of tie R8 to N8 "her conditions", marker "due to"
+R7 tie: from N6 "several times" to C4 (clause of "died"), marker no marker | tied to nothing
+R8 tie: from C4 (clause of "died") to N8 "her conditions", marker "due to" | tied to nothing
+N8 noun phrase: her [conditions]   (head in brackets) | end of tie R8 from C4 (clause of "died"), marker "due to"
+W1 word "almost" (word 25 of the message) is a modifier of C4 (clause of "died")
+asked: W1
+
+--- row 100
+message: The SUAV agents discuss what fake injuries and treatments should they create to prevent possibility of escape, what chemicals to use on Patricia to enhance the illusion, how to proceed with the con, etc.
+circuit items:
+N1 noun phrase: The SUAV [agents]   (head in brackets) | subject of C1 (clause of "discuss")
+C1 clause, form declarative | verb "discuss" | auxiliary - | negation - | subject N1 "The SUAV agents" | complement - | modifier - | discourse - | start of tie R1 to K2 (C2 (clause of "should create") + C4 (clause of "use") + C6 (clause of "proceed")), marker no marker; start of tie R4 to C4 (clause of "use"), marker "to"; start of tie R7 to C6 (clause of "proceed"), marker "to"
+R1 tie: from C1 (clause of "discuss") to K2 (C2 (clause of "should create") + C4 (clause of "use") + C6 (clause of "proceed")), marker no marker | tied to nothing
+N2 noun phrase: what fake [injuries]   (head in brackets) | conjunct of K1
+K1 coordination: conjuncts N2 "what fake injuries" + N3 "treatments", conjunction "and" | complement of C2 (clause of "should create")
+N3 noun phrase: [treatments]   (head in brackets) | conjunct of K1
+C2 clause, form declarative | verb "create" | auxiliary "should" | negation - | subject N4 "they" | complement K1 (N2 "what fake injuries" + N3 "treatments") | modifier - | discourse - | start of tie R2 to C3 (clause of "prevent"), marker "to"; conjunct of K2
+N4 noun phrase: [they]   (head in brackets) | subject of C2 (clause of "should create")
+R2 tie: from C2 (clause of "should create") to C3 (clause of "prevent"), marker "to" | tied to nothing
+C3 clause, form nonfinite | verb "prevent" | auxiliary - | negation - | subject - | complement N5 "possibility" | modifier - | discourse - | end of tie R2 from C2 (clause of "should create"), marker "to"
+N5 noun phrase: [possibility]   (head in brackets) | complement of C3 (clause of "prevent"); start of tie R3 to N6 "escape", marker "of"
+R3 tie: from N5 "possibility" to N6 "escape", marker "of" | tied to nothing
+N6 noun phrase: [escape]   (head in brackets) | end of tie R3 from N5 "possibility", marker "of"
+N7 noun phrase: what [chemicals]   (head in brackets) | complement of C4 (clause of "use")
+R4 tie: from C1 (clause of "discuss") to C4 (clause of "use"), marker "to" | tied to nothing
+C4 clause, form nonfinite | verb "use" | auxiliary - | negation - | subject - | complement N7 "what chemicals" | modifier - | discourse - | end of tie R4 from C1 (clause of "discuss"), marker "to"; start of tie R5 to N8 "Patricia", marker "on"; start of tie R6 to C5 (clause of "enhance"), marker "to"; conjunct of K2
+R5 tie: from C4 (clause of "use") to N8 "Patricia", marker "on" | tied to nothing
+N8 noun phrase: [Patricia]   (head in brackets) | end of tie R5 from C4 (clause of "use"), marker "on"
+R6 tie: from C4 (clause of "use") to C5 (clause of "enhance"), marker "to" | tied to nothing
+C5 clause, form nonfinite | verb "enhance" | auxiliary - | negation - | subject - | complement N9 "the illusion" | modifier - | discourse - | end of tie R6 from C4 (clause of "use"), marker "to"
+N9 noun phrase: the [illusion]   (head in brackets) | complement of C5 (clause of "enhance")
+R7 tie: from C1 (clause of "discuss") to C6 (clause of "proceed"), marker "to" | tied to nothing
+C6 clause, form nonfinite | verb "proceed" | auxiliary - | negation - | subject - | complement - | modifier "how", "etc" | discourse - | end of tie R7 from C1 (clause of "discuss"), marker "to"; start of tie R8 to N10 "the con", marker "with"; conjunct of K2
+R8 tie: from C6 (clause of "proceed") to N10 "the con", marker "with" | tied to nothing
+N10 noun phrase: the [con]   (head in brackets) | end of tie R8 from C6 (clause of "proceed"), marker "with"
+K2 coordination: conjuncts C2 (clause of "should create") + C4 (clause of "use") + C6 (clause of "proceed"), conjunction - | end of tie R1 from C1 (clause of "discuss"), marker no marker
+W1 word "how" (word 28 of the message) is a modifier of C6 (clause of "proceed")
+W2 word "etc" (word 34 of the message) is a modifier of C6 (clause of "proceed")
+asked: W1 W2

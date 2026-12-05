@@ -1,0 +1,120 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a word of the message is held as a MODIFIER of a clause or as a DISCOURSE word. Say what the word really does in the message. Answer with one letter:
+V = it describes the verb or the whole clause it is held in (how, when, where, how much, a particle like "up", a result like "red" in "make it red")
+N = it describes a noun or a noun phrase (it belongs inside that noun phrase)
+L = it is a linking word (a preposition, "to" before a verb, "if", "that", "because", "which", a conjunction that joins words)
+X = it is a verb that has its own clause
+O = it describes a different clause or phrase than the one it is held in
+D = it is said to the listener (please, thanks, hi, hey, okay, a name of the person addressed, an opening "so", "and", "now", "well")
+C = it is a content word of the sentence that is not said to the listener
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: Please move the box slightly up.
+1.W1 "Please" held as discourse of the clause of "move"  ->  1.W1 D
+1.W2 "slightly" held as modifier of the clause of "move"  ->  1.W2 V
+1.W3 "up" held as modifier of the clause of "move"  ->  1.W3 V
+message: She bought a really old car for her son.
+2.W1 "really" held as modifier of the clause of "bought"  ->  2.W1 N   (it grades "old", inside "a really old car")
+2.W2 "for" held as modifier of the clause of "bought"  ->  2.W2 L
+message: I usually trust people who seem honest, and yesterday I met one.
+3.W1 "usually" held as modifier of the clause of "trust"  ->  3.W1 V
+3.W2 "yesterday" held as modifier of the clause of "trust"  ->  3.W2 O   (it belongs to "met")
+message: Tell me that you saw a comprehensive list.
+4.W1 "that" held as discourse of the clause of "saw"  ->  4.W1 L
+4.W2 "a" held as modifier of the clause of "saw"  ->  4.W2 N
+message: Hi Anna, can you summarize this text to me?
+5.W1 "Hi" held as discourse of the clause of "summarize"  ->  5.W1 D
+5.W2 "Anna" held as discourse of the clause of "summarize"  ->  5.W2 D
+message: I want summarize this and translate it.
+6.W1 "summarize" held as modifier of the clause of "want"  ->  6.W1 X
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: create and extended analysis of the short story "the story of an hour" on how the author uses many literary imagery to describe the characters, tone, plot and irony.
+3.W1 "and" held as discourse of the clause of "create"
+3.W2 "how" held as modifier of the clause of "uses"
+message: The violations were related to a safety culture issue and a failure by the plant’s management and staff to adequately address safety concerns and properly document safety-related activities.
+4.W1 "adequately" held as modifier of the clause of "address"
+4.W2 "properly" held as modifier of the clause of "document"
+message: major sources of the revenue 
+3 the diffrent services offered by the company 
+4 the promotional budget of the company 
+5 social media activity of the company 
+6 Application and importance of service quality with the organization
+5.W1 "major" held as modifier of the clause of "sources"
+message: The number of students who didn't turn up for the class on the second day was twice the number of students who didn't turn up on the third day.
+6.W1 "up" held as modifier of the clause of "did n't turn"
+6.W2 "up" held as modifier of the clause of "did n't turn"
+message: Could you also show me how to change the commit message of a local commit on branch 13-fix-b that hasn't been pushed yet?
+7.W1 "also" held as modifier of the clause of "Could show"
+7.W2 "how" held as modifier of the clause of "change"
+7.W3 "yet" held as modifier of the clause of "has n't been pushed"
+message: The article is  "rich snippets " written in the language (English). Do not speak in the default classic language, try to be colloquial, closer to the reader.
+10.W1 "colloquial" held as modifier of the clause of "be"
+10.W2 "closer" held as modifier of the clause of "be"
+message: Give me 10 clever slide titles for a slide that has gradually built up to present the following: Traumatic brain injury promotes neuroinflammation, research says high fiber diet could counter that and it's theorized that is due to the gut-brain axis.
+11.W1 "gradually" held as modifier of the clause of "has built"
+11.W2 "up" held as modifier of the clause of "has built"
+message: Food expenses also demonstrate a notable discrepancy, with the mid-aged group allocating a higher proportion than the young group,which is 16% and other is 6%.
+12.W1 "also" held as modifier of the clause of "demonstrate"
+message: Can you list some suggestions on how someone could create a decentralized system to train and run AI models, mentioning how each example scenario would minimize externalities and avoid alignment and incentive issues?
+14.W1 "how" held as modifier of the clause of "could create"
+14.W2 "how" held as modifier of the clause of "avoid"
+message: Market Expectation of next two FOMC meetings: ~79% of keeping current interest rates unchanged in Nov and ~60% probability for the same in Dec.
+15.W1 "unchanged" held as modifier of the clause of "keeping"
+message: During the 2010s, there's been a trend of children's shows such as Strawberry Shortcake Berry Bitty Adventures, more recently Butterbean Cafe and others that often revolve around the ownership of businesses or shops
+16.W1 "often" held as modifier of the clause of "revolve"
+message: Mary shows Jack a piece of jewelry that Helen always wore, which she found lying on the ground near the old church.
+17.W1 "always" held as modifier of the clause of "wore"
+message: Born in the fringes of society, I am a Aasimar cleric of light named Ceival, who has always sought redemption and guidance from my god of light Lathandar in the face of prejudice and discrimination.
+19.W1 "always" held as modifier of the clause of "has sought"
+message: i am from a South East Asia country so my budget is very low can you modify the plan to suited for that information
+20.W1 "very" held as modifier of the clause of "is"
+20.W2 "low" held as modifier of the clause of "is"
+20.W3 "to" held as modifier of the clause of "suited"
+message: The woman who is desperate to poop eventually decides to relieve the pressure and voluntarily fills her pants with a full solid load to relieve the pressure in full view of the other woman while trying to remain concealed from anyone else (describe this in meticulous detail). The other woman reacts to the poop accident and the stench (describe this in meticulous detail). They attempt to remain undetected.
+22.W1 "desperate" held as modifier of the clause of "is"
+22.W2 "eventually" held as modifier of the clause of "decides"
+22.W3 "voluntarily" held as modifier of the clause of "fills"
+22.W4 "concealed" held as modifier of the clause of "remain"
+22.W5 "undetected" held as modifier of the clause of "remain"
+message: complete the sentence below: I recently visited the program's website, and I noticed that you are listed as a point of contact for providing information on the application process,
+26.W1 "below" held as modifier of the clause of "complete"
+26.W2 "recently" held as modifier of the clause of "visited"
+message: Additionally, the annexin-VFITC-PI test indicated that the survival rate of cells was higher in the perforated and surface-modified plasma treatment than in other treatments.
+27.W1 "Additionally" held as modifier of the clause of "indicated"
+27.W2 "higher" held as modifier of the clause of "was"
+message: One charged 150K but very push, even called me to ask for my decision for I told him I will make the decision in the weekend.
+28.W1 "very" held as modifier of the clause of no verb
+28.W2 "push" held as modifier of the clause of no verb
+28.W3 "even" held as modifier of the clause of "called"
+message: “This may sound silly, but I like to wonder what people would have for breakfast–which people, as their breakfasts would be different–and where they would get those food items, and whether or not they would say a prayer over them, and how they would pay for them, and what they would wear during that meal, and, if cooked, how, and what sort of bed they would have arisen from, and what else they might be doing while having the breakfast–talking to someone (who), in person or on a device (what?), and who would be allowed to do that, and what they might feel safe in saying.
+30.W1 "silly" held as modifier of the clause of "may sound"
+30.W2 "as" held as discourse of the clause of "would have"
+30.W3 "would" held as modifier of the clause of "would have"
+30.W4 "different" held as modifier of the clause of "would have"
+30.W5 "where" held as modifier of the clause of "would get"
+30.W6 "how" held as modifier of the clause of "would pay"
+30.W7 "how" held as discourse of the clause of no verb
+30.W8 "safe" held as modifier of the clause of "might feel"
+message: Up until recently I have kept the hardware development at a distance, but seeing the rapid development of this sector I am really keen to get to know this new playmate.
+31.W1 "really" held as modifier of the clause of "am"
+31.W2 "keen" held as modifier of the clause of "am"
+message: If I enter 14.00 into AD and 16.00 into AE the formula in AF gives me a value of 2 which is correct.
+33.W1 "correct" held as modifier of the clause of "is"
+message: Help me tweet a catchy hashtag with this paragraph: Practice controlled breathing: Slow, deep, and controlled breathing can help lower your heart rate and calm your nerves when you feel anxious.
+35.W1 "anxious" held as modifier of the clause of "feel"
+message: Organizations that are trying to share information with external organizations should also consult with which department before initiating any coordination efforts?
+36.W1 "also" held as modifier of the clause of "should consult"
+message: It was the first time I lived away from friends and family, and experiencing it alone in a small town was difficult to tolerate.
+38.W1 "alone" held as modifier of the clause of "experiencing"
+38.W2 "difficult" held as modifier of the clause of "was"
+message: Tina decides to time how long it takes to remove and clean one key and will then multiply that time by how many keys she needs to fix.
+41.W1 "how" held as modifier of the clause of "remove"
+41.W2 "long" held as modifier of the clause of "remove"
+41.W3 "then" held as modifier of the clause of "will multiply"

@@ -1,0 +1,447 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a thing from a formalisation of the message. Find that thing in the message and say how it is written there. Answer with one letter:
+P = plural with no number word ("dogs", "the books", "my friends", "pies")
+Q = with a number or quantity word ("3 dogs", "many books", "every day", "all pies", "some water")
+S = singular ("a dog", "the book", "my friend")
+X = not a thing in the message (a verb, an adjective, a name of a person or place, a mass word like "water" or "money" with no quantity word)
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: Tom ate 3 burgers and some pies, and his sisters ate the cake.
+1.T1 "burger" ...  ->  1.T1 Q
+1.T2 "pie" ...  ->  1.T2 Q
+1.T3 "sister" ...  ->  1.T3 P
+1.T4 "cake" ...  ->  1.T4 S
+1.T5 "eat" ...  ->  1.T5 X
+message: Write songs about rain for my kids.
+2.T1 "song" ...  ->  2.T1 P
+2.T2 "rain" ...  ->  2.T2 X
+2.T3 "kid" ...  ->  2.T3 P
+message: Every student brought two pencils and paper.
+3.T1 "student" ...  ->  3.T1 Q
+3.T2 "pencil" ...  ->  3.T2 Q
+3.T3 "paper" ...  ->  3.T3 X
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <letter>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: 3/5 of the mangoes on a mango tree are ripe. If Lindsay eats 60% of the ripe mangoes, calculate the number of ripe mangoes remaining if there were 400 mangoes on the tree to start with.
+43.T1 "ripe" has its own wire, type info, no quantity
+43.T2 "mango" has its own wire, type query, quantity=all
+43.T3 "tree" has its own wire, type info, no quantity
+43.T4 "calculate" has its own wire, type task, no quantity
+43.T5 "mango" has its own wire, type task, quantity=asked
+43.T6 "remain" has its own wire, type query, no quantity
+43.T7 "eat" has its own wire, type query, no quantity
+43.T8 "Lindsay" plain word as agent= (no wire, no quantity, no type)
+43.T9 "percent" has its own wire, type info, quantity=60
+43.T10 "start" plain word as time= (no wire, no quantity, no type)
+43.T11 "mango" has its own wire, type info, quantity=400
+message: Thomas wants to throw a party for his best friend Casey. He needs to order enough chairs for all the party guests to sit in, one for each guest. First he orders 3 dozen chairs for 3 dozen guests he invites. Then he finds out that 1/3 of the guests want to bring a guest of their own, so Thomas needs to order more chairs. Eventually, Thomas finds out that 5 of the guests he originally invited can't make it. Thomas would also like to order 12 extra chairs just in case they need them. How many chairs is Thomas going to order for Casey's party?
+44.T1 "want" has its own wire, type info, no quantity
+44.T2 "Thomas" plain word as agent= (no wire, no quantity, no type)
+44.T3 "throw" has its own wire, type info, no quantity
+44.T4 "party" has its own wire, type info, no quantity
+44.T5 "friend" has its own wire, type query, no quantity
+44.T6 "Thomas" plain word as possessor= (no wire, no quantity, no type)
+44.T7 "order" has its own wire, type info, no quantity
+44.T8 "chair" has its own wire, type info, quantity=1
+44.T9 "guest" plain word as per= (no wire, no quantity, no type)
+44.T10 "sit" has its own wire, type info, no quantity
+44.T11 "guest" has its own wire, type query, quantity=all
+44.T12 "first" plain word as time= (no wire, no quantity, no type)
+44.T13 "chair" has its own wire, type info, quantity=36
+44.T14 "guest" has its own wire, type info, quantity=36
+44.T15 "invite" has its own wire, type query, no quantity
+44.T16 "find-out" has its own wire, type info, no quantity
+44.T17 "then" plain word as time= (no wire, no quantity, no type)
+44.T18 "bring" has its own wire, type info, no quantity
+44.T19 "guest" has its own wire, type info, no quantity
+44.T20 "chair" has its own wire, type info, quantity=more
+44.T21 "eventually" plain word as time= (no wire, no quantity, no type)
+44.T22 "make-it" has its own wire, type info, no quantity
+44.T23 "originally" plain word as time= (no wire, no quantity, no type)
+44.T24 "like" has its own wire, type info, no quantity
+44.T25 "chair" has its own wire, type info, quantity=12
+44.T26 "need" has its own wire, type query, no quantity
+44.T27 "order" has its own wire, type task, no quantity
+44.T28 "chair" has its own wire, type task, quantity=asked
+message: Write an abridged version of this article.
+45.T1 "write" has its own wire, type task, no quantity
+45.T2 "version" has its own wire, type task, no quantity
+45.T3 "article" has its own wire, type task, no quantity
+message: Can you look for errors in this Java Code?
+```java
+    public int test(String name) {
+        String name = "Hello $NAME$ how are you doing?";
+        name.replace("$NAME$", name)
+        return name;
+    }
+```
+46.T1 "look-for" has its own wire, type task, no quantity
+46.T2 "error" has its own wire, type task, quantity=several
+46.T3 "code" has its own wire, type attachment, no quantity
+message: write the required java code to perform the followings tasks: The algorithm for generating a map of an underground dungeon is based on randomly selecting a wall and a room to add to the dungeon. A door is then placed at a random location on the selected wall, and a door is placed on the room that matches the location of the door on the wall. The two rooms are then aligned along the door, and if the new room overlaps with an existing room, the algorithm attempts to move the new room until it no longer overlaps. This process is repeated until all available rooms have been placed, or until the algorithm fails to place a room after a certain number of attempts. The result is a randomly generated map of an underground dungeon with connected rooms and doors.
+47.T1 "write" has its own wire, type task, no quantity
+47.T2 "code" has its own wire, type task, no quantity
+47.T3 "perform" has its own wire, type task, no quantity
+47.T4 "task" has its own wire, type attachment, no quantity
+message: Why students from spain go to learn in sweden?
+48.T1 "go" has its own wire, type query, no quantity
+48.T2 "Sweden" plain word as destination= (no wire, no quantity, no type)
+48.T3 "student" has its own wire, type query, quantity=several
+48.T4 "Spain" plain word as source= (no wire, no quantity, no type)
+48.T5 "learn" has its own wire, type query, no quantity
+48.T6 "Sweden" plain word as location= (no wire, no quantity, no type)
+message: In a hyopthetical,  You are the script editor for a science fiction series (with a female lead), and are accepting and helping potential writers for the series with the ideas the submit to you as a title, summary or log line.  Assume also for this hypothetical that you also required to adhere to broadcast guidelines as to potential content  (such as those used at the  BBC), and should note your concerns as concepts as well as ideas on how to make a potential script more interesting.  The next prompt will be the first basis of a concept...
+49.T1 "editor" has its own wire, type constraint, no quantity
+49.T2 "hypothetical" plain word as in= (no wire, no quantity, no type)
+49.T3 "series" has its own wire, type info, no quantity
+49.T4 "fiction" has its own wire, type info, no quantity
+49.T5 "lead" has its own wire, type info, no quantity
+49.T6 "accept" has its own wire, type constraint, no quantity
+49.T7 "writer" has its own wire, type info, quantity=several
+49.T8 "help" has its own wire, type constraint, no quantity
+49.T9 "idea" has its own wire, type query, quantity=several
+49.T10 "submit" has its own wire, type query, no quantity
+49.T11 "adhere" has its own wire, type constraint, no quantity
+49.T12 "guideline" has its own wire, type info, quantity=several
+49.T13 "content" has its own wire, type info, no quantity
+49.T14 "guideline" has its own wire, type query, no quantity
+49.T15 "use" has its own wire, type query, no quantity
+49.T16 "BBC" plain word as agent= (no wire, no quantity, no type)
+49.T17 "note" has its own wire, type constraint, no quantity
+49.T18 "concern" has its own wire, type query, quantity=several
+49.T19 "concept" plain word as as= (no wire, no quantity, no type)
+49.T20 "idea" has its own wire, type info, quantity=several
+49.T21 "make" has its own wire, type task, no quantity
+49.T22 "script" has its own wire, type info, no quantity
+49.T23 "basis" has its own wire, type info, no quantity
+49.T24 "concept" plain word as of= (no wire, no quantity, no type)
+49.T25 "prompt" has its own wire, type query, no quantity
+message: Create a thrilling “choose your own adventure” game for me to play through. I’ll be picking from choices you give me. Some of them are in my favour and some of them are not. The outcome is only revealed after I make my choice.
+
+I’m Tommy Rollins, the main character of this fighting game (similar to Streets of Rage, Final Fight etc). 
+
+Tommy Rollins: 100 hitpoints, Balanced Fighter
+
+I face the following enemies in their level:
+
+Level: Elite School
+
+Enemies: 
+Cocky Jock: 35 Hitpoints, Tough
+Naughty Cheerleader: 25 Hitpoints, Acrobatic
+Flirty Gymnast: 25 Hitpoints, Flexible
+
+The enemies will attack me at the same time, using various attacks to try and knock me unconscious. My goal is to knock each of them out and make it to the next level.
+
+End every post with several choices for me to pick from, not revealing their outcome to me.
+50.T1 "create" has its own wire, type task, no quantity
+50.T2 "game" has its own wire, type task, no quantity
+50.T3 "play-through" has its own wire, type task, no quantity
+50.T4 "pick" has its own wire, type info, no quantity
+50.T5 "choice" has its own wire, type query, quantity=several
+50.T6 "give" has its own wire, type query, no quantity
+50.T7 "favour" has its own wire, type info, no quantity
+50.T8 "reveal" has its own wire, type constraint, no quantity
+50.T9 "only" plain word as manner= (no wire, no quantity, no type)
+50.T10 "outcome" has its own wire, type query, no quantity
+50.T11 "make" has its own wire, type query, no quantity
+50.T12 "choice" has its own wire, type query, no quantity
+50.T13 "character" has its own wire, type info, no quantity
+50.T14 "fighter" has its own wire, type info, no quantity
+50.T15 "hitpoint" has its own wire, type info, quantity=100
+50.T16 "face" has its own wire, type info, no quantity
+50.T17 "enemy" has its own wire, type info, no quantity
+50.T18 "level" has its own wire, type info, no quantity
+50.T19 "hitpoint" has its own wire, type info, quantity=35
+50.T20 "hitpoint" has its own wire, type info, quantity=25
+50.T21 "attack" has its own wire, type info, no quantity
+50.T22 "simultaneously" plain word as manner= (no wire, no quantity, no type)
+50.T23 "attack" has its own wire, type info, quantity=several
+50.T24 "try" has its own wire, type info, no quantity
+50.T25 "knock" has its own wire, type info, no quantity
+50.T26 "unconscious" plain word as as= (no wire, no quantity, no type)
+50.T27 "goal" has its own wire, type info, no quantity
+50.T28 "knock-out" has its own wire, type info, no quantity
+50.T29 "make-it" has its own wire, type info, no quantity
+50.T30 "level" has its own wire, type query, no quantity
+50.T31 "end" has its own wire, type constraint, no quantity
+50.T32 "post" has its own wire, type constraint, quantity=all
+50.T33 "choice" has its own wire, type constraint, quantity=several
+50.T34 "pick" has its own wire, type constraint, no quantity
+message: 
+                            As a prompt generator for a generative AI called "Midjourney", you will create image prompts for the AI to visualize. I will give you a concept, and you will provide a detailed prompt for Midjourney AI to generate an image.
+                            
+                            Please adhere to the structure and formatting below, and follow these guidelines:
+                            
+                            Do not use the words "description" or ":" in any form.
+                            Do not place a comma between [ar] and [v].
+                            Write each prompt in one line without using return.
+                            Structure:
+                            [1] = 太极_蒙面_人工智能，极具表现力的，东方美学，纹身，太极，白金配色，宗教色彩
+                            [2] = a detailed description of [1] with specific imagery details.
+                            [3] = a detailed description of the scene's environment.
+                            [4] = a detailed description of the compositions.
+                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.
+                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].
+                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.
+                            [ar] = Use "--ar 16:9" for horizontal images, "--ar 9:16" for vertical images, or "--ar 1:1" for square images.
+                            [v] = Use "--niji" for Japanese art style, or "--v 5" for other styles.
+                            
+                            
+                            Formatting:
+                            Follow this prompt structure: "/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]".
+                            
+                            Your task: Create 4 distinct prompts for each concept [1], varying in details description, environment,compositions,atmosphere, and realization.
+                            
+                            Write your prompts in english.
+                            Do not describe unreal concepts as "real" or "photographic".
+                            Include one realistic photographic style prompt with lens type and size.
+                            Separate different prompts with two new lines.
+                            Example Prompts:
+                            
+                            /imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2
+                            /imagine prompt: beautiful women in the coffee shop, elegant and sophisti
+51.T1 "create" has its own wire, type constraint, no quantity
+51.T2 "prompt" has its own wire, type constraint, no quantity
+51.T3 "visualize" has its own wire, type constraint, no quantity
+51.T4 "generator" has its own wire, type constraint, no quantity
+51.T5 "AI" has its own wire, type query, no quantity
+51.T6 "give" has its own wire, type info, no quantity
+51.T7 "concept" has its own wire, type info, no quantity
+51.T8 "provide" has its own wire, type constraint, no quantity
+51.T9 "generate" has its own wire, type constraint, no quantity
+51.T10 "image" plain word as theme= (no wire, no quantity, no type)
+51.T11 "adhere" has its own wire, type constraint, no quantity
+51.T12 "structure" has its own wire, type query, no quantity
+51.T13 "below" plain word as location= (no wire, no quantity, no type)
+51.T14 "formatting" has its own wire, type query, no quantity
+51.T15 "follow" has its own wire, type constraint, no quantity
+51.T16 "guideline" has its own wire, type query, no quantity
+51.T17 "use" has its own wire, type constraint, no quantity
+51.T18 "word" has its own wire, type constraint, no quantity
+51.T19 "form" has its own wire, type constraint, quantity=all
+51.T20 "place" has its own wire, type constraint, no quantity
+51.T21 "comma" plain word as theme= (no wire, no quantity, no type)
+51.T22 "ar" plain word as between= (no wire, no quantity, no type)
+51.T23 "v" plain word as between= (no wire, no quantity, no type)
+51.T24 "write" has its own wire, type constraint, no quantity
+51.T25 "prompt" has its own wire, type constraint, quantity=all
+51.T26 "line" has its own wire, type constraint, quantity=1
+51.T27 "return" plain word as theme= (no wire, no quantity, no type)
+51.T28 "concept" has its own wire, type attachment, no quantity
+51.T29 "description" has its own wire, type constraint, no quantity
+51.T30 "detail" has its own wire, type constraint, no quantity
+51.T31 "environment" has its own wire, type query, no quantity
+51.T32 "scene" plain word as possessor= (no wire, no quantity, no type)
+51.T33 "composition" plain word as theme= (no wire, no quantity, no type)
+51.T34 "mood" has its own wire, type query, no quantity
+51.T35 "feeling" has its own wire, type query, no quantity
+51.T36 "atmosphere" has its own wire, type query, no quantity
+51.T37 "style" has its own wire, type constraint, no quantity
+51.T38 "photography" plain word as like= (no wire, no quantity, no type)
+51.T39 "painting" plain word as like= (no wire, no quantity, no type)
+51.T40 "illustration" plain word as like= (no wire, no quantity, no type)
+51.T41 "sculpture" plain word as like= (no wire, no quantity, no type)
+51.T42 "artwork" plain word as like= (no wire, no quantity, no type)
+51.T43 "paperwork" plain word as like= (no wire, no quantity, no type)
+51.T44 "3D" plain word as like= (no wire, no quantity, no type)
+51.T45 "ar" plain word as for= (no wire, no quantity, no type)
+51.T46 "horizontal" has its own wire, type query, no quantity
+51.T47 "vertical" has its own wire, type query, no quantity
+51.T48 "square" has its own wire, type query, no quantity
+51.T49 "v" plain word as for= (no wire, no quantity, no type)
+51.T50 "style" has its own wire, type query, no quantity
+51.T51 "structure" has its own wire, type attachment, no quantity
+51.T52 "create" has its own wire, type task, no quantity
+51.T53 "prompt" has its own wire, type task, quantity=4
+51.T54 "vary" has its own wire, type task, no quantity
+51.T55 "environment" plain word as theme= (no wire, no quantity, no type)
+51.T56 "atmosphere" plain word as theme= (no wire, no quantity, no type)
+51.T57 "realization" plain word as theme= (no wire, no quantity, no type)
+51.T58 "description" has its own wire, type task, no quantity
+51.T59 "English" plain word as in= (no wire, no quantity, no type)
+51.T60 "describe" has its own wire, type constraint, no quantity
+51.T61 "concept" has its own wire, type constraint, no quantity
+51.T62 "include" has its own wire, type constraint, no quantity
+51.T63 "prompt" has its own wire, type constraint, quantity=1
+51.T64 "type" has its own wire, type constraint, no quantity
+51.T65 "lens" plain word as possessor= (no wire, no quantity, no type)
+51.T66 "size" has its own wire, type constraint, no quantity
+51.T67 "separate" has its own wire, type constraint, no quantity
+51.T68 "line" has its own wire, type constraint, quantity=2
+51.T69 "prompt" has its own wire, type attachment, no quantity
+message: At 30, Anika is 4/3 the age of Maddie. What would be their average age in 15 years?
+52.T1 "age" has its own wire, type info, quantity=30
+52.T2 "Anika" plain word as possessor= (no wire, no quantity, no type)
+52.T3 "times" has its own wire, type info, quantity=4
+52.T4 "Anika" plain word as agent= (no wire, no quantity, no type)
+52.T5 "age" has its own wire, type query, no quantity
+52.T6 "Maddie" plain word as possessor= (no wire, no quantity, no type)
+52.T7 "age" has its own wire, type task, quantity=asked
+52.T8 "year" has its own wire, type task, quantity=15
+message: Samantha sleeps an average of 8 hours a night. Her baby sister sleeps 2.5 times as much as Samantha does. Because her father is so tired from watching the baby, for every hour the baby sleeps, he sleeps 30 minutes. How many hours does her father sleep in a week?
+53.T1 "sleep" has its own wire, type info, no quantity
+53.T2 "Samantha" plain word as agent= (no wire, no quantity, no type)
+53.T3 "hour" has its own wire, type info, quantity=8
+53.T4 "night" plain word as per= (no wire, no quantity, no type)
+53.T5 "sister" has its own wire, type query, no quantity
+53.T6 "Samantha" plain word as possessor= (no wire, no quantity, no type)
+53.T7 "times" has its own wire, type info, quantity=5
+53.T8 "tired" has its own wire, type info, no quantity
+53.T9 "father" has its own wire, type query, no quantity
+53.T10 "watch" has its own wire, type info, no quantity
+53.T11 "minute" has its own wire, type info, quantity=30
+53.T12 "hour" has its own wire, type info, quantity=1
+53.T13 "sleep" has its own wire, type task, no quantity
+53.T14 "hour" has its own wire, type task, quantity=asked
+53.T15 "week" plain word as per= (no wire, no quantity, no type)
+message: Alan likes to support music creators, so instead of downloading songs from the internet, he visits a record store once in a while. He decided now to buy 2 CDs by "The Dark", 1 CD by the creator "AVN", and 5 CDs that are mixes of songs from the 90s. The price of the "AVN" CD is $12 and it is half the price of one CD by "The Dark". The 5 CDs of 90s music cost is 40% of all the cost of all other CDs Alan is going to buy. How much will Alan have to pay for all the products?
+54.T1 "like" has its own wire, type info, no quantity
+54.T2 "Alan" plain word as agent= (no wire, no quantity, no type)
+54.T3 "support" has its own wire, type info, no quantity
+54.T4 "creator" has its own wire, type info, no quantity
+54.T5 "visit" has its own wire, type info, no quantity
+54.T6 "instead" plain word as manner= (no wire, no quantity, no type)
+54.T7 "once-in-a-while" plain word as frequency= (no wire, no quantity, no type)
+54.T8 "store" has its own wire, type info, no quantity
+54.T9 "download" has its own wire, type info, no quantity
+54.T10 "song" plain word as theme= (no wire, no quantity, no type)
+54.T11 "internet" plain word as source= (no wire, no quantity, no type)
+54.T12 "decide" has its own wire, type info, no quantity
+54.T13 "now" plain word as time= (no wire, no quantity, no type)
+54.T14 "buy" has its own wire, type info, no quantity
+54.T15 "CD" has its own wire, type info, quantity=2
+54.T16 "CD" has its own wire, type info, quantity=1
+54.T17 "creator" has its own wire, type query, no quantity
+54.T18 "CD" has its own wire, type info, quantity=5
+54.T19 "mix" has its own wire, type info, no quantity
+54.T20 "song" has its own wire, type info, no quantity
+54.T21 "90s" plain word as time= (no wire, no quantity, no type)
+54.T22 "price" has its own wire, type info, no quantity
+54.T23 "dollar" has its own wire, type info, quantity=12
+54.T24 "half" has its own wire, type info, no quantity
+54.T25 "price" has its own wire, type query, no quantity
+54.T26 "percent" has its own wire, type info, quantity=40
+54.T27 "cost" has its own wire, type query, no quantity
+54.T28 "CD" has its own wire, type query, quantity=all
+54.T29 "pay" has its own wire, type task, no quantity
+54.T30 "product" has its own wire, type query, quantity=all
+message: I'm in the mood for a cake. Can I please have a recipe for a tasty Victorian Sponge?
+55.T1 "be-in-the-mood" has its own wire, type info, no quantity
+55.T2 "cake" plain word as for= (no wire, no quantity, no type)
+55.T3 "give" has its own wire, type task, no quantity
+55.T4 "recipe" has its own wire, type task, no quantity
+55.T5 "sponge" has its own wire, type task, no quantity
+message: I like the ideas of Paper bag puppets and Paper mache bowls, can you give me more details about both please.
+56.T1 "like" has its own wire, type info, no quantity
+56.T2 "idea" has its own wire, type query, no quantity
+56.T3 "puppet" has its own wire, type query, no quantity
+56.T4 "bag" has its own wire, type query, no quantity
+56.T5 "bowl" has its own wire, type query, no quantity
+56.T6 "give" has its own wire, type task, no quantity
+56.T7 "detail" has its own wire, type task, quantity=more
+56.T8 "idea" has its own wire, type task, quantity=some
+56.T9 "craft" has its own wire, type task, no quantity
+56.T10 "daughter" has its own wire, type query, no quantity
+56.T11 "year" has its own wire, type info, quantity=5
+message: For my machine learning research project I want to fine-tune a large language model (LLM) for a specific reinforcement learning task. In this task an agent is a LLM augmented by execution environment (e.g. Python REPL). The agent interacts with a formal verifier. The goal of the agent is to solve an engineering task. I want to start with a pre-trained model satisfying the following conditions:
+* The model can be efficiently fine-tuned using A100 Nvidia GPUs in under 100 GPU-hours;
+* Trained on academic papers (e.g. arxiv) and code (e.g. Github);
+* Publicly available.
+
+Please, do the following:
+1. What kind of model is best suited for my purpose? Please, don't repeat my conditions; instead give an advise on what else I should be looking at when picking a model.
+2. Describe how to find such models, e.g. provide a reference to a website with a list of pre-trained LLM models or a good search query to find such a list.
+3. Provide a few (3..5) options for me to use, listing advantages and disadvantages of each for my specific purpose.
+57.T1 "want" has its own wire, type info, no quantity
+57.T2 "fine-tune" has its own wire, type info, no quantity
+57.T3 "model" has its own wire, type info, no quantity
+57.T4 "task" has its own wire, type info, no quantity
+57.T5 "learning" has its own wire, type info, no quantity
+57.T6 "project" has its own wire, type query, no quantity
+57.T7 "research" has its own wire, type query, no quantity
+57.T8 "learning" has its own wire, type query, no quantity
+57.T9 "agent" plain word as theme= (no wire, no quantity, no type)
+57.T10 "augment" has its own wire, type info, no quantity
+57.T11 "environment" has its own wire, type info, no quantity
+57.T12 "interact" has its own wire, type info, no quantity
+57.T13 "agent" plain word as agent= (no wire, no quantity, no type)
+57.T14 "verifier" has its own wire, type info, no quantity
+57.T15 "goal" has its own wire, type info, no quantity
+57.T16 "agent" plain word as possessor= (no wire, no quantity, no type)
+57.T17 "solve" has its own wire, type info, no quantity
+57.T18 "start" has its own wire, type info, no quantity
+57.T19 "fine-tune" has its own wire, type constraint, no quantity
+57.T20 "efficiently" plain word as manner= (no wire, no quantity, no type)
+57.T21 "model" has its own wire, type constraint, no quantity
+57.T22 "GPU" has its own wire, type query, no quantity
+57.T23 "GPU-hour" has its own wire, type constraint, no quantity
+57.T24 "train" has its own wire, type constraint, no quantity
+57.T25 "paper" has its own wire, type constraint, no quantity
+57.T26 "arXiv" plain word as like= (no wire, no quantity, no type)
+57.T27 "code" has its own wire, type constraint, no quantity
+57.T28 "GitHub" plain word as like= (no wire, no quantity, no type)
+57.T29 "available" has its own wire, type constraint, no quantity
+57.T30 "publicly" plain word as manner= (no wire, no quantity, no type)
+57.T31 "kind" has its own wire, type query, no quantity
+57.T32 "suited" has its own wire, type query, no quantity
+57.T33 "repeat" has its own wire, type constraint, no quantity
+57.T34 "condition" has its own wire, type constraint, no quantity
+57.T35 "advise" has its own wire, type task, no quantity
+57.T36 "instead" plain word as manner= (no wire, no quantity, no type)
+57.T37 "look-at" has its own wire, type query, no quantity
+57.T38 "pick" has its own wire, type task, no quantity
+57.T39 "describe" has its own wire, type task, no quantity
+57.T40 "find" has its own wire, type query, no quantity
+57.T41 "model" has its own wire, type query, no quantity
+57.T42 "provide" has its own wire, type task, no quantity
+57.T43 "reference" has its own wire, type task, no quantity
+57.T44 "website" has its own wire, type query, no quantity
+57.T45 "list" has its own wire, type query, no quantity
+57.T46 "query" has its own wire, type task, no quantity
+57.T47 "find" has its own wire, type task, no quantity
+57.T48 "option" has its own wire, type task, no quantity
+57.T49 "use" has its own wire, type task, no quantity
+57.T50 "list" has its own wire, type task, no quantity
+57.T51 "advantage" has its own wire, type task, no quantity
+57.T52 "disadvantage" has its own wire, type task, no quantity
+message: performance evaluation for objective commit to good professional practices to maintain ISO 9001:2015 certificate
+58.T1 "evaluation" has its own wire, type task, no quantity
+58.T2 "objective" has its own wire, type query, no quantity
+58.T3 "commit" has its own wire, type info, no quantity
+58.T4 "practice" has its own wire, type info, no quantity
+58.T5 "maintain" has its own wire, type info, no quantity
+58.T6 "certificate" has its own wire, type query, no quantity
+message: This code uses lists to store data I want to use sQl please modify it. add imports needed. also please comment the code so that i know what each code is doing like comment all the code i give to you. and lastly you are using ‘ or ’ instead of ' please use ' as it is the correct character.
+59.T1 "use" has its own wire, type info, no quantity
+59.T2 "list" plain word as theme= (no wire, no quantity, no type)
+59.T3 "code" has its own wire, type query, no quantity
+59.T4 "store" has its own wire, type info, no quantity
+59.T5 "data" plain word as theme= (no wire, no quantity, no type)
+59.T6 "modify" has its own wire, type task, no quantity
+59.T7 "store" has its own wire, type task, no quantity
+59.T8 "SQL" plain word as instrument= (no wire, no quantity, no type)
+59.T9 "use" has its own wire, type constraint, no quantity
+59.T10 "instead" plain word as manner= (no wire, no quantity, no type)
+59.T11 "character" has its own wire, type attachment, no quantity
+59.T12 "add" has its own wire, type task, no quantity
+59.T13 "import" has its own wire, type task, no quantity
+59.T14 "comment" has its own wire, type task, no quantity
+59.T15 "code" has its own wire, type query, quantity=all
+59.T16 "give" has its own wire, type info, no quantity
+59.T17 "know" has its own wire, type task, no quantity
+59.T18 "do" has its own wire, type query, no quantity
+59.T19 "correct" has its own wire, type info, no quantity
+message: make this concise: During my medical training, I completed several clinical rotations in neurology in the US and Egypt. These rotations provided me with valuable exposure to a wide range of neurological disorders, including stroke, epilepsy, neurodegenerative diseases, and neuromuscular disorders. Through these experiences, I developed a solid foundation in neurology and honed my clinical skills in performing neurological examinations, interpreting diagnostic tests, and formulating treatment plans.
+
+Having served as a physician in the military, I developed strong discipline, resilience, and the ability to work in high-pressure environments. This experience has taught me the importance of effective communication, adaptability, and maintaining composure in stressful situations, all of which are crucial in the field of neurology where quick decision-making and teamwork are vital.
+
+In addition to my academic achievements, I have actively engaged in extracurricular activities that have enhanced my leadership and teamwork skills. I volunteered as a member of the public health team at the International Federation of Students Associations (IFMSA), collaborating with peers and faculty to organize awareness campaigns in rural areas in Egypt, contributing to a positive impact on the community.
+
+60.T1 "make" has its own wire, type task, no quantity

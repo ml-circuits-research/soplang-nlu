@@ -1,0 +1,88 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a word of the message is held as a MODIFIER of a clause or as a DISCOURSE word. Say what the word really does in the message. Answer with one letter:
+V = it describes the verb or the whole clause it is held in (how, when, where, how much, a particle like "up", a result like "red" in "make it red")
+N = it describes a noun or a noun phrase (it belongs inside that noun phrase)
+L = it is a linking word (a preposition, "to" before a verb, "if", "that", "because", "which", a conjunction that joins words)
+X = it is a verb that has its own clause
+O = it describes a different clause or phrase than the one it is held in
+D = it is said to the listener (please, thanks, hi, hey, okay, a name of the person addressed, an opening "so", "and", "now", "well")
+C = it is a content word of the sentence that is not said to the listener
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: Please move the box slightly up.
+1.W1 "Please" held as discourse of the clause of "move"  ->  1.W1 D
+1.W2 "slightly" held as modifier of the clause of "move"  ->  1.W2 V
+1.W3 "up" held as modifier of the clause of "move"  ->  1.W3 V
+message: She bought a really old car for her son.
+2.W1 "really" held as modifier of the clause of "bought"  ->  2.W1 N   (it grades "old", inside "a really old car")
+2.W2 "for" held as modifier of the clause of "bought"  ->  2.W2 L
+message: I usually trust people who seem honest, and yesterday I met one.
+3.W1 "usually" held as modifier of the clause of "trust"  ->  3.W1 V
+3.W2 "yesterday" held as modifier of the clause of "trust"  ->  3.W2 O   (it belongs to "met")
+message: Tell me that you saw a comprehensive list.
+4.W1 "that" held as discourse of the clause of "saw"  ->  4.W1 L
+4.W2 "a" held as modifier of the clause of "saw"  ->  4.W2 N
+message: Hi Anna, can you summarize this text to me?
+5.W1 "Hi" held as discourse of the clause of "summarize"  ->  5.W1 D
+5.W2 "Anna" held as discourse of the clause of "summarize"  ->  5.W2 D
+message: I want summarize this and translate it.
+6.W1 "summarize" held as modifier of the clause of "want"  ->  6.W1 X
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: however, extremists of both left and right are trying to infiltrate Vale Workingman's party and Guardians of Vale, the main left wing and right wing party, respectively, with characters on both sides.
+3.W1 "however" held as modifier of the clause of "are trying"
+3.W2 "respectively" held as modifier of the clause of "infiltrate"
+message: Rod guides are typically placed inward
+of both the rod and buffer seal and should be
+lubricated on assembly with the same medium
+as used in the system.
+4.W1 "typically" held as modifier of the clause of "are placed"
+4.W2 "inward" held as modifier of the clause of "are placed"
+message: In contrast, USA HPS policy is to hire technical experts to start as supervisors and then grow within the company, advancing to managerial positions.
+9.W1 "then" held as modifier of the clause of "grow"
+message: create and extended analysis of the short story "the story of an hour" on how the author uses many literary imagery to describe the characters, tone, plot and irony.
+13.W1 "how" held as modifier of the clause of "uses"
+message: Also I don't know beforehand the size of the window nor the size to resize the template to, to fit the window
+28.W1 "Also" held as modifier of the clause of "do n't know"
+28.W2 "beforehand" held as modifier of the clause of "do n't know"
+message: Born in the fringes of society, I am a Aasimar cleric of light named Ceival, who has always sought redemption and guidance from my god of light Lathandar in the face of prejudice and discrimination.
+30.W1 "always" held as modifier of the clause of "has sought"
+message: Explain in simple terms  wht  In the anatomical position, the subject stands erect facing the observer, with the head level and the eyes facing directly forward.
+40.W1 "erect" held as modifier of the clause of "stands"
+40.W2 "level" held as modifier of the clause of no verb
+40.W3 "directly" held as modifier of the clause of "facing"
+40.W4 "forward" held as modifier of the clause of "facing"
+message: Write long, original, creative and unusual scene featuring Patricia and Gloria who are currently both hospitalized and being treated for respiratory issues.
+44.W1 "currently" held as modifier of the clause of "are hospitalized"
+44.W2 "both" held as modifier of the clause of "are hospitalized"
+message: However, I would like to wait until Bec is back from her conference to double check as she is much more senior than me to deal with budget.
+54.W1 "However" held as modifier of the clause of "would like"
+54.W2 "back" held as modifier of the clause of "is"
+54.W3 "double" held as modifier of the clause of "check"
+54.W4 "much" held as modifier of the clause of "is"
+54.W5 "more" held as modifier of the clause of "is"
+54.W6 "senior" held as modifier of the clause of "is"
+message: At this point, all the participants have a poker hand, and they start raising the stakes until they go all-in, which will see everyone as winners.
+55.W1 "all" held as modifier of the clause of "go"
+55.W2 "in" held as modifier of the clause of "go"
+message: for (i in 1:(length(trt$Subject_ID)-1)) {
+  if (trt$Subject_ID[i] == trt$Subject_ID[i+1]) {
+    interval <- difftime(trt$datetime[i+1], trt$datetime[i], units = "hours")
+    intervals <- c(intervals, interval)
+  } how to fix this code
+56.W1 "how" held as modifier of the clause of no verb
+message: that consciousness, more specifically, certain mentalities can recur across spacetime in an infinite (or finite but near-infinite) universe via random but deterministic processes
+87.W1 "more" held as modifier of the clause of "can recur"
+87.W2 "specifically" held as modifier of the clause of "can recur"
+message: he then come up with a company"s name for his formula Coca-Cola (1892): He then partner with other people like Asa Candler, businessman, who wants a stake hole in the Business.
+92.W1 "then" held as modifier of the clause of "come"
+92.W2 "up" held as modifier of the clause of "come"
+92.W3 "then" held as modifier of the clause of "partner"
+message: Write long, original, creative, unusual and amusing chapter, narrated by Wilhelmina from the first person perspective, in which she tells about several times she almost died due to her conditions.
+97.W1 "almost" held as modifier of the clause of "died"

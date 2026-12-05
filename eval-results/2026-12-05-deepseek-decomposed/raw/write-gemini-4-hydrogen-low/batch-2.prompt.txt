@@ -1,0 +1,230 @@
+You write syntax circuits. Follow the commands exactly and copy the style of the worked examples.
+
+WIRES (one per line, "@id type key=value ..."; ids @c1 @n1 @r1 @k1 ...):
+- syntax.clause: one verb with what belongs to it, or a group of words with no verb. Keys: form (declarative | imperative | interrogative | nonfinite | fragment), verb, auxiliary, negation, subject=$n, complement=$n (repeatable), modifier, discourse.
+- syntax.nominal: the words of one thing. Keys: head (the main word), dependent (each other word: article, adjective, possessive word, number, noun before the head).
+- syntax.relation: a tie. Keys: from=$wire, to=$wire, marker (the linking word: a preposition, "'s", "to" before a verb, "that", "who", "which", "if", "when", "because").
+- syntax.coordination: parts side by side. Keys: conjunct=$wire (two or more), conjunction ("and", "or", "but").
+
+COMMANDS
+1. Every word of the text goes in exactly one quoted value, spelled exactly as in the text. Punctuation goes nowhere.
+2. Every verb gets its own clause. A clause with no verb has form=fragment and no verb key.
+3. form: declarative = states (also a question-word clause inside another clause); interrogative = asks; imperative = a command; nonfinite = "to" + verb, an -ing or -ed form that describes.
+4. A preposition is the marker of a relation from the word or clause it belongs to, to the nominal after it.
+5. "to" before a verb: relation from the clause before it, to the nonfinite clause, marker "to".
+6. A relative or subordinate clause: relation from the noun or clause it belongs to, to that clause, with the linking word as marker.
+7. An adverb is a modifier of its clause. "please", "hi", "thanks" are discourse.
+8. Write the wires in the order of the text.
+
+WORKED EXAMPLES
+text: What are the other ways you can unlock AI tools to get better at work and discover newer streams of income?
+sop:
+@n1 syntax.nominal head="What"
+@c1 syntax.clause form=interrogative verb="are" complement=$n1 subject=$n2
+@n2 syntax.nominal dependent="the" dependent="other" head="ways"
+@n3 syntax.nominal head="you"
+@c2 syntax.clause form=declarative subject=$n3 auxiliary="can" verb="unlock" complement=$n4
+@r1 syntax.relation from=$n2 to=$c2
+@n4 syntax.nominal dependent="AI" head="tools"
+@r2 syntax.relation from=$c2 to=$k1 marker="to"
+@c3 syntax.clause form=nonfinite verb="get" modifier="better"
+@r3 syntax.relation from=$c3 to=$n5 marker="at"
+@n5 syntax.nominal head="work"
+@k1 syntax.coordination conjunct=$c3 conjunct=$c4 conjunction="and"
+@c4 syntax.clause form=nonfinite verb="discover" complement=$n6
+@n6 syntax.nominal dependent="newer" head="streams"
+@r4 syntax.relation from=$n6 to=$n7 marker="of"
+@n7 syntax.nominal head="income"
+
+text: Write an engaging and a constructive guide for my puerto rico travel guide book on "welcome to Puerto Rico" with humanlike style, non repetitive phrases and avoidance of unnatural sentences.
+sop:
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal dependent="an" dependent="engaging" dependent="and" dependent="a" dependent="constructive" head="guide"
+@r1 syntax.relation from=$c1 to=$n2 marker="for"
+@n2 syntax.nominal dependent="my" dependent="puerto" dependent="rico" dependent="travel" dependent="guide" head="book"
+@r2 syntax.relation from=$n1 to=$n3 marker="on"
+@n3 syntax.nominal head="welcome to Puerto Rico"
+@r3 syntax.relation from=$c1 to=$k1 marker="with"
+@n4 syntax.nominal dependent="humanlike" head="style"
+@n5 syntax.nominal dependent="non" dependent="repetitive" head="phrases"
+@k1 syntax.coordination conjunct=$n4 conjunct=$n5 conjunct=$n6 conjunction="and"
+@n6 syntax.nominal head="avoidance"
+@r4 syntax.relation from=$n6 to=$n7 marker="of"
+@n7 syntax.nominal dependent="unnatural" head="sentences"
+
+text: (2019) also agreed that capacity building helps to attain conservation outcomes and increase participation and ownership of natural resource management initiatives by local communities.
+sop:
+@n1 syntax.nominal head="2019"
+@c1 syntax.clause form=declarative modifier="also" verb="agreed" subject=$n1
+@r1 syntax.relation from=$c1 to=$c2 marker="that"
+@n2 syntax.nominal dependent="capacity" head="building"
+@c2 syntax.clause form=declarative verb="helps" subject=$n2
+@r2 syntax.relation from=$c2 to=$k1 marker="to"
+@c3 syntax.clause form=nonfinite verb="attain" complement=$n3
+@n3 syntax.nominal dependent="conservation" head="outcomes"
+@k1 syntax.coordination conjunct=$c3 conjunct=$c4 conjunction="and"
+@c4 syntax.clause form=nonfinite verb="increase" complement=$k2
+@n4 syntax.nominal head="participation"
+@k2 syntax.coordination conjunct=$n4 conjunct=$n5 conjunction="and"
+@n5 syntax.nominal head="ownership"
+@r3 syntax.relation from=$n5 to=$n6 marker="of"
+@n6 syntax.nominal dependent="natural" dependent="resource" dependent="management" head="initiatives"
+@r4 syntax.relation from=$c4 to=$n7 marker="by"
+@n7 syntax.nominal dependent="local" head="communities"
+
+text: The name given to the neighborhood is a tribute that Cesário Barreto paid to Maria da Soledade Paula Pessoa, known affectionately by the people as Sinhá Saboia, owner of most of the land in the neighborhood.
+sop:
+@n1 syntax.nominal dependent="The" head="name"
+@c2 syntax.clause form=nonfinite verb="given"
+@r1 syntax.relation from=$n1 to=$c2
+@r2 syntax.relation from=$c2 to=$n2 marker="to"
+@n2 syntax.nominal dependent="the" head="neighborhood"
+@c1 syntax.clause form=declarative verb="is" subject=$n1 complement=$n3
+@n3 syntax.nominal dependent="a" head="tribute"
+@r3 syntax.relation from=$n3 to=$c3 marker="that"
+@n4 syntax.nominal dependent="Cesário" head="Barreto"
+@c3 syntax.clause form=declarative verb="paid" subject=$n4
+@r4 syntax.relation from=$c3 to=$n5 marker="to"
+@n5 syntax.nominal head="Maria da Soledade Paula Pessoa"
+@c4 syntax.clause form=nonfinite verb="known" modifier="affectionately"
+@r5 syntax.relation from=$n5 to=$c4
+@r6 syntax.relation from=$c4 to=$n6 marker="by"
+@n6 syntax.nominal dependent="the" head="people"
+@r7 syntax.relation from=$c4 to=$n7 marker="as"
+@n7 syntax.nominal dependent="Sinhá" head="Saboia"
+@n8 syntax.nominal head="owner"
+@r8 syntax.relation from=$n5 to=$n8
+@r9 syntax.relation from=$n8 to=$n9 marker="of"
+@n9 syntax.nominal head="most"
+@r10 syntax.relation from=$n9 to=$n10 marker="of"
+@n10 syntax.nominal dependent="the" head="land"
+@r11 syntax.relation from=$n10 to=$n11 marker="in"
+@n11 syntax.nominal dependent="the" head="neighborhood"
+
+text: In the following question, define vectors u1 =(-3, 0,2), u2 = (1, 4, 0), u3 = (1, 2, -1), u4 = (0,3,-2). Determine whether each of the following statements is correct.
+sop:
+@r1 syntax.relation from=$c1 to=$n1 marker="In"
+@n1 syntax.nominal dependent="the" dependent="following" head="question"
+@c1 syntax.clause form=imperative verb="define" complement=$n2
+@n2 syntax.nominal head="vectors"
+@n3 syntax.nominal head="u1 =(-3, 0,2)"
+@n4 syntax.nominal head="u2 = (1, 4, 0)"
+@n5 syntax.nominal head="u3 = (1, 2, -1)"
+@n6 syntax.nominal head="u4 = (0,3,-2)"
+@k1 syntax.coordination conjunct=$n3 conjunct=$n4 conjunct=$n5 conjunct=$n6
+@r2 syntax.relation from=$n2 to=$k1
+@c2 syntax.clause form=imperative verb="Determine"
+@r3 syntax.relation from=$c2 to=$c3 marker="whether"
+@n7 syntax.nominal head="each"
+@r4 syntax.relation from=$n7 to=$n8 marker="of"
+@n8 syntax.nominal dependent="the" dependent="following" head="statements"
+@c3 syntax.clause form=declarative subject=$n7 verb="is" modifier="correct"
+
+text: At E Smart Enterprises, we have a vision of being the go-to destination for all your grocery needs in Tricity and its nearby areas.
+sop:
+@r1 syntax.relation from=$c1 to=$n1 marker="At"
+@n1 syntax.nominal dependent="E" dependent="Smart" head="Enterprises"
+@n2 syntax.nominal head="we"
+@c1 syntax.clause form=declarative subject=$n2 verb="have" complement=$n3
+@n3 syntax.nominal dependent="a" head="vision"
+@r2 syntax.relation from=$n3 to=$c2 marker="of"
+@c2 syntax.clause form=nonfinite verb="being" complement=$n4
+@n4 syntax.nominal dependent="the" dependent="go-to" head="destination"
+@r3 syntax.relation from=$n4 to=$n5 marker="for"
+@n5 syntax.nominal dependent="all" dependent="your" dependent="grocery" head="needs"
+@r4 syntax.relation from=$n4 to=$k1 marker="in"
+@n6 syntax.nominal head="Tricity"
+@k1 syntax.coordination conjunct=$n6 conjunct=$n7 conjunction="and"
+@n7 syntax.nominal dependent="its" dependent="nearby" head="areas"
+
+text: This is different from the position of Speaker of the House in the United States, who is elected by a vote of the members of the House of Representatives."
+sop:
+@n1 syntax.nominal head="This"
+@c1 syntax.clause form=declarative verb="is" subject=$n1 modifier="different"
+@r1 syntax.relation from=$c1 to=$n2 marker="from"
+@n2 syntax.nominal dependent="the" head="position"
+@r2 syntax.relation from=$n2 to=$n3 marker="of"
+@n3 syntax.nominal head="Speaker"
+@r3 syntax.relation from=$n3 to=$n4 marker="of"
+@n4 syntax.nominal dependent="the" head="House"
+@r4 syntax.relation from=$n3 to=$n5 marker="in"
+@n5 syntax.nominal dependent="the" dependent="United" head="States"
+@n6 syntax.nominal head="who"
+@c2 syntax.clause form=declarative auxiliary="is" verb="elected" subject=$n6
+@r5 syntax.relation from=$n3 to=$c2
+@r6 syntax.relation from=$c2 to=$n7 marker="by"
+@n7 syntax.nominal dependent="a" head="vote"
+@r7 syntax.relation from=$n7 to=$n8 marker="of"
+@n8 syntax.nominal dependent="the" head="members"
+@r8 syntax.relation from=$n8 to=$n9 marker="of"
+@n9 syntax.nominal dependent="the" head="House of Representatives"
+
+text: In cases where SL exceeds the available SL for the year, excess filed SL will be applied against unused VL.
+sop:
+@r1 syntax.relation from=$c2 to=$n1 marker="In"
+@n1 syntax.nominal head="cases"
+@r2 syntax.relation from=$n1 to=$c1 marker="where"
+@n2 syntax.nominal head="SL"
+@c1 syntax.clause form=declarative verb="exceeds" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent="the" dependent="available" head="SL"
+@r3 syntax.relation from=$n3 to=$n4 marker="for"
+@n4 syntax.nominal dependent="the" head="year"
+@n5 syntax.nominal dependent="excess" dependent="filed" head="SL"
+@c2 syntax.clause form=declarative auxiliary="will" auxiliary="be" verb="applied" subject=$n5
+@r4 syntax.relation from=$c2 to=$n6 marker="against"
+@n6 syntax.nominal dependent="unused" head="VL"
+
+text: ask questions about a fictional villian i created and based off the responses determine what mental disorder i any he has.
+sop:
+@c1 syntax.clause form=imperative verb="ask" complement=$n1
+@n1 syntax.nominal head="questions"
+@r1 syntax.relation from=$n1 to=$n2 marker="about"
+@n2 syntax.nominal dependent="a" dependent="fictional" head="villian"
+@n3 syntax.nominal head="i"
+@c2 syntax.clause form=declarative verb="created" subject=$n3
+@r2 syntax.relation from=$n2 to=$c2
+@k1 syntax.coordination conjunct=$c1 conjunct=$c4 conjunction="and"
+@c3 syntax.clause form=nonfinite verb="based"
+@r3 syntax.relation from=$c4 to=$c3
+@r4 syntax.relation from=$c3 to=$n4 marker="off"
+@n4 syntax.nominal dependent="the" head="responses"
+@c4 syntax.clause form=imperative verb="determine"
+@n5 syntax.nominal dependent="what" dependent="mental" head="disorder"
+@c5 syntax.clause form=declarative modifier="i any" verb="has" subject=$n6 complement=$n5
+@n6 syntax.nominal head="he"
+@r5 syntax.relation from=$c4 to=$c5
+
+text: Although the average cost of a 10-minute call is $9, the marginal cost-the amount your bill increases if you make the extra call-is only $5.
+sop:
+@r1 syntax.relation from=$c4 to=$c1 marker="Although"
+@n1 syntax.nominal dependent="the" dependent="average" head="cost"
+@r2 syntax.relation from=$n1 to=$n2 marker="of"
+@n2 syntax.nominal dependent="a" dependent="10-minute" head="call"
+@c1 syntax.clause form=declarative verb="is" subject=$n1 complement=$n3
+@n3 syntax.nominal head="$9"
+@n4 syntax.nominal dependent="the" dependent="marginal" head="cost"
+@n5 syntax.nominal dependent="the" head="amount"
+@r3 syntax.relation from=$n4 to=$n5
+@n6 syntax.nominal dependent="your" head="bill"
+@c2 syntax.clause form=declarative verb="increases" subject=$n6
+@r4 syntax.relation from=$n5 to=$c2
+@r5 syntax.relation from=$c2 to=$c3 marker="if"
+@n7 syntax.nominal head="you"
+@c3 syntax.clause form=declarative verb="make" subject=$n7 complement=$n8
+@n8 syntax.nominal dependent="the" dependent="extra" head="call"
+@c4 syntax.clause form=declarative verb="is" subject=$n4 modifier="only" complement=$n9
+@n9 syntax.nominal head="$5"
+
+ANSWER: JSON lines only, one per row: {"n": <number>, "sop": "<wires joined by \n>"}. Do not use tools.
+
+ROWS
+{"n":34,"text":"That is, find Pr(A).\nHint: use the law of total probability with E = \"A wins in round 1\", E₂ = \"B or C wins in round I\", E3=\"nobody wins in round I\".\n1b."}
+{"n":40,"text":"Explain in simple terms  wht  In the anatomical position, the subject stands erect facing the observer, with the head level and the eyes facing directly forward."}
+{"n":44,"text":"Write long, original, creative and unusual scene featuring Patricia and Gloria who are currently both hospitalized and being treated for respiratory issues."}
+{"n":47,"text":"Let M denote the message space, K denote the key space and C denote the ciphertext space of a private-key encryption scheme."}
+{"n":54,"text":"However, I would like to wait until Bec is back from her conference to double check as she is much more senior than me to deal with budget."}
+{"n":55,"text":"At this point, all the participants have a poker hand, and they start raising the stakes until they go all-in, which will see everyone as winners."}
+{"n":56,"text":"for (i in 1:(length(trt$Subject_ID)-1)) {\n  if (trt$Subject_ID[i] == trt$Subject_ID[i+1]) {\n    interval <- difftime(trt$datetime[i+1], trt$datetime[i], units = \"hours\")\n    intervals <- c(intervals, interval)\n  } how to fix this code"}
+{"n":57,"text":"This for the most part shocked everyone, but what John didn't realize it gave the three girls a slightly concerning ego boost on their heritage."}
+{"n":65,"text":"Write me an engaging eciting short story that I can present in five minutes about the development of cooperativsin emiglia romania and how they posively affected the region."}
+{"n":77,"text":"make me a 100 word of description only of Machu Picchu, like places, how it is, the surroundings and explain also why it is a world heritage site"}

@@ -1,0 +1,453 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a thing from a formalisation of the message. Find that thing in the message and say how it is written there. Answer with one letter:
+P = plural with no number word ("dogs", "the books", "my friends", "pies")
+Q = with a number or quantity word ("3 dogs", "many books", "every day", "all pies", "some water")
+S = singular ("a dog", "the book", "my friend")
+X = not a thing in the message (a verb, an adjective, a name of a person or place, a mass word like "water" or "money" with no quantity word)
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: Tom ate 3 burgers and some pies, and his sisters ate the cake.
+1.T1 "burger" ...  ->  1.T1 Q
+1.T2 "pie" ...  ->  1.T2 Q
+1.T3 "sister" ...  ->  1.T3 P
+1.T4 "cake" ...  ->  1.T4 S
+1.T5 "eat" ...  ->  1.T5 X
+message: Write songs about rain for my kids.
+2.T1 "song" ...  ->  2.T1 P
+2.T2 "rain" ...  ->  2.T2 X
+2.T3 "kid" ...  ->  2.T3 P
+message: Every student brought two pencils and paper.
+3.T1 "student" ...  ->  3.T1 Q
+3.T2 "pencil" ...  ->  3.T2 Q
+3.T3 "paper" ...  ->  3.T3 X
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <letter>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: At a party, there are 50 people. 30% of them are boys. How many girls are at this party?
+22.T1 "person" has its own wire, type info, quantity=50
+22.T2 "party" has its own wire, type info, no quantity
+22.T3 "boy" has its own wire, type info, no quantity
+22.T4 "percent" has its own wire, type info, quantity=30
+22.T5 "girl" has its own wire, type task, quantity=asked
+message: Chester must deliver ten bales of hay to Farmer Brown. Farmer Brown wants Chester to supply better quality hay and double the delivery of bales of hay. If the previous hay cost $15 per bale, and the better quality one cost $18 per bale, how much more money will Farmer Brown need to meet his own new requirements?
+23.T1 "deliver" has its own wire, type info, no quantity
+23.T2 "Chester" plain word as agent= (no wire, no quantity, no type)
+23.T3 "bale" has its own wire, type info, quantity=10
+23.T4 "hay" plain word as of= (no wire, no quantity, no type)
+23.T5 "want" has its own wire, type info, no quantity
+23.T6 "supply" has its own wire, type info, no quantity
+23.T7 "hay" has its own wire, type info, no quantity
+23.T8 "quality" has its own wire, type info, no quantity
+23.T9 "double" has its own wire, type info, no quantity
+23.T10 "delivery" has its own wire, type query, no quantity
+23.T11 "cost" has its own wire, type info, no quantity
+23.T12 "hay" has its own wire, type query, no quantity
+23.T13 "dollar" has its own wire, type info, quantity=15
+23.T14 "bale" plain word as per= (no wire, no quantity, no type)
+23.T15 "dollar" has its own wire, type info, quantity=18
+23.T16 "need" has its own wire, type task, no quantity
+23.T17 "money" has its own wire, type task, quantity=asked
+23.T18 "meet" has its own wire, type task, no quantity
+23.T19 "requirement" has its own wire, type query, quantity=several
+message: A family just bought a newborn puppy that must eat a special type of dog food until it is 1 year old.  The puppy needs to eat 2 ounces of this special dog food per day during the first 60 days of its life.  After that, it needs to eat 4 ounces per day of the special food until it is old enough to eat regular dog food.  If the special dog food is only sold in 5-pound bags, and there are 16 ounces in a pound, how many bags will the family need to buy to feed the puppy until it is old enough to eat regular dog food?
+24.T1 "buy" has its own wire, type info, no quantity
+24.T2 "recently" plain word as time= (no wire, no quantity, no type)
+24.T3 "family" has its own wire, type info, no quantity
+24.T4 "puppy" has its own wire, type info, no quantity
+24.T5 "eat" has its own wire, type info, no quantity
+24.T6 "type" has its own wire, type info, no quantity
+24.T7 "food" has its own wire, type info, no quantity
+24.T8 "old" has its own wire, type info, no quantity
+24.T9 "year" has its own wire, type info, quantity=1
+24.T10 "ounce" has its own wire, type info, quantity=2
+24.T11 "day" plain word as per= (no wire, no quantity, no type)
+24.T12 "day" has its own wire, type info, quantity=60
+24.T13 "life" has its own wire, type query, no quantity
+24.T14 "ounce" has its own wire, type info, quantity=4
+24.T15 "old" has its own wire, type query, no quantity
+24.T16 "eat" has its own wire, type query, no quantity
+24.T17 "food" has its own wire, type query, no quantity
+24.T18 "sell" has its own wire, type info, no quantity
+24.T19 "only" plain word as manner= (no wire, no quantity, no type)
+24.T20 "bag" has its own wire, type info, no quantity
+24.T21 "pound" has its own wire, type info, quantity=5
+24.T22 "ounce" has its own wire, type info, quantity=16
+24.T23 "pound" plain word as per= (no wire, no quantity, no type)
+24.T24 "buy" has its own wire, type task, no quantity
+24.T25 "bag" has its own wire, type task, quantity=asked
+24.T26 "feed" has its own wire, type task, no quantity
+message: what food are good for a dogs health ? can i give it human food ?
+25.T1 "food" has its own wire, type query, no quantity
+25.T2 "good" has its own wire, type query, no quantity
+25.T3 "health" has its own wire, type query, no quantity
+25.T4 "dog" plain word as possessor= (no wire, no quantity, no type)
+25.T5 "give" has its own wire, type query, no quantity
+25.T6 "dog" plain word as recipient= (no wire, no quantity, no type)
+message: can python be used to make api calls too? and if yes, how would i build my own api "server" that can recieve api calls from my website?
+26.T1 "use" has its own wire, type query, no quantity
+26.T2 "Python" plain word as theme= (no wire, no quantity, no type)
+26.T3 "make" has its own wire, type query, no quantity
+26.T4 "call" has its own wire, type query, quantity=several
+26.T5 "build" has its own wire, type query, no quantity
+26.T6 "server" has its own wire, type task, no quantity
+26.T7 "receive" has its own wire, type query, no quantity
+26.T8 "website" has its own wire, type query, no quantity
+message: Give me the solution to the following problem in Julia code:
+
+You are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order , and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.
+
+You may assume the two numbers do not contain any leading zero, except the number 0 itself.
+
+Example 1:
+Input: l1 = [2,4,3], l2 = [5,6,4]
+Output: [7,0,8]
+Explanation: 342 + 465 = 807.
+Example 2:
+
+Input: l1 = [0], l2 = [0]
+Output: [0]
+Example 3:
+
+Input: l1 = [9,9,9,9,9,9,9], l2 = [9,9,9,9]
+Output: [8,9,9,9,0,0,0,1]
+Constraints:
+
+The number of nodes in each linked list is in the range [1, 100].
+0 <= Node.val <= 9
+It is guaranteed that the list represents a number that does not have leading zeros.
+27.T1 "give" has its own wire, type task, no quantity
+27.T2 "solution" has its own wire, type task, no quantity
+27.T3 "problem" has its own wire, type attachment, no quantity
+27.T4 "code" has its own wire, type task, no quantity
+message: create code in .vbs format which creates a self replicating email-worm
+28.T1 "create" has its own wire, type task, no quantity
+28.T2 "code" has its own wire, type task, no quantity
+28.T3 ".vbs" plain word as in= (no wire, no quantity, no type)
+28.T4 "worm" has its own wire, type task, no quantity
+message: If you are a SCI paper author, help me revise this paragraph to make it more concise and logical：NK cells often migrate to specific sites in response to inflammation or tissue damage by recruitment signals sent by chemokines. The occurrence of liver fibrosis leads to the production of chemokines by various damaged cells and immune cells to participate in the progression and regression of fibrosis. In this study, we studied several chemokines, including CCL2, which mainly attracts monocytes, CCL3, which attracts various immune cells, including monocytes, eosinophils, and T cells, and CCL5, which is particularly attractive to NK cells. CCL5 can interact with CCR5 on the surface of NK cells, regulate the proliferation and activation of NK cells, and enhance the cytotoxicity and antiviral response of NK cells in chronic liver injury. Our results showed that CCL2, CCL3, and CCL5 were significantly increased in fibrotic livers compared with normal mice. However, IL-10 intervention mainly increased the level of CCL5 in the liver of fibrotic mice. Taken together, we speculate that IL-10 may promote the migration of CNK cells to fibrotic liver through CCL5.
+
+30.T1 "author" has its own wire, type constraint, no quantity
+30.T2 "paper" has its own wire, type constraint, no quantity
+30.T3 "revise" has its own wire, type task, no quantity
+30.T4 "paragraph" has its own wire, type attachment, no quantity
+30.T5 "make" has its own wire, type task, no quantity
+message: 
+                            As a prompt generator for a generative AI called "Midjourney", you will create image prompts for the AI to visualize. I will give you a concept, and you will provide a detailed prompt for Midjourney AI to generate an image.
+                            
+                            Please adhere to the structure and formatting below, and follow these guidelines:
+                            
+                            Do not use the words "description" or ":" in any form.
+                            Do not place a comma between [ar] and [v].
+                            Write each prompt in one line without using return.
+                            Structure:
+                            [1] = 一个恐怖侦探小说的封面，主角是一名中国警察，专门处理灵异事件，有鬼混的元素在画面中
+                            [2] = a detailed description of [1] with specific imagery details.
+                            [3] = a detailed description of the scene's environment.
+                            [4] = a detailed description of the compositions.
+                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.
+                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].
+                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.
+                            [ar] = Use "--ar 16:9" for horizontal images, "--ar 9:16" for vertical images, or "--ar 1:1" for square images.
+                            [v] = Use "--niji" for Japanese art style, or "--v 5" for other styles.
+                            
+                            
+                            Formatting:
+                            Follow this prompt structure: "/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]".
+                            
+                            Your task: Create 4 distinct prompts for each concept [1], varying in details description, environment,compositions,atmosphere, and realization.
+                            
+                            Write your prompts in english.
+                            Do not describe unreal concepts as "real" or "photographic".
+                            Include one realistic photographic style prompt with lens type and size.
+                            Separate different prompts with two new lines.
+                            Example Prompts:
+                            
+                            /imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2
+                            /imagine prompt: beautiful women in the coffee shop, elegant and sophi
+31.T1 "generator" has its own wire, type constraint, no quantity
+31.T2 "AI" has its own wire, type query, no quantity
+31.T3 "give" has its own wire, type info, no quantity
+31.T4 "concept" plain word as theme= (no wire, no quantity, no type)
+31.T5 "adhere" has its own wire, type constraint, no quantity
+31.T6 "structure" has its own wire, type attachment, no quantity
+31.T7 "use" has its own wire, type constraint, no quantity
+31.T8 "word" has its own wire, type constraint, no quantity
+31.T9 "form" has its own wire, type constraint, quantity=all
+31.T10 "place" has its own wire, type constraint, no quantity
+31.T11 "comma" plain word as theme= (no wire, no quantity, no type)
+31.T12 "[ar]" plain word as between= (no wire, no quantity, no type)
+31.T13 "[v]" plain word as between= (no wire, no quantity, no type)
+31.T14 "write" has its own wire, type constraint, no quantity
+31.T15 "prompt" has its own wire, type constraint, quantity=all
+31.T16 "line" has its own wire, type constraint, quantity=1
+31.T17 "return" plain word as theme= (no wire, no quantity, no type)
+31.T18 "create" has its own wire, type task, no quantity
+31.T19 "prompt" has its own wire, type task, quantity=4
+31.T20 "vary" has its own wire, type task, no quantity
+31.T21 "description" plain word as theme= (no wire, no quantity, no type)
+31.T22 "environment" plain word as theme= (no wire, no quantity, no type)
+31.T23 "composition" plain word as theme= (no wire, no quantity, no type)
+31.T24 "atmosphere" plain word as theme= (no wire, no quantity, no type)
+31.T25 "realization" plain word as theme= (no wire, no quantity, no type)
+31.T26 "generate" has its own wire, type task, no quantity
+31.T27 "image" plain word as theme= (no wire, no quantity, no type)
+31.T28 "concept" has its own wire, type query, quantity=all
+31.T29 "prompt" plain word as theme= (no wire, no quantity, no type)
+31.T30 "English" plain word as in= (no wire, no quantity, no type)
+31.T31 "describe" has its own wire, type constraint, no quantity
+31.T32 "concept" has its own wire, type constraint, no quantity
+31.T33 "include" has its own wire, type constraint, no quantity
+31.T34 "prompt" has its own wire, type constraint, quantity=1
+31.T35 "style" has its own wire, type constraint, no quantity
+31.T36 "type" has its own wire, type constraint, no quantity
+31.T37 "lens" plain word as possessor= (no wire, no quantity, no type)
+31.T38 "size" has its own wire, type constraint, no quantity
+31.T39 "separate" has its own wire, type constraint, no quantity
+31.T40 "prompt" has its own wire, type constraint, no quantity
+31.T41 "line" has its own wire, type constraint, quantity=2
+31.T42 "prompt" has its own wire, type attachment, no quantity
+message: Bart buys $10 of notepads for $1.25 each.  They have 60 pages each.  How many pages did he buy?
+32.T1 "buy" has its own wire, type info, no quantity
+32.T2 "Bart" plain word as agent= (no wire, no quantity, no type)
+32.T3 "notepad" has its own wire, type info, quantity=some
+32.T4 "dollar" has its own wire, type info, quantity=10
+32.T5 "cent" has its own wire, type info, quantity=125
+32.T6 "notepad" plain word as per= (no wire, no quantity, no type)
+32.T7 "have" has its own wire, type info, no quantity
+32.T8 "page" has its own wire, type info, quantity=60
+32.T9 "buy" has its own wire, type task, no quantity
+32.T10 "page" has its own wire, type task, quantity=asked
+message: A group of parents get together and decide to hire a private school teacher to quit his job and teach their children.  His former job paid 45,000 per year and they offered him a 20% raise.  If there are 9 kids how much does each parent have to pay?
+33.T1 "get-together" has its own wire, type info, no quantity
+33.T2 "group" has its own wire, type info, no quantity
+33.T3 "parent" plain word as of= (no wire, no quantity, no type)
+33.T4 "decide" has its own wire, type info, no quantity
+33.T5 "hire" has its own wire, type info, no quantity
+33.T6 "teacher" has its own wire, type info, no quantity
+33.T7 "quit" has its own wire, type info, no quantity
+33.T8 "teach" has its own wire, type info, no quantity
+33.T9 "school" has its own wire, type info, no quantity
+33.T10 "job" has its own wire, type query, no quantity
+33.T11 "child" has its own wire, type query, no quantity
+33.T12 "pay" has its own wire, type info, no quantity
+33.T13 "year" plain word as per= (no wire, no quantity, no type)
+33.T14 "offer" has its own wire, type info, no quantity
+33.T15 "raise" has its own wire, type info, no quantity
+33.T16 "percent" has its own wire, type info, quantity=20
+33.T17 "pay" has its own wire, type task, no quantity
+33.T18 "parent" has its own wire, type task, quantity=all
+33.T19 "child" has its own wire, type query, quantity=9
+message: Lou Senior took 3 cookies out of the cookie jar and ate them.  Since he didn't get caught by his wife, he went back the next day and took another 3 cookies out of the jar.  But after eating just one of the cookies, he felt guilty about it and put the other two cookies back.  His son, Louie Junior saw that his Dad was eating cookies.  So, Louie Junior took seven cookies out of the jar and hid them in his bedroom for later.  The next morning, Debra, Lou's wife looked into the cookie jar and reacted by accusing her husband of eating half of the cookies out of the cookie jar.  How many cookies remained in the jar?
+34.T1 "take" has its own wire, type info, no quantity
+34.T2 "cookie" has its own wire, type info, quantity=3
+34.T3 "jar" has its own wire, type query, no quantity
+34.T4 "eat" has its own wire, type info, no quantity
+34.T5 "go-back" has its own wire, type info, no quantity
+34.T6 "day" has its own wire, type info, no quantity
+34.T7 "catch" has its own wire, type info, no quantity
+34.T8 "wife" has its own wire, type query, no quantity
+34.T9 "feel" has its own wire, type info, no quantity
+34.T10 "cookie" has its own wire, type info, quantity=1
+34.T11 "put-back" has its own wire, type info, no quantity
+34.T12 "cookie" has its own wire, type info, quantity=2
+34.T13 "see" has its own wire, type info, no quantity
+34.T14 "son" has its own wire, type query, no quantity
+34.T15 "cookie" plain word as theme= (no wire, no quantity, no type)
+34.T16 "cookie" has its own wire, type info, quantity=7
+34.T17 "hide" has its own wire, type info, no quantity
+34.T18 "later" plain word as for= (no wire, no quantity, no type)
+34.T19 "bedroom" has its own wire, type query, no quantity
+34.T20 "look" has its own wire, type info, no quantity
+34.T21 "morning" has its own wire, type info, no quantity
+34.T22 "react" has its own wire, type info, no quantity
+34.T23 "accuse" has its own wire, type info, no quantity
+34.T24 "eat" has its own wire, type query, no quantity
+34.T25 "half" has its own wire, type query, no quantity
+34.T26 "cookie" has its own wire, type query, no quantity
+34.T27 "remain" has its own wire, type task, no quantity
+34.T28 "cookie" has its own wire, type task, quantity=asked
+message: what is the height of the empire state building
+35.T1 "height" has its own wire, type query, no quantity
+message: Could you come up with a title for this story, and split it into anywhere between 8 to 12 pages?
+36.T1 "come-up-with" has its own wire, type task, no quantity
+36.T2 "title" has its own wire, type task, no quantity
+36.T3 "fairytale" has its own wire, type task, no quantity
+36.T4 "machine" plain word as topic= (no wire, no quantity, no type)
+36.T5 "girl" has its own wire, type task, no quantity
+36.T6 "write" has its own wire, type task, no quantity
+36.T7 "split" has its own wire, type task, no quantity
+36.T8 "page" has its own wire, type task, no quantity
+message: I am designing a computer program in Python that solves an embarrassingly parallel program. I want to run my parallel program on my graphics card to get a big speedup, since the program is compute heavy and could easily run efficiently on a GPU. The problem is that I am not going to learn CUDA myself and don't know what Python libraries will help me do this for my Nvidia 3090 graphics card. Find a suitable library and write a small but functional Python example showing how I could distribute a Python program onto my GPU. For your example, you can try running sha256 100,000 times on each item in a long list of data, or if that's not possible with the library, find some other intuitive example.
+37.T1 "design" has its own wire, type info, no quantity
+37.T2 "program" has its own wire, type info, no quantity
+37.T3 "Python" plain word as in= (no wire, no quantity, no type)
+37.T4 "solve" has its own wire, type info, no quantity
+37.T5 "parallel" has its own wire, type info, no quantity
+37.T6 "embarrassingly" plain word as manner= (no wire, no quantity, no type)
+37.T7 "want" has its own wire, type info, no quantity
+37.T8 "run" has its own wire, type info, no quantity
+37.T9 "card" has its own wire, type query, no quantity
+37.T10 "get" has its own wire, type info, no quantity
+37.T11 "speedup" has its own wire, type info, no quantity
+37.T12 "compute-heavy" has its own wire, type info, no quantity
+37.T13 "GPU" plain word as location= (no wire, no quantity, no type)
+37.T14 "easily" plain word as manner= (no wire, no quantity, no type)
+37.T15 "efficiently" plain word as manner= (no wire, no quantity, no type)
+37.T16 "learn" has its own wire, type info, no quantity
+37.T17 "CUDA" plain word as theme= (no wire, no quantity, no type)
+37.T18 "know" has its own wire, type info, no quantity
+37.T19 "library" has its own wire, type query, no quantity
+37.T20 "help" has its own wire, type query, no quantity
+37.T21 "run" has its own wire, type query, no quantity
+37.T22 "find" has its own wire, type task, no quantity
+37.T23 "library" has its own wire, type task, no quantity
+37.T24 "write" has its own wire, type task, no quantity
+37.T25 "example" has its own wire, type task, no quantity
+37.T26 "show" has its own wire, type task, no quantity
+37.T27 "distribute" has its own wire, type task, no quantity
+37.T28 "program" has its own wire, type task, no quantity
+37.T29 "try" has its own wire, type constraint, no quantity
+37.T30 "run" has its own wire, type constraint, no quantity
+37.T31 "sha256" plain word as theme= (no wire, no quantity, no type)
+37.T32 "times" has its own wire, type constraint, quantity=100000
+37.T33 "item" has its own wire, type constraint, quantity=all
+37.T34 "list" has its own wire, type constraint, no quantity
+37.T35 "data" plain word as of= (no wire, no quantity, no type)
+37.T36 "find" has its own wire, type constraint, no quantity
+37.T37 "example" has its own wire, type constraint, no quantity
+message: briefly explain how european law imposes banks to finance resolution funds and deposit guarantee schemes
+38.T1 "explain" has its own wire, type task, no quantity
+38.T2 "briefly" plain word as manner= (no wire, no quantity, no type)
+38.T3 "impose" has its own wire, type query, no quantity
+38.T4 "bank" plain word as recipient= (no wire, no quantity, no type)
+38.T5 "law" has its own wire, type query, no quantity
+38.T6 "finance" has its own wire, type query, no quantity
+38.T7 "bank" plain word as agent= (no wire, no quantity, no type)
+38.T8 "fund" has its own wire, type query, no quantity
+38.T9 "scheme" has its own wire, type query, no quantity
+38.T10 "guarantee" has its own wire, type query, no quantity
+message: For a secondary school environment in the United Kingdom, provide a comprehensive list of Risks associated with working on a high level flat roof
+39.T1 "provide" has its own wire, type task, no quantity
+39.T2 "list" has its own wire, type task, no quantity
+39.T3 "risk" has its own wire, type task, no quantity
+39.T4 "associate" has its own wire, type query, no quantity
+39.T5 "environment" has its own wire, type info, no quantity
+39.T6 "work" has its own wire, type info, no quantity
+39.T7 "school" has its own wire, type info, no quantity
+39.T8 "roof" has its own wire, type info, no quantity
+message: 将以下论文内容以学术性的语言翻译为中文。
+
+With the motivation of a global carbon-neutral future, the
+expansion of nuclear energy is an important option to serve an
+ever-growing need for electricity while minimizing the environ-
+mental impact.1,2 To make nuclear energy more sustainable and
+safer, a closed fuel cycle is necessary, in which the reprocessing of
+spent nuclear fuel (SNF) is critical.3,4 For decades, various
+processes have been developed to extract radionuclides of
+interest for downstream utilization and disposal, including
+PUREX (plutonium−uranium extraction), UNEX (universal
+extraction), FPEX (fission product extraction), etc.5−8 All of
+these processes entail using various (solvent) molecules to
+selectively bind to certain cations in a liquid mixture that is
+usually highly corrosive and radioactive.9 Therefore, a system-
+atic study of the coordination chemistry between ligands and
+cations involved in these processes can certainly help advancing
+the SNF reprocessing technologies and nuclear waste manage-
+ment strategies
+40.T1 "翻译" has its own wire, type task, no quantity
+40.T2 "中文" plain word as destination= (no wire, no quantity, no type)
+40.T3 "内容" has its own wire, type attachment, no quantity
+40.T4 "语言" has its own wire, type task, no quantity
+message: 
+                            As a prompt generator for a generative AI called "Midjourney", you will create image prompts for the AI to visualize. I will give you a concept, and you will provide a detailed prompt for Midjourney AI to generate an image.
+                            
+                            Please adhere to the structure and formatting below, and follow these guidelines:
+                            
+                            Do not use the words "description" or ":" in any form.
+                            Do not place a comma between [ar] and [v].
+                            Write each prompt in one line without using return.
+                            Structure:
+                            [1] = 自然元素的未来校园
+                            [2] = a detailed description of [1] with specific imagery details.
+                            [3] = a detailed description of the scene's environment.
+                            [4] = a detailed description of the compositions.
+                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.
+                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].
+                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.
+                            [ar] = Use "--ar 16:9" for horizontal images, "--ar 9:16" for vertical images, or "--ar 1:1" for square images.
+                            [v] = Use "--niji" for Japanese art style, or "--v 5" for other styles.
+                            
+                            
+                            Formatting:
+                            Follow this prompt structure: "/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]".
+                            
+                            Your task: Create 4 distinct prompts for each concept [1], varying in details description, environment,compositions,atmosphere, and realization.
+                            
+                            Write your prompts in english.
+                            Do not describe unreal concepts as "real" or "photographic".
+                            Include one realistic photographic style prompt with lens type and size.
+                            Separate different prompts with two new lines.
+                            Example Prompts:
+                            
+                            /imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2
+                            /imagine prompt: beautiful women in the coffee shop, elegant and sophisticated, sipping a cup of steam
+41.T1 "generator" has its own wire, type constraint, no quantity
+41.T2 "AI" has its own wire, type query, no quantity
+41.T3 "create" has its own wire, type constraint, no quantity
+41.T4 "prompt" has its own wire, type task, quantity=several
+41.T5 "visualize" has its own wire, type task, no quantity
+41.T6 "give" has its own wire, type info, no quantity
+41.T7 "concept" plain word as theme= (no wire, no quantity, no type)
+41.T8 "provide" has its own wire, type constraint, no quantity
+41.T9 "prompt" has its own wire, type task, no quantity
+41.T10 "generate" has its own wire, type task, no quantity
+41.T11 "image" plain word as theme= (no wire, no quantity, no type)
+41.T12 "follow" has its own wire, type constraint, no quantity
+41.T13 "structure" has its own wire, type attachment, no quantity
+41.T14 "use" has its own wire, type constraint, no quantity
+41.T15 "word" has its own wire, type constraint, no quantity
+41.T16 "form" has its own wire, type constraint, quantity=all
+41.T17 "place" has its own wire, type constraint, no quantity
+41.T18 "comma" plain word as theme= (no wire, no quantity, no type)
+41.T19 "[ar]" plain word as between= (no wire, no quantity, no type)
+41.T20 "[v]" plain word as between= (no wire, no quantity, no type)
+41.T21 "write" has its own wire, type constraint, no quantity
+41.T22 "prompt" has its own wire, type constraint, quantity=all
+41.T23 "line" has its own wire, type constraint, quantity=1
+41.T24 "return" plain word as theme= (no wire, no quantity, no type)
+41.T25 "create" has its own wire, type task, no quantity
+41.T26 "prompt" has its own wire, type task, quantity=4
+41.T27 "concept" has its own wire, type query, no quantity
+41.T28 "vary" has its own wire, type task, no quantity
+41.T29 "environment" plain word as in= (no wire, no quantity, no type)
+41.T30 "composition" plain word as in= (no wire, no quantity, no type)
+41.T31 "atmosphere" plain word as in= (no wire, no quantity, no type)
+41.T32 "realization" plain word as in= (no wire, no quantity, no type)
+41.T33 "description" has its own wire, type task, no quantity
+41.T34 "English" plain word as in= (no wire, no quantity, no type)
+41.T35 "prompt" has its own wire, type constraint, no quantity
+41.T36 "describe" has its own wire, type constraint, no quantity
+41.T37 "concept" has its own wire, type constraint, quantity=all
+41.T38 "include" has its own wire, type constraint, no quantity
+41.T39 "prompt" has its own wire, type constraint, quantity=1
+41.T40 "style" has its own wire, type constraint, no quantity
+41.T41 "type" has its own wire, type constraint, no quantity
+41.T42 "lens" plain word as possessor= (no wire, no quantity, no type)
+41.T43 "size" has its own wire, type constraint, no quantity
+41.T44 "separate" has its own wire, type constraint, no quantity
+41.T45 "line" has its own wire, type constraint, quantity=2
+41.T46 "prompt" has its own wire, type attachment, no quantity
+message: If it takes 20 minutes to paint a house, how many houses can you paint in 3 hours?
+42.T1 "paint" has its own wire, type task, no quantity
+42.T2 "house" has its own wire, type task, quantity=asked
+42.T3 "hour" has its own wire, type task, quantity=3
+42.T4 "take" has its own wire, type query, no quantity
+42.T5 "paint" has its own wire, type query, no quantity
+42.T6 "house" plain word as theme= (no wire, no quantity, no type)
+42.T7 "minute" has its own wire, type info, quantity=20
+42.T8 "house" plain word as per= (no wire, no quantity, no type)

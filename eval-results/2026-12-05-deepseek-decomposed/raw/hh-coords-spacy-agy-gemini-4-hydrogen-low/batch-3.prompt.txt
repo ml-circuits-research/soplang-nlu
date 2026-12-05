@@ -1,0 +1,114 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a COORDINATION: parts joined side by side (by a conjunction or a comma). Answer:
+OK = the parts are exactly the things joined
+MISSING = a joined part is left out, or a part is cut short
+EXTRA = a part is not joined with the others (it belongs elsewhere), or a part holds more than what is joined
+A command cannot be joined with a clause that depends on another word (after "if", "so", "that", a relative word).
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: I bought apples, pears and plums at the market.
+1.K1 parts: "apples" + "plums"  ->  1.K1 MISSING
+message: She sang and he played the piano.
+2.K1 parts: clause of "sang" + clause of "played"  ->  2.K1 OK
+message: The dog that barks and bites is mine, and the cat sleeps.
+3.K1 parts: clause of "barks" + clause of "bites"  ->  3.K1 OK
+3.K2 parts: clause of "bites" + clause of "sleeps"  ->  3.K2 EXTRA   (it joins "is" with "sleeps")
+message: Ask him how he did it and why.
+4.K1 parts: "him" + "why"  ->  4.K1 EXTRA
+message: Move the star so it sits low, then color it red.
+5.K1 parts: clause of "sits" + clause of "color"  ->  5.K1 EXTRA   ("then" joins "move" and "color")
+message: Workshops or meetings for teachers and parents.
+6.K1 parts: "Workshops" + "meetings"  ->  6.K1 OK
+6.K2 parts: "teachers" + "parents"  ->  6.K2 OK
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: how to fix below code  :  dat <-list()
+for (i in 1:group) {
+  dat[[i]] <- sim(
+    ode = pk1,
+    parameters = p[[i]],
+    regimen = r[[i]],
+    n_ind=3,
+    only_obs=TRUE,## only output concentration##
+    t_obs=ACTHOUR
+  )%>%
+    rename(ACTHOUR=t)%>%
+    mutate(
+      trtpn=i
+    ) %>%
+    mutate(conc=format(y,scientific = FALSE)*100000)%>%
+    mutate(min_random = 0,max_random = 0.2)%>%
+    mutate(random_value = runif(1, min_random, max_random))%>%  ### randomization logic need to update
+    mutate(y1=y+ random_value)
+  ##this section need to double confirmed
+64.K1 parts: clause of "dat" + clause of "mutate y1" + clause of "need"
+message: Bill needs to soak his clothes for 4 minutes to get rid of each grass stain and 7 additional minutes to get rid of each marinara stain.
+65.K1 parts: clause of "soak" + clause of ""
+message: using Turings reaction diffusion model create a mathematical model for human population growth, where the reaction is population and the diffusion is information.
+66.K1 parts: clause of "is" + clause of "is"
+message: A decrease in the portal blood flow leads to a rise in adenosine level and hepatic arteriolar dilation,
+Despite this autoregulation mechanism, most of the hepatic circulation via the portal vein system is not autoregulated, but depends on the mesenteric circulation and gradient between portal and hepatic veins pressure.
+67.K1 parts: "adenosine level" + "hepatic arteriolar dilation"
+67.K2 parts: clause of "autoregulated" + clause of "depends"
+67.K3 parts: "the mesenteric circulation" + "gradient"
+message: Describe gear ratios optimized for competitive track and fixed gear cycling that use prime and odd numbered chainring (45-53t) and sprocket sizes (13-17t).
+68.K1 parts: "competitive track" + "fixed gear cycling"
+68.K2 parts: "prime and odd numbered chainring" + "sprocket sizes"
+message: If Biff rows at a speed of 50 yards per minute and Kenneth rows at a speed of 51 yards per minute, how many yards past the finish line will Kenneth be when Biff crosses the finish line?
+69.K1 parts: clause of "rows" + clause of "rows"
+message: During that time, it seemed that all the negative problems left in the heart of my heart suddenly broke out, and I kept doubting myself, denying myself, and feeling inferior to myself.
+70.K1 parts: clause of "seemed" + clause of "kept"
+70.K2 parts: clause of "doubting" + clause of "denying" + clause of "feeling"
+message: During the Iron Age, there are several future predictions and one of them was the dream and hope that someday in the near future sailing ships would be made from iron instead of wood
+72.K1 parts: clause of "are" + clause of "was"
+72.K2 parts: "the dream" + "hope"
+72.K3 parts: "iron" + "wood"
+message: He thinks they are much simpler and are kind of overshadowed by The Line because of its storytelling which he personally very politely doesn't like.
+74.K1 parts: clause of "are" + clause of "overshadowed"
+message: Rhonda runs the first 200 meters of the race, Sally runs the second 200 meters of the race, and Diane runs the final 200 meters of the race.
+75.K1 parts: clause of "runs" + clause of "runs" + clause of "runs"
+message: He spends 2 hours reading a book, 1 hour to eat his dinner, and 3 hours watching movies on his computer.
+76.K1 parts: "1 hour" + "3 hours"
+76.K2 parts: clause of "spends" + clause of ""
+message: Half of her spots are located on her upper torso, with one-third of the spots located on her back and hindquarters, and the remaining spots located on her sides.
+79.K1 parts: "her back" + "hindquarters"
+79.K2 parts: clause of "located" + clause of "located"
+message: can you organize a text so it will be understood better but do not change any phrases.bhowever, you can eliminate characters for better.
+80.K1 parts: clause of "organize" + clause of "change"
+message: I just want to emphasize that I have never disputed the $100, and that the $100 reversal was due to a different underlying issue, and I am available by call and email all day today to help you and Erin get to the bottom of this.
+81.K1 parts: clause of "disputed" + clause of "was"
+81.K2 parts: clause of "want" + clause of "am"
+81.K3 parts: "call" + "email"
+81.K4 parts: "you" + "Erin"
+message: The conditional probability for taking the actions a1, a2, a3, a4 and a5 in state s under policy  π2 is 0.13, 0.05, 0.27, 0.5 and 0.05 respectively.
+82.K1 parts: "a1" + "a2" + "a3" + "a4" + "a5"
+82.K2 parts: "0.13" + "0.05" + "0.27" + "0.5" + "0.05"
+message: A bump appears on the top of the red part, the top of the blue part, and the top left corner of the blue part.
+83.K1 parts: "the top" + "the top" + "the top left corner"
+message: Please write me a video script for an education video for kids describing 12 Months of the Year with lyrics and Actions
+84.K1 parts: "lyrics" + "Actions"
+message: When electing to purchase specific types of seats, the user is able to select their reserved seats and input their method of payment.
+86.K1 parts: clause of "select" + clause of "input"
+message: It is your task to determine whether you can solve for the amount of ingredients used for each order, and return the solution, if you can.
+87.K1 parts: clause of "determine" + clause of "return"
+message: If fans decided to make a 3d animated fan remake of GoT season 7, 8, and beyond, what would they need?
+89.K1 parts: "GoT season" + "beyond"
+message: Search for influential figures within the industry on platforms like LinkedIn, Twitter, and Instagram using relevant hashtags, keywords, and industry-specific groups.
+90.K1 parts: "LinkedIn" + "Twitter" + "Instagram"
+90.K2 parts: "relevant hashtags" + "keywords" + "industry specific groups"
+message: “cultivating the “artistic mind,” which fosters the development of cognitive, perceptual, and emotional capacities,” and Multiple intelligences; the importance of the arts in the development of cognitive abilities.
+91.K1 parts: "cognitive perceptual and emotional capacities" + "Multiple intelligences"
+message: Please offer 30 examples of The oracle-bone inscriptions of the western Zhou and write an academical article about its religious thoughts and its impacts.
+92.K1 parts: clause of "offer" + clause of "write"
+92.K2 parts: "its religious thoughts" + "its impacts"
+message: She divides the total into 3 equal parts, removes some beads from each part, and doubles the rest to have 6 beads in each part now.
+93.K1 parts: clause of "divides" + clause of "removes" + clause of "doubles"
+message: I want you to replace my words and sentences with “Global English” to make content and context accessible for non-native comprehension.
+94.K1 parts: "my words" + "sentences"
+94.K2 parts: "content" + "context"

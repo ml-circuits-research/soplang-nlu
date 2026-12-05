@@ -1,0 +1,412 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a word of the message that does not appear as a value in the formalisation of the message (its goals are listed). Say whether its meaning is kept. Answer with one letter:
+G = a grammar word or a filler that carries no content here (an article, an auxiliary, "please", "can you", "just" as a filler, "there" in "there is", "it" in "it is time")
+K = its meaning is kept in another form: a base form or a synonym ("ate" kept as "eat"), a standard value (tense, quantity, a number, polarity=negative, modality, focus, certainty, degree, user, assistant, asked), a role, a name, a wire it refers to
+L = its meaning is lost: no goal says it
+Look at the goals before you answer L or K.
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: I didn't buy two red apples yesterday.
+goals: @g1 info concept="buy" tense=past polarity=negative agent=user theme=$i1 time="yesterday" / @i1 info concept="apple" quantity=2
+1.W1 "did"  ->  1.W1 G
+1.W2 "n't"  ->  1.W2 K
+1.W3 "two"  ->  1.W3 K
+1.W4 "red"  ->  1.W4 L
+1.W5 "I"  ->  1.W5 K
+message: Can you please also tell me the price of the cheapest flight to Rome?
+goals: @g1 query concept="price" theme=$q1 / @q1 query concept="flight" most="cheap" destination="Rome"
+2.W1 "Can"  ->  2.W1 G
+2.W2 "please"  ->  2.W2 G
+2.W3 "also"  ->  2.W3 L
+2.W4 "cheapest"  ->  2.W4 K
+2.W5 "tell"  ->  2.W5 K
+message: Maybe the meeting moves to Monday.
+goals: @g1 info concept="move" tense=present theme=$q1 destination="monday" / @q1 query concept="meeting"
+3.W1 "Maybe"  ->  3.W1 L
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <letter>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: Mike began to train to play basketball every day for a tournament. One day he plays a maximum of 2 hours. After a week of training, he increased the maximum time to 3 hours. How many hours did Mike train during the first two weeks?
+goals: @g1 info concept="begin" tense=past agent="Mike" theme=$i1 / @i1 info concept="train" agent="Mike" purpose=$i2 frequency=$i3 / @i2 info concept="play" agent="Mike" theme="basketball" purpose="tournament" / @i3 info concept="day" quantity=all
+       @g1 info concept="play" tense=present agent="Mike" theme="basketball" time=$i1 duration=$i2 / @i1 info concept="day" quantity=1 / @i2 info concept="hour" maximum=2
+       @g1 info concept="increase" tense=past agent="Mike" theme=$q1 destination=$i1 after=$i2 / @q1 query concept="time" property="maximum" / @i1 info concept="hour" maximum=3 / @i2 info concept="week" quantity=1 of="training"
+       @g1 task concept="train" tense=past agent="Mike" duration=$t1 given=$g2 given=$g3 given=$g4 during=$t2 / @t1 task concept="hour" quantity=asked / @t2 task concept="week" property="first" quantity=2 / @g2 info concept="begin" tense=past agent="Mike" theme=$i1 / @i1 info concept="train" agent="Mike" purpose=$i2 frequency=$i3 / @i2 info concept="play" agent="Mike" theme="basketball" purpose="tournament" / @i3 info concept="day" quantity=all / @g3 info concept="play" tense=present agent="Mike" theme="basketball" time=$i4 duration=$i5 / @i4 info concept="day" quantity=1 / @i5 info concept="hour" maximum=2 / @g4 info concept="increase" tense=past agent="Mike" theme=$q1 destination=$i6 after=$i7 / @q1 query concept="time" property="maximum" / @i6 info concept="hour" maximum=3 / @i7 info concept="week" quantity=1 of="training"
+2.W1 "every"
+2.W2 "One"
+2.W3 "many"
+2.W4 "during"
+2.W5 "two"
+message: Mason, Noah and Jacob want to have an eating contest but can't agree on what food to eat. Mason wants hot dogs, Noah insists on burgers, and Jacob thinks they should eat pies. They finally agree that everyone can eat whatever they want and they'll use the weight of the food to determine who wins. A hot dog weighs 2 ounces, a burger weighs 5 ounces, and a pie weighs 10 ounces. Jacob eats three fewer pies than Noah eats burgers. Mason eats 3 times as many hotdogs as the number of pies consumed by Jacob. If Noah ate 8 burgers, what is the total weight of the hotdogs that Mason ate?
+goals: @g1 info concept="want" tense=present agent="Mason" agent="Noah" agent="Jacob" theme=$i1 / @i1 info concept="have" agent="Mason" agent="Noah" agent="Jacob" theme=$i2 / @i2 info concept="contest" property="eating"
+       @g1 info concept="agree" tense=present modality=possibility polarity=negative agent="Mason" agent="Noah" agent="Jacob" on=$q1 / @q1 query concept="food" property=$q2 / @q2 query concept="eat" agent="Mason" agent="Noah" agent="Jacob"
+       @g1 info concept="want" tense=present agent="Mason" theme="hot-dog"
+       @g1 info concept="insist" tense=present agent="Noah" on="burger"
+       @g1 info concept="think" tense=present agent="Jacob" theme=$i1 / @i1 info concept="eat" modality=necessity agent="Mason" agent="Noah" agent="Jacob" theme="pie"
+       @g1 info concept="agree" tense=present agent="Mason" agent="Noah" agent="Jacob" theme=$i1 time="finally" / @i1 info concept="eat" modality=possibility agent=$i2 theme=$i3 / @i2 info concept="person" quantity=all / @i3 info property=$i4 / @i4 info concept="want" tense=present agent=$i2
+       @g1 info concept="use" tense=future agent="Mason" agent="Noah" agent="Jacob" theme=$q1 purpose=$i1 / @q1 query concept="weight" possessor="food" / @i1 info concept="determine" agent="Mason" agent="Noah" agent="Jacob" theme=$q2 / @q2 query concept="win" tense=present agent=asked
+       @g1 info concept="weigh" tense=present agent="hot-dog" theme=$i1 / @i1 info concept="ounce" quantity=2 per="hot-dog"
+       @g1 info concept="weigh" tense=present agent="burger" theme=$i1 / @i1 info concept="ounce" quantity=5 per="burger"
+       @g1 info concept="weigh" tense=present agent="pie" theme=$i1 / @i1 info concept="ounce" quantity=10 per="pie"
+       @g1 info concept="eat" tense=present agent="Jacob" theme=$i1 / @i1 info concept="pie" quantity=less by=$i2 than=$q1 / @i2 info concept="pie" quantity=3 / @q1 query concept="number" of=$q2 / @q2 query concept="burger" property=$q3 / @q3 query concept="eat" tense=present agent="Noah"
+       @g1 info concept="eat" tense=present agent="Mason" theme=$i1 / @i1 info concept="hot-dog" property=$i2 / @i2 info concept="times" quantity=3 theme=$q1 / @q1 query concept="number" of=$q2 / @q2 query concept="pie" property=$q3 / @q3 query concept="consume" agent="Jacob"
+       @g1 task concept="weight" property="total" possessor=$q1 condition=$q3 given=$g2 given=$g3 given=$g4 / @q1 query concept="hot-dog" property=$q2 / @q2 query concept="eat" tense=past agent="Mason" / @q3 query concept="eat" tense=past agent="Noah" theme=$i1 / @i1 info concept="burger" quantity=8 / @g2 info concept="weigh" tense=present agent="hot-dog" theme=$i2 / @i2 info concept="ounce" quantity=2 per="hot-dog" / @g3 info concept="eat" tense=present agent="Jacob" theme=$i3 / @i3 info concept="pie" quantity=less by=$i6 than=$q4 / @i6 info concept="pie" quantity=3 / @q4 query concept="number" of=$q5 / @q5 query concept="burger" property=$q6 / @q6 query concept="eat" tense=present agent="Noah" / @g4 info concept="eat" tense=present agent="Mason" theme=$i4 / @i4 info concept="hot-dog" property=$i5 / @i5 info concept="times" quantity=3 theme=$q7 / @q7 query concept="number" of=$q8 / @q8 query concept="pie" property=$q9 / @q9 query concept="consume" agent="Jacob"
+3.W1 "everyone"
+3.W2 "whatever"
+3.W3 "three"
+3.W4 "fewer"
+3.W5 "many"
+3.W6 "hotdogs"
+3.W7 "ate"
+message: Hello, Open Assistant. For the rest of our discussion, you will refer to yourself as Umi. As Umi, your goal is to play the role of a DnD Dungeon Master for me. I will ask you to perform tasks, and you will fulfill them for the purpose of making this DnD session work properly.
+
+Umi, help me design our starting character.
+This game will take place on a fictional fantasy Earth. Choose a random starting location for our first player.
+Give the character a name. This name should be appropriate to the location you've chosen.
+What is the character's gender?
+What color is the character's hair?
+What style is their hair?
+Does this character have any defining facial or body features?
+What sort of clothing are they wearing? Please define five specific parts of their apparel.
+goals: @g1 expressive concept="hello" recipient=$q1 / @q1 query name="Open" name="Assistant"
+       @g1 constraint concept="refer" agent=assistant theme=assistant duration=$q1 as="Umi" / @q1 query concept="rest" of=$q2 / @q2 query concept="discussion" possessor=user possessor=assistant
+       @g1 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD"
+       @g1 info concept="ask" tense=future agent=user theme=$i1 recipient=assistant / @i1 info concept="perform" agent=assistant theme=$i2 / @i2 info concept="task" quantity=several
+       @g1 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c1 / @i1 info concept="task" quantity=several / @c1 constraint concept="work" agent=$q1 manner="properly" / @q1 query concept="session" property="DnD"
+       @g1 task concept="help" agent=assistant theme=$t1 recipient=user given=$g2 given=$g3 given=$g4 / @t1 task concept="design" agent=user theme=$t2 / @t2 task concept="character" property="starting" possessor=user possessor=assistant / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q1 as="Umi" / @q1 query concept="rest" of=$q2 / @q2 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q3 manner="properly" / @q3 query concept="session" property="DnD"
+       @g1 info concept="take-place" tense=future agent=$q1 location=$i1 / @q1 query concept="game" property="DnD" / @i1 info name="Earth" property="fictional" property="fantasy"
+       @g1 task concept="choose" agent=assistant theme=$t1 given=$g2 given=$g3 given=$g4 given=$g5 / @t1 task concept="location" property="random" property="starting" for=$q1 / @q1 query concept="player" property="first" possessor=user possessor=assistant / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q2 as="Umi" / @q2 query concept="rest" of=$q3 / @q3 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q4 manner="properly" / @q4 query concept="session" property="DnD" / @g5 info concept="take-place" tense=future agent=$q5 location=$i2 / @q5 query concept="game" property="DnD" / @i2 info name="Earth" property="fictional" property="fantasy"
+       @g1 task concept="give" agent=assistant theme=$t1 recipient=$t2 given=$g2 given=$g3 given=$g4 given=$g5 depends=$g6 / @t1 task concept="name" possessor=$t2 / @t2 task concept="character" property="starting" possessor=user possessor=assistant / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q1 as="Umi" / @q1 query concept="rest" of=$q2 / @q2 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q3 manner="properly" / @q3 query concept="session" property="DnD" / @g5 constraint concept="appropriate" modality=necessity theme=$t1 for=$t3 / @t3 task concept="location" property="random" property="starting" for=$q4 / @q4 query concept="player" property="first" possessor=user possessor=assistant / @g6 task concept="choose" agent=assistant theme=$t3
+       @g1 constraint concept="appropriate" modality=necessity theme=$t1 for=$t3 / @t1 task concept="name" possessor=$t2 / @t2 task concept="character" property="starting" possessor=user possessor=assistant / @t3 task concept="location" property="random" property="starting" for=$q1 / @q1 query concept="player" property="first" possessor=user possessor=assistant
+       @g1 task concept="gender" possessor=$t1 given=$g2 given=$g3 given=$g4 / @t1 task concept="character" property="starting" possessor=user possessor=assistant / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q1 as="Umi" / @q1 query concept="rest" of=$q2 / @q2 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q3 manner="properly" / @q3 query concept="session" property="DnD"
+       @g1 task concept="color" possessor=$q1 given=$g2 given=$g3 given=$g4 / @q1 query concept="hair" possessor=$t1 / @t1 task concept="character" property="starting" possessor=user possessor=assistant / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q2 as="Umi" / @q2 query concept="rest" of=$q3 / @q3 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q4 manner="properly" / @q4 query concept="session" property="DnD"
+       @g1 task concept="style" possessor=$q1 given=$g2 given=$g3 given=$g4 / @q1 query concept="hair" possessor=$t1 / @t1 task concept="character" property="starting" possessor=user possessor=assistant / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q2 as="Umi" / @q2 query concept="rest" of=$q3 / @q3 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q4 manner="properly" / @q4 query concept="session" property="DnD"
+       @g1 task concept="have" tense=present polarity=asked agent=$t1 theme=$t2 given=$g2 given=$g3 given=$g4 / @t1 task concept="character" property="starting" possessor=user possessor=assistant / @t2 task concept="feature" property="defining" property=$i1 quantity=some / @i1 info either="facial" either="body" / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q1 as="Umi" / @q1 query concept="rest" of=$q2 / @q2 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i2 purpose=$c3 / @i2 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q3 manner="properly" / @q3 query concept="session" property="DnD"
+       @g1 task concept="wear" tense=present aspect=progressive agent=$t1 theme=$t2 given=$g2 given=$g3 given=$g4 / @t1 task concept="character" property="starting" possessor=user possessor=assistant / @t2 task concept="sort" of="clothing" / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q1 as="Umi" / @q1 query concept="rest" of=$q2 / @q2 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q3 manner="properly" / @q3 query concept="session" property="DnD"
+       @g1 task concept="define" agent=assistant theme=$t1 given=$g2 given=$g3 given=$g4 depends=$g5 / @t1 task concept="part" property="specific" quantity=5 possessor=$t2 / @t2 task concept="clothing" possessor=$t3 / @t3 task concept="character" property="starting" possessor=user possessor=assistant / @g2 constraint concept="refer" agent=assistant theme=assistant duration=$q1 as="Umi" / @q1 query concept="rest" of=$q2 / @q2 query concept="discussion" possessor=user possessor=assistant / @g3 constraint concept="play" agent=assistant theme=$c1 beneficiary=user as="Umi" / @c1 constraint concept="role" of=$c2 / @c2 constraint name="Dungeon" name="Master" property="DnD" / @g4 constraint concept="fulfill" agent=assistant theme=$i1 purpose=$c3 / @i1 info concept="task" quantity=several / @c3 constraint concept="work" agent=$q3 manner="properly" / @q3 query concept="session" property="DnD" / @g5 task concept="wear" tense=present aspect=progressive agent=$t3 theme=$t4 / @t4 task concept="sort" of=$t2
+6.W1 "yourself"
+6.W2 "goal"
+6.W3 "purpose"
+6.W4 "making"
+6.W5 "chosen"
+6.W6 "any"
+6.W7 "wearing"
+6.W8 "five"
+6.W9 "apparel"
+message: What is the answer for the wordle on March 2nd, 2022?
+goals: @g1 query concept="answer" for=$q1 / @q1 query concept="Wordle" time=$q2 / @q2 query name="March" name="2" name="2022"
+8.W1 "nd"
+message: Write an email asking my boss for a raise at the start of this season, I am a seasonal employee so I worked there last year and am getting hired back this year
+goals: @g1 task concept="write" agent=assistant theme=$t1 given=$g2 given=$g3 given=$g4 / @t1 task concept="email" recipient=$q1 purpose=$t2 / @q1 query concept="boss" possessor=user / @t2 task concept="ask" agent=user recipient=$q1 time=$q2 for="raise" / @q2 query concept="start" of="season" / @g2 info concept="employee" property="seasonal" tense=present theme=user / @g3 info concept="work" tense=past agent=user location=$q3 time=$q4 / @q3 query concept="there" / @q4 query concept="year" property="last" / @g4 info concept="hire-back" tense=present aspect=progressive theme=user time=$q5 / @q5 query concept="year"
+       @g1 info concept="employee" property="seasonal" tense=present theme=user
+       @g1 info concept="work" tense=past agent=user location=$q1 time=$q2 cause=$g2 / @q1 query concept="there" / @q2 query concept="year" property="last" / @g2 info concept="employee" property="seasonal" tense=present theme=user
+       @g1 info concept="hire-back" tense=present aspect=progressive theme=user time=$q1 cause=$g2 / @q1 query concept="year" / @g2 info concept="employee" property="seasonal" tense=present theme=user
+9.W1 "asking"
+9.W2 "getting"
+message: 
+                            As a prompt generator for a generative AI called "Midjourney", you will create image prompts for the AI to visualize. I will give you a concept, and you will provide a detailed prompt for Midjourney AI to generate an image.
+                            
+                            Please adhere to the structure and formatting below, and follow these guidelines:
+                            
+                            Do not use the words "description" or ":" in any form.
+                            Do not place a comma between [ar] and [v].
+                            Write each prompt in one line without using return.
+                            Structure:
+                            [1] = cosmetic
+                            [2] = a detailed description of [1] with specific imagery details.
+                            [3] = a detailed description of the scene's environment.
+                            [4] = a detailed description of the compositions.
+                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.
+                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].
+                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.
+                            [ar] = Use "--ar 16:9" for horizontal images, "--ar 9:16" for vertical images, or "--ar 1:1" for square images.
+                            [v] = Use "--niji" for Japanese art style, or "--v 5" for other styles.
+                            
+                            
+                            Formatting:
+                            Follow this prompt structure: "/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]".
+                            
+                            Your task: Create 4 distinct prompts for each concept [1], varying in details description, environment,compositions,atmosphere, and realization.
+                            
+                            Write your prompts in english.
+                            Do not describe unreal concepts as "real" or "photographic".
+                            Include one realistic photographic style prompt with lens type and size.
+                            Separate different prompts with two new lines.
+                            Example Prompts:
+                            
+                            /imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2
+                            /imagine prompt: beautiful women in the coffee shop, elegant and sophisticated, sipping a cup of steami
+goals: @g1 constraint concept="generator" property="prompt" theme=assistant for=$q1 / @q1 query concept="AI" name="Midjourney" property="generative"
+       @g1 constraint concept="create" agent=assistant theme=$c1 purpose=$c2 / @c1 constraint concept="prompt" property="image" quantity=several / @c2 constraint concept="visualize" agent="Midjourney"
+       @g1 info concept="give" tense=future agent=user theme="concept" recipient=assistant
+       @g1 constraint concept="provide" agent=assistant theme=$c1 purpose=$c2 / @c1 constraint concept="prompt" property="detailed" / @c2 constraint concept="generate" agent="Midjourney" theme="image"
+       @g1 constraint concept="adhere" agent=assistant theme=$a1 theme=$a2 / @a1 attachment concept="structure" text="[1] = cosmetic\n                            [2] = a detailed description of [1] with specific imagery details.\n                            [3] = a detailed description of the scene's environment.\n                            [4] = a detailed description of the compositions.\n                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.\n                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].\n                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.\n                            [ar] = Use \"--ar 16:9\" for horizontal images, \"--ar 9:16\" for vertical images, or \"--ar 1:1\" for square images.\n                            [v] = Use \"--niji\" for Japanese art style, or \"--v 5\" for other styles." / @a2 attachment concept="format" text="/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]"
+       @g1 constraint concept="use" polarity=negative agent=assistant theme="description" theme=$a3 in=$c1 / @a3 attachment text=":" / @c1 constraint concept="form" quantity=all
+       @g1 constraint concept="place" polarity=negative agent=assistant theme="comma" between=$c1 / @c1 constraint name="ar" name="v"
+       @g1 constraint concept="write" agent=assistant theme=$c1 in=$c2 without="return" / @c1 constraint concept="prompt" quantity=all / @c2 constraint concept="line" quantity=1
+       @g1 attachment concept="structure" text="[1] = cosmetic\n                            [2] = a detailed description of [1] with specific imagery details.\n                            [3] = a detailed description of the scene's environment.\n                            [4] = a detailed description of the compositions.\n                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.\n                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].\n                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.\n                            [ar] = Use \"--ar 16:9\" for horizontal images, \"--ar 9:16\" for vertical images, or \"--ar 1:1\" for square images.\n                            [v] = Use \"--niji\" for Japanese art style, or \"--v 5\" for other styles."
+       @g1 attachment concept="format" text="/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]"
+       @g1 task concept="create" agent=assistant theme=$t1 given=$g2 given=$g3 given=$g4 given=$g5 given=$g6 given=$g7 given=$g8 given=$g9 given=$g10 given=$g11 given=$g12 / @t1 task concept="prompt" property="distinct" property=$t2 quantity=4 per=$q2 / @t2 task concept="vary" in=$t3 in="environment" in="composition" in="atmosphere" in="realization" / @t3 task concept="description" property="detailed" / @q2 query concept="concept" name="1" / @g2 constraint concept="generator" property="prompt" theme=assistant for=$q1 / @q1 query concept="AI" name="Midjourney" property="generative" / @g3 constraint concept="create" agent=assistant theme=$c1 purpose=$c2 / @c1 constraint concept="prompt" property="image" quantity=several / @c2 constraint concept="visualize" agent="Midjourney" / @g4 constraint concept="provide" agent=assistant theme=$c3 purpose=$c4 / @c3 constraint concept="prompt" property="detailed" / @c4 constraint concept="generate" agent="Midjourney" theme="image" / @g5 constraint concept="adhere" agent=assistant theme=$a1 theme=$a2 / @a1 attachment concept="structure" text="[1] = cosmetic\n                            [2] = a detailed description of [1] with specific imagery details.\n                            [3] = a detailed description of the scene's environment.\n                            [4] = a detailed description of the compositions.\n                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.\n                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].\n                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.\n                            [ar] = Use \"--ar 16:9\" for horizontal images, \"--ar 9:16\" for vertical images, or \"--ar 1:1\" for square images.\n                            [v] = Use \"--niji\" for Japanese art style, or \"--v 5\" for other styles." / @a2 attachment concept="format" text="/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]" / @g6 constraint concept="use" polarity=negative agent=assistant theme="description" theme=$a3 in=$c5 / @a3 attachment text=":" / @c5 constraint concept="form" quantity=all / @g7 constraint concept="place" polarity=negative agent=assistant theme="comma" between=$c6 / @c6 constraint name="ar" name="v" / @g8 constraint concept="write" agent=assistant theme=$c7 in=$c8 without="return" / @c7 constraint concept="prompt" quantity=all / @c8 constraint concept="line" quantity=1 / @g9 constraint concept="write" agent=assistant theme=$t1 in="English" / @g10 constraint concept="describe" polarity=negative agent=assistant theme=$c9 as=$c10 / @c9 constraint concept="concept" property="unreal" quantity=several / @c10 constraint either="real" either="photographic" / @g11 constraint concept="include" agent=assistant theme=$c11 / @c11 constraint concept="prompt" property=$c12 quantity=1 with=$c13 with=$c14 / @c12 constraint concept="style" property="realistic" property="photographic" / @c13 constraint concept="type" possessor="lens" / @c14 constraint concept="size" possessor="lens" / @g12 constraint concept="separate" agent=assistant theme=$t1 instrument=$c15 / @c15 constraint concept="newline" quantity=2
+       @g1 constraint concept="write" agent=assistant theme=$q1 in="English" / @q1 query concept="prompt" possessor=assistant
+       @g1 constraint concept="describe" polarity=negative agent=assistant theme=$c1 as=$c2 / @c1 constraint concept="concept" property="unreal" quantity=several / @c2 constraint either="real" either="photographic"
+       @g1 constraint concept="include" agent=assistant theme=$c1 / @c1 constraint concept="prompt" property=$c2 quantity=1 with=$c3 with=$c4 / @c2 constraint concept="style" property="realistic" property="photographic" / @c3 constraint concept="type" possessor="lens" / @c4 constraint concept="size" possessor="lens"
+       @g1 constraint concept="separate" agent=assistant theme=$c1 instrument=$c2 / @c1 constraint concept="prompt" property="different" quantity=several / @c2 constraint concept="newline" quantity=2
+       @g1 attachment concept="prompt" property="example" text="/imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2\n                            /imagine prompt: beautiful women in the coffee shop, elegant and sophisticated, sipping a cup of steaming coffee, natural sunlight streaming through the window, soft and warm color tones, vintage decor with cozy armchairs and wooden tables, a bookshelf filled with classic novels, delicate porcelain teacups, a hint of aromatic coffee beans in the air, captured by a Leica M10 camera, 35mm lens, capturing the essence of timeless beauty, composition focused on the woman's face and hands, reminiscent of a painting by Leonardo da Vinci. --ar 1:1 --v 5.2\n                            /imagine prompt: A captivating Halo Reach landscape with a Spartan amidst a battlefield, fallen enemies around, smoke and fire in the background, emphasizing the Spartan's determination and bravery, detailed environment blending chaos and beauty, Illustration, digital art, --ar 16:9 --v 5"
+11.W1 "called"
+11.W2 "below"
+11.W3 "follow"
+11.W4 "guidelines"
+11.W5 "any"
+11.W6 "between"
+11.W7 "without"
+11.W8 "using"
+11.W9 "niji"
+11.W10 "task"
+11.W11 "varying"
+message: John uses the bathroom every 50 minutes.  How many times does he use the bathroom during a 2.5-hour movie?
+goals: @g1 info concept="use" tense=present agent="John" theme="bathroom" frequency=$i1 / @i1 info concept="times" quantity=1 per=$i2 / @i2 info concept="minute" quantity=50
+       @g1 task concept="use" tense=present agent="John" theme="bathroom" frequency=$t1 given=$g2 during=$t2 / @t1 task concept="times" quantity=asked / @t2 task concept="movie" duration=$i1 / @i1 info concept="minute" quantity=150 / @g2 info concept="use" tense=present agent="John" theme="bathroom" frequency=$i2 / @i2 info concept="times" quantity=1 per=$i3 / @i3 info concept="minute" quantity=50
+12.W1 "every"
+12.W2 "many"
+12.W3 "during"
+12.W4 "hour"
+message: Jason, Ryan, and Jeffery went fishing at the lake. Ryan caught three times the number of fish that Jason caught. Jefferey caught twice the number of fish that Ryan got.  If Jeffery caught 60 fish, how many fish did all of them catch in total?
+goals: @g1 info concept="go-fishing" tense=past agent="Jason" agent="Ryan" agent="Jeffery" location="lake"
+       @g1 info concept="catch" tense=past agent="Ryan" theme=$i1 / @i1 info concept="times" quantity=3 theme=$i2 / @i2 info concept="number" of=$i3 / @i3 info concept="fish" property=$i4 / @i4 info concept="catch" tense=past agent="Jason"
+       @g1 info concept="catch" tense=past agent="Jeffery" theme=$i1 / @i1 info concept="times" quantity=2 theme=$i2 / @i2 info concept="number" of=$i3 / @i3 info concept="fish" property=$i4 / @i4 info concept="get" tense=past agent="Ryan"
+       @g1 task concept="catch" tense=past agent="Jason" agent="Ryan" agent="Jeffery" theme=$t1 manner="total" condition=$q1 given=$g2 given=$g3 / @t1 task concept="fish" quantity=asked / @q1 query concept="catch" tense=past agent="Jeffery" theme=$i1 / @i1 info concept="fish" quantity=60 / @g2 info concept="catch" tense=past agent="Ryan" theme=$i2 / @i2 info concept="times" quantity=3 theme=$i3 / @i3 info concept="number" of=$i4 / @i4 info concept="fish" property=$i5 / @i5 info concept="catch" tense=past agent="Jason" / @g3 info concept="catch" tense=past agent="Jeffery" theme=$i6 / @i6 info concept="times" quantity=2 theme=$i7 / @i7 info concept="number" of=$i8 / @i8 info concept="fish" property=$i9 / @i9 info concept="get" tense=past agent="Ryan"
+13.W1 "went"
+13.W2 "caught"
+13.W3 "three"
+13.W4 "twice"
+13.W5 "got"
+13.W6 "many"
+13.W7 "all"
+message: Maisy has been offered a new job and now has the option of continuing to work at her current job or take the new job. Her current job is 8 hours a week with a wage of $10 per hour. The new job is offering 4 hours a week with a wage of $15 per hour with an additional bonus of $35 per week if she exceeds her quota. Maisy is confident that she will exceed her quota and decides to include this when calculating her wage at the new job. How much more money, in dollars, will Maisy earn at her new job?
+goals: @g1 info concept="offer" tense=present aspect=perfect theme=$i1 recipient="Maisy" / @i1 info concept="job" property="new"
+       @g1 info concept="have" tense=present agent="Maisy" theme=$i1 time="now" / @i1 info concept="option" of=$i2 / @i2 info either=$i3 either=$i5 / @i3 info concept="continue" agent="Maisy" theme=$i4 / @i4 info concept="work" agent="Maisy" at=$q1 / @q1 query concept="job" property="current" possessor="Maisy" / @i5 info concept="take" agent="Maisy" theme=$i6 / @i6 info concept="job" property="new"
+       @g1 info concept="hour" quantity=8 tense=present theme=$q1 per="week" with=$i1 / @q1 query concept="job" property="current" possessor="Maisy" / @i1 info concept="wage" of=$i2 / @i2 info concept="dollar" quantity=10 per="hour"
+       @g1 info concept="offer" tense=present aspect=progressive agent=$i1 theme=$i2 with=$i3 with=$i5 / @i1 info concept="job" property="new" / @i2 info concept="hour" quantity=4 per="week" / @i3 info concept="wage" of=$i4 / @i4 info concept="dollar" quantity=15 per="hour" / @i5 info concept="bonus" property="additional" condition=$q1 of=$i6 / @i6 info concept="dollar" quantity=35 per="week" / @q1 query concept="exceed" tense=present agent="Maisy" theme=$q2 / @q2 query concept="quota" possessor="Maisy"
+       @g1 info concept="confident" tense=present theme="Maisy" about=$i1 / @i1 info concept="exceed" tense=future agent="Maisy" theme=$q1 / @q1 query concept="quota" possessor="Maisy"
+       @g1 info concept="decide" tense=present agent="Maisy" theme=$i1 / @i1 info concept="include" agent="Maisy" theme=$i2 during=$i4 / @i2 info concept="bonus" property="additional" condition=$q1 of=$i3 / @i3 info concept="dollar" quantity=35 per="week" / @q1 query concept="exceed" tense=present agent="Maisy" theme=$q2 / @q2 query concept="quota" possessor="Maisy" / @i4 info concept="calculate" agent="Maisy" theme=$q3 / @q3 query concept="wage" possessor="Maisy" at=$i5 / @i5 info concept="job" property="new"
+       @g1 task concept="earn" tense=future agent="Maisy" theme=$t1 given=$g2 given=$g3 given=$g4 given=$g5 at=$i1 / @t1 task concept="dollar" more="money" quantity=asked than=$i2 / @i1 info concept="job" property="new" / @i2 info concept="earn" agent="Maisy" at=$q1 / @q1 query concept="job" property="current" possessor="Maisy" / @g2 info concept="hour" quantity=8 tense=present theme=$q1 per="week" with=$i3 / @i3 info concept="wage" of=$i4 / @i4 info concept="dollar" quantity=10 per="hour" / @g3 info concept="offer" tense=present aspect=progressive agent=$i1 theme=$i5 with=$i6 with=$i8 / @i5 info concept="hour" quantity=4 per="week" / @i6 info concept="wage" of=$i7 / @i7 info concept="dollar" quantity=15 per="hour" / @i8 info concept="bonus" property="additional" condition=$q2 of=$i9 / @i9 info concept="dollar" quantity=35 per="week" / @q2 query concept="exceed" tense=present agent="Maisy" theme=$q3 / @q3 query concept="quota" possessor="Maisy" / @g4 info concept="confident" tense=present theme="Maisy" about=$i10 / @i10 info concept="exceed" tense=future agent="Maisy" theme=$q3 / @g5 info concept="decide" tense=present agent="Maisy" theme=$i11 / @i11 info concept="include" agent="Maisy" theme=$i8 during=$i12 / @i12 info concept="calculate" agent="Maisy" theme=$q4 / @q4 query concept="wage" possessor="Maisy" at=$i1
+14.W1 "per"
+14.W2 "much"
+14.W3 "more"
+message: Tell me, which town is the coldest town on planet Earth?
+goals: @g1 query concept="tell" agent=assistant theme=$q1 recipient=user / @q1 query concept="town" most="cold" location=$q2 / @q2 query concept="planet" name="Earth"
+15.W1 "coldest"
+message: Amazon reviews are fine. But I would like a spread of different reviews so I could get a more holistic view of the product, rather than just getting positive reviews
+goals: @g1 info concept="fine" tense=present theme=$i1 / @i1 info concept="review" quantity=several source="Amazon"
+       @g1 task concept="summarize" agent=assistant theme=$t1 recipient=user purpose=$t3 purpose=$t5 given=$g2 / @t1 task concept="spread" of=$t2 / @t2 task concept="review" property="different" most="top" quantity=all of=$q1 / @q1 query name="Alienware" name="AW3423DW" / @t3 task concept="get" modality=possibility agent=user theme=$t4 / @t4 task concept="view" more="holistic" of=$q1 / @t5 task concept="get" polarity=negative agent=user theme=$t6 manner="only" / @t6 task concept="review" property="positive" quantity=several / @g2 info concept="fine" tense=present theme=$i1 / @i1 info concept="review" quantity=several source="Amazon"
+16.W1 "like"
+16.W2 "more"
+16.W3 "product"
+16.W4 "rather"
+16.W5 "just"
+16.W6 "getting"
+message: - What are the pros and cons of lighter vs heavier gauge strings in more detail? How do they affect playability and tone differently?
+- What genres of music are better suited to different types of strings (e.g. roundwound vs flatwound vs half-round vs nylon)? Why?
+- What are the precise tonal differences between steel, nickel, brass and bronze strings? How do their tonal qualities interact with different guitar body materials or pickup types?
+- For a beginner, what is the best process for experimenting with different string types and gauges to find what they prefer? Should they change one variable at a time (e.g. gauge first, then material, then winding type)?
+- What are good strategies for maximizing string longevity, especially for coated or untreated strings? How often should strings be changed for different playing styles or tones?
+- What are the most important factors to consider when choosing strings for a specific guitar (e.g. acoustic vs electric, vintage vs modern instrument, etc.)?
+goals: @g1 query concept="pro" theme=$q1 theme=$q3 manner=$q6 / @q1 query concept="string" property=$q2 quantity=several for=$q5 / @q2 query concept="gauge" more="light" / @q3 query concept="string" property=$q4 quantity=several for=$q5 / @q4 query concept="gauge" more="heavy" / @q5 query concept="guitar" possessor=user / @q6 query concept="detail" quantity=more
+       @g1 query concept="con" theme=$q1 theme=$q3 manner=$q6 / @q1 query concept="string" property=$q2 quantity=several for=$q5 / @q2 query concept="gauge" more="light" / @q3 query concept="string" property=$q4 quantity=several for=$q5 / @q4 query concept="gauge" more="heavy" / @q5 query concept="guitar" possessor=user / @q6 query concept="detail" quantity=more
+       @g1 query concept="affect" tense=present agent=$q1 agent=$q3 theme="playability" theme="tone" manner=asked / @q1 query concept="string" property=$q2 quantity=several for=$q5 / @q2 query concept="gauge" more="light" / @q3 query concept="string" property=$q4 quantity=several for=$q5 / @q4 query concept="gauge" more="heavy" / @q5 query concept="guitar" possessor=user
+       @g1 query concept="genre" property=$q1 quantity=several of="music" / @q1 query concept="suited" more="well" tense=present for=$q2 / @q2 query concept="type" property="different" quantity=several of=$q3 / @q3 query concept="string" property=$q4 quantity=several / @q4 query either="roundwound" either="flatwound" either="half-round" either="nylon"
+       @g1 query concept="suited" more="well" tense=present theme=$q1 cause=asked for=$q2 / @q1 query concept="genre" quantity=several of="music" / @q2 query concept="type" property="different" quantity=several of=$q3 / @q3 query concept="string" property=$q4 quantity=several / @q4 query either="roundwound" either="flatwound" either="half-round" either="nylon"
+       @g1 query concept="difference" property="precise" property="tonal" quantity=several between=$q1 between=$q2 between=$q3 between=$q4 / @q1 query concept="string" property="steel" quantity=several / @q2 query concept="string" property="nickel" quantity=several / @q3 query concept="string" property="brass" quantity=several / @q4 query concept="string" property="bronze" quantity=several
+       @g1 query concept="interact" tense=present agent=$q1 manner=asked with=$q6 / @q1 query concept="quality" property="tonal" quantity=several possessor=$q2 possessor=$q3 possessor=$q4 possessor=$q5 / @q2 query concept="string" property="steel" quantity=several / @q3 query concept="string" property="nickel" quantity=several / @q4 query concept="string" property="brass" quantity=several / @q5 query concept="string" property="bronze" quantity=several / @q6 query either=$q7 either=$q9 / @q7 query concept="material" property="different" quantity=several of=$q8 / @q8 query concept="body" possessor="guitar" / @q9 query concept="type" property="different" quantity=several of="pickup"
+       @g1 query concept="process" most="good" beneficiary="beginner" for=$q1 / @q1 query concept="experiment" agent="beginner" purpose=$q4 with=$q2 with=$q3 / @q2 query concept="type" property="different" quantity=several of="string" / @q3 query concept="gauge" property="different" quantity=several of="string" / @q4 query concept="find" agent="beginner" theme=$q5 / @q5 query concept="prefer" tense=present agent="beginner" theme=asked
+       @g1 query concept="change" modality=necessity polarity=asked agent="beginner" theme=$q1 frequency=$q2 like=$q3 / @q1 query concept="variable" quantity=1 / @q2 query concept="time" quantity=1 / @q3 query concept="change" theme=$q4 theme=$q5 theme=$q6 / @q4 query concept="gauge" time="first" / @q5 query concept="material" after=$q4 / @q6 query concept="type" property="winding" after=$q5
+       @g1 query concept="strategy" property="good" quantity=several for=$q1 / @q1 query concept="maximize" theme=$q2 / @q2 query concept="longevity" possessor=$q3 / @q3 query concept="string" property=$q4 quantity=several / @q4 query either="coated" either="untreated"
+       @g1 query concept="change" modality=necessity theme=$q1 frequency=asked for=$q2 / @q1 query concept="string" quantity=several / @q2 query either=$q3 either=$q4 / @q3 query concept="style" property="playing" property="different" quantity=several / @q4 query concept="tone" property="different" quantity=several
+       @g1 query concept="factor" most="important" quantity=several for=$q1 / @q1 query concept="consider" during=$q2 / @q2 query concept="choose" theme=$q3 for=$q4 / @q3 query concept="string" quantity=several / @q4 query concept="guitar" property="specific" property=$q5 property=$q6 / @q5 query either="acoustic" either="electric" / @q6 query either="vintage" either="modern"
+17.W1 "vs"
+17.W2 "heavier"
+17.W3 "more"
+17.W4 "better"
+17.W5 "between"
+17.W6 "best"
+17.W7 "especially"
+17.W8 "often"
+17.W9 "most"
+17.W10 "instrument"
+17.W11 "etc"
+message: (In the clubroom...)
+
+Monika: "Wait a minute...where's Yuri?"
+
+Natsuki: "I have no clue. Can't really think straight with Sakura kicking so hard in my womb. Sayori, could you give her a call?"
+
+Sayori: (looks at her phone, not paying attention)
+
+Natsuki: "...Sayori?"
+goals: @g1 attachment text="(In the clubroom...)\n\nMonika: \"Wait a minute...where's Yuri?\"\n\nNatsuki: \"I have no clue. Can't really think straight with Sakura kicking so hard in my womb. Sayori, could you give her a call?\"\n\nSayori: (looks at her phone, not paying attention)\n\nNatsuki: \"...Sayori?\""
+19.W1 "Wait"
+19.W2 "minute"
+19.W3 "Yuri"
+19.W4 "really"
+19.W5 "think"
+19.W6 "straight"
+19.W7 "Sakura"
+19.W8 "kicking"
+19.W9 "hard"
+19.W10 "womb"
+19.W11 "give"
+19.W12 "call"
+message: Let's write a blog post that will rank on Google. I want you to try to include {keywords}. You should use markdown formatting, including bold, UL/OL, and write with a degree of creativity, burstiness, and human-like. And taking into account Average Perplexity, and Burstiness scores. and Predictability. The article is “pissed consumer” Written in the language ( English ). Do not speak in the default classical language, try to be colloquial, closer to the reader. Do not use numbers 1, 2, or 3, and so I do not use only points or punctuation. I use stop signs and do not use parentheses. I just want a different wording from writing chat gpt so that it is completely different in style. There are also minor spelling errors and human errors in regular notation. The keyword you want to target in the search results is ( pissedconsumer )
+
+goals: @g1 task concept="write" agent=assistant theme=$t1 given=$g2 given=$g3 given=$g4 given=$g5 given=$g6 given=$g7 given=$g8 given=$g9 given=$g10 given=$g11 given=$g12 given=$g13 given=$g14 given=$g15 given=$g16 / @t1 task concept="post" name="pissed" name="consumer" property="blog" property=$t2 / @t2 task concept="rank" tense=future on="Google" / @g2 constraint concept="try" agent=assistant theme=$c1 / @c1 constraint concept="include" agent=assistant theme=$a1 / @a1 attachment concept="keyword" text="{keywords}" / @g3 constraint concept="use" modality=necessity agent=assistant theme=$c2 / @c2 constraint concept="formatting" property="Markdown" with="bold" with="UL" with="OL" / @g4 constraint concept="write" modality=necessity agent=assistant manner="creativity" manner="burstiness" manner="human-like" / @g5 constraint concept="take-into-account" agent=assistant theme=$c3 theme=$c4 theme="predictability" / @c3 constraint concept="score" property=$c5 / @c4 constraint concept="score" property="burstiness" / @c5 constraint concept="perplexity" property="average" / @g6 constraint concept="write" agent=assistant theme=$t1 in="English" / @g7 constraint concept="speak" polarity=negative agent=assistant in=$c6 / @c6 constraint concept="language" property="default" property="classical" / @g8 constraint concept="try" agent=assistant theme=$c7 theme=$c8 / @c7 constraint concept="colloquial" theme=$t1 / @c8 constraint more="close" theme=$t1 near="reader" / @g9 constraint concept="use" polarity=negative agent=assistant theme=$c9 / @c9 constraint either=1 either=2 either=3 / @g10 info concept="use" tense=present polarity=negative agent=user theme=$i1 manner="only" / @i1 info either="point" either="punctuation" / @g11 info concept="use" tense=present agent=user theme=$i2 / @i2 info concept="sign" property="stop" quantity=several / @g12 info concept="use" tense=present polarity=negative agent=user theme="parenthesis" / @g13 constraint concept="want" tense=present agent=user theme=$c10 purpose=$c12 / @c10 constraint concept="wording" property="different" from=$c11 / @c11 constraint concept="writing" possessor=$q1 / @q1 query name="ChatGPT" / @c12 constraint concept="different" property="complete" theme=$t1 in="style" / @g14 info tense=present theme=$i3 theme=$i4 in=$i5 / @i3 info concept="error" property="minor" property="spelling" quantity=several / @i4 info concept="error" property="human" quantity=several / @i5 info concept="notation" property="regular" / @g15 info concept="article" name="pissed" name="consumer" tense=present theme=$t1 / @g16 constraint concept="target" agent=assistant theme=$c13 location=$c14 / @c13 constraint concept="keyword" name="pissedconsumer" / @c14 constraint concept="result" property="search" quantity=several
+       @g1 constraint concept="try" agent=assistant theme=$c1 / @c1 constraint concept="include" agent=assistant theme=$a1 / @a1 attachment concept="keyword" text="{keywords}"
+       @g1 constraint concept="use" modality=necessity agent=assistant theme=$c1 / @c1 constraint concept="formatting" property="Markdown" with="bold" with="UL" with="OL"
+       @g1 constraint concept="write" modality=necessity agent=assistant manner="creativity" manner="burstiness" manner="human-like"
+       @g1 constraint concept="take-into-account" agent=assistant theme=$c1 theme=$c2 theme="predictability" / @c1 constraint concept="score" property=$c3 / @c2 constraint concept="score" property="burstiness" / @c3 constraint concept="perplexity" property="average"
+       @g1 info concept="article" name="pissed" name="consumer" tense=present theme=$t1 / @t1 task concept="post" property="blog" property=$t2 / @t2 task concept="rank" tense=future on="Google"
+       @g1 constraint concept="write" agent=assistant theme=$t1 in="English" / @t1 task concept="post" name="pissed" name="consumer" property="blog" property=$t2 / @t2 task concept="rank" tense=future on="Google"
+       @g1 constraint concept="speak" polarity=negative agent=assistant in=$c1 / @c1 constraint concept="language" property="default" property="classical"
+       @g1 constraint concept="try" agent=assistant theme=$c1 theme=$c2 / @c1 constraint concept="colloquial" theme=$t1 / @c2 constraint more="close" theme=$t1 near="reader" / @t1 task concept="post" name="pissed" name="consumer" property="blog" property=$t2 / @t2 task concept="rank" tense=future on="Google"
+       @g1 constraint concept="use" polarity=negative agent=assistant theme=$c1 / @c1 constraint either=1 either=2 either=3
+       @g1 info concept="use" tense=present polarity=negative agent=user theme=$i1 manner="only" / @i1 info either="point" either="punctuation"
+       @g1 info concept="use" tense=present agent=user theme=$i1 / @i1 info concept="sign" property="stop" quantity=several
+       @g1 info concept="use" tense=present polarity=negative agent=user theme="parenthesis"
+       @g1 constraint concept="want" tense=present agent=user theme=$c1 purpose=$c3 / @c1 constraint concept="wording" property="different" from=$c2 / @c2 constraint concept="writing" possessor=$q1 / @q1 query name="ChatGPT" / @c3 constraint concept="different" property="complete" theme=$t1 in="style" / @t1 task concept="post" name="pissed" name="consumer" property="blog" property=$t2 / @t2 task concept="rank" tense=future on="Google"
+       @g1 info tense=present theme=$i1 theme=$i2 in=$i3 / @i1 info concept="error" property="minor" property="spelling" quantity=several / @i2 info concept="error" property="human" quantity=several / @i3 info concept="notation" property="regular"
+       @g1 constraint concept="target" agent=assistant theme=$c1 location=$c2 / @c1 constraint concept="keyword" name="pissedconsumer" / @c2 constraint concept="result" property="search" quantity=several
+20.W1 "degree"
+20.W2 "taking"
+20.W3 "Written"
+20.W4 "numbers"
+20.W5 "just"
+20.W6 "also"
+message: 
+                            As a prompt generator for a generative AI called "Midjourney", you will create image prompts for the AI to visualize. I will give you a concept, and you will provide a detailed prompt for Midjourney AI to generate an image.
+                            
+                            Please adhere to the structure and formatting below, and follow these guidelines:
+                            
+                            Do not use the words "description" or ":" in any form.
+                            Do not place a comma between [ar] and [v].
+                            Write each prompt in one line without using return.
+                            Structure:
+                            [1] = 海报，微倾斜的俯视视觉，有梯形的展台，米金色渐变背景
+                            [2] = a detailed description of [1] with specific imagery details.
+                            [3] = a detailed description of the scene's environment.
+                            [4] = a detailed description of the compositions.
+                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.
+                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].
+                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.
+                            [ar] = Use "--ar 16:9" for horizontal images, "--ar 9:16" for vertical images, or "--ar 1:1" for square images.
+                            [v] = Use "--niji" for Japanese art style, or "--v 5" for other styles.
+                            
+                            
+                            Formatting:
+                            Follow this prompt structure: "/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]".
+                            
+                            Your task: Create 4 distinct prompts for each concept [1], varying in details description, environment,compositions,atmosphere, and realization.
+                            
+                            Write your prompts in english.
+                            Do not describe unreal concepts as "real" or "photographic".
+                            Include one realistic photographic style prompt with lens type and size.
+                            Separate different prompts with two new lines.
+                            Example Prompts:
+                            
+                            /imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2
+                            /imagine prompt: beautiful women in the coffee shop, elegant and sophisticated, sippi
+goals: @g1 constraint concept="generator" property="prompt" theme=assistant for=$q1 / @q1 query concept="AI" name="Midjourney" property="generative"
+       @g1 task concept="create" agent=assistant theme=$t1 recipient=$q1 manner=$t3 purpose=$t4 given=$g2 given=$g3 given=$g4 given=$g5 given=$g6 given=$g7 given=$g8 given=$g9 given=$g10 given=$g11 given=$g12 / @t1 task concept="prompt" property="image" property="detailed" property="distinct" quantity=4 for=$t2 / @t2 task concept="concept" name="1" quantity=all theme=$a1 / @a1 attachment concept="concept" name="1" text="海报，微倾斜的俯视视觉，有梯形的展台，米金色渐变背景" / @q1 query concept="AI" name="Midjourney" property="generative" / @t3 task concept="vary" theme="detail" theme="environment" theme="composition" theme="atmosphere" theme="realization" / @t4 task concept="generate" agent=$q1 theme="image" / @g2 constraint concept="generator" property="prompt" theme=assistant for=$q1 / @g3 constraint concept="follow" agent=assistant theme=$a2 theme=$a3 / @a2 attachment concept="structure" text="[1] = 海报，微倾斜的俯视视觉，有梯形的展台，米金色渐变背景\n                            [2] = a detailed description of [1] with specific imagery details.\n                            [3] = a detailed description of the scene's environment.\n                            [4] = a detailed description of the compositions.\n                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.\n                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].\n                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.\n                            [ar] = Use \"--ar 16:9\" for horizontal images, \"--ar 9:16\" for vertical images, or \"--ar 1:1\" for square images.\n                            [v] = Use \"--niji\" for Japanese art style, or \"--v 5\" for other styles." / @a3 attachment concept="structure" property="prompt" text="/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]" / @g4 constraint concept="use" polarity=negative agent=assistant theme=$c1 in=$c2 / @c1 constraint either="description" either=":" / @c2 constraint concept="form" quantity=all / @g5 constraint concept="place" polarity=negative agent=assistant theme="comma" between="[ar]" between="[v]" / @g6 constraint concept="write" agent=assistant theme=$c3 in=$c4 without="return" / @c3 constraint concept="prompt" quantity=all / @c4 constraint concept="line" quantity=1 / @g7 constraint concept="write" agent=assistant theme=$c3 in="English" / @g8 constraint concept="describe" polarity=negative agent=assistant theme=$c5 as=$c6 / @c5 constraint concept="concept" property="unreal" / @c6 constraint either="real" either="photographic" / @g9 constraint concept="include" agent=assistant theme=$c7 / @c7 constraint concept="prompt" property=$c8 quantity=1 with=$c9 with=$c10 / @c8 constraint concept="style" property="realistic" property="photographic" / @c9 constraint concept="type" possessor="lens" / @c10 constraint concept="size" possessor="lens" / @g10 constraint concept="separate" agent=assistant theme=$c11 with=$c12 / @c11 constraint concept="prompt" property="different" / @c12 constraint concept="line" property="new" quantity=2 / @g11 attachment concept="prompt" property="example" text="/imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2\n                            /imagine prompt: beautiful women in the coffee shop, elegant and sophisticated, sipping a cup of steaming coffee, natural sunlight streaming through the window, soft and warm color tones, vintage decor with cozy armchairs and wooden tables, a bookshelf filled with classic novels, delicate porcelain teacups, a hint of aromatic coffee beans in the air, captured by a Leica M10 camera, 35mm lens, capturing the essence of timeless beauty, composition focused on the woman's face and hands, reminiscent of a painting by Leonardo da Vinci. --ar 1:1 --v 5.2\n                            /imagine prompt: A captivating Halo Reach landscape with a Spartan amidst a battlefield, fallen enemies around, smoke and fire in the background, emphasizing the Spartan's determination and bravery, detailed environment blending chaos and beauty, Illustration, digital art, --ar 16:9 --v 5" / @g12 info concept="give" tense=future agent=user theme=$a1 recipient=assistant
+       @g1 info concept="give" tense=future agent=user theme=$a1 recipient=assistant / @a1 attachment concept="concept" name="1" text="海报，微倾斜的俯视视觉，有梯形的展台，米金色渐变背景"
+       @g1 constraint concept="follow" agent=assistant theme=$a1 theme=$a2 / @a1 attachment concept="structure" text="[1] = 海报，微倾斜的俯视视觉，有梯形的展台，米金色渐变背景\n                            [2] = a detailed description of [1] with specific imagery details.\n                            [3] = a detailed description of the scene's environment.\n                            [4] = a detailed description of the compositions.\n                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.\n                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].\n                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.\n                            [ar] = Use \"--ar 16:9\" for horizontal images, \"--ar 9:16\" for vertical images, or \"--ar 1:1\" for square images.\n                            [v] = Use \"--niji\" for Japanese art style, or \"--v 5\" for other styles." / @a2 attachment concept="structure" property="prompt" text="/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]"
+       @g1 constraint concept="use" polarity=negative agent=assistant theme=$c1 in=$c2 / @c1 constraint either="description" either=":" / @c2 constraint concept="form" quantity=all
+       @g1 constraint concept="place" polarity=negative agent=assistant theme="comma" between="[ar]" between="[v]"
+       @g1 constraint concept="write" agent=assistant theme=$c1 in=$c2 without="return" / @c1 constraint concept="prompt" quantity=all / @c2 constraint concept="line" quantity=1
+       @g1 attachment concept="structure" text="[1] = 海报，微倾斜的俯视视觉，有梯形的展台，米金色渐变背景\n                            [2] = a detailed description of [1] with specific imagery details.\n                            [3] = a detailed description of the scene's environment.\n                            [4] = a detailed description of the compositions.\n                            [5] = a detailed description of the scene's mood, feelings, and atmosphere.\n                            [6] = A style (e.g. photography, painting, illustration, sculpture, artwork, paperwork, 3D, etc.) for [1].\n                            [7] =  a detailed description of the scene's mood, feelings, and atmosphere.\n                            [ar] = Use \"--ar 16:9\" for horizontal images, \"--ar 9:16\" for vertical images, or \"--ar 1:1\" for square images.\n                            [v] = Use \"--niji\" for Japanese art style, or \"--v 5\" for other styles."
+       @g1 attachment concept="structure" property="prompt" text="/imagine prompt: [1], [2], [3], [4], [5], [6], [7], [ar] [v]"
+       @g1 constraint concept="write" agent=assistant theme=$c1 in="English" / @c1 constraint concept="prompt" quantity=all
+       @g1 constraint concept="describe" polarity=negative agent=assistant theme=$c1 as=$c2 / @c1 constraint concept="concept" property="unreal" / @c2 constraint either="real" either="photographic"
+       @g1 constraint concept="include" agent=assistant theme=$c1 / @c1 constraint concept="prompt" property=$c2 quantity=1 with=$c3 with=$c4 / @c2 constraint concept="style" property="realistic" property="photographic" / @c3 constraint concept="type" possessor="lens" / @c4 constraint concept="size" possessor="lens"
+       @g1 constraint concept="separate" agent=assistant theme=$c1 with=$c2 / @c1 constraint concept="prompt" property="different" / @c2 constraint concept="line" property="new" quantity=2
+       @g1 attachment concept="prompt" property="example" text="/imagine prompt: cute dog, fluffy fur, wagging tail, playful expression, sitting on a grassy field, under a clear blue sky, with a colorful collar, in a natural and vibrant setting, by a lake, captured with a Nikon D750 camera, 50mm lens, shallow depth of field, composition focused on the dog's face, capturing its joyful spirit, in a style reminiscent of William Wegman's iconic dog portraits. --ar 1:1 --v 5.2\n                            /imagine prompt: beautiful women in the coffee shop, elegant and sophisticated, sipping a cup of steaming coffee, natural sunlight streaming through the window, soft and warm color tones, vintage decor with cozy armchairs and wooden tables, a bookshelf filled with classic novels, delicate porcelain teacups, a hint of aromatic coffee beans in the air, captured by a Leica M10 camera, 35mm lens, capturing the essence of timeless beauty, composition focused on the woman's face and hands, reminiscent of a painting by Leonardo da Vinci. --ar 1:1 --v 5.2\n                            /imagine prompt: A captivating Halo Reach landscape with a Spartan amidst a battlefield, fallen enemies around, smoke and fire in the background, emphasizing the Spartan's determination and bravery, detailed environment blending chaos and beauty, Illustration, digital art, --ar 16:9 --v 5"
+21.W1 "called"
+21.W2 "visualize"
+21.W3 "provide"
+21.W4 "adhere"
+21.W5 "formatting"
+21.W6 "below"
+21.W7 "guidelines"
+21.W8 "any"
+21.W9 "between"
+21.W10 "without"
+21.W11 "using"
+21.W12 "niji"
+21.W13 "task"
+21.W14 "varying"
+message: At a party, there are 50 people. 30% of them are boys. How many girls are at this party?
+goals: @g1 info tense=present theme=$i1 location=$i2 / @i1 info concept="person" quantity=50 / @i2 info concept="party"
+       @g1 info concept="boy" tense=present theme=$i1 / @i1 info concept="percent" quantity=30 of=$i2 / @i2 info concept="person" quantity=50
+       @g1 task concept="girl" quantity=asked tense=present location=$i1 given=$g2 given=$g3 / @i1 info concept="party" / @g2 info tense=present theme=$i2 location=$i1 / @i2 info concept="person" quantity=50 / @g3 info concept="boy" tense=present theme=$i3 / @i3 info concept="percent" quantity=30 of=$i2
+22.W1 "people"
+22.W2 "many"
+message: Chester must deliver ten bales of hay to Farmer Brown. Farmer Brown wants Chester to supply better quality hay and double the delivery of bales of hay. If the previous hay cost $15 per bale, and the better quality one cost $18 per bale, how much more money will Farmer Brown need to meet his own new requirements?
+goals: @g1 info concept="deliver" tense=present modality=necessity agent="Chester" theme=$i1 recipient=$q1 / @i1 info concept="bale" quantity=10 of="hay" / @q1 query name="Farmer" name="Brown"
+       @g1 info concept="want" tense=present agent=$q1 theme=$i1 theme=$i2 / @q1 query name="Farmer" name="Brown" / @i1 info concept="supply" agent="Chester" theme=$i3 recipient=$q1 / @i3 info concept="hay" property=$i4 / @i4 info concept="quality" more="good" / @i2 info concept="double" agent="Chester" theme=$q2 / @q2 query concept="delivery" theme=$i5 recipient=$q1 / @i5 info concept="bale" quantity=10 of="hay"
+       @g1 info concept="cost" tense=past agent=$q1 theme=$i1 / @q1 query concept="hay" property="previous" / @i1 info concept="dollar" quantity=15 per="bale"
+       @g1 info concept="cost" tense=past agent=$i1 theme=$i3 / @i1 info concept="hay" property=$i2 / @i2 info concept="quality" more="good" / @i3 info concept="dollar" quantity=18 per="bale"
+       @g1 task concept="need" tense=future agent=$q1 theme=$t1 purpose=$t2 given=$g2 given=$g3 given=$g4 given=$g5 / @q1 query name="Farmer" name="Brown" / @t1 task concept="money" more="much" quantity=asked / @t2 task concept="meet" agent=$q1 theme=$q2 / @q2 query concept="requirement" property="new" quantity=several possessor=$q1 / @g2 info concept="deliver" tense=present modality=necessity agent="Chester" theme=$i1 recipient=$q1 / @i1 info concept="bale" quantity=10 of="hay" / @g3 info concept="want" tense=present agent=$q1 theme=$i2 theme=$i3 / @i2 info concept="supply" agent="Chester" theme=$i4 recipient=$q1 / @i4 info concept="hay" property=$i5 / @i5 info concept="quality" more="good" / @i3 info concept="double" agent="Chester" theme=$q3 / @q3 query concept="delivery" theme=$i1 recipient=$q1 / @g4 info concept="cost" tense=past agent=$q4 theme=$i6 / @q4 query concept="hay" property="previous" / @i6 info concept="dollar" quantity=15 per="bale" / @g5 info concept="cost" tense=past agent=$i4 theme=$i7 / @i7 info concept="dollar" quantity=18 per="bale"
+23.W1 "ten"
+23.W2 "better"
+23.W3 "per"
+23.W4 "more"
+message: A family just bought a newborn puppy that must eat a special type of dog food until it is 1 year old.  The puppy needs to eat 2 ounces of this special dog food per day during the first 60 days of its life.  After that, it needs to eat 4 ounces per day of the special food until it is old enough to eat regular dog food.  If the special dog food is only sold in 5-pound bags, and there are 16 ounces in a pound, how many bags will the family need to buy to feed the puppy until it is old enough to eat regular dog food?
+goals: @g1 info concept="buy" tense=past agent=$i1 theme=$i2 time="recently" / @i1 info concept="family" / @i2 info concept="puppy" property="newborn" property=$i3 / @i3 info concept="eat" tense=present modality=necessity theme=$i4 until=$i6 / @i4 info concept="type" property="special" of=$i5 / @i5 info concept="food" property="dog" property="special" / @i6 info concept="old" tense=present theme=$i2 duration=$i7 / @i7 info concept="year" quantity=1
+       @g1 info concept="eat" tense=present modality=necessity agent=$i1 theme=$i7 during=$i8 / @i1 info concept="puppy" property="newborn" property=$i2 / @i2 info concept="eat" tense=present modality=necessity theme=$i3 until=$i5 / @i3 info concept="type" property="special" of=$i4 / @i4 info concept="food" property="dog" property="special" / @i5 info concept="old" tense=present theme=$i1 duration=$i6 / @i6 info concept="year" quantity=1 / @i7 info concept="ounce" quantity=2 of=$i4 per="day" / @i8 info concept="day" property="first" quantity=60 of=$q1 / @q1 query concept="life" possessor=$i1
+       @g1 info concept="eat" tense=present modality=necessity agent=$i1 theme=$i7 after=$i8 until=$q2 / @i1 info concept="puppy" property="newborn" property=$i2 / @i2 info concept="eat" tense=present modality=necessity theme=$i3 until=$i5 / @i3 info concept="type" property="special" of=$i4 / @i4 info concept="food" property="dog" property="special" / @i5 info concept="old" tense=present theme=$i1 duration=$i6 / @i6 info concept="year" quantity=1 / @i7 info concept="ounce" quantity=4 of=$i4 per="day" / @i8 info concept="day" property="first" quantity=60 of=$q1 / @q1 query concept="life" possessor=$i1 / @q2 query concept="old" property="enough" tense=present theme=$i1 for=$q3 / @q3 query concept="eat" agent=$i1 theme=$q4 / @q4 query concept="food" property="dog" property="regular"
+       @g1 info concept="sell" tense=present theme=$i1 manner="only" in=$i2 / @i1 info concept="food" property="dog" property="special" / @i2 info concept="bag" property=$i3 / @i3 info concept="pound" quantity=5
+       @g1 info tense=present theme=$i1 / @i1 info concept="ounce" quantity=16 per="pound"
+       @g1 task concept="buy" tense=future modality=necessity agent=$i1 theme=$t1 purpose=$t2 given=$g2 given=$g3 given=$g4 given=$g5 given=$g6 / @i1 info concept="family" / @t1 task concept="bag" property=$i10 quantity=asked of=$i5 / @i10 info concept="pound" quantity=5 / @i5 info concept="food" property="dog" property="special" / @t2 task concept="feed" agent=$i1 theme=$i2 until=$q2 / @i2 info concept="puppy" property="newborn" property=$i3 / @i3 info concept="eat" tense=present modality=necessity theme=$i4 until=$i6 / @i4 info concept="type" property="special" of=$i5 / @i6 info concept="old" tense=present theme=$i2 duration=$i7 / @i7 info concept="year" quantity=1 / @q2 query concept="old" property="enough" tense=present theme=$i2 for=$q3 / @q3 query concept="eat" agent=$i2 theme=$q4 / @q4 query concept="food" property="dog" property="regular" / @g2 info concept="buy" tense=past agent=$i1 theme=$i2 time="recently" / @g3 info concept="eat" tense=present modality=necessity agent=$i2 theme=$i8 during=$i9 / @i8 info concept="ounce" quantity=2 of=$i5 per="day" / @i9 info concept="day" property="first" quantity=60 of=$q1 / @q1 query concept="life" possessor=$i2 / @g4 info concept="eat" tense=present modality=necessity agent=$i2 theme=$i11 after=$i9 until=$q2 / @i11 info concept="ounce" quantity=4 of=$i5 per="day" / @g5 info concept="sell" tense=present theme=$i5 manner="only" in=$i12 / @i12 info concept="bag" property=$i10 / @g6 info tense=present theme=$i13 / @i13 info concept="ounce" quantity=16 per="pound"
+24.W1 "just"
+24.W2 "bought"
+24.W3 "until"
+24.W4 "needs"
+24.W5 "per"
+24.W6 "during"
+24.W7 "sold"
+24.W8 "many"
+24.W9 "need"
+message: can python be used to make api calls too? and if yes, how would i build my own api "server" that can recieve api calls from my website?
+goals: @g1 query concept="use" tense=present modality=possibility polarity=asked theme="Python" purpose=$q1 / @q1 query concept="make" theme=$q2 / @q2 query concept="call" property="API" quantity=several
+       @g1 query concept="build" agent=user theme=$t1 manner=asked condition=$q1 / @t1 task concept="server" property="API" property=$q3 possessor=user / @q3 query concept="receive" modality=possibility theme=$q2 source=$q4 / @q2 query concept="call" property="API" quantity=several / @q4 query concept="website" possessor=user / @q1 query concept="use" tense=present modality=possibility theme="Python" purpose=$q5 / @q5 query concept="make" theme=$q2
+26.W1 "too"
+26.W2 "yes"
+26.W3 "own"
+26.W4 "recieve"
+message: Give me the solution to the following problem in Julia code:
+
+You are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order , and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.
+
+You may assume the two numbers do not contain any leading zero, except the number 0 itself.
+
+Example 1:
+Input: l1 = [2,4,3], l2 = [5,6,4]
+Output: [7,0,8]
+Explanation: 342 + 465 = 807.
+Example 2:
+
+Input: l1 = [0], l2 = [0]
+Output: [0]
+Example 3:
+
+Input: l1 = [9,9,9,9,9,9,9], l2 = [9,9,9,9]
+Output: [8,9,9,9,0,0,0,1]
+Constraints:
+
+The number of nodes in each linked list is in the range [1, 100].
+0 <= Node.val <= 9
+It is guaranteed that the list represents a number that does not have leading zeros.
+goals: @g1 task concept="give" agent=assistant theme=$t1 recipient=user / @t1 task concept="solution" for=$a1 in=$t2 / @a1 attachment concept="problem" text="You are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order , and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.\n\nYou may assume the two numbers do not contain any leading zero, except the number 0 itself.\n\nExample 1:\nInput: l1 = [2,4,3], l2 = [5,6,4]\nOutput: [7,0,8]\nExplanation: 342 + 465 = 807.\nExample 2:\n\nInput: l1 = [0], l2 = [0]\nOutput: [0]\nExample 3:\n\nInput: l1 = [9,9,9,9,9,9,9], l2 = [9,9,9,9]\nOutput: [8,9,9,9,0,0,0,1]\nConstraints:\n\nThe number of nodes in each linked list is in the range [1, 100].\n0 <= Node.val <= 9\nIt is guaranteed that the list represents a number that does not have leading zeros." / @t2 task concept="code" property="Julia"
+       @g1 attachment concept="problem" text="You are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order , and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.\n\nYou may assume the two numbers do not contain any leading zero, except the number 0 itself.\n\nExample 1:\nInput: l1 = [2,4,3], l2 = [5,6,4]\nOutput: [7,0,8]\nExplanation: 342 + 465 = 807.\nExample 2:\n\nInput: l1 = [0], l2 = [0]\nOutput: [0]\nExample 3:\n\nInput: l1 = [9,9,9,9,9,9,9], l2 = [9,9,9,9]\nOutput: [8,9,9,9,0,0,0,1]\nConstraints:\n\nThe number of nodes in each linked list is in the range [1, 100].\n0 <= Node.val <= 9\nIt is guaranteed that the list represents a number that does not have leading zeros."
+27.W1 "following"

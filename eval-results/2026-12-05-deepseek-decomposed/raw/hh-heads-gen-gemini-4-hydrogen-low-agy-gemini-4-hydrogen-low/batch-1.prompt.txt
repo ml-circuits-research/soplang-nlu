@@ -1,0 +1,240 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a group of words that the circuit holds as ONE noun phrase, with its head word in [brackets]. Check the group. Answer:
+OK = the words form one noun phrase of the message and the bracketed word is its main word
+HEAD <word> = the group is right but the main word is another one
+OUT <word> = this word does not belong in this noun phrase (a preposition, "'s" of a possessive, "to", an adverb that describes a verb, a word of another phrase)
+TWO = the group holds two noun phrases that should be separate (for example two phrases joined by a preposition or by "'s")
+Names of several words may have the whole name or its last word as head. A number or code right after a noun may stay in the phrase.
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: The old man's dog barked at the mail carrier.
+1.N1 The old man 's [dog]  ->  1.N1 TWO   ("the old man" and "dog" are tied by "'s")
+1.N2 the mail [carrier]  ->  1.N2 OK
+message: Show me the sales by region in 2023 quickly.
+2.N1 the [sales]  ->  2.N1 OK
+2.N2 [region] in  ->  2.N2 OUT in
+2.N3 [2023] quickly  ->  2.N3 OUT quickly
+message: A list of the five biggest rivers in Europe.
+3.N1 A [list]  ->  3.N1 OK
+3.N2 the five [biggest] rivers  ->  3.N2 HEAD rivers
+3.N3 [Europe]  ->  3.N3 OK
+message: She read a cookbook for runners over 40 last week.
+4.N1 a [cookbook] for runners over 40  ->  4.N1 TWO
+4.N2 last [week]  ->  4.N2 OK
+message: Book block 7 on the Grand Hotel website.
+5.N1 [block] 7  ->  5.N1 OK
+5.N2 the Grand Hotel [website]  ->  5.N2 OK
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: however, extremists of both left and right are trying to infiltrate Vale Workingman's party and Guardians of Vale, the main left wing and right wing party, respectively, with characters on both sides.
+3.N1 [extremists]
+3.N2 both [left]
+3.N3 [right]
+3.N4 Vale [Workingman]
+3.N5 [party]
+3.N6 [Guardians]
+3.N7 [Vale]
+3.N8 the main left wing and right wing [party]
+3.N9 [characters]
+3.N10 both [sides]
+message: Rod guides are typically placed inward
+of both the rod and buffer seal and should be
+lubricated on assembly with the same medium
+as used in the system.
+4.N1 Rod [guides]
+4.N2 both the [rod]
+4.N3 buffer [seal]
+4.N4 [assembly]
+4.N5 the same [medium]
+4.N6 the [system]
+message: In contrast, USA HPS policy is to hire technical experts to start as supervisors and then grow within the company, advancing to managerial positions.
+9.N1 [contrast]
+9.N2 USA HPS [policy]
+9.N3 technical [experts]
+9.N4 [supervisors]
+9.N5 the [company]
+9.N6 managerial [positions]
+message: create and extended analysis of the short story "the story of an hour" on how the author uses many literary imagery to describe the characters, tone, plot and irony.
+13.N1 and extended [analysis]
+13.N2 the short [story]
+13.N3 [the] [story] [of] [an] [hour]
+13.N4 the [author]
+13.N5 many literary [imagery]
+13.N6 the [characters]
+13.N7 [tone]
+13.N8 [plot]
+13.N9 [irony]
+message: Pamax promoted rewarded and retained employees based on their loyalty to the firm and to their immediate supervisors and on interpersonal, usually family connections.
+14.N1 [Pamax]
+14.N2 [employees]
+14.N3 their [loyalty]
+14.N4 the [firm]
+14.N5 their immediate [supervisors]
+14.N6 interpersonal usually family [connections]
+message: major sources of the revenue 
+3 the diffrent services offered by the company 
+4 the promotional budget of the company 
+5 social media activity of the company 
+6 Application and importance of service quality with the organization
+15.N1 major [sources]
+15.N2 the [revenue]
+15.N3 3 the diffrent [services]
+15.N4 the [company]
+15.N5 4 the promotional [budget]
+15.N6 the [company]
+15.N7 5 social media [activity]
+15.N8 the [company]
+15.N9 6 [Application]
+15.N10 [importance]
+15.N11 service [quality]
+15.N12 the [organization]
+message: give  10 examples of a poignat inccident that could happen in my childhood that made me want to study International Relations
+25.N1 10 [examples]
+25.N2 a poignat [inccident]
+25.N3 my [childhood]
+25.N4 [me]
+25.N5 International [Relations]
+message: Also I don't know beforehand the size of the window nor the size to resize the template to, to fit the window
+28.N1 [I]
+28.N2 the [size]
+28.N3 the [window]
+28.N4 the [size]
+28.N5 the [template]
+28.N6 the [window]
+message: Born in the fringes of society, I am a Aasimar cleric of light named Ceival, who has always sought redemption and guidance from my god of light Lathandar in the face of prejudice and discrimination.
+30.N1 the [fringes]
+30.N2 [society]
+30.N3 [I]
+30.N4 a Aasimar [cleric]
+30.N5 [light]
+30.N6 [Ceival]
+30.N7 [who]
+30.N8 [redemption]
+30.N9 [guidance]
+30.N10 my [god]
+30.N11 [light]
+30.N12 [Lathandar]
+30.N13 the [face]
+30.N14 [prejudice]
+30.N15 [discrimination]
+message: Identify gear ratios (assuming a 700c rim and 25mm tire) optimised for competitive track cycling and use prime or odd-numbered chainrings (47t-53t) and rear sprockets (13t-19t).
+33.N1 gear [ratios]
+33.N2 a 700c [rim]
+33.N3 25mm [tire]
+33.N4 competitive track [cycling]
+33.N5 [prime]
+33.N6 [odd] [numbered]
+33.N7 [chainrings]
+33.N8 [47t] [53t]
+33.N9 rear [sprockets]
+33.N10 [13t] [19t]
+message: That is, find Pr(A).
+Hint: use the law of total probability with E = "A wins in round 1", E₂ = "B or C wins in round I", E3="nobody wins in round I".
+1b.
+34.N1 [That]
+34.N2 [Pr] [A]
+34.N3 [Hint]
+34.N4 the [law]
+34.N5 total [probability]
+34.N6 [E] [=] [A] [wins] [in] [round] [1]
+34.N7 [E₂] [=] [B] [or] [C] [wins] [in] [round] [I]
+34.N8 [E3] [=] [nobody] [wins] [in] [round] [I]
+34.N9 [1b]
+message: Explain in simple terms  wht  In the anatomical position, the subject stands erect facing the observer, with the head level and the eyes facing directly forward.
+40.N1 simple [terms]
+40.N2 [wht]
+40.N3 the anatomical [position]
+40.N4 the [subject]
+40.N5 the [observer]
+40.N6 the [head]
+40.N7 the [eyes]
+message: Write long, original, creative and unusual scene featuring Patricia and Gloria who are currently both hospitalized and being treated for respiratory issues.
+44.N1 long original creative and unusual [scene]
+44.N2 [Patricia]
+44.N3 [Gloria]
+44.N4 [who]
+44.N5 respiratory [issues]
+message: Let M denote the message space, K denote the key space and C denote the ciphertext space of a private-key encryption scheme.
+47.N1 [M]
+47.N2 the message [space]
+47.N3 [K]
+47.N4 the key [space]
+47.N5 [C]
+47.N6 the ciphertext [space]
+47.N7 a private key encryption [scheme]
+message: However, I would like to wait until Bec is back from her conference to double check as she is much more senior than me to deal with budget.
+54.N1 [I]
+54.N2 [Bec]
+54.N3 her [conference]
+54.N4 [she]
+54.N5 [me]
+54.N6 [budget]
+message: At this point, all the participants have a poker hand, and they start raising the stakes until they go all-in, which will see everyone as winners.
+55.N1 this [point]
+55.N2 all the [participants]
+55.N3 a poker [hand]
+55.N4 [they]
+55.N5 the [stakes]
+55.N6 [they]
+55.N7 [which]
+55.N8 [everyone]
+55.N9 [winners]
+message: for (i in 1:(length(trt$Subject_ID)-1)) {
+  if (trt$Subject_ID[i] == trt$Subject_ID[i+1]) {
+    interval <- difftime(trt$datetime[i+1], trt$datetime[i], units = "hours")
+    intervals <- c(intervals, interval)
+  } how to fix this code
+56.N1 [for] [i] [in] [1] [length] [trt] [$] [Subject_ID] [1] [if] [trt] [$] [Subject_ID] [i] [=] [=] [trt] [$] [Subject_ID] [i] [+] [1] [interval] [<] [difftime] [trt] [$] [datetime] [i] [+] [1] [trt] [$] [datetime] [i] [units] [=] [hours] [intervals] [<] [c] [intervals] [interval]
+56.N2 this [code]
+message: This for the most part shocked everyone, but what John didn't realize it gave the three girls a slightly concerning ego boost on their heritage.
+57.N1 [This]
+57.N2 the most [part]
+57.N3 [everyone]
+57.N4 [what]
+57.N5 [John]
+57.N6 [it]
+57.N7 the three [girls]
+57.N8 a slightly concerning ego [boost]
+57.N9 their [heritage]
+message: that consciousness, more specifically, certain mentalities can recur across spacetime in an infinite (or finite but near-infinite) universe via random but deterministic processes
+87.N1 [consciousness]
+87.N2 certain [mentalities]
+87.N3 [spacetime]
+87.N4 an infinite or finite but near infinite [universe]
+87.N5 random but deterministic [processes]
+message: he then come up with a company"s name for his formula Coca-Cola (1892): He then partner with other people like Asa Candler, businessman, who wants a stake hole in the Business.
+92.N1 [he]
+92.N2 a company s [name]
+92.N3 his [formula]
+92.N4 [Coca] [Cola]
+92.N5 [1892]
+92.N6 [He]
+92.N7 other [people]
+92.N8 [Asa] [Candler]
+92.N9 [businessman]
+92.N10 [who]
+92.N11 a stake [hole]
+92.N12 the [Business]
+message: Write long, original, creative, unusual and amusing chapter, narrated by Wilhelmina from the first person perspective, in which she tells about several times she almost died due to her conditions.
+97.N1 long original creative unusual and amusing [chapter]
+97.N2 [Wilhelmina]
+97.N3 the first person [perspective]
+97.N4 [which]
+97.N5 [she]
+97.N6 several [times]
+97.N7 [she]
+97.N8 her [conditions]
+message: can u write a code in Unity C# in which an object moves through a pre-defined distance under a specified time range?
+99.N1 [u]
+99.N2 a [code]
+99.N3 Unity [C] [#]
+99.N4 [which]
+99.N5 an [object]
+99.N6 a pre defined [distance]
+99.N7 a specified time [range]

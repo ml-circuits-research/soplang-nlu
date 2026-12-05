@@ -1,0 +1,173 @@
+You check one thing in each item. Read the instructions and the worked examples, then answer the items.
+
+INSTRUCTIONS
+For each item, a verb of the message (with its auxiliary and negation words). Give ALL forms that grammar allows for the clause of that verb, separated by "/":
+declarative = it states something (also a clause that starts with a question word inside another clause: "I know where he is", "tell me what it costs")
+interrogative = it asks a question by itself, at the start of a sentence ("where is it?", "can you help?")
+imperative = a command ("open the door")
+nonfinite = an infinitive after "to", a participle or -ing form, a bare verb after "let", "make", "help" ("to open", "the man sitting there", "let us go")
+notverb = the word is not a verb here (a noun, an adjective, or it is only an auxiliary while the main verb is elsewhere)
+A verb after "and" that shares the subject and auxiliary of the verb before may be declarative/nonfinite/imperative.
+
+WORKED EXAMPLES (input lines, then "->" and the expected answer line)
+message: Can you tell me where the station is and how to get there?
+1.C1 "Can tell"  ->  1.C1 interrogative
+1.C2 "is"  ->  1.C2 declarative
+1.C3 "get"  ->  1.C3 nonfinite
+message: I wonder who wrote this book.
+2.C1 "wonder"  ->  2.C1 declarative
+2.C2 "wrote"  ->  2.C2 declarative
+message: Write a story about a dog chasing cars.
+3.C1 "Write"  ->  3.C1 imperative
+3.C2 "chasing"  ->  3.C2 nonfinite
+message: The meeting should start at nine and end before noon.
+4.C1 "should start"  ->  4.C1 declarative
+4.C2 "end"  ->  4.C2 declarative/nonfinite/imperative
+message: Book review of the new novel.
+5.C1 "Book"  ->  5.C1 notverb
+message: Please make the title bigger.
+6.C1 "make"  ->  6.C1 imperative
+
+ANSWER FORMAT
+One line per item, in order, nothing else: <n>.<label> <answer>
+Do not explain. Do not skip items. Do not use tools.
+
+ITEMS
+message: He is greeted by a female robot called Dyna, who welcomes him to the colony and leads him to his quarters.
+51.C1 "is greeted"
+51.C2 "called"
+51.C3 "welcomes"
+51.C4 "leads"
+message: The show Magic King was on the air for 10 seasons and 20 episodes per season for the first half of seasons and 25 for the second half of the show.
+52.C1 "was"
+message: Outline the serial as a series of arcs, each including a problem, a turning point in solving that problem, and the outcome.
+54.C1 "Outline"
+54.C2 "solving"
+message: Other options exercised prior to today's 4 pm ET deadline: Joe Burrow, Andrew Thomas, Justin Herbert, Derrick Brown, Jedrick Wills Jr., Tristan Wirfs, Jerry Jeudy, AJ Terrell, CeeDee Lamb, Justin Jefferson and Brandon Aiyuk.
+55.C1 "exercised"
+message: Please give me a list of possible created items (can be magical but dont need to be) or alternatively activities that the player characters can make/do and functions including descriptions for both level 1 and 2 of the Mason room.
+56.C1 "give"
+56.C2 "can be"
+56.C3 "dont need"
+56.C4 "be"
+56.C5 "can make"
+56.C6 "do"
+message: The Body Corporate forced us to sell the management rights by issuing the invalid 3 RANs but we had no intention to sell the management rights.
+57.C1 "forced"
+57.C2 "sell"
+57.C3 "issuing"
+57.C4 "had"
+57.C5 "sell"
+message: The goal of this assignment is to
+acquire experience in defining and solving a reinforcement learning (RL) environment,
+following Gym standards.
+58.C1 "is"
+58.C2 "acquire"
+58.C3 "defining"
+58.C4 "solving"
+58.C5 "following"
+message: She went to a bookstore halfway through the year and bought 5 more books, then bought 2 books at yard sales later.
+59.C1 "went"
+59.C2 "bought"
+59.C3 "bought"
+message: The same concentration also enhanced the cellular viability significantly (P < 0.0001) by 1.53 and by 2.04 folds; respectively, for Neuro 2a cells compared to Aβ group.
+60.C1 "enhanced"
+message: One major takeaway from the interview was that after Peruvians were deported, they were pretty much left to fend off on their own like Japanese-Americans.
+61.C1 "was"
+61.C2 "were deported"
+61.C3 "were left"
+61.C4 "fend"
+message: n <- 100
+data <- data.frame(time       = abs(rnorm(n, mean=5, sd=3)),
+                   status     = rbinom(n, 1, prob=0.6),
+                   age        = sample(30:80, n, replace=T),
+                   gender     = as.factor(sample(c("Male", "Female"), n, replace=T)),
+                   time_interval = as.factor(sample(1:4, n, replace=T)))
+62.C1 "replace"
+message: Write me an engaging eciting short story that I can present in five minutes about the development of cooperativsin emiglia romania and how they posively affected the region.
+63.C1 "Write"
+63.C2 "can present"
+63.C3 "affected"
+message: how to fix below code  :  dat <-list()
+for (i in 1:group) {
+  dat[[i]] <- sim(
+    ode = pk1,
+    parameters = p[[i]],
+    regimen = r[[i]],
+    n_ind=3,
+    only_obs=TRUE,## only output concentration##
+    t_obs=ACTHOUR
+  )%>%
+    rename(ACTHOUR=t)%>%
+    mutate(
+      trtpn=i
+    ) %>%
+    mutate(conc=format(y,scientific = FALSE)*100000)%>%
+    mutate(min_random = 0,max_random = 0.2)%>%
+    mutate(random_value = runif(1, min_random, max_random))%>%  ### randomization logic need to update
+    mutate(y1=y+ random_value)
+  ##this section need to double confirmed
+64.C1 "fix"
+64.C2 "update"
+64.C3 "confirmed"
+64.C4 "dat"
+64.C5 "need"
+64.C6 "mutate y1"
+64.C7 "need"
+message: Bill needs to soak his clothes for 4 minutes to get rid of each grass stain and 7 additional minutes to get rid of each marinara stain.
+65.C1 "needs"
+65.C2 "soak"
+65.C3 "get"
+65.C4 "rid"
+65.C5 "get rid"
+message: using Turings reaction diffusion model create a mathematical model for human population growth, where the reaction is population and the diffusion is information.
+66.C1 "using"
+66.C2 "create"
+66.C3 "is"
+66.C4 "is"
+message: A decrease in the portal blood flow leads to a rise in adenosine level and hepatic arteriolar dilation,
+Despite this autoregulation mechanism, most of the hepatic circulation via the portal vein system is not autoregulated, but depends on the mesenteric circulation and gradient between portal and hepatic veins pressure.
+67.C1 "leads"
+67.C2 "is not autoregulated"
+67.C3 "depends"
+message: Describe gear ratios optimized for competitive track and fixed gear cycling that use prime and odd numbered chainring (45-53t) and sprocket sizes (13-17t).
+68.C1 "Describe"
+68.C2 "optimized"
+68.C3 "use"
+message: If Biff rows at a speed of 50 yards per minute and Kenneth rows at a speed of 51 yards per minute, how many yards past the finish line will Kenneth be when Biff crosses the finish line?
+69.C1 "rows"
+69.C2 "rows"
+69.C3 "will be"
+69.C4 "crosses"
+message: During that time, it seemed that all the negative problems left in the heart of my heart suddenly broke out, and I kept doubting myself, denying myself, and feeling inferior to myself.
+70.C1 "seemed"
+70.C2 "left"
+70.C3 "broke"
+70.C4 "kept"
+70.C5 "doubting"
+70.C6 "denying"
+70.C7 "feeling"
+message: Need an experienced 3D modelling and architectural rendering person who can produce realistic 3d model of the reception area of a boutique mall.
+71.C1 "Need"
+71.C2 "can produce"
+message: During the Iron Age, there are several future predictions and one of them was the dream and hope that someday in the near future sailing ships would be made from iron instead of wood
+72.C1 "are"
+72.C2 "was"
+72.C3 "would be made"
+message: If the remaining shirts are each equal in value, what is the cost, in dollars, of one of the remaining shirts?
+73.C1 "are"
+73.C2 "is"
+message: He thinks they are much simpler and are kind of overshadowed by The Line because of its storytelling which he personally very politely doesn't like.
+74.C1 "thinks"
+74.C2 "are"
+74.C3 "are overshadowed"
+74.C4 "does n't like"
+message: Rhonda runs the first 200 meters of the race, Sally runs the second 200 meters of the race, and Diane runs the final 200 meters of the race.
+75.C1 "runs"
+75.C2 "runs"
+75.C3 "runs"
+message: He spends 2 hours reading a book, 1 hour to eat his dinner, and 3 hours watching movies on his computer.
+76.C1 "spends"
+76.C2 "reading"
+76.C3 "eat"
+76.C4 "watching"
