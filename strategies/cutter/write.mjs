@@ -27,11 +27,11 @@ await pool(groups.map(g => async () => {
   if (++done % 20 === 0) console.error(`cut ${done}/${groups.length} batches, ${((Date.now() - t0) / 60000).toFixed(1)} min`)
 }), width)
 const firstValid = rows.filter(r => !res.get(r.id).problems.length).length
-for (const r of rows.filter(r => res.get(r.id).problems.length)) {
+await pool(rows.filter(r => res.get(r.id).problems.length).map(r => async () => {
   const p = readCut(blocks(await q('cut-alone', cutPrompt([r.text]))).get(1) ?? []), probs = checkCut(r.text, p)
   if (!probs.length) Object.assign(res.get(r.id), {pieces: p, problems: [], alone: true})
   else res.get(r.id).problems = [...res.get(r.id).problems.slice(0, 3), 'alone: ' + probs.slice(0, 3).join('; ')]
-}
+}), width)
 const good = rows.filter(r => !res.get(r.id).problems.length)
 console.error(`cut done: first try valid ${firstValid}/${rows.length}, after alone ${good.length}/${rows.length}, ${((Date.now() - t0) / 60000).toFixed(1)} min`)
 const need = good.filter(r => attachItems(res.get(r.id).pieces).length)

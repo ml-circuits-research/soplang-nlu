@@ -1,7 +1,7 @@
 // End-to-end check of the tiny cutter: cut the long rows with the tiny model (model.py predict, CPU), read the pieces
 // with brainVSS (mechanical pieces, and standalone forms written by the local Qwen4 at read time) and optionally with
 // qa-formaliser, join with cut-then-read's join, and check validity.
-//   node strategies/cutter/e2e.mjs <rows.jsonl> <out dir> --ckpt=<cutter ckpt dir> [--readers=brainvss,brainvss-standalone,qa]
+//   node strategies/cutter/e2e.mjs <rows.jsonl> <out dir> (--ckpt=<cutter ckpt dir> [--style=deepseek-flash] | --cuts=<answers.jsonl of write.mjs>) [--readers=brainvss,brainvss-standalone,qa]
 //        [--qa-engine=agy:gemini-4-hydrogen-low] [--qa-cache=<dir>]
 // Writes <out>/cuts.jsonl and <out>/readings-<reader>.jsonl ({id, text, bucket, sop, valid, problems, pieces}).
 import {writeFileSync, mkdirSync} from 'node:fs'
@@ -24,10 +24,10 @@ const log = s => console.error(s)
 // ---- 1. the tiny cutter ----
 writeFileSync(joinPath(out, 'input.jsonl'), rows.map(r => JSON.stringify({id: r.id, text: r.text, spans: wordsOf(r.text).map(w => [w.start, w.end])})).join('\n') + '\n')
 const t0 = Date.now()
-const run = spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt'), '--input', joinPath(out, 'input.jsonl'), '--output', joinPath(out, 'tiny.jsonl'), '--device', 'cpu'], {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}})
+const run = opt('cuts') ? {status: 0, stdout: `cuts from ${opt('cuts')}`} : spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt'), '--input', joinPath(out, 'input.jsonl'), '--output', joinPath(out, 'tiny.jsonl'), '--device', 'cpu', ...(opt('style') ? ['--style', opt('style')] : [])], {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}})
 if (run.status) { console.error(run.stderr); process.exit(1) }
 log(run.stdout.trim() + ` (with Python start: ${((Date.now() - t0) / 1000).toFixed(1)} s)`)
-const pred = new Map(readJsonl(joinPath(out, 'tiny.jsonl')).map(o => [o.id, o]))
+const pred = new Map(readJsonl(opt('cuts') ?? joinPath(out, 'tiny.jsonl')).map(o => [o.id, o]))
 
 /** A predicted cut made valid: as given; else with joints turned into words; else one piece. */
 function usable(text, lines) {

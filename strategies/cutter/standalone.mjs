@@ -29,8 +29,8 @@ export function parseForm(form) {
   const out = []
   for (const part of form.split(/(\{[^{}[\]]*\}|\[[^{}[\]]*?->[^{}[\]]*\])/u)) {
     if (!part) continue
-    if (part.startsWith('{')) out.push({type: 'ins', text: part.slice(1, -1).trim()})
-    else if (part.startsWith('[')) { const [o, n] = part.slice(1, -1).split('->').map(x => x.trim()); out.push({type: 'rep', orig: o, text: n}) }
+    if (part.startsWith('{')) { if (!part.slice(1, -1).trim()) return null; out.push({type: 'ins', text: part.slice(1, -1).trim()}) }
+    else if (part.startsWith('[')) { const [o, n] = part.slice(1, -1).split('->').map(x => x.trim()); if (!o || !n) return null; out.push({type: 'rep', orig: o, text: n}) }
     else { if (/[{}[\]]/u.test(part)) return null; out.push({type: 'plain', text: part}) }
   }
   return out
@@ -191,7 +191,7 @@ export async function writeForms(cases, {cacheDir, model = 'local:qwen4-35b-a3b'
   const groups = []; for (let i = 0; i < todo.length; i += per) groups.push(todo.slice(i, i + per))
   let bad = 0, inserted = 0, total = 0
   await pool(groups.map(g => async () => {
-    const b = blocks(await ask(writePrompt(g), {stage, cacheDir, model, effort: model.startsWith('vibe:') ? 'low' : 'none', budget: 20}))
+    const b = blocks(await ask(writePrompt(g), {stage, cacheDir, model, effort: model.startsWith('vibe:') ? 'low' : 'none', budget: 95}))
     g.forEach((c, i) => {
       const got = readForms(b.get(i + 1) ?? []), forms = {}
       for (const p of formItems(c.pieces)) {

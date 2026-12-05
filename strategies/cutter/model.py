@@ -15,6 +15,7 @@ import torch, torch.nn as nn, torch.nn.functional as F
 from tokenizers import Tokenizer, models, trainers, pre_tokenizers
 
 KINDS = ['main', 'sub', 'rel', 'nonfinite', 'paren', 'literal']
+STYLES = ['<qwen4-35b-a3b>', '<deepseek-flash>']  # the writer of the labels, given as the first unit: the cut style to imitate
 MAXTOK = 512
 
 
@@ -99,7 +100,7 @@ def encode(tokzr, units, idx):
 def train_tokenizer(rows, path, vocab=6000):
     tk = Tokenizer(models.BPE(unk_token='[UNK]'))
     tk.pre_tokenizer = pre_tokenizers.Sequence([])
-    tr = trainers.BpeTrainer(vocab_size=vocab, special_tokens=['[PAD]', '[BOS]', '[UNK]'], min_frequency=2)
+    tr = trainers.BpeTrainer(vocab_size=vocab, special_tokens=['[PAD]', '[BOS]', '[UNK]'] + STYLES, min_frequency=2)
     def it():
         for r in rows:
             u, _ = units_of(r['text'], r['spans'])
@@ -127,7 +128,7 @@ def concat(a, b):
         pieces.append({'id': pid, 'kind': p['kind'], 'joint': [i + wo for i in p['joint']], 'words': [i + wo for i in p['words']]})
         t = b['attachments'].get(p['id'])
         if t is not None: att[pid] = t + wo if isinstance(t, int) else t
-    return {'text': text, 'spans': spans, 'pieces': pieces, 'attachments': att}
+    return {'text': text, 'spans': spans, 'pieces': pieces, 'attachments': att, 'writer': a.get('writer')}
 
 
 def batchify(items, device):
@@ -144,8 +145,13 @@ def batchify(items, device):
     return [t.to(device) for t in (tok, tm, widx, wm_none)], [l.to(device) for l in lab]
 
 
+STYLE = None  # set by predict --style; in training the row's writer
+
+
 def prep(tokzr, row, with_labels=True):
     u, idx = units_of(row['text'], row['spans'])
+    style = STYLE or ('<%s>' % row['writer'] if row.get('writer') else None)
+    if style in STYLES: u, idx = [style] + u, [i + 1 for i in idx]
     tok, widx = encode(tokzr, u, idx)
     if len(tok) > MAXTOK: return None
     if not with_labels: return (tok, widx)
@@ -177,6 +183,7 @@ def decode(role, kind, a, t, n):
         if not words: words, joint = joint, []
         if kd == 'literal': words, joint = sorted(ws), []
         pieces.append((a0, kd, joint, words))
+    pieces = repair(pieces)
     lines, att = [], {}
     for k, (a0, kd, joint, words) in enumerate(pieces):
         pid = f'P{k + 1}'
@@ -186,6 +193,45 @@ def decode(role, kind, a, t, n):
         j = int(sc[:n + 1].argmax())
         att[pid] = 'none' if j == 0 else j
     return lines, att
+
+
+def repair(pieces):
+    """Make a decoded cut pass the code check (cut-then-read checkCut): a literal is one run; a joint is the run right
+    before the piece's first word (other joint words become words); a piece that crosses another piece's gap is merged
+    into it. pieces: [(anchor, kind, joint, words)], returned in the order of their first word."""
+    ps = [[k, sorted(j), sorted(w)] for _, k, j, w in pieces]
+    for _ in range(20):
+        changed = False
+        for p in ps:
+            k, j, w = p
+            if k == 'literal' and (j or w[-1] - w[0] + 1 != len(w)):
+                p[0] = 'main' if j or w[-1] - w[0] + 1 != len(w) else k
+                if j: p[2] = sorted(j + w); p[1] = []
+                changed = True; continue
+            if j:
+                first = w[0]; run = []
+                x = first - 1
+                while x in j: run.insert(0, x); x -= 1
+                if run != j:
+                    p[1] = run; p[2] = sorted(set(w) | (set(j) - set(run))); changed = True
+        # gaps
+        merged = False
+        for p in ps:
+            w = p[2]
+            for a, b in zip(w, w[1:]):
+                if b == a + 1: continue
+                lo, hi = a + 1, b - 1
+                for q in ps:
+                    if q is p: continue
+                    allq = q[1] + q[2]
+                    inside = [x for x in allq if lo <= x <= hi]
+                    if inside and len(inside) != len(allq):
+                        p[2] = sorted(set(p[2]) | set(allq)); ps.remove(q); merged = True; break
+                if merged: break
+            if merged: break
+        if not changed and not merged: break
+    ps.sort(key=lambda p: min(p[1] + p[2]))
+    return [(min(p[1] + p[2]), p[0], p[1], p[2]) for p in ps]
 
 
 def run_predict(model, tokzr, rows, device, bs=32):
@@ -216,6 +262,8 @@ def main():
     ap.add_argument('--input'); ap.add_argument('--output'); ap.add_argument('--epochs', type=int, default=60)
     ap.add_argument('--d', type=int, default=192); ap.add_argument('--layers', type=int, default=4); ap.add_argument('--vocab', type=int, default=6000)
     ap.add_argument('--lr', type=float, default=5e-4); ap.add_argument('--bs', type=int, default=32); ap.add_argument('--concat', type=float, default=0.5)
+    ap.add_argument('--drop', type=float, default=0.1); ap.add_argument('--init', default=None); ap.add_argument('--cutdata', default=None)
+    ap.add_argument('--style', default=None)
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu'); ap.add_argument('--seed', type=int, default=1)
     args = ap.parse_args()
     dev = torch.device(args.device)
@@ -224,9 +272,20 @@ def main():
         load = lambda f: [json.loads(l) for l in open(os.path.join(args.data, f)) if l.strip()]
         train, dv = load('train.jsonl'), load('dev.jsonl')
         os.makedirs(args.out, exist_ok=True)
-        tokzr = train_tokenizer(train, os.path.join(args.out, 'tokenizer.json'), args.vocab)
-        cfg = dict(vocab=tokzr.get_vocab_size(), d=args.d, layers=args.layers, heads=4, ff=args.d * 8 // 3)
-        model = Cutter(**cfg).to(dev)
+        if args.init:
+            import shutil
+            shutil.copy(os.path.join(args.init, 'tokenizer.json'), os.path.join(args.out, 'tokenizer.json'))
+            tokzr = Tokenizer.from_file(os.path.join(args.out, 'tokenizer.json'))
+            ck = torch.load(os.path.join(args.init, 'encoder.pt'), map_location='cpu')
+            cfg = dict(ck['cfg']); cfg['drop'] = args.drop
+            model = Cutter(**cfg)
+            missing = model.load_state_dict({k: v.float() for k, v in ck['state'].items() if not k.startswith(('rolehead', 'starthead'))}, strict=False)
+            print(f'encoder from {args.init}; new heads: {len(missing.missing_keys)} tensors', flush=True)
+            model.to(dev)
+        else:
+            tokzr = train_tokenizer(train, os.path.join(args.out, 'tokenizer.json'), args.vocab)
+            cfg = dict(vocab=tokzr.get_vocab_size(), d=args.d, layers=args.layers, heads=4, ff=args.d * 8 // 3, drop=args.drop)
+            model = Cutter(**cfg).to(dev)
         nparam = sum(p.numel() for p in model.parameters())
         print(f'params {nparam/1e6:.2f}M; train {len(train)} dev {len(dv)}', flush=True)
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
@@ -258,7 +317,11 @@ def main():
                 best = ex
                 torch.save({'cfg': cfg, 'state': {k: v.half() for k, v in model.state_dict().items()}}, os.path.join(args.out, 'model.pt'))
         print(f'best dev exact {best:.3f}; model.pt {os.path.getsize(os.path.join(args.out, "model.pt"))/1e6:.1f} MB', flush=True)
+    elif args.cmd == 'pretrain':
+        pretrain(args, dev)
     elif args.cmd == 'predict':
+        global STYLE
+        STYLE = ('<%s>' % args.style) if args.style else None
         ck = torch.load(os.path.join(args.ckpt, 'model.pt'), map_location='cpu')
         model = Cutter(**ck['cfg']); model.load_state_dict({k: v.float() for k, v in ck['state'].items()}); model.to(dev)
         tokzr = Tokenizer.from_file(os.path.join(args.ckpt, 'tokenizer.json'))
@@ -269,6 +332,49 @@ def main():
         with open(args.output, 'w') as f:
             for o in out: f.write(json.dumps(o) + '\n')
         print(f'predicted {len(rows)} texts in {dt:.2f}s on {args.device} ({1000*dt/max(1,len(rows)):.1f} ms per text)')
+
+
+def pretrain(args, dev):
+    """Encoder pretraining on syntax labels: per word, the wire type and key that place it (rolehead) and whether it
+    starts a new wire (starthead). --data: pretrain.jsonl of pretrain-data.mjs; --cutdata: the rephrasing folder (its
+    train texts join the tokenizer's training texts). Saves <out>/tokenizer.json and <out>/encoder.pt."""
+    random.seed(args.seed); torch.manual_seed(args.seed)
+    rows = [json.loads(l) for l in open(args.data) if l.strip()]
+    cut = [json.loads(l) for l in open(os.path.join(args.cutdata, 'train.jsonl')) if l.strip()]
+    os.makedirs(args.out, exist_ok=True)
+    tokzr = train_tokenizer(cut + rows, os.path.join(args.out, 'tokenizer.json'), args.vocab)
+    roles = sorted({r for x in rows for r in x['roles']}); ri = {r: i for i, r in enumerate(roles)}
+    cfg = dict(vocab=tokzr.get_vocab_size(), d=args.d, layers=args.layers, heads=4, ff=args.d * 8 // 3, drop=args.drop)
+    model = Cutter(**cfg); d = args.d
+    model.rolehead = nn.Linear(d, len(roles)); model.starthead = nn.Linear(d, 2); model.to(dev)
+    print(f'pretrain: {len(rows)} messages, {len(roles)} roles, vocab {cfg["vocab"]}', flush=True)
+    items = []
+    for x in rows:
+        u, idx = units_of(x['text'], x['spans']); tok, widx = encode(tokzr, u, idx)
+        if len(tok) <= MAXTOK: items.append((tok, widx, ([ri[r] for r in x['roles']], x['starts'], [], [])))
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    total = math.ceil(len(items) / args.bs) * args.epochs
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, s / 300) * 0.5 * (1 + math.cos(math.pi * min(1, s / total))))
+    t0 = time.time(); step = 0
+    for ep in range(args.epochs):
+        random.shuffle(items); model.train(); tot = 0; acc = 0; n = 0
+        for s0 in range(0, len(items), args.bs):
+            b = items[s0:s0 + args.bs]
+            inputs, labs = batchify(b, dev)
+            tok, tm, widx, wm = inputs
+            pos = torch.arange(tok.size(1), device=dev)[None]
+            h = model.norm(model.enc(model.emb(tok) + model.pos(pos), src_key_padding_mask=~tm))
+            hw = torch.gather(h, 1, widx[..., None].expand(-1, -1, h.size(-1)))
+            lr_, ls_ = labs[0], labs[1]
+            out_r = model.rolehead(hw); out_s = model.starthead(hw)
+            loss = F.cross_entropy(out_r.reshape(-1, len(roles)), lr_.reshape(-1), ignore_index=-100) + F.cross_entropy(out_s.reshape(-1, 2), ls_.reshape(-1), ignore_index=-100)
+            opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step(); step += 1
+            m = lr_ != -100; acc += (out_r.argmax(-1)[m] == lr_[m]).sum().item(); n += m.sum().item(); tot += loss.item()
+            if step % 500 == 0:
+                print(f'ep {ep+1} step {step}/{total} loss {tot/500:.3f} role acc {acc/max(1,n):.3f} {time.time()-t0:.0f}s', flush=True); tot = acc = n = 0
+                if mem_available_gb() < 10: raise SystemExit('MemAvailable < 10 GB: stopped')
+    torch.save({'cfg': cfg, 'roles': roles, 'state': {k: v.half() for k, v in model.state_dict().items()}}, os.path.join(args.out, 'encoder.pt'))
+    print(f'saved encoder.pt; {time.time()-t0:.0f}s', flush=True)
 
 
 def cut_lines(r):
