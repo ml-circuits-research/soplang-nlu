@@ -33,3 +33,29 @@ test('E1 training records and reading agree on 200 dev messages (records v6)', {
   assert.deepEqual([res.total.fields, res.total.scores, res.total.legality, res.total.loop], [0, 0, 0, 0])
   assert.equal(res.forced['records whose loop decision has another kind or rank'] ?? 0, 0)
 })
+
+// --ctx-role (eval-results/2026-12-05-c19-ctx-role): the contextual word-role channel. The records' channel is made by the
+// tagger saved in the model (tagger.py annotate --model), as the reader runs it; then the same replay. E1_PARITY_CTX_RUN:
+// a model with the channel (default the c19 run); the record flags of v16 (--valid-rules 1 --held-conjuncts).
+const ctxRun = process.env.E1_PARITY_CTX_RUN ?? E + '/runs/v16ns-ka-c19'
+const haveCtx = [py, E + '/dev.jsonl', ctxRun + '/model.pt', R + '/stations.jsonl'].every(f => existsSync(f))
+
+test('E1 --ctx-role: training records and reading agree on 200 dev messages (records v6, v16 flags)', {skip: !haveCtx && 'local data or ctx-role model missing', timeout: 3600000}, () => {
+  const out = E + '/parity/test-ctx'
+  mkdirSync(out, {recursive: true})
+  const env = {...process.env, CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '1'}
+  const S = root + 'strategies/brainvss/e1'
+  const st = [R + '/stations.jsonl', R + '/stations-fresh-f.jsonl'].join(',')
+  const flags = ['--rp', '--mwire', '--parity2', '--valid-rules', '1', '--held-conjuncts']
+  execFileSync(py, [S + '/prep.py', 'eval', E + '/dev.jsonl', st, out + '/dev200', '--workers', '1', '--live', ...flags, '--limit', '200'], {env, stdio: 'pipe', maxBuffer: 1 << 26})
+  execFileSync(py, [root + 'strategies/brainvss/ctxrole/tagger.py', 'annotate', '--records', out + '/dev200', '--model', ctxRun, '--device', 'cpu', '--threads', '2'], {env, stdio: 'pipe', maxBuffer: 1 << 26})
+  let failed = null
+  try {
+    execFileSync(py, [S + '/rootcause/parity_check.py', ctxRun, out + '/dev200', E + '/dev.jsonl', out + '/dev200-parity.json',
+      ...flags, '--stations', st, '--forced', '--tol', '0.005', '--fail'], {env, stdio: 'pipe', maxBuffer: 1 << 26})
+  } catch (e) { failed = e }
+  const res = JSON.parse(readFileSync(out + '/dev200-parity.json', 'utf8'))
+  assert.equal(failed, null, 'parity differences: ' + JSON.stringify(res.total) + ' ' + JSON.stringify(res.fields_differ).slice(0, 2000))
+  assert.deepEqual([res.total.fields, res.total.scores, res.total.legality, res.total.loop], [0, 0, 0, 0])
+  assert.equal(res.forced['records whose loop decision has another kind or rank'] ?? 0, 0)
+})

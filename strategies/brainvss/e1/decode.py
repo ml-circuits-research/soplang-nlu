@@ -89,7 +89,14 @@ class Reader:
                     C=a.get('C', 64), C2=a.get('C2', 64), CK=a.get('CK', 64), lex_rows=a.get('lex_rows', 0), kind_rows=a.get('kind_rows', 0), no_stations=a.get('no_stations', False),
                     dist_dim=a.get('dist_dim', 64) if a.get('dist_stars') else 0, dist_scale=a.get('dist_scale', 2.0),
                     msg_star=a.get('msg_star', False), msg_decay=a.get('msg_star_decay', 0.8), msg_max=a.get('msg_star_max', 0),
-                    kind_attn=a.get('kind_attn', 0), kind_attn_dk=a.get('kind_attn_dk', 16), kind_attn_passes=a.get('kind_attn_passes', 1))
+                    kind_attn=a.get('kind_attn', 0), kind_attn_dk=a.get('kind_attn_dk', 16), kind_attn_passes=a.get('kind_attn_passes', 1),
+                    ctx_roles=a.get('ctx_roles', 0))
+        # --ctx-role: the word-role tagger saved in model.pt (strategies/brainvss/ctxrole/tagger.py), run on every message read
+        self.ctagger = None
+        if a.get('ctx_roles', 0):
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ctxrole'))
+            import tagger as CT
+            self.ctagger = CT.from_ck(ck['ctx_role'], 'cpu'); self.CT = CT
         # --fast (SPEED.md "Reading": the same readings up to float rounding): FastMem's real products by numpy, the eight
         # votes in one route() call (model.batch_votes), the beam's hypotheses side by side with one run() per round
         # (drive_many) and the message's context cache (answer); off: the reading as before, bit for bit
@@ -131,6 +138,11 @@ class Reader:
             self.lexr = [int(m.lexrow[self.widx[w]]) if w in self.widx else m.lex_rows for w in toks]
         # --kind-lex: each token's row of the kind table by its text (unknown or rare words: the unseen row)
         krow = torch.as_tensor([int(m.kindrow[self.widx[w]]) if w in self.widx else m.kind_rows for w in toks]) if m.kind_rows else None
+        # --ctx-role: the tagger's channel from the words and the gap atoms, as tagger.py annotate gives the records (float16)
+        crole = None
+        if m.ctx_roles:
+            crole = torch.as_tensor(self.CT.channel(*self.ctagger, [(list(words), [gap_atom(gaps[q]) for q in range(n + 1)])])[0].astype(np.float32))
+        self.crole = crole
         gv = {'': 0}; gb, ga = [], []
         for q in range(n + 1):
             gb.append(gv.setdefault(gap_atom(gaps[q]), len(gv))); ga.append(gv.setdefault(gap_atom(gaps[q + 1]) if q + 1 <= n else '', len(gv)))
@@ -142,7 +154,7 @@ class Reader:
         P = P.astype(np.float16).astype(np.float32)     # as the training records store them (prep.py: float16); found by rootcause/parity_check.py
         L = torch.arange(n + 1)
         with torch.no_grad():
-            kap, pi = m.kinds(torch.arange(n + 1), L, n - L, torch.as_tensor(P), torch.as_tensor(gb), torch.as_tensor(ga), krow=krow)
+            kap, pi = m.kinds(torch.arange(n + 1), L, n - L, torch.as_tensor(P), torch.as_tensor(gb), torch.as_tensor(ga), krow=krow, crole=crole)
             self.kap, self.pi = kap, pi
             self.ksw = m.T[4] * kap; self.stepw = pi @ m.thP
         self.n = n
@@ -196,6 +208,8 @@ class Reader:
             out.update(wl0=m.W[s[1]] if s[0] == 'w' else torch.zeros(D, dtype=torch.complex64), wl1=m.W[min(s[1] + 1, self.n) if s[0] == 'w' else cur])
         if m.lex_rows:
             out.update(lw0=self.lexr[s[1]] if s[0] == 'w' else m.lex_rows + 1, lw1=self.lexr[min(s[1] + 1, self.n) if s[0] == 'w' else cur])
+        if m.ctx_roles:     # --ctx-role: as model.resolve (the incoming word's channel, zero for a constellation; the next word's, or the current one)
+            out.update(cr0=self.crole[s[1]] if s[0] == 'w' else torch.zeros(m.ctx_roles), cr1=self.crole[min(s[1] + 1, self.n) if s[0] == 'w' else cur])
         if m.stack:
             vx = self.view(H, h, p_s, mem); out['child_X'] = vx['child']
             if m.starread: out['star_X'] = vx['star']
@@ -244,6 +258,7 @@ class Reader:
                  picur=st('picur'), nheld=tn('nheld'), rank=tn('rank'), allowed=st('allowed'))
         if self.m.look_lex: c['wl0'] = st('wl0'); c['wl1'] = st('wl1')
         if self.m.lex_rows: c['lw0'] = tn('lw0'); c['lw1'] = tn('lw1')
+        if self.m.ctx_roles: c['cr0'] = st('cr0'); c['cr1'] = st('cr1')
         if self.m.stack:
             if self.m.starread: c['star_X'] = st('star_X'); c['star_H'] = st('star_H')
             for k in ('child_X', 'ko_H', 'kprev_H', 'Rprev_H', 'pathpre_H', 'empty_H', 'child_H', 'ko_A', 'last_A', 'empty_A', 'child_A', 'kn1', 'kn2'): c[k] = st(k)

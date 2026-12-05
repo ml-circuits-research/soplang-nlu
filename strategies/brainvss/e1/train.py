@@ -74,7 +74,7 @@ def rec_cur(b):
 
 
 def forward(model, b, want_cos=True):
-    kap, pi = model.kinds(b['wid'], b['left'], b['right'], b['post'], b['gb'], b['ga'])
+    kap, pi = model.kinds(b['wid'], b['left'], b['right'], b['post'], b['gb'], b['ga'], crole=b.get('crole'))
     piY = model.child_kinds(b, kap)
     c = model.resolve(b, kap, pi, piY)
     logits, addr, gates, Dr, g = model.core(c)
@@ -313,7 +313,7 @@ def evaluate(model, D, dev, bs=256, limit=0):
 # the arguments that fix the model's shape and inputs: an --eval-only run takes them from the --init model, not from the command line
 ARCH_ARGS = ('D', 'M', 'C', 'C2', 'CK', 'gm', 'lex', 'kind_lex', 'no_stations', 'dist_stars', 'dist_dim', 'dist_scale', 'look_lex', 'starread', 'starread_lin', 'pairlin', 'coord', 'holder', 'stack', 'rp', 'beacon_phase',
              'one_softmax', 'joint', 'joint_norm', 'msg_star', 'msg_star_decay', 'msg_star_max',
-             'kind_attn', 'kind_attn_dk', 'kind_attn_passes')
+             'kind_attn', 'kind_attn_dk', 'kind_attn_passes', 'ctx_role')
 
 
 def main():
@@ -374,6 +374,10 @@ def main():
                     'on the first-level kind distributions, added to the kind logits by a map that starts at zero (model.kind_attend; 0: off)')
     ap.add_argument('--kind-attn-dk', type=int, default=16, help='with --kind-attn: query and key numbers per head')
     ap.add_argument('--kind-attn-passes', type=int, default=1, help='with --kind-attn: attention passes, each with its own tables, each on the updated kinds')
+    ap.add_argument('--ctx-role', default='', help='eval-results/2026-12-05-c19-ctx-role: the contextual word-role channel of the tagger in this folder '
+                    '(strategies/brainvss/ctxrole/tagger.py, tagger.pt) joins the word kinds and the word-key logits, beside the static tables; the records '
+                    'need their channel (<prefix>.ctxrole.npy, tagger.py annotate; the eval set\'s made by this tagger). The tagger is saved in model.pt, '
+                    'so the reader runs it on the words it reads')
     ap.add_argument('--pairlin', action='store_true', help='the two pair codes also read by a linear map beside G1, G2 (zero at the start)')
     ap.add_argument('--fast-real', action='store_true', help='SPEED.md: Re(x @ Y^H) and real-weighted mixes of complex stars as real matmuls (the same numbers up to float rounding)')
     ap.add_argument('--fast-votes', action='store_true', help='SPEED.md: the stack parts\' eight route-book votes in one pass sharing the terms the type tried does not change (the same numbers up to float rounding)')
@@ -426,12 +430,29 @@ def main():
         cnt = np.bincount(TR.toks[ti], minlength=len(words))[:len(words)]; keepk = np.nonzero(cnt >= a.kind_lex)[0]; kind_rows = len(keepk)
         kindrow = np.full(len(words), kind_rows, np.int64); kindrow[keepk] = np.arange(kind_rows)
     a.kind_rows = kind_rows
+    ctab = None
+    if a.ctx_role:      # --ctx-role: the tagger (saved in model.pt for the reader) and the records' channel, made by it (eval) or by the fold taggers (train)
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ctxrole'))
+        import tagger as CT
+        if a.init: ctab = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('ctx_role')
+        if ctab is None or not a.eval_only:
+            ctab = torch.load(os.path.join(a.ctx_role, 'tagger.pt'), map_location='cpu', weights_only=False)
+        import hashlib
+        tsha = hashlib.sha1(open(os.path.join(a.ctx_role, 'tagger.pt'), 'rb').read()).hexdigest() if os.path.exists(os.path.join(a.ctx_role, 'tagger.pt')) else None
+        for nm, D_, pre in (('train', TR, a.train), ('eval', EV, a.eval)):
+            if D_.crole is None: raise SystemExit('--ctx-role: %s records have no channel: run strategies/brainvss/ctxrole/tagger.py annotate --records %s' % (nm, pre))
+            meta = json.load(open(pre + '.ctxrole.json'))
+            if meta.get('reader_sha1') != tsha: raise SystemExit('--ctx-role: %s channel made with another reader tagger (%s)' % (nm, meta.get('reader')))
+            if D_.crole.shape != (len(D_.toks), CT.NOUT): raise SystemExit('--ctx-role: %s channel shape %s' % (nm, D_.crole.shape))
+            print('ctx-role: %s channel %s (folds %s)' % (nm, pre + '.ctxrole.npy', meta.get('messages')), flush=True)
+        a.ctx_roles = CT.NOUT
+    else: a.ctx_roles = 0
     model = E1(a.D, W, G, M=a.M, beacon_raw=not a.beacon_phase, holder=a.holder, stack=a.stack, coord=a.coord, gm=a.gm, pairlin=a.pairlin, rp=a.rp, starread=a.starread,
                 fast_real=a.fast_real, fast_votes=a.fast_votes, starread_lin=a.starread_lin, look_lex=a.look_lex,
                 C=a.C, C2=a.C2, CK=a.CK, lex_rows=lex_rows, kind_rows=kind_rows, no_stations=a.no_stations,
                 dist_dim=a.dist_dim if a.dist_stars else 0, dist_scale=a.dist_scale,
                 msg_star=a.msg_star, msg_decay=a.msg_star_decay, msg_max=a.msg_star_max,
-                kind_attn=a.kind_attn, kind_attn_dk=a.kind_attn_dk, kind_attn_passes=a.kind_attn_passes).to(dev)
+                kind_attn=a.kind_attn, kind_attn_dk=a.kind_attn_dk, kind_attn_passes=a.kind_attn_passes, ctx_roles=a.ctx_roles).to(dev)
     dtab = None
     if a.dist_stars:    # the vectors table: the --init model's own when it has one (an evaluation reads what was trained), else the folder's
         if a.init: dtab = torch.load(os.path.join(a.init, 'model.pt'), map_location='cpu', weights_only=False).get('dist')
@@ -525,7 +546,7 @@ def main():
             et = time.time()
             epoch_dir = os.path.join(a.out, 'epoch-%d' % epoch); os.makedirs(epoch_dir, exist_ok=True)
             torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps,
-                        **({'dist': dtab} if dtab is not None else {})}, os.path.join(epoch_dir, 'model.pt'))
+                        **({'dist': dtab} if dtab is not None else {}), **({'ctx_role': ctab} if ctab is not None else {})}, os.path.join(epoch_dir, 'model.pt'))
             epoch_res = {'args': vars(a), 'epoch': epoch, 'steps': step,
                          'train seconds': round(time.time() - t1 - epoch_eval_s),
                          'dev split (teacher forcing)': evaluate(model, Sub(TR, devsplit), dev, limit=a.eval_limit)}
@@ -533,7 +554,7 @@ def main():
             print('epoch checkpoint:', epoch_dir, flush=True)
             epoch_eval_s += time.time() - et
     train_s = time.time() - t1 - epoch_eval_s
-    if not a.eval_only: torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps, **({'dist': dtab} if dtab is not None else {})}, a.out + '/model.pt')
+    if not a.eval_only: torch.save({'state': model.state_dict(), 'args': vars(a), 'words': words, 'gaps': gaps, **({'dist': dtab} if dtab is not None else {}), **({'ctx_role': ctab} if ctab is not None else {})}, a.out + '/model.pt')
     res = {'args': vars(a), 'learned parameters': sum(nparam.values()), 'parameters by tensor': nparam, 'train messages': int(len(order)),
            'steps': step, 'train seconds': round(train_s), 'log': log[-5:],
            'forbidden key records seen': int(nforb)}

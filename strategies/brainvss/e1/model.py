@@ -104,7 +104,7 @@ class GateMem(nn.Module):
 class E1(nn.Module):
     def __init__(self, D, W, G, C=64, C2=64, CK=64, M=256, beacon_raw=True, dist=True, holder=False, stack=False, coord=False, gm=0, pairlin=False, rp=False, starread=0,
                  fast_real=False, fast_votes=False, starread_lin=False, look_lex=False, lex_rows=0, kind_rows=0, no_stations=False, dist_dim=0, dist_scale=2.0,
-                 msg_star=False, msg_decay=0.8, msg_max=0, kind_attn=0, kind_attn_dk=16, kind_attn_passes=1):
+                 msg_star=False, msg_decay=0.8, msg_max=0, kind_attn=0, kind_attn_dk=16, kind_attn_passes=1, ctx_roles=0):
         super().__init__()
         # SPEED.md, exact speed-ups (the same numbers up to float rounding; off by default): fast_real computes every Re(x @ Y^H)
         # and real-weighted mix of complex stars as real matmuls; fast_votes computes stack_gates' eight route-book votes
@@ -283,6 +283,19 @@ class E1(nn.Module):
             self.KAk = nn.Parameter(torch.as_tensor(rng_.normal(0, 1, (P_, C, H * dk)).astype(np.float32)))
             self.KAr = nn.Parameter(torch.zeros(P_, H, 2 * KA_NB + 1))
             self.KAo = nn.Parameter(torch.zeros(P_, H * C, C))
+        # --ctx-role (eval-results/2026-12-05-c19-ctx-role): a contextual word-role channel from a small tagger
+        # (strategies/brainvss/ctxrole/tagger.py) that reads the whole message: per token, the distribution over the word's
+        # roles in the circuit (wire type and key, the clause form of a verb) and the probability that it starts a value
+        # (ctx_roles numbers; zeros for </s>). It is added beside the static tables, which stay: (a) to the first-level kind
+        # scores before their softmax, crole @ TRC (ctx_roles x C), so a word's kind hears its role in this place and not only
+        # its per-word row and its window; (b) to the route book's key logits of the word keys, as --lex adds its rows, for
+        # the incoming word (zero for a constellation) and the next word: cr0 @ TRK[0] + cr1 @ TRK[1]. Both start at zero, so
+        # a model started from an init reads exactly as the init at step 0. The channel comes in with the batch (b['crole'],
+        # train.py from the records' .ctxrole.npy) or from the tagger at read time (decode.py prepare). Made last (no random draws).
+        self.ctx_roles = ctx_roles
+        if ctx_roles:
+            self.TRC = nn.Parameter(torch.zeros(ctx_roles, C)); self.TRK = nn.Parameter(torch.zeros(2, ctx_roles, 9))
+            if not lex_rows: self.register_buffer('wkidx', torch.tensor([KEYS.index(k) for k in ('head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse')]), persistent=False)
         for m_ in self.modules():
             if isinstance(m_, GateMem): m_.fast = fast_real
 
@@ -382,9 +395,10 @@ class E1(nn.Module):
         o = o.transpose(1, 2).reshape(B, L, H * C)[seg, left]
         return o @ self.KAo[p]
 
-    def kinds(self, wid, left, right, post, gb, ga, krow=None):
+    def kinds(self, wid, left, right, post, gb, ga, krow=None, crole=None):
         """kinds of a run of messages' tokens (left/right: tokens to the message's start/end); krow: with --kind-lex, each
-        token's row of TK when wid does not index the model's vocabulary (decode.py: by the word's text)"""
+        token's row of TK when wid does not index the model's vocabulary (decode.py: by the word's text); crole: with
+        --ctx-role, each token's role channel (n, ctx_roles)"""
         if self.no_stations: post = torch.zeros_like(post)
         hv = self._mix(post, self.Hs)
         n = len(wid); ar = torch.arange(n, device=wid.device)
@@ -401,6 +415,8 @@ class E1(nn.Module):
         sc = self.beta_k * self._re(x, Kc) / self.D
         if self.msg_star:       # --msg-star: the whole message's context joins the kind scores (zero at the start)
             F = self.msg_context(wid, left, right, ga); sc = sc + self.msg_scores(F, self.UM)
+        if self.ctx_roles:      # --ctx-role: the contextual role channel joins the kind scores (zero at the start)
+            sc = sc + crole @ self.TRC
         if self.kind_rows:      # --kind-lex: the word's own row joins the window's scores
             if krow is None:
                 V_ = len(self.kindrow); krow = torch.where(wid < V_, self.kindrow[wid.clamp(max=V_ - 1)], torch.full_like(wid, self.kind_rows))
@@ -479,6 +495,8 @@ class E1(nn.Module):
         if self.lex_rows and 'lw0' in c:        # --lex: the per-word evidence on the word keys (none from a constellation's own row)
             ev = self.TL[0][c['lw0'].clamp(max=self.lex_rows)] * (c['lw0'] <= self.lex_rows)[:, None] + self.TL[1][c['lw1']]
             lg = lg.index_add(1, self.wkidx, ev)
+        if self.ctx_roles and 'cr0' in c:       # --ctx-role: the role channel of the incoming word (zero for a constellation) and of the next word
+            lg = lg.index_add(1, self.wkidx, c['cr0'] @ self.TRK[0] + c['cr1'] @ self.TRK[1])
         logits = lg.masked_fill(~c['allowed'], -1e9)
         return logits, addr, Dr, g, q1, q2, tX, qs
 
@@ -699,6 +717,10 @@ class E1(nn.Module):
             row = lambda t: torch.where(wid[t] < V_, self.lexrow[wid[t].clamp(max=V_ - 1)], torch.full_like(t, self.lex_rows))
             nxt = torch.where(isword, torch.where(b['right'][sw_] >= 1, sw_ + 1, sw_), rec[:, C_CUR])
             out.update(lw0=torch.where(isword, row(sw_), torch.full_like(sw_, self.lex_rows + 1)), lw1=row(nxt))
+        if self.ctx_roles:  # --ctx-role: the channel of the incoming word (zero for a constellation) and of the next word, as --lex
+            cr = b['crole']; sw_ = stok.clamp_min(0)
+            nxt = torch.where(isword, torch.where(b['right'][sw_] >= 1, sw_ + 1, sw_), rec[:, C_CUR])
+            out.update(cr0=cr[sw_] * isword[:, None], cr1=cr[nxt])
         if self.stack:
             ones = torch.ones(1, D, dtype=torch.complex64, device=dev)
             lc = b['lastchild']
@@ -764,6 +786,8 @@ class Data:
         em = self.evals[:, 0] if len(self.evals) else np.zeros(0, np.int64)
         self.estart = np.searchsorted(em, np.arange(self.n + 1))
         self._stay = None
+        # --ctx-role: the role channel of every token (tagger.py annotate), when the records have one
+        self.crole = np.load(prefix + '.ctxrole.npy', mmap_mode='r') if os.path.exists(prefix + '.ctxrole.npy') else None
 
     def stay_pairs(self):
         """--one-softmax (variant b): for every OPEN record, the index of the CLOSE record that said "stay" for the same
@@ -814,6 +838,7 @@ class Data:
                    rec=g(rec), rweight=g(M[cloc, 6].astype(np.float32)), rarea=g(M[cloc, 7]), rmsg=g(cloc),
                    term_rec=g(T[:, 0] + csh[tml]), f_rec=g(F[:, 0] + csh[f_msg]), f_out=g(F[:, 1]), f_term=g(f_term), nmsg=nm,
                    marea=g(M[:, 7]))
+        if self.crole is not None: out['crole'] = g(np.asarray(self.crole[tidx], np.float32))
         if getattr(self, 'levels', False):   # train.py --fast-levels: each depth level's rows and wires (as torch.nonzero gives them), one copy
             rdep = Wr[:, 2][wire]; mx = int(rdep.max()) if len(rdep) else 0; lvls = list(range(mx, 0, -1))
             rs = [np.nonzero(rdep == l)[0] for l in lvls]; ws = [np.nonzero(Wr[:, 2] == l)[0] for l in lvls]

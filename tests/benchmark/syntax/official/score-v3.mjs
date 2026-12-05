@@ -22,6 +22,7 @@ import {createHash} from 'node:crypto'
 import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {coreOf, validateSyntax, wordsOf} from '../../../../lib/syntax.mjs'
+import {isProse} from './prose-filter.mjs'
 import {isVariant, normalForm, packageRoot, readCsv, readJsonl, readLabelsBefore, readRunVerdicts, writeCsv} from '../lib.mjs'
 
 const args = process.argv.slice(2), named = {}, files = []
@@ -143,16 +144,19 @@ const cell = () => ({n: 0, accepted: 0, rejected: 0, invalid: 0, unjudged: 0, un
 const count = (c, s) => { c.n++; c[s.state]++ }
 const pct = (a, n) => n ? (100 * a / n).toFixed(1) + '%' : '-'
 const show = c => `${c.accepted} of ${c.n} (${pct(c.accepted, c.n)})${c.unjudged + c.unread ? ` [${c.unjudged} not judged, ${c.unread} not read]` : ''}`
+// normal text (owner decision 2026-12-05): pieces that prose-filter.mjs keeps (code, formulas, tables, markup, logs, data
+// records and texts in another script are out of scope)
+const proseMemo = new Map(), prose = t => proseMemo.get(t) ?? proseMemo.set(t, isProse(t)).get(t)
 const out = {protocol: 3, run: files[0], readers: {}, origins}
 const print = []
 for (const name of readers) {
   const st = status.get(name), r = out.readers[name] = {}
   r.nlu = cell(); r.nluBySource = {}
   for (const m of nlu) { const s = st.get(m.text); count(r.nlu, s); count(r.nluBySource[m.source] ??= cell(), s) }
-  r.real = cell(); r.realBySource = {}; r.realByLength = Object.fromEntries(BUCKETS.map(b => [b, cell()]))
+  r.real = cell(); r.realBySource = {}; r.realByLength = Object.fromEntries(BUCKETS.map(b => [b, cell()])); r.realProse = cell(); r.realNonProse = cell()
   const turns = new Map()
   for (const p of pieces) {
-    const s = st.get(p.text); count(r.real, s); count(r.realBySource[p.source] ??= cell(), s); count(r.realByLength[bucketOf(wordsOf(p.text).length)], s)
+    const s = st.get(p.text); count(r.real, s); count(prose(p.text) ? r.realProse : r.realNonProse, s); count(r.realBySource[p.source] ??= cell(), s); count(r.realByLength[bucketOf(wordsOf(p.text).length)], s)
     const t = turns.get(p.turn) ?? turns.set(p.turn, {capped: p.capped, source: p.source, n: 0, accepted: 0, open: 0}).get(p.turn)
     t.n++; t.accepted += s.state === 'accepted'; t.open += s.state === 'unjudged' || s.state === 'unread'
   }
@@ -169,6 +173,8 @@ print.push('| all | ' + readers.map(n => show(out.readers[n].nlu)).join(' | ') +
 for (const src of Object.keys(out.readers[readers[0]].nluBySource).sort()) print.push(`| ${src} | ` + readers.map(n => show(out.readers[n].nluBySource[src])).join(' | ') + ' |')
 print.push('', `## REAL part per piece: accepted piece occurrences of ${pieces.length}`, '', '| Source or length | ' + readers.join(' | ') + ' |', '| --- |' + readers.map(() => ' ---: |').join(''))
 print.push('| all pieces | ' + readers.map(n => show(out.readers[n].real)).join(' | ') + ' |')
+print.push('| normal text (prose-filter.mjs) | ' + readers.map(n => show(out.readers[n].realProse)).join(' | ') + ' |')
+print.push('| non-prose | ' + readers.map(n => show(out.readers[n].realNonProse)).join(' | ') + ' |')
 for (const src of Object.keys(out.readers[readers[0]].realBySource).sort()) print.push(`| ${src} | ` + readers.map(n => show(out.readers[n].realBySource[src])).join(' | ') + ' |')
 for (const b of BUCKETS) print.push(`| ${b} words | ` + readers.map(n => show(out.readers[n].realByLength[b])).join(' | ') + ' |')
 print.push('', '## REAL part per turn (derived from the pieces)', '', '| Measure | ' + readers.join(' | ') + ' |', '| --- |' + readers.map(() => ' ---: |').join(''))
