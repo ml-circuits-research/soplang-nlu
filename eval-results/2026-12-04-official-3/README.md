@@ -81,3 +81,21 @@ pieces, long lists and the constructions c13 got wrong; `eval-results/2026-12-05
 It gains on 21-40 words and loses on short pieces, so c14 stays installed. Next: a second epoch of v15 (c16), as c14 was for v14.
 Tables: `results-brainvss-c15-rvss-lab-spacy-lab.md`.
 
+## c16 (v15, second epoch), not installed
+
+`v15-ka-c16`: c15 plus a second epoch on the v15 records.
+
+| Measure | c14 | c16 |
+| --- | ---: | ---: |
+| NLU messages | 90.5% | 90.1% |
+| Real pieces | 69.0% | 68.8% |
+| 1-5 / 6-10 / 11-20 words | 86.5 / 80.2 / 65.8% | 84.4 / 78.1 / 66.9% |
+| 21-40 words | 38.7% | 41.3% |
+| 41+ words | 14.0% | 15.1% |
+| Real turns, every piece accepted | 43.8% | 45.3% |
+| Rejected pieces L1 / L3 / L5 | 484 / 904 / 167 | 490 / 921 / 152 |
+
+Better on long pieces and whole turns, worse on short pieces and NLU (net 17 fewer accepted of 6,850), so c14 stays
+installed. More epochs on labels of this kind no longer move the total.
+Tables: `results-brainvss-c16-rvss-lab-spacy-lab.md`.
+
