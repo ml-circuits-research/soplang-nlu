@@ -132,14 +132,49 @@ questions) plus repeats.
 | DeepSeek Flash (Vibe, thinking low) | 11.7k tokens in (about 7.4k of them Vibe's own system prompt), 4.9k out, 22.6 s | about 0.7 calls: about $0.006 at $0.30 / $1.20 per M (estimate; Vibe reports $0), about 15 s of call time; 100 texts in about 5 min with 6 calls at once | 9% of calls: the model tried a tool and Vibe stopped it; repeated automatically |
 | Gemini Hydrogen low (agy) | 13.4k in, 2.2k out (1.7k of it thinking), 10.8 s | about 0.7 calls: about 7 s of call time; 100 texts in about 3 min with 4 calls at once; cost: the agy subscription, no dollars | 0 |
 | Qwen3 Coder Next (kiro) | 0.031 credits, 11.7 s | about 0.02 credits | answers in the wrong format (no block ids, wrong lines); exact 8% on dev |
-| Qwen4-35B-A3B local | see below | | |
+| Qwen4-35B-A3B local (no thinking) | 4.2k in, 0.5k out; about 10 s of server time (calls waited about 4 min behind another agent) | about 4 s of server time; electricity only | answers outside the closed list now and then |
 
 Spent in this experiment: DeepSeek about $4.3 (formalising and probes $3.94, judge about $0.3). agy 315 calls,
 kiro 111 calls (3.4 credits).
 
 ## Local Qwen4-35B-A3B
 
-(filled in below when the GPU was free)
+The server (`tools/local-llm.sh`; started by another session, not by this one, and left running) was shared with
+another agent's long requests. One llama.cpp slot meant every call waited about 4 minutes in the queue. So the local
+model was measured only on a subset: the first 10 measure rows of each bucket 1-10, 11-20 and 21-40
+(`measure-local-subset.jsonl`, 30 rows). It was asked each question alone (probe, v3 questions, no thinking:
+`reasoning_effort` none, batches of up to 12 texts or 330 words). No whole-circuit run was made.
+
+The same 30 rows, the three engines side by side (`agree.mjs`, v3):
+
+| Question (items) | Gemini | DeepSeek | Qwen4 local | All three agree | Right when all three agree | Majority vote |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| clauses (131) | 96.9% | 97.7% | 90.1% | 90.8% | **98.3%** | 96.9% |
+| noun phrases (154) | 95.5% | 96.1% | 93.5% | 97.4% | **96.0%** | 95.5% |
+| coordination (16) | 100% | 100% | 87.5% | 87.5% | **100%** | 100% |
+| ties (352) | 95.5% | 94.9% | 88.4% | 86.1% | **99.0%** | 95.7% |
+
+**Qwen4 alone does not answer pointed questions anywhere near 99.9% right.** Without thinking, it scores 88-94% per
+question against the label. That is below Gemini and DeepSeek on the same rows. Its typical errors:
+
+- "to" before a verb given as an auxiliary;
+- answers outside the closed list ("indirect complement");
+- the start and end of a marker swapped;
+- a participle clause missed ("ranked globally").
+
+The first two can be caught by code (an answer outside the list is already flagged in `problems`) and stated more
+firmly in the questions. Qwen4 with thinking was not tried, because of the shared queue.
+
+**Agreement is the useful signal.** Where all three engines give the same answer, it equals the label on 98-99% of
+clauses, coordinations and ties, and on 96% of noun phrases. The remaining noun-phrase misses are mostly label
+conventions (multi-word heads). The three engines agree on 86-97% of items. A majority vote is no better than
+Gemini alone (95.7% against 95.5% on ties). So the vote should not pick an answer. Unanimity should select the
+items, and so the circuits, that can be trusted. The disputed items go to a repair question or to a judge.
+
+Speed: the server's own work per call was about 1.6 s of prompt reading (about 1,900 tokens/s) and about 65
+tokens/s of writing. The 13 calls for 30 rows took 54k tokens in and 6k out: about 2 minutes of server time, about
+4 s per text. The wall time was 56 minutes, almost all of it waiting behind the other agent's requests. Cost:
+electricity only. On a free server, 1,000 texts would take roughly 1-2 hours for the four questions.
 
 ## Main failure kinds
 
@@ -165,8 +200,8 @@ Recommended use, with a strict check rather than taken as labels directly:
 
 1. Write circuits with Gemini, with the v3 questions.
 2. Ask the same questions of a second and a third cheap engine (local Qwen4, DeepSeek). Keep the circuits where all
-   engines agree on every item. In the probe, items with agreement were right 95-98% of the time against noisy
-   labels.
+   engines agree on every item. In the probe, items on which all three agreed were right 98-99% of the time
+   (noun phrases 96%, mostly label conventions), against noisy labels.
 3. Send only those circuits to the judge. Send texts with disagreement to a repair question on exactly the items in
    dispute.
 
@@ -183,6 +218,7 @@ Before scaling:
 | `dev.jsonl`, `measure.jsonl` | The rows: text, label variants, writer, bucket. |
 | `readings-*.jsonl` | Circuits of each run: id, text, sop, valid, problems, agreement, match. |
 | `probe-*.json` | Each question alone: items, right, by kind, every answer and every miss. |
+| `measure-local-subset.jsonl` | The 30 rows of the local Qwen4 probe. |
 | `readers/` | spaCy and brainVSS c14 circuits of the same texts (`read-segments.mjs` of webmeet-dataset). |
 | `judge/` | The circuits sent to the judge (`packets.jsonl`, `to-judge.csv`) and its verdicts. |
 | `cache/ledger.jsonl` | Every model call: question, engine, tokens, seconds. The prompts and answers stay in `cache/` and are not in git. |
