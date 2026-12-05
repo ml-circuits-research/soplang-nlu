@@ -2,12 +2,16 @@
 
 # rVSS: the current model and what is next
 
-This page: the model rVSS uses now (a19b), what changed on 2026-11-28 and 2026-11-29, its judged results, the
-honest held-out curve, the two-reading rule, and the owner's direction for what comes next. Kind: Explanation.
+This page: the model a19b and what changed since 2026-12-01 (d20 installed, shared reader input and station model),
+what changed on 2026-11-28 and 2026-11-29, the judged results, the honest held-out curve, the two-reading rule, and
+the owner's direction for what comes next. Kind: Explanation.
 
 Every run and setting is in [strategies/rvss/README.md](../../strategies/rvss/README.md); this page is the summary.
 
 ## The model now: a19b
+
+This section describes a19b, the model until 2026-12-01. Since then the installed model is d20: see
+[Changes since 2026-12-01](#changes-since-2026-12-01).
 
 | Item | What |
 | --- | --- |
@@ -17,6 +21,26 @@ Every run and setting is in [strategies/rvss/README.md](../../strategies/rvss/RE
 | Chain | d9f, then dag12, g15, a17, a19b: about 8 epochs in all. |
 | Last data | Set `d19s`: 245,713 messages, nothing held out; judged circuits weigh 3, else spaCy's circuit. |
 | Last step | From a17, 2 epochs at a low learning rate, with the hard-half level-4 corrections in the targets. |
+
+## Changes since 2026-12-01
+
+rVSS's machinery did not change after 2026-12-01; its installed model, its station model and its reader input did.
+Work since then went to [brainVSS](../brainvss/README.md).
+
+| Change | What, and the effect |
+| --- | --- |
+| d20 installed (2026-12-01) | `.local-data/rvss/model/current` → `vsa2k2hmm-d20-e8`: a19b's recipe, 8 epochs on d20, the large set of every labelled row of `webmeet-dataset/syntactic/` ([d20](../../eval-results/2026-11-30-rvss-d20/README.md)). Official v1 GOAL 88.7% against 73.8% for a19b. Back: `ln -sfn vsa2k2hmm-a19b current`. |
+| Reader input (2026-12-02) | Words and gaps now come from `readerInput` of `lib/syntax.mjs`, shared with brainVSS and the training export: the dot of an abbreviation and the colon of a spaced clock time are no longer gaps. |
+| Station model (2026-12-03) | Read from the shared, versioned component `models/stations/webmeet-2026-11-27` instead of the retired hmm-rules folder ([Station model](../project/station-model.md)). The same numbers. |
+| Part-by-part reading (2026-12-03) | The library reads a turn sentence by sentence for every reader, rVSS included. |
+
+| Measure (d20, one reading) | Result |
+| --- | --- |
+| Official v2, NLU / whole real turns | 86.50% / 29.81% ([v2](../../eval-results/2026-12-04-official-2/README.md)) |
+| Official v3, NLU / real pieces | 86.8% / 60.1% (brainVSS c17ns 91.0% / 70.6%; [v3](../../eval-results/2026-12-04-official-3/README.md)) |
+| Speed on the CPU, median per message | 56.1 ms, the fastest reader; 9.1 MB model plus 3.3 MB stations ([speed](../../eval-results/2026-12-03-speed-and-combination/README.md)) |
+
+Not measured yet: streaming of long texts (`stream.py`) with d20.
 
 ## What changed on 2026-11-28
 

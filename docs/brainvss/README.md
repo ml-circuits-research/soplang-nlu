@@ -2,8 +2,8 @@
 
 # brainVSS: the book's whole route book, made recursive
 
-This page: the index of the brainVSS section: what brainVSS is, its design in brief, the state of every part
-(works, failed as tried, not tried yet) and the pages in reading order. Kind: Explanation.
+This page: the index of the brainVSS section: what brainVSS is, its design in brief, the installed model, the state
+of every part (works, failed as tried, not tried yet) and the pages in reading order. Kind: Explanation.
 
 ## brainVSS in five lines
 
@@ -18,8 +18,9 @@ This page: the index of the brainVSS section: what brainVSS is, its design in br
 4. Three aims: keep the book's machinery; give every text, also a long one, a star (an embedding) built as a
    hierarchy of constellations; serve as a **fast verifier** that compares the star built from the text with the
    star compiled from a candidate circuit, wire by wire.
-5. Today brainVSS **places words well and verifies**, but does not yet **group** words into wires as well as rVSS;
-   the owner decided it must become a reader (E1 is that path).
+5. Since 2026-12-01 its reader E1 is the library's brainVSS reader and the project's favourite: on official
+   benchmark v3 it is ahead of spaCy on short NLU messages (91.0% against 89.1%) and behind it on real text (70.6%
+   against 82.3% of real pieces). The goal is above 95% on normal text ([The plan](plan.md)).
 
 Design: [strategies/brainvss/DESIGN.md](../../strategies/brainvss/DESIGN.md). State and plan:
 [strategies/brainvss/PLAN.md](../../strategies/brainvss/PLAN.md). Before you read: [The story](../rvss/story.md)
@@ -40,7 +41,18 @@ Owner's decisions on the design (2026-11-28): kinds keep the station-HMM posteri
 negatives are the judges' rejections plus one-edit corruptions; D = 1024 with blocks for long texts; start with B0
 and B1. Similarity of meaning between words and normalising structure variants are deferred.
 
-## State of every part (2026-11-29)
+## The installed model (2026-12-05)
+
+| Item | Value |
+| --- | --- |
+| Model | c17ns (model 17, trained with pieces cut with no style token), file `v16ns-ka-c17ns-slim`, 27.8 MB, installed 2026-12-05 17:36 |
+| Official v3 | NLU 91.0%, real pieces 70.6%, normal text 71.2% (spaCy 89.1%, 82.3%, 83.6%) |
+| Why this one | The first model since c14 better on both parts; c18 after it is level, c19 is being measured |
+| Reading | One reading by default (greedy, beam as fallback), up to three on request; CPU only |
+
+What changed to get there, with numbers: [The models](models.md). How it reads: [How the reader reads](reader.md).
+
+## State of every part (2026-11-29, with later rows)
 
 Measured on fresh sample f, whose texts every brainVSS model held out of training. The fair rVSS reference is the
 held-out rVSS (67.5% exact on webmeet, 72% on general), not a19b. Pairs of numbers are webmeet / general.
@@ -57,33 +69,50 @@ held-out rVSS (67.5% exact on webmeet, 72% on general), not a19b. Pairs of numbe
 | B3r | **Failed** with about 10 candidates for the verifiers to choose from; works between spaCy and a19b. |
 | E1 | **Runs**, the book's reader, far below rVSS: 47.7% / 52.7% exact. |
 | E1c | **Small gain** from Astra's changes: best 53.1% / 55.7% exact. |
+| E1 as the library reader | **Works** (2026-12-01 on): after the root-cause repairs, the per-word tables, attention over the message and real-text data. Official v3: NLU 91.0%, real pieces 70.6% (c17ns). |
+| Word-role tagger channel | **Under measurement** (c19, 2026-12-05). |
+| Cut long texts, read pieces, join | **Experiment**: 36-42% of 50 long texts against 22% whole. |
 | B2c, learned cleanup | **Not tried yet.** |
 | Typed span critic | **Not tried yet.** |
 
 ## The pages
 
-Read them in this order; each ends with a link to the next.
+Read them in this order; each ends with a link to the next. Pages 1-6 describe the state since 2026-12-01; pages
+7-9 the experiments of 2026-11-28 to 2026-11-30.
 
-1. [What works: B0, B1, B2](experiments-working.md): long-text blocks, placement, the verifier, and the beacon.
-   *Reference.*
-2. [What failed as tried, and why](experiments-failed.md): r0, r0b, B3, B3c v1-v2, B3r, each with its cause.
-   *Reference.*
-3. [E1 and E1c: the book's reader](e1.md): the gates, held-aside stars and beacons made recursive; Astra's advice
+1. [The models c2 to c19](models.md): every model since 2026-12-01, its data, its scores, and why c17ns is
+   installed. *Reference.*
+2. [How the reader reads](reader.md): the steps, every input and decoding rule added since 2026-12-01, part-by-part
+   reading, the first-reading ranker, the word-role channel. *Explanation.*
+3. [Real-text data](real-text-data.md): real segments, long labels, clause pieces, the style token mistake, label
+   quality. *Reference.*
+4. [Long texts: cut, read, join](long-texts.md): the tiny cutter and cut-then-read, measured on 50 long texts.
+   *Explanation.*
+5. [The plan](plan.md): toward 95% on normal text, the failure causes and the next steps; the earlier plan E1-E6.
+   *Explanation.*
+6. [Changes against the book](book-changes.md): every departure from the book, with why and the evidence; the
+   root-cause findings of 2026-11-30. *Reference.*
+7. [What works](experiments-working.md): B0 long-text blocks, B1 placement, B2 the verifier, the beacon, E7's
+   chooser, and what was kept since 2026-12-01. *Reference.*
+8. [What failed as tried, and why](experiments-failed.md): r0, r0b, B3, B3c, B3r, E1S, and the trials since
+   2026-12-01. *Reference.*
+9. [E1 and E1c: the book's reader](e1.md): the gates, held-aside stars and beacons made recursive; Astra's advice
    step by step. *Reference.*
-4. [Astra's review and the plan E1-E6](plan.md): what to retry, what to accept, and the order of the next
-   experiments. *Explanation.*
-5. [Changes against the book](book-changes.md): every departure from the book, with the counts that justified
-   it, for revising the book; and the root-cause findings of 2026-11-30. *Reference.*
-6. [Review pack](../../strategies/brainvss/REVIEW-PACK.md): everything tried, the results and possible execution
-   errors, for an independent review. *Reference.*
+10. [Review pack](../../strategies/brainvss/REVIEW-PACK.md): everything tried up to 2026-11-30, for an independent
+    review. *Reference.*
 
 ## Where the code and numbers are
 
 | Folder | What |
 | --- | --- |
-| `strategies/brainvss/` | `DESIGN.md`, `PLAN.md`, `README.md` (B0, B1, r0, B2, B3), `stars.py` |
-| sub-folders | `b3c/`, `b3r/`, `r0b/`, `e1/`: one README each, with every number and command |
-| local data | `.local-data/brainvss/`: large files, not in git |
+| `strategies/brainvss/` | `DESIGN.md`, `PLAN.md`, `README.md` (library use, installed model, B0-B3), `index.mjs` and `worker.py` (the library reader), `export-slim.py` |
+| `strategies/brainvss/e1/` | the reader: `train.py`, `model.py`, `decode.py`, `prep.py`; `RUNS.md` (runs up to c10) |
+| `strategies/brainvss/ctxrole/` | the contextual word-role tagger (c19) |
+| `strategies/brainvss/selectors/` | first-reading ranker weights |
+| other sub-folders | `b3c/`, `b3r/`, `r0b/`, `e7/`, `e7b/`: one README each, with every number and command |
+| `strategies/cutter/`, `strategies/cut-then-read/` | the tiny cutter, pieces derived from labels, the join |
+| `eval-results/2026-12-0[3-5]-*` | measurements since 2026-12-03; official v3 in `2026-12-04-official-3/` |
+| local data | `.local-data/brainvss/`: records (`e1/v*`), runs (`e1/runs/`), models (`model/`); large, not in git |
 
 What two days of brainVSS taught, in one table: [Insights of 2026-11-28/29](../project/insights-2026-11-29.md#brainvss).
 
@@ -91,10 +120,10 @@ What two days of brainVSS taught, in one table: [Insights of 2026-11-28/29](../p
 
 | Label | For brainVSS |
 | --- | --- |
-| Standard | FHRR vectors (Plate 1995); products of experts (Hinton 2002); span-based parsing; parse reranking. |
+| Standard | FHRR vectors (Plate 1995); products of experts (Hinton 2002); span-based parsing; parse reranking; attention heads and a transformer encoder (the c19 tagger); stacking (out-of-fold predictions as inputs). |
 | New here | The book's drawings and vote applied per constellation; the compiled circuit star as a verifier. |
 | Particular | Keys of this project's syntax schema; labels of this project's judges and readers. |
 
 ---
 
-Next: [What works: B0, B1, B2](experiments-working.md) · Up: [Home](../README.md)
+Next: [The models c2 to c19](models.md) · Up: [Home](../README.md)

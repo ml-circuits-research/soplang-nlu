@@ -1,18 +1,100 @@
-[Home](../README.md) › [brainVSS](README.md) › Astra's review and the plan
+[Home](../README.md) › [brainVSS](README.md) › The plan
 
-# Astra's review and the plan E1-E6
+# The plan: toward 95% on normal text
 
-This page: Codex Astra's review of the failed brainVSS experiments (what to retry, what to accept), what came of
-it, the owner's decisions, and the plan of experiments E1 to E6 in order. Kind: Explanation.
+This page: the open plan for brainVSS as of 2026-12-05 (the goal, where the model stands, the next steps in order
+with the reason for each), then, for the record, the earlier plan of 2026-11-29 (Codex Astra's review and
+experiments E1 to E6). Kind: Explanation.
 
-## Why ask for a review
+## The goal
+
+Owner's decisions of 2026-12-05: one brainVSS reader above 95%, toward 99%, on **normal text**, ideally under about
+50 MB. Normal text means prose; code, formulas, tables, markup, logs and other scripts are out of scope, and a filter
+that looks only at shape (`tests/benchmark/syntax/official/prose-filter.mjs`) removes them from the measure. Light
+markup, broken grammar and typos stay in.
+
+## Where it stands (official benchmark v3)
+
+| Reader | NLU / real pieces / normal text |
+| --- | --- |
+| brainVSS c17ns (model 17, pieces cut with no style token), installed | 91.0% / 70.6% / 71.2% |
+| brainVSS c18 (model 18, pieces cut from gold circuits) | 90.6% / 70.3% / 71.4% |
+| spaCy | 89.1% / 82.3% / 83.6% |
+
+To reach 95% on the 4,991 normal-text pieces, c17ns must fix about 1,185 of its 1,435 rejected occurrences (83%).
+Model details: [The models](models.md).
+
+## What the failures are
+
+Two hand-read samples: 150 rejected real pieces and all 144 rejected NLU messages of c17ns
+([diagnosis](../../eval-results/2026-12-05-c17ns-diagnosis/README.md),
+[ceiling](../../eval-results/2026-12-05-ceiling/README.md)).
+
+| Cause (share of rejected normal text) | What it looks like |
+| --- | --- |
+| Clause boundary or clause form (19%) | "the startup invested" written nonfinite; copula left as auxiliary |
+| Word category in this place (18%) | "Susan orders 3 magazines" with "orders" a noun; "seminal works" with "works" a verb |
+| Odd text left after the filter (13%) | headings, item labels inside a sentence, broken text |
+| Attachment (12%) | a phrase tied to the wrong word |
+| Fixed phrases and linking words (10%) | "of course", "what if", "i.e." split |
+| Coordination (8%) | a list item left out, wrong partners; mostly 21+ words |
+| Rare words (7%), quotations (7%) | a rare word made a verb; a quoted sentence held as one nominal |
+| Judge error and convention (4%) | real but small |
+
+83% of these errors can be decided from the 3 words around them. spaCy, which decides word categories in context,
+is accepted on about 72% of them. On NLU the same picture: word category and clause form are 41 of 144 failures;
+15 more are a stranded preposition ("Where do you get your rates from?") that the training labels write right 2,999
+times against 119.
+
+## Next steps, in order
+
+| # | Step, and why |
+| --- | --- |
+| 1 | **Fix the measurement.** One judge for every verdict (NLU today mixes older Codex verdicts with DeepSeek ones), the open conventions written into the rules (time expressions, "and" inside a nominal, embedded questions, a leading name as address), borderline verdicts judged three times. Without this, gains under about 2 points are noise. |
+| 2 | **Word role in context (c19).** The contextual word-role channel targets the largest causes (category and clause form, about 37%); estimated +5 to +6 points on normal text. Trained; official v3 judging in progress. Install only if better on NLU and real pieces. |
+| 3 | **A better first-reading choice.** The best candidate in the beam is right far more often than greedy (c9 dev 83.0% against 67.8%). A ranker trained on judged outcomes, and 2-3 readings where the beam is unsure (owner rule: success if one is right). Estimated +3. |
+| 4 | **More real-text labels.** v20: real segments and pieces labelled by the qa-formaliser with one engine (scripts ready). Then headings, titles, item labels and narrative prose with the layout conventions of the rules. Estimated +2 to +4. |
+| 5 | **Learn what the data already says.** Stranded prepositions and um/uh are right in thousands of training rows and still read wrong: find why (row weight, move order) and add a focus set. Then data for self-corrections, fixed function-word phrases, abbreviations, quoted titles. |
+| 6 | **Long pieces by cut-then-read.** The tiny cutter with merge to 20 words and c17ns; join fixes for a jointless noun phrase and for lists across pieces ([Long texts](long-texts.md)). |
+| 7 | **Piece data.** A union of the cutter's pieces and the circuit-cut pieces, or a second epoch of c17ns. |
+| 8 | **Smaller items.** Quotations read as passages; no `head` across a sentence end; rare-word shape features (the c19 tagger already sees letter groups and case). |
+
+Estimated gains overlap and do not add up; together they reach about spaCy's level (83-86%). Above that, most of the
+category and clause-form errors and more than half of the structural ones must be fixed.
+
+## Size
+
+| Part | Size |
+| --- | --- |
+| c17ns slim model | 27.8 MB |
+| c19 word-role tagger, added | 17.7 MB |
+| Station model | 3.3 MB |
+
+c19 would stay under the 50 MB wish.
+
+## What was ruled out since 2026-12-01
+
+| Tried | Why it is not the path |
+| --- | --- |
+| Larger vectors (D = 2048) | No saturation at D = 1024 ([capacity](../../eval-results/2026-12-04-brainvss-capacity/README.md)). |
+| More epochs on the same labels | c8 and c10 fell on dev; c16 (a second epoch of the long labels) gave no net gain. |
+| Two passes of message attention | Worse than c6 at five and six epochs. |
+| spaCy's circuit when DeepSeek accepts it, as labels | DeepSeek too lenient (accepted 14 of 50 circuits Codex rejected). |
+
+More in [What failed as tried](experiments-failed.md#since-2026-12-01).
+
+## Earlier: Astra's review and the plan E1-E6 (2026-11-29)
+
+Kept for the record. E1 became the library reader; E2 to E6 were not run as planned.
+
+### Why ask for a review
 
 After r0, B3, B3c and B3r failed, the question was put to Codex gpt-6.2-astra
 ([ASTRA-REVIEW-QUESTION.md](../../strategies/brainvss/ASTRA-REVIEW-QUESTION.md)); its answer is
 [ASTRA-REVIEW.md](../../strategies/brainvss/ASTRA-REVIEW.md). Owner's decision: Astra is used for hard judgments
 and reviews, Codex Sol for bulk judging.
 
-## The review in short
+### The review in short
 
 **Fix the evaluation first.** Use judged acceptability (GOAL) as the main outcome, with exact match and validity
 beside it: the held-out rVSS goes from 67.1% exact to 86.6% accepted on webmeet. Hold texts out from every learned
@@ -29,7 +111,7 @@ uncertainty.
 | 4. B3 | Accept the failed stop rule; the vote adds little once the pilot has scored the move. |
 | 5. Beacon | Park it as a general confidence feature (AUC gain 0.003). |
 
-## What came of it
+### What came of it
 
 | Advice | Outcome |
 | --- | --- |
@@ -39,14 +121,14 @@ uncertainty.
 | E1 advice | Tried as E1c: step 1 met its criterion with a small gain ([E1 and E1c](e1.md#e1c-the-advice-step-by-step)). |
 | B3r, B3c retries | Not yet run; listed below as experiments to repeat. |
 
-## Owner's decisions (2026-11-29)
+### Owner's decisions (2026-11-29)
 
 - brainVSS must become a reader too; E1 is that path. Its decoder returns 1-3 circuits from its own margins.
 - The beacon stays in its repaired form (`--beacon-raw`): a mechanism of the book that does not harm keys and raises
   the per-wire cosine the verifier uses.
 - Every design part is kept unless the owner agrees otherwise.
 
-## The plan, in order
+### The plan, in order
 
 From [PLAN.md](../../strategies/brainvss/PLAN.md):
 
@@ -70,7 +152,7 @@ and the held-out rVSS.
 
 **Not tried yet:** the book's full reader as written (E1 is the recursive version), B2c, a typed span critic.
 
-## After E1c
+### After E1c
 
 E1 and E1c are built and measured; they read far worse than the held-out rVSS (best E1c 53.1% / 55.7% exact against
 67.1% / 72.3%). After Astra's review of E1c
@@ -89,4 +171,4 @@ can be raised.
 
 ---
 
-Next: [Datasets](../evaluation/datasets.md) · Up: [brainVSS](README.md)
+Next: [Changes against the book](book-changes.md) · Up: [brainVSS](README.md)

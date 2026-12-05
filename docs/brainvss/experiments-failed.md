@@ -2,9 +2,9 @@
 
 # What failed as tried, and why
 
-This page: the brainVSS experiments that did not work as built (r0, r0b, B3, B3c v1 and v2, B3r), each with what it
-was, its result and its cause. "Failed as tried" means the experiment as built; some are worth retrying (see
-[Astra's review and the plan](plan.md)). Kind: Reference.
+This page: the brainVSS experiments that did not work as built (r0, r0b, B3, B3c v1 and v2, B3r, the E1S screens,
+and the trials since 2026-12-01), each with what it was, its result and its cause. "Failed as tried" means the experiment as built; some are worth retrying (see
+[The plan](plan.md)). Kind: Reference.
 
 All measured on fresh sample f (2,592 messages: 1,892 webmeet, 700 general). The common thread: **grouping**
 (which words form a wire) is where brainVSS loses; placement (keys) works.
@@ -114,6 +114,28 @@ with no head may close, its close gate asked on the state where its most head-li
 gradient, and the weights' own gradient has no direction at random prototypes. To be screened again on the new base
 with a readout that starts at zero and learns at once (a zero-start linear map). S2: the gate was never trained on a
 re-keyed state, and closes wrongly more often than it repairs. Closed. Details: [E1S.md](../../strategies/brainvss/e1/E1S.md).
+
+## Since 2026-12-01
+
+Each was measured against a matched model (same start, one difference) unless stated. Model names are explained in
+[The models](models.md).
+
+| Tried | Result and cause |
+| --- | --- |
+| Fixed whole-message stars, `--msg-star` (2026-12-01) | A tie with v8b-ls on known verdicts; not continued. The fixed stars predicted nothing beyond a bias. |
+| One softmax over close, place and every open type, `--one-softmax` | Worse at one epoch: dev every move right 58.91% → 57.25%. Scores of different decisions have no common scale (as Astra said of E1c's local softmax). |
+| Wire stars read linearly by the gates, `--starread-lin` | A small gain (dev 55.81% → 56.63%), smaller than `--loss-share`; not continued. |
+| Higher learning rates late in training (v7c-k15lr) | Worse: dev 56.42% → 52.83%. |
+| Two passes of message attention (v10-ka2-k5, k6) | Official v1 88.69% / 92.06% and 88.06% / 92.75% against c6's 90.12% / 93.31%. Trained from scratch, so not a matched test of the idea. |
+| More epochs on the same records (c8, c10, c16) | c8 and c10 fell on dev; c16 gave no net gain on official v3. |
+| Agreement with rVSS in the first-reading ranker | Dev held-out half: 24 fixed, 31 broken (c9). Not installed. |
+| More judged labels at K = 3 (c12) | NLU 89.6%, real pieces 65.4%: no gain over c11. |
+| Long and targeted labels (c15) | Better on 21-40 words (+1.9 points), worse on short pieces; real pieces 69.0% → 68.2%. |
+| Finer pieces with the DeepSeek style token (c17) | Below c17ns on both parts (NLU -7, real pieces -27). Coarser pieces were better training data. |
+| Pieces cut by code from the gold circuits (c18) | Level with c17ns (NLU -6, real pieces -15, normal text +7). Clean pieces are not better than the cutter's. |
+| The tiny cutter learned from circuit cuts, end to end | 81.8% exact cuts on held-out text, but end to end 26-34% against 28-36% for tiny-it2. Finer cuts give brainVSS more short fragments. |
+| Larger vectors, D = 2048 | Not run: the capacity check found no saturation at D = 1024. |
+| spaCy's circuit as a label whenever DeepSeek accepts it | Dropped: DeepSeek accepted 14 of 50 circuits Codex had rejected. |
 
 ---
 

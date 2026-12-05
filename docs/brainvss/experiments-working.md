@@ -1,9 +1,10 @@
 [Home](../README.md) › [brainVSS](README.md) › What works
 
-# What works: B0, B1, B2, E7's chooser
+# What works: B0, B1, B2, E7's chooser, and since 2026-12-01
 
-This page: the three brainVSS experiments that worked and are kept (B0 blocks for long texts, B1 placement with
-the grouping given, B2 the verifier) and what was learned about the beacon. Kind: Reference.
+This page: the brainVSS experiments that worked and are kept: B0 blocks for long texts, B1 placement with the
+grouping given, B2 the verifier, what was learned about the beacon, E7's chooser, and the changes since 2026-12-01
+that made E1 the library reader. Kind: Reference.
 
 Full tables and commands: [strategies/brainvss/README.md](../../strategies/brainvss/README.md).
 
@@ -106,6 +107,25 @@ star training did not change that. The next step re-runs the star on the repaire
 From the README's parts table: the message-star cosine, the drawings' agreement score as a separate output, the
 margin against negatives inside the route book's own training, B2's free score (needs a brainVSS pilot), B2's
 per-wire localisation against the judge's note.
+
+## Since 2026-12-01
+
+What was kept, with its measured effect. Model names (c9, c17ns ...) are explained in [The models](models.md);
+the inputs in [How the reader reads](reader.md).
+
+| Change | Effect |
+| --- | --- |
+| Per-word tables `--kind-lex 5` and `--lex 5` (from 2026-11-30) | Dev messages with every move right +86 of 2,443, key errors -25%. In every model since. |
+| `--loss-share`: each loss term weighted by its share of records (2026-12-01) | Dev every move right 55.81% → 58.91%; official v1 known rejections 188 → 160. |
+| Attention over the message, `--kind-attn 4` (2026-12-02) | A tie at first, then the best line: v8b-ka-c2 91.9% GOAL with 1-3 readings, c4 92.50%. |
+| Label repairs, records v9 to v11 (2026-12-02/03) | Official v1 with 1-3 readings 92.94% (c5) → 93.88% (c9). |
+| Part-by-part reading of a turn (2026-12-03) | Public prompts 33.7% → 39.3%. |
+| List label tied to its item (2026-12-04) | Official v3 real pieces +6.4 to +7.0 points (c11 59.5% → 65.9%). |
+| Real-segment labels (records v12, v14) | Real pieces 59.9% (c9) → 65.9% (c11) → 69.0% (c14). |
+| Clause pieces with circuits derived from judged labels (records v16ns) | c17ns: NLU 91.0%, real pieces 70.6%, both best; installed. |
+| First-reading ranker (c7, c9) | Small: official v1 first reading +2 messages (c7); dev +16 (c9). |
+| Faster decoding `--fast` and the slim model file | The same readings; beam 4x faster; model file 610 MB → 24 MB. |
+| Cutting long texts before reading (experiment) | brainVSS on 50 long texts: 22% whole → 36-42% cut ([Long texts](long-texts.md)). |
 
 ---
 
