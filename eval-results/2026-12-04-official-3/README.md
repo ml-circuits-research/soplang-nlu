@@ -120,3 +120,23 @@ DeepSeek (about $0.53).
 
 The first model since c14 that is better on both parts (NLU +8 messages, real pieces +86 occurrences); only 1-5 word
 pieces lose (-14). Tables: `results-brainvss-c17ns-rvss-lab-spacy-lab.md`.
+
+## c17 (v16: v15 plus pieces cut with the DeepSeek style token), not installed
+
+`v16-ka-c17`: c14 plus one epoch on v15's records plus 47,793 clause pieces whose circuits are derived from the judged
+real-segment labels (webmeet-dataset `6f59ebf`, 48,306 rows; the cutter run as in its own measures, with the DeepSeek
+style token). Same recipe as c17ns, only the cut of the piece rows differs (finer, 83% of pieces derived cleanly
+against 73%). Details: `../2026-12-05-pieces-c17/README.md`. Packet r11, 623 circuits judged by DeepSeek (about $0.51).
+
+| Measure | c14 | c17ns (installed) | c17 |
+| --- | ---: | ---: | ---: |
+| NLU messages | 90.5% (1,448) | **91.0% (1,456)** | 90.6% (1,449) |
+| Real pieces | 69.0% (3,621) | **70.6% (3,707)** | 70.1% (3,680) |
+| 1-5 / 6-10 / 11-20 words | 86.5 / 80.2 / 65.8% | 84.8 / 82.6 / 67.7% | 86.8 / 80.3 / 67.4% |
+| 21-40 words | 38.7% | 42.0% | 42.1% |
+| 41+ words | 14.0% | 14.0% | 11.8% |
+| Real turns, every piece accepted | 43.8% | 46.1% | 46.4% |
+| Rejected pieces L1 / L3 / L5 | 484 / 904 / 167 | 467 / 849 / 157 | 454 / 854 / 173 |
+
+c17 beats c14 on both parts, but stays below c17ns on both (NLU -7 messages, real pieces -27); it is better on 1-5 word
+pieces (+17) and whole turns (+5), worse on 6-10 words (-37). Tables: `results-brainvss-c17-rvss-lab-spacy-lab.md`.
