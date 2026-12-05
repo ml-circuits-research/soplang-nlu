@@ -38,13 +38,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const [poolFile, file, writer] = spec.split(':')
     const ans = new Map(readJsonl(join(dir, `${file}.jsonl`)).map(o => [o.id, o]))
     const sf = join(dir, `standalone-${file}.jsonl`), forms = existsSync(sf) ? new Map(readJsonl(sf).map(o => [o.id, o.forms])) : new Map()
-    counts[writer] = {texts: 0, kept: 0, forms: 0}
+    counts[file] = {writer, texts: 0, kept: 0, forms: 0}
     for (const r of readJsonl(poolFile)) {
       if (!ans.has(r.id)) continue
-      counts[writer].texts++
+      counts[file].texts++
       const row = rowOf(r, ans.get(r.id), writer, forms.get(r.id) ?? {})
       if (!row) continue
-      counts[writer].kept++; counts[writer].forms += row.pieces.filter(p => p.standalone).length
+      counts[file].kept++; counts[file].forms += row.pieces.filter(p => p.standalone).length
       out[splitOf(r.source_id)].push(row)
     }
   }
