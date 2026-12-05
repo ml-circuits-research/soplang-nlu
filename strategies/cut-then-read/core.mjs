@@ -26,7 +26,7 @@ export function numbered(text) {
 }
 
 // ---------- the cut question ----------
-const CUT_RULES = `You cut texts into clause pieces. Each word of a text has a number. For each text, list its pieces.
+export const CUT_RULES = `You cut texts into clause pieces. Each word of a text has a number. For each text, list its pieces.
 
 A piece is one of:
 - main: a sentence or main clause; also a heading, a list item (with its item number), a greeting, or a part with no verb that stands by itself.
@@ -138,7 +138,7 @@ export const cutLines = pieces => pieces.map(p => `${p.id} ${p.kind}${p.joint.le
 /** The pieces that get an attach item: every sub, rel, nonfinite and paren piece, and a main piece with a joint. */
 export const attachItems = pieces => pieces.filter(p => ['sub', 'rel', 'nonfinite', 'paren'].includes(p.kind) || (p.kind === 'main' && p.joint.length))
 
-const ATTACH_RULES = `A text was cut into clause pieces. Each word has a number. For each piece listed under "items", say which word of another piece it attaches to.
+export const ATTACH_RULES = `A text was cut into clause pieces. Each word has a number. For each piece listed under "items", say which word of another piece it attaches to.
 
 - rel: the noun it describes (the head noun, e.g. "parcel" in "the parcel that Marta posted"); a "which" that comments on a whole clause attaches to that clause's verb.
 - sub: the verb of the clause it depends on ("If the printer jams, open ..." attaches to "open"); a "that" clause after a noun attaches to that noun.
