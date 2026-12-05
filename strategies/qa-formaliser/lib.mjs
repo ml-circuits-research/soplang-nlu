@@ -61,6 +61,7 @@ function workerCall(text, model, effort, dir) {
  * Options: model (vibe:<alias> asynchronous; any other route of tests/benchmark/llm-call.mjs, e.g. local:<name>),
  * effort, budget (dollars; refuses a new paid call above it).
  */
+let quotaWaits = 0, quotaUntil = 0
 export async function ask(prompt, {stage, cacheDir, model = DEFAULT_MODEL, effort = 'low', budget = 5}) {
   const key = createHash('sha256').update(model + '\n' + effort + '\n' + prompt).digest('hex').slice(0, 20)
   const dir = join(cacheDir, stage); mkdirSync(dir, {recursive: true})
@@ -78,7 +79,14 @@ export async function ask(prompt, {stage, cacheDir, model = DEFAULT_MODEL, effor
     appendFileSync(ledger, JSON.stringify({stage, key, model, effort, attempt, status: run.status, input: u.input_tokens ?? 0, cached: u.cached_input_tokens ?? 0,
       output: u.output_tokens ?? 0, thinking: u.thinking_tokens ?? undefined, credits: run.credits, seconds: (Date.now() - started) / 1000}) + '\n')
     if (run.status === 0 && run.answer.trim()) { writeFileSync(answerFile, run.answer); return run.answer }
-    if (/usage limit|budget/iu.test(run.stderr)) throw new Error(`${stage}: usage limit: ${run.stderr.slice(-300)}`)
+    // a quota that names its reset time ("Resets in 36m33s"): wait for it, at most twice per process, then go on
+    const reset = /Resets in (?:(\d+)h)?(?:(\d+)m)?(\d+)s/u.exec(run.stderr)
+    if (reset && quotaWaits < 2) {
+      const ms = ((+(reset[1] ?? 0) * 60 + +(reset[2] ?? 0)) * 60 + +reset[3] + 60) * 1000
+      if (!quotaUntil || quotaUntil < Date.now()) { quotaWaits++; quotaUntil = Date.now() + ms; process.stderr.write(`${model}: quota reached, waiting ${(ms / 60000).toFixed(0)} min\n`) }
+      await new Promise(r => setTimeout(r, Math.max(0, quotaUntil - Date.now()))); attempt--; continue
+    }
+    if (/usage limit|budget|quota/iu.test(run.stderr)) throw new Error(`${stage}: usage limit: ${run.stderr.slice(-300)}`)
     process.stderr.write(`${stage}/${key}: call failed (${run.status}) ${run.stderr.slice(-300)}\n`)
   }
   return ''
