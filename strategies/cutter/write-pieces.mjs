@@ -4,7 +4,8 @@
 // brainVSS's record build: nlu/, official benchmarks 2 and 3, public prompts, the locked dev and fresh-f sets, the
 // real-segments dev set), a piece of 5+ words contained in one of them, any text of the official benchmark folders
 // (eval-results/*official*, ARC included) and of the 140 qa-formaliser measure/dev rows (whole, or contained for 5+
-// words); a piece that is the text of a real-segment row already; repeated piece texts (the first kept; a repeat with
+// words); a piece that is the text of a real-segment row already (env SEGMENTS: the real-segments folder to check;
+// default the working tree's); repeated piece texts (the first kept; a repeat with
 // another circuit is counted). Rows are written in source order, 200 per file, per source.
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, existsSync} from 'node:fs'
 import {join} from 'node:path'
@@ -45,7 +46,7 @@ function evaluation(t) {
   return long && (e2e.some(x => x.includes(n)) || (maybeInside(n) && (held.joined.includes(s) || big.includes(n))))
 }
 const rowTexts = new Set()
-for (const f of walk(join(data, 'syntactic/general/real-segments')).filter(f => f.endsWith('.csv'))) for (const r of readCsv(readFileSync(f, 'utf8')).slice(1)) if (r[0]) rowTexts.add(squash(r[0]))
+for (const f of walk(process.env.SEGMENTS ?? join(data, 'syntactic/general/real-segments')).filter(f => f.endsWith('.csv'))) for (const r of readCsv(readFileSync(f, 'utf8')).slice(1)) if (r[0]) rowTexts.add(squash(r[0]))
 
 const stats = {input: 0, kept: 0, dropped: {}, repeatsWithOtherCircuit: 0, bySource: {}, byAcceptedBy: {}, byKind: {}, words: {}}
 const drop = why => { stats.dropped[why] = (stats.dropped[why] ?? 0) + 1 }

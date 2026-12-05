@@ -55,4 +55,5 @@ stands alone with the attachment "none".
 | `score.mjs` | Measures: exact cut, boundary F1, piece F1, attach |
 | `e2e.mjs` | End to end: cut, read the pieces with brainVSS or qa-formaliser, join |
 | `pool.mjs`, `short-pool.mjs`, `write.mjs`, `standalone.mjs`, `build-dataset.mjs`, `pretrain-data.mjs` | Iterations 1-2: texts, model-written cuts, standalone forms, the rephrasing dataset, pretraining data |
-| `derive-pieces.mjs`, `write-pieces.mjs` | Piece circuits derived from gold for brainVSS training |
+| `derive-pieces.mjs`, `write-pieces.mjs` | Piece circuits derived from gold for brainVSS training (tiny-cutter cut; the checks by text) |
+| `circuit-pieces.mjs` | Piece circuits for brainVSS training cut by code from the gold circuit (`cutFromCircuit`, merged back to 20 words, `derivePiece`); run inside the brainVSS records build (`.local-data/brainvss/e1/v17/make-labels.sh`), not stored in webmeet-dataset |
