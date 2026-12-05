@@ -1,14 +1,16 @@
-// The standalone form of a piece: the piece's own words, in their order and spelling, made into a normal sentence by
-// inserting as few words as possible, each insertion in curly braces: "which were procured" (rel piece "were
-// procured") -> "{the supplies} were procured"; "that Marta posted on Monday" -> "Marta posted {the parcel} on Monday".
-// A piece that already reads normally stays as it is ("same"). The braces mark the added words, so code can map the
-// reading back: added words are dropped, the piece is tied to its attach word as before (core.mjs join).
+// The standalone form of a piece: the piece's own words, in their order and spelling, made into a normal sentence with
+// few marked edits, copied from the text: insertions "{the supplies} were procured" (rel piece "were procured" after
+// "which"), "Marta posted {the parcel} on Monday"; and replacements of a pronoun or reference word by its referent,
+// "[it -> the old printer] was slow". A piece that already reads normally stays as it is ("same"). The marks let code
+// map a reading back: inserted words are dropped, a replacement's last word stands for the replaced word, and the piece
+// is tied to its attach word as before (core.mjs join). editsOf turns a form into an edit list over text word numbers
+// (insert before word k / replace word k, with the text span the words are copied from), for a pointer model later.
 //
 // Writers: the writer of the cut writes the forms of its own texts (Qwen4 thinking off, DeepSeek Flash thinking low).
-// Code checks every form (checkForm): with the braces taken out the words are exactly the piece's words, at most 3
-// insertions of at most 4 words each; a form that fails is dropped (the piece stays as it is).
+// Code checks every form (checkForm): with the edits undone the words are exactly the piece's words, at most 4 edits
+// of at most 5 words, a replaced word is one pronoun or reference word; a form that fails is dropped (the piece stays as it is).
 //   node strategies/cutter/standalone.mjs <pool.jsonl> <dir> [--name=qwen] [--model=local:qwen4-35b-a3b] [--width=1]
-// Reads <dir>/<name>.jsonl; writes <dir>/standalone-<name>.jsonl: {id, forms: {P<n>: form with {insertions}}}.
+// Reads <dir>/<name>.jsonl; writes <dir>/standalone-<name>.jsonl: {id, forms: {P<n>: form with its marked edits}}.
 import {writeFileSync, existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -16,34 +18,69 @@ import {numbered, readCut, pieceText, blocks} from '../cut-then-read/core.mjs'
 import {ask, pool, readJsonl, ledgerTotals} from '../qa-formaliser/lib.mjs'
 import {wordsOf, validateSyntax, parseCircuit, writeCircuit} from '../../lib/syntax.mjs'
 
-/** The pieces that may need a standalone form: every piece but literals and joint-less main pieces with no gap. */
-export const formItems = pieces => pieces.filter(p => p.kind !== 'literal' && (p.kind !== 'main' || p.joint.length || p.words.some((x, k, a) => k && x !== a[k - 1] + 1)))
+/** The pieces that get a standalone form: every piece but literals, when the text has two pieces or more. */
+export const formItems = pieces => pieces.length < 2 ? [] : pieces.filter(p => p.kind !== 'literal')
+
+// The marks of a form: {words} = inserted words; [word -> words] = a pronoun or reference word replaced by the noun
+// phrase it refers to, copied from the text.
+const REFERENCE = new Set(['it', 'its', 'they', 'them', 'their', 'this', 'that', 'these', 'those', 'he', 'him', 'his', 'she', 'her', 'which', 'who', 'whom', 'one', 'there', 'here'])
+/** Segments of a form: [{type: 'plain'|'ins'|'rep', text, orig}]; null when the marks are broken. */
+export function parseForm(form) {
+  const out = []
+  for (const part of form.split(/(\{[^{}[\]]*\}|\[[^{}[\]]*?->[^{}[\]]*\])/u)) {
+    if (!part) continue
+    if (part.startsWith('{')) out.push({type: 'ins', text: part.slice(1, -1).trim()})
+    else if (part.startsWith('[')) { const [o, n] = part.slice(1, -1).split('->').map(x => x.trim()); out.push({type: 'rep', orig: o, text: n}) }
+    else { if (/[{}[\]]/u.test(part)) return null; out.push({type: 'plain', text: part}) }
+  }
+  return out
+}
 
 /** Check a form against the piece text: [] when good. */
 export function checkForm(ptext, form) {
-  if (/[{}]/u.test(ptext)) return ['the piece has braces of its own']
-  const ins = [...form.matchAll(/\{([^{}]*)\}/gu)].map(m => m[1].trim())
-  if (/[{}]/u.test(form.replace(/\{[^{}]*\}/gu, ''))) return ['unbalanced braces']
-  if (ins.length > 3) return ['more than 3 insertions']
-  if (ins.some(s => !wordsOf(s).length || wordsOf(s).length > 4)) return ['an insertion is empty or over 4 words']
-  const bare = wordsOf(form.replace(/\{[^{}]*\}/gu, ' ')).map(w => w.text), want = wordsOf(ptext).map(w => w.text)
+  if (/[{}[\]]/u.test(ptext)) return ['the piece has braces or brackets of its own']
+  const segs = parseForm(form); if (!segs) return ['broken marks']
+  const edits = segs.filter(x => x.type !== 'plain')
+  if (edits.length > 4) return ['more than 4 edits']
+  if (edits.some(x => !wordsOf(x.text).length || wordsOf(x.text).length > 5)) return ['an added part is empty or over 5 words']
+  if (segs.some(x => x.type === 'rep' && (wordsOf(x.orig).length !== 1 || !REFERENCE.has(x.orig.toLowerCase())))) return ['a replaced word is not one pronoun or reference word']
+  const bare = wordsOf(segs.map(x => x.type === 'ins' ? ' ' : x.type === 'rep' ? ` ${x.orig} ` : x.text).join('')).map(w => w.text), want = wordsOf(ptext).map(w => w.text)
   if (bare.length !== want.length || bare.some((t, i) => t !== want[i])) return ['the piece words changed']
   return []
 }
 
-/** The reader's text of a form, and map[i] = piece word index (0-based) of reader word i, or null for an added word. */
+/** The reader's text of a form, and map[i] = piece word index (0-based) of reader word i, or null for an added word.
+ *  The last word of a replacement stands for the replaced word (it is usually the head of the noun phrase). */
 export function formText(form) {
+  const segs = parseForm(form); if (!segs) return null
   let out = '', map = [], k = 0
-  for (const part of form.split(/(\{[^{}]*\})/u)) {
-    if (!part) continue
-    const added = part.startsWith('{'), s = added ? part.slice(1, -1) : part
-    const sep = out && !/\s$/u.test(out) && !/^\s/u.test(s) && added ? ' ' : ''
-    out += sep + s + (added && !/\s$/u.test(s) ? ' ' : '')
-    for (const _ of wordsOf(s)) map.push(added ? null : k++)
+  for (const x of segs) {
+    const s = x.type === 'plain' ? x.text : ` ${x.text} `
+    out += s
+    const n = wordsOf(x.text).length
+    if (x.type === 'plain') for (let i = 0; i < n; i++) map.push(k++)
+    else if (x.type === 'ins') for (let i = 0; i < n; i++) map.push(null)
+    else { for (let i = 0; i < n - 1; i++) map.push(null); map.push(k++) }
   }
-  out = out.replace(/\s+/gu, ' ').trim()
+  out = out.replace(/\s+([,.;:!?)])/gu, '$1').replace(/\s+/gu, ' ').trim()
   if (wordsOf(out).length !== map.length) return null
   return {text: out, map}
+}
+
+/** The edit list of a form, over the text's word numbers: [{op: 'insert', before: k | null (at the end), words,
+ *  copy: [i, j] | null}, {op: 'replace', word: k, words, copy}]; copy = the text words i..j that the added words
+ *  repeat (case aside), for a pointer model; null when they are not in the text. */
+export function editsOf(text, piece, form) {
+  const segs = parseForm(form), {map} = pieceText(text, piece), tw = wordsOf(text).map(w => w.text.toLowerCase())
+  const copyOf = s => { const ws = wordsOf(s).map(w => w.text.toLowerCase()); for (let i = 0; i + ws.length <= tw.length; i++) if (ws.every((x, k) => tw[i + k] === x)) return [i + 1, i + ws.length]; return null }
+  const out = []; let k = 0
+  for (const x of segs) {
+    const n = wordsOf(x.type === 'rep' ? x.orig : x.text).length
+    if (x.type === 'plain') { k += n; continue }
+    if (x.type === 'ins') out.push({op: 'insert', before: k < map.length ? map[k] : null, words: x.text, copy: copyOf(x.text)})
+    else { out.push({op: 'replace', word: map[k], words: x.text, copy: copyOf(x.text)}); k++ }
+  }
+  return out
 }
 
 /**
@@ -85,15 +122,18 @@ export function backToPiece(ptext, form, sop) {
   return validateSyntax(ptext, res).valid ? res : null
 }
 
-const WRITE_RULES = `Each text below was cut into clause pieces; some pieces read badly alone ("were procured", "Marta posted on Monday"). Make each listed piece a normal standalone sentence or clause by INSERTING as few words as possible, each insertion in curly braces.
+const WRITE_RULES = `Each text below was cut into clause pieces; some pieces read badly alone ("were procured", "Marta posted on Monday", "it broke"). Make each listed piece a normal standalone sentence or clause, so that its subject, verb and objects are clear, with as few edits as possible. Two kinds of edit, both marked:
+- {words}: INSERT words: the subject or object that a relative word stood for ("which were procured" -> "{the supplies} were procured"; "that Marta posted on Monday" -> "Marta posted {the parcel} on Monday"), or the subject of a clause whose subject is in another piece ("and hired two guides" -> "{we} hired two guides").
+- [word -> words]: REPLACE one pronoun or reference word (it, its, they, them, their, this, that, these, those, he, him, his, she, her, which, who, one, there) by the noun phrase it refers to: "it broke" -> "[it -> the old printer] broke".
 
 Rules:
-- Never change, drop or reorder the piece's own words; keep their spelling and punctuation. Only insert words, in {braces}.
-- Insert only what a reader needs to read the piece normally: the subject or object that a relative word stood for ("which were procured" -> "{the supplies} were procured"; "that Marta posted on Monday" -> "Marta posted {the parcel} on Monday"), or the subject of a clause whose subject is in another piece. Use the words of the text for the inserted referent (a short noun phrase, at most 4 words).
+- Copy the inserted or replacing words from the text itself (a short noun phrase, at most 5 words), so they can be found in the text.
+- Never change, drop or reorder the piece's own words; keep their spelling and punctuation. Only the two marked edits.
+- Do not replace "I", "you", "we", "me", "us", "my", "your", "our"; do not replace a word whose referent is not in the text or is unclear.
 - Do not insert the joint (the linking word), do not add a subject to a "to" infinitive, a participle or a gerund ("attach the file", "trained in rescue" stay as they are), do not add an auxiliary, and do not fix grammar or spelling.
-- If the piece already reads normally, answer "same". Most pieces are "same".
+- If the piece already reads normally and has no pronoun to resolve, answer "same". Most pieces are "same".
 
-Answer format, for each text: a line "T<k>", then one line per listed piece: "P<n> same" or "P<n> form: <the piece with insertions>". Write nothing else.
+Answer format, for each text: a line "T<k>", then one line per listed piece: "P<n> same" or "P<n> form: <the piece with its marked edits>". Write nothing else.
 
 Examples:
 T1 text: The parcel that Marta posted on Monday finally arrived, but the box was crushed.
@@ -115,7 +155,14 @@ pieces: P2 rel, joint "who", attaches to "sister": lives in Porto | P3 rel, atta
 answer:
 T3
 P2 form: {my sister} lives in Porto
-P3 form: I had never tried {the recipe}`
+P3 form: I had never tried {the recipe}
+T4 text: The old printer jammed twice, so we replaced it because it was slow.
+pieces: P1 main: The old printer jammed twice | P2 main, joint "so": we replaced it | P3 sub, joint "because", attaches to "replaced": it was slow
+answer:
+T4
+P1 same
+P2 form: we replaced [it -> the old printer]
+P3 form: [it -> the old printer] was slow`
 
 function itemLine(text, pieces, attach, p) {
   const w = wordsOf(text), at = attach?.[p.id]
@@ -149,7 +196,7 @@ export async function writeForms(cases, {cacheDir, model = 'local:qwen4-35b-a3b'
       const got = readForms(b.get(i + 1) ?? []), forms = {}
       for (const p of formItems(c.pieces)) {
         const f = got.get(p.id); total++
-        if (typeof f === 'string' && f !== 'OK') { if (checkForm(pieceText(c.text, p).text, f).length) { bad++; forms[p.id] = null } else { forms[p.id] = /\{/u.test(f) ? f : null; if (/\{/u.test(f)) inserted++ } }
+        if (typeof f === 'string' && f !== 'OK') { if (checkForm(pieceText(c.text, p).text, f).length) { bad++; forms[p.id] = null } else { const edited = /[{[]/u.test(f); forms[p.id] = edited ? f : null; if (edited) inserted++ } }
         else forms[p.id] = null
       }
       res.set(c.key, forms)

@@ -109,6 +109,12 @@ def train_tokenizer(rows, path, vocab=6000):
     return tk
 
 
+def mem_available_gb():
+    for line in open('/proc/meminfo'):
+        if line.startswith('MemAvailable:'): return int(line.split()[1]) / 1048576
+    return 1e9
+
+
 def concat(a, b):
     """Two rows joined into one text (a blank line between), labels shifted."""
     text = a['text'] + '\n\n' + b['text']; off, wo = len(a['text']) + 2, len(a['spans'])
@@ -239,6 +245,8 @@ def main():
                 loss = loss_of(model, inputs, labs)
                 opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
                 tot += loss.item() * len(items)
+                if s % (args.bs * 50) == 0 and mem_available_gb() < 10:
+                    raise SystemExit(f'MemAvailable {mem_available_gb():.1f} GB < 10 GB: training stopped')
             # dev: exact cut and attach on the anchor words
             pred = run_predict(model, tokzr, dv, dev)
             ex = sum(1 for p, r in zip(pred, dv) if p['cut'] == cut_lines(r)) / len(dv)

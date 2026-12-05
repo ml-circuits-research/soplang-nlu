@@ -11,6 +11,7 @@ import {createHash} from 'node:crypto'
 import {readCut, pieceText, checkCut} from '../cut-then-read/core.mjs'
 import {readJsonl} from '../qa-formaliser/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
+import {formText, editsOf} from './standalone.mjs'
 
 export const splitOf = id => { const h = parseInt(createHash('sha256').update(id).digest('hex').slice(0, 8), 16) % 10; return h === 0 ? 'test' : h === 1 ? 'dev' : 'train' }
 
@@ -22,7 +23,8 @@ export function rowOf(r, ans, writer, forms = {}) {
   const w = wordsOf(r.text)
   return {
     id: r.id, text: r.text, words: w.map(v => v.text), spans: w.map(v => [v.start, v.end]),
-    pieces: pieces.map(p => ({id: p.id, kind: p.kind, joint: p.joint, words: p.words, text: p.kind === 'literal' ? null : pieceText(r.text, p).text, standalone: forms[p.id] ?? null})),
+    pieces: pieces.map(p => ({id: p.id, kind: p.kind, joint: p.joint, words: p.words, text: p.kind === 'literal' ? null : pieceText(r.text, p).text,
+      ...(forms[p.id] ? {standalone: formText(forms[p.id]).text, standalone_marked: forms[p.id], edits: editsOf(r.text, p, forms[p.id])} : {standalone: null})})),
     joints: pieces.filter(p => p.joint.length).map(p => ({piece: p.id, words: p.joint, text: p.joint.map(i => w[i - 1].text).join(' ')})),
     attachments: ans.attach ?? {}, writer,
     source: r.source, source_id: r.source_id, turn: r.turn, segment_row: r.row, licence: r.licence, bucket: r.bucket,
