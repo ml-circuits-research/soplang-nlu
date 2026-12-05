@@ -35,8 +35,8 @@ The reader itself is E1, the book's reader made recursive ([E1 and E1c](e1.md)).
 
 ## Inputs of every decision
 
-What the model reads, and when each input came in. All of them are in the installed model c17ns (model 17, pieces
-cut with no style token).
+What the model reads, and when each input came in. All of them are in the installed model c19 (model 19, with the
+contextual word-role channel).
 
 | Input | Since, and its effect |
 | --- | --- |
@@ -46,7 +46,7 @@ cut with no style token).
 | Word's own row of kind scores (`--kind-lex 5`) | 2026-11-30: each word seen 5+ times gets a learned row added to its kind scores, so a frequent word's kind is sharp. Dev messages with every move right +67 of 2,443. |
 | Per-word key table (`--lex 5`) | 2026-11-30: a learned table per word over the 9 word keys, for the word and the next word. With `--kind-lex`: +86 messages, key errors -25%. |
 | Attention over the message (`--kind-attn 4`) | 2026-12-02: 4 learned attention heads let each word's kind hear every other word of the message. A tie at first; its continuations became the best line (every `ka` model). |
-| Contextual word role (`--ctx-role`) | c19 only, 2026-12-05: see [below](#the-contextual-word-role-channel-c19). |
+| Contextual word role (`--ctx-role`) | c19, 2026-12-05: see [below](#the-contextual-word-role-channel-c19). Normal text 71.2% → 74.7%. |
 
 Training also changed: `--loss-share` (2026-12-01) weighs each loss term by its share of the batch's records instead
 of giving every term weight 1. Dev every move right 55.81% → 58.91%; every model since uses it.
@@ -84,7 +84,7 @@ the beam's mixed star ([method](../../eval-results/2026-12-03-first-reading/READ
 | --- | --- |
 | c7 | Official v1 first reading 1,446 against 1,444 for greedy first (16 fixed, 14 broken). Installed 2026-12-03. |
 | c9 | Dev exact first reading 1,673 against 1,657 ([c9 fit](../../eval-results/2026-12-04-first-reading-c9/README.md)). Adding agreement with rVSS made it worse. |
-| c11 and later | No ranker fitted: the reader takes greedy first, the beam only as a fallback. The installed c17ns has none. |
+| c11 and later | No ranker fitted: the reader takes greedy first, the beam only as a fallback. The installed c19 has none. |
 
 The gain is small (0.1-0.7 points), while the best candidate in the beam would be right far more often (dev 83.0%
 against 67.8% greedy for c9). A better ranker is in the [plan](plan.md).
@@ -104,7 +104,7 @@ readings ([speed](../../eval-results/2026-12-03-speed-and-combination/README.md)
 
 About 95% of `model.pt` was the word-star table W and the gap-star table G. Both are fixed (made from each word's
 text), never learned, and the reader rebuilds them per message. `export-slim.py` writes the model without them: c9
-610 MB → 24 MB, c17ns 27.8 MB. The readings are identical. Training cannot start from a slim file.
+610 MB → 24 MB, c17ns 27.8 MB, c19 45.5 MB (with its tagger). The readings are identical. Training cannot start from a slim file.
 
 ## The contextual word-role channel (c19)
 
@@ -122,7 +122,8 @@ the same words and gaps as the reader and gives each word:
 - the probability that the word starts a value.
 
 A word is represented by its lower-case form, its letter-case shape and hashed letter groups (3-5 letters, prefixes,
-suffixes), so rare and misspelt words still get a representation. It is trained only on this project's circuits.
+suffixes), so rare and misspelt words still get a representation. It is trained only on this project's circuits:
+1,123,154 messages of `webmeet-dataset/syntactic/` with every evaluation text left out.
 
 **How it joins.** The 15 numbers per word are added, through learned maps that start at zero, to the word's kind
 scores and to the word-key scores of the word and the next word. The per-word tables stay. The tagger is saved inside
@@ -136,7 +137,8 @@ uses the first half's tagger.
 | --- | --- |
 | Tag accuracy on held-out text | 97.9% (training pool), 94.8% (real segments) |
 | Training and reading compute the same (parity test, 200 dev messages) | 0 differences |
-| c19 on official v3 | judging in progress on 2026-12-05 ([The models](models.md#c19-in-progress)) |
+| Tagger's role matches the accepted spaCy reading where c17ns was wrong (286 words of the diagnosis sample) | 137 (47.9%); most named noun/verb flips right ("orders", "evaporates", "spans"), some still wrong ("works" in "seminal works") |
+| c19 on official v3 | NLU 91.0% → 91.6%, real pieces 70.6% → 73.1%, normal text 71.2% → 74.7%; wrong clause (L1) 467 → 326; non-prose 58.3% → 43.6%; left untied (L6) 18 → 45 ([c19](../../eval-results/2026-12-05-c19-ctx-role/README.md)) |
 
 ---
 

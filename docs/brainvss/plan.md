@@ -17,16 +17,17 @@ markup, broken grammar and typos stay in.
 
 | Reader | NLU / real pieces / normal text |
 | --- | --- |
-| brainVSS c17ns (model 17, pieces cut with no style token), installed | 91.0% / 70.6% / 71.2% |
+| brainVSS c19 (model 19, with the word-role channel), installed | 91.6% / 73.1% / 74.7% |
+| brainVSS c17ns (model 17, pieces cut with no style token) | 91.0% / 70.6% / 71.2% |
 | brainVSS c18 (model 18, pieces cut from gold circuits) | 90.6% / 70.3% / 71.4% |
 | spaCy | 89.1% / 82.3% / 83.6% |
 
-To reach 95% on the 4,991 normal-text pieces, c17ns must fix about 1,185 of its 1,435 rejected occurrences (83%).
+To reach 95% on the 4,991 normal-text pieces, c19 must fix about 1,015 of its 1,265 rejected occurrences (80%).
 Model details: [The models](models.md).
 
 ## What the failures are
 
-Two hand-read samples: 150 rejected real pieces and all 144 rejected NLU messages of c17ns
+Two hand-read samples of c17ns, before c19: 150 rejected real pieces and all 144 rejected NLU messages
 ([diagnosis](../../eval-results/2026-12-05-c17ns-diagnosis/README.md),
 [ceiling](../../eval-results/2026-12-05-ceiling/README.md)).
 
@@ -51,11 +52,11 @@ times against 119.
 | # | Step, and why |
 | --- | --- |
 | 1 | **Fix the measurement.** One judge for every verdict (NLU today mixes older Codex verdicts with DeepSeek ones), the open conventions written into the rules (time expressions, "and" inside a nominal, embedded questions, a leading name as address), borderline verdicts judged three times. Without this, gains under about 2 points are noise. |
-| 2 | **Word role in context (c19).** The contextual word-role channel targets the largest causes (category and clause form, about 37%); estimated +5 to +6 points on normal text. Trained; official v3 judging in progress. Install only if better on NLU and real pieces. |
+| 2 | **Word role in context: done (c19).** The contextual word-role channel gained +3.5 points of normal text (estimate +5 to +6) and cut wrong-clause rejections 467 → 326; installed 2026-12-05 23:58. Still to do: diagnose the new "left untied" rejections (L6 18 → 45) and the non-prose loss (58.3% → 43.6%); the owner's decision on the tagger. |
 | 3 | **A better first-reading choice.** The best candidate in the beam is right far more often than greedy (c9 dev 83.0% against 67.8%). A ranker trained on judged outcomes, and 2-3 readings where the beam is unsure (owner rule: success if one is right). Estimated +3. |
 | 4 | **More real-text labels.** v20: real segments and pieces labelled by the qa-formaliser with one engine (scripts ready). Then headings, titles, item labels and narrative prose with the layout conventions of the rules. Estimated +2 to +4. |
 | 5 | **Learn what the data already says.** Stranded prepositions and um/uh are right in thousands of training rows and still read wrong: find why (row weight, move order) and add a focus set. Then data for self-corrections, fixed function-word phrases, abbreviations, quoted titles. |
-| 6 | **Long pieces by cut-then-read.** The tiny cutter with merge to 20 words and c17ns; join fixes for a jointless noun phrase and for lists across pieces ([Long texts](long-texts.md)). |
+| 6 | **Long pieces by cut-then-read.** The tiny cutter with merge to 20 words and the installed model; join fixes for a jointless noun phrase and for lists across pieces ([Long texts](long-texts.md)). |
 | 7 | **Piece data.** A union of the cutter's pieces and the circuit-cut pieces, or a second epoch of c17ns. |
 | 8 | **Smaller items.** Quotations read as passages; no `head` across a sentence end; rare-word shape features (the c19 tagger already sees letter groups and case). |
 
@@ -66,11 +67,10 @@ category and clause-form errors and more than half of the structural ones must b
 
 | Part | Size |
 | --- | --- |
-| c17ns slim model | 27.8 MB |
-| c19 word-role tagger, added | 17.7 MB |
+| c19 slim model, with its tagger | 45.5 MB (tagger 17.7 MB) |
 | Station model | 3.3 MB |
 
-c19 would stay under the 50 MB wish.
+c19 stays under the 50 MB wish, with little room left.
 
 ## What was ruled out since 2026-12-01
 

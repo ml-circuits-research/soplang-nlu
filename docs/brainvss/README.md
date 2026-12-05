@@ -19,7 +19,7 @@ of every part (works, failed as tried, not tried yet) and the pages in reading o
    hierarchy of constellations; serve as a **fast verifier** that compares the star built from the text with the
    star compiled from a candidate circuit, wire by wire.
 5. Since 2026-12-01 its reader E1 is the library's brainVSS reader and the project's favourite: on official
-   benchmark v3 it is ahead of spaCy on short NLU messages (91.0% against 89.1%) and behind it on real text (70.6%
+   benchmark v3 it is ahead of spaCy on short NLU messages (91.6% against 89.1%) and behind it on real text (73.1%
    against 82.3% of real pieces). The goal is above 95% on normal text ([The plan](plan.md)).
 
 Design: [strategies/brainvss/DESIGN.md](../../strategies/brainvss/DESIGN.md). State and plan:
@@ -45,9 +45,10 @@ and B1. Similarity of meaning between words and normalising structure variants a
 
 | Item | Value |
 | --- | --- |
-| Model | c17ns (model 17, trained with pieces cut with no style token), file `v16ns-ka-c17ns-slim`, 27.8 MB, installed 2026-12-05 17:36 |
-| Official v3 | NLU 91.0%, real pieces 70.6%, normal text 71.2% (spaCy 89.1%, 82.3%, 83.6%) |
-| Why this one | The first model since c14 better on both parts; c18 after it is level, c19 is being measured |
+| Model | c19 (model 19, with the contextual word-role channel), file `v16ns-ka-c19-slim`, 45.5 MB, installed 2026-12-05 23:58 |
+| Official v3 | NLU 91.6%, real pieces 73.1%, normal text 74.7% (spaCy 89.1%, 82.3%, 83.6%) |
+| Why this one | Best brainVSS on both parts: +9 NLU messages and +3.5 points of normal text over c17ns (model 17) |
+| Open | Its word-role tagger needs the owner's decision ([Changes against the book](book-changes.md#all-departures-at-a-glance-2026-12-05)) |
 | Reading | One reading by default (greedy, beam as fallback), up to three on request; CPU only |
 
 What changed to get there, with numbers: [The models](models.md). How it reads: [How the reader reads](reader.md).
@@ -69,8 +70,8 @@ held-out rVSS (67.5% exact on webmeet, 72% on general), not a19b. Pairs of numbe
 | B3r | **Failed** with about 10 candidates for the verifiers to choose from; works between spaCy and a19b. |
 | E1 | **Runs**, the book's reader, far below rVSS: 47.7% / 52.7% exact. |
 | E1c | **Small gain** from Astra's changes: best 53.1% / 55.7% exact. |
-| E1 as the library reader | **Works** (2026-12-01 on): after the root-cause repairs, the per-word tables, attention over the message and real-text data. Official v3: NLU 91.0%, real pieces 70.6% (c17ns). |
-| Word-role tagger channel | **Under measurement** (c19, 2026-12-05). |
+| E1 as the library reader | **Works** (2026-12-01 on): after the root-cause repairs, the per-word tables, attention over the message and real-text data. Official v3: NLU 91.6%, real pieces 73.1% (c19). |
+| Word-role tagger channel | **Works** (c19, 2026-12-05): normal text 71.2% → 74.7%; installed, owner's decision open. |
 | Cut long texts, read pieces, join | **Experiment**: 36-42% of 50 long texts against 22% whole. |
 | B2c, learned cleanup | **Not tried yet.** |
 | Typed span critic | **Not tried yet.** |
@@ -80,7 +81,7 @@ held-out rVSS (67.5% exact on webmeet, 72% on general), not a19b. Pairs of numbe
 Read them in this order; each ends with a link to the next. Pages 1-6 describe the state since 2026-12-01; pages
 7-9 the experiments of 2026-11-28 to 2026-11-30.
 
-1. [The models c2 to c19](models.md): every model since 2026-12-01, its data, its scores, and why c17ns is
+1. [The models c2 to c19](models.md): every model since 2026-12-01, its data, its scores, and why c19 is
    installed. *Reference.*
 2. [How the reader reads](reader.md): the steps, every input and decoding rule added since 2026-12-01, part-by-part
    reading, the first-reading ranker, the word-role channel. *Explanation.*

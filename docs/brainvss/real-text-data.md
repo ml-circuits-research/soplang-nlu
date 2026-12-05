@@ -34,7 +34,7 @@ Every text is checked against all evaluation texts (whole and sentence by senten
 | v13 (c12) | The same with 7,128 judged labels; K = 3. No gain over c11. |
 | v14 (c13, c14) | 33,443 rows: 20,849 by agreement, 7,183 judged reader circuits, 5,411 written by Codex and judged by Codex (86% of them 21-40 words). Real pieces 67.1% (c13), 69.0% (c14). |
 | v15 (c15, c16) | 4,356 more circuits written by Codex and judged by DeepSeek: 2,874 long pieces (21+ words, long lists) and 1,482 with constructions c13 got wrong (clause form, compound verbs, nonfinite clauses, attachment). Better on 21-40 words, worse on short pieces: no net gain. |
-| v16ns (c17ns, c19) | v15 plus 27,804 pieces cut by the tiny cutter with no style token. Real pieces 70.6%, NLU 91.0%: the installed model. |
+| v16ns (c17ns, c19) | v15 plus 27,804 pieces cut by the tiny cutter with no style token. Real pieces 70.6%, NLU 91.0% (c17ns); with the word-role channel c19 73.1%, 91.6%: the installed model. |
 | v16 (c17) | v15 plus 47,793 pieces cut with the DeepSeek style token. Real pieces 70.1%, NLU 90.6%. |
 | v17 (c18) | v15 plus about 21,500 pieces cut by code from the gold circuits, computed at build time (not stored). Real pieces 70.3%, normal text 71.4%. |
 | v20 (c20, planned) | v16ns plus real-text segments and pieces whose circuits the qa-formaliser wrote with one engine (local Qwen4 or DeepSeek), kept when schema-valid, no judge. Build scripts ready, not built or trained on 2026-12-05. |
@@ -77,7 +77,7 @@ the cutter never saw in training. Its cuts were coarser (fewer, longer pieces). 
 
 The set was then replaced by a correct cut with the DeepSeek token (`6f59ebf`, 48,306 rows) and c17 trained on that.
 c17 lost to c17ns on both parts (NLU -7 messages, real pieces -27); it was better on 1-5 word pieces (+17) and worse
-on 6-10 words (-37). **The coarser, mistaken cut was the better training data.** c17ns stays installed. The dataset
+on 6-10 words (-37). **The coarser, mistaken cut was the better training data.** c17ns stayed installed, and c19 is trained on the same records. The dataset
 folder now holds the DeepSeek-style set; the v16ns build pins the older commit.
 
 c18 then tested pieces cut by code from the circuit and merged to 20 words: level with c17ns (NLU -6, real pieces

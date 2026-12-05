@@ -3,7 +3,7 @@
 # The brainVSS models, c2 to c19 (2026-12-01 to 2026-12-05)
 
 This page: every brainVSS model trained since 2026-12-01, what changed from the one before, how it scored, and
-which one is installed and why. Kind: Reference.
+which one is installed and why (c19 since 2026-12-05 23:58). Kind: Reference.
 
 Full records: runs up to c10 in [strategies/brainvss/e1/RUNS.md](../../strategies/brainvss/e1/RUNS.md); c11 to
 c19 in [official benchmark v3](../../eval-results/2026-12-04-official-3/README.md) and the eval-results pages linked
@@ -18,7 +18,7 @@ A model name such as `v16ns-ka-c17ns-slim` has four parts.
 | `v16ns` | The training records (the prepared training data), version 16; "ns" = its pieces were cut with no style token (see [Real-text data](real-text-data.md#the-style-token-mistake)). |
 | `ka` | Trained with `--kind-attn 4`: learned attention over all words of the message (see [How the reader reads](reader.md#inputs-of-every-decision)). |
 | `c17ns` | The 17th model of the continuation chain: each one is trained one more epoch from an earlier one. |
-| `-slim` | The file for reading only, without the fixed word-star tables (24-28 MB instead of 600-760 MB). |
+| `-slim` | The file for reading only, without the fixed word-star tables (24-46 MB instead of 600-760 MB). |
 
 Short names used on this page:
 
@@ -33,19 +33,26 @@ Short names used on this page:
 | greedy | The reader's single best path, one decision at a time. |
 | 1-3 readings | Greedy first, then other valid circuits of a beam of 8 within 1 nat (a unit of log-probability) of the best, at most three. |
 
-## The installed model: c17ns
+## The installed model: c19
 
-Since 2026-12-05 17:36 the library reads with `v16ns-ka-c17ns-slim` (27.8 MB).
+Since 2026-12-05 23:58 the library reads with `v16ns-ka-c19-slim` (45.5 MB, of which the word-role tagger is 17.7
+MB).
 
 | Item | Value |
 | --- | --- |
-| What it is | c14 plus one epoch on records v16ns: the v15 records plus 27,804 clause pieces whose circuits were derived from judged real-text labels. |
-| Official v3 | NLU 91.0%, real pieces 70.6%, normal text 71.2%, real turns with every piece accepted 46.1%. |
-| spaCy, same measure | NLU 89.1%, real pieces 82.3%, normal text 83.6%. |
-| Why installed | The first model since c14 better on both parts: NLU +8 messages, real pieces +86 occurrences. Only 1-5 word pieces lost (-14). |
-| How it reads | Greedy first; the beam only when greedy gives no valid circuit (it has no first-reading ranker file). |
+| What it is | c17ns's recipe (c14 plus one epoch on records v16ns) with one difference: the contextual word-role channel (`--ctx-role`). |
+| Official v3 | NLU 91.6%, real pieces 73.1%, normal text 74.7%, real turns with every piece accepted 50.6%. |
+| spaCy, same measure | NLU 89.1%, real pieces 82.3%, normal text 83.6%, turns 64.5%. |
+| Why installed | Best brainVSS on both parts: NLU +9 messages and normal text +170 occurrences over c17ns. |
+| What it fixes | Wrong clause (judge grade L1: form, verb, auxiliary or copula) 467 → 326, the error the channel targets. |
+| What got worse | Non-prose pieces 58.3% → 43.6% (the tagger is confidently wrong on code and formulas; out of scope); "left untied" (L6) 18 → 45, to be diagnosed. |
+| How it reads | Greedy first; the beam only when greedy gives no valid circuit (no first-reading ranker file). |
+| Open | The tagger needs the owner's decision ([Changes against the book](book-changes.md#all-departures-at-a-glance-2026-12-05)). |
 
-c18 and c19 came after it; c18 is level with it and not installed, c19 is being measured (below).
+Before it, from 2026-12-05 17:36, the installed model was c17ns (`v16ns-ka-c17ns-slim`, 27.8 MB): NLU 91.0%, real
+pieces 70.6%, normal text 71.2%. Its file `manifest.json` carries stale names: run `v16-ka-c17`, records `v16` and
+`--train .../v16/train`. The run was renamed to `v16ns-ka-c17ns` after the style token mistake was found, and the
+folder `v16` was reused for the DeepSeek-style pieces of c17. The model itself is the no-style one.
 
 ## Phase 1: the NLU messages (records v8 to v11, official v1)
 
@@ -82,12 +89,12 @@ All read with one reading (the library default) and the list-label fix of the pa
 | **c17ns** | v16ns: v15 plus 27,804 pieces cut without the style token; from c14. **91.0% / 70.6%**, normal text 71.2%. **Installed 17:36.** |
 | c17 | v16: v15 plus 47,793 pieces cut with the DeepSeek style token (finer); from c14. 90.6% / 70.1%. Not installed. |
 | c18 | v17: v15 plus about 21,500 pieces cut by code from the gold circuits; from c14. 90.6% / 70.3%, normal text **71.4%**. Level with c17ns; not installed. |
-| c19 | v16ns again with the contextual word-role channel (`--ctx-role`); from c14. Trained 2026-12-05 20:12-23:01; official v3 judging in progress (see below). |
+| **c19** | v16ns again with the contextual word-role channel (`--ctx-role`); from c14. **91.6% / 73.1%**, normal text **74.7%**. **Installed 23:58.** |
 
 Details: [real-segment labels, c11](../../eval-results/2026-12-04-v12-real-segments/README.md) ·
 [long labels, v15](../../eval-results/2026-12-05-long-labels/README.md) ·
 [pieces, c17 and c17ns](../../eval-results/2026-12-05-pieces-c17/README.md) ·
-[c18](../../eval-results/2026-12-05-c18/README.md).
+[c18](../../eval-results/2026-12-05-c18/README.md) · [c19](../../eval-results/2026-12-05-c19-ctx-role/README.md).
 
 ### Real pieces by length
 
@@ -98,17 +105,18 @@ Details: [real-segment labels, c11](../../eval-results/2026-12-04-v12-real-segme
 | c14 | 86.5 / 80.2 / 65.8 / 38.7 / 14.0% |
 | c17ns | 84.8 / 82.6 / 67.7 / 42.0 / 14.0% |
 | c18 | 86.5 / 79.2 / 69.6 / 40.3 / 12.9% |
+| c19 | 90.2 / 81.1 / 71.7 / 46.0 / 15.1% |
 | spaCy | 88.2 / 85.5 / 84.5 / 67.7 / 35.5% |
 
-The gap to spaCy grows with length: about 2 points at 1-5 words, 26 points at 21-40 words.
+The gap to spaCy grows with length: c19 is ahead at 1-5 words (+2.0) and 21.7 points behind at 21-40 words.
 
-### c19 (in progress)
+### c19: the word-role channel
 
 c19 differs from c17ns only by `--ctx-role`: a small tagger reads the whole message and tells each word its likely
-role (see [How the reader reads](reader.md#the-contextual-word-role-channel-c19)). At 23:49 on 2026-12-05 its
-readings of official v3 were being judged (packet r13): 564 real pieces and 19 NLU messages had no verdict yet, so
-no result is given here. The partial table is
-`eval-results/2026-12-04-official-3/results-brainvss-c19-rvss-lab-spacy-lab.md` (not committed yet).
+role (see [How the reader reads](reader.md#the-contextual-word-role-channel-c19)). On normal text it gained +3.5
+points; the diagnosis had estimated +5 to +6. On the in-distribution dev split it hardly moved (messages with every
+move right 68.0% → 68.2%): the gain is on real text.
+[c19 record](../../eval-results/2026-12-05-c19-ctx-role/README.md).
 
 ## Not a capacity limit
 

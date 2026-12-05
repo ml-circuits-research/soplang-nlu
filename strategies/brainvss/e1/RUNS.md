@@ -636,3 +636,28 @@ On the full sample, the installed default returned the first published reading o
 of 1,600 messages. On `nlu/mtop/0011.csv#68`, its end-gather retry recovered a greedy
 circuit where the official decoder fell back to beam. The scores above use the official
 chain25 reading policy throughout.
+
+## Real-text records v12 to v17: c11 to c19 (2026-12-04/05)
+
+From c11 on, the records and results of each run are written in eval-results, not here. Every run below is one epoch
+with c9's command (`runs/v11-ka-c9/manifest.json`), only `--train`, `--init` and `--out` changed (c19 adds
+`--ctx-role`); builds and commands are in `.local-data/brainvss/e1/v<NN>/` (README, `make.sh` or `make-labels.sh`,
+`train.sh`). Results: official benchmark v3, one reading, NLU / real pieces (normal text where measured); tables in
+`eval-results/2026-12-04-official-3/`.
+
+| Run | Records, init | Official v3 | Installed | Record |
+| --- | --- | --- | --- | --- |
+| v12-ka-c11 | v12 (v11 + 14,412 real-segment labels, K = 5), from c9 | 90.2% / 65.9% | 2026-12-04 18:24 | `eval-results/2026-12-04-v12-real-segments/` |
+| v13-ka-c12 | v13 (7,128 judged labels, K = 3), from c9 | 89.6% / 65.4% | no | `eval-results/2026-12-04-official-3/` |
+| v14-ka-c13 | v14 (33,443 rows, 5,411 Codex-written), from c9 | 90.8% / 67.1% | 2026-12-04 21:30 | `eval-results/2026-12-04-official-3/` |
+| v14-ka-c14 | v14, from c13 | 90.5% / 69.0% (69.8%) | 2026-12-05 00:29 | `eval-results/2026-12-04-official-3/` |
+| v15-ka-c15 | v15 (+ 4,356 long and targeted labels, K = 2), from c14 | 90.5% / 68.2% | no | `eval-results/2026-12-05-long-labels/` |
+| v15-ka-c16 | v15, from c15 | 90.1% / 68.8% | no | `eval-results/2026-12-04-official-3/` |
+| v16ns-ka-c17ns | v16ns (v15 + 27,804 pieces cut with no style token), from c14 | 91.0% / 70.6% (71.2%) | 2026-12-05 17:36 | `eval-results/2026-12-05-pieces-c17/` |
+| v16-ka-c17 | v16 (v15 + 47,793 pieces, DeepSeek style token), from c14 | 90.6% / 70.1% | no | `eval-results/2026-12-05-pieces-c17/` |
+| v17-ka-c18 | v17 (v15 + about 21,500 pieces cut from gold circuits), from c14 | 90.6% / 70.3% (71.4%) | no | `eval-results/2026-12-05-c18/` |
+| v16ns-ka-c19 | v16ns + `--ctx-role .local-data/brainvss/ctxrole/f0`, from c14 | 91.6% / 73.1% (74.7%) | 2026-12-05 23:58 | `eval-results/2026-12-05-c19-ctx-role/` |
+
+Note: the run `v16ns-ka-c17ns` was first named `v16-ka-c17`; its `manifest.json` (and the slim model's) still give
+that name and `--train .local-data/brainvss/e1/v16/train`. The folder `v16` was later rebuilt with the DeepSeek-style
+pieces for c17, so that path no longer holds c17ns's records (they are in `v16ns/`).

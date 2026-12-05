@@ -11,32 +11,32 @@ it lands, by the agent that made it.
 
 ## All departures at a glance (2026-12-05)
 
-The installed model is c17ns (model 17, trained with pieces cut with no style token). "In c17ns" means the installed
-model uses the change.
+The installed model is c19 (model 19, with the contextual word-role channel; installed 2026-12-05 23:58). "In c19"
+means the installed model uses the change.
 
 | Change against the book | Status |
 | --- | --- |
 | Branching at closing and gathering (`--branch-atoms`) | option, not in the library default |
-| Training records describe the live state (`--live`, records v4 and later) | in c17ns |
-| A wire may open after the last word (`--end-open`) | in c17ns |
-| Training and reading agree on every decision (records v6, parity test) | in c17ns |
-| A conjunct waits held aside for its coordination (`--held-conjuncts`) | in c17ns |
-| Valid circuits by construction (`--valid-rules 1`) | in c17ns |
-| Gates see the holder, the ancestor and two words ahead (E1c) | in c17ns |
+| Training records describe the live state (`--live`, records v4 and later) | in c19 |
+| A wire may open after the last word (`--end-open`) | in c19 |
+| Training and reading agree on every decision (records v6, parity test) | in c19 |
+| A conjunct waits held aside for its coordination (`--held-conjuncts`) | in c19 |
+| Valid circuits by construction (`--valid-rules 1`) | in c19 |
+| Gates see the holder, the ancestor and two words ahead (E1c) | in c19 |
 | Gates read wire stars (`--starread`, `--starread-lin`) | screened, not kept |
-| Word categories from a learned station model, not a dictionary or tagger | in c17ns |
+| Word categories from a learned station model, not a dictionary or tagger | in c19 |
 | More word kinds (`--C 512`) | screened, no gain; 64 kept |
-| Per-word key table (`--lex`) | in c17ns |
-| A learned row of kind scores per word (`--kind-lex`) | in c17ns |
+| Per-word key table (`--lex`) | in c19 |
+| A learned row of kind scores per word (`--kind-lex`) | in c19 |
 | Fixed whole-message stars (`--msg-star`) | tied, not kept |
-| Learned attention over the message (`--kind-attn`); not vector-symbolic | in c17ns |
-| Loss terms weighted by their share (`--loss-share`) | in c17ns |
+| Learned attention over the message (`--kind-attn`); not vector-symbolic | in c19 |
+| Loss terms weighted by their share (`--loss-share`) | in c19 |
 | A retry that gathers repeated keys after the last word (`--end-gather`) | in the library, as a retry |
-| A first reading chosen by a fitted ranker | built; not used by c17ns |
+| A first reading chosen by a fitted ranker | built; not used by c19 |
 | A turn read part by part; a list label tied by code | in the library |
-| A contextual word-role tagger as an added input (`--ctx-role`); a neural tagger | c19, under measurement |
+| A contextual word-role tagger as an added input (`--ctx-role`); a neural tagger | in c19; owner's decision open |
 | Long texts cut by a separate model, pieces read, joined by code | experiment, not in the library |
-| Training pieces with circuits cut from judged labels; "to" pieces written as commands | in c17ns's data |
+| Training pieces with circuits cut from judged labels; "to" pieces written as commands | in c19's data |
 | Fixed star tables left out of the reading file (slim model) | in the library; readings identical, not a design change |
 | D = 1024 with blocks instead of D = 2048 | owner's decision of 2026-11-28; confirmed by the capacity check of 2026-12-04 |
 
@@ -48,7 +48,9 @@ Two points the owner should see:
 - **The c19 tagger is a tagger.** The owner excluded dictionaries and taggers as category sources (2026-11-28). This
   one is not an outside tool: it is trained only on this project's own circuits and is saved inside the model. It
   still gives each word a category from its context, which is what the exclusion was about, so it needs the owner's
-  decision before c19 is installed.
+  decision. c19 was installed on 2026-12-05 23:58 on its measured gain while that decision is open. On 2026-12-06 the
+  owner called a neural layer in front of brainVSS, whose hints the vector-symbolic reader then confirms,
+  "interesting"; that is not yet a decision on the exclusion.
 
 ## How to read a row
 
@@ -112,7 +114,7 @@ Each change in one table: what the book does, what brainVSS does now, why, the e
 | brainVSS now | Five weights fitted on the dev split pick the first reading among greedy and beam candidates: log-probability margin, greedy or not, number of wires, number of clauses, cosine of the circuit star with the beam's mixed star. |
 | Why | The best beam candidate is right far more often than greedy (c7 dev 73.0% against 59.6%). |
 | Evidence | c7: official v1 first reading 1,446 against 1,444. c9: dev 1,673 against 1,657. `eval-results/2026-12-03-first-reading/`, `eval-results/2026-12-04-first-reading-c9/`. |
-| Status | Built. Used only by models with a `first-reading.json` (c7, c9); c11 to c19 have none, so the installed c17ns reads greedy first. |
+| Status | Built. Used only by models with a `first-reading.json` (c7, c9); c11 to c19 have none, so the installed c19 reads greedy first. |
 
 ### A turn read part by part; a list label tied by code (2026-12-03, 2026-12-04)
 
@@ -131,8 +133,8 @@ Each change in one table: what the book does, what brainVSS does now, why, the e
 | Book | A word's category comes from a dictionary or a tagger ("unknown category = broken key"); brainVSS replaced that by the station model, the 7-word window, the per-word row and attention. |
 | brainVSS now | A small transformer encoder (8.7 M parameters, 17.7 MB), trained on this project's circuits, gives each word 14 role probabilities (wire type and key, and a verb's clause form) and the probability that it starts a value. These 15 numbers join the word's kind scores and the word-key scores through maps that start at zero. The static tables stay. In training each text's channel comes from a tagger that never saw it (two halves by text hash). |
 | Why | Hand-reading 150 rejected c17ns pieces: 83% of errors are decidable from the 3 words around them; word category in this place and clause form are about 37%. The per-word row is the same in every sentence. |
-| Evidence | Tag accuracy on held-out text 97.9% (training pool), 94.8% (real segments); parity test 0 differences. c19 (c17ns's recipe plus this flag) trained 2026-12-05; official v3 judging in progress. `eval-results/2026-12-05-c17ns-diagnosis/`, commit 56ba9b6. |
-| Status | Built; c19 under measurement. Needs the owner's decision (see the points above). |
+| Evidence | Tag accuracy on held-out text 97.9% (training pool), 94.8% (real segments); parity test 0 differences. c19 (c17ns's recipe plus this flag) against c17ns on official v3: NLU 91.0% → 91.6%, real pieces 70.6% → 73.1%, normal text 71.2% → 74.7%, turns 46.1% → 50.6%; wrong clause (L1) 467 → 326; worse: non-prose 58.3% → 43.6%, left untied (L6) 18 → 45. `eval-results/2026-12-05-c19-ctx-role/`, `eval-results/2026-12-05-c17ns-diagnosis/`, commit 56ba9b6. |
+| Status | Landed in c19, installed 2026-12-05 23:58. The owner's decision on the tagger exclusion is still open (see the points above). |
 
 ### Long texts cut by a separate model, pieces read, joined by code (2026-12-05)
 
@@ -152,7 +154,7 @@ Each change in one table: what the book does, what brainVSS does now, why, the e
 | brainVSS now | Clause pieces of real segments, each with the part of the segment's judged circuit that falls inside it, are added to training. A piece with no clause becomes a `fragment` clause; a piece opened by "to" with no subject is written as a command, because read alone it is one. The join sets it back to nonfinite. |
 | Why | End to end, brainVSS misread pieces (clauses without subject, imperatives) because it had never seen text cut this way. |
 | Evidence | c17ns (with 27,804 pieces) against c14: NLU 90.5% → 91.0%, real pieces 69.0% → 70.6%. [Real-text data](real-text-data.md). |
-| Status | In the installed model's data. The "to" convention holds only for training pieces, never for whole texts. |
+| Status | In the installed model's data (c17ns and c19). The "to" convention holds only for training pieces, never for whole texts. |
 
 ## Root-cause findings that drive the changes (2026-11-30)
 

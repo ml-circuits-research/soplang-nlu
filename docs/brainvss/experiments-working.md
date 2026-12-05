@@ -122,7 +122,8 @@ the inputs in [How the reader reads](reader.md).
 | Part-by-part reading of a turn (2026-12-03) | Public prompts 33.7% → 39.3%. |
 | List label tied to its item (2026-12-04) | Official v3 real pieces +6.4 to +7.0 points (c11 59.5% → 65.9%). |
 | Real-segment labels (records v12, v14) | Real pieces 59.9% (c9) → 65.9% (c11) → 69.0% (c14). |
-| Clause pieces with circuits derived from judged labels (records v16ns) | c17ns: NLU 91.0%, real pieces 70.6%, both best; installed. |
+| Clause pieces with circuits derived from judged labels (records v16ns) | c17ns: NLU 91.0%, real pieces 70.6%, both best at the time; installed. |
+| Contextual word-role channel, `--ctx-role` (c19) | NLU 91.6%, real pieces 73.1%, normal text 74.7%; wrong-clause rejections -30%; installed. |
 | First-reading ranker (c7, c9) | Small: official v1 first reading +2 messages (c7); dev +16 (c9). |
 | Faster decoding `--fast` and the slim model file | The same readings; beam 4x faster; model file 610 MB → 24 MB. |
 | Cutting long texts before reading (experiment) | brainVSS on 50 long texts: 22% whole → 36-42% cut ([Long texts](long-texts.md)). |

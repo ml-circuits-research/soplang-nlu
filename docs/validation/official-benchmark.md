@@ -2,6 +2,61 @@
 
 # The official benchmark
 
+This page: what the official benchmark measures, version by version (v3 now, v2 and v1 kept), how a reading is
+judged and scored, and how to run it. Kind: Reference.
+
+## Official v3 · owner decision of 2026-12-04: syntax judged per piece
+
+**Why.** In v2 a whole real turn (several sentences, lists, Markdown) passed only when one circuit for all of it was
+right, so every reader scored low (brainVSS 30.0%, spaCy 49.3%) and the number said little about sentence reading.
+The owner decided on 2026-12-04 that syntax is judged on short texts; long texts with their context go to the
+semantic-goal benchmark.
+
+| Part | What it holds |
+| --- | --- |
+| NLU | The same 1,600 held-out NLU messages as v2; one message is one unit. |
+| Real pieces | The 1,600 held-out real turns of v2, each cut into pieces by `readerInput(text, {segments: true})` of `lib/syntax.mjs` (sentences, list items). Literal blocks such as code are left out. At most 12 pieces per turn (a seeded choice when there are more). 6,029 pieces: 5,250 occurrences scored, 4,752 distinct texts. |
+| Real turns | Derived: a turn passes when every one of its pieces passes (1,533 turns not capped). |
+
+**How a reading is scored** (`tests/benchmark/syntax/official/score-v3.mjs`). Each reader reads every distinct text
+once (`read.csv`) and returns its default single reading. A reading is accepted when a verdict for the same text and
+the same core (`coreOf`: what the circuit says with wire names set aside) has grade L8, L9 or L10. Verdicts come from
+the frozen NLU label (L9), then the v3 verdicts, then earlier official runs, then the real-segments dev set. A missing
+or invalid reading is rejected. Circuits without a verdict go to the judge in packets: Codex `gpt-6.2-sol` at first,
+DeepSeek `deepseek-v4-1-flash-1017` through Mistral Vibe from round 2 on (it agreed with Codex on 49 of 50 calibration
+circuits).
+
+**Normal text** (since 2026-12-05). The owner's target is above 95% on normal text. The filter
+`tests/benchmark/syntax/official/prose-filter.mjs` marks a piece as non-prose by its shape only (punctuation,
+symbols, case inside a word, digits, line layout, the script of the letters; no content word): code, formulas,
+tables, markup, logs, data records and other scripts. Light markup in a sentence, broken grammar and typos stay
+prose. It marks 259 of the 5,250 real pieces; the score adds a "normal text" line for the other 4,991 and a
+"non-prose" line.
+
+| Reader (2026-12-05) | NLU / real pieces / normal text / turns |
+| --- | --- |
+| brainVSS c19 (installed) | 91.6% / 73.1% / 74.7% / 50.6% |
+| brainVSS c17ns | 91.0% / 70.6% / 71.2% / 46.1% |
+| spaCy | 89.1% / 82.3% / 83.6% / 64.5% |
+| rVSS d20 | 86.8% / 60.1% / 61.9% / 35.9% |
+
+**Known limits.** NLU verdicts mix older Codex verdicts with DeepSeek ones, and DeepSeek is more lenient; either judge
+flips about 1 verdict in 10 near the boundary, so differences under about 2 points are noise
+([label ceiling and judge noise](../../eval-results/2026-12-05-ceiling/README.md)). A one-judge protocol
+(`score-v3.mjs --verdicts`: verdicts only from one file, borderline cases judged three times) was being built on
+2026-12-05.
+
+Results and every model's tables: [official v3](../../eval-results/2026-12-04-official-3/README.md). To score a
+reader's new readings:
+
+```sh
+run=eval-results/2026-12-04-official-3
+node tests/benchmark/syntax/official/score-v3.mjs $run --readers brainvss-new,spacy-lab --packet $run/judging/packets/rN
+# judge the packet with tests/benchmark/syntax/codex/judge-batch.mjs, then
+node tests/benchmark/syntax/official/score-v3.mjs $run merge $run/judging/packets/rN
+node tests/benchmark/syntax/official/score-v3.mjs $run --readers brainvss-new,spacy-lab
+```
+
 ## Official v2 · owner decision of 2026-12-03
 
 **GOAL is the percentage of messages whose reader-selected, default single reading is acceptable.** The primary combined result weights 1,600 fresh held-out NLU inputs and 1,600 whole REAL turns equally. The run also reports each part and source, joined messages, long rows, and a micro-average across all four scored tasks. The latter counts the 160 joined messages a second time in their new context. The separate-row long diagnostic is excluded from both combined measures. [Seed-2 results](../../eval-results/2026-12-04-official-2/README.md)

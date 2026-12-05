@@ -75,28 +75,22 @@ is the share of messages whose reading is accepted, or equal to a stored, earlie
 ([Levels and GOAL](evaluation/levels.md)). "1 reading" counts only the reader's first reading; "up to 3"
 counts a message when any of its readings is accepted.
 
-**Official benchmark v2, seed 2, 2026-12-04** ([results](../eval-results/2026-12-04-official-2/README.md),
-[protocol](validation/official-benchmark.md)). On 1,600 held-out messages from public NLU datasets:
+**Official benchmark v3, 2026-12-04, results of 2026-12-05**
+([results](../eval-results/2026-12-04-official-3/README.md), [protocol](validation/official-benchmark.md)). One
+reading per reader. NLU: 1,600 held-out messages from public NLU datasets. Real pieces: 1,600 real user turns (chat
+prompts, maths questions, instructions) cut into sentences and list items, 5,250 pieces, each judged alone. Normal
+text: the 4,991 real pieces that are prose (code, formulas and tables left out). Turns: a turn passes when every one
+of its pieces passes.
 
-| Reader | GOAL, 1 reading / up to 3 |
+| Reader | NLU / real pieces / normal text / turns |
 | --- | --- |
-| brainVSS | 89.44% / 92.63% |
-| spaCy | 89.25% / 89.25% |
-| rVSS | 86.50% / 86.50% |
-| All three combined | 91.63% / 97.69% |
+| brainVSS (model c19) | 91.6% / 73.1% / 74.7% / 50.6% |
+| spaCy | 89.1% / 82.3% / 83.6% / 64.5% |
+| rVSS (model d20) | 86.8% / 60.1% / 61.9% / 35.9% |
 
-On 1,600 whole real user turns (chat prompts, maths questions, instructions; many have several sentences):
-
-| Reader | GOAL, 1 reading / up to 3 |
-| --- | --- |
-| brainVSS | 30.00% / 36.69% |
-| spaCy | 49.31% / 49.31% |
-| rVSS | 29.81% / 29.81% |
-| All three combined | 33.94% / 57.69% |
-
-**Real segments, 2026-12-04** ([results](../eval-results/2026-12-04-real-segments-dev/README.md)): 677
-sentences and list items cut from real turns, weighted to estimate the whole pool: spaCy 74.9%, brainVSS
-(model `v11-ka-c9-slim`) 51.9%, rVSS 48.8%.
+brainVSS's goal is above 95% on normal text ([the plan](brainvss/plan.md)). On official v2 (2026-12-04), where a
+whole real turn had to be right in one circuit, the readers scored 30.0% (brainVSS), 49.3% (spaCy) and 29.8% (rVSS)
+on real turns ([v2 results](../eval-results/2026-12-04-official-2/README.md)).
 
 **Speed on CPU, 2026-12-03** ([results](../eval-results/2026-12-03-speed-and-combination/README.md)), median
 per message: rVSS 56.1 ms, spaCy 144.0 ms, brainVSS (model c7, one reading) 160.6 ms.
