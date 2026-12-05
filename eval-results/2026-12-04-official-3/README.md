@@ -64,3 +64,20 @@ New circuits judged by DeepSeek Flash through Vibe (packets r7). Installed becau
 
 Tables: `results-brainvss-c14-rvss-lab-spacy-lab.md`.
 
+## c15 (v15), not installed
+
+`v15-ka-c15`: c14 plus one epoch on the v15 records (v14 plus 4,356 Codex-written labels judged by DeepSeek Flash: long
+pieces, long lists and the constructions c13 got wrong; `eval-results/2026-12-05-long-labels/README.md`).
+
+| Measure | c14 | c15 |
+| --- | ---: | ---: |
+| NLU messages | 90.5% | 90.5% |
+| Real pieces | 69.0% | 68.2% |
+| 1-5 / 6-10 / 11-20 words | 86.5 / 80.2 / 65.8% | 85.1 / 78.1 / 65.5% |
+| 21-40 words | 38.7% | 40.6% |
+| 41+ words | 14.0% | 9.7% |
+| Rejected pieces L1 / L3 / L5 | 484 / 904 / 167 | 517 / 936 / 138 |
+
+It gains on 21-40 words and loses on short pieces, so c14 stays installed. Next: a second epoch of v15 (c16), as c14 was for v14.
+Tables: `results-brainvss-c15-rvss-lab-spacy-lab.md`.
+
