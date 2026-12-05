@@ -28,8 +28,9 @@ import {join as joinPath, relative} from 'node:path'
 import {homedir} from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {gunzipSync} from 'node:zlib'
-import {wordsOf, validateSyntax, parseCircuit, writeCircuit, coreOf} from '../../lib/syntax.mjs'
-import {readCut, checkCut, wholeCut, attachItems, pieceText, join, mergePieces, cutLines} from '../cut-then-read/core.mjs'
+import {wordsOf, coreOf} from '../../lib/syntax.mjs'
+import {readCut, checkCut, wholeCut, attachItems, join, mergePieces, cutLines} from '../cut-then-read/core.mjs'
+import {wiresOf, derivePiece} from './cut-from-circuit.mjs'
 import {readCsv, writeCsv} from '../../tests/benchmark/syntax/lib.mjs'
 
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
@@ -67,97 +68,8 @@ function usable(text, lines) {
   return {pieces: wholeCut(text), how: 'whole'}
 }
 
-// ---- 2. the whole circuit as wires with spans ----
-function wiresOf(text, sop) {
-  const check = validateSyntax(text, sop)
-  if (!check.valid) return null
-  const parsed = parseCircuit(sop), byId = new Map()
-  const wires = parsed.map(x => {
-    const w = {id: x.id, type: x.type, slots: [], words: new Set()}
-    for (const [key, raw] of x.slots) if (!raw.startsWith('"')) w.slots.push(raw.startsWith('$') ? {key, ref: raw.slice(1)} : {key, value: raw})
-    byId.set(x.id, w); return w
-  })
-  for (const {wire, key, first, last} of check.placements) {
-    const w = byId.get(wire); w.slots.push({key, span: [first, last]})
-    for (let k = first; k <= last; k++) w.words.add(k)
-  }
-  return {wires, byId}
-}
+// ---- 2. the whole circuit as wires with spans, and the circuit of one piece: cut-from-circuit.mjs ----
 const refsOf = w => w.slots.filter(s => s.ref !== undefined)
-
-/**
- * The circuit of one piece, derived from the whole circuit. @returns {sop} or {why}
- * W, J: Sets of 0-based word positions of the piece's words and joint.
- */
-function derivePiece(text, whole, piece) {
-  const W = new Set(piece.words.map(n => n - 1)), J = new Set(piece.joint.map(n => n - 1))
-  const {wires, byId} = whole, kept = new Map()   // id -> slots kept
-  let fragmentAdded = false
-  for (const w of wires) {
-    if (!w.words.size) continue
-    const inW = [...w.words].filter(k => W.has(k)).length
-    if (!inW) continue
-    const slots = []
-    for (const s of w.slots) {
-      if (!s.span) { slots.push(s); continue }
-      const pos = []; for (let k = s.span[0]; k <= s.span[1]; k++) pos.push(k)
-      if (pos.every(k => W.has(k))) slots.push(s)
-      else if (pos.every(k => J.has(k))) continue
-      else return {why: pos.some(k => W.has(k)) ? 'a value crosses the edge of the piece' : 'the cut splits a wire'}
-    }
-    kept.set(w.id, slots)
-  }
-  // wordless wires: kept when what they tie is kept (to a fixed point)
-  for (let changed = true; changed;) {
-    changed = false
-    for (const w of wires) {
-      if (w.words.size || kept.has(w.id)) continue
-      const refs = refsOf(w)
-      const ok = w.type === 'syntax.coordination' ? refs.filter(s => s.key === 'conjunct' && kept.has(s.ref)).length >= 2
-        : w.type === 'syntax.relation' ? refs.filter(s => s.key === 'from' || s.key === 'to').every(s => kept.has(s.ref)) && refs.length >= 2
-        : false
-      if (ok) { kept.set(w.id, [...w.slots]); changed = true }
-    }
-  }
-  // pointers to dropped wires
-  const out = []
-  for (const w of wires) {
-    if (!kept.has(w.id)) continue
-    let slots = kept.get(w.id).filter(s => s.ref === undefined || kept.has(s.ref))
-    if (w.type === 'syntax.relation' && !(slots.some(s => s.key === 'from') && slots.some(s => s.key === 'to'))) return {why: 'a relation with a word in the piece ties outside it'}
-    if (w.type === 'syntax.coordination' && slots.filter(s => s.key === 'conjunct').length < 2) return {why: 'a coordination with a word in the piece has its conjuncts outside'}
-    out.push({id: w.id, type: w.type, slots})
-  }
-  if (!out.length) return {why: 'nothing kept'}
-  if (!out.some(w => w.type === 'syntax.clause')) {
-    // no clause in the piece (a noun phrase alone): held as a fragment clause whose complements are the piece's top
-    // nominals and coordinations (those no relation end or conjunct points to), as a short text without verb is read
-    const pointed = new Set(out.flatMap(w => w.slots.filter(s => s.ref && (w.type === 'syntax.coordination' || s.key === 'to')).map(s => s.ref)))
-    const tops = out.filter(w => (w.type === 'syntax.nominal' || w.type === 'syntax.coordination') && !pointed.has(w.id))
-    if (!tops.length) return {why: 'no clause and no top nominal'}
-    let id = 'f'; while (out.some(w => w.id === id)) id += 'x'
-    out.unshift({id, type: 'syntax.clause', slots: [{key: 'form', value: 'fragment'}, ...tops.map(w => ({key: 'complement', ref: w.id}))]})
-    fragmentAdded = true
-  }
-  // positions -> the piece's reader text
-  const {text: ptext, map} = pieceText(text, piece), local = new Map(map.map((t, i) => [t - 1, i]))
-  for (const w of out) w.slots = w.slots.map(s => s.span ? {key: s.key, span: [local.get(s.span[0]), local.get(s.span[1])]} : {...s})
-  for (const w of out) for (const s of w.slots) if (s.span && s.span.some(x => x === undefined)) return {why: 'a value outside the reader text'}
-  let toImperative = false
-  if (piece.kind === 'nonfinite' && piece.joint.length && /^to$/iu.test(wordsOf(text)[Math.max(...piece.joint) - 1].text)) {
-    for (const w of out) {
-      if (w.type !== 'syntax.clause') continue
-      const form = w.slots.find(s => s.key === 'form'), verb = w.slots.find(s => s.key === 'verb')
-      const first = Math.min(...w.slots.filter(s => s.span).map(s => s.span[0]))
-      if (form?.value === 'nonfinite' && verb && !w.slots.some(s => s.key === 'subject') && verb.span[0] === 0 && first === 0) { form.value = 'imperative'; toImperative = true }
-    }
-  }
-  let sop
-  try { sop = writeCircuit(ptext, out) } catch (e) { return {why: 'write failed: ' + e.message.slice(0, 40)} }
-  const check = validateSyntax(ptext, sop)
-  if (!check.valid) return {why: 'invalid: ' + check.findings.map(f => f.code).join(',')}
-  return {sop, text: ptext, toImperative, fragmentAdded}
-}
 
 /** Attachments read off the gold circuit: for each attach item, the first word of the wire outside the piece that a
  *  dropped relation or coordination ties to one of the piece's wires. */

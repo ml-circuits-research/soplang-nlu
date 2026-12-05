@@ -7,7 +7,7 @@
 //   boundary   F1 over the places where the unit changes between two neighbouring words (unit = a piece's words or
 //              its joint); a piece with a gap counts as one unit
 //   pieceF1    F1 over pieces (kind, joint, words)
-//   attach     reference attach items whose piece is found with the same joint and words and the same target word,
+//   attach     reference attach items (attachItems, and any other piece the reference gives an attachment) whose piece is found with the same joint and words and the same target word,
 //              over all reference items (attach|found: over the items whose piece is found)
 import {readCut, checkCut, wholeCut, attachItems} from '../cut-then-read/core.mjs'
 import {readJsonl} from '../qa-formaliser/lib.mjs'
@@ -35,7 +35,7 @@ export function score(refRows, answers) {
     btp += [...pb].filter(x => gb.has(x)).length; bnp += pb.size; bng += gb.size
     ptp += [...pk].filter(k => gk.has(k)).length; pnp += pk.size; png += gk.size
     const pBySpan = new Map(pred.map(p => [span(p), p]))
-    for (const g of attachItems(gold)) {
+    for (const g of gold.filter(x => attachItems(gold).includes(x) || r.attachments[x.id] !== undefined)) {
       const t = r.attachments[g.id]; if (t === undefined) continue
       items++
       const p = pBySpan.get(span(g)); if (!p) continue

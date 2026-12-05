@@ -4,12 +4,15 @@
 // encoder words and syntax before it learns the cut from the few thousand cut texts.
 // Excluded by normalised text: nlu/, the official benchmarks, the qa-formaliser measure/dev rows, general/long-texts,
 // real-turns-pending, and every text of the cutter pools (so no test text is seen in pretraining).
-//   node strategies/cutter/pretrain-data.mjs <out.jsonl> [--n=200000] [--seed=5] [--pools=a.jsonl,b.jsonl]
+//   node strategies/cutter/pretrain-data.mjs <out.jsonl> [--n=200000] [--seed=5] [--pools=a.jsonl,b.jsonl] [--eval-texts=1]
+// --eval-texts=1: also leave out every text that eval-texts.mjs excludes (public prompts, benchmark folders, near
+// duplicates); --pools takes any JSONL with a `text` field (the circuit-derived dev/test rows, for iteration 3).
 import {readFileSync, writeFileSync, readdirSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordsOf, validateSyntax, parseCircuit} from '../../lib/syntax.mjs'
+import {loadEvalTexts} from './eval-texts.mjs'
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntactic')
 const args = process.argv.slice(2), sopt = n => args.find(a => a.startsWith(`--${n}=`))?.split('=')[1]
@@ -22,6 +25,7 @@ for (const d of [...readdirSync(join(nlu, 'eval-results')).filter(x => /official
 for (const f of ['measure.jsonl', 'dev.jsonl']) for (const l of readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
 for (const f of (sopt('pools') ?? '').split(',').filter(Boolean)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
 
+const evalTexts = sopt('eval-texts') ? loadEvalTexts() : null
 let seed = +(sopt('seed') ?? 5); const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
 const cands = []
 for (const f of files(syn).filter(f => f.endsWith('.csv') && !/\/(long-texts|real-turns-pending)\//u.test(f))) {
@@ -33,7 +37,7 @@ const got = [], seen = new Set(), labels = new Map(); let bad = 0, dropped = 0
 for (const [text, sop] of cands) {
   if (got.length >= N) break
   const k = norm(text); if (seen.has(k)) continue
-  if (excluded.has(k)) { dropped++; continue }
+  if (excluded.has(k) || evalTexts?.excluded(text)) { dropped++; continue }
   const w = wordsOf(text); if (!w.length || w.length > 120) continue
   let check; try { check = validateSyntax(text, sop) } catch { bad++; continue }
   if (!check.valid) { bad++; continue }

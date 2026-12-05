@@ -1,0 +1,65 @@
+// The evaluation texts that cutter training data must never contain, matched by normalised text (letters and digits,
+// lower case). Sources: webmeet-dataset nlu/, every eval-results folder of an official benchmark (*official*), the
+// public prompts (MT-Bench, ARC-Challenge, IFEval: eval-results/*public-prompts*), every benchmark folder
+// (eval-results/*benchmark*), and the 140 end-to-end rows of eval-results/2026-12-05-qa-formaliser (measure, dev).
+// From JSON/JSONL files every string value is taken, from CSV every cell; strings that are circuits (start with "@")
+// are skipped.
+//   const ev = loadEvalTexts(); ev.excluded(text) -> reason | null
+// A text is excluded when its normalised form equals an evaluation string, when it holds or is held by one of the 140
+// end-to-end texts, or (texts of 6+ words) when at least half of its 6-word shingles occur in evaluation strings
+// (containment either way, near duplicates).
+import {readFileSync, readdirSync, statSync, existsSync, writeFileSync, mkdirSync} from 'node:fs'
+import {join, dirname} from 'node:path'
+import {gunzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
+import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
+
+const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
+export const norm = s => s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+const K = 6
+const hash = s => { let h1 = 0x811c9dc5, h2 = 0x01000193; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519) } return (h1 >>> 0) * 2097152 + ((h2 >>> 0) & 2097151) }
+const shingles = n => { const w = n.split(' '), out = []; for (let i = 0; i + K <= w.length; i++) out.push(hash(w.slice(i, i + K).join(' '))); return out }
+
+export function evalDirs() {
+  const ev = join(nlu, 'eval-results')
+  return [join(data, 'nlu'), ...readdirSync(ev).filter(d => /official|public-prompts|benchmark/u.test(d)).map(d => join(ev, d))]
+}
+function files(dir) { const o = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) o.push(...files(p)); else o.push(p) } return o }
+function stringsOf(x, out) {
+  if (typeof x === 'string') { if (!x.startsWith('@') && /\p{L}/u.test(x)) out.push(x) }
+  else if (Array.isArray(x)) for (const y of x) stringsOf(y, out)
+  else if (x && typeof x === 'object') for (const y of Object.values(x)) stringsOf(y, out)
+}
+
+/** @param cache a JSON file for the normalised strings (rebuilt when missing) */
+export function loadEvalTexts(cache = join(nlu, '.local-data/cutter/from-circuits/eval-texts.json')) {
+  let strings
+  if (existsSync(cache)) strings = JSON.parse(readFileSync(cache, 'utf8'))
+  else {
+    const set = new Set()
+    for (const d of evalDirs()) for (const f of files(d)) {
+      if (!/\.(json|jsonl|csv|tsv|gz)$/u.test(f)) continue
+      let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } }
+      const s = c.toString('utf8'), out = [], name = f.replace(/\.gz$/u, '')
+      if (name.endsWith('.csv') || name.endsWith('.tsv')) { try { for (const row of readCsv(s)) for (const cell of row) if (cell && !cell.startsWith('@')) out.push(cell) } catch {} }
+      else if (name.endsWith('.json')) { try { stringsOf(JSON.parse(s), out) } catch {} }
+      else for (const line of s.split('\n')) { if (!line.trim()) continue; try { stringsOf(JSON.parse(line), out) } catch {} }
+      for (const x of out) { const n = norm(x); if (n) set.add(n) }
+    }
+    strings = [...set]
+    mkdirSync(dirname(cache), {recursive: true}); writeFileSync(cache, JSON.stringify(strings))
+  }
+  const whole = new Set(strings), sh = new Set()
+  for (const s of strings) for (const h of shingles(s)) sh.add(h)
+  const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
+  const excluded = text => {
+    const n = norm(text)
+    if (!n) return null
+    if (whole.has(n)) return 'same text'
+    if (e2e.some(x => x.includes(n) || n.includes(x))) return 'qa-formaliser measure/dev'
+    const s = shingles(n)
+    if (s.length && s.filter(h => sh.has(h)).length * 2 >= s.length) return 'shares half of its 6-word runs'
+    return null
+  }
+  return {excluded, strings: strings.length, sha: createHash('sha256').update(strings.slice(0, 1000).join('\n')).digest('hex').slice(0, 12)}
+}
