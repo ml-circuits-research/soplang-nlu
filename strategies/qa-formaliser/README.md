@@ -35,7 +35,7 @@ Code settles what the answers leave open. A word with no usable answer becomes a
 noun phrase with no usable answer becomes a complement of the nearest clause before it. If no clause was found, one
 part with no verb is made for the whole text. A run of words written glued together inside a noun phrase ("3/5",
 "P.T.O.") is held whole as the head. Every such step is written in `problems` of the result, so a later repair
-question can be asked about exactly those items (not implemented yet).
+question can be asked about exactly those items (`pipeline.mjs`).
 
 ## Several engines
 
@@ -60,6 +60,8 @@ node strategies/qa-formaliser/dev-set.mjs eval-results/2026-12-05-qa-formaliser 
 # formalise and score by exact core, by length bucket (answers cached in <out>/cache, a ledger of tokens and seconds)
 node strategies/qa-formaliser/run.mjs <rows.jsonl> <out> --model=agy:gemini-4-hydrogen-low
 node strategies/qa-formaliser/run.mjs <rows.jsonl> <out> --models=vibe:deepseek-v4-1-flash-1017,agy:gemini-4-hydrogen-low,local:qwen4-35b-a3b
+# the label pipeline: keep only circuits the engines agree on, or that a repair question settles
+node strategies/qa-formaliser/run-pipeline.mjs <rows.jsonl> <out> --models=agy:gemini-4-hydrogen-low,vibe:deepseek-v4-1-flash-1017,local:qwen4-35b-a3b --name=pilot
 # each question alone, given the label's answers to the earlier questions; accuracy per item kind
 node strategies/qa-formaliser/probe.mjs <rows.jsonl> <out> --model=... [--errors]
 node strategies/qa-formaliser/agree.mjs <probe-a.json> <probe-b.json> ...   # agreement between engines
@@ -83,6 +85,7 @@ From the library (four calls per text, slow): `createReader({strategy: qaFormali
 | `lib.mjs` | The cached model call with a ledger (`call-worker.mjs` runs the synchronous routes in a child process), buckets, matching by core. |
 | `run.mjs`, `probe.mjs`, `agree.mjs`, `judge.mjs`, `score-readers.mjs`, `show.mjs`, `self-test.mjs`, `roundtrip.mjs`, `dev-set.mjs` | The tools above. |
 | `index.mjs` | The reader strategy for `createReader`. |
+| `pipeline.mjs`, `run-pipeline.mjs` | The label pipeline: every question to every engine, unanimous units kept, disputed regions sent to a repair question with closed choices (two engines must agree), code checks; results in [eval-results/2026-12-05-qa-pipeline](../../eval-results/2026-12-05-qa-pipeline/README.md). |
 
 ## Design notes
 
