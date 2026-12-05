@@ -140,3 +140,27 @@ against 73%). Details: `../2026-12-05-pieces-c17/README.md`. Packet r11, 623 cir
 
 c17 beats c14 on both parts, but stays below c17ns on both (NLU -7 messages, real pieces -27); it is better on 1-5 word
 pieces (+17) and whole turns (+5), worse on 6-10 words (-37). Tables: `results-brainvss-c17-rvss-lab-spacy-lab.md`.
+
+## c18 (v17: v15 plus pieces cut by code from the gold circuits), not installed
+
+`v17-ka-c18`: c14 plus one epoch on v15's records plus about 21,500 clause pieces. Code computes them at build time from
+the judged real-segment circuits (webmeet-dataset `8c5045a4d`): the circuit cut of `strategies/cutter/cut-from-circuit.mjs`,
+merged back to 20 words, with each piece's circuit derived from gold (`strategies/cutter/circuit-pieces.mjs`, 22,038
+rows after the text checks; not stored in webmeet-dataset). Same recipe as c17ns, only the source of the pieces
+differs. Details: `../2026-12-05-c18/README.md`. Packet r12, 583 circuits judged by DeepSeek (about $0.45).
+
+| Measure | c14 | c17ns (installed) | c18 |
+| --- | ---: | ---: | ---: |
+| NLU messages | 90.5% (1,448) | **91.0% (1,456)** | 90.6% (1,450) |
+| Real pieces | 69.0% (3,621) | **70.6% (3,707)** | 70.3% (3,692) |
+| Normal-text pieces (prose filter) | 69.8% (3,484) | 71.2% (3,556) | **71.4% (3,563)** |
+| 1-5 / 6-10 / 11-20 words | 86.5 / 80.2 / 65.8% | 84.8 / 82.6 / 67.7% | 86.5 / 79.2 / 69.6% |
+| 21-40 words | 38.7% | **42.0%** | 40.3% |
+| 41+ words | 14.0% | 14.0% | 12.9% |
+| Real turns, every piece accepted | 43.8% | 46.1% | **46.4%** |
+| Rejected pieces L1 / L3 / L5 | 484 / 904 / 167 | 467 / 849 / 157 | 447 / 876 / 156 |
+
+c18 is level with c17ns. NLU is -6 messages and real pieces -15, but normal text is +7 and whole turns +4. It is better
+on 11-20 words (+38) and worse on 6-10 (-54). The c14 and c17ns normal-text lines come from re-scoring their unchanged
+verdicts with the current `score-v3.mjs`. Tables: `results-brainvss-c18-rvss-lab-spacy-lab.md`.
+
