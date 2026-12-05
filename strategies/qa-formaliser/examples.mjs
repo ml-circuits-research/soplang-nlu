@@ -117,4 +117,28 @@ export const EXAMPLES = [
       nps: ['WRONG: N words=7,8 head=8 (a number right after a noun labels it; the noun is the head)'],
     },
   },
+  {
+    text: 'Pack half as many cups as plates, as well as the list in which the guests are named.',
+    clauses: [{verb: 1, form: 'imperative'}, {verb: 18, aux: [17], form: 'declarative'}],
+    nps: [{words: [2, 3, 4, 5], head: 5}, {words: [7], head: 7}, {words: [11, 12], head: 12}, {words: [15, 16], head: 16}],
+    coords: [{word: [8, 9, 10], joins: ['N1', 'N3']}],
+    ties: {N1: 'member', w6: 'marker from=N1 to=N2', N2: 'after marker', N3: 'member', w13: 'marker from=N3 to=C2', w14: 'marker from=N3 to=C2',
+      N4: 'subject of=C2', K1: 'complement of=C1', C1: 'main', C2: 'after marker'},
+    wrong: {
+      nps: ['WRONG: N words=4,5 head=5 ("half as many cups" is one noun phrase: a quantity phrase with "as many" or "as much" keeps all its words)',
+        'WRONG: N words=14 head=14 ("which" right after "in" opens the clause: "in which" is one linking word)'],
+      coords: ['WRONG: K1 word=8 joins=N1,N3 ("as well as" is one conjunction of three words: word=8,9,10)'],
+      ties: ['WRONG: w13 marker from=N3 to=C2, w14 modifier of=C2 (every word of "in which" gets the same marker line)'],
+    },
+  },
+  {
+    text: 'Two steps: (1) open the lid. (2) Check the seal.',
+    clauses: [{verb: 4, form: 'imperative'}, {verb: 8, form: 'imperative'}, {first: 1, last: 2}],
+    nps: [{words: [1, 2], head: 2}, {words: [3], head: 3}, {words: [5, 6], head: 6}, {words: [7], head: 7}, {words: [9, 10], head: 10}],
+    ties: {N1: 'complement of=F1', N2: 'tie from=C1', N3: 'complement of=C1', N4: 'tie from=C2', N5: 'complement of=C2', C1: 'main', C2: 'main', F1: 'main'},
+    wrong: {
+      clauses: ['WRONG: F words=3-3 (an item number is no part of its own: it is a noun phrase tied to its item)', 'WRONG: D 3,7 (an item number is not said to the listener)'],
+      ties: ['WRONG: N2 discourse of=C1 or N2 none (an item number is tied to the clause of its item: tie from=C1)'],
+    },
+  },
 ]

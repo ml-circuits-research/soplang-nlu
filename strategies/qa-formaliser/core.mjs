@@ -150,11 +150,13 @@ For each message write its id line (T1, T2, ...) and then:
 - one line with the words said to the listener: D <n,n or ->`,
     rules: `1. Every verb makes a clause: main verbs, a verb after "to", a verb after "if", "when", "because", "that", "which", "who", "how", "what", a participle or gerund that has words of its own ("stored on my phone", "using Python", "facing left"), a gerund after a verb ("stop gossiping", "keep running"), and a participle right after the noun it describes ("the work done", "the file attached").
 1b. "based on", "according to", "due to", "compared to", "given" before a noun are linking words, not verbs.
+1c. "to" before a verb is never an auxiliary and never the verb: leave it out of every C line (the tie question makes it a linking word).
 2. verb = the main verb. aux = helping verbs before it: can, could, will, would, shall, should, may, might, must, do, does, did, am, is, are, was, were, be, been, being, have, has, had, 's, 're, 'll, 'd, 've, 'm when another verb follows. neg = not, n't, never.
 3. A form of "be", "have" or "do" that is the only verb of its clause is the verb.
 4. form: imperative = a command with no subject ("send it", "please explain"). declarative = a statement with a subject; also a clause inside another clause that opens with how, what, why, where, whether, if ("tell me what it is": "is" is declarative). interrogative = a direct question ("could you send", "what is", "is there"). nonfinite = a verb after "to", a participle or gerund, and a bare verb after "let", "make", "help" ("let me know": "know" is nonfinite).
 5. A noun or an adjective is no verb: "the report", "a run", "shorter", "broken" before a noun.
 6. A part with no verb is F with its word range. A message with no verb at all is one F over all its words (or one F per separate item).
+6b. An item number or letter before a list item ("(1)", "2.", "b)") is no part of its own and is not said to the listener: leave it out of F and D lines (it becomes a noun phrase).
 7. D lists words said to the listener and outside the sentence: please, thanks, thank you, hi, hey, hello, ok, okay, yes, no, sorry, a name of the person addressed, and "so", "and", "now", "well" opening the message. An opening "then" that orders the action is no listener word.`,
   },
   nps: {
@@ -167,13 +169,16 @@ Write "none" when the message has no noun phrase.`,
 4. A linking word splits: "the capital of Peru" is "the capital" and "Peru"; "Anna's answer" is "Anna" and "answer".
 5. head = the main noun, usually the last noun of the phrase. In a name of several words the last word is the head. A title in quotes, a code snippet or a quoted passage mentioned as one thing is one noun phrase whose head is the whole run: head=<first>-<last>. A number or a letter right after a noun labels it and stays in the phrase with the noun as head ("block 7", "chapter 3").
 6. An adjective after the noun, after "is" or after a verb like "make" or "keep" is not in a noun phrase ("the box is red", "make it bigger").
-7. Nouns joined by "and" or "or" are separate noun phrases ("apples and pears"). Two describing words joined by "and" before one noun stay in one phrase ("a red and white flag").`,
+7. Nouns joined by "and" or "or" are separate noun phrases ("apples and pears"). Two describing words joined by "and" before one noun stay in one phrase ("a red and white flag").
+8. A quantity phrase with "as many", "as much", "more", "fewer" before a noun keeps all its words in that noun's phrase: "half as many cups", "twice as much water", "three times as many votes" (head = the noun). The "as" or "than" after the noun ("as plates") is a linking word, not in the phrase.
+9. The words of a linking phrase of several words never stand in a noun phrase: "as well as", "such as", "such that", "in which", "of which", "rather than", "so that", "in order to", "because of", "instead of", "even though", "as soon as".
+10. An item number or letter ("(1)", "2.", "b)") is a noun phrase of one word.`,
   },
   coords: {
     command: `Find the conjunctions that join wires side by side. The clauses (C, F) and the noun phrases (N) are already found.
 For each message write its id line (T1, T2, ...) and then one line per group: K<k> word=<n or -> joins=<id,id,...>
 Write "none" when there is no group.`,
-    rules: `1. A group joins two or more noun phrases, or two or more clauses (C or F), never a mix. The joining word is a conjunction: and, or, but, nor, then, plus, "as well as", "either", "or else"; its number goes in word=.
+    rules: `1. A group joins two or more noun phrases, or two or more clauses (C or F), never a mix. The joining word is a conjunction: and, or, but, nor, then, plus, "as well as", "either", "or else"; its number goes in word=. A conjunction of several words gives all its numbers ("as well as": word=8,9,10).
 2. A list "A, B and C" is one group with all its members in order. Members joined only by commas, with no conjunction, are a group with word=-.
 3. Join the members that the conjunction really puts side by side: the wire just before it (or the one that holds it) and the wire just after it.
 4. Write no group for "and", "so" or "then" opening the message, nor for "and" between two describing words of one noun phrase.`,
@@ -203,14 +208,17 @@ Rules:
 1. "of" after a noun phrase starts at that noun phrase. For "'s" the start is the thing owned and the end is the owner.
 2. A preposition after a verb and its object starts at the clause when it says where, when, how or why of the action; at the noun phrase before it when it says which thing.
 3. "to" before a verb is always a marker, never a modifier: from = the clause or noun phrase before it, to = the clause of that verb ("how to use it": "to" is marker from=<the clause of "how", or the clause before> to=<the clause of "use">).
-3b. A linking word of several words ("such as", "next to", "due to", "because of", "in front of", "according to"): every word of it gets the same marker line.
+3b. A linking word of several words ("such as", "such that", "so that", "in which", "of which", "rather than", "as well as", "in order to", "next to", "due to", "because of", "instead of", "in front of", "according to", "even though", "as soon as"): every word of it gets the same marker line, with the same from and to. None of its words is a modifier or a dependent.
+3c. "to" before a verb is a marker even when nothing stands before it in the message: from = the clause it belongs to, or the main clause.
 4. "that", "which", "who" opening a clause that describes a noun: marker from=<that noun phrase> to=<the clause>.
 5. if, because, when, while, so that, unless: marker from=<the main clause> to=<the clause it opens>.
 6. A member of a group has no role of its own: the group answers (K1 complement of=C1).
 7. A question word in a clause: "where", "how", "why", "when" are modifiers; "what" or "which" alone is a noun phrase (subject or complement).
 8. A noun phrase of time standing in a clause with no linking word ("the next week", "every 5 years", "last night") is tie from=<that clause>.
 9. A conjunction between two modifier words of one clause ("more solid and convincing") is discourse of that clause. An opening "then" that orders the action is a modifier.
-10. A noun phrase that only starts ties and has no role of its own (for example the first noun of a heading followed by "of") answers none.`,
+10. A noun phrase that only starts ties and has no role of its own (for example the first noun of a heading followed by "of") answers none.
+11. An item number or letter ("(1)", "2.", "b)") is tied to the clause or part of its item: tie from=<that C or F>. Never discourse, never none.
+12. A part in brackets that explains a noun ("the chef (once a baker)") is tied to that noun phrase (tie from=<the N>), not to the main clause.`,
   },
 }
 
@@ -494,3 +502,6 @@ export function stageItems(stage, a) {
   if (stage === 'ties') for (const it of tieItems(a)) m[it.label] = norm(a.ties?.[it.label])
   return m
 }
+
+/** The command and rules of each question (the repair question of pipeline.mjs repeats them). */
+export const QUESTION_RULES = QUESTION
