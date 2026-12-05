@@ -164,3 +164,26 @@ c18 is level with c17ns. NLU is -6 messages and real pieces -15, but normal text
 on 11-20 words (+38) and worse on 6-10 (-54). The c14 and c17ns normal-text lines come from re-scoring their unchanged
 verdicts with the current `score-v3.mjs`. Tables: `results-brainvss-c18-rvss-lab-spacy-lab.md`.
 
+
+## c19 (v16ns plus a contextual word-role channel), not installed
+
+`v16ns-ka-c19`: the c17ns recipe (v16ns records, from c14, one epoch) with one difference, `--ctx-role`. A small
+tagger (`strategies/brainvss/ctxrole/`, 8.7M parameters) reads the whole message and gives each word its role in the
+circuit (wire type and key, a verb's clause form). This channel is added to the word kinds and to the word-key logits,
+beside the static per-word tables. Details: `../2026-12-05-c19-ctx-role/README.md`. Packet r13, 518 circuits judged by
+DeepSeek (about $0.40). The real-piece table has two new lines, normal text and non-prose (`prose-filter.mjs`).
+
+| Measure | c14 | c17ns (installed) | c19 | spaCy |
+| --- | ---: | ---: | ---: | ---: |
+| NLU messages | 90.5% (1,448) | 91.0% (1,456) | **91.6% (1,465)** | 89.1% |
+| Real pieces | 69.0% (3,621) | 70.6% (3,707) | **73.1% (3,839)** | 82.3% |
+| Real pieces, normal text (4,991) | 69.8% | 71.2% | **74.7%** | 83.6% |
+| Real pieces, non-prose (259) | 52.9% | 58.3% | 43.6% | 57.1% |
+| 1-5 / 6-10 / 11-20 words | 86.5 / 80.2 / 65.8% | 84.8 / 82.6 / 67.7% | 90.2 / 81.1 / 71.7% | 88.2 / 85.5 / 84.5% |
+| 21-40 / 41+ words | 38.7 / 14.0% | 42.0 / 14.0% | 46.0 / 15.1% | 67.7 / 35.5% |
+| Real turns, every piece accepted | 43.8% | 46.1% | **50.6%** | 64.5% |
+| Rejected pieces L1 / L3 / L5 / L6 | 484 / 904 / 167 / 18 | 467 / 849 / 157 / 18 | 326 / 855 / 150 / 45 | |
+
+c19 is better than c17ns on both parts: +9 NLU messages, +132 real-piece occurrences, and +3.5 points on normal text.
+Most of the gain is in clause errors (L1 -141). It loses on non-prose (-38) and on 6-10 word pieces (-24), and L6 grows
+(+27). Tables: `results-brainvss-c14-brainvss-c17ns-brainvss-c19-spacy-lab.md`, `results-brainvss-c19-rvss-lab-spacy-lab.md`.
