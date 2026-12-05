@@ -50,3 +50,5 @@ export NODE_OPTIONS="--import=$PWD/.local-data/rvss/at-d24/frozen-imports.mjs"
 node "$V/check-export.mjs" > "$V/check-export.json"
 /home/salboaie/nlp-venv/bin/python "$V/check-records.py" > "$V/check-records.log"
 ```
+
+Deleted 2026-12-05 to free disk: train.npz (rebuildable with this folder's build command; the dev set is kept).

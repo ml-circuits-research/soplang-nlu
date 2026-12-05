@@ -64,3 +64,5 @@ The export writes `distill22s.jsonl`, `stations-d22.jsonl` and refreshed copies 
 ## Resources
 
 Selection took 2m 38s, re-derivation through the station and eval-input exports took 2m 14s, and E1 record preparation took 8m 50s, including 8m 25s for the train archive. That is approximately 13m 42s of build stages, or 19m 56s from the start of selection to the completed archives including the interval between stages. Peak RSS for train preparation was 26,486,552 KiB (25.26 GiB), measured by GNU time. The `*.time` files contain the per-stage measurements. No model training ran.
+
+Deleted 2026-12-05 to free disk: train.npz (rebuildable with this folder's build command; the dev set is kept).

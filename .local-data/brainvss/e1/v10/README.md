@@ -48,3 +48,5 @@ The CPU build uses the v9 prep flags, one worker per evaluation archive and two 
 The convention update affected 37 of the 1,600 sample messages. The additional corrected third variant affects one more. Comparing all current variant lists with the original run key gives 748 differences, including variants published since the run began. The primary label differs on 36 messages. The official runner preserves an existing `key/labels-before.jsonl`. Its scorer consults current variants only after checking the frozen labels, this run's verdicts and its registry. Both readers use this official scoring order and the original key.
 
 The [dispute and reader-input review](review.md) records the decisions before training.
+
+Deleted 2026-12-05 to free disk: train.npz (rebuildable with this folder's build command; the dev set is kept).
