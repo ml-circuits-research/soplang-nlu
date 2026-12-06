@@ -113,7 +113,7 @@ Read them in this order; each ends with a link to the next. Pages 1-6 describe t
 | `strategies/brainvss/selectors/` | first-reading ranker weights |
 | other sub-folders | `b3c/`, `b3r/`, `r0b/`, `e7/`, `e7b/`: one README each, with every number and command |
 | `strategies/cutter/`, `strategies/cut-then-read/` | the tiny cutter, pieces derived from labels, the join |
-| `eval-results/2026-12-0[3-5]-*` | measurements since 2026-12-03; official v3 in `2026-12-04-official-3/` |
+| `eval-results/2026-12-0[3-6]-*` | measurements since 2026-12-03; official v3 in `2026-12-04-official-3/`; latest error analysis: [c21 diagnosis](../../eval-results/2026-12-06-c21-diagnosis/README.md) |
 | local data | `.local-data/brainvss/`: records (`e1/v*`), runs (`e1/runs/`), models (`model/`); large, not in git |
 
 What two days of brainVSS taught, in one table: [Insights of 2026-11-28/29](../project/insights-2026-11-29.md#brainvss).
