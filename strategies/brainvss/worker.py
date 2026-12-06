@@ -43,6 +43,9 @@ def main():
     t = time.time()
     R = Reader(model, 1, fast=fast)
     R.branch_atoms = False; R.relax_head = False; R.rekey_head = False; R.end_open = True     # decode.py --end-open
+    # decode.py --branch-atoms (E7b; strategies/brainvss/e7b): close atoms, gathers and claims branch like keys; opt-in by
+    # SOP_NLU_BRAINVSS_BRANCH_ATOMS=1 (eval-results/2026-12-06-noise-revisit), off by default
+    if os.environ.get('SOP_NLU_BRAINVSS_BRANCH_ATOMS', '0') == '1': R.branch_atoms = True
     if valid: set_valid(valid)                                                             # decode.py --valid-rules
     if R.parity2: R.end_open = True
     print(json.dumps({'ready': True, 'device': 'cpu', 'model': model, 'fast': fast, 'ms_load': round((time.time() - t) * 1000)}), flush=True)
