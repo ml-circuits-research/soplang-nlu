@@ -276,7 +276,9 @@ def pretrain(m, fz, a, dev):
     total = a.pre_steps
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, s / 1000) * 0.5 * (1 + math.cos(math.pi * min(1, s / total))))
     dl = DataLoader(Corpus(files, fz.words, fz.gaps, a.pre_tokens, a.pre_mask, a.seed), batch_size=None, num_workers=a.pre_workers,
-                    pin_memory=dev.type == 'cuda', prefetch_factor=4 if a.pre_workers else None)
+                    pin_memory=dev.type == 'cuda', prefetch_factor=4 if a.pre_workers else None,
+                    # spawned workers: a forked worker would inherit (and slowly copy) the labelled rows held in memory
+                    multiprocessing_context='spawn' if a.pre_workers else None)
     print(f'pretrain: {len(files)} buckets, {total} steps of {a.pre_tokens} words, mask {a.pre_mask}, lr {a.pre_lr}; held-out acc {check():.4f}', flush=True)
     t0 = time.time(); step = 0; tot = c = 0; words = 0
     m.train(); head.train()
