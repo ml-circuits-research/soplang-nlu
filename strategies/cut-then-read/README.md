@@ -80,6 +80,7 @@ circuits).
 | --- | --- |
 | `core.mjs` | Numbered text, the two prompts, reading and checking the answers, piece texts, merging, joining. |
 | `examples.mjs` | The worked examples (cut and attach answers) and the wrong answers. |
+| `links.mjs` | The link question, asked after the pieces are formalised: which piece attaches to which item and which items form each coordination across pieces; `joinWithLinks` applies the answer (used by `strategies/cutter/link-rows.mjs` and `join-rows.mjs --links=`; `eval-results/2026-12-06-link-question/`). |
 | `run.mjs` | The driver: cut, attach, merge, read, join. |
 | `score.mjs` | Validity and exact-core match against labels. |
 | `self-test.mjs` | Checks the worked examples; prints the prompts. |

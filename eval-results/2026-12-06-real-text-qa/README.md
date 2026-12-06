@@ -15,6 +15,7 @@ licences. The data is written by `tools/real-prose/export.mjs`.
 | Cut | A segment over 20 words is cut by the tiny cutter trained on circuit cuts ("tiny-circ"), and the pieces are merged back to 20 words or fewer (`strategies/cutter/cut-rows.mjs`). |
 | Formalise | The qa-formaliser (four questions to one engine; code builds the circuit) formalises each unit, a short segment or a piece (`strategies/qa-formaliser/label-rows.mjs`). The engines work on disjoint shards, longest segments first. |
 | Join | `strategies/cut-then-read/core.mjs` `join` builds the segment circuit from its pieces (`strategies/cutter/join-rows.mjs`). The fix for a clause after "to" and a bare infinitive after "help" is tested in `tests/cut-then-read-join.test.mjs`. |
+| Link question | For a cut segment, one more question to DeepSeek Flash says which piece attaches to which item and which items form each coordination across pieces; code applies it in place of the cut's attachments, or keeps the code join if it cannot (`strategies/cut-then-read/links.mjs`; pilot and full run: `../2026-12-06-link-question/`). Rows that are not prose get `non-prose` in `checks`. |
 | Check | `validateSyntax` only. There is no judge and no agreement filter. What a stricter pipeline would doubt goes in the `checks` column. |
 
 The owner's plan change dropped spaCy as teacher and DeepSeek as judge. Neither was run ($0 spent on them).

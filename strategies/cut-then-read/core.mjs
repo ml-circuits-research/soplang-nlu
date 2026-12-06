@@ -209,17 +209,12 @@ export function pieceText(text, piece) {
 
 // ---------- joining the circuits of the pieces ----------
 /**
- * The circuit of the whole text.
- * @param text  the original text
- * @param pieces  the cut
- * @param readings  Map(pieceId -> sop of the piece's text (pieceText), or null when the reader failed)
- * @param attach  Map(pieceId -> word number | 'none'): the answers used
- * @param second  Map(pieceId -> word number | 'none'): a second engine's answers, only compared: an item is disputed
- *                when the two answers lead to different wires (a word of the same nominal or clause agrees)
- * @returns {sop, valid, findings, problems, disputed: [pieceId]}
+ * The wires of every piece, renamed with the piece id as prefix and placed on the text's word numbers (the first half
+ * of join). A piece with no valid reading is held as one fragment.
+ * @returns {wires, ownerWire: Map(text word number -> wire id), info: Map(piece id -> {top, byId}), problems}
  */
-export function join(text, pieces, readings, attach, second = null) {
-  const w = wordsOf(text), problems = [], wires = []
+export function pieceWires(text, pieces, readings) {
+  const problems = [], wires = []
   const ownerWire = new Map()   // text word number -> wire id
   const info = new Map()        // piece id -> {top, clauses: [...], byId}
   for (const p of pieces) {
@@ -280,6 +275,22 @@ export function join(text, pieces, readings, attach, second = null) {
     }
     wires.push(...mine)
   }
+  return {wires, ownerWire, info, problems}
+}
+
+/**
+ * The circuit of the whole text.
+ * @param text  the original text
+ * @param pieces  the cut
+ * @param readings  Map(pieceId -> sop of the piece's text (pieceText), or null when the reader failed)
+ * @param attach  Map(pieceId -> word number | 'none'): the answers used
+ * @param second  Map(pieceId -> word number | 'none'): a second engine's answers, only compared: an item is disputed
+ *                when the two answers lead to different wires (a word of the same nominal or clause agrees)
+ * @returns {sop, valid, findings, problems, disputed: [pieceId]}
+ */
+export function join(text, pieces, readings, attach, second = null) {
+  const w = wordsOf(text)
+  const {wires, ownerWire, info, problems} = pieceWires(text, pieces, readings)
   // the wire that holds a word, as the start of a relation or a conjunct
   const allById = new Map(wires.map(x => [x.id, x]))
   const clauseOf = id => {
