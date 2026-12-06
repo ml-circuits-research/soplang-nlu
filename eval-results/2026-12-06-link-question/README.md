@@ -56,8 +56,17 @@ Cost: link question $0.23, judge $0.39 (8 calls), **$0.62** in all.
 
 ## Applied to all cut rows
 
-The rule was "apply when after >= before", and it held. So the question was asked for every cut row of the left-out
-segments (see the section below for the counts). The answers are in soplang-nlu
+The rule was "apply when after >= before", and it held. So the question was asked for every cut row (DeepSeek
+Flash, 435 calls for the 2,600 left-out cut rows not in the pilot, then 57 more calls at the checkpoint for 337 rows
+that had become valid since). Checkpoint of 2026-12-06 about 03:20 (webmeet-dataset b21023496):
+
+| Set | Valid cut rows | Joined with the link answer (`link-question`) | Answer refused, code join kept |
+| --- | ---: | ---: | ---: |
+| left-out segments | 2,802 | 2,674 | 127 |
+| new-source pieces | 502 | 325 | 12 (165 not asked yet; the next checkpoint asks them) |
+
+Rows marked `non-prose` in `checks`: 2,961 (all left-out segments; the new-source pieces were already filtered by
+`isProse`). Cost of the whole link question so far: **$3.43** (pilot included), plus $0.39 for the pilot judge. The answers are in soplang-nlu
 `.local-data/silver/leftover/links.jsonl` (and `newsrc/links.jsonl`), and `join-rows.mjs --links=` applies them each
 time `.local-data/silver/checkpoint.sh` joins and exports. A row joined with an answer has `link-question` in `checks`;
 a refused answer leaves `link-question not applied: <reason>; code join kept`. The checkpoint also asks the question
