@@ -47,6 +47,14 @@ Options (or environment variables):
 `tests/benchmark/syntax/run.mjs` writes them as `readings` beside `sop`, so `run-official.mjs --readers brainvss` runs it
 directly and explicitly requests three readings.
 
+**The first-reading selector of c19 (2026-12-06).** `v16ns-ka-c19-slim/first-reading.json` holds a selector fitted on
+non-evaluation dev texts: 14 weights over the beam margin, circuit shape (wire counts, fragments, untied parts) and the
+agreement of each candidate with the syntacticSegmenter (`segmenter/tagger.pt` in the model folder, scored by
+`seg_scores.py` in the worker); only greedy and candidates within 3 nats of the best compete. Official v3, one judge:
+NLU 95.1% -> 96.2%, real pieces 76.9% -> 80.3%, normal text 78.6% -> 82.0%; reading is about 5 times slower (the beam
+always runs; `beam: 1` keeps the fast greedy reading). The same fitting script serves later models:
+[eval-results/2026-12-06-reranker](../../eval-results/2026-12-06-reranker/README.md).
+
 **The installed model.** Since 2026-12-05 23:58 `.local-data/brainvss/model/current` points to `v16ns-ka-c19-slim` (45.5 MB: the c17ns recipe plus the contextual word-role tagger channel `--ctx-role`, tagger carried inside the model; v3: NLU 91.6%, real pieces 73.1%, normal text 74.7%; `eval-results/2026-12-05-c19-ctx-role/README.md`). From 2026-12-05 17:36 it pointed to `v16ns-ka-c17ns-slim`
 (c14 plus one epoch on the v15 records and 27,804 clause pieces cut by the tiny cutter, circuits derived from the judged
 real-segment labels; v3: NLU 91.0%, real pieces 70.6%). From 2026-12-05 00:29 it pointed to `v14-ka-c14-slim`

@@ -1,5 +1,8 @@
 // The E1 reader decodes greedy and beam histories on CPU. A model-local first-reading.json
-// ranks their valid circuits. The remaining slots keep the historical greedy/one-nat beam order.
+// ranks their valid circuits: either five weights (margin, greedy, wires, clauses, cosine) or
+// {weights, window, segmenter}: weights over readings.mjs featuresOf + cosine + the syntacticSegmenter agreement
+// (seg_scores.py), only greedy and the candidates within `window` nats of the best compete, and `segmenter` is the
+// segmenter checkpoint folder relative to the model folder (eval-results/2026-12-06-reranker). The remaining slots keep the historical greedy/one-nat beam order.
 // Without fitted weights, greedy is preferred and a valid beam circuit can recover a failure.
 //   options / environment:
 //     modelPath  SOP_NLU_BRAINVSS_MODEL   default .local-data/brainvss/model/current (a folder with model.pt)
@@ -18,6 +21,7 @@ import {fileURLToPath} from 'node:url'
 import {readerInput} from '../../lib/syntax.mjs'
 import {stationPosteriors} from '../../lib/stations.mjs'
 import {candidatePool, readingIndices, starInputs, featuresOf, bestIndex} from './readings.mjs'
+import {wordLabels} from '../syntactic-segmenter/labels.mjs'
 export {circuitOf, chooseReadings} from './readings.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
@@ -33,15 +37,21 @@ function defaultPython() {
   return hasTorch || !existsSync(venv) ? 'python3' : venv
 }
 
-function loadSelector(modelPath) {
+export const SELECTOR_FEATURES = ['margin', 'greedy', 'wires', 'clauses', 'cosine', 'coordinations', 'relations', 'fragments',
+  'parts', 'segTag', 'segStart', 'segNp', 'segSlot', 'segTie']
+export function loadSelector(modelPath) {
   const file = join(modelPath, 'first-reading.json')
   if (!existsSync(file)) return null
-  const weights = JSON.parse(readFileSync(file, 'utf8'))
-  const names = ['margin', 'greedy', 'wires', 'clauses', 'cosine']
-  if (!weights || Object.keys(weights).length !== names.length || !names.every(key => Number.isFinite(weights[key]))) {
-    throw Error('brainvss: invalid selector coefficients in ' + file)
-  }
-  return weights
+  const json = JSON.parse(readFileSync(file, 'utf8'))
+  const old = ['margin', 'greedy', 'wires', 'clauses', 'cosine']
+  const flat = json && !json.weights
+  const weights = flat ? json : json?.weights
+  const names = Object.keys(weights ?? {})
+  if (!weights || (flat ? names.length !== old.length || !old.every(k => k in weights) : !names.every(k => SELECTOR_FEATURES.includes(k)))
+    || !names.every(k => Number.isFinite(weights[k]))) throw Error('brainvss: invalid selector coefficients in ' + file)
+  const segmenter = !flat && json.segmenter ? join(modelPath, json.segmenter) : null
+  if (names.some(k => k.startsWith('seg')) && !(segmenter && existsSync(join(segmenter, 'tagger.pt')))) throw Error('brainvss: selector needs a segmenter checkpoint: ' + file)
+  return {weights, window: flat ? Infinity : Number(json.window ?? Infinity), segmenter, star: 'cosine' in weights}
 }
 
 export async function openWorker({python = defaultPython(), modelPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? installedModel,
@@ -89,7 +99,7 @@ export const brainvss = {
     const configuredPath = options.modelPath ?? env.SOP_NLU_BRAINVSS_MODEL ?? installedModel
     // Pin the checkpoint and its selector together if the installation's current link changes.
     const modelPath = existsSync(configuredPath) ? realpathSync(configuredPath) : configuredPath
-    const weights = beam > 1 ? loadSelector(modelPath) : null
+    const selector = beam > 1 ? loadSelector(modelPath) : null
     const worker = await openWorker({...options, modelPath})
     const diagnostics = {projector: 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam}
     async function analyse(text) {
@@ -99,7 +109,7 @@ export const brainvss = {
         const stations = stationPosteriors(text).post
         async function decode(input) {
           const request = {...input, stations, greedyBranch: 3, nbest: beam, branch: 4}
-          const useBeam = beam > 1 && (weights !== null || max > 1)
+          const useBeam = beam > 1 && (selector !== null || max > 1)
           const res = await worker.ask({...request, greedy: true, beam: useBeam ? beam : 0})
           if (res.error) throw Error(res.error)
           let {candidates, greedyError} = candidatePool(text, res.greedy, res.nbest)
@@ -110,10 +120,22 @@ export const brainvss = {
             candidates = candidatePool(text, null, res.nbest).candidates
           }
           let first = 0
-          if (weights && candidates.length > 1) {
-            const {cosines, error} = await worker.ask({stars: starInputs(text, candidates)})
-            if (error) throw Error(error)
-            first = bestIndex(featuresOf(candidates), cosines, weights)
+          if (selector && candidates.length > 1) {
+            let cosines = candidates.map(() => 1)
+            if (selector.star) {
+              const r = await worker.ask({stars: starInputs(text, candidates)})
+              if (r.error) throw Error(r.error)
+              cosines = r.cosines
+            }
+            const features = featuresOf(candidates)
+            if (selector.segmenter) {
+              const labels = candidates.map(c => { try { const L = wordLabels(text, c.sop); return L && {tags: L.tags, starts: L.starts, np: L.np, slot: L.slot, tf: L.tf, tt: L.tt} } catch { return null } })
+              const plain = inputOf(text)
+              const r = await worker.ask({seg: {words: plain.words, gaps: plain.gaps.map(g => g.slice(0, 3)), labels}, segmenter: selector.segmenter})
+              if (r.error) throw Error(r.error)
+              r.segScores.forEach((s, i) => Object.assign(features[i], s))
+            }
+            first = bestIndex(features, cosines, selector.weights, selector.window)
           }
           const readings = readingIndices(candidates, first, max, delta).map(i => candidates[i].sop)
           return {res, readings, greedyError}

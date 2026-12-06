@@ -52,20 +52,31 @@ export function readingIndices(pool, first, max = 3, delta = 1) {
   return indices.slice(0, max)
 }
 
-export function featuresOf(pool, peerCore) {
-  const best = Math.max(...pool.map(c => c.logp))
-  return pool.map(c => {
-    const wires = parseCircuit(c.sop)
-    return {margin: c.logp - best, greedy: Number(c.greedy), wires: wires.length,
-      clauses: wires.filter(w => w.type === 'syntax.clause').length,
-      agreement: Number(c.core === peerCore)}
-  })
+// Circuit shape: counts of wires by type, fragment clauses, and parts (groups of wires joined by any reference,
+// relations included: more than 1 = pieces left untied to each other).
+export function shapeOf(sop) {
+  const wires = parseCircuit(sop), up = new Map(wires.map(w => [w.id, w.id]))
+  const find = x => { while (up.get(x) !== x) x = up.get(x); return x }
+  for (const w of wires) for (const [, raw] of w.slots) if (raw.startsWith('$') && up.has(raw.slice(1))) up.set(find(raw.slice(1)), find(w.id))
+  const type = t => wires.filter(w => w.type === t)
+  return {wires: wires.length, clauses: type('syntax.clause').length, coordinations: type('syntax.coordination').length,
+    relations: type('syntax.relation').length,
+    fragments: type('syntax.clause').filter(w => w.slots.some(([k, v]) => k === 'form' && v === 'fragment')).length,
+    parts: new Set(wires.map(w => find(w.id))).size}
 }
 
-// Strict comparison retains greedy, then beam order, on a score tie.
-export function bestIndex(candidates, cosines, weights) {
+export function featuresOf(pool, peerCore) {
+  const best = Math.max(...pool.map(c => c.logp))
+  return pool.map(c => ({margin: c.logp - best, greedy: Number(c.greedy), ...shapeOf(c.sop),
+    agreement: Number(c.core === peerCore)}))
+}
+
+// Strict comparison retains greedy, then beam order, on a score tie. With a window, only greedy and the candidates
+// within `window` nats of the best one compete.
+export function bestIndex(candidates, cosines, weights, window = Infinity) {
   let best = -1, bestScore = -Infinity
   for (const [i, candidate] of candidates.entries()) {
+    if (!candidate.greedy && candidate.margin < -window) continue
     const score = Object.entries(weights).reduce((sum, [name, weight]) =>
       sum + weight * (name === 'cosine' ? cosines[i] : candidate[name]), 0)
     if (score > bestScore) { bestScore = score; best = i }

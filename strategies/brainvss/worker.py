@@ -9,6 +9,9 @@ Request:  {id, words, gaps, stations, greedy: true, beam: 8, nbest: 8, branch: 4
 Answer:   {id, greedy: {moves, logp} | {error}, nbest: [{moves, logp}, ...] | null, nbestError, ms_greedy, ms_beam}
 
 Ranking request: {id, stars: [{tree, beamScores}, ...]} -> {id, cosines}.
+Segmenter request: {id, seg: {words, gaps, labels: [per candidate labels.mjs wordLabels or null]}, segmenter: dir}
+          -> {id, segScores: [{segTag, segStart, segNp, segSlot, segTie, segOk}, ...]} (seg_scores.py; the
+          syntacticSegmenter checkpoint <dir>/tagger.pt is loaded once).
 The trees are canonical valid circuits from the JS replay of the same message.
 
 The two decodes are the ones of the official benchmark (.local-data/official/2026-11-30-official-1): greedy as
@@ -51,10 +54,19 @@ def main():
         R.end_gather = True
         try: return R.read(words, gaps, post, beam), True
         finally: R.end_gather = False
-    space = None
+    space = None; segmenters = {}
     for line in sys.stdin:
         req = json.loads(line); out = {'id': req.get('id')}
         try:
+            if 'seg' in req:
+                import seg_scores
+                d = req['segmenter']
+                if d not in segmenters: segmenters[d] = seg_scores.load(d)
+                q = req['seg']
+                h = seg_scores.heads_of(segmenters[d], [(q['words'], q['gaps'])])[0] if q['words'] else None
+                out['segScores'] = seg_scores.scores_of(h, q['labels'])
+                print(json.dumps(out), flush=True)
+                continue
             if 'stars' in req:
                 from star_scores import Space, star_scores
                 if space is None:

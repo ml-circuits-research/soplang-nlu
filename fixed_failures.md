@@ -165,3 +165,13 @@ The installed brainVSS model is now `v16ns-ka-c17ns-slim` (c14 plus training on 
 
 The installed brainVSS model is now `v16ns-ka-c19-slim` (c17ns plus a small contextual word-role tagger as an extra input). On official benchmark v3: NLU 91.6%
 (c17ns 91.0%), real pieces 73.1% (c17ns 70.6%), normal-text pieces 74.7% (c17ns 71.2%). Code, formulas and other non-prose pieces get worse (43.6% against 58.3%). Ready to replay: **yes, from the current `main` with the installed model folder**.
+
+### First-reading selector for c19 (2026-12-06)
+
+The installed brainVSS model `v16ns-ka-c19-slim` now chooses its single reading among the greedy circuit and the beam
+circuits with a small fitted selector (it uses the syntacticSegmenter's per-word scores as a second opinion). On official
+benchmark v3 under one judge: NLU 95.1% -> 96.2%, real pieces 76.9% -> 80.3%, normal-text pieces 78.6% -> 82.0%; about 2%
+of the pieces c19 read acceptably are now rejected, three times as many are fixed. Reading is slower (about 3 s instead
+of 0.7 s per piece on a loaded machine); `SOP_NLU_BRAINVSS_BEAM=1` gives the old fast greedy reading.
+Details: `eval-results/2026-12-06-reranker/README.md`. Ready to replay: **yes, from the current `main` with the installed
+model folder**.
