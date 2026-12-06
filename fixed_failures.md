@@ -217,3 +217,12 @@ pieces 83.8% -> 86.4%, whole real turns 68.6% -> 72.5%; code and tables 68.0% ->
 normal text 81.5% -> 82.4%. Speed (about 1 s median per text) and API unchanged (`SOP_NLU_BRAINVSS_ENSEMBLE=0` still gives the reader without the
 chooser). Details: `eval-results/2026-12-06-ensemble-c22/README.md`. Ready to replay: **yes, from the current `main` with
 the installed model folders**.
+
+### brainVSS cuts short pieces at brackets and bracketed lines (2026-12-06 17:50 CET)
+
+A piece of 20 words or fewer is now also read in parts at a bracketed passage of 3+ words ("Write a SQL insert statement
+(ignore 'AuthorID' field) ...") and before a line wholly in square brackets (`Timeline` / `[put details here]`: the heading
+is no longer the complement of "put"). Official v3 under one judge, installed brainVSS: normal-text pieces 87.2% -> 87.4%
+(12 fixed / 2 broken), NLU unchanged (97.0%), whole real turns 72.5% -> 72.9%. The colon cut and the "i.e." reader unit
+were measured too and stay off. `SOP_NLU_SHORT_CUTS=0` gives the previous reader. Details:
+`eval-results/2026-12-06-small-fixes-stack/README.md`. Ready to replay: **yes, from the current `main`**.

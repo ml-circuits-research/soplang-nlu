@@ -100,6 +100,8 @@ The same cuts on short pieces (20 words or fewer: brackets, colons, a heading ab
 or "such as" as one input word, were measured apart on 2026-12-06. Each gives +3 normal-text occurrences (noise), and both
 are off by default. Headings above `[...]` lines and bracketed asides gain, colons lose. Joining words the model was
 trained on split needs a retrain ([short-piece cuts and reader units](../../eval-results/2026-12-06-short-cuts-abbr/README.md)).
+Re-measured on the installed reader (c22 + ensemble chooser), part by part: brackets (+6) and `[...]` lines (+4) are
+**on by default since 2026-12-06**; colons and units stay off ([small fixes stacked](../../eval-results/2026-12-06-small-fixes-stack/README.md)).
 
 ## Where this sits in the design
 

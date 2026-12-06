@@ -238,8 +238,11 @@ export const brainvss = {
       }
     }
     // cutLongPieces: lib/segmented-reader.mjs reads a piece of 21+ words in parts (lib/long-piece-cut.mjs).
+    // cutShortPieces: a piece of 20 words or fewer is cut at a bracketed passage (paren) and before a line wholly in
+    // square brackets (line); on by default since 2026-12-06 (eval-results/2026-12-06-small-fixes-stack/; the colon
+    // cut stays off). SOP_NLU_SHORT_CUTS=0 turns it off.
     const close = async () => { await worker.close(); await rvssWorker?.close() }
-    return {analyse, propose: analyse, close, maxReadings: max, cutLongPieces: true}
+    return {analyse, propose: analyse, close, maxReadings: max, cutLongPieces: true, cutShortPieces: ['paren', 'line']}
   }
 }
 export default brainvss
