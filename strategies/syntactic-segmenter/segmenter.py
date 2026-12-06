@@ -31,6 +31,9 @@ annotate / channel work unchanged.
         from an encoder already pretrained (the same vocabulary is checked)
   python segmenter.py measure --ckpt DIR --data data.jsonl [--baseline .local-data/brainvss/ctxrole/f0] --out res.json --cut-out PREFIX
   python segmenter.py predict-cut --ckpt DIR --input rows.jsonl --output out.jsonl    # rows {id, words, gaps} -> {id, cut, attach}
+  python segmenter.py train-links --init-ckpt DIR0 --links-data links.jsonl --data data.jsonl --out DIR   # plan step 10: the links
+        heads (role, relation, polarity of each linking word; links-data.mjs) added to a trained fold model, short training
+  python segmenter.py measure-links --ckpt DIR --links-data links.jsonl --out res.json   # their accuracy on the other fold
 """
 import argparse, json, math, os, random, sys, time
 import numpy as np
@@ -46,11 +49,28 @@ TAGS, TI, NOUT, MAXPOS = CT.TAGS, CT.TI, CT.NOUT, CT.MAXPOS
 KINDS = ['main', 'sub', 'rel', 'nonfinite', 'paren', 'literal']
 SLOTS = ['none', 'subject', 'complement', 'to', 'conjunct', 'other']
 ARCH = 'syntactic-segmenter'
+# plan step 10: the `links` column (eval-results/2026-12-06-links-column; the lists of strategies/links-column/core.mjs): at the
+# first word of a relation's marker or a coordination's conjunction, its semantic role, the order/position relation, polarity
+LINK_ROLES = ['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary',
+              'instrument', 'manner', 'cause', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier', 'whole',
+              'concession', 'standard', 'exception', 'unit', 'rate', 'property', 'addition', 'either', 'contrast', 'unclear']
+LINK_RELS = ['none', 'before', 'after', 'until', 'since', 'during', 'within', 'between', 'around', 'near', 'inside',
+             'outside', 'above', 'below', 'behind', 'across', 'along', 'against', 'beyond', 'toward', 'through']
+
+
+def link_parts(v):
+    """a links value (`role[:relation][+negative]` or `unclear`) -> (role, relation, negative) indices, or None"""
+    neg = v.endswith('+negative'); v = v[:-len('+negative')] if neg else v
+    role, _, rel = v.partition(':')
+    if role not in LINK_ROLES or (rel or 'none') not in LINK_RELS: return None
+    return LINK_ROLES.index(role), LINK_RELS.index(rel or 'none'), int(neg)
 
 
 class Segmenter(nn.Module):
-    def __init__(self, nword, ngap, d=192, layers=6, heads=4, ff=512, drop=0.1):
+    def __init__(self, nword, ngap, d=192, layers=6, heads=4, ff=512, drop=0.1, links=False):
         super().__init__()
+        self.links = links
+        if links: self.lk, self.lr, self.ln = nn.Linear(d, len(LINK_ROLES)), nn.Linear(d, len(LINK_RELS)), nn.Linear(d, 2)
         self.word = nn.Embedding(nword, d); self.shape = nn.Embedding(CT.SHAPES, d)
         self.grams = nn.EmbeddingBag(CT.NHASH, d, mode='mean')
         self.gb, self.ga = nn.Embedding(ngap, d), nn.Embedding(ngap, d)
@@ -92,8 +112,10 @@ class Segmenter(nn.Module):
         none = torch.einsum('bid,d->bi', q[:, :, 2], self.none) * s
         att = torch.cat([none[..., None], att], -1)
         tf = tf.masked_fill(~mask[:, None, :], -1e4); tt = tt.masked_fill(~mask[:, None, :], -1e4)
-        return dict(tag=self.tag(h), start=self.start(h), np=self.np(h), slot=self.slot(h), role=self.role(h), kind=self.kind(h),
-                    anchor=anc, attach=att, tf=tf, tt=tt)
+        out = dict(tag=self.tag(h), start=self.start(h), np=self.np(h), slot=self.slot(h), role=self.role(h), kind=self.kind(h),
+                   anchor=anc, attach=att, tf=tf, tt=tt)
+        if self.links: out.update(lk=self.lk(h), lr=self.lr(h), ln=self.ln(h))
+        return out
 
 
 def from_ck(ck, dev='cpu'):
@@ -113,7 +135,10 @@ def labels_of(r):
     n = len(r['words'])
     y = dict(tag=[TI[t] for t in r['tags']], start=list(r['starts']), np=list(r['np']),
              slot=[s if s >= 0 else -100 for s in r['slot']], tf=[t if t >= 0 else -100 for t in r['tf']], tt=[t if t >= 0 else -100 for t in r['tt']],
-             role=[-100] * n, anchor=[-100] * n, kind=[-100] * n, attach=[-100] * n)
+             role=[-100] * n, anchor=[-100] * n, kind=[-100] * n, attach=[-100] * n, lk=[-100] * n, lr=[-100] * n, ln=[-100] * n)
+    for i, v in enumerate(r.get('links') or []):
+        lp = link_parts(v) if v else None
+        if lp: y['lk'][i], y['lr'][i], y['ln'][i] = lp
     if r.get('cut'):
         y['role'] = [0] * n
         for p in r['cut']:
@@ -136,7 +161,8 @@ def concat(a, b):
                                                 **({'a': p['a'] + na if isinstance(p['a'], int) else p['a']} if 'a' in p else {})} for p in b['cut']]
     return dict(text=a['text'] + ' ' + b['text'], words=a['words'] + b['words'], gaps=gaps, tags=a['tags'] + b['tags'],
                 starts=a['starts'] + b['starts'], np=a['np'] + b['np'], slot=a['slot'] + b['slot'], tf=a['tf'] + sh(b['tf']),
-                tt=a['tt'] + sh(b['tt']), cut=cut, src=a['src'])
+                tt=a['tt'] + sh(b['tt']), cut=cut, src=a['src'],
+                **({'links': (a.get('links') or [None] * na) + (b.get('links') or [None] * len(b['words']))} if a.get('links') or b.get('links') else {}))
 
 
 def item_of(fz, r):
@@ -149,12 +175,13 @@ def ystack(bt, key, L, dev):
     return y.to(dev)
 
 
-W = dict(tag=1.0, start=0.5, np=0.5, slot=0.5, role=0.5, kind=0.5, anchor=1.0, attach=1.0, tf=0.5, tt=0.5)
+W = dict(tag=1.0, start=0.5, np=0.5, slot=0.5, role=0.5, kind=0.5, anchor=1.0, attach=1.0, tf=0.5, tt=0.5, lk=1.0, lr=0.5, ln=0.5)
 
 
 def loss_of(out, bt, dev):
     L = out['tag'].shape[1]; tot = 0; parts = {}
     for k, w in W.items():
+        if k not in out: continue
         o = out[k]; y = ystack(bt, k, L, dev)
         if (y != -100).any():
             l = F.cross_entropy(o.reshape(-1, o.shape[-1]).float(), y.reshape(-1), ignore_index=-100)
@@ -384,6 +411,107 @@ def train(a):
     print(f'saved; dev role acc {ta:.4f} attach acc {aa:.4f}; {os.path.getsize(os.path.join(a.out, "tagger.pt"))/1e6:.1f} MB; {time.time()-t0:.0f}s', flush=True)
 
 
+# ---------- plan step 10: the links head (a short training from a trained segmenter) ----------
+def norm_text(t):
+    """labels.mjs norm (the dataset's text key)"""
+    import re
+    return ' ' + re.sub(r'[^\w]+|_', ' ', t.lower().replace('\\n', ' ').replace('\\t', ' ')).strip() + ' '
+
+
+def excluded_texts(paths):
+    import csv
+    out = set()
+    for p in paths:
+        with open(p, newline='') as f:
+            for r in csv.DictReader(f): out.add(norm_text(r['text']))
+    return out
+
+
+def train_links(a):
+    """the links heads added to a trained fold model (--init-ckpt, e.g. p0) and trained briefly with every other head: the
+    links rows of the model's own fold (links-data.mjs) mixed with as many (--mix) ordinary rows of that fold (data.jsonl),
+    so the syntax heads keep their task. The other fold's links rows are the held-out measure (measure-links)."""
+    dev = torch.device(a.device); random.seed(a.seed); torch.manual_seed(a.seed)
+    ck = torch.load(os.path.join(a.init_ckpt, 'tagger.pt'), map_location='cpu', weights_only=False)
+    fold = ck['fold']; assert fold is not None
+    cfg = dict(ck['cfg'], links=True)
+    m = Segmenter(len(ck['words']), len(ck['gaps']), **cfg)
+    miss = m.load_state_dict({k: v.float() for k, v in ck['state'].items()}, strict=False)
+    assert set(miss.missing_keys) == {'lk.weight', 'lk.bias', 'lr.weight', 'lr.bias', 'ln.weight', 'ln.bias'}, miss
+    m.to(dev); fz = CT.Featurizer(ck['words'], ck['gaps'])
+    ex = excluded_texts(a.exclude_csv or [])
+    lrows = [r for r in read_rows(a.links_data, fold) if norm_text(r['text']) not in ex and len(r['words']) <= MAXPOS]
+    ltexts = {norm_text(r['text']) for r in lrows}
+    drows = [r for r in read_rows(a.data, fold) if norm_text(r['text']) not in ex and norm_text(r['text']) not in ltexts and len(r['words']) <= MAXPOS]
+    random.shuffle(drows); drows = drows[:int(len(lrows) * a.mix)]
+    tr = lrows + drows
+    print(f'fold {fold}: links rows {len(lrows)} + ordinary rows {len(drows)}; excluded texts {len(ex)}', flush=True)
+    opt = torch.optim.AdamW(m.parameters(), lr=a.lr, weight_decay=0.01)
+    def batches():
+        idx = sorted(range(len(tr)), key=lambda i: (len(tr[i]['words']), random.random()))
+        bl, cur, tok = [], [], 0
+        for i in idx:
+            cur.append(i); tok += len(tr[i]['words'])
+            if tok >= a.tokens: bl.append(cur); cur, tok = [], 0
+        if cur: bl.append(cur)
+        random.shuffle(bl); return bl
+    nb = len(batches()); total = nb * a.epochs
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, s / 200) * 0.5 * (1 + math.cos(math.pi * min(1, s / total))))
+    t0 = time.time(); step = 0
+    for ep in range(a.epochs):
+        m.train(); tot = c = 0
+        for bi in batches():
+            bt = [item_of(fz, tr[i]) for i in bi]; inp = fz.batch(bt, dev)
+            loss, parts = loss_of(m.heads(*inp), bt, dev)
+            opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step(); sched.step(); step += 1
+            tot += loss.item(); c += 1
+            if step % 200 == 0: print(f'ep {ep+1} step {step}/{total} loss {tot/c:.4f} {parts} {time.time()-t0:.0f}s', flush=True); tot = c = 0
+    os.makedirs(a.out, exist_ok=True)
+    out = dict(ck, cfg=cfg, state={k: v.half() for k, v in m.state_dict().items()}, links_data=os.path.abspath(a.links_data),
+               links_train=dict(init=os.path.abspath(a.init_ckpt), links_rows=len(lrows), ordinary_rows=len(drows), epochs=a.epochs, lr=a.lr, seconds=round(time.time() - t0)),
+               link_roles=LINK_ROLES, link_rels=LINK_RELS)
+    torch.save(out, os.path.join(a.out, 'tagger.pt'))
+    print(f'saved {a.out}; {time.time()-t0:.0f}s', flush=True)
+
+
+def measure_links(a):
+    """held-out accuracy of the links heads: the links rows of the other fold (never trained on, by the segmenter nor by
+    the links training). Baseline: the most frequent value of the linking word itself in the training fold's links rows."""
+    m, fz = load(a.ckpt, a.device)
+    ck = torch.load(os.path.join(a.ckpt, 'tagger.pt'), map_location='cpu', weights_only=False)
+    fold = ck['fold']; ex = excluded_texts(a.exclude_csv or [])
+    held = [r for r in read_rows(a.links_data, fold, other=True) if norm_text(r['text']) not in ex and len(r['words']) <= MAXPOS]
+    base = {}
+    for r in read_rows(a.links_data, fold):
+        for w, v in zip(r['words'], r['links']):
+            if v: base.setdefault(w.lower(), {}).setdefault(v, 0); base[w.lower()][v] += 1
+    best = {w: max(c, key=c.get) for w, c in base.items()}
+    allv = {}
+    for c in base.values():
+        for v, k in c.items(): allv[v] = allv.get(v, 0) + k
+    top = max(allv, key=allv.get)
+    H = run_heads(m, fz, [(r['words'], r['gaps']) for r in held], a.device)
+    C = {}
+    def add(g, k, ok): x = C.setdefault(g, {}).setdefault(k, [0, 0]); x[0] += int(ok); x[1] += 1
+    conf = {}
+    for r, h in zip(held, H):
+        for i, v in enumerate(r['links']):
+            lp = link_parts(v) if v else None
+            if not lp: continue
+            pk, pr, pn = int(h['lk'][i].argmax()), int(h['lr'][i].argmax()), int(h['ln'][i].argmax())
+            word = r['words'][i].lower(); kind = 'conjunction' if r['tags'][i] == 'coordination.conjunction' else 'marker'
+            bl = best.get(word, top); blp = link_parts(bl)
+            for g in ('all', r['src'] if r['src'].startswith('general/real') else 'other folders', 'kind: ' + kind, 'word seen in training' if word in best else 'word not seen in training'):
+                add(g, 'role', pk == lp[0]); add(g, 'relation', pr == lp[1]); add(g, 'negative', pn == lp[2])
+                add(g, 'whole value', (pk, pr, pn) == lp); add(g, 'baseline (most frequent value of the word): whole value', blp == lp)
+                add(g, 'baseline: role', blp is not None and blp[0] == lp[0])
+            if pk != lp[0]: key = f'{LINK_ROLES[lp[0]]} -> {LINK_ROLES[pk]}'; conf[key] = conf.get(key, 0) + 1
+    res = {g: dict({k: round(v[0] / max(1, v[1]), 4) for k, v in d.items()}, words=d['role'][1]) for g, d in C.items()}
+    res['held-out rows'] = len(held); res['top role confusions'] = [f'{k}: {c}' for k, c in sorted(conf.items(), key=lambda z: -z[1])[:15]]
+    print(json.dumps(res, indent=1))
+    if a.out: json.dump(res, open(a.out, 'w'), indent=1)
+
+
 # ---------- prediction ----------
 def run_heads(m, fz, msgs, dev='cpu', bs=128):
     """msgs: [(words, gaps)] -> per message a dict of numpy arrays (n words)"""
@@ -539,9 +667,13 @@ def main():
     ap.add_argument('--pre-workers', type=int, default=6)
     ap.add_argument('--same-vocab', help='a checkpoint dir (e.g. the f0 model): stop unless the vocabulary built is the same')
     ap.add_argument('--stop-after-pretrain', action='store_true', help='save pretrained.pt and stop (smoke tests)')
+    ap.add_argument('--init-ckpt', help='train-links: the trained fold model the links heads are added to')
+    ap.add_argument('--links-data', help='train-links, measure-links: rows of links-data.mjs')
+    ap.add_argument('--mix', type=float, default=1.0, help='train-links: ordinary rows per links row')
+    ap.add_argument('--exclude-csv', action='append', help='train-links, measure-links: a CSV with a text column whose texts are never used')
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     a = ap.parse_args(); torch.set_num_threads(a.threads)
-    {'train': train, 'measure': measure, 'predict-cut': predict_cut, 'size': size}[a.cmd](a)
+    {'train': train, 'measure': measure, 'predict-cut': predict_cut, 'size': size, 'train-links': train_links, 'measure-links': measure_links}[a.cmd](a)
 
 
 if __name__ == '__main__':
