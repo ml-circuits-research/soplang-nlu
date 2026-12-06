@@ -17,16 +17,23 @@ import {readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync} from
 import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 import {renderCircuit} from './render.mjs'
+import {verbCandidates, verbPrompt, readYes} from './verb-check.mjs'
+import {passRules, appealPrompt, readBreak} from './appeal.mjs'
 
 const here = import.meta.dirname
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(resolve(args[i])) }
 const [bandLo, bandHi] = (named.band ?? '0.15,0.9').split(',').map(Number)
+const verbOn = (named.verb ?? 'off') === 'on', verbThreshold = +(named['verb-threshold'] ?? 0.9)
+const appealOn = (named.appeal ?? 'off') === 'on', appealThreshold = +(named['appeal-threshold'] ?? 0.5)
 const rowsPer = +(named.rows ?? 8), width = +(named.width ?? 4), threshold = +(named.threshold ?? 0.8), vote = +(named.vote ?? 1)
 const url = (named.url ?? process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
 const cacheDir = resolve(named.cache ?? join(here, '../../../../.local-data/local-judge/cache')); mkdirSync(cacheDir, {recursive: true})
 const rulesKind = named.rules ?? 'digest'
-const rules = readFileSync(rulesKind === 'full' ? join(here, '../rules.md') : join(here, 'rules-digest.md'), 'utf8')
+// --rules digest (round 1, the default), digest-f (round 2: more readings that pass, 2 more examples) or full (../rules.md)
+const rules = readFileSync(rulesKind === 'full' ? join(here, '../rules.md') : join(here, rulesKind === 'digest' ? 'rules-digest.md' : `rules-${rulesKind}.md`), 'utf8')
+
+const appealRules = passRules(rules)
 
 export function promptOf(batch) {
   return `You check syntax circuits part by part. A circuit was written for a message by a formalizer that saw only the words. Each circuit below is the message and its numbered parts, one per line: <circuit>.<part> then the part; "#n" refers to part n of the same circuit.
@@ -44,17 +51,17 @@ ${batch.map((r, k) => `### ${k + 1}\nMessage: ${JSON.stringify(r.text)}\n${r.vie
 `
 }
 
-async function callModel(prompt, attempts = 3) {
+async function callModel(prompt, attempts = 3, maxTokens = 3000) {
   const key = createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24), file = join(cacheDir, key + '.json')
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'))
   for (let attempt = 1; attempt <= attempts; attempt++) {
     // the first attempt at temperature 0; a retry at 0.3 (a greedy answer that ran into prose would repeat itself)
-    const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: 3000, logprobs: true, top_logprobs: 5}
+    const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens, logprobs: true, top_logprobs: 5}
     const started = Date.now()
     try {
       const res = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
-      if (c?.finish_reason === 'stop') {
+      if (c?.finish_reason === 'stop' || (maxTokens < 10 && c?.finish_reason === 'length')) {
         const out = {content: c.message.content, tokens: (c.logprobs?.content ?? []).map(t => ({t: t.token, top: (t.top_logprobs ?? []).map(x => [x.token, x.logprob])})),
           usage: e.usage, seconds: (Date.now() - started) / 1000}
         writeFileSync(file, JSON.stringify(out))
@@ -111,10 +118,27 @@ export async function judge(rows, {onDone} = {}) {
         const parts = r.view.parts.map(p => { const a = ans.get(`${k + 1}.${p.n}`); return {label: p.label, verdict: a?.verdict ?? (a ? (a.p >= 0.5 ? 'wrong' : 'ok') : 'missing'), pWrong: a?.p ?? null, grade: a?.grade, note: a?.note} })
         const answered = parts.filter(p => p.pWrong !== null)
         const scored = answered.map(p => ({...p, s: p.verdict === 'wrong' && !quoteOk(r.text, p.note) ? p.pWrong * 0.5 : p.pWrong}))
-        const worst = scored.sort((a, b) => b.s - a.s)[0]
-        const pWrong = worst?.s ?? null
+        scored.sort((a, b) => b.s - a.s)
+        let worst = scored[0], pMain = worst?.s ?? null
+        // the appeal (appeal.mjs): each part at or above the threshold (at most 3) is asked again with the rules of what
+        // passes; when no part is confirmed as a break, the rejection is dropped (pMain scaled by the largest P(break))
+        let appeals = []
+        if (appealOn && pMain !== null && pMain >= threshold) {
+          appeals = await Promise.all(scored.filter(p => p.s >= threshold).slice(0, 3).map(async p => { const o = await callModel(appealPrompt(r.text, r.view, p, appealRules), 2, 2); return {label: p.label, pBreak: readBreak(o), seconds: o?.seconds, usage: o?.usage} }))
+          const kept = appeals.filter(a => a.pBreak === null || a.pBreak >= appealThreshold)
+          if (!kept.length) pMain = pMain * Math.max(...appeals.map(a => a.pBreak))
+          else worst = scored.find(p => p.label === kept[0].label)
+        }
+        // the verb check: one short yes/no call per candidate word (verb-check.mjs); P(yes) at or above verbThreshold rejects
+        const verbs = verbOn ? await Promise.all(verbCandidates(r.text, r.sop).map(async c => { const o = await callModel(verbPrompt(r.text, c), 2, 2); return {...c, pYes: readYes(o), seconds: o?.seconds, usage: o?.usage} })) : []
+        const vTop = verbs.filter(c => c.pYes !== null).sort((a, b) => b.pYes - a.pYes)[0]
+        // P(yes) is scaled so that verbThreshold falls on the rejection threshold (one scale for the hybrid band)
+        const pVerb = vTop ? (vTop.pYes >= verbThreshold ? Math.max(vTop.pYes, threshold) : vTop.pYes * threshold / verbThreshold) : null
+        const byVerb = pVerb !== null && pVerb > (pMain ?? 0)
+        const pWrong = byVerb ? pVerb : pMain
+        if (byVerb) worst = {label: 'verb check', grade: vTop.first ? 'L1' : 'L5', note: `'${vTop.word}' is a verb here, held as ${vTop.key === 'modifier' ? 'a modifier' : 'a nominal word'} (P(yes) ${vTop.pYes.toFixed(2)})`}
         const v = {id: r.id, grade: pWrong === null ? 'none' : pWrong >= threshold ? (worst.grade ?? 'L3') : 'L8', note: pWrong !== null && pWrong >= threshold ? `${worst.label}: ${worst.note ?? ''}` : '', pWrong,
-          route: pWrong === null || (pWrong >= bandLo && pWrong < bandHi) ? 'deepseek' : 'local', missing: parts.length - answered.length, parts, vote, seconds: out?.seconds, usage: out?.usage}
+          route: pWrong === null || (pWrong >= bandLo && pWrong < bandHi) ? 'deepseek' : 'local', missing: parts.length - answered.length, parts, pMain, verbs, appeals, vote, seconds: out?.seconds, usage: out?.usage}
         results.push(v); onDone?.(v)
       }
     }

@@ -208,3 +208,31 @@ calls.
 | `runs/held-d-v1`, `held-e-v1`, `held-e-v2` | held-out runs; `*-disagree.md` are the disagreement listings, `*-score.json` the scores |
 | `review-held-shuffled.json`, `review-held.json`, `review-held-d.json` | my reading of every held-out disagreement |
 | `sample.mjs`, `score.mjs`, `disagreements.mjs` | the pipeline |
+
+## Round 2 (in progress, 2026-12-06)
+
+Owner decision: local Qwen judges every new circuit; its acceptances stand; only its rejections go to DeepSeek once
+(accepted ones become L10 variants). So there is no middle band; what matters is the share Qwen rejects, unjustified
+over-rejections (each costs a DeepSeek call) and severe misses (lost command, noun made verb).
+
+Changes (opt-in flags; the defaults keep round 1 behaviour and prompts, so cached round 1 runs stay valid):
+
+| Flag | What it does |
+| --- | --- |
+| `--rules digest-f` | `rules-digest-f.md`: more readings that pass (relation start at the clause or a noun, item labels, "Chapter 3" as two tied nominals, time phrases with a noun, "then" as conjunction, "-ing"/"-ed" nonfinite clauses) and two all-"ok" worked examples (invented sentences). |
+| `--verb on` | `verb-check.mjs`: candidates chosen in code (nominal or modifier words first in a sentence/item, after punctuation, after "and/or/to/then/how...", after a causative's complement, before "me/us/him/them"); one short yes/no call each; P(yes) >= 0.9 (`--verb-threshold`) rejects (L1/L5). |
+| `--appeal on` | `appeal.mjs`: each rejected part (up to 3) is asked again with only the "what passes" rules; the rejection stands when P(break) >= 0.5 (`--appeal-threshold`). Not yet tuned. |
+
+Partial dev results (`runs/r2/`, digest f + verb check; the server was stopped for GPU training mid-run):
+
+- Order flips between runs with different batch neighbours, pooled over all pairs that involve 8-circuit batches:
+  30/334 = 9.0% (round 1, ordered vs shuffled: 15.5%; DeepSeek re-judge: 8.5%). 8 vs 8 alone: 2/27. Batches of 1
+  have no neighbour by construction but cost about 7 times the prompt tokens (about 4,300 tokens per circuit; the host
+  prompt cache is off). Proposed setting: 8-circuit batches in shuffled order.
+- Verb check on dev (about 1.1 candidates per circuit): 8 circuits with P(yes) >= 0.9, 7 of them DeepSeek rejections
+  ("substitute tomatoes...", "post to sabrina", "has robert emails me", "Log using...", "(Round your answer"), 1
+  borderline over-rejection ("Stack bar chart of ..."). Below 0.9 nothing is rejected.
+- Batches of 1 on 142 dev circuits: DeepSeek-accepted kept 62/69; the 7 rejections are mostly unjustified (relative
+  "that" from the clause, "If" relation start, markup "*", adjectives as verbs), the target of `--appeal`.
+
+Not yet done: appeal tuning on dev, the held-out re-run and its disagreement review.
