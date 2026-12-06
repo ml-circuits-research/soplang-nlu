@@ -198,3 +198,12 @@ The installed rVSS model is now `vsa2k2hmm-d21seg-e1`: it reads with the syntact
 brainVSS uses) and was trained one more epoch on real-text rows. On official benchmark v3 under one judge: NLU 94.7% (was 90.3%),
 real pieces 80.2% (68.5%), normal-text pieces 81.5% (69.8%). Details: `eval-results/2026-12-06-rvss-segmenter/README.md`.
 Ready to replay: **yes, from the current `main` with the installed model folder**.
+
+### brainVSS chooses between its own readings and rVSS's (2026-12-06 12:30 CET, commit `f3193b56`)
+
+The installed brainVSS reader now also runs rVSS and picks its single reading among brainVSS's candidates and rVSS's beam
+with a small fitted chooser (fitted on non-evaluation dev texts only). Official v3 under one judge: NLU 96.1% -> 96.6%,
+normal-text pieces 83.4% -> 84.6%, whole real turns 66.7% -> 68.6%; code and tables get worse (75.3% -> 68.0%). Reading is
+slower (median 0.75 s -> 0.96 s per text). `SOP_NLU_BRAINVSS_ENSEMBLE=0` gives the previous reader; `SOP_NLU_BRAINVSS_BEAM=1`
+the fast greedy one. Details: `eval-results/2026-12-06-ensemble-chooser/README.md`. Ready to replay: **yes, from the current
+`main` with the installed model folder**.
