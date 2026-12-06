@@ -13,9 +13,13 @@ import {readJsonl} from '../qa-formaliser/lib.mjs'
 const [rowsFile, dir, out, ...outs] = process.argv.slice(2)
 const units = new Map(readJsonl(joinPath(dir, 'units.jsonl')).map(u => [u.text, u]))
 const got = new Map(), tried = new Set()   // unit id -> labelled line; units some engine has answered
-for (const f of outs) if (existsSync(f)) for (const l of readJsonl(f)) { tried.add(l.id); if (l.valid && !got.has(l.id)) got.set(l.id, l) }
+// a circuit counts when it is valid and the engine answered the clause question (no "no clause found" fallback: the
+// engine gave no answer at all, e.g. a failed call)
+const answered = l => l.valid && !l.problems.some(p => /^no clause found/u.test(p.why))
+for (const f of outs) if (existsSync(f)) for (const l of readJsonl(f)) { tried.add(l.id); if (answered(l) && !got.has(l.id)) got.set(l.id, l) }
+if (process.env.RETRY_LIST) writeFileSync(process.env.RETRY_LIST, [...tried].filter(id => !got.has(id)).join('\n') + '\n')
 const cuts = new Map(readJsonl(joinPath(dir, 'cuts.jsonl')).map(c => [c.id, c]))
-const short = e => e?.replace(/^local:/u, '').replace(/^vibe:/u, '').replace(/-v4-1-flash-1017$/u, '-flash') ?? null
+const short = e => e?.replace(/^(local|vibe|kiro):/u, '').replace(/-v4-1-flash-1017$/u, '-flash') ?? null
 const doubts = l => [...l.problems.map(p => `problem ${p.label}: ${p.why}`), ...Object.entries(l.flags ?? {}).map(([s, f]) => `flag ${s}: ${f.join(',')}`)]
 const stats = {rows: 0, valid: 0, whole: 0, joined: 0, pending: 0, noUnit: 0, joinInvalid: 0}
 const lines = readJsonl(rowsFile).map(r => {
@@ -41,7 +45,7 @@ const lines = readJsonl(rowsFile).map(r => {
   checks.push(...res.problems.map(p => `join: ${p}`))
   if (!res.valid) { stats.joinInvalid++; return {...r, sop: null, valid: false, engines: [...engines], checks: [...checks, 'joined circuit invalid'], pieces} }
   stats.joined++; stats.valid++
-  return {...r, sop: res.sop, valid: true, engines: [...engines], checks, pieces, cut: c.cut.how}
+  return {...r, sop: res.sop, valid: true, engines: [...engines].sort(), checks, pieces, cut: c.cut.how}
 })
 writeFileSync(out, lines.map(l => JSON.stringify(l)).join('\n') + '\n')
 console.log(JSON.stringify(stats))
