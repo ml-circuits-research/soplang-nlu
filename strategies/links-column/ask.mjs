@@ -21,6 +21,7 @@ const args = process.argv.slice(2), opt = name => args.find(a => a.startsWith(`-
 const W = opt('dataset') ?? join(import.meta.dirname, '../../../webmeet-dataset'), base = join(W, 'syntactic')
 const answersFile = opt('answers'); if (!answersFile) { console.error('--answers=<file> is needed'); process.exit(2) }
 const model = opt('model') ?? DEFAULT_MODEL, cacheDir = opt('cache') ?? join(import.meta.dirname, '../../.local-data/links-column/cache')
+const effort = opt('effort') ?? (model.startsWith('local:') || model.startsWith('kiro:') ? 'none' : 'low')   // none: no thinking (a thinking Qwen ran to the token cap)
 const budget = +(opt('budget') ?? 30), size = +(opt('size') ?? 10), width = +(opt('width') ?? 4), maxLinks = 40
 const dirs = opt('dirs')?.split(',') ?? readdirSync(base).filter(d => statSync(join(base, d)).isDirectory())
 const not = new Set(opt('not')?.split(',') ?? [])
@@ -61,7 +62,7 @@ let written = 0, incomplete = [], stopped = false
 async function run(batch, stage) {
   if (stopped) return
   let answer = ''
-  try { answer = await ask(prompt(batch), {stage, cacheDir, model, budget}) } catch (e) { log(String(e.message ?? e)); stopped = true; return }
+  try { answer = await ask(prompt(batch), {stage, cacheDir, model, effort, budget}) } catch (e) { log(String(e.message ?? e)); stopped = true; return }
   readAnswer(answer, batch).forEach((a, i) => {
     const r = batch[i]
     if (rowsOut) appendFileSync(rowsOut, JSON.stringify({key: r.key, file: r.file, text: r.text, links: r.links, values: a.values, complete: a.complete, bad: a.bad, stage}) + '\n')
