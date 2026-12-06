@@ -19,14 +19,19 @@ the next slice.
 | 3. Pattern prefilter | A piece needs at least one category (table below). The rules name only function words, punctuation and layout. | `pool.mjs` `categories` |
 | 4. Held out | Evaluation texts are left out by text: equal to a text, sentence or line, or sharing a run of 8 words. The held-out files are webmeet-dataset `nlu/`, `tests/benchmark/`, and every eval-results folder of the official benchmarks 1-4, public prompts, real-segments dev, qa-formaliser, qa-pipeline, the syntax and NLU benchmarks, the diagnoses and one-judge. Also the v11 dev lists. They are also left out by hash: the evaluation inventory (`evaluation-normalized.txt`), checked for the piece and for its whole turn. Pieces that are already labelled or queued are left out when they equal a text of webmeet-dataset `syntactic/` (real-segments and real-text-qa included) or of the silver units, pieces and leftover files. | `pool.mjs` |
 | 5. Reader disagreement | Each candidate is read on the CPU by the installed brainVSS (c22, greedy) and the installed rVSS. Different circuits, or one with no circuit, mark an uncertain piece. The candidates are read in pattern-score order, in 10 shards. | `score.mjs` |
-| 6. Rank | Score = pattern weight x length band x source x reading. Pattern weight: the strongest category, plus 0.1 per further category, up to 3. Length band: 8-10 words 0.7, 11-20 1.0, 21-30 0.9, 31-40 0.75. Source: WildChat 1.25, oasst2 1.0, GSM8K 0.9. Reading: disagree 1, unread 0.5, agree 0.25. Categories take turns by a target share, each in score order. A template (the first three words) or a turn appears at most twice before the overflow. | `rank.mjs` |
+| 6. Rank | Score = pattern weight x reading. Pattern weight: the strongest category, plus 0.1 per further category, up to 3. Reading: disagree (or one reader gives no circuit) 1, unread 0.5, agree 0.25. Categories take turns by a target share (table below). Within a category, source x length cells take turns: sources WildChat 60%, oasst2 25%, GSM8K 15%; lengths 8-10 words 20%, 11-20 50%, 21-30 20%, 31-40 10%. Each cell is in score order. A template (the first three words) or a turn appears at most twice before the overflow. | `rank.mjs` |
 | 7. Label | `strategies/qa-formaliser/label-rows.mjs`: four questions, code builds the circuit, `validateSyntax`. DeepSeek re-ranks after every tranche of 2,400 rows, so it always takes the current top. | `deepseek.sh`, `slice.mjs` |
 
-**Why greedy brainVSS.** The installed brainVSS (beam 8 + selector) took 2.9 s a piece on the loaded machine, about
-3,000 pieces an hour on 10 shards. Greedy takes about a third of that time. Disagreement is common on these pieces:
-brainVSS and rVSS agree on only 14% of the first 620, against 57% on official normal text. So the signal mostly
-demotes the agreeing pieces. On 200 pieces read both ways, greedy and the beam selector gave the same circuit for 97.
+**Why greedy brainVSS.** The installed brainVSS (beam 8 + selector) took 2.9 s a piece on the loaded machine (load
+about 25 on 20 cores), about 3,000 pieces an hour on 10 shards. Greedy reads about 11,000 an hour. Disagreement is
+common on these pieces. brainVSS and rVSS agree on only 15% of the first 6,220 (917), and 303 have no circuit from
+one of them. On official normal text they agree on 57%. So the pattern prefilter already picks hard pieces, and the
+signal mostly demotes the agreeing ones. On 200 pieces read both ways, greedy and the beam selector gave the same circuit for 97.
 The beam readings of those 200 are kept in `scores-beam/`.
+
+**First version, corrected.** The first ranking weighted WildChat 1.25 and 11-20 words highest. Its top 10,000 were
+all WildChat, with no piece of 8-10 or 31-40 words. The source and length cells replaced those weights after the first
+1,000 labels. The first DeepSeek tranche (2,400 rows, all WildChat) still comes from the first ranking.
 
 **Not done:** segmenter part-of-speech uncertainty (no cheap per-word margin is exposed by the reader API), and the
 tokenised segmenter-pretrain corpus (8.7 M units, but line breaks and bullets are lost and there are no source ids).
@@ -68,7 +73,21 @@ with every category.
 Every candidate is in the queue. 54,099 make up the diverse part, and the 144,660 that break the template or turn cap
 follow as overflow.
 
-QUEUE_STATE
+Top 10,000 of the queue at 20:45 (6,040 pieces read):
+
+| Category | Top 10k | | Source | Top 10k | | Length | Top 10k |
+| --- | ---: | --- | --- | ---: | --- | --- | ---: |
+| clause-link | 1,500 | | WildChat | 6,095 | | 8-10 words | 2,467 |
+| prep-chain | 1,300 | | oasst2 | 2,591 | | 11-20 | 4,655 |
+| line-start | 1,200 | | GSM8K | 1,314 | | 21-30 | 2,173 |
+| bare-start | 1,200 | | | | | 31-40 | 705 |
+| coord-clause | 800 | | | | | | |
+| coord-list, fixed-phrase, quote, bracket, odd-layout | 700 each | | | | | | |
+| colon | 500 | | | | | | |
+
+Reading state of the top 10,000: 3,009 disagree, 187 with one circuit missing, 6,804 not read yet. The scorers read in
+pattern order, so the top fills with read pieces as they go: about 11,000 an hour, so the whole pool takes about 18
+hours. Each DeepSeek round re-ranks.
 
 ## Examples (top of the queue, brainVSS and rVSS disagree)
 
@@ -88,17 +107,24 @@ QUEUE_STATE
 
 ## Cost and speed
 
-COST_STATE
+| Measure | Value |
+| --- | --- |
+| First 1,000 DeepSeek rows | 1,000 schema-valid (100%); 67 with an assembler problem note, 69 flagged by a code check (kept, recorded) |
+| Of those rows | 948 brainVSS/rVSS disagree, 52 one circuit missing; all WildChat (first ranking) |
+| Speed | chunk of 400 rows in 392-424 s (width 24): about 3,400 rows an hour |
+| Cost | $4.93 for the first 1,000 rows (own ledger, including about 200 rows of a stopped width-12 start): about $0.005 a row, so $100 buys about 20,000 rows, about 6 hours |
+| Engine failures | some Vibe calls fail ("tool call denied", turn limit). The formaliser asks again, as in the general job. |
+| Qwen | not started here: the local server is down for GPU training. The night agent starts label-rows on `QWEN_SHARD_PATH` when it restarts the server. |
 
 ## Files (`.local-data/silver/targeted/`, not in git)
 
 | File | What |
 | --- | --- |
 | `candidates.jsonl` | the pool (text, source, source_id, licence, categories) |
-| `queue0.jsonl`, `queue.jsonl` | pattern-only order (reading order of the scorer); current ranked queue (re-written every round) |
+| `queue1.jsonl`, `queue.jsonl` | pattern-only order (the scorers' reading order); current ranked queue (re-written every round) |
 | `scores/g*.jsonl` | brainVSS (greedy) and rVSS circuits per candidate (`n` = line of candidates.jsonl) |
 | `deepseek-rows.jsonl`, `units-deepseek.jsonl`, `deepseek.log`, `cache/` | current DeepSeek tranche, its labels, log, answer cache and **own ledger** (`cache/ledger.jsonl`, $100 cap) |
-| `qwen-shard.jsonl`, `units-qwen.jsonl` | Qwen's slice (ranks 18,001-48,000 not yet labelled, re-written every round) and its labels |
+| `qwen-shard.jsonl`, `units-qwen.jsonl` | Qwen's slice: 30,000 rows from rank 18,001 not yet labelled by either engine, re-written every round. DeepSeek's $100 reaches about rank 20,000. Rows labelled by both engines are skipped by both. and its labels |
 | `QWEN_SHARD_PATH` | line 1: Qwen's shard; line 2: its output file |
 | `score.pids`, `deepseek-driver.pid` | exact PIDs of the 10 scorers and the DeepSeek driver |
 
@@ -108,7 +134,7 @@ COST_STATE
 N=/home/salboaie/work/sopworlds/soplang-nlu; T=$N/.local-data/silver/targeted; cd $N
 # scorers (resume from their output files)
 for i in $(seq 0 9); do SOP_NLU_BRAINVSS_BEAM=1 SOP_NLU_RVSS_PYTHON=$HOME/nlp-venv/bin/python setsid nohup node eval-results/2026-12-06-targeted-data/score.mjs \
-  $T/candidates.jsonl $T/scores/g$i.jsonl $i 10 --order=$T/queue0.jsonl < /dev/null > $T/scores/g$i.log 2>&1 & done
+  $T/candidates.jsonl $T/scores/g$i.jsonl $i 10 --order=$T/queue1.jsonl < /dev/null > $T/scores/g$i.log 2>&1 & done
 # DeepSeek driver (re-rank, label the top 2,400 not yet labelled, repeat; stops at $100 on its own ledger)
 setsid nohup bash eval-results/2026-12-06-targeted-data/deepseek.sh < /dev/null >> $T/deepseek.log 2>&1 &
 # Qwen (only while the local server runs)
