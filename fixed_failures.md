@@ -183,3 +183,11 @@ as its word-role input, and its own first-reading selector. On official benchmar
 96.4%), real pieces 82.1% (80.1%), normal-text pieces 82.9% (81.8%), whole real turns with every piece accepted 65.4% (62.6%).
 The folder is 46 MB (was 64.8 MB). Details: `eval-results/2026-12-06-c20-c21/README.md`. Ready to replay: **yes, from the
 current `main` with the installed model folder**.
+
+### brainVSS cuts long pieces further (2026-12-06 10:00 CET, commits `1ae59b91`, `fa6f7b8c`)
+
+A piece of more than 20 words is now cut further before brainVSS reads it: quoted and bracketed passages of 3+ words are
+read alone and tied back to their host, and the host is cut after a colon and at line breaks. If any part fails, the piece
+is read whole as before. `SOP_NLU_LONG_CUTS=0` turns it off. Other readers are unchanged. On official v3 under one judge:
+pieces of 21-40 words 60.4% -> 66.0%, 41+ words 18.3% -> 26.9%, normal text 82.9% -> 83.4%, NLU unchanged (96.1%).
+Details: `eval-results/2026-12-06-long-piece-cuts/README.md`. Ready to replay: **yes, from the current `main`**.
