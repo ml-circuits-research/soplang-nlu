@@ -750,6 +750,13 @@ a19b 91.5% (webmeet 92.0%, general 90.0%). On webmeet the two are level; rVSS is
 (CLINC150, SGD, SNIPS). Recomputed with today's registry, fresh e gives webmeet spaCy 88.6%, rVSS a17 90.9%. `current`
 now points to a19b.
 
+### d21seg installed (2026-12-06 10:35)
+
+`.local-data/rvss/model/current` -> `vsa2k2hmm-d21seg-e1` (28 MB: d20 plus one epoch on the d21r set with the syntacticSegmenter's
+per-word hints as an input, the segmenter carried inside `model.pt`; `eval-results/2026-12-06-rvss-segmenter/README.md`). Official v3,
+one judge: NLU 94.7% (d20 90.3%, d21ft 91.4%), real pieces 80.2% (68.5%, 73.1%), normal text 81.5% (69.8%, 73.9%), 21-40 words 54.8%,
+41+ words 21.5%. About 65 ms per short text on CPU.
+
 ### d20 installed (2026-12-01)
 
 `.local-data/rvss/model/current` now points to `vsa2k2hmm-d20-e8` (recipe a of `eval-results/2026-11-30-rvss-d20/`,

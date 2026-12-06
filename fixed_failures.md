@@ -191,3 +191,10 @@ read alone and tied back to their host, and the host is cut after a colon and at
 is read whole as before. `SOP_NLU_LONG_CUTS=0` turns it off. Other readers are unchanged. On official v3 under one judge:
 pieces of 21-40 words 60.4% -> 66.0%, 41+ words 18.3% -> 26.9%, normal text 82.9% -> 83.4%, NLU unchanged (96.1%).
 Details: `eval-results/2026-12-06-long-piece-cuts/README.md`. Ready to replay: **yes, from the current `main`**.
+
+### New rVSS model d21seg (2026-12-06 10:35 CET)
+
+The installed rVSS model is now `vsa2k2hmm-d21seg-e1`: it reads with the syntacticSegmenter's per-word hints (the same small model
+brainVSS uses) and was trained one more epoch on real-text rows. On official benchmark v3 under one judge: NLU 94.7% (was 90.3%),
+real pieces 80.2% (68.5%), normal-text pieces 81.5% (69.8%). Details: `eval-results/2026-12-06-rvss-segmenter/README.md`.
+Ready to replay: **yes, from the current `main` with the installed model folder**.
