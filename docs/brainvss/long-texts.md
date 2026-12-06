@@ -96,6 +96,11 @@ clause quote, or a bracketed passage, is tied by a relation without a marker. On
 v3 (one judge), c21 + selector: 21-40 words 60.4% → 66.0%, 41+ 18.3% → 26.9%, normal text 82.9% → 83.4%, NLU unchanged
 ([long-piece cuts](../../eval-results/2026-12-06-long-piece-cuts/README.md)).
 
+The same cuts on short pieces (20 words or fewer: brackets, colons, a heading above a `[...]` line), and reading "i.e."
+or "such as" as one input word, were measured apart on 2026-12-06. Each gives +3 normal-text occurrences (noise), and both
+are off by default. Headings above `[...]` lines and bracketed asides gain, colons lose. Joining words the model was
+trained on split needs a retrain ([short-piece cuts and reader units](../../eval-results/2026-12-06-short-cuts-abbr/README.md)).
+
 ## Where this sits in the design
 
 The design's route for long texts is B0: wires condensed into blocks and one text star

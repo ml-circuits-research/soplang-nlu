@@ -22,6 +22,7 @@ import {readerInput} from '../../lib/syntax.mjs'
 import {stationPosteriors} from '../../lib/stations.mjs'
 import {candidatePool, readingIndices, starInputs, featuresOf, bestIndex} from './readings.mjs'
 import {wordLabels} from '../syntactic-segmenter/labels.mjs'
+import {readerUnitKinds, unitGroups, unitWorker} from '../../lib/reader-units.mjs'
 export {circuitOf, chooseReadings} from './readings.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
@@ -101,11 +102,13 @@ export const brainvss = {
     // Pin the checkpoint and its selector together if the installation's current link changes.
     const modelPath = existsSync(configuredPath) ? realpathSync(configuredPath) : configuredPath
     const selector = beam > 1 ? loadSelector(modelPath) : null
-    const worker = await openWorker({...options, modelPath})
+    // reader units (lib/reader-units.mjs): "i.e.", "such as" as one input word; opt-in (SOP_NLU_READER_UNITS or options.units)
+    const units = readerUnitKinds(options.units ?? []), worker = unitWorker(await openWorker({...options, modelPath}))
     const diagnostics = {projector: 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam}
     async function analyse(text) {
       try {
-        const input = inputOf(text)
+        const input = inputOf(text), groups = units.length ? unitGroups(text, units) : []
+        if (groups.length) input.units = groups
         if (!input.words.length) throw Object.assign(Error('The message has no words.'), {status: 'no-graph'})
         const stations = stationPosteriors(text).post
         async function decode(input) {

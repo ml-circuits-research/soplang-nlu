@@ -189,3 +189,56 @@ test('the segmented reader uses the cut for a long piece; SOP_NLU_LONG_CUTS=0 re
     assert.deepEqual(seen, [QUOTE_CLAUSE])
   } finally { delete process.env.SOP_NLU_LONG_CUTS }
 })
+
+// Short pieces (20 words or fewer): cut only when asked, at a bracketed passage, a colon, and a line break before a
+// line wholly in square brackets (eval-results/2026-12-06-short-cuts-abbr/).
+const SHORT = ['paren', 'colon', 'line']
+function shortReadings(text, options) {
+  const parts = longPieceParts(text, options)
+  if (!parts) return null
+  return {hosts: parts.hosts.map(h => h.spans.map(([a, b]) => text.slice(a, b)).join(' ').replace(/\s+/gu, ' ').trim()),
+    passages: parts.passages.map(p => [p.kind, text.slice(p.start, p.end)])}
+}
+
+test('a short piece is cut only with the short option, and only by the cuts it names', () => {
+  const text = 'The dog (a big brown one) barked at us: we ran home.'
+  assert.equal(longPieceParts(text), null)
+  assert.deepEqual(shortReadings(text, {short: SHORT}), {hosts: ['The dog barked at us:', 'we ran home.'], passages: [['paren', 'a big brown one']]})
+  assert.deepEqual(shortReadings(text, {short: ['paren']}), {hosts: ['The dog barked at us: we ran home.'], passages: [['paren', 'a big brown one']]})
+  assert.deepEqual(shortReadings(text, {short: ['colon']}), {hosts: ['The dog (a big brown one) barked at us:', 'we ran home.'], passages: []})
+})
+
+test('a short piece: a line wholly in square brackets is cut from the line before; quotes and other line breaks are not cut', () => {
+  assert.deepEqual(shortReadings('Timeline\n[put details here]', {short: SHORT}), {hosts: ['Timeline', '[put details here]'], passages: []})
+  assert.equal(longPieceParts('first line here\nsecond line here', {short: SHORT}), null)
+  assert.equal(longPieceParts('He said "please sit down now" and left.', {short: SHORT}), null)
+  assert.equal(longPieceParts('Fill in [your name here] below.', {short: SHORT}), null)
+  assert.equal(longPieceParts('Your task: create four prompts.', {short: SHORT}), null)
+  assert.deepEqual(shortReadings('Your task: create four prompts.', {short: SHORT, minBeforeColon: 2}).hosts, ['Your task:', 'create four prompts.'])
+})
+
+const SHORT_TEXT = 'We need warm clothes (two jackets and a scarf each) for the walk.'
+canned.set('We need warm clothes for the walk.', `@c syntax.clause form=declarative subject=$s verb="need" complement=$n
+@s syntax.nominal head="We"
+@n syntax.nominal dependent="warm" head="clothes"
+@r syntax.relation marker="for" from=$c to=$w
+@w syntax.nominal dependent="the" head="walk"`)
+
+test('the segmented reader cuts a short piece for an engine that declares cutShortPieces; SOP_NLU_SHORT_CUTS overrides', async () => {
+  const seen = []
+  const engine = {...cannedEngine(seen), cutShortPieces: true}
+  const {analyses, longCut} = await analyseSegments(engine, SHORT_TEXT, 1)
+  assert.equal(longCut, true)
+  assert.ok(ties(SHORT_TEXT, analyses[0].sop).includes('warm clothes -> two jackets + a scarf each'))
+  seen.length = 0
+  await analyseSegments(cannedEngine(seen), SHORT_TEXT, 1)
+  assert.deepEqual(seen, [SHORT_TEXT])
+  for (const [env, whole] of [['0', true], ['colon', true], ['paren', false]]) {
+    process.env.SOP_NLU_SHORT_CUTS = env
+    try {
+      seen.length = 0
+      await analyseSegments({...cannedEngine(seen), cutShortPieces: true}, SHORT_TEXT, 1)
+      assert.equal(seen.includes(SHORT_TEXT), whole, env)
+    } finally { delete process.env.SOP_NLU_SHORT_CUTS }
+  }
+})
