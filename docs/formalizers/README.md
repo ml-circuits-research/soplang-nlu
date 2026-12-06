@@ -32,12 +32,16 @@ This is deliberate. When formalizers from different sources write the same circu
 - [spaCy](spacy.md): an outside dependency parser, with this project's circuit writer, repairs and word lists. *Explanation.*
   - [spaCy: how a circuit is written](spacy-details.md): the transport, the steps, every repair, the repair rounds, the tests. *Reference.*
 
-- [rVSS](../rvss/README.md) uses a trained pilot to build each circuit.
-- [brainVSS](../brainvss/README.md) can return up to three readings.
+- [rVSS](../rvss/README.md) uses a trained pilot to build each circuit. The fastest.
+- [brainVSS](../brainvss/README.md) can return up to three readings. The explainable one.
+- [combVSS](../../strategies/combvss/README.md): brainVSS + rVSS with the ensemble chooser (since 2026-12-06). The most accurate.
 
-## Experimental
+These four (spaCy as the reference) are the supported strategies (owner decision 2026-12-06), measured separately on
+the [official benchmark](../validation/official-benchmark.md). The ones below are archived: too weak, not measured.
 
-Experimental means measured on the benchmark, kept runnable and still a voice in agreement for its own family, but not being improved now.
+## Archived (formerly experimental)
+
+Archived since 2026-12-06: kept runnable, not measured, not improved.
 
 - [DistilBERT](distilbert.md): a small transformer model, fine-tuned on this project's circuits. *Explanation.*
   - [DistilBERT: model, output stage, options, checkpoints](distilbert-details.md). *Reference.*

@@ -4,7 +4,7 @@
 
 This page: an introduction to the DistilBERT formalizer, a small transformer model fine-tuned on this project's syntax circuits. Kind: Explanation.
 
-**Status: experimental** (the owner's decision of 2026-11-27). DistilBERT is measured on the benchmark, kept runnable and trainable, and still a voice in agreement for its own family, but it is not being improved now ([Formalizers](README.md#experimental)).
+**Status: experimental** (the owner's decision of 2026-11-27). DistilBERT is measured on the benchmark, kept runnable and trainable, and still a voice in agreement for its own family, but it is not being improved now ([Formalizers](README.md#archived-formerly-experimental)).
 
 ## What it is
 

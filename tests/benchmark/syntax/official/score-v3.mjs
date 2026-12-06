@@ -185,7 +185,7 @@ for (const name of readers) {
   r.noReadingNlu = nlu.filter(m => st.get(m.text).state === 'invalid').length
 }
 const V2 = {brainvss: '30.0%', rvss: '29.8%', spacy: '49.3%'}
-print.push('## NLU part: accepted messages of 1,600 (default single reading)', '', '| Source | ' + readers.join(' | ') + ' |', '| --- |' + readers.map(() => ' ---: |').join(''))
+print.push(`## NLU part: accepted messages of ${nlu.length} (default single reading)`, '', '| Source | ' + readers.join(' | ') + ' |', '| --- |' + readers.map(() => ' ---: |').join(''))
 print.push('| all | ' + readers.map(n => show(out.readers[n].nlu)).join(' | ') + ' |')
 for (const src of Object.keys(out.readers[readers[0]].nluBySource).sort()) print.push(`| ${src} | ` + readers.map(n => show(out.readers[n].nluBySource[src])).join(' | ') + ' |')
 print.push('', `## REAL part per piece: accepted piece occurrences of ${pieces.length}`, '', '| Source or length | ' + readers.join(' | ') + ' |', '| --- |' + readers.map(() => ' ---: |').join(''))
@@ -196,7 +196,7 @@ for (const src of Object.keys(out.readers[readers[0]].realBySource).sort()) prin
 for (const b of BUCKETS) print.push(`| ${b} words | ` + readers.map(n => show(out.readers[n].realByLength[b])).join(' | ') + ' |')
 print.push('', '## REAL part per turn (derived from the pieces)', '', '| Measure | ' + readers.join(' | ') + ' |', '| --- |' + readers.map(() => ' ---: |').join(''))
 print.push('| Turns not capped in which every piece is accepted | ' + readers.map(n => { const t = out.readers[n].turns; return `${t.allAccepted} of ${t.notCapped} (${pct(t.allAccepted, t.notCapped)})${t.open ? ` [${t.open} open]` : ''}` }).join(' | ') + ' |')
-print.push('| v2: whole turn read as one text, accepted (1,600 turns) | ' + readers.map(n => V2[n] ?? '-').join(' | ') + ' |')
+if (pieces.length === 5250) print.push('| v2: whole turn read as one text, accepted (1,600 turns) | ' + readers.map(n => V2[n] ?? '-').join(' | ') + ' |')
 print.push('| Mean over turns of the share of accepted pieces | ' + readers.map(n => (100 * out.readers[n].turns.meanShare).toFixed(1) + '%').join(' | ') + ' |')
 print.push('| Distinct texts with no valid reading (NLU messages, REAL piece occurrences) | ' + readers.map(n => `${out.readers[n].noReading} (${out.readers[n].noReadingNlu}, ${out.readers[n].noReadingPieces})`).join(' | ') + ' |')
 

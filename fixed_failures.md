@@ -226,3 +226,27 @@ is no longer the complement of "put"). Official v3 under one judge, installed br
 (12 fixed / 2 broken), NLU unchanged (97.0%), whole real turns 72.5% -> 72.9%. The colon cut and the "i.e." reader unit
 were measured too and stay off. `SOP_NLU_SHORT_CUTS=0` gives the previous reader. Details:
 `eval-results/2026-12-06-small-fixes-stack/README.md`. Ready to replay: **yes, from the current `main`**.
+
+### API change: brainVSS no longer includes the combination; use combvss for best accuracy (2026-12-06 evening)
+
+Owner decision: four supported strategies, each measured on its own. `strategies/brainvss` is now **brainVSS alone**
+(selector, long and short piece cuts kept; the chooser with rVSS is off by default). The combination brainVSS + rVSS with
+the ensemble chooser, which `brainvss` gave by default from 12:30 to now, is the new strategy **`combvss`**:
+
+```js
+import {combvss} from 'soplang-nlu/strategies/combvss'
+const reader = await createReader({strategy: combvss})   // same API as brainvss
+```
+
+| If you want | Use |
+| --- | --- |
+| the best accuracy (what `brainvss` gave until now) | `combvss` (same installed model folders; official v3 one judge NLU 97.0%, normal text 87.4%) |
+| an explainable single reader | `brainvss` (NLU 96.1%, normal text 84.8%) |
+| the fastest | `rvss` (NLU 94.9%, normal text 82.4%) |
+| a reference | `spacy` (NLU 92.1%, normal text 86.9%) |
+
+`SOP_NLU_BRAINVSS_ENSEMBLE=1` still turns the chooser on inside `brainvss`. Fresh-draw numbers (official v4, 4,800 NLU
+messages and 1,509 normal-text pieces, all four on the same draw): NLU combvss 96.7%, brainvss 95.9%, rvss 95.4%, spacy
+92.3%; normal text combvss 88.4%, spacy 87.7%, brainvss 85.2%, rvss 82.9%
+(`eval-results/2026-12-06-official-4-s230325456/README.md`). Ready to replay: **yes, from the current `main`; switch
+`brainvss` to `combvss` to keep the previous behaviour**.

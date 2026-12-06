@@ -159,6 +159,14 @@ messages, where it does worse.
 
 ## In progress
 
+- **Four strategies, official v4 (2026-12-06 evening).** Owner: supported = rVSS, brainVSS, combVSS (new, brainVSS +
+  rVSS with the chooser; `strategies/brainvss` is now brainVSS alone), spaCy as reference; the rest archived. Official
+  v4 draws a fresh 30% of NLU and of the 1,600-turn eval-only real pool every run (`run-v4.mjs`); judging: label/variant
+  = L9, reuse, local Qwen judge, DeepSeek only for Qwen's rejections; DeepSeek acceptances of NLU messages published as
+  L10. First run (seed 230325456): NLU combVSS 96.7 / brainVSS 95.9 / rVSS 95.4 / spaCy 92.3%; normal text 88.4 / 85.2 /
+  82.9 / 87.7%, all within about 1 point of v3. 4,147 L10 variants published. Next: the Qwen route runs for real in the
+  next v4 run (about 3,900 circuits, hours on the shared server).
+
 - **Real text first (2026-12-04).** Official benchmark v2, seed 2, is judged by Codex alone
   (`eval-results/2026-12-04-official-2/`). Baseline with whole-input reading, one reading per reader: brainVSS c7
   NLU 89.44%, REAL 30.00%, NLU + REAL 59.72%; spaCy 89.25% / 49.31% / 69.28%; rVSS 86.50% / 29.81% / 58.16%.

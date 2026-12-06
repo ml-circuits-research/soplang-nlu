@@ -2,8 +2,66 @@
 
 # The official benchmark
 
-This page: what the official benchmark measures, version by version (v3 now, v2 and v1 kept), how a reading is
+This page: what the official benchmark measures, version by version (v4 now, v3, v2 and v1 kept), how a reading is
 judged and scored, and how to run it. Kind: Reference.
+
+## Official v4 · owner decision of 2026-12-06: a fresh draw every run, four strategies
+
+**Why.** v3 froze one sample, and every model was tuned while looking at its scores. v4 draws a new random sample at
+every run, so a number cannot come from fitting one sample; if results swing between draws, that is information.
+
+| Part | What it holds |
+| --- | --- |
+| Strategies | Exactly the four supported ones, read on the same draw and compared within the run: rVSS (fastest), brainVSS (explainable), combVSS (brainVSS + rVSS with the ensemble chooser, most accurate), spaCy (reference). DistilBERT, Prolog, Z3 and the others are archived. |
+| NLU | A fresh random 30% of the 16,000 NLU messages (4,800; long texts left out), new seed every run. |
+| Real pieces | A fresh random 30% of the eval-only real pool (480 of the 1,600 held-out real turns of v2, the only eval-only real pool: [sampling and splits](../../eval-results/2026-12-04-official-2/real/README.md)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
+| Normal text, non-prose, lengths, sources, turns | As v3 (`score-v3.mjs`, `prose-filter.mjs`). |
+
+**Draw.** `drawShare` (official-lib.mjs): the items ordered by SHA-256 of `official-4 / part / seed / text`, the first
+30% kept. Without `--seed`, `prepare` draws a random seed. Two draws overlap by chance (about 30%), which is expected.
+
+**Judging (owner decisions of 2026-12-06 evening).** Each distinct (text, circuit core) pair, in this order:
+
+| Route | Rule |
+| --- | --- |
+| `label` | the reading equals the NLU row's label or a variant (`sop2`, `sop3`, the published L10 included): L9, no model, also over an earlier verdict |
+| `reused` | an earlier verdict for the same pair in the verdict store: kept, no model |
+| `qwen-accept` | otherwise the local Qwen judge (`tests/benchmark/syntax/local-judge/judge.mjs`, round 1, shuffled batches, one more client of the shared server on 127.0.0.1:8090) accepts: accepted |
+| `deepseek-accept`, `deepseek-reject` | only Qwen's rejections go to DeepSeek `deepseek-v4-1-flash-1017` through Vibe (effort low, rules `tests/benchmark/syntax/rules.md`, 50 rows per call, 3 calls at a time, stdin closed), once; its verdict is final |
+
+The verdict store: the one-judge verdict files of 2026-12-05/06 (`BASE_VERDICTS` in `run-v4.mjs`; with them the v3
+one-judge tables come out exactly) plus every earlier v4 run's `verdicts-new.jsonl` (each line carries its `route`).
+`judge` refuses when the DeepSeek estimate is above `--max-usd` (default 25). Before the label rule, DeepSeek had
+rejected 2 of 1,142 circuits equal to their label (0.18%; [first run](../../eval-results/2026-12-06-official-4-s230325456/README.md#notes)).
+
+**Publish (owner decision c of 2026-12-06).** At the end of each run, every DeepSeek-accepted circuit of an NLU
+message (all accumulated verdicts; local-judge acceptances are not published) that is no variant yet is added as `sop2`/`sop3` (at most 3 variants; the Codex label stays
+primary; source `one-judge:<strategies>`, accepted_by `judge`). Real pieces are evaluation only: no eval-only file
+holds variants, so their accepted circuits stay in the verdict store. Check the dataset with
+`node tools/layers.mjs check` before committing it.
+
+```sh
+S=tests/benchmark/syntax/official/run-v4.mjs
+node --max-old-space-size=8000 $S all                 # new random seed: prepare, read, judge, score, publish, report
+node --max-old-space-size=8000 $S judge --run eval-results/<date>-official-4-s<seed>   # or any single step
+(cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu && git commit)
+```
+
+| Step | What it does |
+| --- | --- |
+| `prepare` | draws the sample; `nlu.csv`, `pieces.csv`, `read.csv` (distinct texts), `build.json` (counts, overlap with v3) |
+| `read` | each strategy in turn, in CPU shards (`read-v4.mjs`, library API `createReader` + `propose`, installed models) → `readers/<strategy>.<i>-of-<k>.jsonl` |
+| `judge` | label rule, reuse, local Qwen (`packets/qwen`), DeepSeek for Qwen's rejections (`packets/d1`) → `verdicts-new.jsonl` with routes, `cost.json` |
+| `score` | `score-v3.mjs --verdicts <store + label rule>` → `results.md`, `results.json`; the v3 sample with the same rule, for the comparison |
+| `report` | the run's `README.md`: four columns, v3 comparison, routes, cost, publish; text after `<!-- notes -->` is kept |
+| `publish` | L10 into `webmeet-dataset/nlu` → `published.json` |
+
+Derived files (verdict store copies, pairs, logs) go to `.local-data/official-v4/<run>/`.
+
+| Run (one reading, one judge) | NLU: spaCy / rVSS / brainVSS / combVSS | Normal text: spaCy / rVSS / brainVSS / combVSS |
+| --- | --- | --- |
+| [2026-12-06, seed 230325456](../../eval-results/2026-12-06-official-4-s230325456/README.md) | 92.3 / 95.4 / 95.9 / 96.7% | 87.7 / 82.9 / 85.2 / 88.4% |
+| v3 frozen sample, for comparison | 92.1 / 94.9 / 96.1 / 97.0% | 86.9 / 82.4 / 84.8 / 87.4% |
 
 ## Official v3 · owner decision of 2026-12-04: syntax judged per piece
 
