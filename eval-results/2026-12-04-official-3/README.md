@@ -187,3 +187,11 @@ DeepSeek (about $0.40). The real-piece table has two new lines, normal text and 
 c19 is better than c17ns on both parts: +9 NLU messages, +132 real-piece occurrences, and +3.5 points on normal text.
 Most of the gain is in clause errors (L1 -141). It loses on non-prose (-38) and on 6-10 word pieces (-24), and L6 grows
 (+27). Tables: `results-brainvss-c14-brainvss-c17ns-brainvss-c19-spacy-lab.md`, `results-brainvss-c19-rvss-lab-spacy-lab.md`.
+
+## One-judge protocol (2026-12-05)
+
+All verdicts above mix judges (frozen labels, cached Codex verdicts, DeepSeek). `../2026-12-05-one-judge/` re-judges
+every circuit of c14, c17ns, c19 and spaCy with DeepSeek alone and the rubric with six label-majority conventions
+(`score-v3.mjs --verdicts eval-results/2026-12-05-one-judge/verdicts.jsonl`). One judge: NLU c17ns 94.9%, c19 95.1%,
+spaCy 92.1%; real pieces c17ns 74.9%, c19 76.9%, spaCy 85.7%. The order of readers is unchanged; compare readers only
+within one protocol.

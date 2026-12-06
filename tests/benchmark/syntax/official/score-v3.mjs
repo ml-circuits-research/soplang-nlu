@@ -16,6 +16,10 @@
 // tests/benchmark/syntax/codex/judge-batch.mjs, which writes NNNN.verdicts.jsonl beside them; `merge <dir>` adds those
 // verdicts to <run>/judging/verdicts.jsonl. Scoring prints Markdown tables and writes them to <run>/<out>.md and the counts to
 // <run>/<out>.json; <out> is --out, else "results" for the default readers, else "results-<readers>".
+// --verdicts <file>: the one-judge protocol (2026-12-05, eval-results/2026-12-05-one-judge/): verdicts come ONLY from
+// that file ({text, core, sop, grade, note, votes, judge}), no frozen label, no v2 or earlier verdicts, no dev set; the
+// circuits it lacks count as not judged (and go to --packet). --pairs <file> writes every distinct (text, core) with a
+// valid reading as JSON lines {text, core, sop, readers, grade, origin} (the verdict of the protocol in use, if any).
 // Readers whose name starts with "brainvss" also get the error breakdown (by grade and length, 20 examples) and the
 // comparison with spaCy (--spacy names the spaCy readings).
 import {createHash} from 'node:crypto'
@@ -77,9 +81,11 @@ for (const name of ['2026-11-29-nlu-benchmark', '2026-11-30-official-1']) {
 for (const v of lines(join(v2, 'judging/verdicts.jsonl'))) earlier.set(v.id, {grade: v.grade, note: v.note ?? '', origin: 'v2'})
 const dev = new Map(lines(join(results, '2026-12-04-real-segments-dev/verdicts.jsonl')).map(v => [key(v.text, v.core), {grade: v.grade, note: v.note ?? '', origin: 'dev set'}]))
 
+const oneJudge = named.verdicts ? new Map(lines(resolve(named.verdicts)).map(v => [key(v.text, v.core), v])) : null
 function verdictOf(text, sop) {
   const core = coreOf(text, sop)
   if (!core) return {core: null}
+  if (oneJudge) { const v = oneJudge.get(key(text, core)); return v ? {core, grade: v.grade, note: v.note ?? '', origin: 'one judge'} : {core} }
   if (isVariant(labels, text, core)) return {core, grade: 'L9', note: 'frozen label', origin: 'frozen label'}
   const mine = own.get(key(text, core)); if (mine) return {core, ...mine, origin: 'v3'}
   const normal = normalForm(text, sop)?.core
@@ -129,6 +135,17 @@ for (const name of readers) {
   origins['not judged yet'] = pending.size
 }
 
+if (named.pairs) {
+  const pairs = new Map()
+  for (const [name, states] of status) for (const [text, s] of states) {
+    if (!s.sop || s.state === 'invalid' || s.state === 'unread') continue
+    const core = coreOf(text, s.sop), k = key(text, core)
+    const p = pairs.get(k) ?? pairs.set(k, {text, core, sop: s.sop, readers: [], grade: s.grade ?? null, origin: s.origin ?? null}).get(k)
+    p.readers.push(name)
+  }
+  writeFileSync(resolve(named.pairs), [...pairs.values()].map(p => JSON.stringify(p)).join('\n') + '\n')
+  console.log(`${pairs.size} distinct (text, core) pairs -> ${named.pairs}`)
+}
 if (named.packet) {
   const dir = resolve(named.packet), rows = [...pending.values()]
   mkdirSync(dir, {recursive: true})
@@ -208,7 +225,7 @@ for (const name of readers.filter(n => n.startsWith('brainvss'))) {
 }
 print.push('', '## Verdict provenance (distinct text and circuit core pairs)', '', '| Origin | Pairs |', '| --- | ---: |', ...Object.entries(origins).map(([o, n]) => `| ${o} | ${n} |`))
 out.complete = pending.size === 0 && readers.every(n => [...status.get(n).values()].every(s => s.state !== 'unread'))
-const base = named.out ?? (named.readers ? 'results-' + readers.join('-') : 'results')
+const base = named.out ?? (named.readers ? 'results-' + readers.join('-') : 'results') + (oneJudge ? '-one-judge' : '')
 writeFileSync(join(run, base + '.json'), JSON.stringify(out, null, 1) + '\n')
 writeFileSync(join(run, base + '.md'), print.join('\n') + '\n')
 console.log(print.join('\n'))
