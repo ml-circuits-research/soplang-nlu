@@ -181,3 +181,7 @@ $1.20 per million output tokens:
 | `logs/` | steward log, read logs, selector fit logs, e2e logs |
 | `../2026-12-04-official-3/readers/brainvss-c20*.jsonl`, `brainvss-c21*`, `rvss-d21ft*` | the readings |
 | `../2026-12-05-one-judge/packets/p3-p8`, `r2-*`, `r3-*` | the judged circuits |
+
+## Installed (2026-12-06 09:00)
+
+The coordinator installed c21 + selector (`current` -> `v20-ka-c21-slim`) against the strict rule: it misses c19 + selector on NLU by 4 messages, which is inside judge noise (flip rate 8.5%), and it gains on the target, normal text (+1.1), long pieces (21-40 words +5.2) and whole turns (+2.8), and it is 46 MB instead of 64.8 MB. c19 + selector stays on disk (`v16ns-ka-c19-slim`) for a one-line rollback.

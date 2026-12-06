@@ -175,3 +175,11 @@ of the pieces c19 read acceptably are now rejected, three times as many are fixe
 of 0.7 s per piece on a loaded machine); `SOP_NLU_BRAINVSS_BEAM=1` gives the old fast greedy reading.
 Details: `eval-results/2026-12-06-reranker/README.md`. Ready to replay: **yes, from the current `main` with the installed
 model folder**.
+
+### New brainVSS model c21 (2026-12-06 09:00 CET)
+
+The installed brainVSS model is now `v20-ka-c21-slim`: c19's recipe plus the hard real-text rows, with the syntacticSegmenter
+as its word-role input, and its own first-reading selector. On official benchmark v3 under one judge: NLU 96.1% (c19 + selector
+96.4%), real pieces 82.1% (80.1%), normal-text pieces 82.9% (81.8%), whole real turns with every piece accepted 65.4% (62.6%).
+The folder is 46 MB (was 64.8 MB). Details: `eval-results/2026-12-06-c20-c21/README.md`. Ready to replay: **yes, from the
+current `main` with the installed model folder**.
