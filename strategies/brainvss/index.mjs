@@ -14,8 +14,9 @@
 //     timeoutMs  default 600000 per message
 //     ensemble   SOP_NLU_BRAINVSS_ENSEMBLE  1: the ensemble chooser (ensemble.mjs, eval-results/2026-12-06-ensemble-chooser): an
 //                rVSS worker (rvssModel / SOP_NLU_RVSS_MODEL, default its installed model) reads every text too; its readings join
-//                the pool and <model>/first-reading-ens.json ranks them all. Default: on when the model folder has that
-//                file (c21 has it since 2026-12-06), 0 turns it off. Needs beam > 1 (beam 1 stays the fast greedy path).
+//                the pool and <model>/first-reading-ens.json ranks them all. Default off since 2026-12-06 (owner decision:
+//                brainVSS alone here; the combination is its own strategy, strategies/combvss, which sets ensemble 1).
+//                Needs beam > 1 (beam 1 stays the fast greedy path).
 import {spawn, spawnSync} from 'node:child_process'
 import {existsSync, readFileSync, realpathSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -123,9 +124,8 @@ export const brainvss = {
     // Pin the checkpoint and its selector together if the installation's current link changes.
     const modelPath = existsSync(configuredPath) ? realpathSync(configuredPath) : configuredPath
     const selector = beam > 1 ? loadSelector(modelPath) : null
-    // default on when the model folder has an ensemble chooser (installed for c21, 2026-12-06); 0 turns it off
-    const ensDefault = existsSync(join(modelPath, 'first-reading-ens.json')) ? '1' : '0'
-    const ens = beam > 1 && String(options.ensemble ?? env.SOP_NLU_BRAINVSS_ENSEMBLE ?? ensDefault) === '1' ? loadEnsemble(modelPath) : null
+    // off by default (brainVSS alone); strategies/combvss passes ensemble: '1', SOP_NLU_BRAINVSS_ENSEMBLE=1 turns it on here
+    const ens = beam > 1 && String(options.ensemble ?? env.SOP_NLU_BRAINVSS_ENSEMBLE ?? '0') === '1' ? loadEnsemble(modelPath) : null
     // reader units (lib/reader-units.mjs): "i.e.", "such as" as one input word; opt-in (SOP_NLU_READER_UNITS or options.units)
     const units = readerUnitKinds(options.units ?? []), worker = unitWorker(await openWorker({...options, modelPath}))
     let rvssWorker = null
@@ -134,7 +134,7 @@ export const brainvss = {
       rvssWorker = await openRvss({python: options.rvssPython ?? env.SOP_NLU_RVSS_PYTHON ?? (options.python ?? defaultPython()),
         modelPath: options.rvssModel ?? env.SOP_NLU_RVSS_MODEL ?? undefined, device: 'cpu', timeoutMs: options.timeoutMs ?? 600000})
     }
-    const diagnostics = {projector: 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam, ...(ens ? {ensemble: rvssWorker.ready.model} : {})}
+    const diagnostics = {projector: options.projector ?? 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam, ...(ens ? {ensemble: rvssWorker.ready.model} : {})}
     // the syntacticSegmenter's agreement with each candidate (seg_scores.py through the worker)
     async function segScores(text, list, segmenter) {
       const labels = list.map(c => { try { const L = wordLabels(text, c.sop); return L && {tags: L.tags, starts: L.starts, np: L.np, slot: L.slot, tf: L.tf, tt: L.tt} } catch { return null } })

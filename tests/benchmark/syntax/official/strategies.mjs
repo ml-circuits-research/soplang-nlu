@@ -6,5 +6,6 @@
 export const strategyModules = {
   spacy: ['../../../../strategies/spacy/index.mjs', 'spacy'],
   rvss: ['../../../../strategies/rvss/index.mjs', 'rvss'],
-  brainvss: ['../../../../strategies/brainvss/index.mjs', 'brainvss']
+  brainvss: ['../../../../strategies/brainvss/index.mjs', 'brainvss'],
+  combvss: ['../../../../strategies/combvss/index.mjs', 'combvss']
 }

@@ -1,0 +1,46 @@
+[Home](../../docs/README.md) › [Formalizers](../../docs/formalizers/README.md) › combVSS
+
+# combVSS: brainVSS + rVSS with the ensemble chooser
+
+This page: what the combVSS strategy is, how to use it, what it costs and how it was measured. Kind: Reference.
+
+combVSS is one of the four supported strategies (owner decision 2026-12-06): rVSS (fastest), brainVSS (explainable),
+**combVSS (most accurate)** and spaCy (the reference). It is a thin wrapper (`index.mjs`): it opens
+[brainVSS](../brainvss/README.md) with the ensemble chooser on. No model files of its own.
+
+| Step | What |
+| --- | --- |
+| brainVSS pool | the installed brainVSS model (`.local-data/brainvss/model/current`, `SOP_NLU_BRAINVSS_MODEL`) decodes greedy + beam 8; its first-reading selector scores the candidates |
+| rVSS readings | an rVSS worker (installed model `.local-data/rvss/model/current`, `SOP_NLU_RVSS_MODEL`; Python `SOP_NLU_RVSS_PYTHON`) reads the same text with its beam of 4 |
+| Chooser | `<brainVSS model>/first-reading-ens.json` (fitted on dev texts only, [ensemble chooser for c22](../../eval-results/2026-12-06-ensemble-c22/README.md)) picks one reading among all candidates |
+| Cuts | as brainVSS: pieces of 21+ words cut at quotes, brackets, colons and lines; short pieces at bracketed passages and bracketed lines |
+
+## Use
+
+```js
+import {createReader} from 'soplang-nlu'
+import {combvss} from 'soplang-nlu/strategies/combvss'
+
+const reader = await createReader({strategy: combvss})
+try {
+  const {candidates, error} = await reader.propose('Show me my meetings for tomorrow.')
+  for (const {sop} of candidates) console.log(sop)
+} finally { await reader.close() }
+```
+
+| Option | Meaning |
+| --- | --- |
+| every brainVSS option | `modelPath`, `python`, `readings`, `delta`, `beam` (must stay above 1), `timeoutMs`: see [brainVSS](../brainvss/README.md#use-from-the-library) |
+| `rvssModel` | rVSS model folder; default `SOP_NLU_RVSS_MODEL`, else the installed one |
+| `rvssPython` | Python for rVSS; default `SOP_NLU_RVSS_PYTHON`, else brainVSS's Python |
+
+`SOP_NLU_BRAINVSS_ENSEMBLE` does not apply: combVSS always chooses with both readers. Diagnostics carry
+`projector: 'combvss'` and `ensembleChoice` (`changed`: the chooser picked another reading than brainVSS alone would).
+
+## Accuracy and speed
+
+Official v3 (frozen sample), one judge: NLU 97.0%, normal text 87.4% (brainVSS alone 96.1% / 84.8%, rVSS 94.9% / 82.4%,
+spaCy 92.1% / 86.9%). Fresh-draw results: [official benchmark](../../docs/validation/official-benchmark.md). It runs two
+CPU workers and is the slowest of the four (about 1 s median per text on one thread).
+
+Test: `tests/combvss.test.mjs` (the switch logic with a fake worker, and a smoke read with the installed models).
