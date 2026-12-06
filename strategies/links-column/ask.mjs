@@ -6,7 +6,8 @@
 //        [--model=vibe:deepseek-v4-1-flash-1017|local:qwen4-35b-a3b] [--cache=<folder>] [--budget=30] [--size=10]
 //        [--width=4] [--limit=<rows>] [--sample=<rows> --seed=<n>] [--shard=<i>/<n>] [--chunk=<rows>] [--rows-out=<jsonl>]
 // --dirs: folders (or files) under webmeet-dataset/syntactic (default: all); --not: folders left out (same paths).
-// --shard=i/n: only rows whose key falls in shard i of n (disjoint shards for engines running in parallel).
+// --shard=i/n: only rows whose key falls in shard i of n (disjoint shards for engines running in parallel);
+// --skip-shard=i/n: leave out the rows of shard i of n (the shard another engine takes).
 // --rows-out: also write the asked rows with text, links shown and answer (for a pilot).
 // --budget: dollars, over this cache's ledger (paid routes only).
 // Answers file lines: {key, links: {wire id: value}, model}.
@@ -28,7 +29,7 @@ const log = s => process.stderr.write(`[${new Date().toISOString()}] ${s}\n`)
 const csvFiles = d => { const p = join(base, d); if (!existsSync(p) || not.has(d)) return []; if (statSync(p).isFile()) return [p]
   return readdirSync(p).sort().flatMap(f => { const q = join(p, f), rel = join(d, f); if (not.has(rel)) return []; return statSync(q).isDirectory() ? csvFiles(rel) : f.endsWith('.csv') ? [q] : [] }) }
 const done = loadAnswers(existsSync(answersFile) ? readFileSync(answersFile, 'utf8').split('\n') : [])
-const [si, sn] = (opt('shard') ?? '0/1').split('/').map(Number)
+const [si, sn] = (opt('shard') ?? '0/1').split('/').map(Number), [xi, xn] = (opt('skip-shard') ?? '0/0').split('/').map(Number)
 let rows = []
 const seen = new Set()
 let scanned = 0
@@ -39,7 +40,7 @@ for (const d of dirs) for (const f of csvFiles(d)) {
     const text = r[ti] ?? '', sop = r[so] ?? ''; scanned++
     if (!sop || !/ (marker|conjunction)=/u.test(sop)) continue
     const key = rowKey(text, sop)
-    if (done.has(key) || seen.has(key) || parseInt(key.slice(0, 8), 16) % sn !== si) continue
+    if (done.has(key) || seen.has(key) || parseInt(key.slice(0, 8), 16) % sn !== si || (xn && parseInt(key.slice(0, 8), 16) % xn === xi)) continue
     seen.add(key)
     rows.push({key, text, sop, file: f.slice(base.length + 1)})
   }
@@ -49,8 +50,6 @@ if (opt('sample')) {   // a seeded sample (pilot)
   rows = rows.map(r => [rnd(), r]).sort((a, b) => a[0] - b[0]).slice(0, +opt('sample')).map(x => x[1])
 }
 if (opt('limit')) rows = rows.slice(0, +opt('limit'))
-for (const r of rows) r.links = linksOf(r.text, r.sop)
-rows = rows.filter(r => r.links.length)
 log(`${model}: ${scanned} rows scanned in ${dirs.join(',')}, ${rows.length} to ask (shard ${si}/${sn}, ${done.size} answered before)`)
 
 // batches: up to `size` rows and `maxLinks` linking words (a row with more goes alone)
@@ -72,7 +71,7 @@ async function run(batch, stage) {
 }
 const step = +(opt('chunk') ?? 400)
 for (let at = 0; at < rows.length && !stopped; at += step) {
-  const part = rows.slice(at, at + step)
+  const part = rows.slice(at, at + step).map(r => ({...r, links: linksOf(r.text, r.sop)})).filter(r => r.links.length)   // the linking words, per chunk (memory)
   await pool(batchesOf(part).map(b => () => run(b, 'links')), width)
   const min = (Date.now() - started) / 60000
   log(`${model}: ${Math.min(at + step, rows.length)}/${rows.length} rows asked, ${written} written, ${incomplete.length} incomplete, ${(written / min).toFixed(1)} rows/min, $${ledgerTotals(join(cacheDir, 'ledger.jsonl'), l => l.model === model).dollars.toFixed(2)}`)
