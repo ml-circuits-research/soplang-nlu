@@ -176,6 +176,21 @@ accepted first readings (`../2026-12-03-speed-and-combination/`). A d21 near bra
 combination stronger. The new real-text rows being generated tonight can go in as a sixth part (the same build with the new
 `real.jsonl`, about 5 more minutes of CPU).
 
+## 6. Result of ft (trained 2026-12-06, 06:41-07:17)
+
+`train-d21.sh ft` ran after brainVSS c21 (model `.local-data/rvss/model/vsa2k2hmm-d21ft-e1`, not installed). Official v3
+under the one-judge protocol, with the installed d20 judged the same way (`../2026-12-06-c20-c21/`):
+
+| Measure | rVSS d20 (installed) | rVSS d21ft | brainVSS c19 (greedy) | spaCy |
+| --- | ---: | ---: | ---: | ---: |
+| NLU messages (1,600) | 90.3% | 91.4% | 95.1% | 92.1% |
+| Real pieces (5,250) | 68.5% | 73.1% | 76.9% | 85.7% |
+| Normal text (4,991) | 69.8% | 73.9% | 78.6% | 86.9% |
+| Real pieces 21-40 words | 38.6% | 45.4% | 49.1% | 71.3% |
+
+One epoch with the new data gives +4.6 points on real pieces and +1.2 on NLU, more than the guess in section 5 for real
+text. 21 official texts get no valid reading. The full recipe (`a`, about 4 h 40 min) is the next step for rVSS.
+
 ## Files
 
 | File | What |
