@@ -1,4 +1,4 @@
-[Home](../../README.md) › [eval-results](../README.md) › 2026-12-06-rvss-segmenter
+[Home](../../README.md) › eval-results › 2026-12-06-rvss-segmenter
 
 # rVSS with the syntacticSegmenter's hints (d21seg, 2026-12-06)
 
@@ -127,4 +127,4 @@ the new verdicts), and scores d20, d21ft, d21seg and brainVSS c21+selector into 
 | `strategies/rvss/model/segrole_parity.py` | The parity test |
 | `strategies/rvss/model/net.py`, `train.py`, `decode.py` | `seg` / `--seg-role` in the model, the trainer and the reader |
 
-Up: [eval-results](../README.md)
+Up: [Home](../../README.md) · related: [syntacticSegmenter](../../docs/brainvss/syntactic-segmenter.md), [c20-c21 one judge](../2026-12-06-c20-c21/README.md)
