@@ -293,15 +293,18 @@ export function join(text, pieces, readings, attach, second = null) {
   const {wires, ownerWire, info, problems} = pieceWires(text, pieces, readings)
   // the wire that holds a word, as the start of a relation or a conjunct
   const allById = new Map(wires.map(x => [x.id, x]))
-  const clauseOf = id => {
+  // seen: wires already on the path, so a cycle of references (a relation or coordination that leads back to itself)
+  // ends with no clause instead of endless recursion
+  const clauseOf = (id, seen = new Set()) => {
     const x = allById.get(id)
-    if (!x) return null
+    if (!x || seen.has(id)) return null
+    seen.add(id)
     if (x.type === 'syntax.clause') return id
-    if (x.type === 'syntax.relation') { const f = x.slots.find(s => s.key === 'from')?.ref; return f ? clauseOf(f) : null }
+    if (x.type === 'syntax.relation') { const f = x.slots.find(s => s.key === 'from')?.ref; return f ? clauseOf(f, seen) : null }
     for (const y of wires) {
       if (y.type === 'syntax.clause' && y.slots.some(s => s.ref === id)) return y.id
-      if (y.type === 'syntax.relation' && y.slots.some(s => s.key === 'to' && s.ref === id)) return clauseOf(y.slots.find(s => s.key === 'from').ref)
-      if (y.type === 'syntax.coordination' && y.slots.some(s => s.ref === id)) return clauseOf(y.id)
+      if (y.type === 'syntax.relation' && y.slots.some(s => s.key === 'to' && s.ref === id)) return clauseOf(y.slots.find(s => s.key === 'from').ref, seen)
+      if (y.type === 'syntax.coordination' && y.slots.some(s => s.ref === id)) return clauseOf(y.id, seen)
     }
     return null
   }
