@@ -24,14 +24,14 @@ const here = import.meta.dirname
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(resolve(args[i])) }
 const [bandLo, bandHi] = (named.band ?? '0.15,0.9').split(',').map(Number)
-const verbOn = (named.verb ?? 'off') === 'on', verbThreshold = +(named['verb-threshold'] ?? 0.9)
+const verbOn = (named.verb ?? 'on') === 'on', verbThreshold = +(named['verb-threshold'] ?? 0.9)
 // --appeal on: every rejection is appealed; nonverb: only rejections whose appealed parts carry no verb grade (L1/L5:
 // a lost verb or a noun made a verb, the severe class, is never appealed); off (round 1)
-const appealMode = named.appeal ?? 'off', appealOn = appealMode === 'on' || appealMode === 'nonverb', appealThreshold = +(named['appeal-threshold'] ?? 0.5)
-const rowsPer = +(named.rows ?? 8), width = +(named.width ?? 4), threshold = +(named.threshold ?? 0.8), vote = +(named.vote ?? 1)
+const appealMode = named.appeal ?? 'nonverb', appealOn = appealMode === 'on' || appealMode === 'nonverb', appealThreshold = +(named['appeal-threshold'] ?? 0.1)
+const rowsPer = +(named.rows ?? 8), width = +(named.width ?? 4), threshold = +(named.threshold ?? 0.8), vote = +(named.vote ?? 2)
 const url = (named.url ?? process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
 const cacheDir = resolve(named.cache ?? join(here, '../../../../.local-data/local-judge/cache')); mkdirSync(cacheDir, {recursive: true})
-const rulesKind = named.rules ?? 'digest'
+const rulesKind = named.rules ?? 'digest-f'
 // --rules digest (round 1, the default), digest-f (round 2: more readings that pass, 2 more examples) or full (../rules.md)
 const rules = readFileSync(rulesKind === 'full' ? join(here, '../rules.md') : join(here, rulesKind === 'digest' ? 'rules-digest.md' : `rules-${rulesKind}.md`), 'utf8')
 

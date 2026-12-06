@@ -26,7 +26,7 @@ every run, so a number cannot come from fitting one sample; if results swing bet
 | --- | --- |
 | `label` | the reading equals the NLU row's label or a variant (`sop2`, `sop3`, the published L10 included): L9, no model, also over an earlier verdict |
 | `reused` | an earlier verdict for the same pair in the verdict store: kept, no model |
-| `qwen-accept` | otherwise the local Qwen judge (`tests/benchmark/syntax/local-judge/judge.mjs`, round 1, shuffled batches, one more client of the shared server on 127.0.0.1:8090) accepts: accepted |
+| `qwen-accept` | otherwise the local Qwen judge (`tests/benchmark/syntax/local-judge/judge.mjs`, round 2 defaults since 2026-12-07, shuffled batches, one more client of the shared server on 127.0.0.1:8090) accepts: accepted |
 | `deepseek-accept`, `deepseek-reject` | only Qwen's rejections go to DeepSeek `deepseek-v4-1-flash-1017` through Vibe (effort low, rules `tests/benchmark/syntax/rules.md`, 50 rows per call, 3 calls at a time, stdin closed), once; its verdict is final |
 
 The verdict store: the one-judge verdict files of 2026-12-05/06 (`BASE_VERDICTS` in `run-v4.mjs`; with them the v3

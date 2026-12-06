@@ -209,13 +209,15 @@ calls.
 | `review-held-shuffled.json`, `review-held.json`, `review-held-d.json` | my reading of every held-out disagreement |
 | `sample.mjs`, `score.mjs`, `disagreements.mjs` | the pipeline |
 
-## Round 2 (in progress, 2026-12-06)
+## Round 2 (2026-12-07: now the default)
 
 Owner decision: local Qwen judges every new circuit; its acceptances stand; only its rejections go to DeepSeek once
 (accepted ones become L10 variants). So there is no middle band; what matters is the share Qwen rejects, unjustified
 over-rejections (each costs a DeepSeek call) and severe misses (lost command, noun made verb).
 
-Changes (opt-in flags; the defaults keep round 1 behaviour and prompts, so cached round 1 runs stay valid):
+Changes. Since 2026-12-07 these are the defaults of `judge.mjs` (`--rules digest-f --verb on --appeal nonverb
+--appeal-threshold 0.1 --rows 8 --vote 2`). Round 1 is reproduced with `--rules digest --verb off --appeal off`
+(its prompts are unchanged, so its cached answers stay valid):
 
 | Flag | What it does |
 | --- | --- |
@@ -235,4 +237,29 @@ Partial dev results (`runs/r2/`, digest f + verb check; the server was stopped f
 - Batches of 1 on 142 dev circuits: DeepSeek-accepted kept 62/69; the 7 rejections are mostly unjustified (relative
   "that" from the clause, "If" relation start, markup "*", adjectives as verbs), the target of `--appeal`.
 
-Not yet done: appeal tuning on dev, the held-out re-run and its disagreement review.
+Dev tuning chose `--appeal nonverb` (appeal only non-verb rejections, never L1/L5) with `--appeal-threshold 0.1`.
+
+### Held-out result (375 circuits, shuffled batches, threshold 0.8)
+
+| | Round 1 (version e, shuffled) | Round 2 (default now) |
+| --- | ---: | ---: |
+| DeepSeek accepted, local rejects (each costs a DeepSeek call) | 17 | 9 |
+| DeepSeek rejected, local accepts (missed) | 84 | 96 |
+| Severe misses (lost verb or command, noun made verb) | 13 | about 10 |
+| Share of circuits rejected locally (goes to DeepSeek) | 35.5% | 30.1% |
+
+- Of round 1's 13 severe misses, round 2 rejects 6 at 0.8 (10 at 0.5), for example "make the woman clap" and the lost
+  commands. Of round 1's 11 unjustified over-rejections, round 2 keeps 4.
+- 25 misses are new in round 2 (accepted now, not in round 1's list). By my reading 3 are severe: "Stanley biked at
+  10 miles per hour" ('biked' held as a noun head, pWrong 0.00), "Add attend music festival..." ('attend' held as a
+  dependent, 0.75) and a long chemistry problem ('mixed' held as a modifier, 0.79). The rest are moderate ties or
+  splits ("egg white", "next steps", "alexa" as subject, "in list format" start) or minor.
+- The extra misses are mostly moderate or minor; the severe ones and the wrong rejections both fall. Nothing grave or
+  implausible, so round 2 is the default, per the owner's rule (Qwen is the judge; its errors are tolerated unless
+  catastrophic).
+- The dev gain (wrong rejections 8 → 4) held on held-out (17 → 9); the dev loss in catches (51 → 45 of 100) also
+  held (missed 84 → 96 of 200).
+
+Rebuild (cached, no model calls): `node $J held.jsonl --out runs/r2/held-g-v2-nv01.jsonl`, then
+`node score.mjs runs/r2/held-g-v2-nv01.jsonl --split held --threshold 0.8` and
+`node disagreements.mjs runs/r2/held-g-v2-nv01.jsonl --split held --threshold 0.8 > runs/r2/held-g-v2-nv01-disagree.md`.
