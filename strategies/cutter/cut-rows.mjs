@@ -3,6 +3,7 @@
 // the tiny cutter trained on circuit cuts (model.py predict, CPU), every attach answer used (--attach-all), pieces
 // merged back along their attachments up to --max words (cut-then-read mergePieces).
 //   node strategies/cutter/cut-rows.mjs <rows.jsonl> <out dir> [--ckpt=.local-data/cutter/from-circuits/ckpt] [--over=20] [--max=20]
+//        [--segmenter=<dir>]   the cut head of syntacticSegmenter (strategies/syntactic-segmenter/cut.mjs) in place of the tiny cutter
 // rows: {id, text, ...}. Writes
 //   <out>/cuts.jsonl   one line per row: {id, words, cut: null (read whole) | {how, pieces: [{id, kind, joint, words, text}], attach}}
 //   <out>/units.jsonl  the texts to formalise, each once: {id: 'u<k>', text, rows: [row ids], kind: 'whole' | 'piece'}
@@ -13,6 +14,7 @@ import {spawnSync} from 'node:child_process'
 import {readCut, checkCut, wholeCut, attachItems, pieceText, mergePieces} from '../cut-then-read/core.mjs'
 import {readJsonl} from '../qa-formaliser/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
+import {segmenterCut} from '../syntactic-segmenter/cut.mjs'
 
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const [rowsFile, out] = args.filter(a => !a.startsWith('--'))
@@ -22,7 +24,8 @@ mkdirSync(out, {recursive: true})
 const rows = readJsonl(rowsFile).map(r => ({...r, n: wordsOf(r.text).length}))
 const long = rows.filter(r => r.n > over)
 writeFileSync(joinPath(out, 'cut-input.jsonl'), long.map(r => JSON.stringify({id: r.id, text: r.text, spans: wordsOf(r.text).map(w => [w.start, w.end])})).join('\n') + '\n')
-const run = spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', ckpt, '--input', joinPath(out, 'cut-input.jsonl'), '--output', joinPath(out, 'tiny.jsonl'), '--device', 'cpu'],
+const run = opt('segmenter') ? (() => { const r = segmenterCut(long, out, {ckpt: opt('segmenter')}); writeFileSync(joinPath(out, 'tiny.jsonl'), r.answers.map(o => JSON.stringify(o)).join('\n') + '\n'); return {status: 0, stdout: 'syntacticSegmenter cut head: ' + r.log} })()
+  : spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', ckpt, '--input', joinPath(out, 'cut-input.jsonl'), '--output', joinPath(out, 'tiny.jsonl'), '--device', 'cpu'],
   {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}, maxBuffer: 1 << 28})
 if (run.status) { console.error(run.stderr); process.exit(1) }
 console.error(run.stdout.trim())

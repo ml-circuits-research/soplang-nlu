@@ -122,7 +122,13 @@ def load(ckdir, dev='cpu'):
 
 
 def from_ck(ck, dev='cpu'):
-    """a tagger and its featurizer from a checkpoint dict (tagger.pt, or the copy brainVSS keeps in its model.pt)"""
+    """a tagger and its featurizer from a checkpoint dict (tagger.pt, or the copy brainVSS keeps in its model.pt). A
+    syntacticSegmenter checkpoint (arch='syntactic-segmenter', strategies/syntactic-segmenter/segmenter.py) gives the
+    segmenter, whose forward returns the same role and start logits: brainVSS switches with --ctx-role alone."""
+    if ck.get('arch') == 'syntactic-segmenter':
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'syntactic-segmenter'))
+        import segmenter
+        return segmenter.from_ck(ck, dev)
     assert ck['tags'] == TAGS, 'tag set differs'
     m = Tagger(len(ck['words']), len(ck['gaps']), **ck['cfg']); m.load_state_dict({k: v.float() for k, v in ck['state'].items()}); m.eval().to(dev)
     return m, Featurizer(ck['words'], ck['gaps'])

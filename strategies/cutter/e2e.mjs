@@ -4,6 +4,8 @@
 //   node strategies/cutter/e2e.mjs <rows.jsonl> <out dir> (--ckpt=<cutter ckpt dir> [--style=deepseek-flash] | --cuts=<answers.jsonl of write.mjs>) [--readers=brainvss,brainvss-standalone,qa] [--max=20]
 //        [--qa-engine=agy:gemini-4-hydrogen-low] [--qa-cache=<dir>]
 // --attach-all=1: use the attach answer of every piece (models trained on cut-from-circuit data).
+// --segmenter=<dir>: cut with the cut head of syntacticSegmenter (strategies/syntactic-segmenter/cut.mjs; a fold folder
+// such as .local-data/syntactic-segmenter/f0) in place of the tiny cutter; use it with --attach-all=1.
 // --max: merge pieces back along their attachments up to that many words (cut-then-read mergePieces); default 0.
 // Writes <out>/cuts.jsonl and <out>/readings-<reader>.jsonl ({id, text, bucket, sop, valid, problems, pieces}).
 import {writeFileSync, mkdirSync} from 'node:fs'
@@ -14,6 +16,7 @@ import {readCut, checkCut, wholeCut, cutLines, attachItems, pieceText, join, mer
 import {readJsonl} from '../qa-formaliser/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {writeForms, formText, backToPiece, formItems} from './standalone.mjs'
+import {segmenterCut} from '../syntactic-segmenter/cut.mjs'
 
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const [rowsFile, out] = args.filter(a => !a.startsWith('--'))
@@ -26,7 +29,7 @@ const log = s => console.error(s)
 // ---- 1. the tiny cutter ----
 writeFileSync(joinPath(out, 'input.jsonl'), rows.map(r => JSON.stringify({id: r.id, text: r.text, spans: wordsOf(r.text).map(w => [w.start, w.end])})).join('\n') + '\n')
 const t0 = Date.now()
-const run = opt('cuts') ? {status: 0, stdout: `cuts from ${opt('cuts')}`} : spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt'), '--input', joinPath(out, 'input.jsonl'), '--output', joinPath(out, 'tiny.jsonl'), '--device', 'cpu', ...(opt('style') ? ['--style', opt('style')] : [])], {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}})
+const run = opt('cuts') ? {status: 0, stdout: `cuts from ${opt('cuts')}`} : opt('segmenter') ? (() => { const r = segmenterCut(rows, out, {ckpt: opt('segmenter')}); writeFileSync(joinPath(out, 'tiny.jsonl'), r.answers.map(o => JSON.stringify(o)).join('\n') + '\n'); return {status: 0, stdout: 'syntacticSegmenter cut head: ' + r.log} })() : spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt'), '--input', joinPath(out, 'input.jsonl'), '--output', joinPath(out, 'tiny.jsonl'), '--device', 'cpu', ...(opt('style') ? ['--style', opt('style')] : [])], {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}})
 if (run.status) { console.error(run.stderr); process.exit(1) }
 log(run.stdout.trim() + ` (with Python start: ${((Date.now() - t0) / 1000).toFixed(1)} s)`)
 const pred = new Map(readJsonl(opt('cuts') ?? joinPath(out, 'tiny.jsonl')).map(o => [o.id, o]))
