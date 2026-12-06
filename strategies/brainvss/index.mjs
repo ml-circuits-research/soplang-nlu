@@ -165,7 +165,8 @@ export const brainvss = {
         return {analyses: [], error: message, analysisDiagnostics: {...(error?.info ?? diagnostics), status: error?.status ?? 'error', error: message}}
       }
     }
-    return {analyse, propose: analyse, close: worker.close, maxReadings: max}
+    // cutLongPieces: lib/segmented-reader.mjs reads a piece of 21+ words in parts (lib/long-piece-cut.mjs).
+    return {analyse, propose: analyse, close: worker.close, maxReadings: max, cutLongPieces: true}
   }
 }
 export default brainvss

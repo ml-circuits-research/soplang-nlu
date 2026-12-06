@@ -87,6 +87,15 @@ gold circuit with the cutter's attachments, 73.0% with gold attachments.
 | A piece with no joint after a main clause | fixed: coordinated with the clause its attachment names |
 | A coordinated verb after "to", or a bare verb after "help", left as a command | fixed 2026-12-05 (set back to nonfinite, with a unit test) |
 
+## In the library: long pieces cut at quotes, brackets, colons and line breaks (2026-12-06)
+
+Since 2026-12-06 brainVSS reads a piece of more than 20 words in parts (`lib/long-piece-cut.mjs`). It cuts out a quoted
+passage of 3+ words, which stands as the placeholder `X` in its host. It cuts out a bracketed passage of 3+ words, and it
+cuts at a colon (after 3+ words) and at a line break. Code joins the circuits: a nominal quote takes the place of `X`; a
+clause quote, or a bracketed passage, is tied by a relation without a marker. Only punctuation decides a cut. On official
+v3 (one judge), c21 + selector: 21-40 words 60.4% → 66.0%, 41+ 18.3% → 26.9%, normal text 82.9% → 83.4%, NLU unchanged
+([long-piece cuts](../../eval-results/2026-12-06-long-piece-cuts/README.md)).
+
 ## Where this sits in the design
 
 The design's route for long texts is B0: wires condensed into blocks and one text star

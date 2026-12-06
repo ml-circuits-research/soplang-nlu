@@ -31,7 +31,7 @@ The reader itself is E1, the book's reader made recursive ([E1 and E1c](e1.md)).
 | 5. The walk | Left to right: close gate, open gate, then the route book places the word; the per-word key table (`--lex`) joins the route book's vote. |
 | 6. Legal moves only | `--valid-rules 1`: the reader cannot build a state that ends in an invalid circuit ([Changes against the book](book-changes.md)). |
 | 7. Readings | Greedy first. The beam runs when more readings are asked for, or when greedy gives no valid circuit. |
-| 8. Join | The part circuits are concatenated; a list label is tied to its item. |
+| 8. Join | The part circuits are concatenated; a list label is tied to its item. A piece of 21+ words is first cut at quoted and bracketed passages, colons and line breaks, and those parts are joined by code ([long-piece cuts](../../eval-results/2026-12-06-long-piece-cuts/README.md)). |
 
 ## Inputs of every decision
 
@@ -60,6 +60,7 @@ of giving every term weight 1. Dev every move right 55.81% → 58.91%; every mod
 | A list that fails with marked boundaries is read again with its original punctuation (2026-12-03) | A retry only; used when the first try gives no valid circuit. |
 | Markdown rules, underlined headings, block quotations, inline code, enumerators against initials (2026-12-03) | Fewer wrong cuts in documents; unit tests in `tests/document-input.test.mjs`. |
 | Sentence cut by shape: "Jr.", "Inc.", "p. 12", "J. K. Rowling", brackets (2026-12-04) | On 1,600 held-out real turns 50 cuts change, all by joining two parts. |
+| A piece of 21+ words cut at quoted (3+ words, placeholder `X` in the host) and bracketed passages, colons and line breaks; brainVSS only (2026-12-06) | Official v3 c21 + selector: 21-40 words 60.4% → 66.0%, 41+ 18.3% → 26.9%, normal text +26 occurrences, NLU unchanged. |
 
 ## Part-by-part reading and list labels
 

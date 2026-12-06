@@ -117,7 +117,7 @@ const canned = new Map(Object.entries({
 @s syntax.nominal dependent="a" head="scarf" dependent="each"`}))
 
 function cannedEngine(seen = [], missing = new Set()) {
-  return {async analyse(text) {
+  return {cutLongPieces: true, async analyse(text) {
     const key = text.replace(/\s+/gu, ' ').trim()
     seen.push(key)
     const sop = missing.has(key) ? undefined : canned.get(key)?.trim()
@@ -169,6 +169,12 @@ test('when a part has no reading the piece is read whole', async () => {
   assert.equal(await analyseLong(engine, PAREN_COLON), null)
   await analyseSegments(engine, PAREN_COLON, 1)
   assert.equal(seen.at(-1), PAREN_COLON)
+})
+
+test('an engine that does not declare cutLongPieces reads a long piece whole', async () => {
+  const seen = []
+  await analyseSegments({analyse: cannedEngine(seen).analyse}, QUOTE_CLAUSE, 1)
+  assert.deepEqual(seen, [QUOTE_CLAUSE])
 })
 
 test('the segmented reader uses the cut for a long piece; SOP_NLU_LONG_CUTS=0 reads it whole', async () => {
