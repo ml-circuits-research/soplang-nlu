@@ -114,6 +114,9 @@ words. NLU is +4 messages. Every gain is inside the about ±1-point judge noise 
 
 ## To install (owner's decision)
 
+**Done 2026-12-06 17:10:** both installed, brainVSS c22 with a refitted ensemble chooser (normal text 87.2%, NLU
+97.0%): [ensemble c22](../2026-12-06-ensemble-c22/README.md). The steps as written before:
+
 | Reader | Step |
 | --- | --- |
 | brainVSS | Point `.local-data/brainvss/model/current` to `v20-ka-c22-slim`. Its `first-reading.json` is the c22 selector with `segmenter: "."`. For the ensemble chooser, c22 would need its own `first-reading-ens.json` (`../2026-12-06-ensemble-chooser/` fitted it for c21 only). Without one, `SOP_NLU_BRAINVSS_ENSEMBLE=0` must stay set, or the reader stops with an error. |

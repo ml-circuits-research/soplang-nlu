@@ -750,6 +750,10 @@ a19b 91.5% (webmeet 92.0%, general 90.0%). On webmeet the two are level; rVSS is
 (CLINC150, SGD, SNIPS). Recomputed with today's registry, fresh e gives webmeet spaCy 88.6%, rVSS a17 90.9%. `current`
 now points to a19b.
 
+### d22seg installed (2026-12-06 17:10)
+
+`.local-data/rvss/model/current` -> `vsa2k2hmm-d22seg-e1` (28 MB: d21seg's recipe with one difference, the pretrained syntacticSegmenter p0 as the per-word hint channel; `eval-results/2026-12-06-c22-pretrained-seg/README.md`). Official v3, one judge: NLU 94.9% (d21seg 94.7%), real pieces 81.4% (80.2%), normal text 82.4% (81.5%), non-prose 62.2% (54.4%), 21-40 words 55.6%, 41+ 20.4%. brainVSS's installed ensemble chooser (c22) was fitted on d22seg's beam readings (`eval-results/2026-12-06-ensemble-c22/README.md`). Rollback: `ln -sfn vsa2k2hmm-d21seg-e1 current` in that folder (with brainVSS back to c21). Smoke test through `createReader`: valid circuits, about 65-100 ms per short text on CPU.
+
 ### d21seg installed (2026-12-06 10:35)
 
 `.local-data/rvss/model/current` -> `vsa2k2hmm-d21seg-e1` (28 MB: d20 plus one epoch on the d21r set with the syntacticSegmenter's

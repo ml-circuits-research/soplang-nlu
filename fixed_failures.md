@@ -207,3 +207,13 @@ normal-text pieces 83.4% -> 84.6%, whole real turns 66.7% -> 68.6%; code and tab
 slower (median 0.75 s -> 0.96 s per text). `SOP_NLU_BRAINVSS_ENSEMBLE=0` gives the previous reader; `SOP_NLU_BRAINVSS_BEAM=1`
 the fast greedy one. Details: `eval-results/2026-12-06-ensemble-chooser/README.md`. Ready to replay: **yes, from the current
 `main` with the installed model folder**.
+
+### New brainVSS model c22 and rVSS model d22seg, chooser refitted (2026-12-06 17:10 CET)
+
+Both readers now use the pretrained syntacticSegmenter as their per-word role input: brainVSS `v20-ka-c22-slim`, rVSS
+`vsa2k2hmm-d22seg-e1`. brainVSS's chooser between its own readings and rVSS's was refitted for the pair (dev texts only).
+Official v3 under one judge, brainVSS (installed reader): NLU 96.6% -> 97.0%, normal-text pieces 84.6% -> 87.2%, real
+pieces 83.8% -> 86.4%, whole real turns 68.6% -> 72.5%; code and tables 68.0% -> 71.0%. rVSS alone: NLU 94.7% -> 94.9%,
+normal text 81.5% -> 82.4%. Speed (about 1 s median per text) and API unchanged (`SOP_NLU_BRAINVSS_ENSEMBLE=0` still gives the reader without the
+chooser). Details: `eval-results/2026-12-06-ensemble-c22/README.md`. Ready to replay: **yes, from the current `main` with
+the installed model folders**.
