@@ -65,7 +65,51 @@ RESULT_READTIME
 
 ## 3. The `links` head (B1, plan step 10)
 
-RESULT_LINKS
+**What.** Plan step 10: the syntacticSegmenter gets three heads at each linking word (the first word of a relation's
+marker or a coordination's conjunction): its semantic role (29 values: the 25 roles, `addition`, `either`, `contrast`,
+`unclear`), the order/position relation (20 values or none) and polarity. Labels: the `links` answers of DeepSeek and
+Qwen (`.local-data/links-column/answers.jsonl`, keyed by text and circuit, not judged), turned into per-word labels by
+`strategies/syntactic-segmenter/links-data.mjs`: 74,389 rows, 187,120 linking words (real-segments 30,142 rows,
+real-segment pieces 28,624, real-text-qa 15,312, other folders 311). Excluded: long-texts and real-turns-pending (as
+the segmenter's data), every evaluation text (webmeet-dataset nlu/, official benchmarks, public prompts with ARC, the
+qa-formaliser measure/dev rows, near duplicates: 995 rows) and the real-segment dev set.
+
+**Training.** From p0 (the pretrained segmenter inside c22), on the fold-0 links rows (37,286) — p0's own fold.
+Held out: the fold-1 links rows (37,103 rows, 93,390 linking words), which neither p0 nor this training saw.
+
+| Variant | How | Time |
+| --- | --- | --- |
+| fine-tuned (`p0-links`) | 2 epochs, every head trained, the links rows mixed with as many ordinary fold-0 rows, lr 3e-4 | 48 s on the GPU (446 steps) |
+| frozen (`p0-links-frozen`) | 3 epochs, only the three new heads learn; encoder and syntax heads exactly p0 | 11 min on the CPU |
+
+**Held-out accuracy (fold 1, 93,390 linking words).** Baseline = the most frequent value of the same word in the training fold.
+
+| Measure | fine-tuned | frozen | word baseline |
+| --- | ---: | ---: | ---: |
+| role, all | **70.6%** | 68.1% | 56.9% |
+| whole value (role, relation, polarity) | **67.4%** | 64.9% | 56.0% |
+| role at markers (78,113) | 65.8% | 62.8% | 49.1% |
+| role at conjunctions (15,277) | 95.3% | 95.7% | 96.8% |
+| relation | 95.7% | 95.2% | |
+| polarity | 99.8% | 99.8% | |
+| role, real segments (46,541) | 70.2% | 68.3% | 58.7% |
+
+Largest confusions (fine-tuned): purpose ↔ theme (1,463 / 1,448, mostly "to"), theme → possessor 1,091 ("of"),
+manner → location 812, theme → location 804. Much of this is the labels' own uncertainty: they are bulk answers of two
+engines, never judged, and "to" + verb (theme or purpose) or "of" (theme, possessor, whole) are often both defensible.
+
+**Syntax heads (held out, fold 1, 5,000 messages per group; `segmenter.py measure`).** The fine-tuned variant loses a
+little: real segments role 96.32 → 96.17%, start 97.78 → 97.21%, noun-phrase F1 93.3 → 92.5%, role whole-message
+right 76.4 → 75.4%; pool role 98.15 → 98.03%; pieces level (role 95.70 → 95.77%). The frozen variant keeps every syntax
+head exactly (same encoder and heads as p0).
+
+**Reading.** The head learns the roles well beyond the word itself (+11 to +14 points over the word baseline; at
+markers +14 to +17), so the context carries the role. Kept as the plan says only if the syntax heads do not lose: the
+**frozen variant qualifies** (68.1% role, no syntax change) and could ship as three linear heads (29 + 21 + 2 outputs,
+about 10 k numbers) on the segmenter inside c22 without retraining anything; the fine-tuned variant gains 2.5 points
+but costs about 0.1-0.8 points on the syntax heads, so a joint version belongs in the next full segmenter training
+(links as one more head from the start), not in this short test. **For c23:** nothing to change: c23 reads the
+segmenter's role/start channel only, and the links heads are not part of it.
 
 ## 4. c23 against c22 (official v3)
 

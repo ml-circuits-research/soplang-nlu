@@ -446,7 +446,10 @@ def train_links(a):
     random.shuffle(drows); drows = drows[:int(len(lrows) * a.mix)]
     tr = lrows + drows
     print(f'fold {fold}: links rows {len(lrows)} + ordinary rows {len(drows)}; excluded texts {len(ex)}', flush=True)
-    opt = torch.optim.AdamW(m.parameters(), lr=a.lr, weight_decay=0.01)
+    if a.freeze:      # only the links heads learn: every other head reads exactly as the init (no ordinary rows needed)
+        for n_, p_ in m.named_parameters(): p_.requires_grad = n_.split('.')[0] in ('lk', 'lr', 'ln')
+        tr = lrows; print('frozen: only the links heads learn', flush=True)
+    opt = torch.optim.AdamW([p_ for p_ in m.parameters() if p_.requires_grad], lr=a.lr, weight_decay=0.01)
     def batches():
         idx = sorted(range(len(tr)), key=lambda i: (len(tr[i]['words']), random.random()))
         bl, cur, tok = [], [], 0
@@ -468,7 +471,7 @@ def train_links(a):
             if step % 200 == 0: print(f'ep {ep+1} step {step}/{total} loss {tot/c:.4f} {parts} {time.time()-t0:.0f}s', flush=True); tot = c = 0
     os.makedirs(a.out, exist_ok=True)
     out = dict(ck, cfg=cfg, state={k: v.half() for k, v in m.state_dict().items()}, links_data=os.path.abspath(a.links_data),
-               links_train=dict(init=os.path.abspath(a.init_ckpt), links_rows=len(lrows), ordinary_rows=len(drows), epochs=a.epochs, lr=a.lr, seconds=round(time.time() - t0)),
+               links_train=dict(init=os.path.abspath(a.init_ckpt), links_rows=len(lrows), ordinary_rows=0 if a.freeze else len(drows), frozen=bool(a.freeze), epochs=a.epochs, lr=a.lr, seconds=round(time.time() - t0)),
                link_roles=LINK_ROLES, link_rels=LINK_RELS)
     torch.save(out, os.path.join(a.out, 'tagger.pt'))
     print(f'saved {a.out}; {time.time()-t0:.0f}s', flush=True)
@@ -670,6 +673,7 @@ def main():
     ap.add_argument('--init-ckpt', help='train-links: the trained fold model the links heads are added to')
     ap.add_argument('--links-data', help='train-links, measure-links: rows of links-data.mjs')
     ap.add_argument('--mix', type=float, default=1.0, help='train-links: ordinary rows per links row')
+    ap.add_argument('--freeze', action='store_true', help='train-links: only the links heads learn (the encoder and other heads frozen)')
     ap.add_argument('--exclude-csv', action='append', help='train-links, measure-links: a CSV with a text column whose texts are never used')
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     a = ap.parse_args(); torch.set_num_threads(a.threads)
