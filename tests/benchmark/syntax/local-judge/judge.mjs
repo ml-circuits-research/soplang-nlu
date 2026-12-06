@@ -25,7 +25,9 @@ const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(resolve(args[i])) }
 const [bandLo, bandHi] = (named.band ?? '0.15,0.9').split(',').map(Number)
 const verbOn = (named.verb ?? 'off') === 'on', verbThreshold = +(named['verb-threshold'] ?? 0.9)
-const appealOn = (named.appeal ?? 'off') === 'on', appealThreshold = +(named['appeal-threshold'] ?? 0.5)
+// --appeal on: every rejection is appealed; nonverb: only rejections whose appealed parts carry no verb grade (L1/L5:
+// a lost verb or a noun made a verb, the severe class, is never appealed); off (round 1)
+const appealMode = named.appeal ?? 'off', appealOn = appealMode === 'on' || appealMode === 'nonverb', appealThreshold = +(named['appeal-threshold'] ?? 0.5)
 const rowsPer = +(named.rows ?? 8), width = +(named.width ?? 4), threshold = +(named.threshold ?? 0.8), vote = +(named.vote ?? 1)
 const url = (named.url ?? process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
 const cacheDir = resolve(named.cache ?? join(here, '../../../../.local-data/local-judge/cache')); mkdirSync(cacheDir, {recursive: true})
@@ -124,10 +126,12 @@ export async function judge(rows, {onDone} = {}) {
         // passes; when no part is confirmed as a break, the rejection is dropped (pMain scaled by the largest P(break))
         let appeals = []
         if (appealOn && pMain !== null && pMain >= threshold) {
-          appeals = await Promise.all(scored.filter(p => p.s >= threshold).slice(0, 3).map(async p => { const o = await callModel(appealPrompt(r.text, r.view, p, appealRules), 2, 2); return {label: p.label, pBreak: readBreak(o), seconds: o?.seconds, usage: o?.usage} }))
+          const toAppeal = scored.filter(p => p.s >= threshold).slice(0, 3)
+          if (appealMode === 'nonverb' && toAppeal.some(p => /^L[15]$/u.test(p.grade ?? ''))) toAppeal.length = 0
+          appeals = await Promise.all(toAppeal.map(async p => { const o = await callModel(appealPrompt(r.text, r.view, p, appealRules), 2, 2); return {label: p.label, pBreak: readBreak(o), seconds: o?.seconds, usage: o?.usage} }))
           const kept = appeals.filter(a => a.pBreak === null || a.pBreak >= appealThreshold)
-          if (!kept.length) pMain = pMain * Math.max(...appeals.map(a => a.pBreak))
-          else worst = scored.find(p => p.label === kept[0].label)
+          if (appeals.length && !kept.length) pMain = pMain * Math.max(...appeals.map(a => a.pBreak))
+          else if (kept.length) worst = scored.find(p => p.label === kept[0].label)
         }
         // the verb check: one short yes/no call per candidate word (verb-check.mjs); P(yes) at or above verbThreshold rejects
         const verbs = verbOn ? await Promise.all(verbCandidates(r.text, r.sop).map(async c => { const o = await callModel(verbPrompt(r.text, c), 2, 2); return {...c, pYes: readYes(o), seconds: o?.seconds, usage: o?.usage} })) : []
