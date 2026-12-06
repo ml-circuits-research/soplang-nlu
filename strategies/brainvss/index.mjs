@@ -2,7 +2,7 @@
 // ranks their valid circuits: either five weights (margin, greedy, wires, clauses, cosine) or
 // {weights, window, segmenter}: weights over readings.mjs featuresOf + cosine + the syntacticSegmenter agreement
 // (seg_scores.py), only greedy and the candidates within `window` nats of the best compete, and `segmenter` is the
-// segmenter checkpoint folder relative to the model folder (eval-results/2026-12-06-reranker). The remaining slots keep the historical greedy/one-nat beam order.
+// segmenter checkpoint folder relative to the model folder (eval-results/2026-12-06-reranker); "." when model.pt carries it. The remaining slots keep the historical greedy/one-nat beam order.
 // Without fitted weights, greedy is preferred and a valid beam circuit can recover a failure.
 //   options / environment:
 //     modelPath  SOP_NLU_BRAINVSS_MODEL   default .local-data/brainvss/model/current (a folder with model.pt)
@@ -50,7 +50,8 @@ export function loadSelector(modelPath) {
   if (!weights || (flat ? names.length !== old.length || !old.every(k => k in weights) : !names.every(k => SELECTOR_FEATURES.includes(k)))
     || !names.every(k => Number.isFinite(weights[k]))) throw Error('brainvss: invalid selector coefficients in ' + file)
   const segmenter = !flat && json.segmenter ? join(modelPath, json.segmenter) : null
-  if (names.some(k => k.startsWith('seg')) && !(segmenter && existsSync(join(segmenter, 'tagger.pt')))) throw Error('brainvss: selector needs a segmenter checkpoint: ' + file)
+  // segmenter "." = the model folder itself, when model.pt carries the segmenter as its word-role channel (c21)
+  if (names.some(k => k.startsWith('seg')) && !(segmenter && (existsSync(join(segmenter, 'tagger.pt')) || existsSync(join(segmenter, 'model.pt'))))) throw Error('brainvss: selector needs a segmenter checkpoint: ' + file)
   return {weights, window: flat ? Infinity : Number(json.window ?? Infinity), segmenter, star: 'cosine' in weights}
 }
 

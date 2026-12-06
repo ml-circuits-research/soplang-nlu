@@ -44,4 +44,12 @@ def scores_of(h, labels):
 
 
 def load(ckdir):
+    """a segmenter folder (tagger.pt), or a brainVSS model folder whose model.pt carries the segmenter as its word-role
+    channel (ck['ctx_role'], as c21 does), so the selector needs no second copy"""
+    if not os.path.exists(os.path.join(ckdir, 'tagger.pt')) and os.path.exists(os.path.join(ckdir, 'model.pt')):
+        import torch
+        ck = torch.load(os.path.join(ckdir, 'model.pt'), map_location='cpu', weights_only=False).get('ctx_role')
+        if not ck or ck.get('arch') != S.ARCH:
+            raise ValueError('no syntacticSegmenter inside ' + os.path.join(ckdir, 'model.pt'))
+        return S.from_ck(ck)
     return S.load(ckdir)
