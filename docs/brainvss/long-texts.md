@@ -7,6 +7,10 @@ first, and what was measured. Kind: Explanation.
 
 Not in the library yet: these are experiments in `strategies/cut-then-read/` and `strategies/cutter/`.
 
+Since 2026-12-06 the cut can also come from the cut head of [syntacticSegmenter](syntactic-segmenter.md)
+(`strategies/cutter/e2e.mjs --segmenter=<dir>`, `cut-rows.mjs --segmenter=<dir>`): exact cut 85.1% on the tiny cutter's
+test split against its 81.8%.
+
 ## Why cut
 
 On official v3 the installed brainVSS accepts 42.0% of real pieces of 21-40 words and 14.0% of 41+ words; spaCy

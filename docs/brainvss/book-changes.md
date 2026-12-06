@@ -35,6 +35,7 @@ means the installed model uses the change.
 | A first reading chosen by a fitted ranker | built; not used by c19 |
 | A turn read part by part; a list label tied by code | in the library |
 | A contextual word-role tagger as an added input (`--ctx-role`); a neural tagger | in c19; owner's decision open |
+| One small neural model for syntax hints, syntacticSegmenter, in place of the c19 tagger and the tiny cutter (owner decision 2026-12-06) | trained; brainVSS run c21 prepared, not run |
 | Long texts cut by a separate model, pieces read, joined by code | experiment, not in the library |
 | Training pieces with circuits cut from judged labels; "to" pieces written as commands | in c19's data |
 | Fixed star tables left out of the reading file (slim model) | in the library; readings identical, not a design change |
@@ -50,7 +51,9 @@ Two points the owner should see:
   still gives each word a category from its context, which is what the exclusion was about, so it needs the owner's
   decision. c19 was installed on 2026-12-05 23:58 on its measured gain while that decision is open. On 2026-12-06 the
   owner called a neural layer in front of brainVSS, whose hints the vector-symbolic reader then confirms,
-  "interesting"; that is not yet a decision on the exclusion.
+  "interesting"; later that day the owner decided: one small neural model for syntax (syntacticSegmenter, below)
+  replaces the tagger and the tiny cutter, its hints are only scores, and the exclusion is relaxed for a tagger
+  learned only from the project's circuits.
 
 ## How to read a row
 
@@ -135,6 +138,17 @@ Each change in one table: what the book does, what brainVSS does now, why, the e
 | Why | Hand-reading 150 rejected c17ns pieces: 83% of errors are decidable from the 3 words around them; word category in this place and clause form are about 37%. The per-word row is the same in every sentence. |
 | Evidence | Tag accuracy on held-out text 97.9% (training pool), 94.8% (real segments); parity test 0 differences. c19 (c17ns's recipe plus this flag) against c17ns on official v3: NLU 91.0% → 91.6%, real pieces 70.6% → 73.1%, normal text 71.2% → 74.7%, turns 46.1% → 50.6%; wrong clause (L1) 467 → 326; worse: non-prose 58.3% → 43.6%, left untied (L6) 18 → 45. `eval-results/2026-12-05-c19-ctx-role/`, `eval-results/2026-12-05-c17ns-diagnosis/`, commit 56ba9b6. |
 | Status | Landed in c19, installed 2026-12-05 23:58. The owner's decision on the tagger exclusion is still open (see the points above). |
+
+### One small neural model for syntax hints: syntacticSegmenter (owner decision 2026-12-06)
+
+| Row | Content |
+| --- | --- |
+| Book | A word's category comes from a dictionary or a tagger. On 2026-11-28 the owner excluded dictionaries and taggers as category sources for brainVSS; c19 added a tagger trained only on the project's circuits while that question was open. |
+| Owner decision | 2026-12-06: build one small neural model for syntax, syntacticSegmenter, that replaces the c19 word-role tagger and the tiny clause cutter and gives deeper hints. Its outputs are only scores for the readers: brainVSS builds and validates the circuit, rVSS agreement can raise confidence, and the model never decides a circuit alone. This relaxes the 2026-11-28 tagger exclusion for a tagger learned only from the project's own circuits (no outside tool, no outside labels). |
+| brainVSS now | A shared transformer encoder (6 layers, width 192; 9.5 M parameters, 19.3 MB) with heads for: word role and value start (the c19 channel, same 15 numbers), the clause cut with attachments (the tiny cutter's task), noun-phrase boundaries, how each wire is pointed to (subject, complement, relation end, conjunct), and the two wires each linking word ties. Every label is computed by code from the gold circuits of `syntactic/`. The checkpoint keeps the ctxrole interface, so brainVSS uses it with `--ctx-role <segmenter folder>`; two fold models (split by text hash) give each training message a channel from a model that never saw it, as in c19. |
+| Why | One model instead of two (the c19 tagger 17.7 MB, the cutter 5.6 MB), sharing what both learn; deeper hints for the errors the c17ns diagnosis names (noun-phrase split and merge, attachment, clause form). |
+| Evidence | Held out (the other fold, 5,000 messages per group): word role on real segments 95.5% against the c19 tagger's 94.7-94.8% on the same messages, equal on the training pool (97.9%) and real-segment pieces (94.6-94.8%). Cut head against the tiny cutter on the same held-out rows: exact cut 86.2/85.5% against 84.1/84.0%; on its own test split see the results page. Per-word labels rebuild 93.8% of gold circuits exactly. `eval-results/2026-12-06-syntactic-segmenter/`. |
+| Status | Trained (folds f0, f1). brainVSS run c21 (the c20 recipe with the segmenter in place of the tagger) prepared, not run; the long-text chain can use its cut head (`strategies/cutter/e2e.mjs --segmenter`). |
 
 ### Long texts cut by a separate model, pieces read, joined by code (2026-12-05)
 

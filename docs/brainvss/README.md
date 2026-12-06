@@ -88,7 +88,8 @@ Read them in this order; each ends with a link to the next. Pages 1-6 describe t
 3. [Real-text data](real-text-data.md): real segments, long labels, clause pieces, the style token mistake, label
    quality. *Reference.*
 4. [Long texts: cut, read, join](long-texts.md): the tiny cutter and cut-then-read, measured on 50 long texts.
-   *Explanation.*
+   *Explanation.* With it: [syntacticSegmenter](syntactic-segmenter.md), one small model for syntax hints (word role,
+   clause cut, noun phrases, slots, ties) in place of the c19 tagger and the tiny cutter (owner decision 2026-12-06).
 5. [The plan](plan.md): toward 95% on normal text, the failure causes and the next steps; the earlier plan E1-E6.
    *Explanation.*
 6. [Changes against the book](book-changes.md): every departure from the book, with why and the evidence; the
