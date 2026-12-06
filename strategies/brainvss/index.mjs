@@ -12,6 +12,10 @@
 //     delta      SOP_NLU_BRAINVSS_DELTA   default 1 (nats)
 //     beam       SOP_NLU_BRAINVSS_BEAM    default 8 (n-best 8, branch 4); 1 runs raw greedy alone
 //     timeoutMs  default 600000 per message
+//     ensemble   SOP_NLU_BRAINVSS_ENSEMBLE  1: the ensemble chooser (ensemble.mjs, eval-results/2026-12-06-ensemble-chooser): an
+//                rVSS worker (rvssModel / SOP_NLU_RVSS_MODEL, default its installed model) reads every text too; its readings join
+//                the pool and <model>/first-reading-ens.json ranks them all. Default: on when the model folder has that
+//                file (c21 has it since 2026-12-06), 0 turns it off. Needs beam > 1 (beam 1 stays the fast greedy path).
 import {spawn, spawnSync} from 'node:child_process'
 import {existsSync, readFileSync, realpathSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -23,6 +27,8 @@ import {stationPosteriors} from '../../lib/stations.mjs'
 import {candidatePool, readingIndices, starInputs, featuresOf, bestIndex} from './readings.mjs'
 import {wordLabels} from '../syntactic-segmenter/labels.mjs'
 import {readerUnitKinds, unitGroups, unitWorker} from '../../lib/reader-units.mjs'
+import {ENSEMBLE_FEATURES, rvssCandidates, ensembleCandidates, chooseIndex} from './ensemble.mjs'
+import {derive} from '../rvss/hierarchy-checks/v2/oracle2.mjs'
 export {circuitOf, chooseReadings} from './readings.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
@@ -54,6 +60,21 @@ export function loadSelector(modelPath) {
   // segmenter "." = the model folder itself, when model.pt carries the segmenter as its word-role channel (c21)
   if (names.some(k => k.startsWith('seg')) && !(segmenter && (existsSync(join(segmenter, 'tagger.pt')) || existsSync(join(segmenter, 'model.pt'))))) throw Error('brainvss: selector needs a segmenter checkpoint: ' + file)
   return {weights, window: flat ? Infinity : Number(json.window ?? Infinity), segmenter, star: 'cosine' in weights}
+}
+
+// <model>/first-reading-ens.json: {weights over ENSEMBLE_FEATURES, window, mode, segmenter}. mode: 'all' = every rVSS beam
+// reading competes, those outside brainVSS's pool scored by forced decoding; 'all-noforce' = the same without forced
+// decoding (an outside candidate gets the margin MISS_MARGIN); 'pick' = rVSS's reading alone, forced.
+export function loadEnsemble(modelPath) {
+  const file = join(modelPath, 'first-reading-ens.json')
+  if (!existsSync(file)) throw Error('brainvss: the ensemble needs ' + file)
+  const json = JSON.parse(readFileSync(file, 'utf8'))
+  const names = Object.keys(json.weights ?? {})
+  if (!names.length || !names.every(k => ENSEMBLE_FEATURES.includes(k) && Number.isFinite(json.weights[k]))) throw Error('brainvss: invalid ensemble weights in ' + file)
+  const segmenter = json.segmenter ? join(modelPath, json.segmenter) : null
+  if (!segmenter) throw Error('brainvss: the ensemble needs a segmenter: ' + file)
+  const mode = ['pick', 'all', 'all-noforce'].includes(json.mode) ? json.mode : 'all'
+  return {weights: json.weights, window: Number(json.window ?? 3), mode, segmenter}
 }
 
 export async function openWorker({python = defaultPython(), modelPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? installedModel,
@@ -102,18 +123,38 @@ export const brainvss = {
     // Pin the checkpoint and its selector together if the installation's current link changes.
     const modelPath = existsSync(configuredPath) ? realpathSync(configuredPath) : configuredPath
     const selector = beam > 1 ? loadSelector(modelPath) : null
+    // default on when the model folder has an ensemble chooser (installed for c21, 2026-12-06); 0 turns it off
+    const ensDefault = existsSync(join(modelPath, 'first-reading-ens.json')) ? '1' : '0'
+    const ens = beam > 1 && String(options.ensemble ?? env.SOP_NLU_BRAINVSS_ENSEMBLE ?? ensDefault) === '1' ? loadEnsemble(modelPath) : null
     // reader units (lib/reader-units.mjs): "i.e.", "such as" as one input word; opt-in (SOP_NLU_READER_UNITS or options.units)
     const units = readerUnitKinds(options.units ?? []), worker = unitWorker(await openWorker({...options, modelPath}))
-    const diagnostics = {projector: 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam}
+    let rvssWorker = null
+    if (ens) {
+      const {openWorker: openRvss} = await import('../rvss/index.mjs')
+      rvssWorker = await openRvss({python: options.rvssPython ?? env.SOP_NLU_RVSS_PYTHON ?? (options.python ?? defaultPython()),
+        modelPath: options.rvssModel ?? env.SOP_NLU_RVSS_MODEL ?? undefined, device: 'cpu', timeoutMs: options.timeoutMs ?? 600000})
+    }
+    const diagnostics = {projector: 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam, ...(ens ? {ensemble: rvssWorker.ready.model} : {})}
+    // the syntacticSegmenter's agreement with each candidate (seg_scores.py through the worker)
+    async function segScores(text, list, segmenter) {
+      const labels = list.map(c => { try { const L = wordLabels(text, c.sop); return L && {tags: L.tags, starts: L.starts, np: L.np, slot: L.slot, tf: L.tf, tt: L.tt} } catch { return null } })
+      const plain = inputOf(text)
+      const r = await worker.ask({seg: {words: plain.words, gaps: plain.gaps.map(g => g.slice(0, 3)), labels}, segmenter})
+      if (r.error) throw Error(r.error)
+      return r.segScores
+    }
     async function analyse(text) {
       try {
         const input = inputOf(text), groups = units.length ? unitGroups(text, units) : []
         if (groups.length) input.units = groups
         if (!input.words.length) throw Object.assign(Error('The message has no words.'), {status: 'no-graph'})
         const stations = stationPosteriors(text).post
+        // the ensemble: rVSS reads the text while brainVSS decodes it ([] when rVSS has no valid reading)
+        const rvssRead = ens ? rvssWorker.ask({...input, stations, alts: true}).then(r => r.error ? [] : rvssCandidates(text, r.alts)).catch(() => []) : null
+        let ensInfo = null
         async function decode(input) {
           const request = {...input, stations, greedyBranch: 3, nbest: beam, branch: 4}
-          const useBeam = beam > 1 && (selector !== null || max > 1)
+          const useBeam = beam > 1 && (selector !== null || max > 1 || ens !== null)
           const res = await worker.ask({...request, greedy: true, beam: useBeam ? beam : 0})
           if (res.error) throw Error(res.error)
           let {candidates, greedyError} = candidatePool(text, res.greedy, res.nbest)
@@ -122,6 +163,34 @@ export const brainvss = {
             if (fallback.error) throw Error(fallback.error)
             Object.assign(res, {nbest: fallback.nbest, nbestError: fallback.nbestError, ms_beam: fallback.ms_beam})
             candidates = candidatePool(text, null, res.nbest).candidates
+          }
+          const rvssAll = ens ? await rvssRead : []
+          if (ens && rvssAll.length) {
+            const rc = (ens.mode === 'pick' ? rvssAll.slice(0, 1) : rvssAll).map(x => ({...x}))
+            const inPool = new Set(candidates.map(c => c.core))
+            const add = rc.filter(x => !inPool.has(x.core))
+            if (add.length && ens.mode !== 'all-noforce') {
+              const moves = add.map(c => { try { return derive(text, c.sop, {late: true}).moves } catch { return null } })
+              const f = await worker.ask({...input, stations, force: moves, beam: 4})
+              if (f.error) throw Error(f.error)
+              add.forEach((x, k) => { x.forced = f.forced?.[k] ?? null })
+            }
+            let cosines = candidates.map(() => 1)
+            if (candidates.length > 1 && 'cosine' in ens.weights) {
+              const r = await worker.ask({stars: starInputs(text, candidates)})
+              if (r.error) throw Error(r.error)
+              cosines = r.cosines
+            }
+            const E = ensembleCandidates(candidates, cosines, rc, ens.window)
+            ;(await segScores(text, E.candidates, ens.segmenter)).forEach((sc, i) => Object.assign(E.features[i], sc))
+            const firstE = chooseIndex(E.features, E.compete, ens.weights)
+            // the installed selector's choice over the pool alone, for the diagnostics (changed = the ensemble chose otherwise)
+            const n = candidates.length
+            const poolFirst = selector && n > 1 ? bestIndex(E.features.slice(0, n), cosines, selector.weights, selector.window) : 0
+            ensInfo = {changed: n ? firstE !== poolFirst : true, outside: E.candidates[firstE].outside === 1, rvssAgrees: n > 0 && rvssAll[0].core === candidates[poolFirst].core}
+            const rest = n ? readingIndices(candidates, Math.max(poolFirst, 0), max, delta).map(i => candidates[i].sop) : []
+            const readings = [E.candidates[firstE].sop, ...rest.filter(sop => sop !== E.candidates[firstE].sop)].slice(0, max)
+            return {res, readings, greedyError}
           }
           let first = 0
           if (selector && candidates.length > 1) {
@@ -159,7 +228,7 @@ export const brainvss = {
           }
         }
         const {res, readings, greedyError} = result
-        const info = {...diagnostics, ...(usedOriginalListGaps ? {usedOriginalListGaps: true} : {}), status: 'ok', msGreedy, msBeam, greedyLogp: res.greedy?.logp ?? null,
+        const info = {...diagnostics, ...(usedOriginalListGaps ? {usedOriginalListGaps: true} : {}), ...(ensInfo ? {ensembleChoice: ensInfo} : {}), status: 'ok', msGreedy, msBeam, greedyLogp: res.greedy?.logp ?? null,
           nbest: res.nbest?.length ?? null, greedyError, nbestError: res.nbestError ?? null}
         if (!readings.length) throw Object.assign(Error(greedyError ?? res.nbestError ?? 'no valid circuit'), {info})
         return {analyses: readings.map(sop => ({sop})), analysisDiagnostics: info}
@@ -169,7 +238,8 @@ export const brainvss = {
       }
     }
     // cutLongPieces: lib/segmented-reader.mjs reads a piece of 21+ words in parts (lib/long-piece-cut.mjs).
-    return {analyse, propose: analyse, close: worker.close, maxReadings: max, cutLongPieces: true}
+    const close = async () => { await worker.close(); await rvssWorker?.close() }
+    return {analyse, propose: analyse, close, maxReadings: max, cutLongPieces: true}
   }
 }
 export default brainvss

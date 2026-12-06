@@ -328,6 +328,7 @@ class Pilot:
                 nxt.sort(key=lambda b: -b[0]); beam_ = nxt[:beam]
         best = max(beam_, key=lambda b: b[0] / (BEAM_NORM and max(1, len(b[2])) or 1)); S, moves = best[1], best[2]; forced = forced[0]
         if getattr(self, 'keep_beam', False): self.last_beam = (kap, [b[1] for b in beam_])     # fitlearn.py reads the final hypotheses
+        self.last_final = [(b[0], b[1], len(b[2])) for b in beam_]     # worker.py {alts: true}: every final hypothesis, its log score and moves
         t1 = time.perf_counter()
         nodes = {str(k): {'type': nd.t, 'words': nd.words, 'atoms': nd.atoms, 'refs': nd.refs, 'parent': nd.parent, 'key': nd.key}
                  for k, nd in S.nodes.items()}

@@ -4,6 +4,8 @@ VSA model's moves on the GPU with torch (the rest stays numpy). The model is mod
   python worker.py --model <dir> [--device cpu|cuda]
 How the pilot reads (greedy, or a beam scored by fit, DESIGN 10) is <dir>/reading.json when the folder has one:
 {"beam": K, "fit": L, "sync": true}; without it the pilot reads greedily.
+A request with alts: true also answers alts: [{nodes, score, moves}] for every finished hypothesis of the beam (score:
+summed log probability of its moves; the highest is the one read), as the brainVSS ensemble chooser uses them.
 """
 import os, sys, json, time
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
@@ -27,6 +29,14 @@ def main():
             r = P.read(req['words'], req['gaps'], beam, req.get('stations'), fit=fit, sync=sync)
             out = {'id': req['id'], 'nodes': r['nodes'], 'readback': r['readback'], 'forced': r['forced'],
                    'ms_pilot': r['ms_pilot'], 'ms_readback': r['ms_readback']}
+            if req.get('alts'):
+                alts = []
+                for sc, S, nm in getattr(P, 'last_final', []):
+                    if not S.done(): continue
+                    nd = {str(k): {'type': x.t, 'words': x.words, 'atoms': x.atoms, 'refs': x.refs, 'parent': x.parent, 'key': x.key} for k, x in S.nodes.items()}
+                    rb, rbn = P.readback(S)
+                    alts.append({'nodes': rbn if rbn is not None else nd, 'score': round(float(sc), 4), 'moves': nm})
+                out['alts'] = alts
         except Exception as e:
             out = {'id': req['id'], 'error': 'no circuit: ' + str(e)[:200]}
         print(json.dumps(out, default=lambda o: o.item() if hasattr(o, 'item') else str(o)), flush=True)

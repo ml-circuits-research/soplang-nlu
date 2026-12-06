@@ -86,6 +86,8 @@ the beam's mixed star ([method](../../eval-results/2026-12-03-first-reading/READ
 | c7 | Official v1 first reading 1,446 against 1,444 for greedy first (16 fixed, 14 broken). Installed 2026-12-03. |
 | c9 | Dev exact first reading 1,673 against 1,657 ([c9 fit](../../eval-results/2026-12-04-first-reading-c9/README.md)). Adding agreement with rVSS made it worse. |
 | c11 and later | No ranker fitted: the reader takes greedy first, the beam only as a fallback. The installed c19 has none. |
+| c19, c21 | A selector over greedy and the beam with the syntacticSegmenter's agreement ([reranker](../../eval-results/2026-12-06-reranker/README.md)). |
+| c21 + ensemble (installed 2026-12-06) | rVSS reads the text too; its beam readings join the pool and one chooser ranks all, with agreement features across the two readers. Official v3 one judge: normal text 83.4% → 84.6%, NLU 96.1% → 96.6%, about 0.8 s more per text ([ensemble chooser](../../eval-results/2026-12-06-ensemble-chooser/README.md)). `SOP_NLU_BRAINVSS_ENSEMBLE=0` turns it off. |
 
 The gain is small (0.1-0.7 points), while the best candidate in the beam would be right far more often (dev 83.0%
 against 67.8% greedy for c9). A better ranker is in the [plan](plan.md).

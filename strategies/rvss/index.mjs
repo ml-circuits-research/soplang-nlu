@@ -20,7 +20,7 @@ export const installedModel = fileURLToPath(new URL('../../.local-data/rvss/mode
 
 const inputOf = readerInput      // lib/syntax.mjs: words and the marks between them
 
-async function openWorker({python = process.env.SOP_NLU_RVSS_PYTHON ?? 'python3', modelPath = process.env.SOP_NLU_RVSS_MODEL ?? installedModel, device = process.env.SOP_NLU_RVSS_DEVICE ?? 'cpu', timeoutMs = 60000} = {}) {
+export async function openWorker({python = process.env.SOP_NLU_RVSS_PYTHON ?? 'python3', modelPath = process.env.SOP_NLU_RVSS_MODEL ?? installedModel, device = process.env.SOP_NLU_RVSS_DEVICE ?? 'cpu', timeoutMs = 60000} = {}) {
   const child = spawn(python, ['-u', workerPath, '--model', modelPath, '--device', device], {stdio: ['pipe', 'pipe', 'pipe']})
   let stderr = ''
   child.stderr.setEncoding('utf8').on('data', c => { stderr = (stderr + c).slice(-2000) })

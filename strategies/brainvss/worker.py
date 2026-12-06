@@ -9,6 +9,9 @@ Request:  {id, words, gaps, stations, greedy: true, beam: 8, nbest: 8, branch: 4
 Answer:   {id, greedy: {moves, logp} | {error}, nbest: [{moves, logp}, ...] | null, nbestError, ms_greedy, ms_beam}
 
 Ranking request: {id, stars: [{tree, beamScores}, ...]} -> {id, cosines}.
+Forced request:  {id, words, gaps, stations, force: [moves, ...], beam: 8} -> {id, forced: [logp | null, ...], ms_force}: the
+          log probability of each given reading (oracle2.mjs derive moves) when the reader is held to it (decode.py
+          Reader.oracle, as rootcause/parity_check.py --forced); null when the reader's loop cannot reach it.
 Segmenter request: {id, seg: {words, gaps, labels: [per candidate labels.mjs wordLabels or null]}, segmenter: dir}
           -> {id, segScores: [{segTag, segStart, segNp, segSlot, segTie, segOk}, ...]} (seg_scores.py; the
           syntacticSegmenter checkpoint <dir>/tagger.pt is loaded once).
@@ -75,6 +78,28 @@ def main():
                 print(json.dumps(out), flush=True)
                 continue
             words, gaps, post = req['words'], req['gaps'], req.get('stations')
+            if 'force' in req:
+                t = time.time(); out['forced'] = []
+                bl = getattr(R, 'branch_lim', 4.0); R.branch_lim = 1e9
+                try:
+                    for mv in req['force']:
+                        lp = None
+                        if mv:
+                            R.oracle = mv; R.onorm = R.norm_moves(mv)
+                            try:
+                                fin, _ = read(words, gaps, post, int(req.get('beam', 8)))
+                                ok = [F.logp for F in fin if R.norm_moves(F.moves) == R.onorm]
+                                lp = round(max(ok), 3) if ok else None
+                            except Exception:
+                                lp = None
+                            finally:
+                                R.oracle = None; R.onorm = None
+                        out['forced'].append(lp)
+                finally:
+                    R.branch_lim = bl
+                out['ms_force'] = round((time.time() - t) * 1000, 1)
+                print(json.dumps(out), flush=True)
+                continue
             if req.get('greedy', True):
                 t = time.time(); R.branch_lim = float(req.get('greedyBranch', 3.0))
                 try:
