@@ -72,6 +72,11 @@ class VSAScorer:
             if self.path:
                 self.thP = st['thP']; self.Qpc = np.conj(np.exp(1j * st['Qp'])).T.astype(np.complex64).copy(); self.beta_p = float(st['beta_p']); self.Gp = st['Gp']
             self.rbtype = {'opener:nominal': 1, 'opener:relation': 2, 'opener:clause': 3, 'opener:coordination': 4, 'type:M': 0}
+        # --seg-role (net.py seg): the syntacticSegmenter saved in model.pt gives each message's channel (Pilot.read)
+        self.seg = a.get('seg', 0); self.cr = None
+        if self.seg:
+            import segrole
+            self.TRC = st['TRC'].astype(np.float32); self.TRA = st['TRA'].astype(np.float32); self.segch = segrole.Channel(ck['seg_role'])
         if self.sit:
             self.Sk = st['Sk']; self.SQc = np.conj(np.exp(1j * st['SQ'])).T.astype(np.complex64).copy(); self.SV = np.exp(1j * st['SV']).astype(np.complex64)
             self.beta_s = float(st['beta_s'])
@@ -87,7 +92,7 @@ class VSAScorer:
         if v is None: v = self.acache[a] = seeded('rvss-atom-id:%d' % a, self.D)
         return v
 
-    def kinds(self, words, post=None):
+    def kinds(self, words, post=None, crole=None):
         n = len(words); W = np.stack([self.stars.f(w) for w in words])
         x = np.zeros((n, self.D), np.complex64)
         H = (post.astype(np.complex64) @ self.Hs) if self.hmm else None
@@ -99,7 +104,10 @@ class VSAScorer:
                     if self.hmm: x[k] += self.lamh[j] * H[q][self.rho[j]]
         x = x / np.maximum(np.abs(x), 1e-6)
         sim = (x @ np.conj(self.K).T).real / self.D
-        z = self.beta_k * sim; z = np.exp(z - z.max(1, keepdims=True)); pi = z / z.sum(1, keepdims=True)
+        z = self.beta_k * sim
+        if self.seg:        # net.py kinds: the role channel joins the kind scores; act() reads the rows of the incoming and next word
+            z = z + crole @ self.TRC; self.cr = np.concatenate([crole, np.zeros((1, self.seg), np.float32)])
+        z = np.exp(z - z.max(1, keepdims=True)); pi = z / z.sum(1, keepdims=True)
         kap = (pi.astype(np.complex64) @ self.K)
         if getattr(self, 'path', 0):
             self.Spath = np.concatenate([np.zeros((1, self.D), np.float32), np.cumsum(pi.astype(np.float32) @ self.thP, 0)])
@@ -144,6 +152,13 @@ class VSAScorer:
                 out = out + z @ self.Gp[j]
         return out
 
+    def seg_scores(self, bw):
+        """(L,) net.py act_logits' seg term: the channel of the incoming word bw and of the next word (bw itself at the end); zero with no word"""
+        NT = len(self.cr) - 1
+        if bw >= NT: return np.zeros(self.L, np.float32)
+        nx = bw + 1 if bw + 1 < NT else bw
+        return self.cr[bw] @ self.TRA[0] + self.cr[nx] @ self.TRA[1]
+
     def act(self, kap, terms, bw, bt, ok=None):
         V = self.bundle(kap, terms)
         kw = kap[bw]
@@ -162,12 +177,14 @@ class VSAScorer:
             sc = self.tbias[it] + (self.tu[None, :] * T.logsumexp(self.tbeta[None, :, None] * s, -1) / self.tbeta[None, :]).sum(1)
             out = np.full(self.L, -1e30); out[idx] = sc.cpu().numpy()
             if self.rb: out[idx] += self.rb_scores(kap, terms, bw, bt)[idx]
+            if self.seg: out[idx] += self.seg_scores(bw)[idx]
             return out
         Xr = X[:, None, :]
         s = np.stack([np.matmul(Xr, self.PRL[i])[:, 0] for i in idx]) * (self.sq / self.D)   # (n, parts, P)
         b = self.beta[None, :, None]
         sc = self.bias[idx] + (self.u[None, :] * lse(b * s) / self.beta[None, :]).sum(1)
         if self.rb: sc = sc + self.rb_scores(kap, terms, bw, bt)[idx]
+        if self.seg: sc = sc + self.seg_scores(bw)[idx]
         out = np.full(self.L, -1e30); out[idx] = sc
         return out
 
@@ -196,7 +213,7 @@ class LogRegScorer:
         self.triples = ck['args'].get('triples', False)
         self.E = st['E.weight']; self.Ec = st['Ec.weight']; self.bias = st['bias']
 
-    def kinds(self, words, post=None):
+    def kinds(self, words, post=None, crole=None):
         self.low = [zlib.crc32(w.lower().encode()) & 0x7fffffff for w in words] + [-1]
         self.suf = [zlib.crc32(('suf:' + w.lower()[-3:]).encode()) & 0x7fffffff for w in words] + [-1]
         return None
@@ -277,7 +294,8 @@ class Pilot:
         t0 = time.perf_counter()
         n = len(words)
         sync = BEAM_SYNC if sync is None else sync
-        kap = self.sc.kinds(words, self.stations(words, stations) if getattr(self.sc, 'hmm', False) else None)
+        crole = self.sc.segch(words, gaps) if getattr(self.sc, 'seg', 0) else None      # --seg-role: the segmenter's channel
+        kap = self.sc.kinds(words, self.stations(words, stations) if getattr(self.sc, 'hmm', False) else None, crole)
         NT = n  # index of the "no token" row
         S0 = State(words, gaps)
         beam_ = [(0.0, S0, [], 0)]        # (log score, state, moves, next handle)

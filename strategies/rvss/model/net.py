@@ -33,7 +33,7 @@ def off_index(off):
 
 
 class VSA(nn.Module):
-    def __init__(self, nlabels, D=1024, C=64, P=4, atoms=None, wordstars=None, phi_s=None, perm=None, ntypes=5, sit=0, lex=False, k2=0, hmm=0, view=2, rb=0, path=0):
+    def __init__(self, nlabels, D=1024, C=64, P=4, atoms=None, wordstars=None, phi_s=None, perm=None, ntypes=5, sit=0, lex=False, k2=0, hmm=0, view=2, rb=0, path=0, seg=0):
         super().__init__()
         # view 3 (core.py): two more bundled parts, the condensed stars of the open and of the last closed constellation
         self.nview = 10 if view >= 3 else NPARTS
@@ -111,12 +111,22 @@ class VSA(nn.Module):
         self.ug = nn.Parameter(torch.full((4, 3), 8.0))
         self.betag = nn.Parameter(torch.full((4, 3), 8.0))
         self.biasg = nn.Parameter(torch.zeros(4))
+        # seg (--seg-role, eval-results/2026-12-06-rvss-segmenter): the syntacticSegmenter's per-word channel, the one
+        # brainVSS c21 reads (--ctx-role): per word the distribution over its 14 roles in the circuit and the probability
+        # that it starts a value (seg = 15 numbers; strategies/rvss/model/segrole.py). As in brainVSS it is added beside
+        # what is there: (a) to the first-level kind scores before their softmax, crole @ TRC (seg x C), so a word's kind
+        # hears its role in this place; (b) to the move scores, for the incoming word and the next word (zero when no word
+        # comes in), cr0 @ TRA[0] + cr1 @ TRA[1] (as brainVSS adds them to its word-key logits). Both start at zero, so a
+        # model started from an init reads exactly as the init at step 0. Made last (no random draws).
+        self.seg = seg
+        if seg:
+            self.TRC = nn.Parameter(torch.zeros(seg, C)); self.TRA = nn.Parameter(torch.zeros(2, seg, nlabels))
 
     def phase_params(self):
         return [self.K, self.Pr, self.G] + ([self.SQ, self.SV] if self.sit else []) + ([self.K2] if self.k2 else []) + ([self.Qrb, self.Grb] if self.rb else []) + ([self.thP, self.Qp, self.Gp] if self.path else [])
 
     def scalar_params(self):
-        return [self.lam, self.beta_k, self.u, self.beta, self.bias, self.ug, self.betag, self.biasg] + ([self.beta_s] if self.sit else []) + ([self.gam] if self.lex else []) + ([self.lam2, self.beta_k2, self.g2] if self.k2 else []) + ([self.lamh] if self.hmm else []) + ([self.beta_rb] if self.rb else []) + ([self.beta_p] if self.path else [])
+        return [self.lam, self.beta_k, self.u, self.beta, self.bias, self.ug, self.betag, self.biasg] + ([self.beta_s] if self.sit else []) + ([self.gam] if self.lex else []) + ([self.lam2, self.beta_k2, self.g2] if self.k2 else []) + ([self.lamh] if self.hmm else []) + ([self.beta_rb] if self.rb else []) + ([self.beta_p] if self.path else []) + ([self.TRC, self.TRA] if self.seg else [])
 
     def situation(self, V):
         """V (N, parts, D) -> (N, 1, D)"""
@@ -125,8 +135,9 @@ class VSA(nn.Module):
         a = torch.softmax(self.beta_s * (Vall @ Q.conj().T).real / self.D * math.sqrt(self.D), -1)
         return (a.to(torch.complex64) @ Vv)[:, None]
 
-    def kinds(self, wid, left, right, post=None):
-        """wid: (T,) word ids; left/right: (T,) how many neighbours exist on each side (window +-3); post: (T, stations)"""
+    def kinds(self, wid, left, right, post=None, crole=None):
+        """wid: (T,) word ids; left/right: (T,) how many neighbours exist on each side (window +-3); post: (T, stations);
+        crole: (T, seg) the segmenter's channel (seg > 0)"""
         x = 0
         hv = (post.to(torch.complex64) @ self.Hs) if self.hmm else None
         for j, d in enumerate(range(-3, 4)):
@@ -138,7 +149,9 @@ class VSA(nn.Module):
         x = x / x.abs().clamp_min(1e-6)
         Kc = torch.polar(torch.ones_like(self.K), self.K)
         sim = (x @ Kc.conj().T).real / self.D
-        pi = torch.softmax(self.beta_k * sim, -1)
+        z = self.beta_k * sim
+        if self.seg: z = z + crole @ self.TRC        # seg: the role channel joins the kind scores (zero at the start)
+        pi = torch.softmax(z, -1)
         kap = pi.to(torch.complex64) @ Kc
         if self.k2:
             x2 = 0
@@ -174,13 +187,15 @@ class VSA(nn.Module):
             out = out + u[j] * torch.logsumexp(beta[j] * s, -1) / beta[j]
         return out
 
-    def act_logits(self, kap, ex, part, atom, off, tok, bw, bt):
+    def act_logits(self, kap, ex, part, atom, off, tok, bw, bt, cr0=None, cr1=None):
         V = self.bundle(kap, self.nview, ex, part, atom, off, tok)[:, self.act_parts]
         kw = kap[bw]
         Vb = torch.stack([V[:, b] * kw for b in BOUND], 1)     # BOUND parts 1-3 are at the same places in V
         Va = torch.cat([V, Vb], 1)
         if self.sit: Va = torch.cat([Va, self.situation(Va)], 1)
-        return self.score_parts(Va, self.Pr, self.u, self.beta) + self.bias
+        out = self.score_parts(Va, self.Pr, self.u, self.beta) + self.bias
+        if self.seg: out = out + cr0 @ self.TRA[0] + cr1 @ self.TRA[1]     # seg: the incoming and the next word's channel
+        return out
 
     def path_logits(self, pi, s, o1, t1, o2, t2):
         """the path drawing's gate numbers: pi (T, C) first-level kinds of the batch's tokens (messages contiguous); the

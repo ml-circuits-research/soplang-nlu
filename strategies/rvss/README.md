@@ -494,6 +494,7 @@ in 4 min (the 26 to 43 min of the first builder's runs came from several jobs sh
 | `--P 16` | | 16 prototypes per outcome and part instead of 4 (more capacity in the decisions) |
 | `--k2 64` | `net.py` `kinds` | kinds of kinds: the window -3..+3 of the first-level kinds, permutation-coded as the words are, cleaned up against 64 learned stars and added to the kind with a learned weight; a word's kind then also tells the context up to six words away (DESIGN 5.4, a second level of constellation) |
 | `--hmm <stations.jsonl>` | `net.py` `kinds`, `data/stations.mjs` | the HMM half (owner, 2026-11-28): each word's posterior over the 25 stations of the shared station HMM, bundled from fixed station stars, enters the kind window with 7 learned weights (section below) |
+| `--seg-role <segmenter dir>` | `net.py` `kinds`, `act_logits`; `segrole.py` | the syntacticSegmenter's per-word channel (14 role probabilities and the value-start probability, the channel brainVSS c21 reads with `--ctx-role`) joins the kind scores (`TRC`) and the move scores of the incoming and next word (`TRA`); both start at zero; the segmenter is saved in `model.pt`. Parity test `segrole_parity.py` ([2026-12-06-rvss-segmenter](../../eval-results/2026-12-06-rvss-segmenter/README.md)) |
 
 The numpy decoder (`decode.py`) computes the same kinds as the trainer (checked: largest difference 1.4e-6 on a
 random model with `--lex` and `--k2`; 9.6e-7 with `--k2` and `--hmm`).
@@ -675,6 +676,7 @@ measured on held-out files and the fresh sample.
 | --- | --- |
 | `model/core.py`, `prep.py` | the pilot's state, moves and views; teacher-forced examples |
 | `model/net.py`, `train.py` | the VSA pilot and the logistic control; training (`--k2`, `--hmm`, `--lex`, `--dev`, `--eval-train` added on 2026-11-28; `--init`, `--data-weight` and view 3 in the afternoon; `RVSS_TRAIN_DEVICE=cpu` for a CPU check) |
+| `model/segrole.py`, `segrole_parity.py` | `--seg-role`: the segmenter's channel files beside a prepared set (`annotate`, fold stacking as brainVSS), the read-time channel, and the train/read parity test |
 | `model/decode.py`, `worker.py`, `index.mjs`, `writer.mjs` | free running on the CPU and the strategy module; `--beam`, `--fit`, `--sync`; the model folder's `reading.json` tells the worker and decode.py how to read (beam, fit) |
 | `data/refresh.mjs` | the sets with a newer spaCy writer, splits and exclusions kept; messages found by text only |
 | `data/add-general.mjs` | the general corpora (`syntactic/general/`) added to the sets: origin `general`, dev-G by file hash, benchmark and dev-B near-copies left out |

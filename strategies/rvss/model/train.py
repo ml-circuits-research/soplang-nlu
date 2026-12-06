@@ -9,6 +9,9 @@ webmeet and syntactic/general, view 2).
 name, the others where the shapes agree. The move-label list is computed, never stored apart: each prepared set's
 meta.json carries its own list ('labels', which its ex_label indexes); the run's list is the --init or --eval-only
 checkpoint's list, extended in order by every label of the sets read, and each set's labels are mapped onto it. --data-weight w1,w2,...: how often each data part is drawn (repeats).
+--seg-role DIR: the syntacticSegmenter's per-word channel joins the kinds and the move scores (net.py seg; segrole.py);
+every set read needs <set>.<split>.segrole.npy made by segrole.py annotate with DIR as the reader's segmenter, whose
+checkpoint is saved in model.pt (ck['seg_role']) for the reader (decode.py).
 """
 import argparse, json, math, os, sys, time
 import numpy as np
@@ -23,10 +26,16 @@ WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.0, 8: 1.0
 ORIGINS = ['spacy', 'agreement', 'judge', 'written', 'general', 'plausible', 'codex', 'pick', 'real-segment']   # prep.py's origin codes
 
 
+SEG = None          # --seg-role: the reader's segmenter folder
+
+
 def load(name, split, maxw):
     R = dict(np.load(L + name + '.' + split + '.npz'))
     words = json.load(open(L + name + '.' + split + '.words.json'))
     R['words'] = words
+    if SEG:
+        from segrole import load_channel
+        R['crole'] = load_channel(L + name, split, SEG, sum(len(w) for w in words))
     if maxw:
         keep = np.array([len(w) <= maxw for w in words])
         R = subset(R, keep)
@@ -70,6 +79,7 @@ def _reindex(R, idx):
     M2[:, 5] = M[:, 5]; M2[:, 4] = np.concatenate([[0], np.cumsum(M[:, 5])[:-1]])
     G2[:, 0] = np.repeat(np.arange(len(idx)), M[:, 5])
     out['msg'] = M2; out['grp'] = G2
+    if 'crole' in R: out['crole'] = R['crole'][_ranges(M[:, 0], M[:, 1])]      # --seg-role: per word, as the tokens
     return out
 
 
@@ -88,6 +98,7 @@ def concat(Rs):
     M[:, 4] = np.concatenate([[0], np.cumsum(M[:, 5])[:-1]])
     G[:, 0] = np.repeat(np.arange(len(M)), M[:, 5])
     out['msg'] = M; out['grp'] = G
+    if 'crole' in parts[0]: out['crole'] = np.concatenate([p['crole'] for p in parts])
     return out
 
 
@@ -126,6 +137,7 @@ class Data:
         t = lambda a, dt=torch.int64: torch.as_tensor(np.asarray(a), dtype=dt, device=dev)
         self.tok = t([wid[w] for ws in R['words'] for w in ws])
         self.post = torch.as_tensor(np.concatenate([post_rows(ws) for ws in R['words']]), device=dev) if STATIONS is not None else None
+        self.crole = torch.as_tensor(R['crole'], dtype=torch.float16, device=dev) if 'crole' in R else None     # --seg-role
         self.msg = t(R['msg']); self.origin = t(R['origin'])
         for k in ('ex_label', 'ex_type', 'ex_bw', 'ex_bt', 'ex_tstart', 'ex_nt'): setattr(self, k, t(R[k]))
         self.term_part = t(R['term_part']); self.term_off = t(R['term_off'], torch.int16); self.term_tok = t(R['term_tok'])
@@ -153,6 +165,7 @@ class Data:
         def bind(x, msgs):
             return torch.where(x >= 0, base[msgs] + x, torch.full_like(x, NTOK))
         b = dict(wid=self.tok[tidx], post=self.post[tidx] if self.post is not None else None, left=left, right=right, NTOK=NTOK,
+                 crole=self.crole[tidx].float() if self.crole is not None else None,
                  ex=tex, part=self.term_part[trm], atom=self.term_atom[trm], off=self.term_off[trm], tok=ttok,
                  bw=bind(self.ex_bw[eidx], emsg), bt=bind(self.ex_bt[eidx], emsg),
                  label=self.ex_label[eidx], type=self.ex_type[eidx], w=self.origin[mi][emsg], mw=self.mw[mi][emsg], NE=len(eidx), emsg=emsg)
@@ -167,6 +180,16 @@ class Data:
                  cgrp=cg, cgold=C[:, 0], ckind=G[cg, 1], cbw=bind(G[cg, 2], gmsg[cg]), cbt=bind(G[cg, 3], gmsg[cg]),
                  gkind=G[:, 1], NG=len(gidx), NC=len(cidx), gw=self.origin[mi][gmsg], gmw=self.mw[mi][gmsg])
         return b
+
+
+def seg_rows(b):
+    """--seg-role: per act, the channel of the incoming word bw and of the next word (bw itself at the message's end);
+    zero rows when no word comes in (bw = NTOK). decode.py VSAScorer.seg_scores reads the same rows."""
+    NT, cr = b['NTOK'], b['crole']
+    cr = torch.cat([cr, torch.zeros(1, cr.shape[1], device=cr.device)])
+    bw = b['bw']; isw = bw < NT; sw = bw.clamp(max=NT - 1)
+    nxt = torch.where(isw, torch.where(b['right'][sw] >= 1, sw + 1, sw), torch.full_like(bw, NT))
+    return cr[bw], cr[nxt]
 
 
 def group_loss(logits, b):
@@ -211,9 +234,17 @@ def main():
     ap.add_argument('--init', default=''); ap.add_argument('--data-weight', default=''); ap.add_argument('--dev-split', default='dev-B'); ap.add_argument('--rb', type=int, default=0, help='route book memory slots (DESIGN 7)'); ap.add_argument('--path', type=int, default=0, help='path drawing memory slots (DESIGN 7.2)')
     ap.add_argument('--focus', default='', help='weights of the weak kinds of message, e.g. len25=2,coord=1.5,reopen=2,rel3=1.5 (multiplied, at most 4)')
     ap.add_argument('--origin-weight', default='', help='loss weight by origin (accepted_by in d20), overriding WEIGHT, e.g. pick=0.5 or pick=0.5,codex=2')
+    ap.add_argument('--seg-role', default='', help='eval-results/2026-12-06-rvss-segmenter: the syntacticSegmenter folder (tagger.pt) whose per-word channel joins the kinds and the move scores (segrole.py)')
     ap.add_argument('--eval-only', action='store_true'); ap.add_argument('--replace', action='store_true'); ap.add_argument('--confusion', action='store_true')
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
+    global SEG
+    SEG = a.seg_role or None
+    if SEG:
+        from segrole import load_ck, NOUT
+        seg_ck = load_ck(SEG); a.seg = NOUT
+        if seg_ck.get('arch') != 'syntactic-segmenter': raise SystemExit('--seg-role: %s is not a syntacticSegmenter checkpoint' % SEG)
+    else: seg_ck = None; a.seg = 0
     for k, v in (x.split('=') for x in a.origin_weight.split(',') if x):
         WEIGHT[ORIGINS.index(k)] = float(v)
     if a.origin_weight: print('origin weights', {o: WEIGHT[i] for i, o in enumerate(ORIGINS)}, flush=True)
@@ -292,7 +323,7 @@ def main():
     if a.model == 'vsa':
         W = np.stack([S.f(w) for w in vocab]); A = np.stack([seeded('rvss-atom-id:%d' % int(x), a.D) for x in atoms])
         print('stars', W.shape, A.shape, f'{time.time()-t1:.0f}s', flush=True)
-        model = VSA(len(labels), a.D, a.C, a.P, torch.as_tensor(A), torch.as_tensor(W), torch.as_tensor(S.phi_s), torch.as_tensor(S.perm), sit=a.sit, lex=a.lex, k2=a.k2, hmm=NST if a.hmm else 0, view=a.view, rb=a.rb, path=a.path).to(dev)
+        model = VSA(len(labels), a.D, a.C, a.P, torch.as_tensor(A), torch.as_tensor(W), torch.as_tensor(S.phi_s), torch.as_tensor(S.perm), sit=a.sit, lex=a.lex, k2=a.k2, hmm=NST if a.hmm else 0, view=a.view, rb=a.rb, path=a.path, seg=a.seg).to(dev)
         opt = torch.optim.Adam([{'params': model.phase_params(), 'lr': a.lr}, {'params': model.scalar_params(), 'lr': a.lr_scalar}])
     else:
         import zlib
@@ -309,7 +340,7 @@ def main():
             if own[k].shape == v.shape: own[k].copy_(v)
             elif k in ('Pr', 'bias') and own[k].shape[1:] == v.shape[1:]:
                 for i, j in enumerate(ix): own[k][j] = v[i]
-            elif k in ('Grb', 'Gp') and own[k].shape[:-1] == v.shape[:-1]:
+            elif k in ('Grb', 'Gp', 'TRA') and own[k].shape[:-1] == v.shape[:-1]:
                 for i, j in enumerate(ix): own[k][..., j] = v[..., i]
             else: print('init: not copied', k, tuple(v.shape), tuple(own[k].shape), flush=True)
         if unknown_bias is not None:
@@ -340,8 +371,9 @@ def main():
 
     def forward(b):
         if a.model == 'vsa':
-            kap, pi = model.kinds(b['wid'], b['left'], b['right'], b['post'])
-            lg = model.act_logits(kap, b['ex'], b['part'], b['atom'], b['off'], b['tok'], b['bw'], b['bt'])
+            kap, pi = model.kinds(b['wid'], b['left'], b['right'], b['post'], b['crole'])
+            cr0, cr1 = seg_rows(b) if a.seg else (None, None)
+            lg = model.act_logits(kap, b['ex'], b['part'], b['atom'], b['off'], b['tok'], b['bw'], b['bt'], cr0, cr1)
             if a.rb:
                 rc = receivers(b); lg = lg + model.rb_logits(kap, b['bw'], *rc)
                 if a.path: lg = lg + model.path_logits(pi, b['bw'], *rc)
@@ -434,7 +466,7 @@ def main():
         if (step + 1) % 2000 == 0 or step == steps - 1 or (time.time() - t2) / 60 > a.minutes:
             r = evaluate(Dv, a.dev_limit); r['step'] = step + 1; r['seconds'] = round(time.time() - t2); log.append(r)
             print('dev-B', json.dumps(r), flush=True)
-            torch.save({'state': {k: v for k, v in model.state_dict().items() if k not in ('wordstars', 'atomstars', 'lower', 'suffix')}, 'args': vars(a), 'labels': labels, 'atoms': atoms.tolist(), 'allowed': {t: sorted(v) for t, v in allowed.items()}}, a.out + '/model.pt')
+            torch.save({'state': {k: v for k, v in model.state_dict().items() if k not in ('wordstars', 'atomstars', 'lower', 'suffix')}, 'args': vars(a), 'labels': labels, 'atoms': atoms.tolist(), 'allowed': {t: sorted(v) for t, v in allowed.items()}, **({'seg_role': seg_ck} if seg_ck is not None else {})}, a.out + '/model.pt')
             if (time.time() - t2) / 60 > a.minutes: break
     r = evaluate(Dv, 10 ** 9); r['final'] = True; r['seconds'] = round(time.time() - t2); log.append(r)
     print('dev-B full', json.dumps(r), flush=True)
