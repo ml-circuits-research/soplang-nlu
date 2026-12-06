@@ -149,6 +149,48 @@ earlier wording of the question) "in the evening" was `whole` and "the width of 
 names both cases (time; possessor) and the second pilot took the wording above. Not a measurement: no judge read the
 pilot, and the owner rule is that training labels are not judged.
 
-## Bulk run
+## Bulk run (state 2026-12-06 08:45)
 
-(filled in as the run goes)
+| Engine | What | Rows written | Rate | Cost |
+| --- | --- | ---: | --- | ---: |
+| DeepSeek Flash | real-segments + real-text-qa, shard 0/2 (rows whose key falls in half 0 of 2) | 27,476 | 204 rows/min (6 calls at once) | $13.90 |
+| DeepSeek Flash | real-segments-pieces, long-texts, real-word-variants: stopped at its $30 cap after 30,600 of 34,487 rows | 30,080 | 259 rows/min | $15.88 |
+| local Qwen4-35B-A3B | real-segments + real-text-qa, shard 1/2 (running) | 3,106 when this was written | 86-95 rows/min (8 calls at once, 5 rows a call; the server also serves the qa-formaliser label job) | $0 |
+
+DeepSeek total for this column, pilots included: **$30.03** (own ledger `.local-data/links-column/cache/ledger.jsonl`;
+the night's other DeepSeek work is at $100.00 in `.local-data/silver/progress.sh`, so the night is near $130).
+
+Rows answered per real-text folder (`node strategies/links-column/coverage.mjs`):
+
+| Folder | Rows with linking words | Answered | DeepSeek | Qwen |
+| --- | ---: | ---: | ---: | ---: |
+| general/real-segments | 31,004 | 18,596 | 15,435 | 3,161 |
+| general/real-text-qa | 29,156 | 11,261 | 11,261 | 0 |
+| general/real-segments-pieces | 28,827 | 28,674 | 28,674 | 0 |
+| general/long-texts | 5,543 | 1,419 | 1,419 | 0 |
+| general/real-word-variants | 130 | 0 | 0 | 0 |
+
+All other folders: about 876,000 rows with linking words, none asked yet. At Qwen's rate (about 90 rows a minute) they take
+about a week of GPU time; DeepSeek at $0.43 per 1,000 rows would cost about $380.
+
+Role distribution in the bulk: DeepSeek (146,680 linking words) theme 14.4%, addition 13.4%, location 10.8%,
+possessor 6.6%, property 6.4%, purpose 5.5%, time 5.1%, whole 4.7%, unclear 1.7%; Qwen so far (6,581 words, mostly
+the gsm8k math rows of its shard) addition 11.5%, purpose 9.4%, location 8.5%, time 8.0%, theme 7.8%, whole 7.2%,
+condition 6.7%, unit 5.0%, rate 3.8%, unclear 2.1%.
+
+### Qwen: first start wasted the GPU, fixed
+
+The first Qwen start (07:18) asked with `effort=low`. Qwen then thinks: each call generated about 14,750 tokens up to
+the token cap, took about 17 minutes and returned nothing (2 calls, both failed). Fix: `ask.mjs` asks local and Kiro
+routes with `effort=none` (no thinking), as the qa-formaliser does; `tests/benchmark/llm-call.mjs` takes
+`LOCAL_LLM_MAX_TOKENS` (the chain sets 600; an answer is 20-100 tokens) so a runaway answer stops early and counts as
+failed; 5 rows a call instead of 10. Test of 5 calls by hand: 5 of 5 valid, 10-22 s each, 22 of 25 rows complete (23
+after asking the rest alone). After the restart: 254 of 254 calls valid, 25 s a call on average, 67 answer tokens on
+average, 98.8% of rows complete at the first ask.
+
+### What runs now
+
+`.local-data/links-column/qwen-chain2.sh` (PID in `qwen-chain.pid`): waits for the running wave-1 ask (exact PID),
+then asks with Qwen: the rest of the second real-text wave (what DeepSeek left), real text again with all shards (rows
+exported since, rows left incomplete), applies the answers (`tools/links-column/apply.mjs`, files written, not
+committed), then all other folders, and applies again. real-text-qa takes the answers at each hourly export.
