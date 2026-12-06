@@ -61,7 +61,29 @@ Checks before training (CPU):
 
 ## 2. Read-time items, part by part (CPU)
 
-RESULT_READTIME
+Both measured on top of the installed combVSS reading (`brainvss-c22-ens-paren-line`: NLU 97.0%, normal text 87.4%),
+each reader = that reading with only the texts the item changed replaced (`make-r.mjs`). Verdicts: the installed reading's
+verdict set (`../2026-12-06-small-fixes-stack/scratch/verdicts-scored.jsonl`); of the 275 new (text, circuit) pairs, 119
+had an earlier verdict or were a label variant (`todo.mjs`), 156 went to the scheme (`hybrid-judge.sh`): Qwen accepted
+90, DeepSeek accepted 25 of Qwen's 66 rejections and rejected 41. No re-votes (the owner's scheme has none).
+
+| Item | Texts changed (official) | NLU fixed / broken | Normal text fixed / broken | Non-prose | Dev | Totals NLU / normal text |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| R1 `--branch-atoms` (decoder; all 6,352 texts read live) | 70 (69 kept; 1 where paren/line already changed the reading) | 2 / 1 | 12 / 11 | +1 | not measured | 1,553 (97.1%) / 4,363 (87.4%), +1 / +1 |
+| R2 short cut `colon` (62 official texts hold one; the installed paren/line reading reproduced on 62 of 62) | 57 | 0 / 0 | 5 / 6 | +1 | 121 dev pieces: accepted 97 → 102 (13 / 8) | 1,552 / 4,361, 0 / −1 |
+
+**Reading.** Both are ties again. R1 is positive in sign on both parts (+1, +1) but changes only 70 texts of 6,352:
+branching the close atoms puts more readings in the pool (as E7b found), yet the selector and the chooser, fitted on
+pools without it, rarely pick them; it costs about 1.65× decoding. A chooser refitted on branched pools would be its
+fair test. R2 keeps its earlier pattern: dev positive (+5), official level (−1); on c21 it was 2 / 8 official. Neither
+is installed (the owner decides); by the stacking rule R1 qualifies (positive sign, no part negative), R2 does not
+(official negative in both measurements).
+
+Caveat for every fixed / broken count on this page: the new circuits are judged by the owner's hybrid scheme, the
+base circuits by DeepSeek alone (majority of three where re-judged). The local Qwen judge accepts more than DeepSeek
+(`../2026-12-06-local-judge`: 84 misses against 17 over-rejections on its calibration sample), so a changed circuit
+has a slightly better chance to be accepted than the one it replaces. Small positive counts are therefore not evidence
+of a gain.
 
 ## 3. The `links` head (B1, plan step 10)
 
