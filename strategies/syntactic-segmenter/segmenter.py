@@ -25,12 +25,17 @@ annotate / channel work unchanged.
 
   python segmenter.py train --data data.jsonl --fold 0 --out DIR          # trains on the texts of fold 0 (sha1 of the text)
   python segmenter.py train --data data.jsonl --split train --out DIR     # trains on the tiny cutter's train split (comparison model)
+  python segmenter.py train --data data.jsonl --fold 0 --out DIR --pretrain CORPUS_DIR --pre-steps N   # plan step 9: masked-word
+        pretraining of the encoder on plain prose (pretrain-corpus.mjs) first, then the same labelled training
+  python segmenter.py train --data data.jsonl --fold 0 --out DIR --init-pretrained DIR0/pretrained.pt   # the labelled training
+        from an encoder already pretrained (the same vocabulary is checked)
   python segmenter.py measure --ckpt DIR --data data.jsonl [--baseline .local-data/brainvss/ctxrole/f0] --out res.json --cut-out PREFIX
   python segmenter.py predict-cut --ckpt DIR --input rows.jsonl --output out.jsonl    # rows {id, words, gaps} -> {id, cut, attach}
 """
 import argparse, json, math, os, random, sys, time
 import numpy as np
 import torch, torch.nn as nn, torch.nn.functional as F
+from torch.utils.data import IterableDataset, DataLoader, get_worker_info
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'brainvss', 'ctxrole'))
@@ -170,6 +175,124 @@ def read_rows(path, fold=None, other=False, split=None):
     return rows
 
 
+# ---------- masked-word pretraining (plan step 9) ----------
+# The encoder learns to guess a hidden word from its context on plain prose, with no labels. The vocabulary, the gap
+# atoms and every input feature are the labelled model's own (built from the labelled data exactly as without
+# pretraining), so the checkpoint keeps the brainVSS channel interface. 15% of the in-vocabulary words of a unit are
+# chosen; of those, 80% are hidden (word id 0, the never-used <pad> row; no letter n-grams; shape 0), 10% replaced by
+# a random vocabulary word (its own n-grams and shape), 10% left as they are. The gap atoms (punctuation) stay. The
+# prediction is over the word vocabulary, with the output tied to the word embedding (a small transform, a dot product
+# scaled by 1/sqrt(width), a bias: the MLM head, which is not saved in tagger.pt). Out-of-vocabulary words are never predicted, but their letter n-grams
+# are trained as context.
+class MLMHead(nn.Module):
+    def __init__(self, d, nword):
+        super().__init__()
+        self.t = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.LayerNorm(d)); self.bias = nn.Parameter(torch.zeros(nword))
+
+    def forward(self, h, emb):
+        # the word embedding is drawn N(0, 1) (nn.Embedding): scaled by 1/sqrt(d), the logits start near unit size
+        return self.t(h) @ emb.t() / math.sqrt(emb.shape[1]) + self.bias
+
+
+def mask_item(x, fz, rng, p):
+    """x: a featurized message (Featurizer.message). Returns it masked in place and the target word ids (-100 = none)"""
+    n = len(x['wid']); y = [-100] * n; V = len(fz.words)
+    for i in range(n):
+        if x['wid'][i] < 2 or rng.random() >= p: continue
+        y[i] = x['wid'][i]; r = rng.random()
+        if r < 0.8: x['wid'][i] = 0; x['shp'][i] = 0; x['grams'][i] = ()
+        elif r < 0.9:
+            w = rng.randrange(2, V); x['wid'][i] = w; x['shp'][i] = CT.shape_of(fz.words[w]); x['grams'][i] = CT.grams_of(fz.words[w])
+    return x, y
+
+
+def corpus_files(d):
+    fs = sorted(os.path.join(d, f) for f in os.listdir(d) if f.startswith('b') and f.endswith('.jsonl'))
+    assert fs, f'no corpus buckets in {d}'
+    return fs
+
+
+class Corpus(IterableDataset):
+    """endless batches of masked units from the bucket files (pretrain-corpus.mjs), each worker its own files; the first
+    `held` lines of the last bucket are the held-out check and never trained on"""
+    def __init__(self, files, words, gaps, tokens, p, seed, held=2000):
+        self.files, self.words, self.gaps, self.tokens, self.p, self.seed, self.held = files, words, gaps, tokens, p, seed, held
+
+    def batches(self, buf, fz, rng):
+        idx = sorted(range(len(buf)), key=lambda i: (len(buf[i]['w']), rng.random()))
+        bl, cur, tok = [], [], 0
+        for i in idx:
+            cur.append(i); tok += min(len(buf[i]['w']), MAXPOS)
+            if tok >= self.tokens: bl.append(cur); cur, tok = [], 0
+        if cur: bl.append(cur)
+        rng.shuffle(bl)
+        for b in bl:
+            items, ys = [], []
+            for i in b:
+                x, y = mask_item(fz.message(buf[i]['w'][:MAXPOS], buf[i]['g'][:MAXPOS + 1]), fz, rng, self.p); items.append(x); ys.append(y)
+            L = max(len(y) for y in ys); Y = torch.full((len(ys), L), -100, dtype=torch.long)
+            for k, y in enumerate(ys): Y[k, :len(y)] = torch.tensor(y)
+            yield fz.batch(items, 'cpu'), Y
+
+    def __iter__(self):
+        info = get_worker_info(); wk, nw = (info.id, info.num_workers) if info else (0, 1)
+        fz = CT.Featurizer(self.words, self.gaps); rng = random.Random(self.seed * 1000 + wk)
+        mine = self.files[wk::nw] or self.files[wk % len(self.files)::len(self.files)]
+        while True:
+            order = list(mine); rng.shuffle(order)
+            for f in order:
+                buf = []
+                for i, l in enumerate(open(f)):
+                    if f == self.files[-1] and i < self.held: continue
+                    buf.append(json.loads(l))
+                    if len(buf) >= 20000: yield from self.batches(buf, fz, rng); buf = []
+                if buf: yield from self.batches(buf, fz, rng)
+
+
+def pretrain(m, fz, a, dev):
+    """masked-word pretraining of m's encoder (and input embeddings) for a.pre_steps batches of a.pre_tokens words;
+    returns the MLM head. Uses its own random generators, so the labelled phase after it draws as without pretraining."""
+    files = corpus_files(a.pretrain)
+    head = MLMHead(m.norm.normalized_shape[0], len(fz.words)).to(dev)
+    # the held-out check: the first 2000 units of the last bucket, masked once with a fixed generator
+    held = []
+    with open(files[-1]) as f:
+        for i, l in enumerate(f):
+            if i >= 2000: break
+            held.append(json.loads(l))
+    hr = random.Random(7); hv = [mask_item(fz.message(u['w'][:MAXPOS], u['g'][:MAXPOS + 1]), fz, hr, a.pre_mask) for u in held]
+    def check():
+        m.eval(); head.eval(); ok = n = 0
+        with torch.no_grad():
+            for s in range(0, len(hv), 128):
+                bt = hv[s:s + 128]; inp = fz.batch([x for x, _ in bt], dev)
+                L = inp[0].shape[1]; Y = torch.full((len(bt), L), -100, dtype=torch.long)
+                for k, (_, y) in enumerate(bt): Y[k, :len(y)] = torch.tensor(y)
+                Y = Y.to(dev); sel = Y != -100
+                pr = head(m.encode(*inp)[sel], m.word.weight).argmax(-1); ok += (pr == Y[sel]).sum().item(); n += sel.sum().item()
+        m.train(); head.train(); return ok / max(1, n)
+    params = list(m.parameters()) + list(head.parameters())
+    opt = torch.optim.AdamW(params, lr=a.pre_lr, weight_decay=0.01)
+    total = a.pre_steps
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, s / 1000) * 0.5 * (1 + math.cos(math.pi * min(1, s / total))))
+    dl = DataLoader(Corpus(files, fz.words, fz.gaps, a.pre_tokens, a.pre_mask, a.seed), batch_size=None, num_workers=a.pre_workers,
+                    pin_memory=dev.type == 'cuda', prefetch_factor=4 if a.pre_workers else None)
+    print(f'pretrain: {len(files)} buckets, {total} steps of {a.pre_tokens} words, mask {a.pre_mask}, lr {a.pre_lr}; held-out acc {check():.4f}', flush=True)
+    t0 = time.time(); step = 0; tot = c = 0; words = 0
+    m.train(); head.train()
+    for inp, Y in dl:
+        inp = tuple(t.to(dev, non_blocking=True) for t in inp); Y = Y.to(dev, non_blocking=True); sel = Y != -100
+        if not sel.any(): continue
+        loss = F.cross_entropy(head(m.encode(*inp)[sel], m.word.weight), Y[sel])
+        opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(params, 1.0); opt.step(); sched.step(); step += 1
+        tot += loss.item(); c += 1; words += int(inp[-1].sum())
+        if step % 1000 == 0 or step == total:
+            print(f'pretrain step {step}/{total} loss {tot/c:.4f} held-out acc {check():.4f} words {words/1e6:.1f}M {time.time()-t0:.0f}s', flush=True); tot = c = 0
+            if CT.mem_available_gb() < 10: raise SystemExit('MemAvailable < 10 GB: stopped')
+        if step >= total: break
+    return head, dict(steps=step, words=words, held_out_acc=check(), seconds=round(time.time() - t0))
+
+
 def train(a):
     dev = torch.device(a.device); random.seed(a.seed); torch.manual_seed(a.seed)
     rows = read_rows(a.data, None if a.split else a.fold, split=a.split)
@@ -187,6 +310,30 @@ def train(a):
     m = Segmenter(len(words), len(gaps), **cfg).to(dev)
     print(f'{"split " + a.split if a.split else "fold %d" % a.fold}: train {len(tr)} dev {len(dv)} words {len(words)} gaps {len(gaps)} '
           f'params {sum(p.numel() for p in m.parameters())/1e6:.2f}M', flush=True)
+    if a.same_vocab:
+        ref = torch.load(os.path.join(a.same_vocab, 'tagger.pt'), map_location='cpu', weights_only=False)
+        assert ref['words'] == words and ref['gaps'] == gaps and ref['cfg'] == cfg, f'vocabulary differs from {a.same_vocab}'
+        print(f'same words, gaps and shape as {a.same_vocab}', flush=True)
+    if a.stop_after_pretrain and not a.pretrain: raise SystemExit('--stop-after-pretrain needs --pretrain')
+    pre = None
+    if a.pretrain or a.init_pretrained:
+        # the labelled phase must draw exactly as without pretraining: keep the generators' states and restore them after
+        rs = random.getstate(); ts = torch.get_rng_state(); cs = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+        if a.init_pretrained:
+            pk = torch.load(a.init_pretrained, map_location='cpu', weights_only=False)
+            assert pk['words'] == words and pk['gaps'] == gaps and pk['cfg'] == cfg, 'pretrained encoder has another vocabulary or shape'
+            m.load_state_dict(pk['state']); pre = dict(pk['pretrain'], init_from=os.path.abspath(a.init_pretrained))
+        else:
+            torch.manual_seed(a.seed + 1)
+            head, pre = pretrain(m, fz, a, dev)
+            os.makedirs(a.out, exist_ok=True)
+            pre.update(corpus=os.path.abspath(a.pretrain), tokens=a.pre_tokens, mask=a.pre_mask, lr=a.pre_lr)
+            torch.save(dict(cfg=cfg, words=words, gaps=gaps, state=m.state_dict(), mlm=head.state_dict(), pretrain=pre), os.path.join(a.out, 'pretrained.pt'))
+            del head
+        random.setstate(rs); torch.set_rng_state(ts)
+        if cs is not None: torch.cuda.set_rng_state_all(cs)
+        print(f'pretrained encoder: {pre}', flush=True)
+        if a.stop_after_pretrain: return
     tr = [r for r in tr if len(r['words']) <= MAXPOS]
     dvi = [item_of(fz, r) for r in dv]
     opt = torch.optim.AdamW(m.parameters(), lr=a.lr, weight_decay=0.01)
@@ -230,7 +377,7 @@ def train(a):
     ta, aa = evaluate()
     os.makedirs(a.out, exist_ok=True)
     ck = dict(arch=ARCH, cfg=cfg, tags=TAGS, kinds=KINDS, slots=SLOTS, words=words, gaps=gaps, fold=a.fold if not a.split else None, split=a.split,
-              state={k: v.half() for k, v in m.state_dict().items()}, data=os.path.abspath(a.data), dev_acc=ta, dev_attach_acc=aa)
+              state={k: v.half() for k, v in m.state_dict().items()}, data=os.path.abspath(a.data), dev_acc=ta, dev_attach_acc=aa, pretrain=pre)
     torch.save(ck, os.path.join(a.out, 'tagger.pt'))
     print(f'saved; dev role acc {ta:.4f} attach acc {aa:.4f}; {os.path.getsize(os.path.join(a.out, "tagger.pt"))/1e6:.1f} MB; {time.time()-t0:.0f}s', flush=True)
 
@@ -383,6 +530,13 @@ def main():
     ap.add_argument('--ckpt'); ap.add_argument('--limit', type=int, default=5000); ap.add_argument('--baseline'); ap.add_argument('--cut-out')
     ap.add_argument('--input'); ap.add_argument('--output')
     ap.add_argument('--threads', type=int, default=8)
+    ap.add_argument('--pretrain', help='corpus dir of pretrain-corpus.mjs: masked-word pretraining before the labelled training')
+    ap.add_argument('--init-pretrained', help='pretrained.pt of an earlier --pretrain run: skip pretraining, start from it')
+    ap.add_argument('--pre-steps', type=int, default=20000); ap.add_argument('--pre-tokens', type=int, default=16384)
+    ap.add_argument('--pre-lr', type=float, default=1e-3); ap.add_argument('--pre-mask', type=float, default=0.15)
+    ap.add_argument('--pre-workers', type=int, default=6)
+    ap.add_argument('--same-vocab', help='a checkpoint dir (e.g. the f0 model): stop unless the vocabulary built is the same')
+    ap.add_argument('--stop-after-pretrain', action='store_true', help='save pretrained.pt and stop (smoke tests)')
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     a = ap.parse_args(); torch.set_num_threads(a.threads)
     {'train': train, 'measure': measure, 'predict-cut': predict_cut, 'size': size}[a.cmd](a)
