@@ -31,14 +31,6 @@ test('syntax readers cap advertised capacity at the requested number of readings
   }
 })
 
-import {prolog} from '../strategies/prolog/index.mjs'
-
-test('symbolic Prolog refuses model options before opening the engine', async () => {
-  for (const option of [{modelPath:'examples.json'}, {worldsOnly:false}, {model:{examples:[]}}]) {
-    await assert.rejects(createReader({strategy:prolog,...option}), /Unsupported symbolic Prolog options/)
-  }
-})
-
 test('dispatches to the native analysis path and never synthesizes a fallback reading', async () => {
   const source = 'Echo!'
   const sop = '@c nlu.clause form=fragment unresolved="Echo" terminator="!"'

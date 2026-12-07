@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
-import {createAnalysisValidator, hasCompleteSource} from '../lib/check-analysis.mjs'
-import {projectDependencies} from '../strategies/spacy-direct/project.mjs'
+import {createAnalysisValidator, hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {projectDependencies} from '../../../strategies/spacy-direct/project.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
 
 test('direct projection grounds interrogative and subordinate cues without external inference', async () => {
   const validate = await createAnalysisValidator({knowledgeDir})
@@ -61,7 +61,7 @@ test('direct projection grounds interrogative and subordinate cues without exter
 })
 
 test('a verbal complement separated by a semicolon stays an independent assertion', async () => {
-  const {separateWrittenClauses} = await import('../strategies/spacy-direct/clause-boundaries.mjs')
+  const {separateWrittenClauses} = await import('../../../strategies/spacy-direct/clause-boundaries.mjs')
   const tokens = [
     ['it','PRON','PRP','nsubj',1], ['broke','VERB','VBD','ccomp',3], [';','PUNCT',':','punct',3],
     ['remove','VERB','VB','ROOT',3], ['it','PRON','PRP','dobj',3]

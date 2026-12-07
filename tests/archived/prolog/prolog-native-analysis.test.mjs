@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {test} from 'node:test'
-import {createReader} from '../lib/reader.mjs'
-import {prolog} from '../strategies/prolog/index.mjs'
+import {createReader} from '../../../lib/reader.mjs'
+import {prolog} from '../../../strategies/prolog/index.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR
 const swipl = process.env.SWIPL || 'swipl'

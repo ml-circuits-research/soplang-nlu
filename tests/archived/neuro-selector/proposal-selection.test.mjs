@@ -2,10 +2,10 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
-import {selectorChoices} from '../strategies/neuro-selector/features.mjs'
-import {selectReadings} from '../strategies/neuro-selector/score.mjs'
+import {selectorChoices} from '../../../strategies/neuro-selector/features.mjs'
+import {selectReadings} from '../../../strategies/neuro-selector/score.mjs'
 
-const knowledge=process.env.SOP_KNOWLEDGE_DIR ?? fileURLToPath(new URL('../../sop-knowledge-worlds',import.meta.url))
+const knowledge=process.env.SOP_KNOWLEDGE_DIR ?? fileURLToPath(new URL('../../../../sop-knowledge-worlds',import.meta.url))
 const {parse}=await import(pathToFileURL(join(knowledge,'tools/sopworld/sopworld.mjs')))
 const source='Move the ring near the box.'
 const base='@a nlu.clause form=imperative predicate="Move" direct_object=$b terminator="."\n@b nlu.entity head="ring" determiner="the"\n@c nlu.entity head="box" determiner="the"\n@d nlu.relation kind=near from=$a to=$c cue="near"'

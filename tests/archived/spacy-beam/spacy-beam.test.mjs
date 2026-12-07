@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
-import {createReader} from '../lib/index.mjs'
-import {createProviderReader} from '../lib/reader.mjs'
-import {hasCompleteSource} from '../lib/check-analysis.mjs'
-import {spacyBeam} from '../strategies/spacy-beam/index.mjs'
+import {createReader} from '../../../lib/index.mjs'
+import {createProviderReader} from '../../../lib/reader.mjs'
+import {hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {spacyBeam} from '../../../strategies/spacy-beam/index.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
 const source = 'Add the box.'
 const lexical = [
   ['Add', 0, 'VERB', 'VB'], ['the', 4, 'DET', 'DT'],

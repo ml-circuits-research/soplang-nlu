@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
-import {openProposalPool} from '../strategies/neuro-selector/pool.mjs'
+import {openProposalPool} from '../../../strategies/neuro-selector/pool.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
 const swipl = process.env.SWIPL
 
 test('proposal pool serializes requests and preserves per-family observations', {

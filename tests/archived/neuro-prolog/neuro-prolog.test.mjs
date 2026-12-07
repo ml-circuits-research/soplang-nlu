@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {createReader} from '../lib/reader.mjs'
-import {hasCompleteSource} from '../lib/check-analysis.mjs'
-import {neuroProlog} from '../strategies/neuro-prolog/index.mjs'
+import {createReader} from '../../../lib/reader.mjs'
+import {hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {neuroProlog} from '../../../strategies/neuro-prolog/index.mjs'
 
 const knowledgeDir=process.env.SOP_KNOWLEDGE_DIR
 const swipl=process.env.SWIPL || 'swipl'

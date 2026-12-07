@@ -92,6 +92,10 @@ The family of each is declared in `families` in the same file ([Benchmark tools]
 
 **The training boundary** (from `docs/strategies/prolog-example-transfer.md`): freeze the test sample from a committed dataset revision first, and read the training data from the same revision. Exclude every row whose original text is a held-out text, across all files and columns; case, whitespace and Unicode code points count. Verify that the training and evaluation texts do not intersect. Similar sentences can still occur on both sides of a text-level split. Record the dataset revision, the fingerprints of both sets, the excluded row count and the training time with the run.
 
+## Tests of retired strategies
+
+The tests of retired strategies do not run with `npm test` (owner decision 2026-12-07): running them wastes time, and several already fail. They live in `tests/archived/<strategy>/`, one folder per strategy (see `tests/archived/README.md`). If a strategy is reactivated, its tests move back with it; to run one folder alone: `node --test tests/archived/<strategy>/*.test.mjs`.
+
 ## prolog-worlds
 
 The name `prolog-worlds` is still in the `prolog` family list, but it has no module in `strategies.mjs` and no folder under `strategies/`.

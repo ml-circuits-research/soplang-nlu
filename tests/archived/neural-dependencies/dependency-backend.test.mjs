@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {openDependencies} from '../strategies/neural-dependencies/index.mjs'
+import {openDependencies} from '../../../strategies/neural-dependencies/index.mjs'
 
 test('alternate dependency providers receive model options and retain exact token evidence', async () => {
   let closed = false

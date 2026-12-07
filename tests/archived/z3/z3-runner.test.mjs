@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {setImmediate} from 'node:timers/promises'
-import {createZ3Runner} from '../strategies/z3/src/smt/z3-runner.mjs'
+import {createZ3Runner} from '../../../strategies/z3/src/smt/z3-runner.mjs'
 
 test('retains the UTF-8 SMT script until asynchronous WASM evaluation completes', async () => {
   const bytes = new Uint8Array(64 * 1024)

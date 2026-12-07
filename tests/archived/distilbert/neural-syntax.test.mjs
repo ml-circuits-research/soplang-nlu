@@ -13,16 +13,16 @@ import {mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {homedir, tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {createReader, validateSyntax, parseCircuit, coreOf, wordsOf} from '../lib/index.mjs'
-import {distilBert} from '../strategies/distilbert/index.mjs'
-import {modelTokens, encodeCircuit, certainPrediction, modelSchema} from '../strategies/distilbert/targets.mjs'
-import {writeSyntaxCircuit} from '../strategies/distilbert/circuit.mjs'
-import {normalForm} from './benchmark/syntax/lib.mjs'
-import {neuroSelector} from '../strategies/neuro-selector/index.mjs'
-import {settleAttachments} from '../strategies/neuro-selector/attachments.mjs'
-import {selectorDistilBert, pairCircuits} from '../strategies/selector-distilbert/index.mjs'
+import {createReader, validateSyntax, parseCircuit, coreOf, wordsOf} from '../../../lib/index.mjs'
+import {distilBert} from '../../../strategies/distilbert/index.mjs'
+import {modelTokens, encodeCircuit, certainPrediction, modelSchema} from '../../../strategies/distilbert/targets.mjs'
+import {writeSyntaxCircuit} from '../../../strategies/distilbert/circuit.mjs'
+import {normalForm} from '../../benchmark/syntax/lib.mjs'
+import {neuroSelector} from '../../../strategies/neuro-selector/index.mjs'
+import {settleAttachments} from '../../../strategies/neuro-selector/attachments.mjs'
+import {selectorDistilBert, pairCircuits} from '../../../strategies/selector-distilbert/index.mjs'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
+const root = fileURLToPath(new URL('../../..', import.meta.url))
 const found = (variable, ...places) => process.env[variable] ?? places.find(place => existsSync(place))
 const settings = {
   distilbertPython: found('SOP_NLU_DISTILBERT_PYTHON', join(homedir(), 'nlp-venv/bin/python')),
@@ -32,7 +32,7 @@ const settings = {
   adaptedModel: found('SOP_NLU_ADAPTED_TRF_MODEL', '/tmp/wm-spacy-trf-heads/adapted-model'),
   compactPython: found('SOP_NLU_COMPACT_PYTHON', join(homedir(), 'spacy-venv/bin/python')),
   compactModel: found('SOP_NLU_COMPACT_MODEL', '/tmp/wm-spacy-adaptation/adapted-model'),
-  swipl: found('SWIPL', join(root, '../prolog-formaliser/tools/swipl'))
+  swipl: found('SWIPL', join(root, '../../../prolog-formaliser/tools/swipl'))
 }
 const missing = names => { const absent = names.filter(name => !settings[name]); return absent.length ? 'Not found on this machine: ' + absent.join(', ') : false }
 const graphOptions = {python: settings.distilbertPython, modelPath: settings.distilbertModel, device: 'cpu'}

@@ -10,10 +10,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createReader, validateSyntax, parseCircuit, wordsOf} from '../lib/index.mjs'
-import {neuralDependencies} from '../strategies/neural-dependencies/index.mjs'
-import {spacyDirect, directCircuit} from '../strategies/spacy-direct/index.mjs'
-import {spacyBeam, beamCircuit} from '../strategies/spacy-beam/index.mjs'
+import {createReader, validateSyntax, parseCircuit, wordsOf} from '../../../lib/index.mjs'
+import {neuralDependencies} from '../../../strategies/neural-dependencies/index.mjs'
+import {spacyDirect, directCircuit} from '../../../strategies/spacy-direct/index.mjs'
+import {spacyBeam, beamCircuit} from '../../../strategies/spacy-beam/index.mjs'
 
 // Recorded parses: for each message the tokens [text, start, part of speech, tag, relation, head,
 // lemma] of the greedy parse, and the parses of the beam [probability, "relation>head …"].
@@ -1822,7 +1822,7 @@ test('the strategies read nothing outside this package and write no other schema
   const files = ['neural-dependencies/index.mjs', 'neural-dependencies/syntax-circuit.mjs', 'spacy-direct/index.mjs', 'spacy-direct/clause-repairs.mjs',
     'spacy-direct/word-repairs.mjs', 'spacy-beam/index.mjs', 'spacy/index.mjs']
   for (const file of files) {
-    const source = readFileSync(new URL('../strategies/' + file, import.meta.url), 'utf8')
+    const source = readFileSync(new URL('../../../strategies/' + file, import.meta.url), 'utf8')
     assert.doesNotMatch(source, /knowledgeDir|sop-knowledge-worlds|SOP_KNOWLEDGE_DIR|check-analysis|schemaPaths|worldPaths/u, file)
     assert.doesNotMatch(source, /['"`]nlu\.|w\.request|project\.mjs|nominal-roles|predicate-attachments/u, file)
     for (const [, from] of source.matchAll(/^import .* from '([^']+)'/gmu)) {

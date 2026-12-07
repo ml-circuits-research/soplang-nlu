@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {mkdtemp,rm,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {createReader} from '../lib/index.mjs'
-import {z3} from '../strategies/z3/index.mjs'
-import {prolog} from '../strategies/prolog/index.mjs'
+import {createReader} from '../../../lib/index.mjs'
+import {z3} from '../../../strategies/z3/index.mjs'
+import {prolog} from '../../../strategies/prolog/index.mjs'
 
 test('each symbolic strategy reads new vocabulary from its configured SOP worlds',
   {skip: !(process.env.SOP_KNOWLEDGE_DIR && process.env.SWIPL)}, async () => {

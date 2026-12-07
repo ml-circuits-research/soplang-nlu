@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
-import {projectDependencies} from '../strategies/spacy-direct/project.mjs'
-import {createAnalysisValidator, hasCompleteSource} from '../lib/check-analysis.mjs'
+import {projectDependencies} from '../../../strategies/spacy-direct/project.mjs'
+import {createAnalysisValidator, hasCompleteSource} from '../../../lib/check-analysis.mjs'
 
-const directory = fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
+const directory = fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
 const validate = await createAnalysisValidator({knowledgeDir:process.env.SOP_KNOWLEDGE_DIR ?? directory})
 
 function circuit(source, grammar) {
@@ -214,7 +214,7 @@ test('a predicated dimension owns both its amount and written unit', () => {
 })
 
 test('source brackets become a data literal only when their contents constitute valid JSON', async () => {
-  const {collectExplicitValues} = await import('../strategies/spacy-direct/explicit-literals.mjs')
+  const {collectExplicitValues} = await import('../../../strategies/spacy-direct/explicit-literals.mjs')
   for (const [source,expected] of [['[[1,2]]',true],['[move it]',false],['{]',false]]) {
     const spans=[...source.matchAll(/\w+|[^\w\s]/gu)].map(m=>[m.index,m.index+m[0].length])
     assert.equal(collectExplicitValues(source,spans).some(([, , structured]) => structured),expected)

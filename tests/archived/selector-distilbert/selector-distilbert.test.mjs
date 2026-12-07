@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {combineReadings,pairProviderReadings} from '../strategies/selector-distilbert/index.mjs'
+import {combineReadings,pairProviderReadings} from '../../../strategies/selector-distilbert/index.mjs'
 
 const parse=sop=>[{id:'n',type:'nlu.clause',attrs:{predicate:[JSON.stringify(sop)]}}]
 const candidate={sop:'show',check:{valid:true,coverage:{allAccountedFor:true},sourceGaps:{materialUnresolved:0,materialUncovered:0}}}

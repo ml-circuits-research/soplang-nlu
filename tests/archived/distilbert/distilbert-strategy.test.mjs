@@ -4,12 +4,12 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
-import {createReader} from '../lib/index.mjs'
-import {hasCompleteSource} from '../lib/check-analysis.mjs'
-import {distilBert} from '../strategies/distilbert/index.mjs'
+import {createReader} from '../../../lib/index.mjs'
+import {hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {distilBert} from '../../../strategies/distilbert/index.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds',import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds',import.meta.url))
 
 const fixture = `import json, sys
 

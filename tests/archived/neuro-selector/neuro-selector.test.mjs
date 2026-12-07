@@ -4,13 +4,13 @@ import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {test} from 'node:test'
-import {createReader} from '../lib/index.mjs'
-import {neuroSelector} from '../strategies/neuro-selector/index.mjs'
-import {selectorChoices} from '../strategies/neuro-selector/features.mjs'
-import {openProposalPool} from '../strategies/neuro-selector/pool.mjs'
+import {createReader} from '../../../lib/index.mjs'
+import {neuroSelector} from '../../../strategies/neuro-selector/index.mjs'
+import {selectorChoices} from '../../../strategies/neuro-selector/features.mjs'
+import {openProposalPool} from '../../../strategies/neuro-selector/pool.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
 const swipl = process.env.SWIPL
 
 test('neuro-selector emits the selected circuit or the first unscored partial', {

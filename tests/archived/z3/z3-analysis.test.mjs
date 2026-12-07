@@ -4,12 +4,12 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { createAnalysisValidator, hasCompleteSource } from '../lib/check-analysis.mjs'
-import { z3 } from '../strategies/z3/index.mjs'
+import { createAnalysisValidator, hasCompleteSource } from '../../../lib/check-analysis.mjs'
+import { z3 } from '../../../strategies/z3/index.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
-const require = createRequire(new URL('../strategies/z3/index.mjs', import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
+const require = createRequire(new URL('../../../strategies/z3/index.mjs', import.meta.url))
 let skip = !existsSync(join(knowledgeDir, 'tools/sopworld/sopworld.mjs')) && 'Requires the SOP knowledge checkout'
 try { require.resolve('z3-solver') } catch { skip ||= 'Requires npm ci --prefix strategies/z3' }
 

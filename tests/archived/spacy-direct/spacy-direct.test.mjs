@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
-import {createReader} from '../lib/index.mjs'
-import {createAnalysisValidator, hasCompleteSource} from '../lib/check-analysis.mjs'
-import {projectDependencies} from '../strategies/spacy-direct/project.mjs'
-import {spacyDirect} from '../strategies/spacy-direct/index.mjs'
+import {createReader} from '../../../lib/index.mjs'
+import {createAnalysisValidator, hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {projectDependencies} from '../../../strategies/spacy-direct/project.mjs'
+import {spacyDirect} from '../../../strategies/spacy-direct/index.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
 
 test('spacy-direct projects one reading through the public adapter', {
   skip: !process.env.SOP_NLU_SYNTAX_MODEL && 'Set SOP_NLU_SYNTAX_MODEL to test the optional spaCy model'

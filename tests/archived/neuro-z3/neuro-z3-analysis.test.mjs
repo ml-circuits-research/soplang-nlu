@@ -4,13 +4,13 @@ import {createRequire} from 'node:module'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
-import {createReader} from '../lib/index.mjs'
-import {hasCompleteSource} from '../lib/check-analysis.mjs'
-import {neuroZ3} from '../strategies/neuro-z3/index.mjs'
+import {createReader} from '../../../lib/index.mjs'
+import {hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {neuroZ3} from '../../../strategies/neuro-z3/index.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ??
-  fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url))
-const require = createRequire(new URL('../strategies/z3/index.mjs', import.meta.url))
+  fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
+const require = createRequire(new URL('../../../strategies/z3/index.mjs', import.meta.url))
 let skip = !existsSync(join(knowledgeDir, 'tools/sopworld/sopworld.mjs')) && 'Requires the SOP knowledge checkout'
 try { require.resolve('z3-solver') } catch { skip ||= 'Requires npm ci --prefix strategies/z3' }
 skip ||= !process.env.SOP_NLU_SYNTAX_MODEL && 'Set SOP_NLU_SYNTAX_MODEL to test the optional dependency parser'

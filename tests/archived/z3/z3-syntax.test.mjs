@@ -6,9 +6,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, readdirSync} from 'node:fs'
-import {createReader, parseCircuit, wordsOf} from '../lib/index.mjs'
-import {z3} from '../strategies/z3/index.mjs'
-import {neuroZ3} from '../strategies/neuro-z3/index.mjs'
+import {createReader, parseCircuit, wordsOf} from '../../../lib/index.mjs'
+import {z3} from '../../../strategies/z3/index.mjs'
+import {neuroZ3} from '../../../strategies/neuro-z3/index.mjs'
 
 const messages = [
   'move the blue box next to the red circle, and make it bigger.',
@@ -59,8 +59,8 @@ test('no knowledge repository is configured', () => {
 })
 
 test('the syntax path of both strategies reads no knowledge world and no older schema', () => {
-  const files = [...readdirSync(new URL('../strategies/z3/src/syntax/', import.meta.url)).map((name) => '../strategies/z3/src/syntax/' + name),
-    '../strategies/z3/index.mjs', '../strategies/neuro-z3/index.mjs', '../strategies/neuro-z3/evidence.mjs']
+  const files = [...readdirSync(new URL('../../../strategies/z3/src/syntax/', import.meta.url)).map((name) => '../../../strategies/z3/src/syntax/' + name),
+    '../../../strategies/z3/index.mjs', '../../../strategies/neuro-z3/index.mjs', '../../../strategies/neuro-z3/evidence.mjs']
   for (const file of files) {
     const source = readFileSync(new URL(file, import.meta.url), 'utf8')
     assert.doesNotMatch(source, /knowledgeDir|sop-knowledge-worlds|SOP_KNOWLEDGE_DIR|sopworld|nlu\.|w\.request|worlds\//u, file)

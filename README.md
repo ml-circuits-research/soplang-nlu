@@ -35,7 +35,7 @@ points are noise; on the frozen v3 sample, c24 (brainVSS training run 24) alone 
 
 Archived (too weak; the code stays and runs by name, not measured): DistilBERT, Prolog, Z3, spacy-direct, spacy-beam,
 neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer
-([docs/formalizers/retired.md](docs/formalizers/retired.md)). hmm-rules retired 2026-12-03; see git history.
+([docs/formalizers/retired.md](docs/formalizers/retired.md)). hmm-rules retired 2026-12-03; see git history. Their tests are in `tests/archived/` and do not run with `npm test`.
 
 The numbers in [docs/STATUS.md](docs/STATUS.md) were built on 2026-11-27 on the old benchmark; the current work is
 recorded in `improvements-ideas.md` and `eval-results/2026-11-30-official-1/`.

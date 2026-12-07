@@ -8,10 +8,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {readFileSync, readdirSync} from 'node:fs'
-import {createReader, validateSyntax, parseCircuit} from '../lib/index.mjs'
-import {prolog, findSwipl} from '../strategies/prolog/index.mjs'
-import {prologExampleTransfer, trainSyntaxTransfer} from '../strategies/prolog-example-transfer/index.mjs'
-import {neuroProlog} from '../strategies/neuro-prolog/index.mjs'
+import {createReader, validateSyntax, parseCircuit} from '../../../lib/index.mjs'
+import {prolog, findSwipl} from '../../../strategies/prolog/index.mjs'
+import {prologExampleTransfer, trainSyntaxTransfer} from '../../../strategies/prolog-example-transfer/index.mjs'
+import {neuroProlog} from '../../../strategies/neuro-prolog/index.mjs'
 
 const swipl = findSwipl()
 const skip = spawnSync(swipl, ['--version']).status !== 0 ? 'SWI-Prolog is not available: set SWIPL' : false
@@ -63,9 +63,9 @@ test('no knowledge repository is configured', () => {
 })
 
 test('the three strategies read nothing from a knowledge repository', () => {
-  const sources = ['../strategies/prolog/index.mjs', '../strategies/prolog/src/english.mjs', '../strategies/prolog/src/syntax-input.mjs',
-    '../strategies/prolog/src/write-wires.mjs', '../strategies/prolog-example-transfer/index.mjs',
-    '../strategies/prolog-example-transfer/syntax-train.mjs', '../strategies/neuro-prolog/index.mjs']
+  const sources = ['../../../strategies/prolog/index.mjs', '../../../strategies/prolog/src/english.mjs', '../../../strategies/prolog/src/syntax-input.mjs',
+    '../../../strategies/prolog/src/write-wires.mjs', '../../../strategies/prolog-example-transfer/index.mjs',
+    '../../../strategies/prolog-example-transfer/syntax-train.mjs', '../../../strategies/neuro-prolog/index.mjs']
   for (const source of sources) {
     const text = readFileSync(new URL(source, import.meta.url), 'utf8')
     assert.doesNotMatch(text, /knowledgeDir|SOP_KNOWLEDGE_DIR|sop-knowledge-worlds|loadWorlds|openKnowledge|nlu\./u, source)
@@ -158,7 +158,7 @@ test('prolog-example-transfer falls back to the grammar and transfers a learned 
 })
 
 // Recorded parses: what spaCy en_core_web_trf 3.8.0 returned for each message.
-const recorded = JSON.parse(readFileSync(new URL('../strategies/neuro-prolog/recorded-parses.json', import.meta.url), 'utf8'))
+const recorded = JSON.parse(readFileSync(new URL('../../../strategies/neuro-prolog/recorded-parses.json', import.meta.url), 'utf8'))
 const replay = {name: 'recorded', open: async () => ({metadata: {library: 'recorded'}, parse: async text => {
   if (!recorded[text]) throw new Error('No recorded parse for: ' + text)
   return recorded[text]
@@ -191,9 +191,9 @@ test('neuro-prolog reads messages with a live dependency parser', {skip: skip ||
 
 test('the public strategies import no code that writes the old schemas', () => {
   const imports = file => [...readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(/from '([^']+)'/gu)].map(match => match[1])
-  assert.deepEqual(imports('../strategies/prolog/index.mjs').filter(name => name.startsWith('.')).sort(),
+  assert.deepEqual(imports('../../../strategies/prolog/index.mjs').filter(name => name.startsWith('.')).sort(),
     ['./src/prolog-worker.mjs', './src/syntax-input.mjs', './src/write-wires.mjs'])
-  assert.ok(!imports('../strategies/prolog-example-transfer/index.mjs').some(name => /train\.mjs$|worlds|knowledge|evidence|catalog/u.test(name) && !name.includes('syntax-train')))
-  assert.ok(!imports('../strategies/neuro-prolog/index.mjs').some(name => /check-analysis|worlds|knowledge/u.test(name)))
-  assert.ok(readdirSync(new URL('../strategies/prolog/src/', import.meta.url)).includes('formaliser.mjs'), 'old code stays in place')
+  assert.ok(!imports('../../../strategies/prolog-example-transfer/index.mjs').some(name => /train\.mjs$|worlds|knowledge|evidence|catalog/u.test(name) && !name.includes('syntax-train')))
+  assert.ok(!imports('../../../strategies/neuro-prolog/index.mjs').some(name => /check-analysis|worlds|knowledge/u.test(name)))
+  assert.ok(readdirSync(new URL('../../../strategies/prolog/src/', import.meta.url)).includes('formaliser.mjs'), 'old code stays in place')
 })

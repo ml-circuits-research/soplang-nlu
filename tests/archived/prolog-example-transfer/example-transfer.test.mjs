@@ -4,7 +4,7 @@ import {mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test} from 'node:test'
-import {prologExampleTransfer, trainExampleTransfer} from '../strategies/prolog-example-transfer/index.mjs'
+import {prologExampleTransfer, trainExampleTransfer} from '../../../strategies/prolog-example-transfer/index.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR
 const swipl = process.env.SWIPL || 'swipl'

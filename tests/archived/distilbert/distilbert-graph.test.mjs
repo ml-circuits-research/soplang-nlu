@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {join} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
-import {createAnalysisValidator,hasCompleteSource} from '../lib/check-analysis.mjs'
-import {tokenizeSource,encodeGraph,renderGraph} from '../strategies/distilbert/graph.mjs'
+import {createAnalysisValidator,hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {tokenizeSource,encodeGraph,renderGraph} from '../../../strategies/distilbert/graph.mjs'
 
-const knowledgeDir=process.env.SOP_KNOWLEDGE_DIR ?? fileURLToPath(new URL('../../sop-knowledge-worlds',import.meta.url))
+const knowledgeDir=process.env.SOP_KNOWLEDGE_DIR ?? fileURLToPath(new URL('../../../../sop-knowledge-worlds',import.meta.url))
 test('the native graph codec preserves graph roles, repeated occurrences and original Unicode',async()=>{
   const {parse}=await import(pathToFileURL(join(knowledgeDir,'tools/sopworld/sopworld.mjs')))
   const validate=await createAnalysisValidator({knowledgeDir})
