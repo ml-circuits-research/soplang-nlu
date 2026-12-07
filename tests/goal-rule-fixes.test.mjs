@@ -37,3 +37,13 @@ test('fix 3: inner wires take the type of the action that holds them: a past cla
   assert.match(apples, /condition=\$q3/u)
   assert.match(apples, /semantic-goal\.info concept="apple" quantity=20/u)
 })
+
+test('fix 4: a list label opening a sentence is cut off as a heading; what follows "such as:", "e.g.", "i.e." is an example attachment', async () => {
+  const {piecesOf} = await import('../strategies/goal-rules/index.mjs')
+  assert.deepEqual(piecesOf('a) What is the capital of France?\nb) Why is the sky blue?').map(p => [p.text, !!p.heading]),
+    [['a)', true], ['What is the capital of France?', false], ['b)', true], ['Why is the sky blue?', false]])
+  const bullets = piecesOf('Use markdown bullet points such as:\n* This is point 1')
+  assert.deepEqual(bullets.at(-1), {text: '* This is point 1', attachment: true, cue: 'colon'})
+  const ie = piecesOf('Italicize at least 2 sections, i.e. *italic text section*. Do not use commas.')
+  assert.deepEqual(ie.map(p => p.attachment ? 'attachment' : p.text), ['Italicize at least 2 sections, i.e.', 'attachment', 'Do not use commas.'])
+})

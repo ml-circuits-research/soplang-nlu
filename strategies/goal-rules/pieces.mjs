@@ -48,7 +48,29 @@ const unquote = text => text.trim().replace(/^(?:"([\s\S]*)"|“([\s\S]*)”|'([
 /** The pieces of a message, in order: [{text}] read by the syntax reader, or [{text, attachment: true, cue}]. Pasted
  * material found by layout (materialOf) is one attachment; the text around it is cut by blockPieces. */
 export function piecesOf(text) {
-  return markHeadings(text, cutPieces(text))
+  return markHeadings(text, examples(labels(cutPieces(text))))
+}
+
+// ---- list labels and examples (official semantic-goal run 2026-12-07: "b)" read as a thing of the goal; "such as:
+// * This is point 1" and "i.e. *italic text section*" read as the user's statements).
+// A sentence that opens with a list label ("b) Why is the sky blue?", "(3) Name two rivers") is cut in two: the label,
+// which markHeadings marks as one, and the sentence.
+const LABEL = /^\s*(\(?(?:\p{L}|\d{1,2})\))\s+(?=\S)/u
+function labels(pieces) {
+  return pieces.flatMap(p => {
+    const m = !p.attachment && LABEL.exec(p.text)
+    return m ? [{text: m[1]}, {...p, text: p.text.slice(m[0].length)}] : [p]
+  })
+}
+// What follows a marker that introduces an example ("such as", "e.g.", "i.e.", "for example", "for instance", "like" at
+// the end of a piece, with or without a colon) is an example of the form asked, handed over whole: an attachment.
+const EXAMPLE_LEAD = /(?:\bsuch as|\be\.g\.|\bi\.e\.|\bfor example|\bfor instance|\blike)\s*[:,]?\s*$/iu
+function examples(pieces) {
+  return pieces.map((p, i) => {
+    const before = pieces[i - 1]
+    return !p.attachment && before && !before.attachment && EXAMPLE_LEAD.test(before.text) && wordsIn(p.text).length < LONG
+      ? {text: p.text, attachment: true, cue: 'example'} : p
+  })
 }
 function cutPieces(text) {
   const material = materialOf(text)
@@ -204,7 +226,7 @@ function splitAtColon(text) {
   // Only the last sentence before the colon introduces what follows.
   const earlier = sentencesOf(before), lead = earlier.at(-1) ?? ''
   const leadWords = wordsIn(lead), afterWords = wordsIn(after)
-  const forward = leadWords.some(w => FORWARD.has(w))
+  const forward = leadWords.some(w => FORWARD.has(w)) || EXAMPLE_LEAD.test(lead)
   const long = after.includes('\n') || sentencesOf(after).length > 1 || quotedWhole(after) || afterWords.length >= LONG
   if (!after || !leadWords.length || !afterWords.length || !(forward || long) || leadWords.length > SHORT && !forward) {
     return [sentencesOf(text).map(s => ({text: s}))]
