@@ -63,6 +63,15 @@ const SYNTAX = new Map([
   ['I would like a green tea.', `@n1 syntax.nominal head="I"
 @c1 syntax.clause form=declarative auxiliary="would" verb="like" subject=$n1 complement=$n2
 @n2 syntax.nominal dependent="a" dependent="green" head="tea"`],
+  ['She wanted a big dog like her dad.', `@n1 syntax.nominal head="She"
+@c1 syntax.clause form=declarative verb="wanted" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent="a" dependent="big" head="dog"
+@r1 syntax.relation marker="like" from=$c1 to=$n3
+@n3 syntax.nominal dependent="her" head="dad"`],
+  ['The old house burned down in 2007.', `@n1 syntax.nominal dependent="The" dependent="old" head="house"
+@c1 syntax.clause form=declarative verb="burned" particle="down" subject=$n1
+@r1 syntax.relation marker="in" from=$c1 to=$n2
+@n2 syntax.nominal head="2007"`],
   ['Explain gravity pls.', `@c1 syntax.clause form=imperative verb="Explain" modifier="pls" complement=$n1
 @n1 syntax.nominal head="gravity"`]
 ])
@@ -116,4 +125,17 @@ test('round 2, fix 7: "like" is a wish only with the conditional: "I like jazz" 
   const tea = (await goalsOf('I would like a green tea.')).join('\n')
   assert.doesNotMatch(tea, /semantic-goal\.preference/u)
   assert.match(tea, /semantic-goal\.(task|query) concept="tea"/u)
+})
+
+test('round 2, fix 8: a pronoun chain stays on one thing, also outside the text ("She wanted … like her dad")', async () => {
+  const [g] = await goalsOf('She wanted a big dog like her dad.')
+  const she = /agent=\$(\w+)/u.exec(g)?.[1]
+  assert.ok(she, g)
+  assert.match(g, new RegExp(`concept="dad" possessor=\\$${she}`, 'u'))
+})
+
+test('round 2, fix 9: a year said alone after "in" or "on" is a time, not a place', async () => {
+  const [g] = await goalsOf('The old house burned down in 2007.')
+  assert.match(g, /time=2007/u)
+  assert.doesNotMatch(g, /location=/u)
 })

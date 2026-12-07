@@ -568,6 +568,8 @@ function timeWords(wire) {
   const deps = vals(wire, 'dependent').flatMap(splitWords).map(lower), head = splitWords(val(wire, 'head') ?? '').map(lower)
   if (deps.some(d => d === "'s" || d === '’s')) return false
   if ([...deps, ...head].some(w => isClass(w, 'time_adverb'))) return true
+  // Round 2, fix 9: a year, a number of four digits from 1000 to 2099 said alone ("in 1978", "since 2020"), is a time.
+  if (!deps.length && head.length === 1 && /^(?:1\d|20)\d\d$/u.test(head[0])) return true
   return numberOf(head.at(-1) ?? '')?.kind === 'ordinal' && !deps.some(d => isClass(d, 'article'))
 }
 const nominalHas = (n, key) => n.slots.some(([, v]) => v.node && v.node.slots.some(([k, x]) => k === key && x.atom === 'asked'))
@@ -751,7 +753,8 @@ function relation(info, n, r) {
   if (!marker) { for (const v of values) put(n, 'theme', v); return }
   const facts = {event: n.kind === 'event' && !!n.concept, passive: info.passive, person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')),
     plain: !values.some(v => v.node && has(v.node, 'quantity')), quantity: values.some(v => v.node && has(v.node, 'quantity'))}
-  facts.time_value = facts.time_word || timeWords(target) || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
+  facts.time_point = facts.time_word || timeWords(target)
+  facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   const out = {}
   const timeForced = values.some(v => v.word && isClass(v.word, 'time_adverb')) || timeWords(target) && !/^(?:from|to|until|till|since|before|after|by)$/u.test(lower(marker))
   const role = timeForced ? 'time' : linkRole(ctx, marker, facts, out)
@@ -1093,7 +1096,8 @@ function nominal(ctx, wire, role, owner, info) {
     }
     const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
       time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')), thing_host: !n.names.length, partitive: !n.concept && !n.names.length && has(n, 'quantity')}
-    facts.time_value = facts.time_word || timeWords(target) || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
+    facts.time_point = facts.time_word || timeWords(target)
+    facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
     // "one of the cookies": the whole the one is taken from (partitive).
     const out = {}
     let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out)

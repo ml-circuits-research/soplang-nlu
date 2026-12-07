@@ -53,6 +53,9 @@ const TIME_KEYS = new Set(['time', 'duration', 'frequency'])
 const CLAUSE = 100
 // Fix 6: a singular name may be "they" (an organisation, a system, a person of unstated gender): weighs this less.
 const SINGULAR_THEY = 40
+const CHAIN = 60
+/** Two personal pronouns of the same kind: person, number, gender and thing/person alike ("it", "its"; "she", "her"). */
+const sameKind = (a, b) => !!a.case && !!b.case && a.number === b.number && (a.gender ?? null) === (b.gender ?? null) && (a.referent ?? null) === (b.referent ?? null)
 const nameOf = n => n?.kind === 'thing' && n.names.length > 0
 const personValue = v => v.atom === 'user' || v.atom === 'assistant' || nameOf(v.node) || v.node?.kind === 'ref' && v.node.referent === 'person'
 
@@ -150,7 +153,12 @@ function bindPronoun(memory, ref) {
     // A reference marked outside the text may be taken up again ("I tried this and it didn't help"): the same outside thing.
     if (m.node && m.node.kind === 'ref' && !m.node.target && !m.node.outside) continue
     const target = m.group ? null : resolved({node: m.node})
-    if (target?.node?.kind === 'ref' && !target.node.target) continue
+    // Round 2, fix 8: an earlier personal pronoun left outside the text is taken up by a pronoun of the same kind
+    // ("Could you tell me its genre and whether it was released": "it" is what "its" is; "She wanted to be a
+    // detective like her dad"); any other undecided reference is no candidate.
+    if (target?.node?.kind === 'ref' && !target.node.target && !(target.node.outside && sameKind(target.node, ref))) continue
+    // Principle B for pronouns: "he told him": "him" is not "he".
+    if (ref.refKind === 'pronoun' && ref.clause && m.clause === ref.clause && m.node?.kind === 'ref' && m.node.refKind === 'pronoun') continue
     if (target?.node === ref) continue
     if (ref.refKind === 'pronoun' && m.subjectOf && m.subjectOf === ref.clause) continue
     // Nor the subject its own clause takes from the clause above ("The principal wants to resolve this": not the principal).
@@ -188,6 +196,9 @@ function bindPronoun(memory, ref) {
     // slow." … "Why is it slow?").
     const theirs = memory.events.get(m.clause), ours = memory.events.get(ref.clause)
     if (theirs && ours && theirs !== ours && theirs.concept && theirs.concept === ours.concept && m.role === ref.role) weight += PARALLEL
+    // Round 2, fix 8: a chain of the same pronoun ("it … it", "she … her") stays on one thing (centering, Grosz, Joshi
+    // and Weinstein 1995): an earlier pronoun of the same kind weighs CHAIN more.
+    if (m.node?.kind === 'ref' && sameKind(m.node, ref)) weight += CHAIN
     weight /= 2 ** (ref.part - m.part)
     candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m, person: !!person})
   }
