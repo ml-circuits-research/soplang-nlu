@@ -43,8 +43,6 @@ const POINTING_ALONE = new Set(['this', 'that', 'these', 'those'])
 const CLAUSE = 100
 // Fix 6: a singular name may be "they" (an organisation, a system, a person of unstated gender): weighs this less.
 const SINGULAR_THEY = 40
-// Fix 6: "he", "she" with no person candidate: the CANDIDATES heaviest things are kept as alternatives (`either`).
-const CANDIDATES = 3
 const nameOf = n => n?.kind === 'thing' && n.names.length > 0
 const personValue = v => v.atom === 'user' || v.atom === 'assistant' || nameOf(v.node) || v.node?.kind === 'ref' && v.node.referent === 'person'
 
@@ -121,13 +119,12 @@ function bindPronoun(memory, ref) {
     if (clause) candidates.push({label: 'clause:' + (clause.node.concept ?? '?'), weight: CLAUSE / 2 ** (ref.part - clause.part.index),
       value: {node: clause.node, part: clause.part.index, turn: clause.part.turn, clause: true}})
   }
-  // Fix 6: "he", "she" take only persons (names, the user's or the addressee's people, persons said before); with
-  // none, the reference stays undecided with the heaviest things as alternatives.
-  let alternatives = null
+  // Fix 6: "he", "she" take only persons (names, the user's or the addressee's people, persons said before) when
+  // there is one; with none, every candidate stays, since rules may not name person nouns ("the villain ... he").
+  // (Measured 2026-12-07: leaving such a reference undecided lost 10 right bindings and gained none.)
   if (ref.referent === 'person' && ref.refKind !== 'reflexive') {
     const persons = candidates.filter(c => c.person)
     if (persons.length) candidates.splice(0, candidates.length, ...persons)
-    else if (candidates.length) { alternatives = [...candidates].sort((a, b) => b.weight - a.weight).slice(0, CANDIDATES); candidates.length = 0 }
   }
   // Session rule: after an unseen reply, "this", "that", "these", "those" said alone with nothing before them in the
   // same turn point at that reply (or what it said): outside the text, never a thing of an earlier turn (settled
@@ -137,12 +134,6 @@ function bindPronoun(memory, ref) {
     decide(memory, 'reference', candidates, {chosen: null, part: {index: ref.part}, word: ref.word})
     memory.decisions.at(-1).outside = true
     ref.undecided = true; ref.outside = true; count(memory, 'outsideReferences')
-    return
-  }
-  if (alternatives) {
-    decide(memory, 'reference', alternatives, {chosen: null, part: {index: ref.part}, word: ref.word})
-    memory.decisions.at(-1).alternatives = alternatives.map(c => c.label)
-    ref.undecided = true; ref.alternatives = alternatives.map(c => c.value); count(memory, 'personReferencesWithAlternatives')
     return
   }
   const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word})
