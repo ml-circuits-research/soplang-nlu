@@ -7,6 +7,7 @@
 //     and the standing constraints of the session. depends: the earlier requests whose things it refers to.
 //   A constraint stays in force until a constraint with the same concept, polarity and role keys replaces it.
 //   An expressive is about the latest goal of an earlier request (decision "expressive-topic").
+import {actHint} from './hints.mjs'
 import {one, tables} from '../../lib/goal-words.mjs'
 import {count, decide, node, put, resolved} from './decisions.mjs'
 import {nodesOf} from './references.mjs'
@@ -100,6 +101,8 @@ export function typeAndLink(memory, text) {
     // thing of an earlier request ("Write each slogan in one line"), is a constraint; so is a statement of necessity
     // that is not about the user ("The answer must contain …").
     if (ruleAsCommand(text, unit, root, kind, goals, act)) { kind = 'constraint'; count(memory, 'rulesAsCommands') }
+    // The segmenter's act hint at the goal's head word (hints.mjs; SOP_GOAL_HINTS).
+    kind = actHint(memory, unit, root, kind)
     if (act.topicWire) {
       // "By the way, …": a wire that switches the topic, about the goal that follows.
       const t = node('event', {concept: null, part: unit.part.index, position: unit.position - 0.1})

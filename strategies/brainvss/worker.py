@@ -12,6 +12,9 @@ Ranking request: {id, stars: [{tree, beamScores}, ...]} -> {id, cosines}.
 Forced request:  {id, words, gaps, stations, force: [moves, ...], beam: 8} -> {id, forced: [logp | null, ...], ms_force}: the
           log probability of each given reading (oracle2.mjs derive moves) when the reader is held to it (decode.py
           Reader.oracle, as rootcause/parity_check.py --forced); null when the reader's loop cannot reach it.
+Hints:    a reading request with hints: true answers also {hints: {words, act, person, ref}} (per word, the semantic-goal
+          hint heads of syntacticSegmenter read from the same encoder pass as the word-role channel; the worker must be
+          started with SOP_NLU_SEGMENTER_HINTS=<hints.pt>; strategies/syntactic-segmenter/hints.py).
 Segmenter request: {id, seg: {words, gaps, labels: [per candidate labels.mjs wordLabels or null]}, segmenter: dir}
           -> {id, segScores: [{segTag, segStart, segNp, segSlot, segTie, segOk}, ...]} (seg_scores.py; the
           syntacticSegmenter checkpoint <dir>/tagger.pt is loaded once).
@@ -146,6 +149,8 @@ def main():
                 except Exception as e:
                     out['greedy'] = {'error': type(e).__name__ + ': ' + str(e)[:200]}
                 out['ms_greedy'] = round((time.time() - t) * 1000, 1)
+            # the semantic-goal hints of the same segmenter pass (decode.py prepare; SOP_NLU_SEGMENTER_HINTS), per word
+            if req.get('hints') and getattr(R, 'hints', None) is not None: out['hints'] = dict(R.hints, words=list(words))
         except Exception as e:
             out['error'] = type(e).__name__ + ': ' + str(e)[:200]
         print(json.dumps(out), flush=True)

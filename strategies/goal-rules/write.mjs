@@ -55,6 +55,7 @@ export function writeGoal(memory, goal) {
       else if (v.num !== undefined) slots.push([key, kinds.includes('integer') ? String(v.num) : JSON.stringify(String(v.num))])
       else if (v.word) slots.push([key, JSON.stringify(v.word)])
       else if (v.node) {
+        if (v.node.kind === 'ref' && v.node.none) continue      // "it" with no referent (the segmenter's hint): no value
         // A thing bound to the wire that holds it ("UK to UK"): written by its own word, or left out.
         const self = v.node === n
         const word = oneWord(v.node) ?? (self ? value.node && oneWord({...value.node, target: undefined, slots: []}) : null)

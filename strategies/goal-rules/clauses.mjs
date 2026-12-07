@@ -455,7 +455,8 @@ function event(info) {
   const bare = verb.lemma === 'be' || verb.modal
   if (bare) count(ctx.memory, 'wiresWithoutConcept')
   const n = node('event', {concept: bare ? null : verb.lemma || null, copula: verb.lemma === 'be', mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0,
-    tense, aspect, modality, polarity, flags: info.facts, uid0: clause.id, finite: !!nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? '')})
+    tense, aspect, modality, polarity, flags: info.facts, uid0: clause.id, finite: !!nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? ''),
+    head: (ctx.pos.get(clause.id) ?? []).find(p => p.key === 'verb')?.first})
   ctx.memory.events.set(n.uid, n)
   // The subject: agent, or theme of a passive. A command's subject is the assistant.
   let subjectValues = info.inheritedSubject
@@ -956,7 +957,8 @@ function nominal(ctx, wire, role, owner, info) {
   const number = numberOf(head)
   if (number && (number.kind === 'cardinal' || number.kind === 'numeral') && !deps.length && !(ctx.relsFrom.get(wire.id) ?? []).length) return [{num: number.value}]
   // A thing.
-  const n = node('thing', {sign: null, part: part.index, position, role, plural: false})
+  const n = node('thing', {sign: null, part: part.index, position, role, plural: false, span: [position, ctx.last.get(wire.id) ?? position],
+    head: (ctx.pos.get(wire.id) ?? []).find(p => p.key === 'head')?.first})
   const substitute = rowOf(h, 'substitute')
   const quantityHead = rowOf(h, 'quantity') ?? (rowOf(h, 'article')?.attrs.value ? rowOf(h, 'article') : null)
   if (substitute) { n.refKind = 'one'; n.number = one(substitute, 'number') }

@@ -13,6 +13,7 @@ import {convertPiece} from './clauses.mjs'
 import {bindReferences, nodesOf} from './references.mjs'
 import {typeAndLink} from './links.mjs'
 import {writeGoal} from './write.mjs'
+import {alignHints} from './hints.mjs'
 
 export {piecesOf}
 
@@ -32,7 +33,8 @@ export const goalRules = {
     memory.turns.push(text)
     // Pass 1: every piece by itself.
     for (const piece of pieces) {
-      const part = {index: memory.parts.length, turn, role, text: piece.text, heading: !!piece.heading}
+      const part = {index: memory.parts.length, turn, role, text: piece.text, heading: !!piece.heading,
+        ...(piece.hints?.length ? {hints: alignHints(piece.text, piece.hints)} : {})}
       memory.parts.push(part)
       text.units.push(...convertPiece(memory, part, piece))
     }

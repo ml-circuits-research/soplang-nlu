@@ -97,6 +97,14 @@ class Reader:
             sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ctxrole'))
             import tagger as CT
             self.ctagger = CT.from_ck(ck['ctx_role'], 'cpu'); self.CT = CT
+        # the semantic-goal hint heads of syntacticSegmenter (strategies/syntactic-segmenter/hints.py), opt-in by
+        # SOP_NLU_SEGMENTER_HINTS=<hints.pt>: read from the same encoder pass as the channel, so the reading is unchanged
+        self.hints_model = None; self.hints = None
+        hp = os.environ.get('SOP_NLU_SEGMENTER_HINTS')
+        if hp and self.ctagger is not None and getattr(self.ctagger[0], 'heads', None):
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'syntactic-segmenter'))
+            import hints as HN
+            self.HN = HN; self.hints_model = HN.load_hints(hp, ck['ctx_role'])
         # --fast (SPEED.md "Reading": the same readings up to float rounding): FastMem's real products by numpy, the eight
         # votes in one route() call (model.batch_votes), the beam's hypotheses side by side with one run() per round
         # (drive_many) and the message's context cache (answer); off: the reading as before, bit for bit
@@ -141,7 +149,11 @@ class Reader:
         krow = torch.as_tensor([int(m.kindrow[self.widx[w]]) if w in self.widx else m.kind_rows for w in toks]) if m.kind_rows else None
         # --ctx-role: the tagger's channel from the words and the gap atoms, as tagger.py annotate gives the records (float16)
         crole = None
-        if m.ctx_roles:
+        self.hints = None
+        if m.ctx_roles and self.hints_model is not None:     # one encoder pass: the channel (as tagger.py channel) and the hints
+            ch, self.hints = self.HN.channel_and_hints(*self.ctagger, self.hints_model, list(words), [gap_atom(gaps[q]) for q in range(n + 1)])
+            crole = torch.as_tensor(ch.astype(np.float32))
+        elif m.ctx_roles:
             crole = torch.as_tensor(self.CT.channel(*self.ctagger, [(list(words), [gap_atom(gaps[q]) for q in range(n + 1)])])[0].astype(np.float32))
         self.crole = crole
         gv = {'': 0}; gb, ga = [], []

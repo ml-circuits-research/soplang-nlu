@@ -22,6 +22,7 @@
 import {count, decide, get, node, put, resolved} from './decisions.mjs'
 import {createEntityRegistry} from '../../lib/goal-session.mjs'
 import {one, tables} from '../../lib/goal-words.mjs'
+import {refHint} from './hints.mjs'
 
 const ROLE = {subject: 80, attachment: 80, complement: 50, relation: 40, other: 30}
 const PERSON_CUE = 30
@@ -90,7 +91,7 @@ function personEvidence(text) {
 /** Register a node of the text: a bound reference or thing is a mention of its entity; an unbound thing a new entity. */
 function register(memory, n) {
   const reg = memory.registry
-  if (reg.entityOf(n) || !['thing', 'ref', 'attachment'].includes(n.kind)) return
+  if (reg.entityOf(n) || !['thing', 'ref', 'attachment'].includes(n.kind) || n.none) return
   const at = {turn: memory.parts[n.part]?.turn ?? null, sentence: n.part ?? null}
   const word = n.kind === 'ref' ? n.word : n.concept ?? n.names.join(' ') ?? null
   if (n.target) {
@@ -198,6 +199,18 @@ function bindPronoun(memory, ref) {
     const persons = candidates.filter(c => c.person)
     if (persons.length) candidates.splice(0, candidates.length, ...persons)
   }
+  // The segmenter's reference hint (hints.mjs; SOP_GOAL_HINTS): weights, or the decision when the hints decide alone.
+  const hinted = refHint(memory, ref, candidates)
+  if (hinted?.none) {
+    decide(memory, 'reference', candidates, {chosen: {label: 'no referent (hint)'}, part: {index: ref.part}, word: ref.word})
+    ref.undecided = true; ref.none = true; return
+  }
+  if (hinted?.outside) {
+    decide(memory, 'reference', candidates, {chosen: {label: 'outside the text (hint)'}, part: {index: ref.part}, word: ref.word})
+    memory.decisions.at(-1).outside = true
+    ref.undecided = true; ref.outside = true; return
+  }
+  if (hinted?.chosen) candidates.splice(0, candidates.length, hinted.chosen)
   // Session rule: after an unseen reply, "this", "that", "these", "those" said alone with nothing before them in the
   // same turn point at that reply (or what it said): outside the text, never a thing of an earlier turn (settled
   // cases 14 and 17).

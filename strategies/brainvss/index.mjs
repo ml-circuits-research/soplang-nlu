@@ -143,6 +143,9 @@ export const brainvss = {
       rvssWorker = await openRvss({python: options.rvssPython ?? env.SOP_NLU_RVSS_PYTHON ?? (options.python ?? defaultPython()),
         modelPath: options.rvssModel ?? env.SOP_NLU_RVSS_MODEL ?? undefined, device: 'cpu', timeoutMs: options.timeoutMs ?? 600000})
     }
+    // hints (SOP_NLU_SEGMENTER_HINTS=<hints.pt>, read by the worker): the semantic-goal hint heads of syntacticSegmenter, from
+    // the same encoder pass as brainVSS's word-role channel (strategies/syntactic-segmenter/hints.py); the reading is unchanged
+    const hintsOn = !!(options.hints ?? env.SOP_NLU_SEGMENTER_HINTS), hintLog = []
     const diagnostics = {projector: options.projector ?? 'brainvss', device: 'cpu', model: worker.ready.model, readings: max, delta, beam, ...(ens ? {ensemble: rvssWorker.ready.model} : {})}
     // the syntacticSegmenter's agreement with each candidate (seg_scores.py through the worker)
     async function segScores(text, list, segmenter) {
@@ -162,7 +165,7 @@ export const brainvss = {
         const rvssRead = ens ? rvssWorker.ask({...input, stations, alts: true}).then(r => r.error ? [] : rvssCandidates(text, r.alts)).catch(() => []) : null
         let ensInfo = null
         async function decode(input) {
-          const request = {...input, stations, greedyBranch: 3, nbest: beam, branch: 4}
+          const request = {...input, stations, greedyBranch: 3, nbest: beam, branch: 4, ...(hintsOn ? {hints: true} : {})}
           const useBeam = beam > 1 && (selector !== null || max > 1 || ens !== null)
           let res
           if (lazy && useBeam) {
@@ -249,6 +252,7 @@ export const brainvss = {
           }
         }
         const {res, readings, greedyError} = result
+        if (hintsOn && res.hints) hintLog.push({text, ...res.hints})
         const info = {...diagnostics, ...(usedOriginalListGaps ? {usedOriginalListGaps: true} : {}), ...(ensInfo ? {ensembleChoice: ensInfo} : {}), status: 'ok', msGreedy, msBeam, greedyLogp: res.greedy?.logp ?? null,
           nbest: res.nbest?.length ?? null, greedyError, nbestError: res.nbestError ?? null}
         if (!readings.length) throw Object.assign(Error(greedyError ?? res.nbestError ?? 'no valid circuit'), {info})
@@ -263,7 +267,10 @@ export const brainvss = {
     // square brackets (line); on by default since 2026-12-06 (eval-results/2026-12-06-small-fixes-stack/; the colon
     // cut stays off). SOP_NLU_SHORT_CUTS=0 turns it off.
     const close = async () => { await worker.close(); await rvssWorker?.close() }
-    return {analyse, propose: analyse, close, maxReadings: max, cutLongPieces: true, cutShortPieces: ['paren', 'line']}
+    // takeHints(): the semantic-goal hints of every text read since the last call ([{text, words, act, person, ref}], one per
+    // part read: a long piece read in parts gives one per part), then forgotten
+    const takeHints = () => hintLog.splice(0)
+    return {analyse, propose: analyse, close, takeHints, maxReadings: max, cutLongPieces: true, cutShortPieces: ['paren', 'line']}
   }
 }
 export default brainvss

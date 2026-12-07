@@ -13,6 +13,9 @@
 // score: compares with the written circuits of the CSV: goals whose goalCore equals a written circuit, the Smatch-style
 //        overlap (overlap.mjs), the judge's verdicts (<out>/verdicts.<reader>*.jsonl), undecided linking words and
 //        decision points. Writes <out>/results.<reader>.json and prints the tables.
+// Hints: with SOP_NLU_SEGMENTER_HINTS=<hints.pt> the read phase keeps the segmenter's semantic-goal hints of each piece
+// (strategies/syntactic-segmenter/hints.py) in the syntax file; the goals phase gives them to the rules, which use them
+// as SOP_GOAL_HINTS says (strategies/goal-rules/hints.mjs: off, with, alone).
 // Environment of the readers: as webmeet-dataset/tools/real-turns/read-segments.mjs (CPU only, one thread each).
 import {appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -66,9 +69,10 @@ if (phase === 'read') {
   for (const [k, text] of pieces.entries()) {
     if (k % parts !== part || cache.has(text)) continue
     reader ??= await createReader({strategy, device: 'cpu', timeoutMs: 300000})
-    const {candidates = [], error} = await reader.propose(text)
+    const {candidates = [], error, hints} = await reader.propose(text)
     if (error && /timed out|worker exited/iu.test(error)) { await reader.close(); reader = null }
-    appendFileSync(target, JSON.stringify({text, sop: candidates[0]?.sop ?? null, error: error ?? null}) + '\n')
+    // hints: the syntacticSegmenter's semantic-goal hints of the same pass (SOP_NLU_SEGMENTER_HINTS=<hints.pt>)
+    appendFileSync(target, JSON.stringify({text, sop: candidates[0]?.sop ?? null, error: error ?? null, ...(hints ? {hints} : {})}) + '\n')
     read++
   }
   await reader?.close()
@@ -98,7 +102,8 @@ if (phase === 'goals') {
   const reader = {async propose(text) {
     const hit = cache.get(text)
     if (!hit) { missing.push(text); return {candidates: [], error: 'not read'} }
-    return hit.sop ? {candidates: [{sop: hit.sop}], error: null} : {candidates: [], error: hit.error ?? 'no circuit'}
+    const hints = hit.hints ? {hints: hit.hints} : {}
+    return hit.sop ? {candidates: [{sop: hit.sop}], error: null, ...hints} : {candidates: [], error: hit.error ?? 'no circuit', ...hints}
   }}
   const results = []
   // The speed of the rules: the time of the sessions (the syntax comes from the files), per turn sent.
