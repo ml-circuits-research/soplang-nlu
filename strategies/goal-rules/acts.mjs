@@ -103,13 +103,14 @@ export function actOf(memory, text, unit, kind, firstOfTurn) {
         return finish(memory, text, unit, out, reply, previous)
       }
     }
+    // A verb of opinion in the progressive is an activity, not a judgement ("I am thinking of a number").
     if (verb && one(verb, 'type') && userSubject(n)) {
       const type = n.polarity === 'negative' && one(verb, 'negated') ? one(verb, 'negated') : one(verb, 'type')
       if (type === 'desire') wish(memory, unit, n, kind, out)
       else if (type === 'preference' && (n.concept === 'prefer' || unit.mood === 'statement' && !n.modality)) out.kind = 'preference'
       else if (type === 'correction' && n.tense === 'past' && previous) out.kind = 'correction'
       else if (type === 'declaration' && unit.mood === 'statement' && n.tense === 'present' && !n.aspect && !n.modality && n.polarity !== 'negative') out.kind = 'declaration'
-      else if (['intention', 'commitment', 'agreement', 'disagreement', 'suggestion', 'opinion'].includes(type) && unit.mood === 'statement' && !(type === 'opinion' && n.tense === 'past')) out.kind = type
+      else if (['intention', 'commitment', 'agreement', 'disagreement', 'suggestion', 'opinion'].includes(type) && unit.mood === 'statement' && !(type === 'opinion' && (n.tense === 'past' || n.aspect === 'progressive'))) out.kind = type
       if (out.kind !== kind || out.desire) return finish(memory, text, unit, out, reply, previous)
     }
     // The future said by the user: a plan, or a promise when it is for the one addressed ("I'll send you the file").
