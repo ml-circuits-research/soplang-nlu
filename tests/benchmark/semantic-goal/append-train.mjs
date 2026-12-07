@@ -1,6 +1,9 @@
 // Append judged semantic-goal rows to webmeet-dataset/semantic-goal/train/ without rewriting the stored rows.
 //   node tests/benchmark/semantic-goal/append-train.mjs <rows.jsonl> --written-by <writer> --accepted-by <judge>
 //        --verdicts <verdicts.jsonl> … [--dry-run]
+//   … --store <run> instead of --verdicts: the acceptances are those of the store of judged circuits
+//        (judged-store.mjs, webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl); `rules` is then the judge's
+//        rules as the store names them ("judge-rules <hash>").
 // <rows.jsonl>: one row per line, {source, context, input, goals, syntax?} (for example complete-rows.jsonl of a run).
 // store-train.mjs writes train/ anew from the run folders and so undoes the in-place conversion of relations.mjs;
 // this script only adds rows: it fills the last file of a folder up to 100 rows, then continues the numbering
@@ -24,13 +27,15 @@ import {readCsv} from '../syntax/lib.mjs'
 import {datasetRoot} from './sample.mjs'
 import {readVerdicts, goalKey} from './judge.mjs'
 import {checkForm} from '../../../lib/semantic-goal.mjs'
+import {readJudged} from './judged-store.mjs'
 
 const args = process.argv.slice(2)
 const option = name => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] }
 const verdictFiles = []
 for (let i = 0; i < args.length; i++) if (args[i] === '--verdicts') while (args[i + 1] && !args[i + 1].startsWith('--')) verdictFiles.push(resolve(args[++i]))
 const rowsFile = args[0], WRITER = option('--written-by'), JUDGE = option('--accepted-by'), dry = args.includes('--dry-run')
-if (!rowsFile || rowsFile.startsWith('--') || !WRITER || !JUDGE || !verdictFiles.length) {
+const STORE_RUN = option('--store')
+if (!rowsFile || rowsFile.startsWith('--') || !WRITER || !JUDGE || !verdictFiles.length && !STORE_RUN) {
   console.error('Usage: node append-train.mjs <rows.jsonl> --written-by <writer> --accepted-by <judge> --verdicts <file> … [--dry-run]')
   process.exit(2)
 }
@@ -50,6 +55,8 @@ const sourceIds = new Map(csvFiles(join(datasetRoot, 'real-pending')).flatMap(f 
 const segments = join(datasetRoot, '../syntactic/general/real-segments/sources.jsonl')
 const segmentIds = new Map(existsSync(segments) ? jsonl(segments).map(s => [s.sha256, s.source_id]) : [])
 const verdicts = readVerdicts(...verdictFiles)
+if (STORE_RUN) for (const r of readJudged({kind: 'goal'}).filter(r => r.run === STORE_RUN && r.verdict === 'accepted'))
+  verdicts.goals.set(goalKey(r.context, r.input, r.sop), {verdict: 'accept', rules: r.rules})
 
 const rows = jsonl(resolve(rowsFile)), kept = [], skipped = [], seen = new Set()
 for (const r of rows) {
@@ -64,7 +71,7 @@ for (const r of rows) {
   else if (judged.some(v => v?.verdict !== 'accept')) reason = 'not accepted in the verdict files'
   seen.add(key)
   if (reason) { skipped.push({source: r.source, context, input: r.input, reason }); continue }
-  const sourceId = sourceIds.get(key) ?? (r.source?.startsWith('real-segments/') ? segmentIds.get(sha(r.input)) : null) ?? ''
+  const sourceId = r.source_id ?? sourceIds.get(key) ?? (r.source?.startsWith('real-segments/') ? segmentIds.get(sha(r.input)) : null) ?? ''
   kept.push({...r, context, sourceId, rules: [...new Set(judged.map(v => v.rules ?? '2bd2b84'))].sort().join(' ')})
 }
 
@@ -74,7 +81,8 @@ for (const r of kept) {
   if (!groups.has(folder)) groups.set(folder, [])
   groups.get(folder).push(r)
 }
-const TAIL = ['written_by', 'accepted_by', 'rules', 'source_id', 'converted']
+// typed, typed_note: the type conversion of 2026-12-07 (convert-types.mjs); empty for new rows, which are written in the 20 types.
+const TAIL = ['written_by', 'accepted_by', 'rules', 'source_id', 'converted', 'typed', 'typed_note']
 const record = r => ({context: r.context, input: r.input, goals: r.goals, written_by: WRITER, accepted_by: JUDGE, rules: r.rules, source_id: r.sourceId, converted: ''})
 function writeFile(file, records) {
   const width = Math.max(...records.map(r => r.goals.length))

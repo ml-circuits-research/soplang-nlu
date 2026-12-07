@@ -27,6 +27,8 @@ Smatch-style overlap score and the measurement of this baseline with spaCy and b
 | 1 | `clauses.mjs` | Converts each clause by itself: grammar removed, roles, base forms. |
 | 2 | `references.mjs` | Binds pronouns, "the X", "one", names, attachments and fragments within the text and the session. |
 | 3 | `links.mjs` | Gives the types of wires and the links: `given`, `depends`, standing constraints, the topic of an expressive. |
+| 3 | `acts.mjs`, `session-rules.mjs` | The 14 types beyond the first six by cue words and position; the session rules: an answer fills the open question, a correction replaces a value, agreement attaches to the last proposal, "and …" re-uses the last request. |
+| Session | `lib/goal-session.mjs` | The session and its entity registry: every thing mentioned keeps one id across turns, with number, person or group, gender and where it was said. |
 | Write | `write.mjs` | Writes each goal circuit. |
 
 Every word list and decision table is a SOP file under `worlds/en.goal/` (function words, auxiliaries, linking
@@ -36,6 +38,16 @@ irregular forms and number words of `worlds/en.forms` (copied from sop-knowledge
 
 Every choice among several possibilities is made in one function, `decide()` of `decisions.mjs`, which logs the kind
 of decision, the candidates and the choice. Those logs are the input for the trained scorer that comes next.
+
+## The judged circuits and the measuring tools
+
+Every goal circuit the local judge reads and every reference decision it checks is one line of the dataset's store
+`webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl` (format in its README), written through
+`judged-store.mjs`; nothing of the kind is kept in soplang-nlu. `local-wire-judge.mjs` (wires and references) and
+`convert-types.mjs judge` write there; `loss-report.mjs` reads the verdicts of a baseline there (by text and circuit,
+under the judge's rules named by `judge-rules.mjs`); `measure-step.sh` runs one step; `migrate-judged.mjs` moved the
+verdicts of 2026-12-07 there; `mine-types.mjs` finds real turns for the types with no label yet; `append-train.mjs
+--store <run>` adds rows whose every goal the store accepts.
 
 ## Seed: 26 rows, 41 circuits
 

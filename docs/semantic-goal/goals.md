@@ -87,6 +87,24 @@ await session.close()
 
 Each call returns only the goals of the new text, qualified by what was said before. The session keeps the earlier wires, as a language model keeps its context, so earlier text is read once.
 
+**The entity registry.** `session.entities()` lists every thing mentioned so far. Each has an id that lasts across
+turns (`e1`, `e2`, …), its number, whether it is a person or a group, its gender when "he" or "she" took it up, and
+the turn and sentence where it was first said, with all its mentions. References resolve against it by explainable
+rules: the most recent thing that fits, agreement in number, person and gender, "this"/"that" for a whole clause, and
+"they" for the two persons said last. A reference that nothing fits is an entity of kind `outside`: outside the text,
+never guessed.
+
+**Session rules.** In a `response` text, "I" is the assistant and "you" the user. What a turn does to earlier turns:
+
+| Rule | What happens |
+| --- | --- |
+| `answer` | It fills the open question of the response before it: the value takes the role the question asked for. |
+| `correction` | It replaces a value: the new value takes the role of the earlier value of the same kind, and the session holds it from then on. |
+| `agreement`, `disagreement` | They attach (`topic`) to the last proposal of the response: its latest question, suggestion or offer. |
+| "And for tomorrow?", "And a red one." | The last request is re-used with only what is said changed. |
+| `profile`, `preference`, `constraint` | They are carried forward: every later query and task has them in `given` until one with the same concept and roles replaces them. |
+| "Ok, …" before a request | The request is the goal; the acknowledgement is its own wire, linked by `given`. |
+
 ## The dataset
 
 `webmeet-dataset/semantic-goal/` holds CSV files with the columns `context`, `input`, `goal1` … `goalN`. `context` and `input` are plain text. Messages of the context are separated by an empty line; a message that starts with `system:` or `response:` has that role, every other message is a request. Each goal cell holds one circuit. The keys of a wire are written in the order of the schema.
