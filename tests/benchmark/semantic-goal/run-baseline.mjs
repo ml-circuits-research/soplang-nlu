@@ -1,7 +1,12 @@
 // Measure the rules baseline (strategies/goal-rules) on a semantic-goal benchmark with a real syntax reader.
-//   node tests/benchmark/semantic-goal/run-baseline.mjs read  <rows> <out-dir> --reader spacy|brainvss [--part i/n]
-//   node tests/benchmark/semantic-goal/run-baseline.mjs goals <rows> <out-dir> --reader spacy|brainvss
-//   node tests/benchmark/semantic-goal/run-baseline.mjs score <rows.csv> <out-dir> --reader spacy|brainvss
+//   node tests/benchmark/semantic-goal/run-baseline.mjs read  <rows> <out-dir> --reader spacy|brainvss|combvss [--part i/n]
+//   node tests/benchmark/semantic-goal/run-baseline.mjs goals <rows> <out-dir> --reader spacy|brainvss|combvss
+//   node tests/benchmark/semantic-goal/run-baseline.mjs score <rows.csv> <out-dir> --reader spacy|brainvss|combvss
+// brainvss is the default syntax strategy of the package (owner decision 2026-12-07); --reader still defaults to spacy
+// here so that runs written before keep their meaning. Each reader reads with its own installed model (brainvss:
+// .local-data/brainvss/model/current; combvss: its combvss-current link) unless SOP_NLU_BRAINVSS_MODEL is set. Until
+// 2026-12-07 brainvss was pinned to v11-ka-c9-slim here, and combvss read brainVSS's `current`; syntax files read before
+// keep those readings (a piece already in syntax.<reader>.*.jsonl is not read again).
 // <rows>: the benchmark CSV (context, input, goal1 … goalN) or the sample JSONL of sample.mjs (context, input).
 // read:  every piece the session will send to the reader (the pieces of each context message and of the input, as
 //        goal-rules cuts them; attachments are not read) is read once on the CPU and kept in
@@ -27,7 +32,6 @@ import {goalRules} from '../../../strategies/goal-rules/index.mjs'
 import {overlap} from './overlap.mjs'
 import {readVerdicts, goalKey, rowKey} from './judge.mjs'
 
-const nlu = resolve(new URL('../../..', import.meta.url).pathname)
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const [phase, rowsFile, outArg] = files
@@ -56,7 +60,6 @@ if (phase === 'read') {
   const trf = join(homedir(), 'models/sop-nlu-trf'), python = join(homedir(), 'nlp-venv/bin/python')
   Object.assign(process.env, {CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1', MKL_NUM_THREADS: '1',
     SOP_STATIONS: 'webmeet-2026-11-27', SOP_NLU_BRAINVSS_READINGS: '1',
-    SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? join(nlu, readerName === 'combvss' ? '.local-data/brainvss/model/current' : '.local-data/brainvss/model/v11-ka-c9-slim'),
     SOP_NLU_BRAINVSS_PYTHON: python,
     SOP_NLU_SYNTAX_PYTHON: join(trf, 'python-trf-one'),
     SOP_NLU_SYNTAX_MODEL: join(trf, 'venv/lib/python3.12/site-packages/en_core_web_trf/en_core_web_trf-3.8.0')})

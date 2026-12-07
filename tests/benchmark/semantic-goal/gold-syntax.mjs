@@ -1,5 +1,5 @@
 // Syntax files of the judged syntax labels for a semantic-goal run (run-baseline.mjs reads syntax.<reader>.*.jsonl).
-//   node tests/benchmark/semantic-goal/gold-syntax.mjs <out-dir> [--fill combvss]
+//   node tests/benchmark/semantic-goal/gold-syntax.mjs <out-dir> [--fill brainvss]   (brainvss: the default syntax reader; any reader read in <out-dir>)
 // For every piece already read by another reader in <out-dir> (syntax.*.jsonl), the label of the same text in
 // webmeet-dataset/syntactic/**.csv (the `sop` cell, any `accepted_by`; text compared with runs of white space made one
 // space) is written to <out-dir>/syntax.gold.0.jsonl {text, sop, error, by}; a piece with no label gets sop null and

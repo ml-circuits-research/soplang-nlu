@@ -1,7 +1,9 @@
 // Where the rules baseline loses: totals of the local wire-by-wire judge (local-wire-judge.mjs) per syntax reader, split by
 // kind of row, length, wire type and cause, on all rows and on the rows whose every piece has a judged syntax label;
 // and the reference probes split by where the reference points.
-//   node tests/benchmark/semantic-goal/loss-report.mjs <out-dir> <sample.jsonl> [readers spacy,combvss,gold] [--rules <file>]
+//   node tests/benchmark/semantic-goal/loss-report.mjs <out-dir> <sample.jsonl> [readers spacy,brainvss,gold] [--rules <file>]
+// (brainvss is the default syntax reader since 2026-12-07; pass the readers of the out-dir, e.g. spacy,combvss,gold for
+// the benchmark-1 steps measured on combVSS syntax)
 // Reads <out-dir>/baseline.<reader>.jsonl and syntax.gold.0.jsonl; the verdicts of the goals and reference decisions of
 // each baseline come from the store of judged circuits (judged-store.mjs), the goals under the judge's rules given by
 // --rules (default: judge-rules.md, the twenty types).
@@ -15,7 +17,7 @@ import {asRefVerdict, asWireVerdict, goalKey, readJudged, refKey} from './judged
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
 
 const argv = process.argv.slice(2), ri = argv.indexOf('--rules'), rulesFile = ri >= 0 ? argv.splice(ri, 2)[1] : undefined
-const [outArg, sampleFile, readersArg = 'spacy,combvss,gold'] = argv
+const [outArg, sampleFile, readersArg = 'spacy,brainvss,gold'] = argv
 const RULES = judgeRules(rulesFile).name
 const storeGoals = new Map(readJudged({kind: 'goal'}).filter(r => r.rules === RULES).map(r => [goalKey(r), asWireVerdict(r)]))
 const storeRefs = new Map(readJudged({kind: 'reference'}).map(r => [refKey(r), asRefVerdict(r)]))
