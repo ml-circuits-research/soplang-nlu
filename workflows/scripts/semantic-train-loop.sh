@@ -30,9 +30,10 @@ for ((k = 0; k < maxBatches; k++)); do
     continue
   fi
   fails=0
-  run=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$work/$name/meta.json','utf8')).run)")
-  git add $SOP_NLU_RUNS/2026-12-07-train-by-judging
-  git commit -q -m "Semantic-goal training by judging, batch $name: counts and progress$trailer" -- $SOP_NLU_RUNS/2026-12-07-train-by-judging || true
+  # the run folder is outside the repository: its light record (results.json) is copied to docs/results/ and committed
+  node tools/results-record.mjs 2026-12-07-train-by-judging > /dev/null
+  git add docs/results/2026-12-07-train-by-judging
+  git commit -q -m "Semantic-goal training by judging, batch $name: counts and progress$trailer" -- docs/results/2026-12-07-train-by-judging || true
   (cd ../webmeet-dataset && git add semantic-goal/train semantic-goal/verdicts 2>/dev/null || true
    git commit -q -m "Semantic-goal training rows by judging, batch $name: accepted goals and reference decisions (local Qwen, DeepSeek appeals); verdicts in the store$trailer" -- semantic-goal/train semantic-goal/verdicts || true)
 done

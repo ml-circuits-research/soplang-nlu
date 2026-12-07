@@ -41,7 +41,8 @@
 //          <source>/NNNN.csv through train-rows.mjs (written_by goal-rules-<commit>; format: the dataset README, "Rows
 //          made by judging"); the verdicts are only in
 //          the store webmeet-dataset/semantic-goal/verdicts/ (run <run>), run = <date>-train-by-judging-bNNNN
-//   report $SOP_NLU_RUNS/2026-12-07-train-by-judging/batches/bNNNN.json and progress.json
+//   report $SOP_NLU_RUNS/2026-12-07-train-by-judging/batches/bNNNN.json, progress.json and results.json (the light record,
+//          copied to docs/results/ by tools/results-record.mjs)
 // Local working files: $SOP_NLU_LOCAL_DATA/semantic-goal/train-by-judging/ (pool, batch rows, syntax readings).
 import {spawn, spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
@@ -372,6 +373,9 @@ async function batch(n) {
       refCol.push({piece: d.piece, kind: d.kind, word: d.word ?? null, n: nth.get(occ), refers: cls, where: v.where, antecedent: cls === 'same' ? d.chosen : null})
     }
     if (!kept.length && !refCol.length) continue
+    // a row with accepted reference decisions and no accepted goal still names its judge: an empty accepted_by would
+    // mark it "not judged yet" (train-rows.mjs isPending), and hints-data.mjs would skip it
+    if (!kept.length) judges.add('qwen4-35b-a3b (local, references only)')
     out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: kept.length === done.size && done.size > 0 ? '1' : '0',
       written_by: `goal-rules-${meta.read?.rulesCommit ?? ''}`, accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id, refs: JSON.stringify(refCol)})
   }
@@ -401,6 +405,9 @@ function progress() {
     deepseekUsd: +batches.reduce((s, b) => s + (b.deepseek?.usdTotal ?? 0), 0).toFixed(4),
     done: !left.length && c.refsJudged >= TARGET.refs, poolUsedUp: rowsTaken >= pool.length}
   writeJson(join(report, 'progress.json'), p)
+  // the light record (tools/results-record.mjs copies results.json to docs/results/): progress and one line per batch
+  writeJson(join(report, 'results.json'), {progress: p, batches: batches.map(b => ({batch: b.batch, run: b.run, started: b.started, finished: b.finished,
+    rowsSelected: b.rowsSelected, read: b.read, qwen: b.qwen, deepseek: b.deepseek, store: b.store}))})
   return p
 }
 
