@@ -31,10 +31,10 @@ Smatch-style overlap score and the measurement of this baseline with spaCy and b
 | Session | `lib/goal-session.mjs` | The session and its entity registry: every thing mentioned keeps one id across turns, with number, person or group, gender and where it was said. |
 | Write | `write.mjs` | Writes each goal circuit. |
 
-Every word list and decision table is a SOP file under `worlds/en.goal/` (function words, auxiliaries, linking
+Every word list and decision table is a SOP file under `lexicon/en.goal/` (function words, auxiliaries, linking
 words, runs such as "at most", common verbs, the mood, kind and thing tables), read by one generic reader in
-`lib/goal-words.mjs`. Base forms: the verb lemmas of `worlds/en.valency`, the lemma list of its `pos.sop`, and the
-irregular forms and number words of `worlds/en.forms` (copied from sop-knowledge-worlds by `import.mjs` there).
+`lib/goal-words.mjs`. Base forms: the verb lemmas of `lexicon/en.valency`, the lemma list of its `pos.sop`, and the
+irregular forms and number words of `lexicon/en.forms` (copied from sop-knowledge-worlds by `import.mjs` there).
 
 Every choice among several possibilities is made in one function, `decide()` of `decisions.mjs`, which logs the kind
 of decision, the candidates and the choice. Those logs are the input for the trained scorer that comes next.
@@ -200,5 +200,5 @@ Other things the rules do not decide, counted but not chosen among candidates (`
 | Change | Why |
 | --- | --- |
 | Checker, session and baseline rewritten to the current form | The owner's form: no syntax wire in the goal, references decided, grammar removed. |
-| Word and decision tables moved to `worlds/en.goal/*.sop` | Owner's direction: a decision table read by a small engine, not rules spread through the code. |
+| Word and decision tables moved to `lexicon/en.goal/*.sop` | Owner's direction: a decision table read by a small engine, not rules spread through the code. |
 | Three named passes, one `decide()` with a log | The logged decision points are what a trained scorer replaces. |

@@ -1,6 +1,6 @@
 // Pass 3 of goal-rules, after the type of a clause is known: the wire types beyond info, query, task, constraint,
 // expressive and attachment (docs/semantic-goal/README.md, "The kinds"; docs/semantic-goal/form.md, "How each type is
-// recognised"). Cue words (worlds/en.goal/acts.sop: discourse words, function words, common verbs) and position (the
+// recognised"). Cue words (lexicon/en.goal/acts.sop: discourse words, function words, common verbs) and position (the
 // opening words of a piece, the start of a turn, the texts before it in the session) give the type:
 //   a reaction word said alone ("ok", "yes", "no"): acknowledgement, agreement, disagreement; after a response that
 //     asked something, an answer;
@@ -15,13 +15,13 @@
 // The types that point backwards (answer, correction, agreement, disagreement, acknowledgement, an opinion on a reply)
 // get `topic`: the earlier turn they complete (the unseen reply, the latest goal of a response, or for a correction
 // the user's latest earlier request).
-import {readFileSync} from 'node:fs'
+import {readLexicon} from '../../lib/lexicon.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {isClass, one, readTable, tables, usageOf, degreeOf} from '../../lib/goal-words.mjs'
 import {count, drop, has, node, put, resolved} from './decisions.mjs'
 import {CONTINUING} from './session-rules.mjs'
 
-const rows = readTable(readFileSync(new URL('../../worlds/en.goal/acts.sop', import.meta.url), 'utf8'))
+const rows = readTable(readLexicon('en.goal', 'acts.sop'))
 const byWord = new Map(rows.filter(r => one(r, 'word')).map(r => [one(r, 'word'), r]))
 const byVerb = new Map(rows.filter(r => one(r, 'verb')).map(r => [one(r, 'verb'), r]))
 const opening = rows.filter(r => one(r, 'opens')).map(r => ({row: r, words: one(r, 'opens').split(' ')})).sort((a, b) => b.words.length - a.words.length)

@@ -6,7 +6,7 @@
 //   node tests/benchmark/semantic-goal/convert-types.mjs write   <run-dir>          new columns in the dataset CSVs
 // Rows: webmeet-dataset/semantic-goal/examples, eval and train (every CSV). A row is found by its text (context and
 // input), never by file and row number.
-// The rules read the label circuit and the input, with the cue words of worlds/en.goal/acts.sop (the same table the
+// The rules read the label circuit and the input, with the cue words of lexicon/en.goal/acts.sop (the same table the
 // rules baseline uses): the goal wire @g1 of a circuit gets a new type when its concept, its roles and the opening
 // words of the input say so (a reaction word; a verb of the user; a description of a pointing word; a fact about the
 // user now); a request said as a wish ("I want you to write") becomes the request with a desire wire linked by given.
@@ -28,6 +28,7 @@ import {degreeOf, one, readTable, usageOf} from '../../../lib/goal-words.mjs'
 import {appendJudged, asConversion, conversionRecord, CONVERT_RULES, readJudged} from './judged-store.mjs'
 import {SG_ROOT} from '../../../lib/dataset-paths.mjs'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
+import {readLexicon} from '../../../lib/lexicon.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const datasetRoot = SG_ROOT
@@ -41,8 +42,8 @@ const jsonl = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Bo
 const quote = v => /[",\n\r]/u.test(v) ? `"${v.replace(/"/gu, '""')}"` : v
 const keyOf = (context, input, goal) => JSON.stringify([context, input, goal])
 
-// ---- the cue words (worlds/en.goal/acts.sop)
-const acts = readTable(readFileSync(new URL('../../../worlds/en.goal/acts.sop', import.meta.url), 'utf8'))
+// ---- the cue words (lexicon/en.goal/acts.sop)
+const acts = readTable(readLexicon('en.goal', 'acts.sop'))
 const byWord = new Map(acts.filter(r => one(r, 'word')).map(r => [one(r, 'word'), one(r, 'type')]))
 const byVerb = new Map(acts.filter(r => one(r, 'verb') && one(r, 'type')).map(r => [one(r, 'verb'), r]))
 const opening = acts.filter(r => one(r, 'opens') && one(r, 'type')).map(r => ({type: one(r, 'type'), words: one(r, 'opens').split(' ')}))

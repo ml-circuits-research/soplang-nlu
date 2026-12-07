@@ -161,10 +161,10 @@ Each row settles one case met in [benchmark 1](../results/2026-12-04-semantic-go
 
 ### How each type is recognised
 
-The rules (`strategies/goal-rules/acts.mjs`, cue table `worlds/en.goal/acts.sop`) look at cue words (discourse words,
+The rules (`strategies/goal-rules/acts.mjs`, cue table `lexicon/en.goal/acts.sop`) look at cue words (discourse words,
 function words, common verbs; never a noun or a describing word of a particular thing), at the opening words of a
 piece, at the start of a turn, and at the texts before it in the session. The first six types come from the mood of
-the clause (`worlds/en.goal/decisions.sop`).
+the clause (`lexicon/en.goal/decisions.sop`).
 
 | Type | Recognised by |
 | --- | --- |

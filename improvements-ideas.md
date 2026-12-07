@@ -244,7 +244,7 @@ messages, where it does worse.
   value, described things typed by what a later stage does with them. On disk: the specification
   (`docs/semantic-goal/`), the schema, 26 seed rows (41 circuits), the checker and the session
   (`lib/semantic-goal.mjs`, `lib/goal-session.mjs`), and the rules baseline as decision tables in SOP files
-  (`worlds/en.goal/`) applied in three passes (each clause; references; types and links;
+  (`lexicon/en.goal/`) applied in three passes (each clause; references; types and links;
   `strategies/goal-rules/`). The baseline writes 34 of the 41 seed circuits exactly; the 7 misses need the meaning
   of a noun ("in Rome" is a place, "for 3 hours" a duration). On 300 real rows the rules log the choices they cannot
   make: role of a linking word 657 (621 with several candidates), what a pronoun means 306 (259), which earlier

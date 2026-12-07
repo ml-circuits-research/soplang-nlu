@@ -1,6 +1,6 @@
 // goal-rules: the rules baseline of the semantic-goal layer, draft 1 (docs/semantic-goal/README.md; checks.md,
 // "Planned strategies"). It converts the syntax circuits of a session's texts into goal circuits, in three passes:
-//   pass 1 (clauses.mjs)    each clause by itself: grammar removed, roles, base forms, by the tables of worlds/en.goal;
+//   pass 1 (clauses.mjs)    each clause by itself: grammar removed, roles, base forms, by the tables of lexicon/en.goal;
 //   pass 2 (references.mjs) references bound within the text and the session: pronouns, "the X", "one", names,
 //                           attachments, fragments;
 //   pass 3 (links.mjs)      the types of the wires and the links between goals: given, depends, standing constraints,

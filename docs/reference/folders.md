@@ -30,7 +30,7 @@ In `lib/`:
 - `measure-strategy.mjs`: `measureStrategy`, for speed.
 - `check-analysis.mjs`, `compare-alternatives.mjs`: the old checker and comparison of the nlu-schema period.
 - `directed-graph.mjs`: a comparison of circuits of the nlu schema, imported by older tools and experiments.
-- `verb-frames.mjs`: reads the verb frames of `worlds/en.valency`; the prolog and z3 strategies import it.
+- `verb-frames.mjs`: reads the verb frames of `en.valency` in the installed lexicon (`$SOP_NLU_LOCAL_DATA/lexicon`, from webmeet-dataset/lexicon); the prolog and z3 strategies import it.
 
 In `tests/`: `tests/benchmark/syntax/` holds the evaluation and labelling tools ([Benchmark tools](run-tools.md), [Conversion tools](conversion-tools.md)). The other files of `tests/benchmark/` are older evaluation tools; those that need the sop-knowledge-worlds checkout (`port-run.mjs`, `fresh-eval.mjs`, `grade.mjs`, `model-matrix.mjs`, `analysis-breadth.mjs` and their tests) are archived in `tests/archived/nlu-analysis/`.
 
@@ -113,8 +113,10 @@ They stand beside this one, in the same parent folder; the tools find `../webmee
 when live code (`lib/`, the strategies that are not archived, `tests/` outside `tests/archived/`, `tools/`, `bin/`,
 `workflows/`) names a path into another sibling folder. Runtime tools are not code dependencies: the local language
 model in `../local-llm/` is reached only through `tools/local-llm.sh`, and pworker through its URL (an environment
-variable of `tests/benchmark/local-llm-endpoint.mjs`). Data once read from other repositories is copied here
-(`worlds/`; the WildChat shards in `$SOP_NLU_LOCAL_DATA/sources/wildchat/`). Archived code may still name the old paths.
+variable of `tests/benchmark/local-llm-endpoint.mjs`). Data once read from other repositories is copied into the
+dataset or local data: the word tables are `webmeet-dataset/lexicon/`, installed by `npm run lexicon:sync` into
+`$SOP_NLU_LOCAL_DATA/lexicon/` ([Models](../models/README.md)); the WildChat shards are in
+`$SOP_NLU_LOCAL_DATA/sources/wildchat/`. Archived code may still name the old paths.
 
 - `webmeet-dataset/`: the data: the messages, the syntax and semantic-goal layers, the verdict caches, `tools/layers.mjs`. The only dependency.
 - `soplang-words-lib/`: SOP Lang's definition (`docs/language.md`) and the sopworld library that runs worlds; not read by soplang-nlu.

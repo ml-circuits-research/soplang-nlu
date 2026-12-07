@@ -14,7 +14,7 @@
 //   Fragments: "And in Paris?" continues the latest earlier goal, with the keys the fragment gives replaced.
 // The entity registry of the session (lib/goal-session.mjs, createEntityRegistry) gives every thing an id that lasts
 // across turns; each binding is a mention of an entity. It adds three explainable agreement rules (step 3):
-//   a thing is a person when it is the doer of a verb marked agent=person in worlds/en.goal/verbs.sop ("the villain
+//   a thing is a person when it is the doer of a verb marked agent=person in lexicon/en.goal/verbs.sop ("the villain
 //     said"), when a clause opened by "who" hangs on it, or when "he"/"she" was bound to it before;
 //   gender: an entity taken up by "he" is not taken by "she" (and the other way round), nor by "it";
 //   a reference that nothing fits is outside the text: an entity of kind outside, never a guess.

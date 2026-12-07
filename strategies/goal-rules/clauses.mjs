@@ -1,5 +1,5 @@
 // Pass 1 of goal-rules: each piece of a text by itself. A syntax circuit becomes units (one per goal to be) whose
-// nodes hold content words in base form and standard roles; grammar is removed by the tables of worlds/en.goal
+// nodes hold content words in base form and standard roles; grammar is removed by the tables of lexicon/en.goal
 // (lib/goal-words.mjs). References are left as placeholders for pass 2; types are left for pass 3.
 import {parseCircuit, validateSyntax, wordsOf} from '../../lib/syntax.mjs'
 import {degreeOf, grammarWord, isClass, isVerbLemma, knownLemma, nounBase, numberOf, one, rowOf, sequencesIn, tables, usageOf, verbBase, wordRows} from '../../lib/goal-words.mjs'
@@ -58,7 +58,7 @@ export function convertPiece(memory, part, piece) {
 
 // ---- self-repairs: the speaker corrects a word ("Stop yoga, oops, pilates", "my Amazon, I mean Walmart package",
 // "Would you cancel um cancel my ride?"). The corrected words replace the words they correct; the repair words become
-// nothing. The repair words are the rows with repair=yes (worlds/en.goal/words.sop, verbs.sop).
+// nothing. The repair words are the rows with repair=yes (lexicon/en.goal/words.sop, verbs.sop).
 
 function repairs(ctx) {
   let wires = ctx.wires
@@ -138,7 +138,7 @@ function repairs(ctx) {
     for (const w of wires) w.slots = w.slots.map(([k, raw]) => raw === '$' + Y.id && w !== r ? [k, '$' + X.id] : [k, raw])
     drop(new Set([r.id, Y.id]))
   }
-  // "the 4:30 PM": a clock time said in two words is one value ("4:30pm"), as "9am" (worlds/en.goal/words.sop, class clock).
+  // "the 4:30 PM": a clock time said in two words is one value ("4:30pm"), as "9am" (lexicon/en.goal/words.sop, class clock).
   for (const X of wires.filter(w => w.type === 'syntax.nominal' && rowOf(lower(val(w, 'head') ?? ''), 'clock'))) {
     const deps = vals(X, 'dependent'), last = deps[deps.length - 1]
     if (!/^\d{1,2}(?:[:.]\d\d)?$/u.test(last ?? '')) continue
@@ -173,7 +173,7 @@ function convertRoot(ctx, root) {
     question: /\?\s*$/u.test(ctx.part.text)})
 }
 
-// ---- conditions of the decision tables (worlds/en.goal/decisions.sop and linking.sop)
+// ---- conditions of the decision tables (lexicon/en.goal/decisions.sop and linking.sop)
 function holds(name, facts) {
   return !!facts[name]
 }
@@ -362,7 +362,7 @@ function mainVerb(word) {
 }
 const hasSequence = (words, seq) => words.some((_, i) => seq.every((w, k) => words[i + k] === w))
 
-/** A wrapper of worlds/en.goal/wrappers.sop that this clause is, with the clause it wraps: {row, relation, target} or null. */
+/** A wrapper of lexicon/en.goal/wrappers.sop that this clause is, with the clause it wraps: {row, relation, target} or null. */
 function wrapperOf(info, auxRows) {
   const {ctx, verb, mood, modifiers, relations} = info
   for (const row of tables.wrappers) {
@@ -539,7 +539,7 @@ function event(info) {
 }
 const ROLES = new Set(['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary', 'instrument',
   'manner', 'cause', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier'])
-/** A describing word by its use in the lexicon (worlds/en.valency/pos.sop): mostly an adjective, and no grammar word. */
+/** A describing word by its use in the lexicon (lexicon/en.valency/pos.sop): mostly an adjective, and no grammar word. */
 function describingWord(word) {
   const w = lower(word), use = usageOf(degreeOf(w)?.lemma ?? w)
   return !wordRows(w).length && !tables.linking.has(w) && !/ly$/u.test(w) && (use.adjective ?? 0) > Math.max(use.adverb ?? 0, use.noun ?? 0, use.verb ?? 0)

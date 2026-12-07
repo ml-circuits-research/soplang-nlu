@@ -1,7 +1,9 @@
 # brainvss-export-slim
 
 Exports the slim inference copy of a trained brainVSS run (`strategies/brainvss/export-slim.py <run folder> <model folder>`).
-It loads the checkpoint on the CPU, so it needs no GPU window. Nothing is installed: `current` is not touched.
+It loads the checkpoint on the CPU, so it needs no GPU window. Nothing is installed: `current` is not touched. It also
+refreshes the installed lexicon from webmeet-dataset/lexicon (`npm run lexicon:sync`), so a model is always installed
+with the current word tables.
 
 ## parameters
 
@@ -18,6 +20,7 @@ It loads the checkpoint on the CPU, so it needs no GPU window. Nothing is instal
 ```bash
 export SOP_NLU_LOCAL_DATA="$(realpath -m ${localData})" SOP_NLU_RUNS="$(realpath -m ${runs})"
 /home/salboaie/nlp-venv/bin/python strategies/brainvss/export-slim.py $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/${run} $SOP_NLU_LOCAL_DATA/brainvss/model/${run}-slim
+node tools/lexicon-sync.mjs   # the lexicon installed beside the models (docs/models/README.md)
 ```
 
 ## inputs

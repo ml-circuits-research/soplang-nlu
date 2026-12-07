@@ -22,7 +22,7 @@ Researchers do not agree on one list of roles. The list here is the common core 
 ## Not resolved by this layer
 
 - **The sense of a content word.** "bank" stays "bank". Memory and context settle it later.
-- **Roles that need knowledge of each verb.** "Anna received a letter" has Anna as the one who receives, not the one who acts. The rules write `agent`; a trained reader and the verb list `worlds/en.valency` can correct it later.
+- **Roles that need knowledge of each verb.** "Anna received a letter" has Anna as the one who receives, not the one who acts. The rules write `agent`; a trained reader and the verb list `lexicon/en.valency` can correct it later.
 - **Scope.** Which part a "not" or an "every" covers is written only as `polarity` or `quantity` on one wire.
 
 ---

@@ -74,14 +74,17 @@ test('the check finds a path to a sibling and lets a word pass', () => {
 // The folders that left the repository on 2026-12-07 (.local-data/ -> SOP_NLU_LOCAL_DATA, eval-results/ -> SOP_NLU_RUNS,
 // worlds/ -> webmeet-dataset/lexicon with the installed copy in SOP_NLU_LOCAL_DATA/lexicon): live code reaches them only
 // through the paths module, so no live file names them. Comments that cite a run record name docs/results/<run>.
-const OLD = /(?<![\w$-])(\.local-data|eval-results)(?![\w-])|(?<![\w$./-])worlds\//u
+// The runs folder outside the repo (../runs/soplang-nlu/eval-results) is not the old in-repo folder, and
+// tools/results-record.mjs maps the old in-repo links of a run's pages, so it names the old folder on purpose.
+const OLD = /(?<![\w$-])\.local-data(?![\w-])|(?<![\w$/-])eval-results(?![\w-])|(?<![\w$./-])worlds\//u
+const NAMES_OLD_ON_PURPOSE = ['tools/results-record.mjs']
 test('live code names no in-repo .local-data/, eval-results/ or worlds/ folder', () => {
   const found = []
   // code files (result records in .json keep the paths they were written with) and the workflow pages
   const workflows = (function md(dir) { return readdirSync(dir).flatMap(n => statSync(join(dir, n)).isDirectory() ? md(join(dir, n)) : n.endsWith('.md') ? [join(dir, n)] : []) })(join(root, 'workflows'))
   for (const file of [...live.filter(f => /\.(m?js|cjs|py|sh)$/u.test(f)), ...workflows]) {
     const rel = relative(root, file)
-    if (PATHS_MODULE.includes(rel)) continue
+    if (PATHS_MODULE.includes(rel) || NAMES_OLD_ON_PURPOSE.includes(rel)) continue
     readFileSync(file, 'utf8').split('\n').forEach((line, i) => { if (OLD.test(line)) found.push(`${rel}:${i + 1}: ${line.trim().slice(0, 120)}`) })
   }
   assert.deepEqual(found, [])

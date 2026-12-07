@@ -50,7 +50,7 @@ const nlu = join(import.meta.dirname, '../..'), data = DATASET
 const files = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : [p] })
 const lower = s => s.toLowerCase()
 
-/** The pronoun facts of a word, from worlds/en.goal (function words only): {person, number, referent, gender, kind} or null. */
+/** The pronoun facts of a word, from lexicon/en.goal (function words only): {person, number, referent, gender, kind} or null. */
 export function pronounOf(word) {
   const w = lower(word)
   const row = rowOf(w, 'pronoun')

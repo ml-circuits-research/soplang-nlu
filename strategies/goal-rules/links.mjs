@@ -1,5 +1,5 @@
 // Pass 3 of goal-rules: the types of the wires and the links between goals (docs/semantic-goal/goals.md).
-//   The type of a goal: the kind table of worlds/en.goal/decisions.sop, by mood and named conditions.
+//   The type of a goal: the kind table of lexicon/en.goal/decisions.sop, by mood and named conditions.
 //   The type of a thing: the thing table (known: query; new: info in a statement, the goal's type in a request).
 //   A condition is a query; a nested action takes the type of its goal. Tense stays only where the mood keeps it.
 //   given: for a query or a task, the user's earlier statements whose things it refers to or that share a thing with
@@ -131,7 +131,7 @@ export function typeAndLink(memory, text) {
     kind = act.kind
     const root = act.node
     // A rule written as a command (step 3): in a text with another request, a request whose verb says how to do it
-    // (rule=yes in worlds/en.goal/verbs.sop: "follow", "use", "include", "avoid", …) or whose theme is "each"/"every"
+    // (rule=yes in lexicon/en.goal/verbs.sop: "follow", "use", "include", "avoid", …) or whose theme is "each"/"every"
     // thing of an earlier request ("Write each slogan in one line"), is a constraint; so is a statement of necessity
     // that is not about the user ("The answer must contain …").
     if (ruleAsCommand(text, unit, root, kind, goals, act)) { kind = 'constraint'; count(memory, 'rulesAsCommands') }

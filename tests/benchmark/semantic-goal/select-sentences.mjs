@@ -3,7 +3,7 @@
 //   node tests/benchmark/semantic-goal/select-sentences.mjs <out.jsonl> [--count 3000] [--skip <written.jsonl> …]
 // Source: webmeet-dataset/syntax/train/general/<source>/*.csv (training labels), every folder except real-turns-pending;
 // a row counts when its `accepted_by` is agreement, judge or written (not pick, plausible or codex).
-// Linking words: the rows of worlds/en.goal/linking.sop that have `may=` (the role is chosen among candidates).
+// Linking words: the rows of lexicon/en.goal/linking.sop that have `may=` (the role is chosen among candidates).
 // Kept: 5 to 25 words, no credential or contact details, each text once (compared case-insensitively).
 // Left out by text: every text found in any eval folder of webmeet-dataset (syntax/eval/, semantic-goal/eval/;
 // lib/dataset-paths.mjs), and in the text files (csv, jsonl, json, tsv, txt) of soplang-nlu/$SOP_NLU_RUNS except the run
@@ -22,6 +22,7 @@ import {readCsv} from '../syntax/lib.mjs'
 import {rowKey, unsafe, wordCount} from './sample.mjs'
 import {DATASET, datasetEvalDirs} from '../../../lib/dataset-paths.mjs'
 import {RUNS} from '../../../lib/local-paths.mjs'
+import {readLexicon} from '../../../lib/lexicon.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../..'), dataset = DATASET
 const SALT = 'semantic-goal-sentences-v1', ACCEPTED = new Set(['agreement', 'judge', 'written'])
@@ -32,7 +33,7 @@ const [out] = files
 if (!out) { console.error('Usage: node select-sentences.mjs <out.jsonl> [--count 3000] [--skip file]'); process.exit(2) }
 const count = Number(named.count ?? 3000)
 
-const linking = [...readFileSync(join(packageRoot, 'worlds/en.goal/linking.sop'), 'utf8').matchAll(/^@\S+ en\.goal\.linking word="([^"]+)"[^\n]*may=/gmu)].map(m => m[1].toLowerCase())
+const linking = [...readLexicon('en.goal', 'linking.sop').matchAll(/^@\S+ en\.goal\.linking word="([^"]+)"[^\n]*may=/gmu)].map(m => m[1].toLowerCase())
 const taken = new Set()
 for (const f of [...named.skip, out]) if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) taken.add(JSON.parse(l).input.toLowerCase())
 

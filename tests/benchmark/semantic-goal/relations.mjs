@@ -14,11 +14,11 @@
 //   relation words: after, before, until, till, during, throughout, since (the classifier decides since: time or
 //     cause) -> time; within, between, around, near, beside, inside, outside, above, below, under, beneath, behind,
 //     across, along, against, beyond, past -> time when the value says a time by the tables of
-//     worlds/en.goal (a deictic time adverb, a time determiner on the thing, a clock value, an ordinal date, a year) or
+//     lexicon/en.goal (a deictic time adverb, a time determiner on the thing, a clock value, an ordinal date, a year) or
 //     is a clause; otherwise (also a number with a unit: "within 2 days", "within five miles") the
 //     classifier gives the role (mostly location; "the difference between A and B" is theme) and the relation stays
 //     whatever the role; toward(s) -> destination. The
-//     relation value is the word's `relation=` in worlds/en.goal/linking.sop. "around N" / "about N" with a number:
+//     relation value is the word's `relation=` in lexicon/en.goal/linking.sop. "around N" / "about N" with a number:
 //     an approximate number, quantity=N relation=around on the wire.
 //   one-role words (a `sure=` row of linking.sop with no condition): about -> topic, into/onto -> destination,
 //     out/off -> source, because -> cause, although/though/despite -> concession, except -> exception,
