@@ -11,7 +11,7 @@ A **schema** says which wire types a circuit may hold, which keys each type has 
 | Schema | What it is for |
 | --- | --- |
 | `syntax` | **Current.** How one sentence is built. Every word kept, no reference decided. File `schemas/syntax/schema.sop`. |
-| `semantic-goal` | **Draft 1 of 2026-12-04, under discussion.** What was understood, without grammar, one circuit per thing the user stated or asked. File `schemas/semantic-goal/schema.sop`. |
+| `semantic-goal` | **Draft 1 of 2026-12-04, under discussion; 20 wire types since 2026-12-07.** What was understood, without grammar, one circuit per thing the user stated or asked. File `schemas/semantic-goal/schema.sop`. |
 | `nlu` | **Earlier, not used by the current readers.** A detailed schema that mixed structure with some meaning; used until 2026-11-27. File `schemas/nlu/schema.sop`. |
 | `w.request` | **Outside this repository.** What a request asks of the WebMeet application, in its own vocabulary. In `sop-knowledge-worlds`. |
 
@@ -38,6 +38,20 @@ Detail: [The semantic-goal layer](../semantic-goal/README.md). Every type has th
 | `semantic-goal.constraint` | Apply it: a rule that stays in force for the requests that follow. |
 | `semantic-goal.expressive` | Note it: a greeting, thanks or reaction. |
 | `semantic-goal.attachment` | Work on it: text or data handed over, kept whole and not read. |
+| `semantic-goal.profile` | Keep it for the session: a fact about the speaker. |
+| `semantic-goal.preference` | Rank by it: a soft constraint. |
+| `semantic-goal.desire` | Note what the speaker wants or needs. |
+| `semantic-goal.intention` | Note the speaker's plan. |
+| `semantic-goal.opinion` | Note a judgement. |
+| `semantic-goal.suggestion` | Weigh it: a soft directive. |
+| `semantic-goal.commitment` | Note a promise or offer by the speaker. |
+| `semantic-goal.declaration` | Carried out by being said (a performative). |
+| `semantic-goal.answer` | Fills an open question of an earlier turn. |
+| `semantic-goal.correction` | Replaces an earlier value. |
+| `semantic-goal.agreement` | Accepts an earlier proposal or claim. |
+| `semantic-goal.disagreement` | Rejects one. |
+| `semantic-goal.acknowledgement` | Heard or understood, nothing accepted. |
+| `semantic-goal.topic` | Opens, closes or switches a topic. |
 
 ## nlu (earlier)
 
