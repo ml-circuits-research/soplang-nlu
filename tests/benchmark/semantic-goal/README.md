@@ -49,6 +49,11 @@ under the judge's rules named by `judge-rules.mjs`); `measure-step.sh` runs one 
 verdicts of 2026-12-07 there; `mine-types.mjs` finds real turns for the types with no label yet; `append-train.mjs
 --store <run>` adds rows whose every goal the store accepts.
 
+`run-official.mjs` is the official semantic-goal benchmark (a fresh 10% of the held-out real pool each run, brainVSS
+syntax, the rules, the judging scheme label / reuse / local Qwen / DeepSeek once, accepted circuits published to the
+column `accepted_goals` of their rows); how it works: [docs/semantic-goal](../../../docs/semantic-goal/README.md#official-semantic-goal-benchmark).
+`local-wire-judge.mjs wires --engine deepseek` is its DeepSeek step (records with `appeal: true`).
+
 ## Seed: 26 rows, 41 circuits
 
 Run: `node tests/benchmark/semantic-goal/seed.mjs`. Syntax: the spaCy reader (`en_core_web_trf`, CPU), its circuits

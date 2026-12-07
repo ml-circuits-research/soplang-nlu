@@ -7,6 +7,8 @@
 //                                 note, judge, rules, date, run, source}
 // A goal is the same when (context, input, sop, rules) are equal; a reference when (context, input, decision, word,
 // piece, chosen, rules) are. A line already in the store is never written again (appendJudged skips it).
+// Appeal (owner's judging scheme): a goal the local judge did not accept goes once to a second judge (DeepSeek); its
+// record has `appeal: true`, is kept beside the first verdict (its key differs by the flag) and is the final verdict.
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -16,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 export const storeDir = process.env.SEMANTIC_GOAL_JUDGED ?? resolve(here, '../../../../webmeet-dataset/annotations/semantic-goal/judged')
 export const LOCAL_JUDGE = 'qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)'
 
-export const goalKey = r => JSON.stringify([r.context ?? '', r.input, r.sop, r.rules])
+export const goalKey = r => JSON.stringify([r.context ?? '', r.input, r.sop, r.rules, ...(r.appeal ? ['appeal'] : [])])
 export const refKey = r => JSON.stringify([r.context ?? '', r.input, r.decision, r.word ?? null, r.piece, r.chosen ?? null, r.rules])
 const keyOf = r => r.kind === 'reference' ? refKey(r) : goalKey(r)
 
@@ -50,7 +52,7 @@ export function appendJudged(run, records, known = null) {
 const safeCore = sop => { try { return goalCore(sop) } catch { return null } }
 
 /** A goal verdict of the wire judge (local-wire-judge.mjs) as a store record. */
-export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE}) {
+export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, appeal = false}) {
   const judged = (v.wires ?? []).filter(w => w.ok !== null)
   const complete = judged.length === (v.wires ?? []).length && v.goalOk !== null && v.goalOk !== undefined
   const wrong = (v.wires ?? []).find(w => w.ok === false)
@@ -60,7 +62,22 @@ export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE}) {
   const note = accepted ? null : wrong ? `${wrong.id}: ${wrong.cause ?? 'other'}${wrong.words ? ` «${wrong.words}»` : ''}${wrong.why ? ' ' + wrong.why : ''}`
     : v.goalOk === false ? `goal ${v.goalCause ?? 'wrong'}` : 'the judge did not answer for every wire'
   return {kind: 'goal', context: v.context ?? '', input: v.input, sop: v.goal, core: safeCore(v.goal), verdict, grade, note,
-    wires: v.wires ?? [], goal_ok: v.goalOk ?? null, goal_cause: v.goalCause ?? null, judge, rules, date, run, source}
+    wires: v.wires ?? [], goal_ok: v.goalOk ?? null, goal_cause: v.goalCause ?? null, judge, rules, date, run, source, ...(appeal ? {appeal: true} : {})}
+}
+
+/** The final verdict of each goal under `rules`, by context, input and core: the appeal when there is one, else the first
+ * verdict. Map key = JSON [context, input, core] -> {first, appeal, final}. */
+export function finalGoals(rules, records = readJudged({kind: 'goal'})) {
+  const m = new Map()
+  for (const r of records) {
+    if (r.rules !== rules || !r.core) continue
+    const k = JSON.stringify([r.context ?? '', r.input, r.core])
+    const e = m.get(k) ?? {first: null, appeal: null}
+    if (r.appeal) e.appeal ??= r; else e.first ??= r
+    e.final = e.appeal ?? e.first
+    m.set(k, e)
+  }
+  return m
 }
 
 /** A reference probe (local-wire-judge.mjs refs) as a store record. */

@@ -31,7 +31,7 @@ const verdicts = readVerdicts(...names.filter(n => /verdicts.*\.jsonl$/u.test(n)
 
 const csvInputs = folder => !existsSync(folder) ? [] : readdirSync(folder, {withFileTypes: true}).flatMap(e => e.isDirectory() ? csvInputs(join(folder, e.name))
   : e.name.endsWith('.csv') ? (([h, ...rows]) => rows.filter(r => r.length > 1).map(r => r[h.indexOf('input')].trim()))(readCsv(readFileSync(join(folder, e.name), 'utf8'))) : [])
-const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$/u.test(n)).flatMap(n => csvInputs(join(datasetRoot, n))))
+const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$|^official-eval$/u.test(n)).flatMap(n => csvInputs(join(datasetRoot, n))))
 const sourceIds = new Map()
 for (const r of csvInputsWithIds(join(datasetRoot, 'real-pending'))) sourceIds.set(JSON.stringify([r.context, r.input]), r.source_id)
 function csvInputsWithIds(folder) {

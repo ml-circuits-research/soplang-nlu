@@ -55,7 +55,7 @@ const sha = t => createHash('sha256').update(t, 'utf8').digest()
 const heldOut = id => sha(id).readUInt32BE(0) < 0.1 * 2 ** 32
 const csvFiles = folder => !existsSync(folder) ? [] : readdirSync(folder, {withFileTypes: true})
   .flatMap(e => e.isDirectory() ? csvFiles(join(folder, e.name)) : e.name.endsWith('.csv') ? [join(folder, e.name)] : [])
-const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$/u.test(n)).flatMap(n => csvFiles(join(datasetRoot, n)))
+const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$|^official-eval$/u.test(n)).flatMap(n => csvFiles(join(datasetRoot, n)))
   .flatMap(f => { const [h, ...rows] = readCsv(readFileSync(f, 'utf8')); return rows.map(r => (r[h.indexOf('input')] ?? '').trim()) }))
 
 const messages = new Map()

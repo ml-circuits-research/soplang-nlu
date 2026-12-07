@@ -16,8 +16,13 @@
 //        Record: kind "reference", `rules` = "reference-probe v1".
 // Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in .local-data/semantic-goal/local-judge
 // (a cache only: a question asked before is never asked again). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
+// Appeal (the owner's judging scheme; run-official.mjs): `wires <file> <run> --engine deepseek [--max-usd 5] [--cost f]`
+//        judges the same prompt with DeepSeek deepseek-v4-1-flash-1017 through Vibe (thinking low, one turn, no tools,
+//        stdin closed, at most --jobs 3 calls at a time) and writes records with `appeal: true` (the final verdict of
+//        the goal; a goal that already has an appeal under the same rules is not sent again). No call starts once the
+//        measured cost reaches --max-usd; --cost writes {calls, input, cached, output, usd, stoppedByCap}.
 import {createHash} from 'node:crypto'
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
@@ -33,7 +38,43 @@ const [mode, inFile, run] = files
 const date = new Date().toISOString().slice(0, 10)
 const url = localLlmUrl() + '/v1/chat/completions' // SOP_LLM_URL, else LOCAL_LLM_URL, else 8090
 const cacheDir = resolve(here, '../../../.local-data/semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
-const jobs = Number(named.jobs ?? 4)
+const DEEPSEEK = named.engine === 'deepseek', DEEPSEEK_MODEL = 'deepseek-v4-1-flash-1017'
+const DEEPSEEK_JUDGE = `${DEEPSEEK_MODEL} low (vibe)`
+const jobs = Number(named.jobs ?? (DEEPSEEK ? 3 : 4))
+// DeepSeek prices through Vibe ($ per million tokens: input, cached input, output), as run-v4.mjs counts them
+const PRICE = {input: 0.30, cached: 0.03, output: 1.20}
+const maxUsd = Number(named['max-usd'] ?? 5), spent = {calls: 0, input: 0, cached: 0, output: 0, usd: 0, stoppedByCap: 0, failed: 0}
+
+/** One DeepSeek call through Vibe, asynchronous; the answer is cached like the local ones (key prefix "deepseek"). */
+async function askDeepSeek(prompt) {
+  const file = join(cacheDir, createHash('sha256').update('deepseek v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).content
+  if (spent.usd >= maxUsd) { spent.stoppedByCap++; return null }
+  const dir = join(cacheDir, '.vibe-' + process.pid + '-' + createHash('sha256').update(prompt).digest('hex').slice(0, 12))
+  mkdirSync(dir, {recursive: true})
+  writeFileSync(join(dir, 'prompt.txt'), prompt)
+  const {spawn} = await import('node:child_process')
+  const started = Date.now()
+  const {code, stdout} = await new Promise(done => {
+    const child = spawn('vibe', ['-p', '--prompt-file', join(dir, 'prompt.txt'), '--model', DEEPSEEK_MODEL, '--thinking', 'low', '--max-turns', '1',
+      '--max-price', '1', '--enabled-tools', 'none', '--output', 'text', '--output-dir', join(dir, 'out'), '--workdir', dir, '--trust'], {stdio: ['ignore', 'pipe', 'pipe']})
+    let out = '', err = ''
+    child.stdout.on('data', d => { out += d }); child.stderr.on('data', d => { err += d })
+    const timer = setTimeout(() => child.kill('SIGTERM'), 1800 * 1000)
+    child.on('exit', c => { clearTimeout(timer); if (c !== 0) process.stderr.write(`vibe ended with ${c}: ${(err + out).slice(-300)}\n`); done({code: c, stdout: out}) })
+  })
+  let usage = null
+  try { const e = JSON.parse(readFileSync(join(dir, 'out', 'export.json'), 'utf8')); usage = e.usage ?? e.token_usage ?? null } catch {}
+  rmSync(dir, {recursive: true, force: true})
+  if (usage) {
+    const i = usage.input_tokens ?? 0, c = usage.cached_input_tokens ?? 0, o = usage.output_tokens ?? 0
+    spent.calls++; spent.input += i; spent.cached += c; spent.output += o
+    spent.usd = +(spent.usd + ((i - c) * PRICE.input + c * PRICE.cached + o * PRICE.output) / 1e6).toFixed(4)
+  }
+  if (code !== 0 || !stdout.trim()) { spent.failed++; return null }
+  writeFileSync(file, JSON.stringify({content: stdout, usage, seconds: (Date.now() - started) / 1000, model: DEEPSEEK_MODEL}))
+  return stdout
+}
 
 async function ask(prompt, maxTokens = 1200) {
   const file = join(cacheDir, createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
@@ -143,14 +184,14 @@ if (!run) throw new Error('Give the run: the name of the store file (webmeet-dat
 if (mode === 'wires') {
   // A goal judged once under the same rules (same context, input and circuit) is not judged again, whatever wrote it.
   const stored = new Set(readJudged({kind: 'goal'}).map(goalKey))
-  const meta = {rules: RULES_NAME, date, run, source}
+  const meta = {rules: RULES_NAME, date, run, source, ...(DEEPSEEK ? {judge: DEEPSEEK_JUDGE, appeal: true} : {})}
   const calls = []
   let reused = 0
   rows.forEach((row, r) => {
     if (only && !only.has(r)) return
     const todo = []
     for (const goal of [...new Set(row.goals)]) {
-      if (stored.has(goalKey({context: row.context, input: row.input, sop: goal, rules: RULES_NAME}))) { reused++; continue }
+      if (stored.has(goalKey({context: row.context, input: row.input, sop: goal, rules: RULES_NAME, appeal: DEEPSEEK}))) { reused++; continue }
       let wires
       try { wires = parseGoalCircuit(goal) } catch { wires = [] }
       const ids = ownIds(wires)
@@ -161,13 +202,15 @@ if (mode === 'wires') {
   })
   let n = 0, goals = 0
   await pool(calls, async ({row, batch}) => {
-    const answer = await ask(wirePrompt(row, batch), 400 + 60 * batch.reduce((s, b) => s + b.ids.length + 1, 0))
+    const prompt = wirePrompt(row, batch)
+    const answer = DEEPSEEK ? await askDeepSeek(prompt) : await ask(prompt, 400 + 60 * batch.reduce((s, b) => s + b.ids.length + 1, 0))
     if (answer === null) return
     const records = readWires(answer, batch).map((v, k) => goalRecord({context: row.context, input: row.input, goal: batch[k].goal, ...v}, meta))
     goals += appendJudged(run, records, stored)
     if (++n % 20 === 0) console.log(`${n} of ${calls.length} calls`)
   })
-  console.log(`wires: ${goals} goals judged in ${n} calls; ${reused} already in the store`)
+  console.log(`wires: ${goals} goals judged in ${n} calls; ${reused} already in the store` + (DEEPSEEK ? `; DeepSeek ${JSON.stringify(spent)}` : ''))
+  if (DEEPSEEK && named.cost) writeFileSync(resolve(named.cost), JSON.stringify({model: DEEPSEEK_JUDGE, maxUsd, prices: '$0.30 / $0.03 cached / $1.20 per million tokens', ...spent}, null, 1) + '\n')
 }
 
 // ---- references ----

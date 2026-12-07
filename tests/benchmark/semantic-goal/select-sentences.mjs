@@ -82,7 +82,7 @@ function roundRobin(limit, bad) {
   return picked
 }
 const heldOutFolders = [join(dataset, 'nlu'), join(dataset, 'semantic-goal/real-pending-eval'),
-  ...readdirSync(join(dataset, 'semantic-goal')).filter(n => /^benchmark-/u.test(n)).map(n => join(dataset, 'semantic-goal', n)), join(packageRoot, 'eval-results')]
+  ...readdirSync(join(dataset, 'semantic-goal')).filter(n => /^benchmark-|^official-eval$/u.test(n)).map(n => join(dataset, 'semantic-goal', n)), join(packageRoot, 'eval-results')]
 function heldOut(texts) {
   const dir = join(dirname(out), '.select'); mkdirSync(dir, {recursive: true})
   const patterns = join(dir, 'patterns.txt'), forms = new Map()

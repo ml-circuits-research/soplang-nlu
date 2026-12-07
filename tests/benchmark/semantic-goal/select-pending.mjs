@@ -29,7 +29,7 @@ function csvRows(folder) {
     return rows.filter(r => r.length > 1).map(r => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])))
   })
 }
-const held = new Set([...readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$/u.test(n)).flatMap(n => csvRows(join(datasetRoot, n)).map(r => r.input.trim()))])
+const held = new Set([...readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$|^official-eval$/u.test(n)).flatMap(n => csvRows(join(datasetRoot, n)).map(r => r.input.trim()))])
 const skip = new Set(named.skip.filter(existsSync).flatMap(f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).key)))
 const band = n => n < 20 ? 0 : n < 100 ? 1 : n < 300 ? 2 : 3
 const rows = csvRows(join(datasetRoot, 'real-pending'))

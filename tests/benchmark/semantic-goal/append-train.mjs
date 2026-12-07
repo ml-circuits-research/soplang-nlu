@@ -49,7 +49,7 @@ const csvRecords = file => (([h, ...rows]) => rows.filter(r => r.length > 1).map
 
 const out = join(datasetRoot, 'train')
 const stored = new Set(csvFiles(out).flatMap(f => csvRecords(f).map(r => textKey(r.context, r.input))))
-const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$/u.test(n))
+const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$|^official-eval$/u.test(n))
   .flatMap(n => csvFiles(join(datasetRoot, n))).flatMap(f => csvRecords(f).map(r => r.input.trim())))
 const sourceIds = new Map(csvFiles(join(datasetRoot, 'real-pending')).flatMap(f => csvRecords(f).map(r => [textKey(r.context, r.input), r.source_id])))
 const segments = join(datasetRoot, '../syntactic/general/real-segments/sources.jsonl')

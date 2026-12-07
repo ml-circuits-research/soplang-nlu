@@ -195,7 +195,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sg = join(data, 'semantic-goal')
   const excluded = loadExcluded(), evalTexts = loadEvalTexts()
   const addCsv = f => { const [h, ...rows] = readCsv(readFileSync(f, 'utf8')); for (const r of rows) for (const c of ['input', 'context']) if (h.indexOf(c) >= 0 && r[h.indexOf(c)]) { excluded.add(norm(r[h.indexOf(c)])); for (const p of piecesOf(r[h.indexOf(c)])) excluded.add(norm(p.text)) } }
-  for (const f of [...files(join(sg, 'benchmark-1')), ...files(join(sg, 'real-pending-eval'))].filter(f => f.endsWith('.csv'))) addCsv(f)
+  for (const f of [...files(join(sg, 'benchmark-1')), ...files(join(sg, 'real-pending-eval')), ...(existsSync(join(sg, 'official-eval')) ? files(join(sg, 'official-eval')) : [])].filter(f => f.endsWith('.csv'))) addCsv(f)
   for (const l of readFileSync(join(nlu, 'eval-results/2026-12-04-semantic-goal-1/sample.jsonl'), 'utf8').split('\n').filter(Boolean)) {
     const r = JSON.parse(l); for (const t of [r.input, ...messagesOf(r.context ?? '').map(m => m.text)]) { excluded.add(norm(t)); for (const p of piecesOf(t)) excluded.add(norm(p.text)) }
   }

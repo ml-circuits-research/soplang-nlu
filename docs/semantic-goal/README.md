@@ -106,6 +106,33 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 | Context and references (step 3, 2026-12-07) | The entity registry and five fixes, measured one by one on benchmark 1 (twenty-type judge): references right 70 → 78 of 126 (pronouns 51% → 60%; outside the text 3 → 5 of 15; earlier turn 4 → 5 of 9); wires plausible 85.2% → 85.5%; goal types agree with the labels on 72% → 82% of paired goals (format rules written as commands are now constraints); about 1.7 ms per turn, as before. [Results](../../eval-results/2026-12-07-semantic-goal-step3/README.md). |
 | Judged circuits | Every goal circuit and reference decision the judge read is in `webmeet-dataset/annotations/semantic-goal/judged/` (accepted or rejected, with grade, reason, judge, rules and date); none is kept in soplang-nlu. |
 | Real sessions without labels | 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*`, 291 of them held out. |
+| Official semantic-goal benchmark (2026-12-07) | Built and run once; see [Official semantic-goal benchmark](#official-semantic-goal-benchmark). |
+
+## Official semantic-goal benchmark
+
+**Target (owner decision of 2026-12-07).** The evaluation is built by judging our own outputs, not by labels written in
+advance. Each run draws a fresh random 10% of a fixed pool of held-out real texts, reads them, has every goal circuit
+judged for plausibility, and saves the accepted circuits in the dataset. The next run matches those exactly, with no
+LLM. After a few rounds of run, judge and dataset update, the evaluation is correct and cheap. It mirrors the syntax
+[official benchmark v4](../validation/official-benchmark.md).
+
+| Part | What it is |
+| --- | --- |
+| Pool | Held-out real user turns with their earlier context, evaluation only, found by text: the 100 rows of `webmeet-dataset/semantic-goal/benchmark-1/`, the held-out sessions of `real-pending-eval/` (oasst2 with context, WildChat, GSM8K), and the 1,600 eval-only real turns of the syntax official benchmark (`eval-results/2026-12-04-official-2/real/sample.jsonl`; an MT-Bench second turn gets its first turn as context; ARC left out for its licence). Left out: texts with credentials or contact details, and any input also on the training side (`real-pending/`, `train/`). 1,780 rows on 2026-12-07 (short 1,498, long 124, with context 158). |
+| Draw | `SOP_SG_SHARE` (default 0.1) of the pool, ordered by the SHA-256 of seed and text; a new random seed each run. |
+| Reading | brainVSS syntax (the default reader, its own installed model; readings cached per model and reused), then the rules `goal-rules` with the session, hints off. |
+| Judging | Each distinct goal circuit of a row: `label` (equals a label of its row: no LLM), `reuse` (a verdict of an earlier run under the same judge rules: no LLM), `qwen` (the local Qwen judge, wire by wire, through pworker at normal priority; its acceptance is final), `deepseek` (a goal Qwen did not accept goes once to DeepSeek through Vibe, cap `--max-usd` 5). Reference decisions (pronouns, "the X", "one", fragments) are probed by the local Qwen judge. Every verdict goes to `webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl`. |
+| Publish | Every accepted goal circuit that is no label of its row yet goes to the column `accepted_goals` (a JSON list of circuits) of its row: in `benchmark-1/`, `real-pending-eval/`, or `official-eval/<source>/` for a real turn with no row yet. All are evaluation rows, never training rows. |
+| Scores | Wires plausible (the share of the goals' own wires the judge finds plausible), goals accepted, goal type accuracy on the rows with written labels, references and pronouns right, ms per turn, the route counts, by kind of row (short, long: 100 words or more, with context), and the top causes of rejected wires as the work list for rule fixes. |
+
+```sh
+node tests/benchmark/semantic-goal/run-official.mjs all     # new random seed: prepare, read, judge, score, publish, report
+node tests/benchmark/semantic-goal/run-official.mjs score --run eval-results/<date>-semantic-goal-official-s<seed>
+(cd ../webmeet-dataset && git add semantic-goal annotations/semantic-goal/judged && git commit)
+```
+
+| Run | Rows | Wires plausible | Goals accepted | References right | Routes (label / reuse / qwen / deepseek) | DeepSeek cost |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
 
 ## Open points for the owner
 
