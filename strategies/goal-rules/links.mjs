@@ -117,6 +117,20 @@ export function typeAndLink(memory, text) {
     if (text.role !== 'request') root.speaker = text.role === 'response' ? 'assistant' : 'system'
     if (act.desire) { act.desire.home = goal; act.desire.isDesire = true }
     typeNodes(goal)
+    // Fix 5 (step 3): a reaction said just before a request in the same sentence ("Ok, how long does it last?") is a
+    // wire of the request, linked by given, not a goal of its own.
+    const before = goals.at(-1)
+    if ((goal.kind === 'task' || goal.kind === 'query') && before && (before.kind === 'acknowledgement' || before.kind === 'agreement') &&
+      before.unit.part === unit.part && (before.unit.kind === 'expressive' || before.unit.kind === 'thing') && !before.reaction) {
+      goal.reaction = before; before.attachedTo = goal
+    }
+    if (act.reaction) {
+      const w = node('expressive', {concept: null, part: unit.part.index, position: unit.position - 0.1})
+      const rg = {node: w, kind: act.reaction.kind, mood: 'statement', flags: {}, role: text.role, turn: text.turn, index: memory.goals.length - 0.1,
+        given: [], depends: [], unit, back: act.reaction.back, attachedTo: goal}
+      w.type = rg.kind; w.home = rg
+      goal.reaction = rg; goals.push(rg)
+    }
     memory.goals.push(goal); goals.push(goal)
   }
   // Constraints, and what the session carries forward (profile, preference): the new ones replace the standing ones
@@ -134,8 +148,15 @@ export function typeAndLink(memory, text) {
     link(memory, goal, goals)
     // A request said as a wish: the wish is its own wire, linked by given.
     if (goal.desire) goal.given.unshift({node: goal.desire, kind: 'desire', index: goal.index - 0.5, turn: goal.turn, role: goal.role})
+    // The reaction before it: its own wire, linked by given.
+    if (goal.reaction) {
+      const r = goal.reaction
+      r.node.isGoal = null; r.node.type = r.kind; r.node.home = goal
+      goal.given.unshift({node: r.node, kind: r.kind, index: goal.index - 0.6, turn: goal.turn, role: goal.role})
+      count(memory, 'reactionsBeforeRequests')
+    }
   }
-  return goals.filter(g => text.role === 'request' || true)
+  return goals.filter(g => !g.attachedTo)
 }
 
 // The topic of an expressive (session rule): a reaction in a turn that follows an unseen reply is about that reply,

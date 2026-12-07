@@ -88,6 +88,11 @@ export function actOf(memory, text, unit, kind, firstOfTurn) {
     if (type === 'topic') { out.topicWire = true; dropCueWords(n, opens.words) }
     else if (type === 'correction' && previous) { out.kind = 'correction'; dropCueWords(n, opens.words) }
     else if (type === 'suggestion' && (unit.mood !== 'statement' || atom(n, 'agent', 'assistant'))) { out.kind = 'suggestion'; dropCueWords(n, opens.words) }
+    // Fix 5 (step 3): "Ok, …", "Got it, …", "Sounds good, …" before a request: the request stays the goal and the
+    // reaction is a wire of its own, linked by given (no nuance lost; links.mjs).
+    else if ((type === 'acknowledgement' || type === 'agreement') && (kind === 'task' || kind === 'query') && unit.mood !== 'statement') {
+      out.reaction = finish(memory, text, unit, {kind: type, back: null}, reply, previous); dropCueWords(n, opens.words)
+    }
     else if (['commitment', 'agreement', 'acknowledgement', 'disagreement'].includes(type)) out.kind = type
     if (out.kind !== kind) return finish(memory, text, unit, out, reply, previous)
   }

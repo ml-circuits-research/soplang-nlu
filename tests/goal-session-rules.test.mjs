@@ -62,3 +62,9 @@ test('a rule written as a command after the main request is a constraint, in the
   assert.match(goals[0], /^@g1 semantic-goal\.task concept="write".*given=\$g2 given=\$g3/u)
   assert.match(goals[2], /^@g1 semantic-goal\.constraint concept="write" agent=assistant theme=\$c1/u)
 })
+
+test('"Ok, …" before a request: the request is the goal, the acknowledgement its own wire linked by given', async () => {
+  const {goals} = await run('okRequest')
+  assert.equal(goals.length, 1)
+  assert.match(goals[0], /^@g1 semantic-goal\.query concept="last".*given=\$k1\n@k1 semantic-goal\.acknowledgement concept="ok" topic=\$q1\n@q1 semantic-goal\.query possessor=assistant$/u)
+})
