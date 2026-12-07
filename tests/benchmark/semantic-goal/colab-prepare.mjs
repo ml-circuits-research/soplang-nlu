@@ -57,7 +57,7 @@ const CHECKLIST = `FORM CHECKLIST (check your answer against it before you write
 7. Every wire of a circuit is reached from @g1 through its values; a wire nothing refers to is an error. Every $id used has its own line in the same circuit.
 8. A goal that names other goals in given or depends holds, in its own string after its things, a copy of each goal it names, with that goal's things: given=$g2 needs a line "@g2 …" in the same string. A thing of the copy that is already in the string is referred to by its id, not written again; any other thing of the copy gets an id not yet used in that string (i3, i4 … when i1, i2 are taken). A copy has no given or depends of its own.
 9. Types are written in full: semantic-goal.info, semantic-goal.query, semantic-goal.task, … (the 20 types of the RULES).
-10. References: a pronoun or "the X" is bound to a thing said in the context or the same text; a reference that nothing in the session fits is an undecided reference (a query wire with the noun, or concept="it"), outside the text: never guess what it means.
+10. References: a pronoun or "the X" is bound to a thing said in the context or the same text; a reference that nothing in the session fits is an unresolved thing: a query wire with the criteria the text gives (the noun if said; else quantity=1 or several, animacy=human or nonhuman, gender), never the pronoun word, never a guess.
 `
 
 /** The answer-format line of the writer head, for one row per request with an optional short note. */

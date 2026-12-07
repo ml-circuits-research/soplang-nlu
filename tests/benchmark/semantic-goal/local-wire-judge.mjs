@@ -254,7 +254,7 @@ none      it is no reference: "it" in "it rains", a generic "you" or "they", or 
 }
 function rightPrompt(row, d) {
   const k = row.pieces.indexOf(d.piece) + 1
-  const loc = !d.chosen ? 'nothing: it is left as an undecided reference (a query for the word itself, the thing is outside the text)'
+  const loc = !d.chosen ? 'nothing: it is left unresolved (a query wire with the criteria the text gives, to be found later; the thing is outside the text)'
     : d.chosen === 'the unseen reply' ? "the assistant's earlier reply, or something said in it, which is not shown (outside the text)"
     : `«${d.chosen}», ${d.at?.samePiece ? `named in the same sentence ${k}` : d.at?.sameTurn ? `named in sentence ${row.pieces.indexOf(d.at.piece) + 1} of the input` : `named in an earlier message («${clip(d.at?.piece ?? '', 160)}»)`}`
   return `You read a user's message in a chat session and check what a program decided one word refers to.

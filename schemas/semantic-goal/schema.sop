@@ -19,7 +19,9 @@
 # of (`whole`, "one of the actors"); a wire with none of
 # them is a fragment. The head word of an action or a state (`concept`) has the arguments its valency needs (lexicon
 # en.valency, read by lib/semantic-goal.mjs): a doer (`subject`: agent), what it is done to (`object`: theme or topic),
-# and for a state or a passive the thing in the state (`holder`: theme or agent).
+# and for a state or a passive the thing in the state (`holder`: theme or agent). A query wire with no content key but
+# with criteria (a number, animacy, gender, a property, a possessor, a role; not `asked`) is complete: an unresolved
+# thing, to be found from the context first, then from a knowledge base (lib/semantic-goal.mjs checkComplete).
 @semantic-goal.wire core.type of=semantic-goal.wire closed=true content=concept content=name content=text content=either content=topic content=whole
 
 # Content.
@@ -44,6 +46,14 @@
 @semantic-goal.wire.minimum core.slot of=semantic-goal.wire key=minimum kind=integer
 # At most this many.
 @semantic-goal.wire.maximum core.slot of=semantic-goal.wire key=maximum kind=integer
+# Criteria of a thing the text does not identify (owner, 2026-12-07; docs/semantic-goal/form.md, "Unresolved things"):
+# a pronoun or pointing word that nothing in the text or the session fits is written as a query wire with no head word
+# that holds the criteria the text gives: its number (quantity=1 or several), and from the pronoun its animacy and its
+# gender. "Can you fix it?" with nothing before: theme=$q1, @q1 semantic-goal.query quantity=1 animacy=nonhuman.
+# Animacy: human for a person ("he", "she", "who"), nonhuman for a thing or an animal ("it", "this", "that").
+@semantic-goal.wire.animacy core.slot of=semantic-goal.wire key=animacy enum=human enum=nonhuman
+# Grammatical gender of a person pronoun ("he": male, "she": female); never guessed from a name.
+@semantic-goal.wire.gender core.slot of=semantic-goal.wire key=gender enum=female enum=male
 # The unit a quantity is measured in: "8 ounces of milk" is concept="milk" quantity=8 unit="ounce"; "the volume in
 # cubic feet" is concept="volume" unit=$t1 (a unit with a describing word gets a wire).
 @semantic-goal.wire.unit core.slot of=semantic-goal.wire key=unit kind=string kind=ref type=semantic-goal.wire

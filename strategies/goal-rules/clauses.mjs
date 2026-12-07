@@ -292,6 +292,7 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
     necessity: auxRows.some(r => one(r, 'modality') === 'necessity'),
     discourse_only: !verbWord && !complements.length && !relations.length && !subjectId && discourse.length > 0,
     quantity_asked: hasSequence(subtree, ['how', 'many']) || hasSequence(subtree, ['how', 'much']),
+    amount_asked: hasSequence(subtree, ['how', 'much']),
     user_subject: isClass(subjectHead, 'pronoun', 'person', 'user') && one(rowOf(subjectHead, 'pronoun'), 'case') === 'subject',
     wish_verb: wish,
     receive_verb: one(verbRow(mainVerb(verbWord).lemma), 'receive') === 'yes',
@@ -525,7 +526,8 @@ function event(info) {
   // Relations: a linking word gives a role by linking.sop or stays as its own key.
   for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, n, r)
   if (info.facts.quantity_asked && !has(n, 'theme') && !nominalHas(n, 'quantity')) {
-    put(n, 'theme', {node: node('thing', {sign: 'new', slots: [['quantity', {atom: 'asked'}]], part: ctx.part.index, position: n.position})})
+    // "How much will he spend?": what is measured is open; its head word is the amount asked (form.md, "Unresolved things").
+    put(n, 'theme', {node: node('thing', {sign: 'new', concept: info.facts.amount_asked ? AMOUNT : null, slots: [['quantity', {atom: 'asked'}]], part: ctx.part.index, position: n.position})})
   }
   // "Which books did Tolkien write?": the thing asked is the goal, the action its property (settled case 2).
   const askedThing = n.slots.find(([k, v]) => (k === 'theme' || k === 'agent') && v.node?.kind === 'thing' && v.node.asked)
@@ -775,6 +777,8 @@ function relation(info, n, r) {
   for (const v of decorate(values, out)) put(n, role, v)
 }
 
+// The head word of what "how much" asks when no noun says what is measured: the amount (form.md, "Unresolved things").
+const AMOUNT = 'amount'
 const verbAtOf = (ctx, clause) => (ctx.pos.get(clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1
 // ---- "is", "are": the description is the concept, or the question is the thing itself
 function copula(info) {
@@ -795,6 +799,19 @@ function copula(info) {
   if (subject && !questionHead(subject) && info.modifiers.some((m, i) => askedRun(lower(m.text), lower(info.modifiers[i + 1]?.text)))) {
     const t = asThing(convertArg(ctx, subject.id, 'subject', null, info))
     if (t) return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+  }
+  // "How much is it?", "How much is the ticket?": the amount asked of the thing (form.md, "Unresolved things"); the
+  // dimension (a price, a weight, a time) is left open unless a noun says it.
+  const much = info.modifiers.findIndex((m, i) => lower(m.text) === 'how' && lower(info.modifiers[i + 1]?.text) === 'much')
+  if (much >= 0 && subject && !questionHead(subject) && !comps.length) {
+    const t = asThing(convertArg(ctx, subject.id, 'subject', null, info))
+    if (t) {
+      const amount = node('thing', {sign: 'new', concept: AMOUNT, part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0})
+      put(amount, 'quantity', {atom: 'asked'})
+      put(amount, 'possessor', {node: t})
+      info.modifiers = info.modifiers.filter((m, i) => i !== much && i !== much + 1)
+      return {node: moveOnto(amount), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+    }
   }
   // "What show is on tomorrow night?": the thing asked, with what is said of it.
   if (subject && questionDependent(subject) && !comps.some(c => questionHead(c) || questionDependent(c))) {

@@ -30,7 +30,7 @@ import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {readerInput} from '../../lib/syntax.mjs'
-import {parseGoalCircuit, reachable} from '../../lib/semantic-goal.mjs'
+import {parseGoalCircuit, reachable, unresolvedThing} from '../../lib/semantic-goal.mjs'
 import {baseForms, nounBase, rowOf} from '../../lib/goal-words.mjs'
 import {piecesOf} from '../goal-rules/pieces.mjs'
 import {messagesOf} from '../../lib/goal-session.mjs'
@@ -74,6 +74,13 @@ function matches(word, value) {
 }
 
 const unq = raw => { try { return JSON.parse(raw) } catch { return raw.slice(1, -1) } }
+/** An unresolved thing (lib/semantic-goal.mjs unresolvedThing) whose criteria are those of the pronoun: number, animacy, gender. */
+const unresolvedFits = (w, pr) => {
+  if (!unresolvedThing(w)) return false
+  const atom = key => w.slots.find(([k]) => k === key)?.[1] ?? null
+  const animacy = pr.referent === 'person' ? 'human' : pr.referent === 'thing' ? 'nonhuman' : null
+  return atom('quantity') === (pr.plural ? 'several' : '1') && atom('animacy') === animacy && atom('gender') === (pr.gender ?? null)
+}
 const valueOf = (w, key) => w.slots.filter(([k, r]) => k === key && r.startsWith('"')).map(([, r]) => unq(r))
 const PLURAL_Q = new Set(['several', 'all', 'some', 'many', 'few', 'both', 'more'])
 function isGroup(wire) {
@@ -197,8 +204,9 @@ export function rowLabels({context = '', input, goals, refs = null}) {
     }
     for (const p of pron) {
       if (mine.length === 0) continue
-      // a pronoun the goals keep as its own word (`concept="it"`): undecided, outside the piece
-      if (mine.some(g => g.wires.some(w => valueOf(w, 'concept').some(c => lower(c) === p.w)))) { ref[p.i] = OUTSIDE; person[p.i] = PERSONS.indexOf(p.pr.plural ? 'group' : 'third'); continue }
+      // a pronoun the goals keep as its own word (`concept="it"`, the form before 2026-12-07) or as an unresolved thing
+      // with the pronoun's criteria (`quantity=1 animacy=nonhuman`): undecided, outside the piece
+      if (mine.some(g => g.wires.some(w => valueOf(w, 'concept').some(c => lower(c) === p.w) || unresolvedFits(w, p.pr)))) { ref[p.i] = OUTSIDE; person[p.i] = PERSONS.indexOf(p.pr.plural ? 'group' : 'third'); continue }
       const cands = extra.filter(k => fits(p.pr, k))
       const sameKind = pron.filter(q => q.pr.plural === p.pr.plural && q.pr.referent === p.pr.referent)
       if (!cands.length) {

@@ -19,7 +19,7 @@ belief-desire-intention):
 - intention: note the speaker's plan ("I'm going to Paris next week", "I plan to");
 - opinion: note a judgement ("I think it's too formal", "this is great");
 - query: find (a question whose answer is to be found; or a thing that should already exist: "the", "my", "this", a
-  name, a pronoun; an undecided reference "it" with nothing before is `query concept="it"`);
+  name, a pronoun; a thing the text does not identify is a query with its criteria, see UNRESOLVED THINGS);
 - task: do or produce (a request that needs work; a thing a request must make; a question to be worked out from
   statements given with it, as a word problem);
 - suggestion: weigh a soft directive, not an order ("maybe try", "you could", "how about");

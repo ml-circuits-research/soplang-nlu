@@ -10,6 +10,24 @@ const LETTER = {info: 'i', query: 'q', task: 't', constraint: 'c', expressive: '
   disagreement: 'z', acknowledgement: 'k', topic: 'h'}
 const rank = key => { const i = goalSchema.order.indexOf(key); return i < 0 ? 1e6 : i }
 
+// The unseen reply (settled case 24): the assistant's reply, which no text of the session holds; both values come from
+// the session, not from words of the text.
+const REPLY_SLOTS = [['concept', JSON.stringify('reply')], ['possessor', 'assistant'], ['inferred', 'concept'], ['inferred', 'possessor']]
+/** The criteria a pronoun or pointing word gives of the thing it stands for (its row of lexicon/en.goal): number
+ * (quantity=1 or several), animacy (a person: human; a thing: nonhuman), gender. "it": quantity=1 animacy=nonhuman. */
+export function criteriaOf(n) {
+  const out = []
+  if (n.number === 'singular') out.push(['quantity', '1'])
+  else if (n.number === 'plural') out.push(['quantity', 'several'])
+  if (n.referent === 'person') out.push(['animacy', 'human'])
+  else if (n.referent === 'thing') out.push(['animacy', 'nonhuman'])
+  if (n.gender) out.push(['gender', n.gender])
+  return out
+}
+/** An event of the verb "be" that holds no description: its head word is "be" (a place, a time, what exists). */
+const needsBe = n => n.kind === 'event' && (n.copula || n.be) && !n.names.length &&
+  !n.slots.some(([k]) => k === 'topic' || k === 'either' || k === 'whole')
+
 /** A thing that needs no wire: one word names it. */
 export function oneWord(n) {
   if (n.isGoal || n.kind !== 'thing' || n.slots.length) return null
@@ -29,15 +47,20 @@ export function writeGoal(memory, goal) {
   let goalNumber = 0
   const name = n => {
     if (ids.has(n)) return ids.get(n)
-    const id = n.isGoal ? 'g' + ++goalNumber : (LETTER[n.type] ?? 'i') + (counters[n.type] = (counters[n.type] ?? 0) + 1)
+    const t = n.kind === 'ref' ? 'query' : n.type
+    const id = n.isGoal ? 'g' + ++goalNumber : (LETTER[t] ?? 'i') + (counters[t] = (counters[t] ?? 0) + 1)
     ids.set(n, id); order.push(n)
     return id
   }
   const render = (n, withLinks) => {
     const slots = []
-    // A reference to the unseen reply is a thing the assistant said (settled cases 14 and 17).
-    if (n.kind === 'ref') return [['concept', JSON.stringify(n.word)], ...(n.outsideOf === 'reply' ? [['possessor', 'assistant']] : [])]
+    // A reference nothing in the text fits: an unresolved thing, written as the criteria the pronoun gives, never the
+    // pronoun itself (owner, 2026-12-07; form.md, "Unresolved things"). A pointing word at the unseen reply is that
+    // reply (settled case 24).
+    if (n.kind === 'ref') return n.outsideOf === 'reply' ? REPLY_SLOTS : criteriaOf(n)
     if (n.concept) slots.push(['concept', JSON.stringify(n.concept)])
+    // Copula with no description: the verb "be" (owner, 2026-12-07: every statement has a verb).
+    else if (needsBe(n)) slots.push(['concept', JSON.stringify('be')])
     for (const w of n.names) slots.push(['name', JSON.stringify(w)])
     if (n.kind === 'attachment') slots.push(['text', JSON.stringify(n.text)])
     if (n.tense) slots.push(['tense', n.tense])
@@ -49,6 +72,8 @@ export function writeGoal(memory, goal) {
     if (n.speakerValue) slots.push(['speaker', n.speakerValue.atom ?? '$' + name(n.speakerValue.node)])
     if (n.hypothetical) slots.push(['mood', 'hypothetical'])
     if (n.pluralOnly && n.kind === 'thing' && !n.slots.some(([k]) => k === 'quantity')) slots.push(['quantity', 'several'])
+    // "the red one" with nothing before: an unresolved thing with its number (and what is said of it).
+    else if (n.undecided && n.kind === 'thing' && !n.concept && !n.slots.some(([k]) => k === 'quantity')) slots.push(...criteriaOf(n).filter(([k]) => k === 'quantity'))
     for (const [key, value] of n.slots) for (const v of expand(value)) {
       const kinds = goalSchema.slots[key]?.kinds ?? []
       if (v.atom) slots.push([key, v.atom])
@@ -86,7 +111,8 @@ export function writeGoal(memory, goal) {
     lines.set(id, null)
     const slots = render(n, withLinks)
     // A thing of the goal itself that was said in an earlier turn is found, whatever its type there (session rule).
-    const type = own && n.kind !== 'attachment' && n.home && n.home !== goal && n.home.turn < goal.turn ? 'query' : n.type ?? 'info'
+    // An unresolved reference is a thing to find (query), wherever it stands (also as the speaker of reported speech).
+    const type = own && n.kind !== 'attachment' && n.home && n.home !== goal && n.home.turn < goal.turn || n.kind === 'ref' ? 'query' : n.type ?? 'info'
     lines.set(id, ['@' + id + ' semantic-goal.' + type, ...slots.map(([k, v]) => k + '=' + v)].join(' '))
     for (const [, v] of slots) if (v.startsWith('$')) {
       const target = [...ids].find(([, i]) => i === v.slice(1))?.[0]

@@ -158,9 +158,9 @@ test('changed input: renaming a person throughout changes only that name', async
   }
 })
 
-test('changed input: without the sentence that names a thing, its later mention becomes a query for that word', async () => {
+test('changed input: without the sentence that names a thing, its later mention becomes an unresolved query with its criteria', async () => {
   const {goals} = await goalsOf({context: '', input: 'Where does she live?', strategy: goalRules, reader: stubReader()})
-  assert.equal(goalCore(goals[0].sop), goalCore('@g1 semantic-goal.query concept="live" tense=present agent=$q1 location=asked\n@q1 semantic-goal.query concept="she"'))
+  assert.equal(goalCore(goals[0].sop), goalCore('@g1 semantic-goal.query concept="live" tense=present agent=$q1 location=asked\n@q1 semantic-goal.query quantity=1 animacy=human gender=female'))
   const fix = await goalsOf({context: '', input: 'Can you fix it?', strategy: goalRules, reader: stubReader()})
   assert.equal(goalCore(fix.goals[0].sop), goalCore(row(10).goals[0]))
 })

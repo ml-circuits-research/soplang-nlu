@@ -203,7 +203,8 @@ export function typeAndLink(memory, text) {
 }
 
 // The topic of an expressive (session rule): a reaction in a turn that follows an unseen reply is about that reply,
-// written as a thing to find that the assistant said (`@q1 semantic-goal.query possessor=assistant`), never a copy of
+// written as the reply to be found (`@q1 semantic-goal.query concept="reply" possessor=assistant inferred=concept
+// inferred=possessor`), never a copy of
 // the earlier request; after a response text, it is about the latest goal of that response; in the first text, none.
 function topicOf(memory, goal, text) {
   const reply = memory.goals.filter(g => g.turn === goal.turn - 1 && g.role === 'response' && g.kind !== 'expressive')
@@ -216,9 +217,11 @@ function topicOf(memory, goal, text) {
   const choice = decide(memory, 'expressive-topic', reply.map(g => ({label: g.node.concept ?? g.kind, value: g})), {rule: 'latest', part: goal.unit.part})
   if (choice) put(goal.node, 'topic', {node: choice.value.node})
 }
-/** The assistant's reply that the session does not hold: a thing to find, said by the assistant. */
+/** The assistant's reply that the session does not hold: a thing to find, the reply of the assistant; both values come
+ * from the session, not from words of the text (settled case 24, owner 2026-12-07). */
 export function unseenReply(goal) {
-  const n = node('thing', {sign: 'known', type: 'query', part: goal.unit.part.index, position: -1, home: goal})
+  const n = node('thing', {sign: 'known', type: 'query', part: goal.unit.part.index, position: -1, home: goal, concept: 'reply',
+    inferred: new Set(['concept', 'possessor'])})
   put(n, 'possessor', {atom: 'assistant'})
   return n
 }

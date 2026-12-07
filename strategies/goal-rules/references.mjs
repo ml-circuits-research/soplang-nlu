@@ -326,7 +326,7 @@ function bindOne(memory, n) {
   if (n.partitive) {
     // "one of the cookies": one of the things named after "of".
     const source = resolved({node: n.partitive})?.node
-    n.concept = source?.concept ?? (n.number === 'plural' ? 'ones' : 'one')
+    n.concept = source?.concept ?? null   // "one of them" with them unresolved: the whole says it
     if (!n.slots.some(([k]) => k === 'quantity') && n.number !== 'plural') n.slots.unshift(['quantity', {num: 1}])
     return
   }
@@ -334,7 +334,9 @@ function bindOne(memory, n) {
     .filter(t => t && t !== n && t.kind === 'thing' && t.concept && !t.refKind)
   const unique = [...new Set(candidates)]
   const choice = decide(memory, 'one-anaphora', unique.map(t => ({label: t.concept, value: t})), {rule: 'latest', part: {index: n.part}})
-  if (!choice) { n.concept = n.number === 'plural' ? 'ones' : 'one'; n.undecided = true; count(memory, 'undecidedReferences'); return }
+  // Nothing fits: an unresolved thing with the criteria the text gives (its number, what is said of it), never the
+  // word "one" (form.md, "Unresolved things").
+  if (!choice) { n.undecided = true; count(memory, 'undecidedReferences'); return }
   const source = choice.value
   n.concept = source.concept
   n.copiedFrom = source
