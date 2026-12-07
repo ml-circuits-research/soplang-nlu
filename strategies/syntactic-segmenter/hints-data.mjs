@@ -15,6 +15,8 @@
 //           Found by counting: a goal circuit of the piece refers to an entity (a wire with a concept or name, or a quoted
 //           name) more often than the piece says its word; the extra reference is the pronoun's. Agreement (number, a
 //           name or not) filters the entities; a pronoun gets a label only when exactly one entity fits.
+//           Rows made by judging (train/by-judging/, train-by-judging.mjs) carry a `refs` column, the reference decisions
+//           of the rules accepted by the judge: there the label is that decision, and nothing is counted.
 //   person  the person or group of the referent: speaker (I, me, my), addressee (you), third (a single thing or person),
 //           group (we, they, a plural or several). At pronouns (by the word, and for "they" by its entity) and at the
 //           words of things in the goals (group when the wire says quantity=several/all/some/many or a number above 1).
@@ -98,7 +100,20 @@ function goalsOf(header, r) {
   return out
 }
 
-export function rowLabels({context = '', input, goals}) {
+/** The judged reference decisions of a row (the `refs` column of the rows made by judging, train-by-judging.mjs): for
+ * each piece text, a list of {word, n (its occurrence in the piece), refers: same|outside|none, antecedent}; null when
+ * the row has no such column (the counting below is used then). */
+function refsOf(header, r) {
+  const i = header.indexOf('refs')
+  if (i < 0 || !r[i]) return null
+  let list
+  try { list = JSON.parse(r[i]) } catch { return null }
+  const m = new Map()
+  for (const d of list) if (d.kind === 'reference' && d.word) { if (!m.has(d.piece)) m.set(d.piece, []); m.get(d.piece).push(d) }
+  return m
+}
+
+export function rowLabels({context = '', input, goals, refs = null}) {
   const pieces = piecesOf(input).filter(p => !p.attachment).map(p => ({text: p.text, ...readerInput(p.text)}))
   const contextWords = new Set(messagesOf(context).flatMap(m => readerInput(m.text).words.map(lower)))
   // Anchor each goal to a piece: the first piece (at or after the previous goal's) that holds a word of its own head.
@@ -157,6 +172,27 @@ export function rowLabels({context = '', input, goals}) {
       if (pr.plural) return e.group || wordsOfKey(k).length > 1 && e.name || [...contextWords, ...P.words.map(lower)].some(w => nounBase(w).plural && wordsOfKey(k).includes(nounBase(w).lemma))
       return !e.group
     }
+    if (refs) {
+      // judged decisions: the label is the accepted decision itself (no counting)
+      const judged = refs.get(P.text) ?? [], seenWord = new Map()
+      for (const p of pron) {
+        const k = (seenWord.get(p.w) ?? 0) + 1; seenWord.set(p.w, k)
+        const d = judged.find(x => lower(x.word) === p.w && (x.n ?? 1) === k)
+        if (!d) continue
+        if (d.refers === 'none') ref[p.i] = NONE
+        else if (d.refers === 'outside') ref[p.i] = OUTSIDE
+        else {
+          const ante = lower(String(d.antecedent ?? '').split('[')[0]).split(/[\s-]+/u).filter(Boolean)
+          const occ = []
+          for (let j = 0; j < n; j++) if (j !== p.i && ante.length && ante.some(v => matches(P.words[j], v))) occ.push(j)
+          if (!occ.length) continue
+          const before = occ.filter(j => j < p.i)
+          ref[p.i] = before.length ? before.at(-1) : occ[0]
+        }
+        person[p.i] = PERSONS.indexOf(p.pr.plural ? 'group' : 'third')
+      }
+      pron.length = 0
+    }
     for (const p of pron) {
       if (mine.length === 0) continue
       // a pronoun the goals keep as its own word (`concept="it"`): undecided, outside the piece
@@ -214,7 +250,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (excluded.has(norm(input))) { stats.rowsExcluded++; continue }
       const sid = r[header.indexOf('source_id')] || input
       const split = parseInt(createHash('sha1').update(sid).digest('hex').slice(0, 8), 16) % 10 === 0 ? 'eval' : 'train'
-      for (const p of rowLabels({context, input, goals: goalsOf(header, r)})) {
+      for (const p of rowLabels({context, input, goals: goalsOf(header, r), refs: refsOf(header, r)})) {
         stats.pieces++
         if (!p.words.length || p.words.length > 160) continue
         if (excluded.has(norm(p.text)) || evalTexts.excluded(p.text)) { stats.piecesExcluded++; continue }

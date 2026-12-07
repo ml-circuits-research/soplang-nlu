@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Training data for the semantic-goal heads of syntacticSegmenter by judging our own outputs (owner 2026-12-07):
+# batches of tests/benchmark/semantic-goal/train-by-judging.mjs until every rare goal type has its target of accepted
+# goals and the reference decisions theirs, until the pool is used up, or until the file STOP appears in
+# .local-data/semantic-goal/train-by-judging/. Each batch: brainVSS reading (CPU, at most 6 shards), the rules, the local
+# Qwen judge through pworker at low priority (40: normal-priority evaluation work goes first), DeepSeek once for
+# Qwen's rejections (cap per batch), accepted goals and reference decisions as training rows. After each batch its own
+# paths are committed (no push; the coordinator pushes). A batch stopped half way is continued (it is resumable).
+# Usage: semantic-train-loop.sh [maxBatches=200] [size=200] [shards=6] [maxUsdPerBatch=3]
+set -euo pipefail
+cd /home/salboaie/work/sopworlds/soplang-nlu
+maxBatches=${1:-200}; size=${2:-200}; shards=${3:-6}; maxUsd=${4:-3}
+export SOP_LLM_URL=http://127.0.0.1:18080/u/qwen SOP_LLM_PURPOSE=sop:semantic-train-judge SOP_LLM_PRIORITY=low
+work=.local-data/semantic-goal/train-by-judging
+trailer=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01VCvMG5a8E7rQ8Xiby4yw2k'
+tool=tests/benchmark/semantic-goal/train-by-judging.mjs
+node "$tool" pool
+for ((k = 0; k < maxBatches; k++)); do
+  [ -e "$work/STOP" ] && { echo "STOP file found ($(date -Is))"; break; }
+  node "$tool" status > /dev/null && status=0 || status=$?
+  [ "$status" = 3 ] && { echo "targets reached or pool used up ($(date -Is))"; break; }
+  # the next batch: the first one without a report (a batch stopped half way is continued)
+  n=1; while [ -e "eval-results/2026-12-07-train-by-judging/batches/b$(printf %04d "$n").json" ]; do n=$((n + 1)); done
+  name=b$(printf %04d "$n")
+  echo "batch $name ($(date -Is))"
+  if ! node --max-old-space-size=8000 "$tool" batch "$n" --size "$size" --shards "$shards" --max-usd "$maxUsd"; then
+    fails=$((${fails:-0} + 1)); echo "batch $name failed ($fails in a row; $(date -Is))"
+    [ "$fails" -ge 3 ] && exit 1
+    continue
+  fi
+  fails=0
+  run=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$work/$name/meta.json','utf8')).run)")
+  git add eval-results/2026-12-07-train-by-judging
+  git commit -q -m "Semantic-goal training by judging, batch $name: counts and progress$trailer" -- eval-results/2026-12-07-train-by-judging || true
+  (cd ../webmeet-dataset && git add semantic-goal/train/by-judging "annotations/semantic-goal/judged/$run.jsonl" 2>/dev/null || true
+   git commit -q -m "Semantic-goal training rows by judging, batch $name: accepted goals and reference decisions (local Qwen, DeepSeek appeals); verdicts in the store$trailer" -- semantic-goal/train/by-judging "annotations/semantic-goal/judged/$run.jsonl" || true)
+done
+echo "done ($(date -Is))"
