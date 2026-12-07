@@ -41,15 +41,17 @@ Owner's decisions on the design (2026-11-28): kinds keep the station-HMM posteri
 negatives are the judges' rejections plus one-edit corruptions; D = 1024 with blocks for long texts; start with B0
 and B1. Similarity of meaning between words and normalising structure variants are deferred.
 
-## The installed model (2026-12-05)
+## The installed model (2026-12-07)
+
+brainVSS is **the default, recommended syntax strategy** of the package (owner decision 2026-12-07). Where it stands,
+why it fails on long pieces, and what is still open: **[Status and open ideas](status-and-ideas.md)**.
 
 | Item | Value |
 | --- | --- |
-| Model | c19 (model 19, with the contextual word-role channel), file `v16ns-ka-c19-slim`, 45.5 MB, installed 2026-12-05 23:58 |
-| Official v3 | NLU 91.6%, real pieces 73.1%, normal text 74.7% (spaCy 89.1%, 82.3%, 83.6%) |
-| Why this one | Best brainVSS on both parts: +9 NLU messages and +3.5 points of normal text over c17ns (model 17) |
-| Open | Its word-role tagger needs the owner's decision ([Changes against the book](book-changes.md#all-departures-at-a-glance-2026-12-05)) |
-| Reading | One reading by default (greedy, beam as fallback), up to three on request; CPU only |
+| Model | c24 (training run 24: c23's recipe plus 28,627 targeted real-text rows), file `v24-ka-c24-slim`, 49 MB, installed 2026-12-07 |
+| Official v4, seed 53835861 | NLU 97.4%, normal text 87.9%, 21-40 words 78.6%, 41+ words 63.6% (combVSS 97.9%, 87.1%, 77.1%, 36.4%; spaCy 90.9%, 85.9%, 64.3%, 54.5%) |
+| Official v3 (frozen sample) | NLU 96.5%, normal text 87.9%, 21-40 words 80.7%, 41+ words 59.1% |
+| Reading | One reading by default (beam 8 + first-reading selector), up to three on request; long pieces cut at quotes, brackets, colons and line breaks; CPU only, median 654 ms per text |
 
 What changed to get there, with numbers: [The models](models.md). How it reads: [How the reader reads](reader.md).
 
@@ -90,7 +92,9 @@ Read them in this order; each ends with a link to the next. Pages 1-6 describe t
 4. [Long texts: cut, read, join](long-texts.md): the tiny cutter and cut-then-read, measured on 50 long texts.
    *Explanation.* With it: [syntacticSegmenter](syntactic-segmenter.md), one small model for syntax hints (word role,
    clause cut, noun phrases, slots, ties) in place of the c19 tagger and the tiny cutter (owner decision 2026-12-06).
-5. [The plan](plan.md): toward 95% on normal text, the failure causes and the next steps; the earlier plan E1-E6.
+5. [Status and open ideas](status-and-ideas.md): where syntax stands now (models, numbers by length, speed, size), the
+   error causes on long pieces and the open ideas with cost and expected gain. *Reference and Explanation.*
+   [The plan](plan.md): toward 95% on normal text, the failure causes and the next steps; the earlier plan E1-E6.
    *Explanation.*
 6. [Changes against the book](book-changes.md): every departure from the book, with why and the evidence; the
    root-cause findings of 2026-11-30. *Reference.*

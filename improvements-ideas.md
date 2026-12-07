@@ -10,6 +10,8 @@ dependence on external knowledge worlds, from syntactic analysis only. The measu
 whose circuit a judge accepts (L8, or equal to the label: L9, or replacing it: L10). The aim is as high as
 possible, ideally over 99%.
 
+Syntax status and open ideas (2026-12-07): [docs/brainvss/status-and-ideas.md](docs/brainvss/status-and-ideas.md).
+
 ## Current readers (2026-12-03)
 
 spaCy, rVSS and brainVSS are the active readers. hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history. The two trained readers keep using the shared station model.
@@ -158,6 +160,14 @@ messages, where it does worse.
   learned gates, per-world readers and abstention were not carried over.
 
 ## In progress
+
+- **brainVSS is the default syntax strategy; syntax parked (owner, 2026-12-07).** After official v4 seed 53835861
+  (brainVSS c24 normal text 87.9% vs combVSS 87.1%, NLU 97.4 vs 97.9, 21-40 words 78.6 vs 77.1, 41+ 63.6 vs 36.4,
+  654 vs 614 ms median) brainVSS is the default, recommended strategy; combVSS stays supported and measured. Syntax work
+  is parked (focus: semantic-goal). Where it stands, the causes of the long-piece failures (240 failures by hand: coordination
+  scope 53, roles 26, layout 24, attachment 20, clause form 20; cut errors 2) and the open ideas with cost and gain:
+  **[Syntax status and open ideas](docs/brainvss/status-and-ideas.md)**
+  (`eval-results/2026-12-07-brainvss-long-errors/`).
 
 - **Four strategies, official v4 (2026-12-06 evening).** Owner: supported = rVSS, brainVSS, combVSS (new, brainVSS +
   rVSS with the chooser; `strategies/brainvss` is now brainVSS alone), spaCy as reference; the rest archived. Official
