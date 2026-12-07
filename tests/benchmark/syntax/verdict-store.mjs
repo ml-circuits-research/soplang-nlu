@@ -123,7 +123,7 @@ export function publishVariants(lines, {dataset = DATASET_DIR, dryRun = false, e
   for (const line of lines) {
     if (!line || line.verdict !== 'accepted' || line.judge === 'agreement') continue
     counts.accepted++
-    if (qwenOnly(line)) { counts.qwenOnly++; continue }
+    // local Qwen acceptances are variants too (owner, 2026-12-07: L10 = every accepted circuit that differs from the label)
     if (evaluation.has(line.text)) { counts.evaluation++; continue }
     const list = wanted.get(line.text) ?? wanted.set(line.text, []).get(line.text)
     if (!list.some(other => other.core === line.core)) list.push(line)
