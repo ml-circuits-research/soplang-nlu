@@ -11,7 +11,7 @@
 //   publishVariants(lines)        adds the accepted circuits as variants of their rows
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {packageRoot, defaultRegistryDir, readRegistry, addToRegistry, lookup, normalForm, writeJsonl, readCsv, readLabels, writeLabels, labelLine, addVariant, isVariant} from './lib.mjs'
+import {packageRoot, defaultRegistryDir, readRegistry, addToRegistry, lookup, normalForm, writeJsonl, readCsv, readLabels, writeLabels, labelLine, addVariant, isVariant, filesWithTexts} from './lib.mjs'
 
 export const STORE_DIR = defaultRegistryDir
 export const DATASET_DIR = resolve(packageRoot, '../webmeet-dataset')
@@ -123,7 +123,7 @@ export function publishVariants(lines, {dataset = DATASET_DIR, dryRun = false, e
   }
   if (!wanted.size) return counts
   for (const part of ['nlu', 'syntactic']) {
-    const labels = readLabels(join(dataset, part))
+    const labels = readLabels(join(dataset, part), filesWithTexts(join(dataset, part), new Set(wanted.keys())))
     const changes = new Map()
     for (const [text, list] of wanted) {
       if (!labels.files.has(text) || part === 'nlu' && labels.files.get(text).startsWith('long-texts/')) continue
@@ -178,7 +178,7 @@ export function readPairs(files) {
  */
 export function splitPairs(files, {labels = true, dataset = DATASET_DIR} = {}) {
   const pairs = readPairs(files), texts = new Set(pairs.map(p => p.text)), store = readStore({texts})
-  const parts = labels ? ['nlu', 'syntactic'].map(part => readLabels(join(dataset, part))) : []
+  const parts = labels ? ['nlu', 'syntactic'].map(part => readLabels(join(dataset, part), filesWithTexts(join(dataset, part), texts))) : []
   const known_ = [], todo = [], counts = {pairs: pairs.length, known: 0, label: 0, todo: 0}
   for (const p of pairs) {
     const {normal, normalSop, ...given} = p

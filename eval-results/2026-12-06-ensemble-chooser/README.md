@@ -190,13 +190,17 @@ cat $L/dev.[0-9].jsonl $L/seg.[0-9].jsonl > $E/fit.pools.jsonl; cat $L/official.
 for i in $(seq 0 7); do node $D/augment.mjs $M $E/fit.pools.jsonl $E/fit.aug.$i.jsonl $i/8 & done; wait
 cat $E/fit.aug.*.jsonl | node $D/features-ens.mjs > $E/fit.features.jsonl
 ~/nlp-venv/bin/python eval-results/2026-12-06-reranker/segscore.py --f0 .local-data/syntactic-segmenter/f0 --f1 .local-data/syntactic-segmenter/f1 --oof < $E/fit.features.jsonl > $E/fit.scored.jsonl
-node $D/seg-pairs.mjs $E/fit.features.jsonl $L/seg-verdicts.jsonl all > $E/seg-pairs-all.jsonl
-node eval-results/2026-12-05-one-judge/make-packets.mjs $D/packets/seg-ens --pairs $E/seg-pairs-all.jsonl && bash eval-results/2026-12-05-one-judge/judge-dir.sh $D/packets/seg-ens
-node eval-results/2026-12-06-reranker/join-verdicts.mjs $E/seg-pairs-all.jsonl $D/packets/seg-ens > $E/seg-ens-verdicts.jsonl
-~/nlp-venv/bin/python $D/fit-ens.py $E/fit.scored.jsonl $L/seg-verdicts.jsonl,$E/seg-ens-verdicts.jsonl $D/fit.json ens-noforce 2
+# verdicts: the verdict store of the dataset (webmeet-dataset/annotations/syntax/v1/judged/; since 2026-12-07 no
+# verdict file is kept here); the candidates it lacks are judged by the owner's scheme and written into it
+node $D/seg-pairs.mjs $E/fit.features.jsonl /dev/null all > $E/seg-pairs-all.jsonl
+V="node --max-old-space-size=16000 tests/benchmark/syntax/verdicts.mjs"
+$V todo $E/seg-pairs-all.jsonl $E/seg-todo.jsonl
+bash eval-results/2026-12-06-noise-revisit/hybrid-judge.sh $E/seg-todo.jsonl $E/judge-seg-ens $(date +%F)-chooser
+~/nlp-venv/bin/python $D/fit-ens.py $E/fit.scored.jsonl <($V lookup $E/seg-pairs-all.jsonl) $D/fit.json ens-noforce 2
 # install: the "chooser" of fit.json -> $M/first-reading-ens.json (= chooser.json)
 for i in $(seq 0 11); do node $D/read-ens.mjs .local-data/brainvss/reranker/official.texts.jsonl $i/12 $E/read/read.$i.jsonl & done; wait
-bash $D/judge.sh            # reader, verdicts (base, new, 3 votes on flips), score-v3 -> results-one-judge.md
+# official check: score-v3.mjs --pairs <pairs.jsonl> (every distinct reading), $V todo, hybrid-judge.sh, then
+# score-v3.mjs --verdicts <($V lookup --labels <pairs.jsonl>); judge.sh is the 2026-12-06 record, with its side files
 node $D/speed.mjs 120
 ```
 

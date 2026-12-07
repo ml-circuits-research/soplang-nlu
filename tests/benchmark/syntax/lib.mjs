@@ -359,6 +359,16 @@ export class Labels extends Map {
 }
 const csvFilesOf = dir => !existsSync(dir) ? [] : readdirSync(dir, {withFileTypes: true}).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
   .flatMap(entry => entry.isDirectory() ? csvFilesOf(join(dir, entry.name)).map(file => entry.name + '/' + file) : entry.name.endsWith('.csv') ? [entry.name] : [])
+/**
+ * The syntactic files of `dir` (in readLabels order) that hold a row for one of `texts`: readLabels(dir, filesWithTexts(dir, texts))
+ * gives those texts the same labels as readLabels(dir), without keeping the whole dataset in memory.
+ */
+export function filesWithTexts(dir, texts) {
+  return csvFilesOf(dir).filter(file => {
+    const [header, ...rows] = readCsv(readFileSync(join(dir, file), 'utf8'))
+    return header?.[0] === 'text' && rows.some(cells => texts.has(cells[0]))
+  })
+}
 /** Where the cells of the variants stand in a header: [[sop, source, accepted_by] column numbers], -1 for a column it lacks. */
 const variantPlaces = header => [SYNTACTIC_HEADER.slice(1), ...VARIANT_COLUMNS].map(names => names.map(name => header.indexOf(name)))
 /** The variants a row holds, in the order of their columns: [{label, source, accepted_by}] with a circuit each. */
