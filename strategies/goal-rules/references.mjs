@@ -12,8 +12,16 @@
 //     all of their own.
 //   "one": "the last one" copies the latest earlier thing with a concept, without its quantity.
 //   Fragments: "And in Paris?" continues the latest earlier goal, with the keys the fragment gives replaced.
+// The entity registry of the session (lib/goal-session.mjs, createEntityRegistry) gives every thing an id that lasts
+// across turns; each binding is a mention of an entity. It adds three explainable agreement rules (step 3):
+//   a thing is a person when it is the doer of a verb marked agent=person in worlds/en.goal/verbs.sop ("the villain
+//     said"), when a clause opened by "who" hangs on it, or when "he"/"she" was bound to it before;
+//   gender: an entity taken up by "he" is not taken by "she" (and the other way round), nor by "it";
+//   a reference that nothing fits is outside the text: an entity of kind outside, never a guess.
 // Every choice among several candidates goes through decide() (decisions.mjs) and is logged.
 import {count, decide, get, node, put, resolved} from './decisions.mjs'
+import {createEntityRegistry} from '../../lib/goal-session.mjs'
+import {one, tables} from '../../lib/goal-words.mjs'
 
 const ROLE = {subject: 80, attachment: 80, complement: 50, relation: 40, other: 30}
 const PERSON_CUE = 30
@@ -48,18 +56,66 @@ const personValue = v => v.atom === 'user' || v.atom === 'assistant' || nameOf(v
 
 export function bindReferences(memory, text) {
   memory.currentText = text
+  memory.registry ??= createEntityRegistry()
+  personEvidence(text)
   for (const unit of text.units.filter(u => u.kind === 'attachment')) bindAttachment(memory, text, unit)
   for (const unit of text.units) {
     if (unit.kind === 'fragment') continueFragment(memory, unit)
     const nodes = nodesOf(unit.node).sort((a, b) => (a.part - b.part) || ((a.position ?? 0) - (b.position ?? 0)))
     for (const n of nodes) {
-      if (n.target) continue
-      if (n.kind === 'ref') bindPronoun(memory, n)
-      else if (n.kind === 'thing' && n.refKind === 'one') bindOne(memory, n)
-      else if (n.kind === 'thing' && n.names.length && !n.concept) bindName(memory, n)
-      else if (n.kind === 'thing' && n.sign === 'known' && n.concept && !n.slots.some(([k]) => k === 'possessor')) bindDefinite(memory, n)
+      if (!n.target) {
+        if (n.kind === 'ref') bindPronoun(memory, n)
+        else if (n.kind === 'thing' && n.refKind === 'one') bindOne(memory, n)
+        else if (n.kind === 'thing' && n.names.length && !n.concept) bindName(memory, n)
+        else if (n.kind === 'thing' && n.sign === 'known' && n.concept && !n.slots.some(([k]) => k === 'possessor')) bindDefinite(memory, n)
+      }
+      register(memory, n)
     }
   }
+}
+
+// ---- the entity registry
+/** A thing of this text that is the doer of a verb of persons, or holds a clause opened by "who": a person hint. */
+function personEvidence(text) {
+  for (const unit of text.units) for (const n of nodesOf(unit.node)) {
+    if (n.kind !== 'event' || !n.concept) continue
+    const row = tables.verbs.get(n.concept)
+    if (!row || one(row, 'agent') !== 'person') continue
+    for (const [k, v] of n.slots) if (k === 'agent') {
+      const t = resolved(v)?.node ?? v.node
+      if (t?.kind === 'thing') t.personEvidence ??= 'agent of ' + n.concept
+    }
+  }
+}
+/** Register a node of the text: a bound reference or thing is a mention of its entity; an unbound thing a new entity. */
+function register(memory, n) {
+  const reg = memory.registry
+  if (reg.entityOf(n) || !['thing', 'ref', 'attachment'].includes(n.kind)) return
+  const at = {turn: memory.parts[n.part]?.turn ?? null, sentence: n.part ?? null}
+  const word = n.kind === 'ref' ? n.word : n.concept ?? n.names.join(' ') ?? null
+  if (n.target) {
+    const t = resolved({node: n})
+    if (t?.group) {
+      const e = reg.add(t.group, {kind: 'group', number: 'plural', person: t.group.every(personValue) ? 'group' : null, ...at, word})
+      return reg.mention(e, n, {...at, word})
+    }
+    const target = t?.node
+    if (!target || target === n) return
+    const e = reg.entityOf(target) ?? reg.add(target, entityFields(memory, target))
+    return reg.mention(e, n, {...at, word})
+  }
+  if (n.kind === 'ref') {
+    if (!n.undecided) return
+    return reg.add(n, {kind: 'outside', number: n.number ?? null, person: n.referent === 'person' ? 'person' : null, ...at, word,
+      evidence: [n.outsideOf === 'reply' ? 'the unseen reply' : 'nothing in the text fits']})
+  }
+  reg.add(n, entityFields(memory, n))
+}
+function entityFields(memory, n) {
+  const evidence = [n.names.length ? 'a name' : null, n.personEvidence ?? null].filter(Boolean)
+  return {kind: n.kind === 'attachment' ? 'attachment' : n.kind === 'event' ? 'clause' : 'thing', number: n.kind === 'thing' ? (n.plural || (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular') : 'singular',
+    person: n.personEvidence ? (n.plural ? 'group' : 'person') : null, turn: memory.parts[n.part]?.turn ?? null, sentence: n.part ?? null,
+    word: n.concept ?? (n.names.join(' ') || null), evidence}
 }
 
 function bindAttachment(memory, text, unit) {
@@ -98,9 +154,12 @@ function bindPronoun(memory, ref) {
     const number = m.group ? 'plural' : m.node?.kind === 'ref' ? (m.node.target?.group ? 'plural' : m.number) : m.number
     const singularThey = ref.number === 'plural' && !ref.referent && number === 'singular' && nameOf(target?.node ?? m.node)
     if (ref.number && number && ref.number !== number && !singularThey) continue
+    // The entity registry: gender agreement ("he" … "she" never the same entity) and person evidence.
+    const entity = memory.registry.entityOf(m.group ? m.group : target?.node ?? m.node)
+    if (entity?.gender && (ref.gender && ref.gender !== entity.gender || ref.referent === 'thing')) continue
     let weight = ROLE[m.role] ?? ROLE.other
     if (singularThey) weight -= SINGULAR_THEY
-    const person = m.personLike || m.personHint || (m.group && m.group.every(personValue))
+    const person = m.personLike || m.personHint || (m.group && m.group.every(personValue)) || !!entity?.person || !!(target?.node ?? m.node)?.personEvidence
     if (ref.referent === 'person' && person) weight += PERSON_CUE
     if (ref.referent === 'thing' && m.personLike) weight -= PERSON_CUE
     // Parallel predicates: a candidate in the same role of an earlier action with the same concept ("My laptop is
@@ -118,6 +177,19 @@ function bindPronoun(memory, ref) {
       (u.part.index < ref.part || u.part.index === ref.part && u.position < ref.position) && !holds(u.node, ref)).at(-1)
     if (clause) candidates.push({label: 'clause:' + (clause.node.concept ?? '?'), weight: CLAUSE / 2 ** (ref.part - clause.part.index),
       value: {node: clause.node, part: clause.part.index, turn: clause.part.turn, clause: true}})
+  }
+  // Registry: "they" with no plural person said before may mean the two persons said last, in the same or the
+  // previous sentence ("Celestine explains …, they hit it off"): one group candidate, weighed as a subject.
+  if (ref.number === 'plural' && !ref.referent && ref.refKind !== 'reflexive' && !candidates.some(c => c.person && (c.value.group || c.value.number === 'plural'))) {
+    const persons = [], seen = new Set()
+    for (const c of [...candidates].reverse()) {
+      const t = c.value.group ? null : resolved({node: c.value.node})?.node
+      if (!t || !c.person || c.value.number !== 'singular' || seen.has(t) || ref.part - c.value.part > 1) continue
+      seen.add(t); persons.push({node: t})
+      if (persons.length === 2) break
+    }
+    if (persons.length === 2) candidates.push({label: persons.map(v => describe(v.node)).reverse().join('+'), weight: ROLE.subject,
+      value: {group: persons.reverse(), part: ref.part, turn: ref.turn, number: 'plural'}, person: true})
   }
   // Fix 6: "he", "she" take only persons (names, the user's or the addressee's people, persons said before) when
   // there is one; with none, every candidate stays, since rules may not name person nouns ("the villain ... he").
@@ -139,6 +211,14 @@ function bindPronoun(memory, ref) {
   const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word})
   if (!choice) { ref.undecided = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
   const m = choice.value
+  // What the binding teaches the registry: "he"/"she" make the entity a person of that gender; "they" a group.
+  {
+    const t = m.group ? m.group : resolved({node: m.node})?.group ?? resolved({node: m.node})?.node
+    const e = t && (memory.registry.entityOf(t) ?? (m.group ? memory.registry.add(m.group, {kind: 'group', number: 'plural', person: m.group.every(personValue) ? 'group' : null,
+      turn: m.turn, sentence: m.part}) : null))
+    if (e && ref.gender) memory.registry.learn(e, {person: 'person', gender: ref.gender, evidence: ref.word})
+    else if (e && ref.referent === 'person') memory.registry.learn(e, {person: 'person', evidence: ref.word})
+  }
   // for measurement only: the part where the chosen thing itself was said (a chain of references followed back)
   memory.decisions.at(-1).at = m.group ? m.part : resolved({node: m.node})?.node?.part ?? m.part
   ref.target = m.group ? {group: m.group} : (resolved({node: m.node}).group ? {group: resolved({node: m.node}).group} : {node: resolved({node: m.node}).node})

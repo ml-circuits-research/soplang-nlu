@@ -918,7 +918,11 @@ function nominal(ctx, wire, role, owner, info) {
   const mention = (n, extra = {}) => memory.mentions.push({node: n, part: part.index, turn: part.turn, position, role, clause: owner?.uid,
     subjectOf: role === 'subject' ? owner?.uid : null, ...extra})
   // The relative pronoun of a relative clause is its gap: the thing that holds the clause (settled case 2).
-  if (info?.nested?.relative && isClass(h, 'relative') && !deps.length) { count(memory, 'relativeGaps'); return [] }
+  if (info?.nested?.relative && isClass(h, 'relative') && !deps.length) {
+    // "the builder who …": the thing that holds a clause opened by "who" is a person (a hint of the entity registry).
+    if (['who', 'whom', 'whose'].includes(h)) info.nested.relative.personEvidence ??= 'who'
+    count(memory, 'relativeGaps'); return []
+  }
   // "a lot of X": X with the amount.
   const amount = !multiName && quantityRun([...deps.map(d => lower(d.text)), h], ctx.relsFrom.get(wire.id) ?? [])
   if (amount) {
@@ -935,7 +939,7 @@ function nominal(ctx, wire, role, owner, info) {
     if (person === 'user') return [{atom: 'user'}]
     if (person === 'assistant') return [{atom: 'assistant'}]
     const ref = node('ref', {refKind: one(pronoun, 'case') === 'reflexive' ? 'reflexive' : 'pronoun', word: h, number: one(pronoun, 'number') ?? 'plural',
-      referent: one(pronoun, 'referent'), case: one(pronoun, 'case'), part: part.index, turn: part.turn, position, clause: owner?.uid, role})
+      referent: one(pronoun, 'referent'), gender: one(pronoun, 'gender') ?? null, case: one(pronoun, 'case'), part: part.index, turn: part.turn, position, clause: owner?.uid, role})
     mention(ref, {number: ref.number, personLike: ref.referent === 'person'})
     return [{node: ref}]
   }
@@ -993,7 +997,7 @@ function nominal(ctx, wire, role, owner, info) {
       n.sign = 'known'
       const person = one(pronoun, 'person')
       if (person === 'user' || person === 'assistant') { put(n, 'possessor', {atom: person}); n.personLike ||= true; continue }
-      const ref = node('ref', {refKind: 'possessive', word: w, number: one(pronoun, 'number') ?? 'plural', referent: one(pronoun, 'referent'), case: 'possessive',
+      const ref = node('ref', {refKind: 'possessive', word: w, number: one(pronoun, 'number') ?? 'plural', referent: one(pronoun, 'referent'), gender: one(pronoun, 'gender') ?? null, case: 'possessive',
         part: part.index, turn: part.turn, position: d.first, clause: owner?.uid, role: 'possessor', host: n})
       memory.mentions.push({node: ref, part: part.index, turn: part.turn, position: d.first, role: 'other', number: ref.number, personLike: ref.referent === 'person', clause: owner?.uid})
       put(n, 'possessor', {node: ref})

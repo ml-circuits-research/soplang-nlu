@@ -4,10 +4,11 @@
 #   wish=yes: "I want…", "I would like…" said to the assistant is a request (the verb is kept: judge rules).
 #   receive=yes: "Can I get…" is a request.
 #   repair=yes: "X, I mean Y" corrects X to Y; the clause "I mean" becomes nothing.
+#   agent=person: the doer of this verb is a person (or a group of persons): a hint for "he", "she", "they" (strategies/goal-rules/references.mjs).
 @en.goal.verb.find en.goal.verb lemma="find" request=query
 @en.goal.verb.list en.goal.verb lemma="list" request=query
 @en.goal.verb.show en.goal.verb lemma="show" request=query
-@en.goal.verb.tell en.goal.verb lemma="tell" request=query
+@en.goal.verb.tell en.goal.verb lemma="tell" request=query agent=person
 @en.goal.verb.search en.goal.verb lemma="search" request=query
 @en.goal.verb.look en.goal.verb lemma="look" request=query
 @en.goal.verb.check en.goal.verb lemma="check" request=query
@@ -16,7 +17,7 @@
 @en.goal.verb.like en.goal.verb lemma="like" wish=yes
 @en.goal.verb.need en.goal.verb lemma="need" wish=yes
 @en.goal.verb.prefer en.goal.verb lemma="prefer" wish=yes
-@en.goal.verb.wish en.goal.verb lemma="wish" wish=yes
+@en.goal.verb.wish en.goal.verb lemma="wish" wish=yes agent=person
 @en.goal.verb.get en.goal.verb lemma="get" receive=yes
 @en.goal.verb.have en.goal.verb lemma="have" receive=yes
 @en.goal.verb.rain en.goal.verb lemma="rain" subject=none
@@ -26,3 +27,39 @@
 @en.goal.verb.sleet en.goal.verb lemma="sleet" subject=none
 @en.goal.verb.thunder en.goal.verb lemma="thunder" subject=none
 @en.goal.verb.mean en.goal.verb lemma="mean" repair=yes
+@en.goal.verb.say en.goal.verb lemma="say" agent=person
+@en.goal.verb.ask en.goal.verb lemma="ask" agent=person
+@en.goal.verb.reply en.goal.verb lemma="reply" agent=person
+@en.goal.verb.answer en.goal.verb lemma="answer" agent=person
+@en.goal.verb.shout en.goal.verb lemma="shout" agent=person
+@en.goal.verb.whisper en.goal.verb lemma="whisper" agent=person
+@en.goal.verb.scream en.goal.verb lemma="scream" agent=person
+@en.goal.verb.cry en.goal.verb lemma="cry" agent=person
+@en.goal.verb.laugh en.goal.verb lemma="laugh" agent=person
+@en.goal.verb.smile en.goal.verb lemma="smile" agent=person
+@en.goal.verb.sigh en.goal.verb lemma="sigh" agent=person
+@en.goal.verb.nod en.goal.verb lemma="nod" agent=person
+@en.goal.verb.think en.goal.verb lemma="think" agent=person
+@en.goal.verb.believe en.goal.verb lemma="believe" agent=person
+@en.goal.verb.feel en.goal.verb lemma="feel" agent=person
+@en.goal.verb.hope en.goal.verb lemma="hope" agent=person
+@en.goal.verb.decide en.goal.verb lemma="decide" agent=person
+@en.goal.verb.remember en.goal.verb lemma="remember" agent=person
+@en.goal.verb.forget en.goal.verb lemma="forget" agent=person
+@en.goal.verb.wonder en.goal.verb lemma="wonder" agent=person
+@en.goal.verb.realize en.goal.verb lemma="realize" agent=person
+@en.goal.verb.realise en.goal.verb lemma="realise" agent=person
+@en.goal.verb.love en.goal.verb lemma="love" agent=person
+@en.goal.verb.hate en.goal.verb lemma="hate" agent=person
+@en.goal.verb.fear en.goal.verb lemma="fear" agent=person
+@en.goal.verb.marry en.goal.verb lemma="marry" agent=person
+@en.goal.verb.kiss en.goal.verb lemma="kiss" agent=person
+@en.goal.verb.hug en.goal.verb lemma="hug" agent=person
+@en.goal.verb.greet en.goal.verb lemma="greet" agent=person
+@en.goal.verb.thank en.goal.verb lemma="thank" agent=person
+@en.goal.verb.apologize en.goal.verb lemma="apologize" agent=person
+@en.goal.verb.apologise en.goal.verb lemma="apologise" agent=person
+@en.goal.verb.promise en.goal.verb lemma="promise" agent=person
+@en.goal.verb.refuse en.goal.verb lemma="refuse" agent=person
+@en.goal.verb.agree en.goal.verb lemma="agree" agent=person
+@en.goal.verb.meet en.goal.verb lemma="meet" agent=person
