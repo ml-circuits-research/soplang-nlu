@@ -106,7 +106,7 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 | Context and references (step 3, 2026-12-07) | The entity registry and five fixes, measured one by one on benchmark 1 (twenty-type judge): references right 70 → 78 of 126 (pronouns 51% → 60%; outside the text 3 → 5 of 15; earlier turn 4 → 5 of 9); wires plausible 85.2% → 85.5%; goal types agree with the labels on 72% → 82% of paired goals (format rules written as commands are now constraints); about 1.7 ms per turn, as before. [Results](../../eval-results/2026-12-07-semantic-goal-step3/README.md). |
 | Judged circuits | Every goal circuit and reference decision the judge read is in `webmeet-dataset/annotations/semantic-goal/judged/` (accepted or rejected, with grade, reason, judge, rules and date); none is kept in soplang-nlu. |
 | Real sessions without labels | 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*`, 291 of them held out. |
-| Official semantic-goal benchmark (2026-12-07) | Built and run once; see [Official semantic-goal benchmark](#official-semantic-goal-benchmark). |
+| Official semantic-goal benchmark (2026-12-07) | Built and run once (178 of 1,780 held-out rows, brainVSS syntax): wires plausible 86.7%, goals accepted 71.1%, references right 59% (pronouns 55%), goal types 81% of paired goals on the 13 benchmark-1 rows drawn, 1.6 ms per turn for the rules; 391 accepted circuits saved in the dataset for the next runs. Top losses: wrong role keys and wrong wire types. See [Official semantic-goal benchmark](#official-semantic-goal-benchmark). |
 
 ## Official semantic-goal benchmark
 
@@ -131,8 +131,11 @@ node tests/benchmark/semantic-goal/run-official.mjs score --run eval-results/<da
 (cd ../webmeet-dataset && git add semantic-goal annotations/semantic-goal/judged && git commit)
 ```
 
+State, run by run (routes: `label` = equals a label of the row, `reuse` = a verdict of an earlier run, `qwen` = judged now by the local Qwen judge, `deepseek` = a goal Qwen did not accept, judged once by DeepSeek):
+
 | Run | Rows | Wires plausible | Goals accepted | References right | Routes (label / reuse / qwen / deepseek) | DeepSeek cost |
 | --- | ---: | ---: | ---: | ---: | --- | ---: |
+| [2026-12-07, seed 544599748](../../eval-results/2026-12-07-semantic-goal-official-s544599748/README.md) | 178 | 86.7% | 71.1% | 59.0% | 2 / 29 / 299 / 181 (36 accepted by DeepSeek); 4 not valid circuits | $0.68 |
 
 ## Open points for the owner
 

@@ -1,0 +1,489 @@
+{
+ "run": "2026-12-07-semantic-goal-official-s544599748",
+ "rules": "judge-rules c0e2561f51ee",
+ "referenceRules": "reference-probe v1",
+ "rows": 178,
+ "rowsWithGoals": 178,
+ "strategyFailures": 0,
+ "all": {
+  "goals": 515,
+  "accepted": 366,
+  "judgedGoals": 515,
+  "wires": 2062,
+  "wiresOk": 1788,
+  "acceptedPct": 71.1,
+  "wiresOkPct": 86.7
+ },
+ "byKind": {
+  "short": {
+   "goals": 414,
+   "accepted": 293,
+   "judgedGoals": 414,
+   "wires": 1720,
+   "wiresOk": 1488,
+   "acceptedPct": 70.8,
+   "wiresOkPct": 86.5
+  },
+  "long": {
+   "goals": 78,
+   "accepted": 57,
+   "judgedGoals": 78,
+   "wires": 259,
+   "wiresOk": 225,
+   "acceptedPct": 73.1,
+   "wiresOkPct": 86.9
+  },
+  "context": {
+   "goals": 23,
+   "accepted": 16,
+   "judgedGoals": 23,
+   "wires": 83,
+   "wiresOk": 75,
+   "acceptedPct": 69.6,
+   "wiresOkPct": 90.4
+  }
+ },
+ "routes": {
+  "reuse": 29,
+  "deepseek": 181,
+  "qwen": 299,
+  "form": 4,
+  "label": 2
+ },
+ "routesByKind": {
+  "long": {
+   "reuse": 19,
+   "deepseek": 25,
+   "qwen": 33,
+   "form": 1
+  },
+  "short": {
+   "deepseek": 146,
+   "label": 1,
+   "reuse": 6,
+   "qwen": 258,
+   "form": 3
+  },
+  "context": {
+   "deepseek": 10,
+   "reuse": 4,
+   "label": 1,
+   "qwen": 8
+  }
+ },
+ "causes": {
+  "role": 80,
+  "type": 63,
+  "missing": 45,
+  "reference": 34,
+  "invented": 28,
+  "grammar": 18,
+  "link": 5,
+  "form": 1
+ },
+ "causeByType": {
+  "role on a task wire": 32,
+  "role on a info wire": 27,
+  "type on a task wire": 25,
+  "missing on a info wire": 20,
+  "role on a query wire": 17,
+  "reference on a query wire": 16,
+  "type on a constraint wire": 13,
+  "missing on a query wire": 12,
+  "type on a info wire": 12,
+  "invented on a task wire": 11,
+  "missing on a task wire": 11,
+  "reference on a info wire": 9,
+  "grammar on a task wire": 9,
+  "reference on a task wire": 8,
+  "invented on a info wire": 7,
+  "invented on a query wire": 7,
+  "grammar on a info wire": 6,
+  "type on a query wire": 6,
+  "type on a opinion wire": 5,
+  "link on a task wire": 4,
+  "invented on a constraint wire": 3,
+  "type on a profile wire": 2,
+  "role on a constraint wire": 2,
+  "missing on a constraint wire": 2,
+  "role on a profile wire": 2,
+  "grammar on a constraint wire": 1,
+  "link on a query wire": 1,
+  "reference on a opinion wire": 1,
+  "grammar on a opinion wire": 1,
+  "form on a info wire": 1,
+  "grammar on a query wire": 1
+ },
+ "wordsByCause": {
+  "missing «can't»": 3,
+  "reference «it»": 3,
+  "invented «500 by 500»": 2
+ },
+ "goalCauses": {
+  "split": 34,
+  "none": 4,
+  "merged": 1
+ },
+ "byGoalType": {
+  "info": {
+   "goals": 181,
+   "accepted": 128,
+   "judgedGoals": 181,
+   "wires": 713,
+   "wiresOk": 622,
+   "acceptedPct": 70.7,
+   "wiresOkPct": 87.2
+  },
+  "attachment": {
+   "goals": 28,
+   "accepted": 27,
+   "judgedGoals": 28,
+   "wires": 28,
+   "wiresOk": 28,
+   "acceptedPct": 96.4,
+   "wiresOkPct": 100
+  },
+  "query": {
+   "goals": 49,
+   "accepted": 36,
+   "judgedGoals": 49,
+   "wires": 191,
+   "wiresOk": 166,
+   "acceptedPct": 73.5,
+   "wiresOkPct": 86.9
+  },
+  "task": {
+   "goals": 153,
+   "accepted": 98,
+   "judgedGoals": 153,
+   "wires": 758,
+   "wiresOk": 650,
+   "acceptedPct": 64.1,
+   "wiresOkPct": 85.8
+  },
+  "constraint": {
+   "goals": 70,
+   "accepted": 57,
+   "judgedGoals": 70,
+   "wires": 261,
+   "wiresOk": 236,
+   "acceptedPct": 81.4,
+   "wiresOkPct": 90.4
+  },
+  "acknowledgement": {
+   "goals": 3,
+   "accepted": 2,
+   "judgedGoals": 3,
+   "wires": 4,
+   "wiresOk": 4,
+   "acceptedPct": 66.7,
+   "wiresOkPct": 100
+  },
+  "intention": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 4,
+   "wiresOk": 4,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "opinion": {
+   "goals": 10,
+   "accepted": 3,
+   "judgedGoals": 10,
+   "wires": 50,
+   "wiresOk": 37,
+   "acceptedPct": 30,
+   "wiresOkPct": 74
+  },
+  "expressive": {
+   "goals": 7,
+   "accepted": 7,
+   "judgedGoals": 7,
+   "wires": 7,
+   "wiresOk": 7,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "profile": {
+   "goals": 9,
+   "accepted": 3,
+   "judgedGoals": 9,
+   "wires": 34,
+   "wiresOk": 22,
+   "acceptedPct": 33.3,
+   "wiresOkPct": 64.7
+  },
+  "desire": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 8,
+   "wiresOk": 8,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "suggestion": {
+   "goals": 1,
+   "accepted": 1,
+   "judgedGoals": 1,
+   "wires": 4,
+   "wiresOk": 4,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  }
+ },
+ "deepseekAccepted": 36,
+ "causeExamples": {
+  "role on a task wire": [
+   {
+    "words": "• 50 high covenant houses…",
+    "why": "the water-users list is data worked on, not a beneficiary",
+    "input": "A new subdivided township is proposed to have water users:\n• 50 high covenant houses.\n• 300 low covenant houses.\n• 100 h"
+   },
+   {
+    "words": "ideas for integrating",
+    "why": "\"for\" names the purpose, not a beneficiary",
+    "input": "Give clever ideas for integrating virtual reality or augmented reality technology with a tour of a mansion from the 18th"
+   },
+   {
+    "words": "integrating ... with a tour",
+    "why": "the tour is the second thing integrated, not an instrument",
+    "input": "Give clever ideas for integrating virtual reality or augmented reality technology with a tour of a mansion from the 18th"
+   }
+  ],
+  "role on a info wire": [
+   {
+    "words": "tell the accuracy in %",
+    "why": "percent is a unit, not a location",
+    "input": "In python, make a machine learning moudel to predict a 5x5 minesweeper game. You can’t make it random or make it predict"
+   },
+   {
+    "words": "one of which is peppers",
+    "why": "pepper is one of the options, not a property of it",
+    "input": "Denmark wants to order pizza.  For toppings, he has 3 cheese, 4 meat and 5 vegetable options, one of which is peppers. H"
+   },
+   {
+    "words": "one of which is peppers",
+    "why": "pepper is itself a topping; theme is reversed",
+    "input": "Denmark wants to order pizza.  For toppings, he has 3 cheese, 4 meat and 5 vegetable options, one of which is peppers. H"
+   }
+  ],
+  "type on a task wire": [
+   {
+    "words": "Oo! Interesting yeah",
+    "why": "a reaction, not a task about \"oo\"",
+    "input": "Oo! Interesting yeah, can you pick out what you think the 3 most important reasons are?"
+   },
+   {
+    "words": "you are a mathematician",
+    "why": "a state of the assistant, not a task",
+    "input": "Suppose you are a mathematician and poet. You always write your proofs as short poets with less than 10 lines but rhyme."
+   },
+   {
+    "words": "you had a binge watching episode",
+    "why": "a past event told, not something to do",
+    "input": "Write a five line poem about the time you had a binge watching episode. The poem should have a rhyme scheme of AABBA and"
+   }
+  ],
+  "missing on a info wire": [
+   {
+    "words": "You can’t make it predict 2 same results",
+    "why": "the prohibition's negative is dropped",
+    "input": "In python, make a machine learning moudel to predict a 5x5 minesweeper game. You can’t make it random or make it predict"
+   },
+   {
+    "words": "in %",
+    "why": "the wire states nothing at all",
+    "input": "In python, make a machine learning moudel to predict a 5x5 minesweeper game. You can’t make it random or make it predict"
+   },
+   {
+    "words": "* This is point 1",
+    "why": "info wire holds no concept and drops the example text",
+    "input": "Make a rubric for a home theater installation targeting moms. Your answer must contain exactly 4 bullet points. Use mark"
+   }
+  ],
+  "role on a query wire": [
+   {
+    "words": "twice as much as the blue pen",
+    "why": "\"twice\" is a comparison, the blue pen its standard",
+    "input": "Maci is planning for the new school year and goes to the store to buy pens. She needs ten blue pens and 15 red pens. If "
+   },
+   {
+    "words": "for determining this",
+    "why": "the determining is the formula's purpose, not a beneficiary",
+    "input": "How many 1/2-inch diameter marbles could I fit in a 1-gallon bucket? What is the formula for determining this? Can you w"
+   },
+   {
+    "words": "Is heating using microwave same as",
+    "why": "the goal's content is the comparison, not \"use\"",
+    "input": "Is heating using microwave same as heating with gas?"
+   }
+  ],
+  "reference on a query wire": [
+   {
+    "words": "3 of the apples off of the ground",
+    "why": "they are among the fallen apples, not the 5 hanging",
+    "input": "Frank has an apple tree in his backyard. 5 apples are hanging on the tree and 8 have fallen to the ground. If Frank's do"
+   },
+   {
+    "words": "this",
+    "why": "the thing meant is the first question's count",
+    "input": "How many 1/2-inch diameter marbles could I fit in a 1-gallon bucket? What is the formula for determining this? Can you w"
+   },
+   {
+    "words": "same as heating with gas",
+    "why": "\"same\" compares the two heatings, not microwave",
+    "input": "Is heating using microwave same as heating with gas?"
+   }
+  ],
+  "type on a constraint wire": [
+   {
+    "words": "Start every sentence with the letter A",
+    "why": "sentences are things, not a rule in force",
+    "input": "Rewrite your previous response. Start every sentence with the letter A."
+   },
+   {
+    "words": "Answer \"My answer is yes.\" or \"My answer is no.\" or \"My answer is maybe.\"",
+    "why": "a request to answer now, not a standing rule",
+    "input": "If a + b + c = 30 and b = 10 and c = 5. Is a = 20? Answer ”My answer is yes.\" or \"My answer is no.\" or \"My answer is may"
+   },
+   {
+    "words": "\"engages\"",
+    "why": "a quoted keyword is a word to include, not a constraint",
+    "input": "Write a tweet for the president of the United States. The tweet should include the keywords \"engages\" and \"lightly\"."
+   }
+  ],
+  "missing on a query wire": [
+   {
+    "words": "What did Tom Kenny before",
+    "why": "no concept for the action asked; \"before\" relation also lost",
+    "input": "What did Tom Kenny before being in SpongeBob?"
+   },
+   {
+    "words": "1/2-inch diameter",
+    "why": "the measure 1/2 inch is dropped, only \"inch diameter\" kept",
+    "input": "How many 1/2-inch diameter marbles could I fit in a 1-gallon bucket? What is the formula for determining this? Can you w"
+   },
+   {
+    "words": "The Seven Stages of Enlightenment",
+    "why": "the work is named, the title is dropped",
+    "input": "Give me 10 sentences about The Seven Stages of Enlightenment. Each sentence must identify one element in the work (objec"
+   }
+  ],
+  "type on a info wire": [
+   {
+    "words": "8 more got in",
+    "why": "the goal is the question, not a statement of the problem",
+    "input": "Some people got on a bus at the terminal. At the first bus stop, half of the people got down and 4 more people got in. T"
+   },
+   {
+    "words": "and visit London, Paris, and Rome",
+    "why": "an imperative request, not a statement of fact",
+    "input": "Plan a 2 week Europe trip and visit London, Paris, and Rome. Answer in all caps. The response must contain at least 8 pl"
+   },
+   {
+    "words": "The poem should ... include the word \"Netflix\"",
+    "why": "a rule for the poem, not a stated fact",
+    "input": "Write a five line poem about the time you had a binge watching episode. The poem should have a rhyme scheme of AABBA and"
+   }
+  ],
+  "invented on a task wire": [
+   {
+    "words": "b)",
+    "why": "question label is not a thing of the goal",
+    "input": "A new subdivided township is proposed to have water users:\n• 50 high covenant houses.\n• 300 low covenant houses.\n• 100 h"
+   },
+   {
+    "words": "d)",
+    "why": "question label is not a thing of the goal",
+    "input": "A new subdivided township is proposed to have water users:\n• 50 high covenant houses.\n• 300 low covenant houses.\n• 100 h"
+   },
+   {
+    "words": "Hello Open Assistant",
+    "why": "the request is to tell what a Singleton is",
+    "input": "Hello Open Assistant, I try to learn programming patterns. Could you please tell me what a Singleton is?"
+   }
+  ]
+ },
+ "references": {
+  "decisions": 210,
+  "judged": 210,
+  "right": 124,
+  "pronouns": 162,
+  "pronounsJudged": 162,
+  "pronounsRight": 89,
+  "byKind": {
+   "long": {
+    "n": 19,
+    "right": 11,
+    "rightPct": 57.9
+   },
+   "short": {
+    "n": 181,
+    "right": 107,
+    "rightPct": 59.1
+   },
+   "context": {
+    "n": 10,
+    "right": 6,
+    "rightPct": 60
+   }
+  },
+  "byDecision": {
+   "reference": {
+    "n": 162,
+    "right": 89,
+    "rightPct": 54.9
+   },
+   "definite": {
+    "n": 45,
+    "right": 32,
+    "rightPct": 71.1
+   },
+   "one-anaphora": {
+    "n": 2,
+    "right": 2,
+    "rightPct": 100
+   },
+   "fragment": {
+    "n": 1,
+    "right": 1,
+    "rightPct": 100
+   }
+  },
+  "thisRun": 197,
+  "rightPct": 59,
+  "pronounsRightPct": 54.9
+ },
+ "typeAccuracy": {
+  "rows": 13,
+  "written": 42,
+  "paired": 31,
+  "agree": 25,
+  "agreePct": 80.6,
+  "confusion": {
+   "constraint written, info by the rules": 4,
+   "info written, intention by the rules": 1,
+   "info written, opinion by the rules": 1
+  }
+ },
+ "read": {
+  "syntax": "brainvss",
+  "model": "v24-ka-c24-slim",
+  "cache": ".local-data/semantic-goal/official/syntax/v24-ka-c24-slim",
+  "pieces": 429,
+  "piecesReadNow": 429,
+  "piecesFromCache": 0,
+  "readSeconds": 203.1,
+  "readProcesses": 4,
+  "msPerPieceRead": 1894,
+  "turns": 192,
+  "rulesMs": 316,
+  "rulesMsPerTurn": 1.64,
+  "piecesNotRead": 0,
+  "strategyFailures": 0,
+  "hints": "off"
+ }
+}

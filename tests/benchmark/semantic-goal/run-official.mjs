@@ -42,7 +42,7 @@
 // input of the training side (semantic-goal/real-pending/, semantic-goal/train/), compared by text.
 // Kinds of row: context (a non-empty context), long (no context, input of 100 words or more), short (the rest).
 import {spawn, spawnSync} from 'node:child_process'
-import {randomInt} from 'node:crypto'
+import {createHash, randomInt} from 'node:crypto'
 import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {basename, dirname, join, relative, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -79,6 +79,7 @@ const readJson = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null
 const textKey = (context, input) => JSON.stringify([context ?? '', input])
 const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 const pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null
+const shortKey = (context, input, core) => createHash('sha256').update(JSON.stringify([context ?? '', input, core])).digest('hex').slice(0, 16)
 
 // ---- the run folder: --run, else eval-results/<date>-semantic-goal-official-s<seed>
 let runDir = named.run ? resolve(named.run) : null
@@ -110,7 +111,7 @@ function homes() {
 /** The label circuits of a dataset row: goal1 … goalN, their typed form, and accepted_goals. */
 function labelsOf(home) {
   if (!home) return []
-  const {header, row} = home.table, out = []
+  const {header} = home.table, row = home.row, out = []
   const typedAt = header.indexOf('typed'), typed = typedAt >= 0 && row[typedAt] ? JSON.parse(row[typedAt]) : {}
   header.forEach((h, i) => { if (/^goal\d+$/u.test(h) && row[i]?.trim()) { out.push(row[i]); if (typed[h]) out.push(typed[h]) } })
   const ai = header.indexOf('accepted_goals')
@@ -216,6 +217,8 @@ const drawRows = () => new Map(jsonl(join(runDir, 'draw.jsonl')).map(r => [textK
 /** Every distinct goal of every row with its route and final verdict now. */
 function goalsNow() {
   const finals = finalGoals(RULES), home = homes(), draw = drawRows(), out = []
+  // the circuits this run's publish added are no labels for the run itself (a score run again after publish)
+  const addedHere = new Set(readJson(join(runDir, 'published.json'))?.addedKeys ?? [])
   for (const b of baselineRows()) {
     const k = textKey(b.context, b.input), row = draw.get(k), labels = new Set(labelsOf(home.get(k)).map(coreOf).filter(Boolean)), done = new Set()
     for (const sop of b.goals) {
@@ -224,8 +227,9 @@ function goalsNow() {
       done.add(core ?? sop)
       const g = {context: b.context, input: b.input, kind: row?.kind ?? '?', sop, core, types: new Map(ownWires(sop).map(w => [w.id, w.type.replace('semantic-goal.', '')]))}
       if (!core) { out.push({...g, route: 'form', verdict: 'rejected', wires: []}); continue }
-      if (labels.has(core)) { out.push({...g, route: 'label', verdict: 'accepted', wires: ownWires(sop).map(w => ({id: w.id, ok: true}))}); continue }
       const e = finals.get(JSON.stringify([b.context ?? '', b.input, core]))
+      // a verdict of this run means the goal was no label when judged (its publish may have made it one since)
+      if (labels.has(core) && e?.final.run !== runName && !addedHere.has(shortKey(b.context, b.input, core))) { out.push({...g, route: 'label', verdict: 'accepted', wires: ownWires(sop).map(w => ({id: w.id, ok: true}))}); continue }
       if (!e) { out.push({...g, route: 'open', verdict: null, wires: []}); continue }
       const f = e.final, route = f.run !== runName ? 'reuse' : f.appeal ? 'deepseek' : 'qwen'
       out.push({...g, route, verdict: f.verdict, wires: f.wires ?? [], record: f, first: e.first})
@@ -284,6 +288,7 @@ function score() {
   const examples = {}
   for (const g of goals) {
     t.routes[g.route] = (t.routes[g.route] ?? 0) + 1
+    if (g.route === 'deepseek') { t.deepseekAccepted = (t.deepseekAccepted ?? 0) + (g.verdict === 'accepted' ? 1 : 0) }
     t.routesByKind[g.kind] ??= {}; t.routesByKind[g.kind][g.route] = (t.routesByKind[g.kind][g.route] ?? 0) + 1
     const gt = g.types.get(ownWires(g.sop)[0]?.id) ?? '?'
     t.byGoalType[gt] ??= blank()
@@ -309,7 +314,7 @@ function score() {
   t.all = finish(t.all); for (const k of kinds) t.byKind[k] = finish(t.byKind[k]); for (const k in t.byGoalType) t.byGoalType[k] = finish(t.byGoalType[k])
   const sortObj = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
   t.causes = sortObj(t.causes); t.causeByType = sortObj(t.causeByType); t.goalCauses = sortObj(t.goalCauses)
-  t.wordsByCause = Object.fromEntries(Object.entries(sortObj(t.wordsByCause)).slice(0, 25))
+  t.wordsByCause = Object.fromEntries(Object.entries(sortObj(t.wordsByCause)).filter(([, v]) => v > 1).slice(0, 25))
   t.causeExamples = Object.fromEntries(Object.keys(t.causeByType).slice(0, 10).map(k => [k, examples[k]]))
   // references: the store's probes of the input's decisions (as loss-report.mjs)
   const refs = new Map(readJudged({kind: 'reference'}).filter(r => r.rules === REF_RULES).map(r => [refKey(r), r]))
@@ -347,7 +352,7 @@ function publish() {
   const loaded = new Map([...home.values()].map(h => [h.table.file, h.table]))   // one object per file
   const tableOf = t => { if (!tables.has(t.file)) tables.set(t.file, t); return tables.get(t.file) }
   // accepted goals of the drawn rows, by row
-  const accepted = new Map()
+  const accepted = new Map(), addedKeys = []
   for (const e of finals.values()) {
     const f = e.final, k = textKey(f.context, f.input)
     if (f.verdict !== 'accepted' || !draw.has(k)) continue
@@ -373,14 +378,15 @@ function publish() {
     while (h.row.length < t.header.length) h.row.push('')
     const known = new Set(labelsOf(h).map(coreOf).filter(Boolean)), list2 = h.row[ai] ? JSON.parse(h.row[ai]) : []
     let n = 0
-    for (const f of list) { if (known.has(f.core)) { counts.alreadyLabel++; continue } known.add(f.core); list2.push(f.sop); n++ }
+    for (const f of list) { if (known.has(f.core)) { counts.alreadyLabel++; continue } known.add(f.core); list2.push(f.sop); addedKeys.push(shortKey(f.context, f.input, f.core)); n++ }
     if (n) { h.row[ai] = JSON.stringify(list2); counts.added += n; counts.rows++ }
   }
   for (const t of tables.values()) {
     for (const row of t.rows) while (row.length < t.header.length) row.push('')
     writeFileSync(t.file, writeCsv(t.header, t.rows, t.newline))
   }
-  const report = {published: new Date().toISOString(), ...counts, files: [...tables.keys()].map(f => relative(sgRoot, f))}
+  const earlier = readJson(join(runDir, 'published.json'))
+  const report = {published: new Date().toISOString(), ...counts, files: [...tables.keys()].map(f => relative(sgRoot, f)), addedKeys: [...new Set([...(earlier?.addedKeys ?? []), ...addedKeys])]}
   writeJson(join(runDir, 'published.json'), report)
   log('publish: ' + JSON.stringify(report))
   if (counts.files) log('Check and commit the dataset: (cd ../webmeet-dataset && git add semantic-goal annotations/semantic-goal/judged && git commit)')
@@ -407,7 +413,7 @@ function report() {
   const T = res.typeAccuracy
   L.push(`| Goal type accuracy (benchmark-1 rows of the draw, ${T?.rows ?? 0} rows; query = task) | ${f(T?.agreePct)} (${T?.agree ?? 0} of ${T?.paired ?? 0} paired goals) | | | |`)
   L.push(`| Rules ms per turn (syntax read from the cache) | ${rd.rulesMsPerTurn ?? '-'} | | | |`)
-  L.push(`| brainVSS ms per piece (CPU, one thread per process) | ${rd.msPerPieceRead ?? '-'} (${n(rd.piecesReadNow)} pieces read now, ${n(rd.piecesFromCache)} from the cache; model ${rd.model}) | | | |`)
+  L.push(`| brainVSS ms per piece (CPU, one thread per process; wall time of the read step x processes / pieces, model loading included) | ${rd.msPerPieceRead ?? '-'} (${n(rd.piecesReadNow)} pieces read now, ${n(rd.piecesFromCache)} from the cache; model ${rd.model}) | | | |`)
   L.push('', 'Wires plausible counts the wires of each goal itself (copies of linked goals not counted). A goal whose circuit equals a label of its row counts every wire as plausible. Goals still open (no verdict) are left out of the percentages.', '')
   L.push('## Route of each goal', '', 'Each distinct goal circuit of a row, by how its verdict was reached (owner\'s judging scheme):', '', ...head(['Route', 'All', 'Short', 'Long', 'With context']))
   const RK = res.routesByKind
@@ -415,11 +421,12 @@ function report() {
     ['qwen', 'judged now by the local Qwen judge (its acceptance is final)'], ['deepseek', 'not accepted by Qwen, judged once by DeepSeek (final)'], ['form', 'not a valid circuit: rejected with no LLM'], ['open', 'no verdict (a judge did not answer, or the DeepSeek cap was reached)']])
     if (res.routes[route]) L.push(`| \`${route}\`: ${what} | ${res.routes[route]} | ${['short', 'long', 'context'].map(k => RK[k]?.[route] ?? 0).join(' | ')} |`)
   const d = c?.deepseek ?? {}
+  if (res.routes.deepseek) L.push('', `DeepSeek accepted ${res.deepseekAccepted ?? 0} of the ${res.routes.deepseek} goals the local Qwen judge had not accepted.`)
   L.push('', `**Cost.** Local Qwen: no money cost. DeepSeek (deepseek-v4-1-flash-1017 through Vibe, cap $${d.maxUsd ?? named['max-usd'] ?? 5}): ${d.status === 'done' ? `${d.calls ?? 0} calls, $${d.usdTotal ?? d.usd ?? 0} (${d.input ?? 0} input tokens, ${d.cached ?? 0} cached, ${d.output ?? 0} output; ${d.prices ?? ''})${d.stoppedByCap ? `; ${d.stoppedByCap} calls not made because the cap was reached` : ''}` : d.status ?? '-'}.`, '')
   L.push('## Why wires were rejected: the work list for rule fixes', '', 'Cause (the judge\'s cause of a wrong wire: `type` wrong wire type; `role` wrong role key; `reference` bound to the wrong thing; `missing` a part of the input left out; `invented` a value the input does not hold; `grammar` a grammar word kept as a value; `form` against the form, e.g. a linking word as a key; `link` a wrong `given`/`depends`) and the type of the wire:', '', ...head(['Cause on wire type', 'Wires', 'Examples (words of the input concerned: why)']))
   for (const [k, v] of Object.entries(res.causeByType).slice(0, 15)) L.push(`| ${k} | ${v} | ${(res.causeExamples[k] ?? []).map(e => `«${(e.words ?? '').replace(/\|/gu, '/').slice(0, 40)}»: ${(e.why ?? '').replace(/\|/gu, '/').slice(0, 80)}`).join('; ')} |`)
   L.push('', 'By cause alone: ' + Object.entries(res.causes).map(([k, v]) => `${k} ${v}`).join(', ') + '. Goals wrong as a whole: ' + (Object.entries(res.goalCauses).map(([k, v]) => `${k} ${v}`).join(', ') || 'none') + '.', '',
-    'Most frequent words of the input named by the rejections: ' + Object.entries(res.wordsByCause).slice(0, 15).map(([k, v]) => `${k} ${v}`).join(', ') + '.', '')
+    'Words of the input named by more than one rejection: ' + (Object.entries(res.wordsByCause).slice(0, 15).map(([k, v]) => `${k} ${v}`).join(', ') || 'none') + '.', '')
   L.push('## By goal type', '', ...head(['Type of the goal wire', 'Goals', 'Accepted', 'Wires plausible']))
   for (const [k, o] of Object.entries(res.byGoalType).sort((a, z) => z[1].goals - a[1].goals)) L.push(`| ${k} | ${o.goals} | ${f(o.acceptedPct)} | ${f(o.wiresOkPct)} |`)
   if (pub) L.push('', '## Published', '', `${pub.added} accepted goal circuits added to the column \`accepted_goals\` of ${pub.rows} rows (${pub.newRows} new rows in \`official-eval/\`), in ${pub.files.length} files of webmeet-dataset/semantic-goal; ${pub.alreadyLabel} accepted circuits were labels already. Every row is evaluation only.`)
