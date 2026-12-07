@@ -266,6 +266,11 @@ def main():
     ap.add_argument('--style', default=None)
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu'); ap.add_argument('--seed', type=int, default=1)
     args = ap.parse_args()
+    # the dataset's rule (soplang-nlu lib/dataset-paths.mjs): a folder named eval or legacy never reaches training
+    if args.cmd in ('train', 'pretrain'):
+        for path in (args.data, args.cutdata):
+            if path and {'eval', 'legacy'} & set(os.path.normpath(os.path.abspath(path)).split(os.sep)):
+                raise SystemExit(f'evaluation or legacy data may not be read for training: {path}')
     dev = torch.device(args.device)
     if args.cmd == 'train':
         random.seed(args.seed); torch.manual_seed(args.seed)

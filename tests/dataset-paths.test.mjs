@@ -1,0 +1,15 @@
+// The one train/eval rule of lib/dataset-paths.mjs: a folder named `eval` or `legacy` never reaches training.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {LEGACY, LEGACY_SEMANTIC, NLU_EVAL, SG_EVAL, SG_TRAIN, SYNTAX_TRAIN, isEvalPath, isLegacyPath, notForTraining, trainingOnly} from '../lib/dataset-paths.mjs'
+
+test('evaluation and legacy paths never reach training', () => {
+  for (const path of [NLU_EVAL, SG_EVAL, 'syntax/eval/real-turns/sample.jsonl']) assert.ok(isEvalPath(path) && notForTraining(path), path)
+  for (const path of [LEGACY, LEGACY_SEMANTIC + '/drawing/style-01.csv', 'legacy/rephrasing/train.jsonl']) {
+    assert.ok(isLegacyPath(path) && notForTraining(path), path)
+    assert.throws(() => trainingOnly(SYNTAX_TRAIN, path), /legacy data may not be read for training/u)
+  }
+  assert.throws(() => trainingOnly(NLU_EVAL), /evaluation data may not be read for training/u)
+  for (const path of [SYNTAX_TRAIN, SG_TRAIN, 'tests/benchmark/legacy-schemas/x.sop', 'syntax/train/general/evaluation/0001.csv']) assert.ok(!notForTraining(path), path)
+  assert.equal(trainingOnly(SYNTAX_TRAIN), SYNTAX_TRAIN)
+})
