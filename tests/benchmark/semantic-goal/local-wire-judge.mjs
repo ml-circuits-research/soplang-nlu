@@ -7,7 +7,8 @@
 //        circuits). The model answers one line per wire of each goal itself (copies of the goals it names in
 //        given/depends are shown but not judged) and one line per goal as a whole. Output: one line per goal
 //        {context, input, goal, wires: [{id, ok, cause, words, why}], goalOk, goalCause}. A goal judged in full is kept
-//        in a goal cache shared by all runs (goals.jsonl in the cache folder), so it is never judged twice.
+//        in a goal cache shared by all runs (goals.<hash of the rules>.jsonl in the cache folder), so it is never judged
+//        twice under the same rules.
 // refs:  for every reference decision of the input logged by the baseline (a pronoun, "the X", "one", a fragment), two
 //        calls: WHERE (blind: what the word points to: the same sentence, another sentence of the input, an earlier
 //        message, outside the shown text, or no reference) and RIGHT (the rules' choice shown: is it the thing meant?).
@@ -60,7 +61,8 @@ const contextBlock = context => {
   return ms.length ? ms.map((m, k) => `[message ${k + 1}, ${m.role === 'request' ? 'user' : m.role}] ${clip(m.text, 3000)}`).join('\n') : '(none: the input is the first message)'
 }
 // The rules of the form, then the settled cases on references (form.md 10, 14, 17; owner 2026-12-06).
-const RULES = readFileSync(join(here, 'judge-rules.md'), 'utf8') + `
+// --rules <file> judges under another text of the rules (as the six-type rules of step 1, to compare runs judged before).
+const RULES = readFileSync(named.rules ? resolve(named.rules) : join(here, 'judge-rules.md'), 'utf8') + `
 References not found in the text (owner, 2026-12-06): a pronoun or "the X"/"this X"/"your X" whose thing is not in the
 shown messages (an earlier reply the row does not hold, the situation, the world) is written as an undecided reference,
 a query wire for the word itself (\`@q1 semantic-goal.query concept="suggestion" possessor=assistant\`; "it" alone:
@@ -140,7 +142,8 @@ const doneKeys = new Set(existsSync(outFile) ? readFileSync(outFile, 'utf8').spl
 
 if (mode === 'wires') {
   // Goal-level cache shared by every reader's run: a goal judged once (same context, input and circuit) is not judged again.
-  const goalCache = join(cacheDir, 'goals.jsonl'), cached = new Map()
+  // One goal cache per version of the judge's rules (the hash of RULES): a change of the rules judges every goal again.
+  const goalCache = join(cacheDir, `goals.${createHash('sha256').update(RULES).digest('hex').slice(0, 12)}.jsonl`), cached = new Map()
   if (existsSync(goalCache)) for (const l of readFileSync(goalCache, 'utf8').split('\n').filter(Boolean)) { const v = JSON.parse(l); cached.set(JSON.stringify([v.context, v.input, v.goal]), v) }
   const calls = []
   let reused = 0

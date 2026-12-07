@@ -7,17 +7,37 @@ thing: `concept` is its content word in base form (verb infinitive, noun singula
 the goal. Then come the wires of its things. Then the goals it names in `given`/`depends`, as copies with their things
 (copies carry no links of their own).
 
-Types say what a later stage does with the wire:
-- info: keep in mind (a statement of the user, or a new thing the user brings in: "a", "some", a number in a statement);
+Types say what a later stage does with the wire (20 types, owner 2026-12-07; speech acts, ISO 24617-2 dialogue acts,
+belief-desire-intention):
+- info: keep in mind (a fact about the world, a statement of the user, an event told, or a new thing the user brings
+  in: "a", "some", a number in a statement);
+- profile: keep for the whole session: a fact about the speaker ("I'm vegetarian", "I live in Rome", "my boss is Ana");
+- preference: rank by it: a soft constraint ("I prefer window seats", "I'd rather", "I hate long emails");
+- constraint: apply (a hard rule that stays in force for the requests after it: a role given to the assistant, a format
+  rule, a limit, "only", "must", "don't");
+- desire: note what the speaker wants or needs ("I want to learn Spanish");
+- intention: note the speaker's plan ("I'm going to Paris next week", "I plan to");
+- opinion: note a judgement ("I think it's too formal", "this is great");
 - query: find (a question whose answer is to be found; or a thing that should already exist: "the", "my", "this", a
   name, a pronoun; an undecided reference "it" with nothing before is `query concept="it"`);
 - task: do or produce (a request that needs work; a thing a request must make; a question to be worked out from
   statements given with it, as a word problem);
-- constraint: apply (a rule that stays in force for the requests after it: a role given to the assistant, a format
-  rule, a limit);
-- expressive: note (a greeting, thanks, reaction; short, `topic` may point to what it is about);
+- suggestion: weigh a soft directive, not an order ("maybe try", "you could", "how about");
+- commitment: a promise or offer by the speaker ("I'll send you the file", "let me check");
+- declaration: done by being said ("I cancel the order", "I accept the terms");
+- answer: fills an open question of an earlier turn ("yes", "Tuesday");
+- correction: replaces an earlier value ("no, I meant Tuesday", "actually make it 3");
+- agreement: accepts an earlier proposal or claim ("sounds good", "that's correct"); disagreement: rejects one ("no,
+  that's wrong");
+- acknowledgement: heard or understood, nothing accepted ("ok", "got it", "I see");
+- topic: opens, closes or switches a topic ("by the way", "anyway");
+- expressive: note (a greeting, thanks, apology, reaction; short, `topic` may point to what it is about);
 - attachment: work on (text or data handed over: pasted text, code, a list, a quoted example; `text` holds it whole and
   is not read; `concept` is what the user calls it, if anything).
+A request said as a wish ("I want you to write a poem") is the request (task or query) with a separate desire wire
+linked by `given`. Keys, not types: `speaker` (who said it in reported speech), `mood=hypothetical` ("suppose",
+"imagine"). Where two of these types are both plausible (info or profile, opinion or agreement, expressive or
+acknowledgement), accept either.
 
 Values. A value is ONE word in base form, a whole number, a standard value, or a reference `$id` to a wire of the
 circuit. Never several words (except `text`); a proper name of several words is several `name` values in order. Atoms:

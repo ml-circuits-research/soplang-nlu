@@ -29,7 +29,8 @@ test('the seed has 26 rows and 41 circuits, and the checker accepts every row, a
 test('form: each broken variant is rejected with its own finding', () => {
   const g = row(1).goals[0]
   const form = sop => checkForm(sop).map(f => f.code)
-  assert.ok(form(edit(g, 'semantic-goal.info', 'semantic-goal.statement')).includes('unknown-type'))
+  // Row 1 goal 1 is "I live in Rome" (profile since the type conversion of 2026-12-07).
+  assert.ok(form(edit(g, 'semantic-goal.profile', 'semantic-goal.statement')).includes('unknown-type'))
   assert.ok(form(edit(g, 'location=', 'place=')).includes('unknown-key'))
   // No linking word is a key (settled case 23).
   assert.ok(form(edit(g, 'location=', 'in=')).includes('linking-word-key'))
@@ -128,10 +129,14 @@ test('session: a constraint stays in force for later requests until one with the
 // 28 since the session rules of 2026-12-07 (eval-results/2026-12-07-semantic-goal-step2): after an unseen reply,
 // "Great, thank you!" is about that reply (row 20, two circuits) and "translate it" finds the poem without depending on
 // the earlier request (row 6); the seed circuits of these rows predate the rule.
-test('rules: the seed circuits written exactly by goal-rules (28 of 41 with spaCy syntax); decision points are logged', async () => {
+// 25 since the 20 wire types (2026-12-07): the seed circuits are read with their judge-accepted types (column `typed`),
+// and the type rules of the baseline differ on three: "My laptop is slow" (profile by the rules, info in the seed),
+// "She loves dinosaurs" said of the user's daughter (info by the rules, profile in the seed) and "I am planning a party"
+// (intention by the rules, info in the seed, copied into row 14). All three readings are plausible; they are left open.
+test('rules: the seed circuits written exactly by goal-rules (25 of 41 with spaCy syntax); decision points are logged', async () => {
   const {exact, total, valid} = await measureSeed({log: () => {}})
   assert.equal(total, 41)
-  assert.ok(exact >= 28, `exact ${exact}`)
+  assert.ok(exact >= 25, `exact ${exact}`)
   assert.equal(valid, 26)
   const session = await createGoalSession({strategy: goalRules, reader: stubReader()})
   await session.send('My laptop is slow. I have 8 GB of memory.')
