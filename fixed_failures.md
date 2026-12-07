@@ -250,3 +250,19 @@ messages and 1,509 normal-text pieces, all four on the same draw): NLU combvss 9
 92.3%; normal text combvss 88.4%, spacy 87.7%, brainvss 85.2%, rvss 82.9%
 (`eval-results/2026-12-06-official-4-s230325456/README.md`). Ready to replay: **yes, from the current `main`; switch
 `brainvss` to `combvss` to keep the previous behaviour**.
+
+### brainvss is the default, recommended strategy again (2026-12-07)
+
+Owner decision 2026-12-07, after official v4 seed 53835861 (`eval-results/2026-12-07-official-4-s53835861/README.md`,
+1,600 NLU messages and 488 normal-text pieces, all four on the same draw): **`brainvss` is the default, recommended
+syntax strategy**; `combvss` stays supported and measured. The API is unchanged.
+
+| Strategy | NLU / normal text / 41+ word pieces | Median ms per text |
+| --- | --- | ---: |
+| `brainvss` (model c24, `v24-ka-c24-slim`) | 97.4% / 87.9% / 63.6% | 654 |
+| `combvss` (brainVSS c23 + rVSS d22seg) | 97.9% / 87.1% / 36.4% | 614 |
+| `rvss` | 96.9% / 80.3% / 27.3% | 107 |
+| `spacy` | 90.9% / 85.9% / 54.5% | 147 |
+
+A replay pinned to an older model (for example `v10-ka-c7-slim`) is not affected. Syntax work is parked for now (focus on
+semantic-goal); status and open ideas: `docs/brainvss/status-and-ideas.md`.

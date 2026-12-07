@@ -12,7 +12,7 @@ every run, so a number cannot come from fitting one sample; if results swing bet
 
 | Part | What it holds |
 | --- | --- |
-| Strategies | Exactly the four supported ones, read on the same draw and compared within the run: rVSS (fastest), brainVSS (explainable), combVSS (brainVSS + rVSS with the ensemble chooser, most accurate), spaCy (reference). DistilBERT, Prolog, Z3 and the others are archived. |
+| Strategies | Exactly the four supported ones, read on the same draw and compared within the run: brainVSS (explainable; the default, recommended reader since 2026-12-07), combVSS (brainVSS + rVSS with the ensemble chooser, highest on NLU), rVSS (fastest), spaCy (reference). DistilBERT, Prolog, Z3 and the others are archived. |
 | NLU | A fresh random 10% of the 16,000 NLU messages (1,600; long texts left out), new seed every run. |
 | Real pieces | A fresh random 10% of the eval-only real pool (160 of the 1,600 held-out real turns of v2, the only eval-only real pool: [sampling and splits](../../eval-results/2026-12-04-official-2/real/README.md)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
 | Normal text, non-prose, lengths, sources, turns | As v3 (`score-v3.mjs`, `prose-filter.mjs`). |
@@ -72,7 +72,8 @@ Derived files (pairs, logs) go to `.local-data/official-v4/<run>/`; no verdict f
 
 | Run (one reading, one judge) | NLU: spaCy / rVSS / brainVSS / combVSS | Normal text: spaCy / rVSS / brainVSS / combVSS |
 | --- | --- | --- |
-| [2026-12-06, seed 230325456](../../eval-results/2026-12-06-official-4-s230325456/README.md) | 92.3 / 95.4 / 95.9 / 96.7% | 87.7 / 82.9 / 85.2 / 88.4% |
+| [2026-12-07, seed 53835861](../../eval-results/2026-12-07-official-4-s53835861/README.md) (10% draw; brainVSS c24, combVSS with c23) | 90.9 / 96.9 / 97.4 / 97.9% | 85.9 / 80.3 / 87.9 / 87.1% |
+| [2026-12-06, seed 230325456](../../eval-results/2026-12-06-official-4-s230325456/README.md) (30% draw; brainVSS c22) | 92.3 / 95.4 / 95.9 / 96.7% | 87.7 / 82.9 / 85.2 / 88.4% |
 | v3 frozen sample, for comparison | 92.1 / 94.9 / 96.1 / 97.0% | 86.9 / 82.4 / 84.8 / 87.4% |
 
 ## Official v3 · owner decision of 2026-12-04: syntax judged per piece

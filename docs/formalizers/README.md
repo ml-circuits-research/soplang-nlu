@@ -32,9 +32,9 @@ This is deliberate. When formalizers from different sources write the same circu
 - [spaCy](spacy.md): an outside dependency parser, with this project's circuit writer, repairs and word lists. *Explanation.*
   - [spaCy: how a circuit is written](spacy-details.md): the transport, the steps, every repair, the repair rounds, the tests. *Reference.*
 
+- [brainVSS](../brainvss/README.md) can return up to three readings. The explainable one and **the default, recommended reader** (owner decision 2026-12-07): first on normal text and long pieces on the latest official run ([status and open ideas](../brainvss/status-and-ideas.md)).
+- [combVSS](../../strategies/combvss/README.md): brainVSS + rVSS with the ensemble chooser (since 2026-12-06). Highest on NLU messages.
 - [rVSS](../rvss/README.md) uses a trained pilot to build each circuit. The fastest.
-- [brainVSS](../brainvss/README.md) can return up to three readings. The explainable one.
-- [combVSS](../../strategies/combvss/README.md): brainVSS + rVSS with the ensemble chooser (since 2026-12-06). The most accurate.
 
 These four (spaCy as the reference) are the supported strategies (owner decision 2026-12-06), measured separately on
 the [official benchmark](../validation/official-benchmark.md). The ones below are archived: too weak, not measured.
@@ -73,7 +73,9 @@ Every formalizer page has the same headings, in this order:
 
 ## Which is most accurate, which is fastest
 
-The [CPU speed and first-reading study](../../eval-results/2026-12-03-speed-and-combination/README.md) compares all three active readers on the 1,600-message [official benchmark](../../eval-results/2026-11-30-official-1/README.md).
+On the latest official run ([2026-12-07, seed 53835861](../../eval-results/2026-12-07-official-4-s53835861/README.md)):
+brainVSS is first on normal text (87.9%) and the default; combVSS is first on NLU (97.9%); rVSS is the fastest
+(107 ms median per text, brainVSS 654 ms). Older study: the [CPU speed and first-reading study](../../eval-results/2026-12-03-speed-and-combination/README.md) compares all three active readers on the 1,600-message [official benchmark](../../eval-results/2026-11-30-official-1/README.md).
 
 
 ---

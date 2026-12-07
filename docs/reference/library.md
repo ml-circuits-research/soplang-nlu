@@ -11,7 +11,8 @@ To run a formalizer step by step: [Run a formalizer](../guides/run-a-formalizer.
 ## The package
 
 - Name `soplang-nlu`, version 0.1.0, ES modules, `"private": true` in package.json: it is not published. Run code from inside a checkout, where a module can import the package by its own name, or install the package from a local path.
-- Exports: `.` is `lib/index.mjs`; `./strategies/<name>` exists for spacy, rvss, brainvss, distilbert, prolog, z3, spacy-beam, spacy-direct, selector-distilbert, neuro-z3, neuro-selector, neuro-prolog and prolog-example-transfer.
+- Exports: `.` is `lib/index.mjs`; `./strategies/<name>` exists for spacy, rvss, brainvss, combvss, qa-formaliser, distilbert, prolog, z3, spacy-beam, spacy-direct, selector-distilbert, neuro-z3, neuro-selector, neuro-prolog and prolog-example-transfer.
+- The default, recommended syntax strategy is `brainvss` (owner decision 2026-12-07); `combvss`, `rvss` and `spacy` are the other supported ones ([status and open ideas](../brainvss/status-and-ideas.md)). `createReader` has no built-in default: the caller passes `strategy`.
 - There is no export for `strategies/neural-dependencies`.
 - `npm test` runs `node --test tests/*.test.mjs`. `npm run benchmark` runs `tests/benchmark/port-run.mjs`, not the syntax benchmark ([Benchmark tools](run-tools.md)).
 

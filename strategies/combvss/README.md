@@ -4,8 +4,10 @@
 
 This page: what the combVSS strategy is, how to use it, what it costs and how it was measured. Kind: Reference.
 
-combVSS is one of the four supported strategies (owner decision 2026-12-06): rVSS (fastest), brainVSS (explainable),
-**combVSS (most accurate)** and spaCy (the reference). It is a thin wrapper (`index.mjs`): it opens
+combVSS is one of the four supported strategies (owner decision 2026-12-06): rVSS (fastest), brainVSS (explainable;
+**the default, recommended strategy** since the owner's decision of 2026-12-07), combVSS (highest on NLU messages) and
+spaCy (the reference). On the latest official run (v4, seed 53835861) combVSS had NLU 97.9% against brainVSS's 97.4%,
+but normal text 87.1% against 87.9% and 41+ word pieces 36.4% against 63.6%; it stays supported and measured. It is a thin wrapper (`index.mjs`): it opens
 [brainVSS](../brainvss/README.md) with the ensemble chooser on. No model files of its own.
 
 | Step | What |

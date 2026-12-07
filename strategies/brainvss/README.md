@@ -4,6 +4,10 @@ This page: the state of brainVSS ([DESIGN.md](DESIGN.md)) milestone by milestone
 results, and every part of the design that is simplified or missing. Kind: Reference. rVSS (`../rvss/`) is not
 changed: code from it is imported (`core.State`, `oracle2.mjs`) or copied into this folder.
 
+**The default strategy.** brainVSS is the default, recommended syntax strategy of the package (owner decision
+2026-12-07, after official v4 seed 53835861: normal text 87.9% against combVSS's 87.1%, NLU 97.4% against 97.9%, 41+
+word pieces 63.6% against 36.4%). Status, error causes and open ideas: [docs/brainvss/status-and-ideas.md](../../docs/brainvss/status-and-ideas.md).
+
 ## Use from the library
 
 The E1 reader (`e1/`) runs behind the library API like rVSS. `index.mjs` keeps one Python worker (`worker.py`) that

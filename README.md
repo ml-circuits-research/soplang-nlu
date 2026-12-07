@@ -5,22 +5,33 @@ soplang-nlu reads one English message typed to an application and writes how the
 words of the message. Several formalizers (the code says *strategies*, one folder each under `strategies/`) do
 this from different sources of knowledge; their circuits are judged and become the labels of the WebMeet
 dataset. Four strategies are supported (owner decision 2026-12-06): rVSS, brainVSS, combVSS and spaCy as the reference.
-The others are archived: see the table below.
+**brainVSS is the default, recommended syntax strategy** (owner decision 2026-12-07). The others are archived: see the table below.
 
-## Supported strategies (2026-12-06)
+**[Syntax status and open ideas](docs/brainvss/status-and-ideas.md)**: where the readers stand, why brainVSS fails on
+long pieces, and the open ideas with cost and expected gain.
 
-Each is measured on its own and has its own use. Numbers: [official benchmark](docs/validation/official-benchmark.md),
-one reading per text, one judge (DeepSeek Flash). v3 = the frozen sample (1,600 NLU messages, 4,991 normal-text real
-pieces); v4 = a fresh 30% draw per run, all four on the same draw.
+## Supported strategies (2026-12-07)
+
+Each is measured on its own and has its own use. Numbers: the latest run of the
+[official benchmark](docs/validation/official-benchmark.md) v4,
+[2026-12-07, seed 53835861](eval-results/2026-12-07-official-4-s53835861/README.md): a fresh 10% draw (1,600 NLU
+messages, 488 normal-text real pieces), all four on the same draw, one reading per text, one judge (local Qwen, then
+DeepSeek Flash for Qwen's rejections). Speed: median ms per text on one CPU thread.
 
 <!-- strategies-table -->
-| Strategy | Use | v4 NLU / normal text (2026-12-06, seed 230325456) | v3 NLU / normal text |
-| --- | --- | --- | --- |
-| rVSS (`strategies/rvss`) | **Fastest** (median 103 ms per text on one CPU thread). A trained vector-symbolic reader (model `vsa2k2hmm-d22seg-e1`). | 95.4% / 82.9% | 94.9% / 82.4% |
-| brainVSS (`strategies/brainvss`) | **Explainable** (725 ms). The reader of the owner's book made recursive (model `v20-ka-c22-slim`, first-reading selector, piece cuts). | 95.9% / 85.2% | 96.1% / 84.8% |
-| combVSS (`strategies/combvss`) | **Most accurate** (792 ms). brainVSS + rVSS, one fitted chooser picks among both readers' candidates. | 96.7% / 88.4% | 97.0% / 87.4% |
-| spaCy (`strategies/spacy`) | **Reference** (150 ms). A pretrained transformer parser plus this project's circuit writer. | 92.3% / 87.7% | 92.1% / 86.9% |
+| Strategy | Use | NLU / normal text | 21-40 / 41+ words | ms |
+| --- | --- | --- | --- | ---: |
+| **brainVSS** (`strategies/brainvss`) | **Default, recommended** (owner decision 2026-12-07). The explainable reader of the owner's book made recursive (model `v24-ka-c24-slim`, 49 MB, with its first-reading selector and long-piece cuts). | 97.4% / **87.9%** | **78.6% / 63.6%** | 654 |
+| combVSS (`strategies/combvss`) | brainVSS + rVSS: one fitted chooser picks among both readers' candidates (brainVSS model `v20-ka-c23-slim`). Highest NLU. | **97.9%** / 87.1% | 77.1% / 36.4% | 614 |
+| rVSS (`strategies/rvss`) | **Fastest**. A trained vector-symbolic reader (model `vsa2k2hmm-d22seg-e1`, 28 MB). | 96.9% / 80.3% | 54.3% / 27.3% | 107 |
+| spaCy (`strategies/spacy`) | **Reference**. A pretrained transformer parser plus this project's circuit writer. | 90.9% / 85.9% | 64.3% / 54.5% | 147 |
 <!-- /strategies-table -->
+
+Why brainVSS is the default: on the latest run it is first on normal text and on long pieces (41+ words: 7 of 11
+against combVSS's 4 of 11) and needs one model; combVSS is 0.5 points higher on NLU (8 messages of 1,600) and stays
+supported and measured. The draw is small (70 pieces of 21-40 words, 11 of 41+), so single-run differences of 1-2
+points are noise; on the frozen v3 sample, c24 (brainVSS training run 24) alone scored NLU 96.5% / normal text 87.9%
+([c24](eval-results/2026-12-07-c24/README.md)).
 
 Archived (too weak; the code stays and runs by name, not measured): DistilBERT, Prolog, Z3, spacy-direct, spacy-beam,
 neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer
@@ -39,9 +50,9 @@ checkout, where a module can import the package by its own name:
 
 ```js
 import {createReader} from 'soplang-nlu'
-import {combvss} from 'soplang-nlu/strategies/combvss'   // or brainvss, rvss, spacy
+import {brainvss} from 'soplang-nlu/strategies/brainvss'   // the default; or combvss, rvss, spacy
 
-const reader = await createReader({strategy: combvss})
+const reader = await createReader({strategy: brainvss})
 try {
   const {candidates, error} = await reader.propose('move it')
   if (error) console.error(error)
@@ -63,9 +74,9 @@ checkout or a copy of the package must point to it with an environment variable.
 
 | Reader | Default model folder | Environment variable | What it is |
 | --- | --- | --- | --- |
-| brainVSS | `.local-data/brainvss/model/current` (link to `v20-ka-c22-slim`, 46 MB, with `first-reading.json` and `first-reading-ens.json`) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | c22: the syntacticSegmenter as word-role channel; selector and ensemble chooser fitted on dev texts |
+| brainVSS | `.local-data/brainvss/model/current` (link to `v24-ka-c24-slim`, 49 MB, with `first-reading.json` and `first-reading-ens.json`) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | c24: c23's recipe plus 28,627 targeted real-text rows; the syntacticSegmenter as word-role channel; selector fitted on dev texts |
 | rVSS | `.local-data/rvss/model/current` (link to `vsa2k2hmm-d22seg-e1`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` (`~/nlp-venv/bin/python`) | d22seg: reads with the syntacticSegmenter's per-word hints |
-| combVSS | the brainVSS and rVSS folders above (no files of its own) | the variables of both | |
+| combVSS | `.local-data/brainvss/model/combvss-current` (link to `v20-ka-c23-slim`, 48 MB, with its chooser `first-reading-ens.json`) and the rVSS folder | `SOP_NLU_COMBVSS_MODEL`, else the variables of both | c23 inside combVSS: c24 there tied on normal text and lost NLU |
 | spaCy | `~/models/sop-nlu-trf` (the transformer parser) | `SOP_NLU_SYNTAX_PYTHON`, `SOP_NLU_SYNTAX_MODEL` | `en_core_web_trf` 3.8 |
 
 brainVSS and rVSS also read the station model (`models/stations/`, in git), the shared HMM of 25 word classes

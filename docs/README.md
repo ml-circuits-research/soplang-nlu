@@ -57,13 +57,15 @@ A schema says which wire types and keys a circuit may use. All of them, one line
 ## The readers
 
 A **reader** (the code says *strategy*, older pages say *formalizer*) is a program that writes syntax
-circuits. Four are supported (owner decision 2026-12-06), each measured on its own:
+circuits. Four are supported (owner decision 2026-12-06), each measured on its own. **brainVSS is the default**
+(owner decision 2026-12-07). Where syntax stands and what is still open:
+**[Syntax status and open ideas](brainvss/status-and-ideas.md)**.
 
 | Reader | What it is |
 | --- | --- |
+| [brainVSS](brainvss/README.md) | **The default, recommended reader.** A small reader trained on accepted circuits, built on vector-symbolic representations. Explainable, first on normal text and long pieces. Can return up to three readings. |
+| [combVSS](../strategies/combvss/README.md) | brainVSS + rVSS: a fitted chooser picks one reading among both readers' candidates. Highest on NLU messages. |
 | [rVSS](rvss/README.md) | A trained vector-symbolic reader. The fastest. |
-| [brainVSS](brainvss/README.md) | A small reader trained on accepted circuits, built on vector-symbolic representations. The explainable one, the project's favourite. Can return up to three readings. |
-| [combVSS](../strategies/combvss/README.md) | brainVSS + rVSS: a fitted chooser picks one reading among both readers' candidates. The most accurate. |
 | [spaCy](formalizers/spacy.md) | spaCy's pretrained transformer parser plus this project's circuit writer. The reference. |
 
 The others (DistilBERT, Prolog, Z3 and more) are archived: [Formalizers](formalizers/README.md).
@@ -77,18 +79,23 @@ is the share of messages whose reading is accepted, or equal to a stored, earlie
 counts a message when any of its readings is accepted.
 
 **Official benchmark v4, since 2026-12-06** ([protocol](validation/official-benchmark.md)): every run draws a fresh
-random 30% of the NLU messages and of the held-out real turns; the four readers read the same draw; one judge
-(DeepSeek Flash). Real turns are cut into pieces (sentences, list items), each judged alone. Normal text: the real
-pieces that are prose (code, formulas and tables left out). Turns: a turn passes when every one of its pieces passes.
-Latest run: [2026-12-06, seed 230325456](../eval-results/2026-12-06-official-4-s230325456/README.md) (4,800 NLU
-messages, 1,509 normal-text pieces):
+random 10% of the NLU messages and of the held-out real turns (30% on the first run); the four readers read the same
+draw; one judge (local Qwen, then DeepSeek Flash for Qwen's rejections). Real turns are cut into pieces (sentences,
+list items), each judged alone. Normal text: the real pieces that are prose (code, formulas and tables left out).
+Turns: a turn passes when every one of its pieces passes. Latest run:
+[2026-12-07, seed 53835861](../eval-results/2026-12-07-official-4-s53835861/README.md) (1,600 NLU messages, 488
+normal-text pieces):
 
 | Reader | NLU / normal text / turns |
 | --- | --- |
-| combVSS | 96.7% / 88.4% / 73.4% |
-| brainVSS (model c22) | 95.9% / 85.2% / 68.0% |
-| rVSS (model d22seg) | 95.4% / 82.9% / 63.0% |
-| spaCy | 92.3% / 87.7% / 73.4% |
+| brainVSS (model c24, the default) | 97.4% / 87.9% / 72.7% |
+| combVSS (brainVSS model c23 + rVSS) | 97.9% / 87.1% / 69.5% |
+| rVSS (model d22seg) | 96.9% / 80.3% / 63.6% |
+| spaCy | 90.9% / 85.9% / 67.5% |
+
+The run before: [2026-12-06, seed 230325456](../eval-results/2026-12-06-official-4-s230325456/README.md) (30% draw,
+brainVSS model c22): combVSS 96.7% / 88.4% / 73.4%, brainVSS 95.9% / 85.2% / 68.0%, rVSS 95.4% / 82.9% / 63.0%,
+spaCy 92.3% / 87.7% / 73.4%.
 
 The frozen v3 sample (1,600 NLU messages, 4,991 normal-text pieces), one judge, 2026-12-06:
 
@@ -99,7 +106,11 @@ The frozen v3 sample (1,600 NLU messages, 4,991 normal-text pieces), one judge, 
 | rVSS (model d22seg) | 94.9% / 82.4% / 63.6% |
 | spaCy | 92.1% / 86.9% / 71.4% |
 
-brainVSS's goal is above 95% on normal text ([the plan](brainvss/plan.md)). On official v2 (2026-12-04), where a
+The same sample with the models installed on 2026-12-07 ([c24](../eval-results/2026-12-07-c24/README.md)): brainVSS
+c24 96.5% / 87.9% / 71.8%; combVSS with c23 97.2% / 89.1% / 75.2%.
+
+brainVSS's goal is above 95% on normal text ([the plan](brainvss/plan.md); where it stands and what is open:
+[status and open ideas](brainvss/status-and-ideas.md)). On official v2 (2026-12-04), where a
 whole real turn had to be right in one circuit, the readers scored 30.0% (brainVSS), 49.3% (spaCy) and 29.8% (rVSS)
 on real turns ([v2 results](../eval-results/2026-12-04-official-2/README.md)).
 
@@ -118,7 +129,7 @@ The target of the official benchmark is GOAL 98% on the NLU part
 | [Syntax schema](schema/README.md) | The four syntax wire types, the five rules, the design decisions. |
 | [Semantic-goal layer](semantic-goal/README.md) | The draft layer above syntax: kinds, roles, grammar table, session, checks, research. |
 | [Formalizers](formalizers/README.md) | The readers: what each is, which are active, on hold or retired; speed and cost. |
-| [brainVSS](brainvss/README.md) | The favourite reader: design, what works, what failed, the plan. |
+| [brainVSS](brainvss/README.md) | The default reader: design, what works, what failed, the plan; [status and open ideas](brainvss/status-and-ideas.md). |
 | [rVSS](rvss/README.md) | The recursive vector-symbolic reader: the story, the formulas, the model. |
 | [Validating circuits](validation/README.md) | How a circuit and a reader are checked: judges, verifiers, calibration, the official benchmark. |
 | [Evaluation and labels](evaluation/README.md) | The dataset, levels and GOAL, agreement, the audit, conversion, limits. |
