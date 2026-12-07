@@ -91,26 +91,32 @@ Examples, for one goal with wires g1 q1 q2: "g1 ok q1 reference q2 ok GOAL ok"; 
 Correct each circuit by itself, using the findings. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys, each corrected circuit as a string with its wires joined by \\n. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
 `,
   where: `
-Answer with exactly one line: <place> | <the words it means, copied from the text, or a short description>
+Answer with exactly one line:
+WHERE <place> | <the words it means, copied from the text, or a short description>
 where <place> is one of:
 same      the thing is named in the same sentence as the word
-sentence  the thing is named in another sentence of the input
-message   the thing is named in an earlier message
+sentence  the thing is named in another sentence of the input (give its number: "sentence 2")
+message   the thing is named in an earlier message (give its number: "message 1")
 outside   the thing is not in the shown text: an earlier reply of the assistant that is not shown, the situation, the world
 none      it is no reference: "it" in "it rains", a generic "you" or "they", or a new thing
 `,
   right: `
 A thing that is not in the shown text (an earlier reply not shown, the situation) should be left undecided, never bound to another thing by guess. A word that is no reference ("it" in "it rains", a generic "you") is right when left undecided.
 Is the program's decision right? Answer with exactly one line:
-yes
-no | <at most 12 words: what it really means>
+RIGHT yes
+RIGHT no | <at most 12 words: what it really means>
 `,
   choose: `
 Besides the numbered candidates:
 NONE. It refers to nothing: "it" in "it rains" or "it is easy to", a generic "they", a word that introduces something new.
 OUTSIDE. It refers to something that is not in the shown text: an earlier reply that is not shown, the situation, the world.
 Resolve the word from the session whenever you can: the thing talked about, what an earlier message says, an ellipsis of the previous turn. Choose OUTSIDE only when the thing truly cannot be found in the shown text.
-Answer with exactly one word and nothing else: the candidate's number, or NONE, or OUTSIDE.
+Answer with exactly one line and nothing else:
+ANSWER <number>
+or
+ANSWER NONE
+or
+ANSWER OUTSIDE
 `,
 }
 
@@ -226,12 +232,12 @@ export function parseRewrite(answer, n) {
   }
   return got
 }
-/** -> {where, means} or null ("<place> | <words>") */
+/** -> {where, means} or null ("WHERE <place> [number] | <words>", today's answer form) */
 export const parseWhere = a => {
-  const m = /^(?:\d+\s+)?(?:WHERE\s+)?<?([a-z]+)>?\s*(?:\|\s*(.*))?$/iu.exec(answerLine(a))
+  const m = /^(?:\d+\s+)?(?:WHERE\s+)?<?([a-z]+)>?[^|]*(?:\|\s*(.*))?$/iu.exec(answerLine(a))
   return m && PLACES.includes(m[1].toLowerCase()) ? {where: m[1].toLowerCase(), means: m[2]?.trim() || null} : null
 }
-/** -> {right, why} or null ("yes" or "no | <what it means>") */
+/** -> {right, why} or null ("RIGHT yes" or "RIGHT no | <what it means>") */
 export const parseRight = a => {
   const m = /^(?:\d+\s+)?(?:RIGHT\s+)?(yes|no)\b\s*(?:\|\s*(.*))?$/iu.exec(answerLine(a))
   return m ? {right: m[1].toLowerCase() === 'yes', why: m[2]?.trim() || null} : null

@@ -35,21 +35,23 @@ export const PURPOSE = {goal: 'sop:semantic-train-goal', ref: 'sop:semantic-trai
 /** The batching of the three tiers of the workflows (judge: small, rewrite: medium, reference questions: tiny); the model limits keep a call
  * inside the 16384-token context of a Qwen slot with its instructions (judge 3.1k tokens, rewrite 10k, references 0.2k). size null (the
  * default): pworker calibrates the size of each phase (its `calibrate` block); a number: that many requests per call, calibration off. */
-export function batchingConfig(size, {affinity = false, cache = null} = {}) {
+export function batchingConfig(size, {affinity = false, cache = null, batched = ['small', 'tiny']} = {}) {
   // Client-side configuration of this worker only (the pworker home configuration is not touched): the tiers' model and its
   // limits (llama-server: 16 slots of 16384 tokens), so a batch is bounded by tokens and pworker's calibration picks the size;
   // an explicit size (--batch) disables the calibration.
+  // The rewrite (tier medium) is not batched: its instructions alone are ~10k tokens (41.7k characters, mostly circuits, which
+  // pworker's token estimate counts as 16k), so one row's request already fills most of a slot.
   const model = 'qwen4-35b-a3b', tiers = ['small', 'medium', 'tiny']
   return {
-    tiers: Object.fromEntries(tiers.map(t => [t, [{upstream: 'qwen', model}]])),
+    tiers: Object.fromEntries(batched.map(t => [t, [{upstream: 'qwen', model}]])),
     providers: {qwen: {modelLimits: {[model]: {contextTokens: 16384, maxOutputTokens: 8192, charsPerToken: 4}}}},
-    batching: Object.fromEntries(tiers.map(t => [t, {enabled: true, ...(size ? {maxItems: size} : {})}])),
+    batching: Object.fromEntries(batched.map(t => [t, {enabled: true, ...(size ? {maxItems: size} : {})}])),
     taskExecution: {...(cache ? {request: {cache}} : {}), ...(affinity ? {slotAffinity: Object.fromEntries(tiers.map(t => [t, {slots: 16, spread: 4}]))} : {})},
   }
 }
 
 export class Flow {
-  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null} = {}) {
+  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null, batched = undefined} = {}) {
     Object.assign(this, {run, source, dir, dryRun})
     this.client = flowClient({priority}); this.priority = priority
     this.items = new Map()
@@ -64,7 +66,7 @@ export class Flow {
     writePrompts(PROMPTS)
     this.ready = (async () => {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
-      this.worker = new Pworker({client: this.client, config: batchingConfig(size, {affinity, cache}), hostOps: {run: (op, args) => this.op(op, args)},
+      this.worker = new Pworker({client: this.client, config: batchingConfig(size, {affinity, cache, batched}), hostOps: {run: (op, args) => this.op(op, args)},
         onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) }})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
       // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen) under the same rules: the known answers of the calibration

@@ -3,7 +3,7 @@
 One reference decision of the rules (a pronoun, "the X", "one", a fragment) in a training row, from its judgment to a
 training entry of the column `refs` (`tests/benchmark/semantic-goal/train-flow.mjs` runs it, one task per decision).
 The model phases are pworker batched phases with compact answers (`calibrate` format `lines`: one line per request,
-`sentence | the first month`, `no | the library`, `3`: the place or verdict first, then the words meant, as the
+`WHERE sentence 2 | the first month`, `RIGHT no | the library`, `3`: the place or verdict first, then the words meant, as the
 earlier judge answered);
 pworker chooses the number of requests per call of each phase (its batch-size calibration); each `validate` block
 checks one answer against a closed set. Purpose of the requests: `sop:semantic-train-ref`. Layout of today's prompts: the instructions (`<prompts>/<kind>.txt`) before the case, the question (`### question`,
@@ -55,8 +55,8 @@ ${{where.q.txt}}
 ### validate
 
 ```javascript
-const m = /^(?:\d+\s+)?(?:WHERE\s+)?<?([a-z]+)>?\s*(?:\|.*)?$/i.exec(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim());
-return (!!m && ['same', 'sentence', 'message', 'outside', 'none'].includes(m[1].toLowerCase())) || 'expected <place> | <the words it means>';
+const m = /^(?:\d+\s+)?(?:WHERE\s+)?<?([a-z]+)>?[^|]*(?:\|.*)?$/i.exec(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim());
+return (!!m && ['same', 'sentence', 'message', 'outside', 'none'].includes(m[1].toLowerCase())) || 'expected WHERE <place> | <the words it means>';
 ```
 
 ### code
@@ -99,7 +99,7 @@ ${{right.q.txt}}
 ### validate
 
 ```javascript
-return /^(?:\d+\s+)?(?:RIGHT\s+)?(yes|no)\b\s*(?:\|.*)?$/i.test(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim()) || 'expected yes, or no | <what it means>';
+return /^(?:\d+\s+)?(?:RIGHT\s+)?(yes|no)\b\s*(?:\|.*)?$/i.test(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim()) || 'expected RIGHT yes, or RIGHT no | <what it means>';
 ```
 
 ### code
