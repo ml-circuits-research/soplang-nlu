@@ -292,7 +292,9 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
     user_subject: isClass(subjectHead, 'pronoun', 'person', 'user') && one(rowOf(subjectHead, 'pronoun'), 'case') === 'subject',
     wish_verb: wish,
     receive_verb: one(verbRow(mainVerb(verbWord).lemma), 'receive') === 'yes',
-    past: auxRows.length ? one(auxRows[0], 'tense') === 'past' : /past/u.test(mainVerb(verbWord).form) && mainVerb(verbWord).form !== 'participle'
+    past: auxRows.length ? one(auxRows[0], 'tense') === 'past' : /past/u.test(mainVerb(verbWord).form) && mainVerb(verbWord).form !== 'participle',
+    future: auxRows.length > 0 && one(auxRows[0], 'tense') === 'future',
+    be_verb: mainVerb(verbWord).lemma === 'be'
   }
   const moodRow = fromTable(tables.moods, facts, {form}) ?? {attrs: {mood: ['statement']}}
   const mood = nested?.mood ?? one(moodRow, 'mood')
@@ -321,11 +323,31 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
     subjectHead, inheritedSubject, nested, verb}
   const wrap = wrapperOf(info, auxRows)
   if (wrap) return unwrap(info, wrap)
+  const assigned = assignedTask(info)
+  if (assigned) return assigned
   if (verb.lemma === 'be' && !auxRows.some(r => one(r, 'chain') !== 'be' && one(r, 'chain') !== 'do' && one(r, 'chain') !== 'modal') && (complements.length || modifiers.length || repaired.length || subjectHead === 'there')) {
     const collapsed = copula(info)
     if (collapsed) return collapsed
   }
   return event(info)
+}
+
+/** "Your task is to explain …", "your job is to …" (settled case 7): "your" + a thing + "is to" + a clause is a
+ * wrapper; the clause inside is a request to the one addressed. */
+function assignedTask(info) {
+  const {ctx, verb, mood, complements, relations, subjectId} = info
+  if (verb.lemma !== 'be' || mood !== 'statement' || complements.length || info.nested) return null
+  const subject = ctx.byId.get(subjectId)
+  if (subject?.type !== 'syntax.nominal' || !vals(subject, 'dependent').some(d => isClass(d, 'pronoun', 'person', 'assistant') && one(rowOf(lower(d), 'pronoun'), 'case') === 'possessive')) return null
+  const to = relations.find(r => lower(vals(r, 'marker').join(' ')) === 'to' && ctx.byId.get(refs(r, 'to')[0])?.type === 'syntax.clause')
+  if (!to) return null
+  const target = ctx.byId.get(refs(to, 'to')[0])
+  const inner = convertClause(ctx, target, {nested: {mood: 'request', controller: [{atom: 'assistant'}], role: null, wrapped: true}})
+  if (!inner?.node) return null
+  count(ctx.memory, 'wrappersRemoved')
+  if (inner.node.kind === 'event') inner.node.tense = null
+  const innerVerb = mainVerb(val(target, 'verb') ?? '').lemma
+  return {node: inner.node, mood: 'request', form: formOf(info.clause), flags: {...info.facts, show_verb: one(tables.verbs.get(innerVerb) ?? {attrs: {}}, 'request') === 'query'}}
 }
 
 /** The base form of a clause's verb; a form of "be", "have" or "do" read by its row in auxiliaries.sop. */
@@ -392,7 +414,9 @@ function unwrap(info, {row, relation: wrapping, modifier, object, target}) {
     for (const r of [...info.relations.filter(r => r !== wrapping), ...info.repaired.map(x => ({repaired: x}))]) relation(info, host, r)
   }
   const innerVerb = mainVerb(val(target, 'verb') ?? '').lemma
-  const flags = {...info.facts, show_verb: info.facts.show_verb || one(tables.verbs.get(innerVerb) ?? {attrs: {}}, 'request') === 'query'}
+  const innerSubject = refs(target, 'subject')[0], innerHead = lower(val(ctx.byId.get(innerSubject) ?? {slots: []}, 'head') ?? '')
+  const flags = {...info.facts, show_verb: info.facts.show_verb || one(tables.verbs.get(innerVerb) ?? {attrs: {}}, 'request') === 'query',
+    wrapped_statement: !!one(row, 'emphasis') && !!innerSubject && !isClass(innerHead, 'pronoun', 'person', 'assistant')}
   return {node: n, mood, form: formOf(info.clause), flags, subjectValues: subject}
 }
 /** The values of a key with the place of their first word; a value of several words gives one entry per word. */

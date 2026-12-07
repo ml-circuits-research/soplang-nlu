@@ -32,7 +32,7 @@ export const goalRules = {
     memory.turns.push(text)
     // Pass 1: every piece by itself.
     for (const piece of pieces) {
-      const part = {index: memory.parts.length, turn, role, text: piece.text}
+      const part = {index: memory.parts.length, turn, role, text: piece.text, heading: !!piece.heading}
       memory.parts.push(part)
       text.units.push(...convertPiece(memory, part, piece))
     }

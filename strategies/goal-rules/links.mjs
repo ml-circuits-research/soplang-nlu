@@ -79,6 +79,8 @@ export function typeAndLink(memory, text) {
   const goals = []
   for (const unit of text.units) {
     if (unit.kind === 'dropped' || !unit.node) continue
+    // A heading or label with no verb ("Task:", "[Slide 3]") is no goal (settled case 7).
+    if (unit.part.heading && (unit.kind === 'thing' || unit.kind === 'fragment' || unit.kind === 'expressive')) { count(memory, 'headingsDropped'); continue }
     const sameText = goals.some(g => g.kind === 'info')
     let kind = kindOf(unit, sameText)
     // A reaction (session rule): "That's correct", "That must have been a sight to see" after an unseen reply: a

@@ -48,11 +48,33 @@ const unquote = text => text.trim().replace(/^(?:"([\s\S]*)"|“([\s\S]*)”|'([
 /** The pieces of a message, in order: [{text}] read by the syntax reader, or [{text, attachment: true, cue}]. Pasted
  * material found by layout (materialOf) is one attachment; the text around it is cut by blockPieces. */
 export function piecesOf(text) {
+  return markHeadings(text, cutPieces(text))
+}
+function cutPieces(text) {
   const material = materialOf(text)
   if (!material) return blockPieces(text)
   const {cut, start, end, cue} = material
   return [...blockPieces(text.slice(0, cut)), {text: text.slice(start, end).trim(), attachment: true, cue},
-    ...piecesOf(text.slice(end))]
+    ...cutPieces(text.slice(end))]
+}
+
+// ---- headings and labels (fix 4). A piece of at most HEADING words with no closing punctuation that stands before a
+// colon or at the end of its line ("Task:", "PERFORMANCE EVALUATION", "Additional Instructions"), or that is
+// bracketed whole ("[Slide 3]"), or a list label ("b)"), is marked heading: the rules drop it when it has no verb.
+const HEADING = 5
+function markHeadings(text, pieces) {
+  let from = 0
+  return pieces.map(piece => {
+    if (piece.attachment) return piece
+    const at = text.indexOf(piece.text, from)
+    if (at < 0) return piece
+    from = at + piece.text.length
+    const after = text.slice(from).match(/^[ \t]*(\S|\n|$)/u)?.[1] ?? ''
+    const words = wordsIn(piece.text)
+    const label = /^\s*\[[^\]]*\]\s*$/u.test(piece.text) || /^\s*\w{1,2}\)\s*$/u.test(piece.text) ||
+      words.length && words.length <= HEADING && !/[.!?]["”’)]*\s*$/u.test(piece.text) && (after === ':' || after === '\n' || after === '')  && pieces.length > 1
+    return label ? {...piece, heading: true} : piece
+  })
 }
 
 // ---- pasted material (eval-results/2026-12-07-semantic-goal-step2, fix 3). Material the user hands over (an essay,
