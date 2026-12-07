@@ -1,31 +1,35 @@
 // Judge semantic-goal circuits wire by wire with the local Qwen server (tools/local-llm.sh), and probe each reference
 // decision of the rules baseline. No paid model is called.
-//   node tests/benchmark/semantic-goal/local-wire-judge.mjs wires <baseline.jsonl> <verdicts.jsonl> [--jobs 4] [--per 6] [--rows a,b]
-//   node tests/benchmark/semantic-goal/local-wire-judge.mjs refs  <baseline.jsonl> <refs.jsonl>     [--jobs 4]
+//   node tests/benchmark/semantic-goal/local-wire-judge.mjs wires <baseline.jsonl> <run> [--jobs 4] [--per 6] [--rows a,b] [--rules f] [--source s]
+//   node tests/benchmark/semantic-goal/local-wire-judge.mjs refs  <baseline.jsonl> <run> [--jobs 4] [--source s]
+// Every verdict goes to the dataset's store of judged circuits (judged-store.mjs:
+// webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl); nothing is written beside the baseline. A goal (or a
+// reference decision) the store already holds under the same rules is not judged again.
 // wires: one call per row holds up to --per 6 goal circuits not judged yet (the rules of judge-rules.md and the settled
 //        reference cases first, the same in every call so the server can reuse the prefix; then context, input,
 //        circuits). The model answers one line per wire of each goal itself (copies of the goals it names in
-//        given/depends are shown but not judged) and one line per goal as a whole. Output: one line per goal
-//        {context, input, goal, wires: [{id, ok, cause, words, why}], goalOk, goalCause}. A goal judged in full is kept
-//        in a goal cache shared by all runs (goals.<hash of the rules>.jsonl in the cache folder), so it is never judged
-//        twice under the same rules.
+//        given/depends are shown but not judged) and one line per goal as a whole. Record: kind "goal" with the
+//        verdict per wire, `rules` = "judge-rules <hash of the rules text>".
 // refs:  for every reference decision of the input logged by the baseline (a pronoun, "the X", "one", a fragment), two
 //        calls: WHERE (blind: what the word points to: the same sentence, another sentence of the input, an earlier
 //        message, outside the shown text, or no reference) and RIGHT (the rules' choice shown: is it the thing meant?).
-//        Output: one line per decision {context, input, kind, word, piece, chosen, at, where, means, right, why}.
-// Calls: thinking off, temperature 0; answers cached by the SHA-256 of the prompt in .local-data/semantic-goal/local-judge
-// (a goal or a question asked before is never asked again). The server URL: LOCAL_LLM_URL (default 127.0.0.1:8090).
+//        Record: kind "reference", `rules` = "reference-probe v1".
+// Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in .local-data/semantic-goal/local-judge
+// (a cache only: a question asked before is never asked again). The server URL: LOCAL_LLM_URL (default 127.0.0.1:8090).
 import {createHash} from 'node:crypto'
-import {appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
+import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey} from './judged-store.mjs'
+import {judgeRules, REF_RULES} from './judge-rules.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
-const [mode, inFile, outFile] = files
+const [mode, inFile, run] = files
+const date = new Date().toISOString().slice(0, 10)
 const url = (process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
 const cacheDir = resolve(here, '../../../.local-data/semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
 const jobs = Number(named.jobs ?? 4)
@@ -60,15 +64,9 @@ const contextBlock = context => {
   const ms = messagesOf(context)
   return ms.length ? ms.map((m, k) => `[message ${k + 1}, ${m.role === 'request' ? 'user' : m.role}] ${clip(m.text, 3000)}`).join('\n') : '(none: the input is the first message)'
 }
-// The rules of the form, then the settled cases on references (form.md 10, 14, 17; owner 2026-12-06).
-// --rules <file> judges under another text of the rules (as the six-type rules of step 1, to compare runs judged before).
-const RULES = readFileSync(named.rules ? resolve(named.rules) : join(here, 'judge-rules.md'), 'utf8') + `
-References not found in the text (owner, 2026-12-06): a pronoun or "the X"/"this X"/"your X" whose thing is not in the
-shown messages (an earlier reply the row does not hold, the situation, the world) is written as an undecided reference,
-a query wire for the word itself (\`@q1 semantic-goal.query concept="suggestion" possessor=assistant\`; "it" alone:
-\`concept="it"\`). It is never bound to some other thing of the text by guess. Binding it to a wrong thing is an error
-(cause reference). A role whose word is left out is filled only when the context names the thing clearly.
-`
+// The rules of the form, then the settled cases on references (judge-rules.mjs). --rules <file> judges under another
+// text of the rules (as the six-type rules of step 1, to compare runs judged before).
+const {text: RULES, name: RULES_NAME} = judgeRules(named.rules)
 
 /** The wires of the goal itself and its things, not the copies of the goals named in given/depends. */
 function ownIds(wires) {
@@ -138,26 +136,24 @@ function readWires(answer, batch) {
 
 const rows = readFileSync(resolve(inFile), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const only = named.rows ? new Set(named.rows.split(',').map(Number)) : null
-const doneKeys = new Set(existsSync(outFile) ? readFileSync(outFile, 'utf8').split('\n').filter(Boolean).map(l => { const v = JSON.parse(l); return JSON.stringify([v.context, v.input, v.goal ?? v.kind + v.word + v.piece + v.chosen]) }) : [])
+const source = named.source ?? 'goal-rules ' + (inFile.match(/baseline\.([^/]+)\.jsonl$/u)?.[1] ?? '')
+if (!run) throw new Error('Give the run: the name of the store file (webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl).')
 
 if (mode === 'wires') {
-  // Goal-level cache shared by every reader's run: a goal judged once (same context, input and circuit) is not judged again.
-  // One goal cache per version of the judge's rules (the hash of RULES): a change of the rules judges every goal again.
-  const goalCache = join(cacheDir, `goals.${createHash('sha256').update(RULES).digest('hex').slice(0, 12)}.jsonl`), cached = new Map()
-  if (existsSync(goalCache)) for (const l of readFileSync(goalCache, 'utf8').split('\n').filter(Boolean)) { const v = JSON.parse(l); cached.set(JSON.stringify([v.context, v.input, v.goal]), v) }
+  // A goal judged once under the same rules (same context, input and circuit) is not judged again, whatever wrote it.
+  const stored = new Set(readJudged({kind: 'goal'}).map(goalKey))
+  const meta = {rules: RULES_NAME, date, run, source}
   const calls = []
   let reused = 0
   rows.forEach((row, r) => {
     if (only && !only.has(r)) return
     const todo = []
     for (const goal of [...new Set(row.goals)]) {
-      const key = JSON.stringify([row.context, row.input, goal])
-      if (doneKeys.has(key)) continue
-      if (cached.has(key)) { appendFileSync(outFile, JSON.stringify({...cached.get(key)}) + '\n'); reused++; continue }
+      if (stored.has(goalKey({context: row.context, input: row.input, sop: goal, rules: RULES_NAME}))) { reused++; continue }
       let wires
       try { wires = parseGoalCircuit(goal) } catch { wires = [] }
       const ids = ownIds(wires)
-      if (!ids.length) { appendFileSync(outFile, JSON.stringify({context: row.context, input: row.input, goal, wires: [], goalOk: false, goalCause: 'form'}) + '\n'); continue }
+      if (!ids.length) { appendJudged(run, [goalRecord({context: row.context, input: row.input, goal, wires: [], goalOk: false, goalCause: 'form'}, meta)], stored); continue }
       todo.push({goal, ids})
     }
     for (let k = 0; k < todo.length; k += PER_CALL) calls.push({row, batch: todo.slice(k, k + PER_CALL)})
@@ -166,15 +162,11 @@ if (mode === 'wires') {
   await pool(calls, async ({row, batch}) => {
     const answer = await ask(wirePrompt(row, batch), 400 + 60 * batch.reduce((s, b) => s + b.ids.length + 1, 0))
     if (answer === null) return
-    readWires(answer, batch).forEach((v, k) => {
-      const line = JSON.stringify({context: row.context, input: row.input, goal: batch[k].goal, ...v})
-      appendFileSync(outFile, line + '\n')
-      if (v.wires.every(w => w.ok !== null)) appendFileSync(goalCache, line + '\n')
-      goals++
-    })
+    const records = readWires(answer, batch).map((v, k) => goalRecord({context: row.context, input: row.input, goal: batch[k].goal, ...v}, meta))
+    goals += appendJudged(run, records, stored)
     if (++n % 20 === 0) console.log(`${n} of ${calls.length} calls`)
   })
-  console.log(`wires: ${goals} goals judged in ${n} calls; ${reused} reused from the goal cache`)
+  console.log(`wires: ${goals} goals judged in ${n} calls; ${reused} already in the store`)
 }
 
 // ---- references ----
@@ -228,15 +220,16 @@ RIGHT no | <at most 12 words: what it really means>
 if (mode === 'refs') {
   const items = []
   rows.forEach((row, r) => { if (!only || only.has(r)) for (const d of row.decisions ?? []) if (KINDS.has(d.kind) && !(d.kind === 'fragment' && !d.count) && d.piece && row.pieces?.includes(d.piece)) items.push({row, d}) })
-  const todo = items.filter(({row, d}) => !doneKeys.has(JSON.stringify([row.context, row.input, d.kind + (d.word ?? null) + d.piece + d.chosen])))
+  const stored = new Set(readJudged({kind: 'reference'}).map(refKey)), meta = {rules: REF_RULES, date, run, source}
+  const todo = items.filter(({row, d}) => !stored.has(refKey({context: row.context, input: row.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_RULES})))
   let n = 0
   await pool(todo, async ({row, d}) => {
     const [w, r] = [await ask(wherePrompt(row, d), 200), await ask(rightPrompt(row, d), 200)]
     if (w === null || r === null) return
     const wm = /WHERE\s+(\w+)[^|]*\|?\s*(.*)/iu.exec(w ?? ''), rm = /RIGHT\s+(yes|no)\b\s*\|?\s*(.*)/iu.exec(r ?? '')
     const where = WHERE.includes(wm?.[1]?.toLowerCase()) ? wm[1].toLowerCase() : null
-    appendFileSync(outFile, JSON.stringify({context: row.context, input: row.input, kind: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen, at: d.at,
-      count: d.count, where, means: wm?.[2]?.trim() ?? null, whereRaw: where ? undefined : w, right: rm ? rm[1].toLowerCase() === 'yes' : null, why: rm?.[2]?.trim() || null}) + '\n')
+    appendJudged(run, [refRecord({context: row.context, input: row.input, kind: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen, at: d.at,
+      count: d.count, where, means: wm?.[2]?.trim() ?? null, right: rm ? rm[1].toLowerCase() === 'yes' : null, why: rm?.[2]?.trim() || null}, meta)], stored)
     if (++n % 50 === 0) console.log(`${n} of ${todo.length} references`)
   })
   console.log(`refs: ${n} decisions judged of ${todo.length} to do (${items.length} in all)`)

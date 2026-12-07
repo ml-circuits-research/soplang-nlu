@@ -1,16 +1,25 @@
 // Where the rules baseline loses: totals of the local wire-by-wire judge (local-wire-judge.mjs) per syntax reader, split by
 // kind of row, length, wire type and cause, on all rows and on the rows whose every piece has a judged syntax label;
 // and the reference probes split by where the reference points.
-//   node tests/benchmark/semantic-goal/loss-report.mjs <out-dir> <sample.jsonl> [readers spacy,combvss,gold]
-// Reads <out-dir>/baseline.<reader>.jsonl, wires.<reader>.jsonl, refs.<reader>.jsonl, syntax.gold.0.jsonl.
+//   node tests/benchmark/semantic-goal/loss-report.mjs <out-dir> <sample.jsonl> [readers spacy,combvss,gold] [--rules <file>]
+// Reads <out-dir>/baseline.<reader>.jsonl and syntax.gold.0.jsonl; the verdicts of the goals and reference decisions of
+// each baseline come from the store of judged circuits (judged-store.mjs), the goals under the judge's rules given by
+// --rules (default: judge-rules.md, the twenty types).
 // Writes <out-dir>/report.json and prints it.
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {goalCore, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {readCsv} from '../syntax/lib.mjs'
 import {overlap} from './overlap.mjs'
+import {asRefVerdict, asWireVerdict, goalKey, readJudged, refKey} from './judged-store.mjs'
+import {judgeRules, REF_RULES} from './judge-rules.mjs'
 
-const [outArg, sampleFile, readersArg = 'spacy,combvss,gold'] = process.argv.slice(2)
+const argv = process.argv.slice(2), ri = argv.indexOf('--rules'), rulesFile = ri >= 0 ? argv.splice(ri, 2)[1] : undefined
+const [outArg, sampleFile, readersArg = 'spacy,combvss,gold'] = argv
+const RULES = judgeRules(rulesFile).name
+const storeGoals = new Map(readJudged({kind: 'goal'}).filter(r => r.rules === RULES).map(r => [goalKey(r), asWireVerdict(r)]))
+const storeRefs = new Map(readJudged({kind: 'reference'}).map(r => [refKey(r), asRefVerdict(r)]))
+const REF_KINDS = new Set(['reference', 'definite', 'one-anaphora', 'fragment'])
 const out = resolve(outArg), readers = readersArg.split(',')
 const jsonl = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
 const sample = new Map(jsonl(resolve(sampleFile)).map(r => [(r.context ?? '') + '\0' + r.input, r]))
@@ -28,7 +37,7 @@ const pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null
 const add = (o, k, ok) => { o[k] ??= {wires: 0, ok: 0}; o[k].wires++; if (ok) o[k].ok++ }
 
 function tally(reader, keep) {
-  const verdicts = new Map(jsonl(join(out, `wires.${reader}.jsonl`)).map(v => [JSON.stringify([v.context, v.input, v.goal]), v]))
+
   const t = {rows: 0, goals: 0, goalsJudged: 0, goalAllWiresOk: 0, goalWholeOk: 0, wires: 0, wiresJudged: 0, wiresOk: 0,
     causes: {}, goalCauses: {}, byKind: {}, byLength: {}, byWireType: {}, byGoalType: {}, exact: 0, matched: 0, testTriples: 0, goldTriples: 0}
   for (const b of jsonl(join(out, `baseline.${reader}.jsonl`))) {
@@ -42,7 +51,7 @@ function tally(reader, keep) {
     const o = overlap(b.goals, w); t.matched += o.matched; t.testTriples += o.testTriples; t.goldTriples += o.goldTriples
     for (const goal of b.goals) {
       t.goals++
-      const v = verdicts.get(JSON.stringify([b.context, b.input, goal]))
+      const v = storeGoals.get(goalKey({context: b.context, input: b.input, sop: goal, rules: RULES}))
       if (!v) continue
       t.goalsJudged++
       let types = new Map()
@@ -68,7 +77,10 @@ function tally(reader, keep) {
 
 function refs(reader, keep) {
   const r = {decisions: 0, judged: 0, right: 0, byRules: {}, byWhere: {}, byKind: {}, byDecision: {}, confusion: {}}
-  for (const d of jsonl(join(out, `refs.${reader}.jsonl`))) {
+  const probes = jsonl(join(out, `baseline.${reader}.jsonl`)).flatMap(b => (b.decisions ?? [])
+    .filter(d => REF_KINDS.has(d.kind) && !(d.kind === 'fragment' && !d.count) && d.piece && b.pieces?.includes(d.piece))
+    .map(d => storeRefs.get(refKey({context: b.context, input: b.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_RULES})) ?? {...d, context: b.context, input: b.input, right: null}))
+  for (const d of probes) {
     if (!keep(d.context + '\0' + d.input)) continue
     r.decisions++
     if (d.right === null) continue

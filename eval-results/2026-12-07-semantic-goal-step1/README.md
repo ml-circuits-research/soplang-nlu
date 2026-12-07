@@ -297,8 +297,7 @@ largest single gain in long texts.
 | --- | --- |
 | `syntax.combvss.*.jsonl`, `syntax.spacy.0.jsonl`, `syntax.gold.0.jsonl`, `syntax.goldcombvss.0.jsonl` | The syntax circuit of every piece, per reader (gold: null where no label exists) |
 | `baseline.<reader>.jsonl` | The goals per row, the decision log of the input (with where the chosen thing was said) and the pieces of the input |
-| `wires.<reader>.jsonl` | The local judge's verdict per goal: one entry per wire (ok, cause, words, why) and the goal as a whole |
-| `refs.<reader>.jsonl` | The reference probes: where the word points (judge), what it means, the rules' choice, right or not |
+| Verdicts | Moved on 2026-12-07 to `webmeet-dataset/annotations/semantic-goal/judged/2026-12-07-semantic-goal-step1.jsonl`: the wire verdicts per goal and the reference probes, de-duplicated by text and circuit |
 | `report.json` | All totals of this page |
 
 Scripts in `tests/benchmark/semantic-goal/`: `gold-syntax.mjs`, `local-wire-judge.mjs`, `loss-report.mjs` (new);
@@ -313,8 +312,8 @@ for i in 0 1 2 3; do node tests/benchmark/semantic-goal/run-baseline.mjs read $S
 node tests/benchmark/semantic-goal/gold-syntax.mjs $O --fill combvss
 for r in spacy combvss gold goldcombvss; do node tests/benchmark/semantic-goal/run-baseline.mjs goals $S $O --reader $r; done
 for r in combvss spacy gold goldcombvss; do                                         # local Qwen server running
-  node tests/benchmark/semantic-goal/local-wire-judge.mjs refs  $O/baseline.$r.jsonl $O/refs.$r.jsonl
-  node tests/benchmark/semantic-goal/local-wire-judge.mjs wires $O/baseline.$r.jsonl $O/wires.$r.jsonl
+  node tests/benchmark/semantic-goal/local-wire-judge.mjs refs  $O/baseline.$r.jsonl <run>   # verdicts to the dataset's judged store
+  node tests/benchmark/semantic-goal/local-wire-judge.mjs wires $O/baseline.$r.jsonl <run>
 done                                    # gold: add --rows with the 27 rows whose every piece has a label
 node tests/benchmark/semantic-goal/loss-report.mjs $O $S spacy,combvss,gold,goldcombvss
 ```

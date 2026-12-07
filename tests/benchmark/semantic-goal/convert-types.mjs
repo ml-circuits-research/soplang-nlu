@@ -1,7 +1,8 @@
 // Convert the existing semantic-goal labels to the 20 wire types (owner, 2026-12-07; docs/semantic-goal/README.md,
 // "The kinds"), by rule, and verify every changed wire with the local Qwen judge.
 //   node tests/benchmark/semantic-goal/convert-types.mjs propose <run-dir>          rules only: <run>/proposals.jsonl
-//   node tests/benchmark/semantic-goal/convert-types.mjs judge   <run-dir> [--jobs 4]  Qwen, wire by wire: <run>/verdicts.jsonl
+//   node tests/benchmark/semantic-goal/convert-types.mjs judge   <run-dir> [--jobs 4]  Qwen, wire by wire: the store of judged circuits
+//        (webmeet-dataset/annotations/semantic-goal/judged/<date>-convert-types.jsonl, judged-store.mjs)
 //   node tests/benchmark/semantic-goal/convert-types.mjs write   <run-dir>          new columns in the dataset CSVs
 // Rows: webmeet-dataset/semantic-goal/seed, benchmark-1 and train (every CSV). A row is found by its text (context and
 // input), never by file and row number.
@@ -23,6 +24,7 @@ import {checkForm, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
 import {wordsOf} from '../../../lib/syntax.mjs'
 import {degreeOf, one, readTable, usageOf} from '../../../lib/goal-words.mjs'
+import {appendJudged, asConversion, conversionRecord, CONVERT_RULES, readJudged} from './judged-store.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const datasetRoot = resolve(here, '../../../../webmeet-dataset/semantic-goal')
@@ -210,8 +212,8 @@ if (command === 'propose') {
 }
 
 if (command === 'judge') {
-  const proposals = jsonl(join(run, 'proposals.jsonl')), target = join(run, 'verdicts.jsonl')
-  const done = new Set(jsonl(target).map(v => keyOf(v.context, v.input, v.old) + v.to))
+  const proposals = jsonl(join(run, 'proposals.jsonl')), storeRun = (named.run ?? new Date().toISOString().slice(0, 10) + '-convert-types')
+  const done = new Set(readJudged({kind: 'goal'}).filter(r => r.rules === CONVERT_RULES).map(r => keyOf(r.context, r.input, r.conversion.old_sop) + r.conversion.to))
   const todo = proposals.filter(p => !done.has(keyOf(p.context, p.input, p.old) + p.to))
   const jobs = Number(named.jobs ?? 4)
   let next = 0, n = 0
@@ -221,7 +223,7 @@ if (command === 'judge') {
       const answer = await ask(judgePrompt(p))
       if (answer === null) continue
       const m = /\b(NEW|OLD|UNSURE)\b\s*(.*)/u.exec(answer)
-      appendFileSync(target, JSON.stringify({...p, verdict: m ? m[1].toLowerCase() : 'unsure', why: (m?.[2] ?? answer).trim().slice(0, 200)}) + '\n')
+      appendJudged(storeRun, [conversionRecord({...p, verdict: m ? m[1].toLowerCase() : 'unsure', why: (m?.[2] ?? answer).trim().slice(0, 200)}, {date: storeRun.slice(0, 10), run: storeRun})])
       if (++n % 50 === 0) console.log(`${n} of ${todo.length}`)
     }
   }))
@@ -229,7 +231,7 @@ if (command === 'judge') {
 }
 
 if (command === 'write') {
-  const verdicts = jsonl(join(run, 'verdicts.jsonl'))
+  const verdicts = readJudged({kind: 'goal'}).filter(r => r.rules === CONVERT_RULES).map(asConversion)
   const byRow = new Map()
   for (const v of verdicts) (byRow.get(keyOf(v.context, v.input, '')) ?? byRow.set(keyOf(v.context, v.input, ''), []).get(keyOf(v.context, v.input, ''))).push(v)
   const counts = {files: 0, rowsTyped: 0, rowsNoted: 0, accepted: 0, kept: 0}
