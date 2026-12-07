@@ -76,11 +76,11 @@ goes there. `given` brings in the earlier statement the answer needs.
 ```
 
 **Semantic goal.** The question form is a polite request, so the wire is a `task`. "you" becomes
-`assistant`. "it" cannot be decided, so it stays as a `query` to be resolved later.
+`assistant`. "it" cannot be decided, so it becomes a `query` with the criteria the pronoun gives (one thing, not a person), to be resolved later from the context or a knowledge base.
 
 ```sop
 @g1 semantic-goal.task concept="fix" agent=assistant theme=$q1
-@q1 semantic-goal.query concept="it"
+@q1 semantic-goal.query quantity=1 animacy=nonhuman
 ```
 
 ## Side by side

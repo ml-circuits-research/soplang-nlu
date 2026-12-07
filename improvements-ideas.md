@@ -773,3 +773,12 @@ same point in space as the text. The current rVSS learns the moves of that path 
    encoder, trained so that a text and its correct circuit land close, wrong circuits far); (b) the circuit side fixed by
    VSA binding (decodable, wire by wire). It can beat both writers where they disagree, and needs no decoder of its own.
    Order: after the ModernBERT verifier gives the reference numbers; the verifier's data and measurement are reused.
+
+## Semantic-goal: unresolved things (2026-12-07 night, done)
+
+Owner: what the analysis cannot decide is marked explicitly as a query wire with criteria (number, animacy, gender, the
+noun, what is said of it), resolved later from context, then a knowledge base. Done: rules, checker, judge rules, eval
+labels converted (tools/convert-unresolved.mjs), "be" as verb, the reply as concept="reply", "how much" as
+concept="amount". Measured in docs/semantic-goal/README.md. Next: infer the dimension of "how much" from the context
+(units of the text's own amounts); "everything", "something", "nothing" with no noun (still fragments, `quantity=all`
+alone); the implicit-argument head of syntacticSegmenter needs labels that carry `inferred`.

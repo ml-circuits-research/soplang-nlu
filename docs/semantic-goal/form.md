@@ -32,7 +32,7 @@ Three atoms can stand in any role:
 | In the sentence | In the circuit |
 | --- | --- |
 | "a", "an", "the" | The type of the thing's wire: new, or to be found. See "New, known, or to be made". |
-| "he", "she", "it", "they", "the X" said before | The wire or word of the thing meant. |
+| "he", "she", "it", "they", "the X" said before | The wire or word of the thing meant. With nothing that fits: a query wire with the criteria the pronoun gives (see [Unresolved things](#unresolved-things)). |
 | "I", "you", "my", "your" | `user`, `assistant`. |
 | Subject and object; passive; command | `agent`, `theme`, `recipient`. A passive sentence gets the same roles as its active form. A command has `agent=assistant`. |
 | Prepositions; adverbs of place and time | A circumstance role: `location`, `time`, `source`, `destination` and the others below, by meaning. Order or position ("until", "before", "between", "near") is also `relation` on the thing's wire (settled case 23). |
@@ -44,6 +44,7 @@ Three atoms can stand in any role:
 | "-est", "most"; "-er", "more" | `most="cheap"`, `more="cheap"`. |
 | "'s"; "of" for possession; "his", "her", "its", "their" | `possessor`. |
 | "is", "are" joining a subject to a description | Nothing: the description is the `concept`, the subject its `theme`. "My laptop is slow" is `concept="slow" theme=…`. |
+| "is", "are" with only a place, a time or what exists | `concept="be"`: "The keys are on the table" is `concept="be" tense=present agent=$q1 location=$q2` (settled case 27). |
 | "there is", "it" in "it rains" | Nothing. |
 | "and" between things | The role repeated: `agent="Tom" agent="Maria"`. |
 | "or" between things | A wire that lists the alternatives in `either`: for "tea or coffee", `either="tea" either="coffee"`. The role points at that wire. |
@@ -87,6 +88,8 @@ The other keys of a wire:
 | `property` | A describing word. |
 | `most`, `more`, `less`, `least` | A property held in a higher or lower degree. |
 | `quantity`, `minimum`, `maximum` | How many: a number; for `quantity` also `all`, `some`, `none`, `several`, `more`, `less`, `asked`. |
+| `animacy` | A criterion of an unresolved thing: `human` ("he", "she") or `nonhuman` ("it", "this", "that"). See [Unresolved things](#unresolved-things). |
+| `gender` | A criterion of an unresolved person: `male` ("he"), `female` ("she"); never guessed from a name. |
 | `unit` | The unit a quantity is measured in: "8 ounces of milk" is `concept="milk" quantity=8 unit="ounce"`; "the volume in cubic feet" is `concept="volume" unit=$t1` (a unit with a describing word gets a wire). |
 | `rate` | The unit each quantity is counted against ("per", "a", "an", "each"): "12 euros an hour" is `concept="euro" quantity=12 rate="hour"`. |
 | `relation` | How the thing stands to what it is said of, in order or position: `before`, `after`, `until`, `since`, `during`, `within`, `between`, `around`, `near`, `inside`, `outside`, `above`, `below`, `behind`, `across`, `along`, `against`, `beyond`, `toward`, `through`. Settled case 23. |
@@ -114,21 +117,21 @@ wire. The schema says it with the keys `content`, `head` and `argument` of the s
 
 | Gap | What is wrong | Example |
 | --- | --- | --- |
-| fragment | It holds none of `concept`, `name`, `text`, `either`, `topic`, `whole`: only modifiers, or nothing. | `@i3 semantic-goal.info quantity=some` |
+| fragment | It holds none of `concept`, `name`, `text`, `either`, `topic`, `whole`: only modifiers, or nothing. A query wire with criteria is no fragment: it is an [unresolved thing](#unresolved-things). `quantity=asked` is no criterion. | `@i3 semantic-goal.info quantity=some`; `@q3 semantic-goal.query quantity=asked` |
 | no verb | A statement or question (it has `tense`, `aspect`, `modality` or `polarity=asked`) with no content word. | `@g1 semantic-goal.info tense=present agent=$q1 location=$i1` |
 | missing doer | Its head word is an action and no `agent` says who does it; or a state or passive with neither `agent` nor `theme`. | `@i2 … concept="eat" time="now"` in "He buys a sandwich to eat now" |
 | missing object | Its verb needs an object in every frame of `lexicon/en.valency` and no `theme` or `topic` holds it. | `@g1 semantic-goal.task concept="send" agent=assistant` |
 | dangling reference | A `$id` names no wire of the circuit. | `theme=$q9` with no `@q9` |
-| undecided reference | A pronoun or pointing word stays as the content word: right only when nothing in the text or the session is the thing meant (settled cases 10, 14, 17). | `@q1 semantic-goal.query concept="it"` |
+| undecided reference | A pronoun or pointing word stays as the content word. Since 2026-12-07 always incomplete: a thing nothing fits is written by its criteria ([Unresolved things](#unresolved-things)). | `@q1 semantic-goal.query concept="it"` |
 
 When a head word is an action: a verb of the valency table on a wire that holds `tense`, `aspect`, `modality`, `mood`
 or `agent`, or a word used mostly as a verb (the WordNet counts of `lexicon/en.valency/pos.sop`) with a role; a wire
 with a key only a thing holds (`quantity`, `possessor`, `property`, …) is a thing. A state: a describing word with a
 verbal key and no doer; it needs a `theme`. Needs nothing: a clause that describes a thing (under `property`: the
 thing fills its gap, settled case 2), and the dialogue acts and attachments (`expressive`, `acknowledgement`,
-`agreement`, `disagreement`, `answer`, `topic`, `attachment`). Two forms of the design stay as they are until the
-owner decides: the unseen reply `possessor=assistant` (settled case 24) and "be" with only a place, a time or what
-exists (reported as no verb).
+`agreement`, `disagreement`, `answer`, `topic`, `attachment`). The two forms left open before (owner, 2026-12-07) are
+decided: the unseen reply is `concept="reply" possessor=assistant inferred=concept inferred=possessor` (settled case
+24), and "be" with only a place, a time or what exists is `concept="be"` (settled case 27).
 
 The rules (`strategies/goal-rules/fill.mjs`) fill a missing role from the context, nearest first: the clause (a clause
 with no finite verb takes the doer of the action above it), the turn, the session; a role nothing fits stays open and
@@ -159,6 +162,58 @@ noun left out and taken from an earlier thing: "Clementine baked 72 cookies. Jak
 `concept="cookie" quantity=some inferred=concept`). The checker reports `inferred=` that names a key the wire does not
 hold, `inferred` itself, or a link (`inferred-key-absent`).
 
+## Unresolved things
+
+Owner's principle (2026-12-07): sometimes the text does not hold the information to decide what a thing is. The layer
+then says so explicitly in the wire and leaves the decision to the later rules and heuristics: the thing is a **query
+wire that carries criteria**, not a value. The criteria help the later stage find the real object, from the context
+first, then from a knowledge base (an implicit context). What the layer can extract, it extracts; what it cannot, it
+marks; it never guesses.
+
+| The text gives | Criteria on the query wire |
+| --- | --- |
+| A noun ("your suggestion", "the report") | `concept` and what is said of it: `concept="suggestion" possessor=assistant` |
+| "it", "its", "itself", "this", "that" | `quantity=1 animacy=nonhuman` |
+| "he", "him", "his" / "she", "her" | `quantity=1 animacy=human gender=male` / `gender=female` |
+| "they", "them", "their", "these", "those" | `quantity=several` (number only: "they" may be a person, a group or things) |
+| "one", "ones" ("the red one") | `quantity=1` or `quantity=several`, with what is said of it: `property="red" quantity=1` |
+| A property or relation of the thing | Kept on the wire (`property`, `possessor`, a role) |
+
+The pronoun word itself is never a value. The roles that point at the thing use the wire (`theme=$q1`). The type
+`query` already says "find it", so no other key marks the wire as unresolved: a query wire with no head word and at
+least one criterion is unresolved by its form, and `checkComplete` accepts it; an empty query wire, `quantity=asked`
+alone, and a pronoun kept as the content word stay incomplete. The keys `animacy` and `gender` are the established
+grammatical features of pronouns (Corbett, *Gender*, 1991; the animacy hierarchy of Silverstein, 1976); they are
+criteria only, written from the pronoun, never from a name.
+
+```sop
+@g1 semantic-goal.task concept="fix" agent=assistant theme=$q1
+@q1 semantic-goal.query quantity=1 animacy=nonhuman
+```
+
+"Can you fix it?" with nothing before.
+
+```sop
+@g1 semantic-goal.info concept="break" tense=past speaker=$q1 theme=$q2
+@q1 semantic-goal.query quantity=1 animacy=human gender=female
+@q2 semantic-goal.query quantity=1 animacy=nonhuman
+```
+
+"She said it was broken." with nothing before.
+
+**"how much" with no noun** (settled case 28). `quantity=asked` is the answer slot; it stands on a wire whose head
+word is the dimension measured. When the context says the dimension (a price in dollars, a weight, a time), that word
+is the head with `inferred=concept`; otherwise the dimension stays open but explicit, `concept="amount"`. The measured
+thing is its own wire, unresolved if the text does not say it:
+
+```sop
+@g1 semantic-goal.query concept="amount" quantity=asked possessor=$q1
+@q1 semantic-goal.query quantity=1 animacy=nonhuman
+```
+
+"How much is it?" with nothing before. "How much will Geoff spend?" gives `theme=$q2`, `@q2 semantic-goal.query
+concept="amount" quantity=asked`. The rules write `amount` today; they do not yet infer the dimension from the context.
+
 ## New, known, or to be made
 
 A described thing gets the type that says what must be done with it.
@@ -177,7 +232,7 @@ When the thing was already said in the session, no new wire is written: the earl
 @q1 semantic-goal.query concept="daughter" possessor=user
 ```
 
-"I am planning a birthday party for my daughter." The party is new: `info`. The daughter should exist: `query`. A reference that cannot be decided is also a query: "Can you fix it?" with nothing before gives `@q1 semantic-goal.query concept="it"`.
+"I am planning a birthday party for my daughter." The party is new: `info`. The daughter should exist: `query`. A reference that cannot be decided is also a query, with the criteria the text gives: "Can you fix it?" with nothing before gives `@q1 semantic-goal.query quantity=1 animacy=nonhuman` ([Unresolved things](#unresolved-things)).
 
 A thing written as one word carries no type. A later stage resolves it by that word.
 
@@ -200,19 +255,22 @@ Each row settles one case met in [benchmark 1](../results/2026-12-04-semantic-go
 | 11. Signs for units | A sign becomes the standard word of its unit. "$2,000": `concept="dollar" quantity=2000`; "25%": `concept="percent" quantity=25`. |
 | 12. Existence; "or" between describing words | "is there", "are there" ask a wire with no `concept`, `polarity=asked` and the things in `theme`: "Are there pros and cons?": `@g1 semantic-goal.query polarity=asked theme="pro" theme="con"`. Describing words joined by "or" go to a wire under `property` with `either` values: `property=$i1`, `@i1 semantic-goal.info either="true" either="false" either="uncertain"`. |
 | 13. Labels and multipliers | A label after a noun is a `name`: "story 1": `concept="story" name="1"`. A multiplier is a wire for "times": "five times the size of Sophie's": `concept="times" quantity=5 theme=$i1`, `@i1 … concept="size" possessor="Sophie"`. |
-| 14. Pointers into a text | A part of a supplied text has the attachment as `possessor`: "line 3 of this code": `concept="line" name="3" possessor=$a1`. A pointer to a text the row does not hold ("this reply") is an undecided reference: `@q1 semantic-goal.query concept="reply"`. |
+| 14. Pointers into a text | A part of a supplied text has the attachment as `possessor`: "line 3 of this code": `concept="line" name="3" possessor=$a1`. A pointer to a text the row does not hold ("this reply") is an unresolved thing with its noun: `@q1 semantic-goal.query concept="reply"`. |
 | 15. One request said twice; two verbs on one thing | A request said twice is one goal; details of the repeat join it. Two verbs are two goals that share the thing; in requests the second `depends` on the first. "The data were selected and preprocessed": two `info` goals, `concept="select"` and `concept="preprocess"`, each with `theme="data"`. |
 | 16. Misspelled and coined words | Values carry the corrected spelling of a misspelled word; a coined word or name keeps the user's form. "the moudel bellow": `concept="model"` and `location="below"`. The checker may flag a corrected word as invented; the flag is accepted. |
-| 17. Replies the context does not hold | A reference to an earlier reply that the row does not hold is an undecided reference to the noun, with `possessor=assistant` when "your" says whose. "your suggestion": `@q1 semantic-goal.query concept="suggestion" possessor=assistant`. |
+| 17. Replies the context does not hold | A reference to an earlier reply that the row does not hold is an unresolved thing with the noun as its criterion, with `possessor=assistant` when "your" says whose. "your suggestion": `@q1 semantic-goal.query concept="suggestion" possessor=assistant`. |
 | 18. Query or task for a request (owner, 2026-12-04) | A request may be typed `query` or `task`, and so may the thing it must deliver; both are right, and the next layer handles both. "Show me the flights to Rome": `semantic-goal.query` or `semantic-goal.task`. A thing that should already exist stays `query`. |
 | 19. A plural with no number (owner, 2026-12-04) | `quantity=several`, so the thing gets a wire; the number is never lost. "Recommend books about Rome": `theme=$t1`, `@t1 semantic-goal.task concept="book" quantity=several topic="Rome"`. |
 | 20. Known or new, for a thing of one word (owner, 2026-12-04: keep the nuance) | A plain word value is a new thing, singular: "send a bike" is `theme="bike"`. A thing that should already exist ("the", "my", "this", "that") gets a `query` wire even when one word names it: "send the bike" is `theme=$q1`, `@q1 semantic-goal.query concept="bike"`. A pointing word ("this", "that") or "my" adds nothing else ("my" is `possessor=user`). |
 | 21. Nuances of the speaker (owner, 2026-12-04) | Words that add, limit, hedge, insist or feel become standard values on the wire they bear on, never the words: `focus`, `certainty`, `emphasis`, `attitude`. "Also send it to Ana": `focus=addition`. "I think the meeting is at 5": `certainty=uncertain` on the statement. "Make sure you save it": `emphasis=strong` on the request. "Unfortunately the train is late": `attitude=negative`. Politeness ("please", "could you") and fillers ("so", "well", "just" as a filler) carry nothing and are dropped. This replaces the dropping of stance adverbs in case 7 and of wrappers that insist ("make sure"). |
 | 22. "just", "too", degrees (2026-12-04) | "just" before the verb of a request means only: "just tell me the address" is `focus=only`; elsewhere "just" is a filler or a time word ("just now": `time`). "too" before a describing word is a degree, not an addition. A property with a degree gets its own wire: "too expensive" is `property=$p1`, `@p1 semantic-goal.info concept="expensive" degree=excess`; "very small" is `degree=high`. "I hope" is `attitude=hope`, like "hopefully". A nuance goes on the wire it is meant for, also when the syntax ties the word elsewhere ("vegetarian food only": `focus=only` on the food). |
 | 23. Linking words and relations (owner, 2026-12-04 21:45) | No linking word is a key: every link is a standard role, chosen by meaning ("of", "in", "for", "with", "on", "by", "as", "like", "at", "to", "about", "over", "through"). Order and position become a fixed `relation` value on the thing's wire; the role stays standard. "Keep it until Friday": `@g1 semantic-goal.task concept="keep" agent=assistant theme=$q1 time=$i1`, `@i1 semantic-goal.info concept="friday" relation=until`. "between the station and the park": `location=$i2`, `@i2 semantic-goal.info relation=between theme=$q1 theme=$q2`. "on Friday", "at the station" need no relation: `time="friday"`, `location="station"`. Before, after, until, since and during are `time`; a position word is `location`, or `time` when it says a time ("within 2 days"); "the difference between A and B" is `theme`, still with `relation=between`. "without" and "unless" give `polarity=negative` to the thing or the condition ("coffee without sugar": `accompanier=$i1`, `@i1 … concept="sugar" polarity=negative`). Roles added for this: `whole` ("one of the actors"), `unit` ("8 ounces of milk": `concept="milk" quantity=8 unit="ounce"`), `rate` (was `per`), `standard` (was `than`), `concession` ("although", "despite"), `exception` ("except"). |
-| 24. The unseen reply (owner, 2026-12-07) | When a request follows another request with no `response` text between them, the assistant's reply is in no text of the session. A "this", "that", "these", "those" with nothing before it in the turn points at that reply: an undecided reference (`@q1 semantic-goal.query concept="this"`), never a thing of the earlier turn; "it" may take it up again. A reaction is about the reply, written as the reply to be found: `topic=$q1`, `@q1 semantic-goal.query possessor=assistant`. A thing taken up from an earlier turn is `query` in the new goal, and the earlier request is not copied in or linked. |
+| 24. The unseen reply (owner, 2026-12-07) | When a request follows another request with no `response` text between them, the assistant's reply is in no text of the session. A "this", "that", "these", "those" with nothing before it in the turn points at that reply, never a thing of the earlier turn; "it" may take it up again. The reply is written as the reply to be found, both values taken from the session (owner, 2026-12-07): `@q1 semantic-goal.query concept="reply" possessor=assistant inferred=concept inferred=possessor`; a reaction has it as `topic=$q1`, "Can you explain this?" as `theme=$q1`. Before 2026-12-07: `concept="this"` and `possessor=assistant` alone (no head word). A thing taken up from an earlier turn is `query` in the new goal, and the earlier request is not copied in or linked. |
 | 25. Pasted material (2026-12-07) | Material the user hands over (an essay, a story, a script, a table) is one attachment, not the user's statements (settled case 8). It is found by layout and function words: a lead that points forward ("the following", "below", a colon after "this", "these", "here", a separator line), a message laid out as a script, a long quotation inside a sentence. Headings and labels with no verb ("Task:", "[Slide 3]") are no goals (case 7). |
 | 26. The 20 wire types (owner, 2026-12-07) | How the rules recognise each type: the table below. A type stays even if today's data rarely shows it. |
+| 27. "be" with only a place, a time or what exists (owner, 2026-12-07) | Every statement and question has a verb: `concept="be"`, the thing as `agent` (or `theme`). "The keys are on the table": `@g1 semantic-goal.info concept="be" tense=present agent=$q1 location=$q2`; "Where is the meeting?": `concept="be" tense=present agent=$q1 location=asked`; "Are there pros and cons?": `concept="be" polarity=asked theme="pro" theme="con"`. A description stays the head word ("My laptop is slow", case 12 for "what is X"). |
+| 28. "how much" with no noun (owner, 2026-12-07) | The asked amount is the answer slot on a wire whose head is the dimension: the context's word with `inferred=concept` when the context says it, else `concept="amount"`; the measured thing is its own wire ([Unresolved things](#unresolved-things)). |
+| 29. Unresolved things (owner, 2026-12-07) | A thing the text and the session do not identify is a query wire with the criteria the text gives, never the pronoun word: [Unresolved things](#unresolved-things). Replaces the undecided reference `concept="it"` of cases 10, 14 and 17. |
 
 ### How each type is recognised
 
