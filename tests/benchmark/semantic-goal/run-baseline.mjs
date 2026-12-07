@@ -101,7 +101,11 @@ if (phase === 'goals') {
     return hit.sop ? {candidates: [{sop: hit.sop}], error: null} : {candidates: [], error: hit.error ?? 'no circuit'}
   }}
   const results = []
+  // The speed of the rules: the time of the sessions (the syntax comes from the files), per turn sent.
+  const started = performance.now()
+  let turns = 0
   for (const row of rows) {
+    turns += messagesOf(row.context).length + 1
     const session = await createGoalSession({strategy: goalRules, reader})
     let goals = [], error = null, decisions = [], stats = {}, pieces = []
     try {
@@ -121,6 +125,8 @@ if (phase === 'goals') {
   }
   writeFileSync(join(out, `baseline.${tag}.jsonl`), results.map(r => JSON.stringify(r)).join('\n') + '\n')
   writeFileSync(join(out, `judge-input.${tag}.jsonl`), results.filter(r => r.goals.length).map(r => JSON.stringify({context: r.context, input: r.input, goals: r.goals})).join('\n') + '\n')
+  const ms = performance.now() - started
+  console.log(`rules: ${turns} turns in ${ms.toFixed(0)} ms (${(ms / turns).toFixed(2)} ms per turn, syntax read from the files)`)
   console.log(`${results.length} rows, ${results.reduce((n, r) => n + r.goals.length, 0)} goals; strategy failures ${results.filter(r => r.error?.startsWith('strategy failed')).length}; pieces not read ${missing.length}`)
 }
 

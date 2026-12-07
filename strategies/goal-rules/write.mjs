@@ -5,7 +5,9 @@ import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {expand} from './links.mjs'
 import {count, resolved} from './decisions.mjs'
 
-const LETTER = {info: 'i', query: 'q', task: 't', constraint: 'c', expressive: 'e', attachment: 'a'}
+const LETTER = {info: 'i', query: 'q', task: 't', constraint: 'c', expressive: 'e', attachment: 'a', profile: 'p', preference: 'f', desire: 'w',
+  intention: 'n', opinion: 'o', suggestion: 's', commitment: 'm', declaration: 'd', answer: 'r', correction: 'x', agreement: 'y',
+  disagreement: 'z', acknowledgement: 'k', topic: 'h'}
 const rank = key => { const i = goalSchema.order.indexOf(key); return i < 0 ? 1e6 : i }
 
 /** A thing that needs no wire: one word names it. */
@@ -46,6 +48,9 @@ export function writeGoal(memory, goal) {
     if (n.modality) slots.push(['modality', n.modality])
     if (n.polarity) slots.push(['polarity', n.polarity])
     if (n.speaker) slots.push(['speaker', n.speaker])
+    // Reported speech: who said it (acts.mjs); a person gets a wire, never a plain word.
+    if (n.speakerValue) slots.push(['speaker', n.speakerValue.atom ?? '$' + name(n.speakerValue.node)])
+    if (n.hypothetical) slots.push(['mood', 'hypothetical'])
     if (n.pluralOnly && n.kind === 'thing' && !n.slots.some(([k]) => k === 'quantity')) slots.push(['quantity', 'several'])
     for (const [key, value] of n.slots) for (const v of expand(value)) {
       const kinds = goalSchema.slots[key]?.kinds ?? []

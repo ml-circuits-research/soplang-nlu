@@ -1,0 +1,113 @@
+# en.goal/acts: the cue words of the wire types beyond info, query, task, constraint, expressive and attachment
+# (docs/semantic-goal/README.md, "The kinds"; how each is recognised: docs/semantic-goal/form.md). Read by
+# strategies/goal-rules/acts.mjs in pass 3, after the type of the clause is known. Only discourse words, function words
+# and common verbs are named; never a noun or a describing word of a particular thing. One wire per cue:
+#   word=W type=T      a reaction word said alone (an expressive of pass 1: "ok", "yes"): its type;
+#   verb=V type=T      the verb of a clause whose subject is the user ("I prefer …"): its type; negated=T: the type
+#                      when the clause is negated ("I don't agree"); future=yes: only said of the future;
+#   opens="W …" type=T words that open the piece ("by the way", "actually"): the piece's goal has this type
+#                      (topic: a wire of its own before the goal);
+#   opens="W …" mood=hypothetical  the clause after these words holds in a supposed world;
+#   verb=V speaker=yes a verb of saying: the clause it reports carries the speaker (reported speech).
+
+# Reactions: the speaker heard or understood; accepts; rejects.
+@en.goal.act.ok en.goal.act word="ok" type=acknowledgement
+@en.goal.act.okay en.goal.act word="okay" type=acknowledgement
+@en.goal.act.alright en.goal.act word="alright" type=acknowledgement
+@en.goal.act.understood en.goal.act word="understood" type=acknowledgement
+@en.goal.act.noted en.goal.act word="noted" type=acknowledgement
+@en.goal.act.gotcha en.goal.act word="gotcha" type=acknowledgement
+@en.goal.act.yes en.goal.act word="yes" type=agreement
+@en.goal.act.yeah en.goal.act word="yeah" type=agreement
+@en.goal.act.yep en.goal.act word="yep" type=agreement
+@en.goal.act.yup en.goal.act word="yup" type=agreement
+@en.goal.act.sure en.goal.act word="sure" type=agreement
+@en.goal.act.exactly en.goal.act word="exactly" type=agreement
+@en.goal.act.agreed en.goal.act word="agreed" type=agreement
+@en.goal.act.correct en.goal.act word="correct" type=agreement
+@en.goal.act.no en.goal.act word="no" type=disagreement
+@en.goal.act.nope en.goal.act word="nope" type=disagreement
+@en.goal.act.nah en.goal.act word="nah" type=disagreement
+
+# Verbs of a clause whose subject is the user.
+@en.goal.act.prefer en.goal.act verb="prefer" type=preference
+@en.goal.act.like en.goal.act verb="like" type=preference
+@en.goal.act.love en.goal.act verb="love" type=preference
+@en.goal.act.enjoy en.goal.act verb="enjoy" type=preference
+@en.goal.act.hate en.goal.act verb="hate" type=preference
+@en.goal.act.dislike en.goal.act verb="dislike" type=preference
+@en.goal.act.want en.goal.act verb="want" type=desire
+@en.goal.act.need en.goal.act verb="need" type=desire
+@en.goal.act.wish en.goal.act verb="wish" type=desire
+@en.goal.act.plan en.goal.act verb="plan" type=intention
+@en.goal.act.intend en.goal.act verb="intend" type=intention
+@en.goal.act.aim en.goal.act verb="aim" type=intention
+@en.goal.act.promise en.goal.act verb="promise" type=commitment
+@en.goal.act.swear en.goal.act verb="swear" type=commitment
+@en.goal.act.guarantee en.goal.act verb="guarantee" type=commitment
+@en.goal.act.offer en.goal.act verb="offer" type=commitment
+@en.goal.act.think en.goal.act verb="think" type=opinion
+@en.goal.act.believe en.goal.act verb="believe" type=opinion
+@en.goal.act.feel en.goal.act verb="feel" type=opinion
+@en.goal.act.find en.goal.act verb="find" type=opinion
+@en.goal.act.agree en.goal.act verb="agree" type=agreement negated=disagreement
+@en.goal.act.disagree en.goal.act verb="disagree" type=disagreement
+@en.goal.act.mean en.goal.act verb="mean" type=correction
+@en.goal.act.suggest en.goal.act verb="suggest" type=suggestion
+@en.goal.act.recommend en.goal.act verb="recommend" type=suggestion
+@en.goal.act.accept en.goal.act verb="accept" type=declaration
+@en.goal.act.cancel en.goal.act verb="cancel" type=declaration
+@en.goal.act.decline en.goal.act verb="decline" type=declaration
+@en.goal.act.resign en.goal.act verb="resign" type=declaration
+@en.goal.act.confirm en.goal.act verb="confirm" type=declaration
+@en.goal.act.approve en.goal.act verb="approve" type=declaration
+@en.goal.act.refuse en.goal.act verb="refuse" type=declaration
+@en.goal.act.withdraw en.goal.act verb="withdraw" type=declaration
+@en.goal.act.quit en.goal.act verb="quit" type=declaration
+@en.goal.act.declare en.goal.act verb="declare" type=declaration
+@en.goal.act.forgive en.goal.act verb="forgive" type=declaration
+
+# Verbs of saying: the reported clause carries who said it.
+@en.goal.act.say en.goal.act verb="say" speaker=yes
+@en.goal.act.tell en.goal.act verb="tell" speaker=yes
+@en.goal.act.claim en.goal.act verb="claim" speaker=yes
+@en.goal.act.state en.goal.act verb="state" speaker=yes
+@en.goal.act.mention en.goal.act verb="mention" speaker=yes
+@en.goal.act.report en.goal.act verb="report" speaker=yes
+@en.goal.act.write en.goal.act verb="write" speaker=yes
+
+# Words that open the piece.
+@en.goal.act.by_the_way en.goal.act opens="by the way" type=topic
+@en.goal.act.btw en.goal.act opens="btw" type=topic
+@en.goal.act.anyway en.goal.act opens="anyway" type=topic
+@en.goal.act.anyways en.goal.act opens="anyways" type=topic
+@en.goal.act.back_to en.goal.act opens="back to" type=topic
+@en.goal.act.speaking_of en.goal.act opens="speaking of" type=topic
+@en.goal.act.moving_on en.goal.act opens="moving on" type=topic
+@en.goal.act.on_another_note en.goal.act opens="on another note" type=topic
+@en.goal.act.actually en.goal.act opens="actually" type=correction
+@en.goal.act.i_meant en.goal.act opens="i meant" type=correction
+@en.goal.act.no_i_meant en.goal.act opens="no i meant" type=correction
+@en.goal.act.instead en.goal.act opens="instead" type=correction
+@en.goal.act.how_about en.goal.act opens="how about" type=suggestion
+@en.goal.act.what_about en.goal.act opens="what about" type=suggestion
+@en.goal.act.why_not en.goal.act opens="why not" type=suggestion
+@en.goal.act.maybe en.goal.act opens="maybe" type=suggestion
+@en.goal.act.perhaps en.goal.act opens="perhaps" type=suggestion
+@en.goal.act.you_could en.goal.act opens="you could" type=suggestion
+@en.goal.act.you_might en.goal.act opens="you might" type=suggestion
+@en.goal.act.let_me_check en.goal.act opens="let me check" type=commitment
+@en.goal.act.let_me_see en.goal.act opens="let me see" type=commitment
+@en.goal.act.sounds_good en.goal.act opens="sounds good" type=agreement
+@en.goal.act.sounds_great en.goal.act opens="sounds great" type=agreement
+@en.goal.act.that_works en.goal.act opens="that works" type=agreement
+@en.goal.act.go_ahead en.goal.act opens="go ahead" type=agreement
+@en.goal.act.got_it en.goal.act opens="got it" type=acknowledgement
+@en.goal.act.i_see en.goal.act opens="i see" type=acknowledgement
+@en.goal.act.makes_sense en.goal.act opens="makes sense" type=acknowledgement
+@en.goal.act.not_that en.goal.act opens="not that" type=disagreement
+@en.goal.act.suppose en.goal.act opens="suppose" mood=hypothetical
+@en.goal.act.imagine en.goal.act opens="imagine" mood=hypothetical
+@en.goal.act.what_if en.goal.act opens="what if" mood=hypothetical
+@en.goal.act.pretend en.goal.act opens="pretend" mood=hypothetical
+@en.goal.act.assume en.goal.act opens="assume" mood=hypothetical

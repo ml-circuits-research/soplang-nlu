@@ -7,12 +7,16 @@ export {messagesOf} from '../../../lib/goal-session.mjs'
 
 export const seedFile = new URL('../../../../webmeet-dataset/semantic-goal/seed/0001.csv', import.meta.url)
 
-/** [{row, context, input, goals: [sop]}], row counted from 1. */
+/** [{row, context, input, goals: [sop]}], row counted from 1. A goal converted to the 20 wire types and accepted by
+ * the judge (column `typed`, tests/benchmark/semantic-goal/convert-types.mjs) is read in its converted form. */
 export function seedRows() {
   const [header, ...records] = readCsv(readFileSync(seedFile, 'utf8'))
   const at = name => header.indexOf(name)
-  return records.map((cells, i) => ({row: i + 1, context: cells[at('context')], input: cells[at('input')],
-    goals: cells.filter((cell, k) => header[k].startsWith('goal') && cell.trim())}))
+  return records.map((cells, i) => {
+    const typed = at('typed') >= 0 && cells[at('typed')] ? JSON.parse(cells[at('typed')]) : {}
+    return {row: i + 1, context: cells[at('context')], input: cells[at('input')],
+      goals: cells.map((cell, k) => [header[k], typed[header[k]] ?? cell]).filter(([name, cell]) => /^goal\d+$/u.test(name) && cell.trim()).map(([, cell]) => cell)}
+  })
 }
 
 /** Map part text -> syntax circuit, from blocks "> text" followed by wires. */

@@ -10,6 +10,11 @@
 import {one, tables} from '../../lib/goal-words.mjs'
 import {count, decide, node, put, resolved} from './decisions.mjs'
 import {nodesOf} from './references.mjs'
+import {actOf, STATEMENT_KINDS} from './acts.mjs'
+
+// What a request takes into account by `given` besides rules and attachments: what the user stated, about the world or
+// about themselves (schemas/semantic-goal/schema.sop, key given).
+const STATED = new Set(['info', 'profile', 'preference', 'desire', 'intention', 'opinion', 'commitment', 'declaration', 'answer', 'correction', 'agreement', 'disagreement'])
 
 const ROLE_KEYS = new Set(['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary', 'instrument',
   'manner', 'cause', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier'])
@@ -56,7 +61,7 @@ function typeNodes(goal) {
       if (c.kind === 'attachment') c.type = 'attachment'
       else if (c.kind === 'ref') c.type = 'query'   // an undecided reference: find it
       else if (c.kind === 'event') {
-        c.type ??= key === 'condition' ? 'query' : kind === 'expressive' ? 'info' : kind
+        c.type ??= key === 'condition' ? 'query' : kind === 'expressive' || STATEMENT_KINDS.has(kind) ? 'info' : kind
         // A finite clause inside a request keeps its tense: it states or asks a fact ("tell me how the room felt").
         if (key === 'condition' || !inheritedTense && !c.finite) c.tense = null
       } else c.type ??= thingType(c, kind)
@@ -81,29 +86,46 @@ export function typeAndLink(memory, text) {
     if (unit.kind === 'dropped' || !unit.node) continue
     // A heading or label with no verb ("Task:", "[Slide 3]") is no goal (settled case 7).
     if (unit.part.heading && (unit.kind === 'thing' || unit.kind === 'fragment' || unit.kind === 'expressive')) { count(memory, 'headingsDropped'); continue }
-    const sameText = goals.some(g => g.kind === 'info')
+    const sameText = goals.some(g => STATED.has(g.kind))
     let kind = kindOf(unit, sameText)
-    // A reaction (session rule): "That's correct", "That must have been a sight to see" after an unseen reply: a
-    // description said of the reply (a copula whose subject points outside the text) is expressive, about that reply.
-    if (kind === 'info' && text.afterUnseenReply && unit.node.copula && unit.node.slots.some(([k, v]) => (k === 'theme' || k === 'agent') && v.node?.outside)) {
-      kind = 'expressive'; count(memory, 'reactionsToUnseenReply')
+    // The types beyond the first six, by cue words and position (acts.mjs).
+    const firstInPiece = !goals.some(g => g.unit.part === unit.part && g.unit.kind !== 'expressive')
+    const firstOfTurn = !goals.some(g => g.kind !== 'expressive' && g.kind !== 'acknowledgement' && g.kind !== 'agreement')
+    const act = actOf(memory, text, {...unit, firstInPiece}, kind, firstOfTurn)
+    kind = act.kind
+    const root = act.node
+    if (act.topicWire) {
+      // "By the way, …": a wire that switches the topic, about the goal that follows.
+      const t = node('event', {concept: null, part: unit.part.index, position: unit.position - 0.1})
+      put(t, 'topic', {node: root})
+      const tg = {node: t, kind: 'topic', mood: 'statement', flags: {}, role: text.role, turn: text.turn, index: memory.goals.length, given: [], depends: [], unit}
+      t.isGoal = tg; t.type = 'topic'; t.home = tg
+      memory.goals.push(tg); goals.push(tg)
     }
-    const goal = {node: unit.node, kind, mood: unit.mood, flags: unit.flags, role: text.role, turn: text.turn,
-      index: memory.goals.length, given: [], depends: [], unit}
-    unit.node.isGoal = goal
-    if (text.role !== 'request') unit.node.speaker = text.role === 'response' ? 'assistant' : 'system'
+    const goal = {node: root, kind, mood: unit.mood, flags: unit.flags, role: text.role, turn: text.turn,
+      index: memory.goals.length, given: [], depends: [], unit, desire: act.desire, back: act.back}
+    root.isGoal = goal
+    if (root !== unit.node) root.type = kind
+    if (text.role !== 'request') root.speaker = text.role === 'response' ? 'assistant' : 'system'
+    if (act.desire) { act.desire.home = goal; act.desire.isDesire = true }
     typeNodes(goal)
     memory.goals.push(goal); goals.push(goal)
   }
-  // Constraints: the new ones replace the standing ones they repeat.
-  for (const c of goals.filter(g => g.kind === 'constraint')) {
+  // Constraints, and what the session carries forward (profile, preference): the new ones replace the standing ones
+  // they repeat.
+  for (const c of goals.filter(g => g.kind === 'constraint' || g.kind === 'profile' || g.kind === 'preference')) {
     memory.standing = memory.standing.filter(s => !sameConstraint(s, c))
     memory.standing.push(c)
   }
   for (const goal of goals) {
     if (goal.kind === 'expressive') { topicOf(memory, goal, text); continue }
+    // A backward type: about the earlier turn it completes (acts.mjs).
+    if (goal.back === 'unseen') put(goal.node, 'topic', {node: unseenReply(goal)})
+    else if (goal.back?.node && goal.back.node !== goal.node) put(goal.node, 'topic', {node: goal.back.node})
     if (goal.kind !== 'query' && goal.kind !== 'task') continue
     link(memory, goal, goals)
+    // A request said as a wish: the wish is its own wire, linked by given.
+    if (goal.desire) goal.given.unshift({node: goal.desire, kind: 'desire', index: goal.index - 0.5, turn: goal.turn, role: goal.role})
   }
   return goals.filter(g => text.role === 'request' || true)
 }
@@ -139,12 +161,12 @@ function link(memory, goal, textGoals) {
       // A thing taken up from an earlier turn is found, not made again: the earlier request is not linked (its result
       // was the reply); the user's earlier statements that bear on it come in below.
       if (home.turn < goal.turn && (home.kind === 'query' || home.kind === 'task')) continue
-      if (home.kind === 'info' || home.kind === 'constraint') given.add(home)
+      if (STATED.has(home.kind) || home.kind === 'constraint') given.add(home)
       else if (home.kind === 'query' || home.kind === 'task') depends.add(home)
     }
   }
   // Statements that share a thing with the goal or with its givens (the user's statements only).
-  const statements = memory.goals.filter(g => g.index < goal.index && g.kind === 'info' && g.role === 'request' && !given.has(g))
+  const statements = memory.goals.filter(g => g.index < goal.index && STATED.has(g.kind) && g.role === 'request' && !given.has(g))
   const shared = new Set([...held, ...[...given].flatMap(g => heldNodes(g.node))])
   const bearing = []
   for (let grown = true; grown;) {
@@ -156,8 +178,8 @@ function link(memory, goal, textGoals) {
     }
   }
   // The statements made before it in the same text.
-  for (const g of textGoals) if (g.index < goal.index && g.kind === 'info') given.add(g)
-  decide(memory, 'bearing', statements.map(s => ({label: s.node.concept ?? '?', value: s})), {chosen: {label: [...given].filter(g => g.kind === 'info').map(g => g.node.concept).join('+') || 'none'}, part: goal.unit.part})
+  for (const g of textGoals) if (g.index < goal.index && STATED.has(g.kind)) given.add(g)
+  decide(memory, 'bearing', statements.map(s => ({label: s.node.concept ?? '?', value: s})), {chosen: {label: [...given].filter(g => STATED.has(g.kind)).map(g => g.node.concept).join('+') || 'none'}, part: goal.unit.part})
   // Constraints: those of the same text and the standing ones.
   for (const g of textGoals) if (g.kind === 'constraint' && g !== goal) given.add(g)
   for (const s of memory.standing) if (s.index < goal.index || s.turn === goal.turn) given.add(s)
