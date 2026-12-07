@@ -15,7 +15,7 @@
 //            Writes the run's new verdicts into the verdict store of the dataset (verdict-store.mjs:
 //            webmeet-dataset/annotations/syntax/v1/judged/<run>.jsonl) and cost.json.
 //   score    score-v3.mjs with --verdicts <the store's verdicts of the run's readings + the label rule> -> results.md, results.json
-//   publish  every judge-accepted circuit of the run's texts in the store (not the local Qwen judge's alone) that is no
+//   publish  every judge-accepted circuit of the run's texts in the store (local Qwen or DeepSeek) that is no
 //            variant yet becomes a variant (sop2, sop3; the label stays primary) of its row in webmeet-dataset/nlu or
 //            syntactic/; published.json. Real pieces are evaluation only: their verdicts stay in the store. Check and commit the dataset after it
 //            (cd ../webmeet-dataset && node tools/layers.mjs check).
