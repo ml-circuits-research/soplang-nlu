@@ -1,0 +1,498 @@
+{
+ "run": "2026-12-07-round2-semantic-goal-official-s6925906",
+ "rules": "judge-rules c0e2561f51ee",
+ "referenceRules": "reference-probe v1",
+ "rows": 178,
+ "rowsWithGoals": 177,
+ "strategyFailures": 0,
+ "all": {
+  "goals": 501,
+  "accepted": 349,
+  "judgedGoals": 500,
+  "wires": 1833,
+  "wiresOk": 1577,
+  "acceptedPct": 69.8,
+  "wiresOkPct": 86
+ },
+ "byKind": {
+  "short": {
+   "goals": 458,
+   "accepted": 316,
+   "judgedGoals": 457,
+   "wires": 1719,
+   "wiresOk": 1487,
+   "acceptedPct": 69.1,
+   "wiresOkPct": 86.5
+  },
+  "long": {
+   "goals": 10,
+   "accepted": 9,
+   "judgedGoals": 10,
+   "wires": 17,
+   "wiresOk": 16,
+   "acceptedPct": 90,
+   "wiresOkPct": 94.1
+  },
+  "context": {
+   "goals": 33,
+   "accepted": 24,
+   "judgedGoals": 33,
+   "wires": 97,
+   "wiresOk": 74,
+   "acceptedPct": 72.7,
+   "wiresOkPct": 76.3
+  }
+ },
+ "routes": {
+  "label": 283,
+  "reuse": 116,
+  "deepseek": 45,
+  "qwen": 56,
+  "open": 1
+ },
+ "routesByKind": {
+  "short": {
+   "label": 255,
+   "reuse": 108,
+   "deepseek": 42,
+   "qwen": 52,
+   "open": 1
+  },
+  "context": {
+   "label": 20,
+   "qwen": 3,
+   "reuse": 7,
+   "deepseek": 3
+  },
+  "long": {
+   "label": 8,
+   "reuse": 1,
+   "qwen": 1
+  }
+ },
+ "causes": {
+  "role": 66,
+  "missing": 56,
+  "type": 52,
+  "reference": 40,
+  "invented": 18,
+  "grammar": 16,
+  "link": 4,
+  "form": 4
+ },
+ "causeByType": {
+  "role on a info wire": 26,
+  "reference on a query wire": 22,
+  "role on a query wire": 22,
+  "missing on a info wire": 20,
+  "type on a info wire": 20,
+  "missing on a query wire": 18,
+  "reference on a info wire": 13,
+  "role on a task wire": 13,
+  "missing on a task wire": 11,
+  "type on a query wire": 10,
+  "type on a constraint wire": 8,
+  "invented on a query wire": 7,
+  "grammar on a info wire": 7,
+  "type on a task wire": 7,
+  "grammar on a query wire": 7,
+  "invented on a info wire": 6,
+  "missing on a constraint wire": 5,
+  "reference on a task wire": 4,
+  "type on a expressive wire": 4,
+  "role on a constraint wire": 3,
+  "invented on a task wire": 3,
+  "link on a query wire": 2,
+  "link on a task wire": 2,
+  "missing on a attachment wire": 2,
+  "type on a opinion wire": 2,
+  "form on a info wire": 2,
+  "form on a query wire": 1,
+  "invented on a attachment wire": 1,
+  "role on a profile wire": 1,
+  "type on a attachment wire": 1,
+  "form on a task wire": 1,
+  "grammar on a constraint wire": 1,
+  "role on a intention wire": 1,
+  "invented on a profile wire": 1,
+  "reference on a constraint wire": 1,
+  "grammar on a task wire": 1
+ },
+ "wordsByCause": {
+  "reference «it»": 4,
+  "missing «without change»": 4,
+  "invented «i.e.»": 2,
+  "missing «can't»": 2,
+  "role «pride and prejudice»": 2
+ },
+ "goalCauses": {
+  "split": 36,
+  "none": 10,
+  "merged": 3
+ },
+ "byGoalType": {
+  "task": {
+   "goals": 138,
+   "accepted": 84,
+   "judgedGoals": 137,
+   "wires": 611,
+   "wiresOk": 526,
+   "acceptedPct": 61.3,
+   "wiresOkPct": 86.1
+  },
+  "attachment": {
+   "goals": 32,
+   "accepted": 28,
+   "judgedGoals": 32,
+   "wires": 32,
+   "wiresOk": 29,
+   "acceptedPct": 87.5,
+   "wiresOkPct": 90.6
+  },
+  "query": {
+   "goals": 65,
+   "accepted": 45,
+   "judgedGoals": 65,
+   "wires": 203,
+   "wiresOk": 165,
+   "acceptedPct": 69.2,
+   "wiresOkPct": 81.3
+  },
+  "info": {
+   "goals": 151,
+   "accepted": 104,
+   "judgedGoals": 151,
+   "wires": 562,
+   "wiresOk": 473,
+   "acceptedPct": 68.9,
+   "wiresOkPct": 84.2
+  },
+  "constraint": {
+   "goals": 80,
+   "accepted": 66,
+   "judgedGoals": 80,
+   "wires": 314,
+   "wiresOk": 294,
+   "acceptedPct": 82.5,
+   "wiresOkPct": 93.6
+  },
+  "opinion": {
+   "goals": 5,
+   "accepted": 3,
+   "judgedGoals": 5,
+   "wires": 22,
+   "wiresOk": 18,
+   "acceptedPct": 60,
+   "wiresOkPct": 81.8
+  },
+  "desire": {
+   "goals": 4,
+   "accepted": 2,
+   "judgedGoals": 4,
+   "wires": 32,
+   "wiresOk": 28,
+   "acceptedPct": 50,
+   "wiresOkPct": 87.5
+  },
+  "expressive": {
+   "goals": 12,
+   "accepted": 8,
+   "judgedGoals": 12,
+   "wires": 15,
+   "wiresOk": 11,
+   "acceptedPct": 66.7,
+   "wiresOkPct": 73.3
+  },
+  "intention": {
+   "goals": 2,
+   "accepted": 1,
+   "judgedGoals": 2,
+   "wires": 4,
+   "wiresOk": 3,
+   "acceptedPct": 50,
+   "wiresOkPct": 75
+  },
+  "profile": {
+   "goals": 8,
+   "accepted": 4,
+   "judgedGoals": 8,
+   "wires": 31,
+   "wiresOk": 23,
+   "acceptedPct": 50,
+   "wiresOkPct": 74.2
+  },
+  "preference": {
+   "goals": 1,
+   "accepted": 1,
+   "judgedGoals": 1,
+   "wires": 3,
+   "wiresOk": 3,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "acknowledgement": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 2,
+   "wiresOk": 2,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "suggestion": {
+   "goals": 1,
+   "accepted": 1,
+   "judgedGoals": 1,
+   "wires": 2,
+   "wiresOk": 2,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  }
+ },
+ "deepseekAccepted": 5,
+ "causeExamples": {
+  "role on a info wire": [
+   {
+    "words": "he's made $250",
+    "why": "John is the agent, the 250 the theme",
+    "input": "John has started at a job he works every day 10 days ago.  So far, he's made $250.  How many more days must John work be"
+   },
+   {
+    "words": "in Russian",
+    "why": "manner (language), not location",
+    "input": "Talk about a video game in Russian."
+   },
+   {
+    "words": "explaining in details",
+    "why": "\"in details\" is manner, not location",
+    "input": "Write an engaging 2023 updated information and a constructive guide for my Yosemite travel guide on \"Yosemite in the sum"
+   }
+  ],
+  "reference on a query wire": [
+   {
+    "words": "how it went",
+    "why": "\"it\" is the attempt, not the explanation",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "it",
+    "why": "the thing meant is the wire/choice, not the explanation",
+    "input": "Does it matter if the wire is stranded or solid?"
+   },
+   {
+    "words": "him",
+    "why": "the thing meant is spongebob squarepants, named in the text",
+    "input": "Can you list 3 interesting facts about spongebob squarepants and who voiced him?"
+   }
+  ],
+  "role on a query wire": [
+   {
+    "words": "solid",
+    "why": "it describes the wire (property), not the manner",
+    "input": "Does it matter if the wire is stranded or solid?"
+   },
+   {
+    "words": "spongebob squarepants",
+    "why": "proper name needs name values, not property; quantity=several invented",
+    "input": "Can you list 3 interesting facts about spongebob squarepants and who voiced him?"
+   },
+   {
+    "words": "Is heating using microwave same as",
+    "why": "the goal's content is the comparison, not \"use\"",
+    "input": "Is heating using microwave same as heating with gas?"
+   }
+  ],
+  "missing on a info wire": [
+   {
+    "words": "should be in markdown",
+    "why": "the markdown format rule is dropped",
+    "input": "Rewrite the following blog as a list of exactly 4 bullet points: \"The world is a beautiful place. The sun is shining, th"
+   },
+   {
+    "words": "A little tension",
+    "why": "nuance is degree/quantity, not a property word",
+    "input": "Please tell me a bedtime story about a princess and her pet dog. Make it suitable for a child. A little tension and dram"
+   },
+   {
+    "words": "learn more",
+    "why": "\"more\" is a degree nuance, not a thing to learn",
+    "input": "Do you know the PLC programming language called Structured Text (ST)?\nI'm want to learn more about it."
+   }
+  ],
+  "type on a info wire": [
+   {
+    "words": "nothing scary",
+    "why": "a rule for the story, not a fact",
+    "input": "Please tell me a bedtime story about a princess and her pet dog. Make it suitable for a child. A little tension and dram"
+   },
+   {
+    "words": "Improve the following text",
+    "why": "the input's goal is a task to improve, not info",
+    "input": "Improve the following text, which is about how to learn a language. Also, provide two alternatives. The text is: \"The be"
+   },
+   {
+    "words": "No capital letters are allowed",
+    "why": "a format rule is a constraint",
+    "input": "Write a professional haiku in English for moms about an inspirational chorus teacher. It should include the phrase \"sing"
+   }
+  ],
+  "missing on a query wire": [
+   {
+    "words": "how it went",
+    "why": "the wire has no concept word",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "how there is fire underwater",
+    "why": "\"underwater\" location dropped, only \"fire\" kept",
+    "input": "Cool. Can you also give a explaination on how there is fire underwater?"
+   },
+   {
+    "words": "At what age",
+    "why": "the question word's place is not marked asked",
+    "input": "At what age did Caesar die?"
+   }
+  ],
+  "reference on a info wire": [
+   {
+    "words": "has started at a job he works every day",
+    "why": "theme is the job, not the days",
+    "input": "John has started at a job he works every day 10 days ago.  So far, he's made $250.  How many more days must John work be"
+   },
+   {
+    "words": "with at least 500 words",
+    "why": "word count belongs to the template not the meeting",
+    "input": "Write a long email template that invites a group of participants to a meeting, with at least 500 words. The email must i"
+   },
+   {
+    "words": "he is a long lost relative",
+    "why": "theme is the man, not $t1 the rap",
+    "input": "Write a funny rap about a man who gets a call from an official saying that he is a long lost relative of the king of Nig"
+   }
+  ],
+  "role on a task wire": [
+   {
+    "words": "and let you know how it went",
+    "why": "agent is the user, not the assistant",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "in an engaging way",
+    "why": "manner, not location",
+    "input": "Make a table with a full comparison of the specs between the 3DS, New 3DS and Playstation Vita. Include Ram in megabytes"
+   },
+   {
+    "words": "Write a professional haiku",
+    "why": "agent is the assistant; the haiku is its theme",
+    "input": "Write a professional haiku in English for moms about an inspirational chorus teacher. It should include the phrase \"sing"
+   }
+  ],
+  "missing on a task wire": [
+   {
+    "words": "Create a riddle about the name Sheldon",
+    "why": "no wire for the riddle to create",
+    "input": "Create a riddle about the name Sheldon using only 10 words. Make sure to only use capital letters in your entire respons"
+   },
+   {
+    "words": "using only 10 words",
+    "why": "the ten-word limit has no wire; quantity is ten",
+    "input": "Create a riddle about the name Sheldon using only 10 words. Make sure to only use capital letters in your entire respons"
+   },
+   {
+    "words": "regarding the concern that I've been raise",
+    "why": "the concern the assistance is about is dropped",
+    "input": "I would like to seek your assistance regarding the concern that I've been raise. Grammar check "
+   }
+  ],
+  "type on a query wire": [
+   {
+    "words": "for a goalkeeper",
+    "why": "the wire describes a score; the thing meant is the goalkeeper",
+    "input": "Excellent. How is it possible for a goalkeeper score a goal?"
+   },
+   {
+    "words": "avoidance of unnatural sentences",
+    "why": "a requirement for the text, not a thing to find",
+    "input": "Write an engaging 2023 updated information and a constructive guide for my Yosemite travel guide on \"Yosemite in the sum"
+   },
+   {
+    "words": "if C is the son of D",
+    "why": "a conditional statement given as fact, not a question",
+    "input": "Building on the previous question, if C is the son of D, D is the father of E, E is the son of X, and X is the father of"
+   }
+  ]
+ },
+ "references": {
+  "decisions": 172,
+  "judged": 172,
+  "right": 118,
+  "pronouns": 123,
+  "pronounsJudged": 123,
+  "pronounsRight": 75,
+  "byKind": {
+   "short": {
+    "n": 162,
+    "right": 115,
+    "rightPct": 71
+   },
+   "context": {
+    "n": 10,
+    "right": 3,
+    "rightPct": 30
+   }
+  },
+  "byDecision": {
+   "reference": {
+    "n": 123,
+    "right": 75,
+    "rightPct": 61
+   },
+   "definite": {
+    "n": 45,
+    "right": 41,
+    "rightPct": 91.1
+   },
+   "fragment": {
+    "n": 1,
+    "right": 1,
+    "rightPct": 100
+   },
+   "one-anaphora": {
+    "n": 3,
+    "right": 1,
+    "rightPct": 33.3
+   }
+  },
+  "thisRun": 13,
+  "rightPct": 68.6,
+  "pronounsRightPct": 61
+ },
+ "typeAccuracy": {
+  "rows": 6,
+  "written": 17,
+  "paired": 10,
+  "agree": 8,
+  "agreePct": 80,
+  "confusion": {
+   "constraint written, info by the rules": 1,
+   "profile written, opinion by the rules": 1
+  }
+ },
+ "read": {
+  "syntax": "brainvss",
+  "model": "v24-ka-c24-slim",
+  "cache": "../local-data/soplang-nlu/semantic-goal/official/syntax/v24-ka-c24-slim",
+  "pieces": 412,
+  "piecesReadNow": 0,
+  "piecesFromCache": 412,
+  "readSeconds": 0.2,
+  "readProcesses": 4,
+  "msPerPieceRead": null,
+  "turns": 194,
+  "rulesMs": 169,
+  "rulesMsPerTurn": 0.87,
+  "piecesNotRead": 0,
+  "strategyFailures": 0,
+  "hints": "off"
+ }
+}
