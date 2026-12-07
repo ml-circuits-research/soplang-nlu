@@ -713,6 +713,7 @@ function decorate(values, {relation, polarity} = {}) {
   })
 }
 
+const silentRun = words => tables.sequences.some(r => one(r, 'mark') === 'silent' && r.words.join(' ') === words)
 function relation(info, n, r) {
   const {ctx} = info
   const marker = r.repaired ? r.repaired.marker : vals(r, 'marker').join(' ')
@@ -720,6 +721,9 @@ function relation(info, n, r) {
   const target = ctx.byId.get(targetId)
   if (!target) return
   if (!r.repaired && ctx.scope.has(ctx.first.get(r.id) ?? -1)) return   // "From now on": the run becomes nothing
+  // "For instance", "for example", "in fact": a run of sequences.sop marked silent, read as a linking word and a
+  // one-word nominal, becomes nothing (it is no beneficiary or location).
+  if (marker && target.type === 'syntax.nominal' && !vals(target, 'dependent').length && silentRun(lower(marker) + ' ' + lower(val(target, 'head') ?? ''))) return
   const clauseTargets = target.type === 'syntax.coordination' && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause')
     ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : target.type === 'syntax.clause' ? [target] : null
   if (clauseTargets) {

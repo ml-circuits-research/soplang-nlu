@@ -16,6 +16,8 @@ export const sessions = {
   registry: [{role: 'request', text: 'My sister Anna lives in Rome.'}, {role: 'request', text: 'She said that the villain was angry.'}, {role: 'request', text: 'What does she do there?'}],
   outside: [{role: 'request', text: 'Write a short poem about the sea.'}, {role: 'request', text: 'I love it. Make it longer.'}],
   okRequest: [{role: 'request', text: 'Explain how vaccines work.'}, {role: 'request', text: 'Ok, how long does immunity last?'}],
+  // Rule fixes after the first official run (2026-12-07): connectives, frequency adverbs and silent runs.
+  connectives: [{role: 'request', text: 'However, she rarely visits her parents. For instance, she skipped the party.'}],
   formatRule: [{role: 'request', text: 'Write three slogans for a bakery. Do not use the word bread. Write each slogan in one line.'}]
 }
 export const sessionSyntax = () => readSyntaxBlocks(readFileSync(new URL('./session-syntax.sop', import.meta.url), 'utf8'))

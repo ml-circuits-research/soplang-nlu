@@ -150,6 +150,43 @@
 @c1 syntax.clause form=interrogative discourse="Ok" modifier="how" modifier="long" auxiliary="does" verb="last" subject=$n1
 @n1 syntax.nominal head="immunity"
 
+> However, she rarely visits her parents.
+@c1 syntax.clause form=declarative modifier="However" modifier="rarely" verb="visits" subject=$n1 complement=$n2
+@n1 syntax.nominal head="she"
+@n2 syntax.nominal dependent="her" head="parents"
+
+> For instance, she skipped the party.
+@r1 syntax.relation marker="For" from=$c1 to=$n1
+@n1 syntax.nominal head="instance"
+@n2 syntax.nominal head="she"
+@c1 syntax.clause form=declarative verb="skipped" subject=$n2 complement=$n3
+@n3 syntax.nominal dependent="the" head="party"
+
+> Give me ideas for integrating the app with a tour.
+@c1 syntax.clause form=imperative verb="Give" complement=$n1 complement=$n2
+@n1 syntax.nominal head="me"
+@n2 syntax.nominal head="ideas"
+@r1 syntax.relation marker="for" from=$n2 to=$c2
+@c2 syntax.clause form=nonfinite verb="integrating" complement=$n3
+@n3 syntax.nominal dependent="the" head="app"
+@r2 syntax.relation marker="with" from=$c2 to=$n4
+@n4 syntax.nominal dependent="a" head="tour"
+
+> Write some of the code.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal head="some"
+@r1 syntax.relation marker="of" from=$n1 to=$n2
+@n2 syntax.nominal dependent="the" head="code"
+
+> Write a report on how people with allergies react.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal dependent="a" head="report"
+@r1 syntax.relation marker="on" from=$n1 to=$c2
+@c2 syntax.clause form=declarative modifier="how" verb="react" subject=$n2
+@n2 syntax.nominal head="people"
+@r2 syntax.relation marker="with" from=$n2 to=$n3
+@n3 syntax.nominal head="allergies"
+
 > Write three slogans for a bakery.
 @c1 syntax.clause form=imperative verb="Write" complement=$n1
 @n1 syntax.nominal dependent="three" head="slogans"
