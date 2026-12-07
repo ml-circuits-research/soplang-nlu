@@ -51,7 +51,7 @@ if (phase === 'read') {
   const trf = join(homedir(), 'models/sop-nlu-trf'), python = join(homedir(), 'nlp-venv/bin/python')
   Object.assign(process.env, {CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1', MKL_NUM_THREADS: '1',
     SOP_STATIONS: 'webmeet-2026-11-27', SOP_NLU_BRAINVSS_READINGS: '1',
-    SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? join(nlu, '.local-data/brainvss/model/v11-ka-c9-slim'),
+    SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? join(nlu, readerName === 'combvss' ? '.local-data/brainvss/model/current' : '.local-data/brainvss/model/v11-ka-c9-slim'),
     SOP_NLU_BRAINVSS_PYTHON: python,
     SOP_NLU_SYNTAX_PYTHON: join(trf, 'python-trf-one'),
     SOP_NLU_SYNTAX_MODEL: join(trf, 'venv/lib/python3.12/site-packages/en_core_web_trf/en_core_web_trf-3.8.0')})
@@ -101,17 +101,21 @@ if (phase === 'goals') {
   const results = []
   for (const row of rows) {
     const session = await createGoalSession({strategy: goalRules, reader})
-    let goals = [], error = null, decisions = [], stats = {}
+    let goals = [], error = null, decisions = [], stats = {}, pieces = []
     try {
       for (const message of messagesOf(row.context)) await session.send(message)
       const turn = session.memory.turns?.length ?? 0
       ;({goals, error} = await session.send({role: 'request', text: row.input}))
+      pieces = session.memory.parts.filter(p => p.turn === turn).map(p => p.text)
       decisions = (session.memory.decisions ?? []).filter(d => d.part !== null && session.memory.parts[d.part]?.turn === turn)
-        .map(d => ({kind: d.kind, count: d.count, chosen: d.chosen ?? null}))
+        .map(d => ({kind: d.kind, count: d.count, chosen: d.chosen ?? null, ...(d.word ? {word: d.word} : {}),
+          // where the deciding word and the chosen thing stand: turn of the session (the input is the last) and piece
+          piece: session.memory.parts[d.part]?.text, at: d.at === null || d.at === undefined ? null :
+            {turn: session.memory.parts[d.at]?.turn, sameTurn: session.memory.parts[d.at]?.turn === turn, samePiece: d.at === d.part, piece: session.memory.parts[d.at]?.text}}))
       stats = session.memory.stats ?? {}
     } catch (e) { error = 'strategy failed: ' + e.message }
     await session.close()
-    results.push({context: row.context, input: row.input, goals: goals.map(g => g.sop), kinds: goals.map(g => g.kind), error, decisions, stats})
+    results.push({context: row.context, input: row.input, goals: goals.map(g => g.sop), kinds: goals.map(g => g.kind), error, decisions, stats, pieces})
   }
   writeFileSync(join(out, `baseline.${readerName}.jsonl`), results.map(r => JSON.stringify(r)).join('\n') + '\n')
   writeFileSync(join(out, `judge-input.${readerName}.jsonl`), results.filter(r => r.goals.length).map(r => JSON.stringify({context: r.context, input: r.input, goals: r.goals})).join('\n') + '\n')

@@ -93,9 +93,11 @@ function bindPronoun(memory, ref) {
     weight /= 2 ** (ref.part - m.part)
     candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m})
   }
-  const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}})
+  const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word})
   if (!choice) { ref.undecided = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
   const m = choice.value
+  // for measurement only: the part where the chosen thing itself was said (a chain of references followed back)
+  memory.decisions.at(-1).at = m.group ? m.part : resolved({node: m.node})?.node?.part ?? m.part
   ref.target = m.group ? {group: m.group} : (resolved({node: m.node}).group ? {group: resolved({node: m.node}).group} : {node: resolved({node: m.node}).node})
 }
 
@@ -107,7 +109,7 @@ function bindDefinite(memory, n) {
     .filter(t => t && t !== n && t.kind === 'thing' && t.concept === n.concept && own.every(d => descriptions(t).includes(d)))
   const unique = [...new Set(candidates)]
   if (!unique.length) return
-  const choice = decide(memory, 'definite', unique.map(t => ({label: t.concept + (descriptions(t).length ? '[' + descriptions(t).join(',') + ']' : ''), value: t})), {rule: 'latest', part: {index: n.part}})
+  const choice = decide(memory, 'definite', unique.map(t => ({label: t.concept + (descriptions(t).length ? '[' + descriptions(t).join(',') + ']' : ''), value: t})), {rule: 'latest', part: {index: n.part}, word: n.concept})
   if (choice) n.target = {node: choice.value}
 }
 

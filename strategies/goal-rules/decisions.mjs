@@ -35,7 +35,7 @@ export function resolved(value) {
  * Choose among candidates [{label, weight?, value}] by the rule given: 'heaviest' (ties: the latest, that is the
  * last in the list), 'latest', 'first'. Logs the decision. Returns the chosen candidate or null when there is none.
  */
-export function decide(memory, kind, candidates, {rule = 'heaviest', chosen: forced, part} = {}) {
+export function decide(memory, kind, candidates, {rule = 'heaviest', chosen: forced, part, word} = {}) {
   let choice = null
   if (forced !== undefined) choice = forced
   else if (candidates.length) {
@@ -44,7 +44,9 @@ export function decide(memory, kind, candidates, {rule = 'heaviest', chosen: for
     else choice = candidates.reduce((best, c) => (c.weight ?? 0) >= (best.weight ?? 0) ? c : best, candidates[0])
   }
   memory.decisions.push({kind, count: candidates.length, labels: candidates.slice(-8).map(c => c.label),
-    chosen: choice?.label ?? null, part: part?.index ?? null})
+    chosen: choice?.label ?? null, part: part?.index ?? null,
+    // for measurement only: the word deciding (a pronoun, "the X") and the part (piece) the chosen thing was said in
+    ...(word ? {word} : {}), at: choice?.value?.part ?? choice?.value?.node?.part ?? null})
   return choice
 }
 
