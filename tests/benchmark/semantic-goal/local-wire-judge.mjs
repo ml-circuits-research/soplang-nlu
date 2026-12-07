@@ -225,7 +225,7 @@ RIGHT no | <at most 12 words: what it really means>
 if (mode === 'refs') {
   const items = []
   rows.forEach((row, r) => { if (!only || only.has(r)) for (const d of row.decisions ?? []) if (KINDS.has(d.kind) && !(d.kind === 'fragment' && !d.count) && d.piece && row.pieces?.includes(d.piece)) items.push({row, d}) })
-  const todo = items.filter(({row, d}) => !doneKeys.has(JSON.stringify([row.context, row.input, d.kind + d.word + d.piece + d.chosen])))
+  const todo = items.filter(({row, d}) => !doneKeys.has(JSON.stringify([row.context, row.input, d.kind + (d.word ?? null) + d.piece + d.chosen])))
   let n = 0
   await pool(todo, async ({row, d}) => {
     const [w, r] = [await ask(wherePrompt(row, d), 200), await ask(rightPrompt(row, d), 200)]
