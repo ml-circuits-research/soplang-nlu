@@ -173,7 +173,7 @@ QUESTION. In sentence ${row.pieces.indexOf(d.piece) + 1}, ${phrase(d)}: what doe
 `
 const decided = (row, d) => {
   const k = row.pieces.indexOf(d.piece) + 1
-  return !d.chosen ? 'nothing: it is left as an undecided reference (a query for the word itself, the thing is outside the text)'
+  return !d.chosen ? 'nothing: it is left unresolved, a query wire with the criteria the text gives (quantity=1 or several, animacy, gender, the noun if said), never the pronoun word'
     : d.chosen === 'the unseen reply' ? "the assistant's earlier reply, or something said in it, which is not shown (outside the text)"
     : `«${d.chosen}», ${d.at?.samePiece ? `named in the same sentence ${k}` : d.at?.sameTurn ? `named in sentence ${row.pieces.indexOf(d.at.piece) + 1} of the input` : `named in an earlier message («${clip(d.at?.piece ?? '', 160)}»)`}`
 }
