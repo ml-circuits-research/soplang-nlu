@@ -148,3 +148,7 @@ by code).
 ---
 
 Up: [Semantic-goal layer](../../docs/semantic-goal/README.md) · Previous: [Step 3](../2026-12-07-semantic-goal-step3/README.md)
+
+## Where the missing data comes from (2026-12-07, owner decision)
+
+No separate mining or generation task: no data session reads a task file any more, and the owner chose to build data by judging outputs. The judged semantic-goal loop (a fresh 10% draw of held-out real rows per run, local Qwen judge, accepted circuits saved in the dataset) adds judged goals and reference decisions each run; the heads are retrained (`hints-data.mjs`, about 2 minutes) when the rare types and pronoun decisions have grown enough to measure again.
