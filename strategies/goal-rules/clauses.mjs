@@ -970,7 +970,7 @@ function nominal(ctx, wire, role, owner, info) {
       const person = one(pronoun, 'person')
       if (person === 'user' || person === 'assistant') { put(n, 'possessor', {atom: person}); n.personLike ||= true; continue }
       const ref = node('ref', {refKind: 'possessive', word: w, number: one(pronoun, 'number') ?? 'plural', referent: one(pronoun, 'referent'), case: 'possessive',
-        part: part.index, turn: part.turn, position: d.first, clause: owner?.uid, role: 'possessor'})
+        part: part.index, turn: part.turn, position: d.first, clause: owner?.uid, role: 'possessor', host: n})
       memory.mentions.push({node: ref, part: part.index, turn: part.turn, position: d.first, role: 'other', number: ref.number, personLike: ref.referent === 'person', clause: owner?.uid})
       put(n, 'possessor', {node: ref})
       continue
@@ -1070,9 +1070,13 @@ function nominal(ctx, wire, role, owner, info) {
   // No article, number or quantity word: a bare noun (decisions.sop, thing table).
   n.sign ??= has(n, 'quantity') || n.plural ? 'new' : 'bare'
   if (n.plural && !has(n, 'quantity') && !has(n, 'minimum') && !has(n, 'maximum')) n.pluralOnly = true
-  const personLike = n.names.length > 0 || n.slots.some(([k, v]) => k === 'possessor' && (v.atom || v.node?.referent === 'person'))
+  // A name is person-like. A thing is not person-like because a third person owns it ("her condition": "her" later
+  // is not the condition); a thing of the speaker or the one addressed ("my daughter", "your friend") is a weak hint
+  // for "he"/"she" only, never a reason to refuse it to "it" ("my laptop … it").
+  const personLike = n.names.length > 0
   n.personLike = personLike
-  mention(n, {number: n.plural || (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular', personLike})
+  const personHint = !personLike && n.slots.some(([k, v]) => k === 'possessor' && v.atom)
+  mention(n, {number: n.plural || (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular', personLike, personHint})
   // A deictic time word stays a word.
   if (!n.names.length && n.concept && isClass(n.concept, 'time_adverb') && !n.slots.length) return [{word: n.concept, node: n, timeWord: true}].map(v => ({word: v.word}))
   return [{node: n}]

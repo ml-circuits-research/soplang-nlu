@@ -80,11 +80,13 @@ function bindPronoun(memory, ref) {
     if (target?.node === ref) continue
     if (ref.refKind === 'pronoun' && m.subjectOf && m.subjectOf === ref.clause) continue
     if (m.node && m.node.uid === ref.clause) continue   // the thing the pronoun itself hangs on ("40% of them")
+    // A possessive never means the noun it stands on ("her condition": "her" is not the condition).
+    if (ref.host && (m.node === ref.host || target?.node === ref.host)) continue
     if (ref.refKind === 'reflexive' && m.subjectOf !== ref.clause) continue
     const number = m.group ? 'plural' : m.node?.kind === 'ref' ? (m.node.target?.group ? 'plural' : m.number) : m.number
     if (ref.number && number && ref.number !== number) continue
     let weight = ROLE[m.role] ?? ROLE.other
-    if (ref.referent === 'person' && m.personLike) weight += PERSON_CUE
+    if (ref.referent === 'person' && (m.personLike || m.personHint)) weight += PERSON_CUE
     if (ref.referent === 'thing' && m.personLike) weight -= PERSON_CUE
     // Parallel predicates: a candidate in the same role of an earlier action with the same concept ("My laptop is
     // slow." … "Why is it slow?").

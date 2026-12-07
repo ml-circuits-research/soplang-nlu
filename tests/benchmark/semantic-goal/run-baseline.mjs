@@ -29,6 +29,8 @@ const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const [phase, rowsFile, outArg] = files
 const readerName = named.reader ?? 'spacy'
+// --tag names the output files of the goals phase (baseline.<tag>.jsonl) when one reader's syntax is run under several rule versions.
+const tag = named.tag ?? readerName
 const out = resolve(outArg ?? '.')
 mkdirSync(out, {recursive: true})
 
@@ -117,8 +119,8 @@ if (phase === 'goals') {
     await session.close()
     results.push({context: row.context, input: row.input, goals: goals.map(g => g.sop), kinds: goals.map(g => g.kind), error, decisions, stats, pieces})
   }
-  writeFileSync(join(out, `baseline.${readerName}.jsonl`), results.map(r => JSON.stringify(r)).join('\n') + '\n')
-  writeFileSync(join(out, `judge-input.${readerName}.jsonl`), results.filter(r => r.goals.length).map(r => JSON.stringify({context: r.context, input: r.input, goals: r.goals})).join('\n') + '\n')
+  writeFileSync(join(out, `baseline.${tag}.jsonl`), results.map(r => JSON.stringify(r)).join('\n') + '\n')
+  writeFileSync(join(out, `judge-input.${tag}.jsonl`), results.filter(r => r.goals.length).map(r => JSON.stringify({context: r.context, input: r.input, goals: r.goals})).join('\n') + '\n')
   console.log(`${results.length} rows, ${results.reduce((n, r) => n + r.goals.length, 0)} goals; strategy failures ${results.filter(r => r.error?.startsWith('strategy failed')).length}; pieces not read ${missing.length}`)
 }
 
