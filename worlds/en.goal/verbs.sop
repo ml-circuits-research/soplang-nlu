@@ -5,6 +5,7 @@
 #   receive=yes: "Can I get…" is a request.
 #   repair=yes: "X, I mean Y" corrects X to Y; the clause "I mean" becomes nothing.
 #   agent=person: the doer of this verb is a person (or a group of persons): a hint for "he", "she", "they" (strategies/goal-rules/references.mjs).
+#   rule=yes: a request with this verb that comes after the main request of the same text says how to do it (a format or a rule): a constraint (step 3).
 @en.goal.verb.find en.goal.verb lemma="find" request=query
 @en.goal.verb.list en.goal.verb lemma="list" request=query
 @en.goal.verb.show en.goal.verb lemma="show" request=query
@@ -29,8 +30,8 @@
 @en.goal.verb.mean en.goal.verb lemma="mean" repair=yes
 @en.goal.verb.say en.goal.verb lemma="say" agent=person
 @en.goal.verb.ask en.goal.verb lemma="ask" agent=person
-@en.goal.verb.reply en.goal.verb lemma="reply" agent=person
-@en.goal.verb.answer en.goal.verb lemma="answer" agent=person
+@en.goal.verb.reply en.goal.verb lemma="reply" agent=person rule=yes
+@en.goal.verb.answer en.goal.verb lemma="answer" agent=person rule=yes
 @en.goal.verb.shout en.goal.verb lemma="shout" agent=person
 @en.goal.verb.whisper en.goal.verb lemma="whisper" agent=person
 @en.goal.verb.scream en.goal.verb lemma="scream" agent=person
@@ -44,7 +45,7 @@
 @en.goal.verb.feel en.goal.verb lemma="feel" agent=person
 @en.goal.verb.hope en.goal.verb lemma="hope" agent=person
 @en.goal.verb.decide en.goal.verb lemma="decide" agent=person
-@en.goal.verb.remember en.goal.verb lemma="remember" agent=person
+@en.goal.verb.remember en.goal.verb lemma="remember" agent=person rule=yes
 @en.goal.verb.forget en.goal.verb lemma="forget" agent=person
 @en.goal.verb.wonder en.goal.verb lemma="wonder" agent=person
 @en.goal.verb.realize en.goal.verb lemma="realize" agent=person
@@ -63,3 +64,35 @@
 @en.goal.verb.refuse en.goal.verb lemma="refuse" agent=person
 @en.goal.verb.agree en.goal.verb lemma="agree" agent=person
 @en.goal.verb.meet en.goal.verb lemma="meet" agent=person
+@en.goal.verb.follow en.goal.verb lemma="follow" rule=yes
+@en.goal.verb.adhere en.goal.verb lemma="adhere" rule=yes
+@en.goal.verb.obey en.goal.verb lemma="obey" rule=yes
+@en.goal.verb.comply en.goal.verb lemma="comply" rule=yes
+@en.goal.verb.use en.goal.verb lemma="use" rule=yes
+@en.goal.verb.include en.goal.verb lemma="include" rule=yes
+@en.goal.verb.avoid en.goal.verb lemma="avoid" rule=yes
+@en.goal.verb.keep en.goal.verb lemma="keep" rule=yes
+@en.goal.verb.ensure en.goal.verb lemma="ensure" rule=yes
+@en.goal.verb.act en.goal.verb lemma="act" rule=yes
+@en.goal.verb.refer en.goal.verb lemma="refer" rule=yes
+@en.goal.verb.output en.goal.verb lemma="output" rule=yes
+@en.goal.verb.format en.goal.verb lemma="format" rule=yes
+@en.goal.verb.respond en.goal.verb lemma="respond" rule=yes
+@en.goal.verb.wrap en.goal.verb lemma="wrap" rule=yes
+@en.goal.verb.start en.goal.verb lemma="start" rule=yes
+@en.goal.verb.begin en.goal.verb lemma="begin" rule=yes
+@en.goal.verb.end en.goal.verb lemma="end" rule=yes
+@en.goal.verb.finish en.goal.verb lemma="finish" rule=yes
+@en.goal.verb.limit en.goal.verb lemma="limit" rule=yes
+@en.goal.verb.separate en.goal.verb lemma="separate" rule=yes
+@en.goal.verb.mention en.goal.verb lemma="mention" rule=yes
+@en.goal.verb.stick en.goal.verb lemma="stick" rule=yes
+@en.goal.verb.stay en.goal.verb lemma="stay" rule=yes
+@en.goal.verb.consider en.goal.verb lemma="consider" rule=yes
+@en.goal.verb.choose en.goal.verb lemma="choose" rule=yes
+@en.goal.verb.put en.goal.verb lemma="put" rule=yes
+@en.goal.verb.add en.goal.verb lemma="add" rule=yes
+@en.goal.verb.mark en.goal.verb lemma="mark" rule=yes
+@en.goal.verb.number en.goal.verb lemma="number" rule=yes
+@en.goal.verb.highlight en.goal.verb lemma="highlight" rule=yes
+@en.goal.verb.sign en.goal.verb lemma="sign" rule=yes

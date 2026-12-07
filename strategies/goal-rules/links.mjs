@@ -95,6 +95,11 @@ export function typeAndLink(memory, text) {
     const act = actOf(memory, text, {...unit, firstInPiece}, kind, firstOfTurn)
     kind = act.kind
     const root = act.node
+    // A rule written as a command (step 3): in a text with another request, a request whose verb says how to do it
+    // (rule=yes in worlds/en.goal/verbs.sop: "follow", "use", "include", "avoid", …) or whose theme is "each"/"every"
+    // thing of an earlier request ("Write each slogan in one line"), is a constraint; so is a statement of necessity
+    // that is not about the user ("The answer must contain …").
+    if (ruleAsCommand(text, unit, root, kind, goals, act)) { kind = 'constraint'; count(memory, 'rulesAsCommands') }
     if (act.topicWire) {
       // "By the way, …": a wire that switches the topic, about the goal that follows.
       const t = node('event', {concept: null, part: unit.part.index, position: unit.position - 0.1})
@@ -190,4 +195,18 @@ function link(memory, goal, textGoals) {
   goal.given = [...given].filter(g => g !== goal).sort((a, b) => a.index - b.index)
   goal.depends = [...depends].sort((a, b) => a.index - b.index)
   if (goal.given.length > 5) count(memory, 'goalsWithMoreThan5Givens')
+}
+
+const REQUEST_MOODS = new Set(['request', 'question'])
+function ruleAsCommand(text, unit, root, kind, goals, act) {
+  if (text.role === 'response' || root.kind !== 'event' || act.desire || unit.kind !== 'clause') return false
+  if (kind === 'info' && unit.mood === 'statement' && root.modality === 'necessity' && root.tense !== 'past' &&
+    !root.slots.some(([k, v]) => (k === 'agent' || k === 'theme' && root.copula) && v.atom === 'user')) return true
+  if ((kind !== 'task' && kind !== 'query') || unit.mood !== 'request') return false
+  // Another request in the same text, before or after this one.
+  if (!text.units.some(u => u !== unit && u.kind === 'clause' && REQUEST_MOODS.has(u.mood))) return false
+  if (one(tables.verbs.get(root.concept ?? '') ?? {attrs: {}}, 'rule') === 'yes') return true
+  const earlier = new Set(goals.filter(g => g.kind === 'task' || g.kind === 'query').flatMap(g => heldNodes(g.node)).map(n => n.concept).filter(Boolean))
+  return root.slots.some(([k, v]) => k === 'theme' && v.node?.kind === 'thing' && earlier.has(v.node.concept) &&
+    v.node.slots.some(([q, x]) => q === 'quantity' && x.atom === 'all'))
 }

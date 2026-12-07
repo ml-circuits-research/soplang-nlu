@@ -56,3 +56,9 @@ test('carried forward: profile and preference stand in the given of a later requ
   assert.match(g, /@g2 semantic-goal\.profile concept="vegetarian"/u)
   assert.match(g, /@g3 semantic-goal\.preference concept="prefer"/u)
 })
+
+test('a rule written as a command after the main request is a constraint, in the given of the request', async () => {
+  const {goals} = await run('formatRule')
+  assert.match(goals[0], /^@g1 semantic-goal\.task concept="write".*given=\$g2 given=\$g3/u)
+  assert.match(goals[2], /^@g1 semantic-goal\.constraint concept="write" agent=assistant theme=\$c1/u)
+})
