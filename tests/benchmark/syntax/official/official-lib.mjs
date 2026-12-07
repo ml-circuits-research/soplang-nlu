@@ -15,7 +15,7 @@ export const PARTS = ['sample', 'concat', 'long']
 
 /**
  * The short messages of nlu/ (every folder but long-texts), in folder and file order, with the ids of the first NLU
- * benchmark (eval-results/2026-11-29-nlu-benchmark/make-sample.mjs): nlu/<source>/<file>#k, k counting the rows of
+ * benchmark ($SOP_NLU_RUNS/2026-11-29-nlu-benchmark/make-sample.mjs): nlu/<source>/<file>#k, k counting the rows of
  * the file from 1. [{id, text, source}]
  */
 export function nluMessages(nluDir) {

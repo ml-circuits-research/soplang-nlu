@@ -1,9 +1,12 @@
 """brainVSS E1c: the per-step comparison (teacher forcing on fresh f and dev, premature / missed closes, free-running dev
 and fresh-f measures), next to the held-out rVSS.   python compare.py <run[:result dir]> ...
-A run's teacher forcing comes from .local-data/brainvss/e1/runs/<run>/result.json (or <result dir>/result.json), its decodes
-from .local-data/brainvss/e1/decode/<run>-<dev|fresh-f>-<b1|b8n>-measure.json when they exist."""
+A run's teacher forcing comes from $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/<run>/result.json (or <result dir>/result.json), its decodes
+from $SOP_NLU_LOCAL_DATA/brainvss/e1/decode/<run>-<dev|fresh-f>-<b1|b8n>-measure.json when they exist."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, os, sys
-E = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/e1'
+E = LOCAL_DATA + '/brainvss/e1'
 rows = []
 for arg in sys.argv[1:]:
     run, _, rd = arg.partition(':')

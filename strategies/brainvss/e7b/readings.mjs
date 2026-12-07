@@ -8,6 +8,7 @@
 //        <hist.jsonl> <out.json> [--judged a.jsonl,b.jsonl] [--unknown-out <jsonl>] [--taus 0.5,0.7,0.8,0.9,0.95] [--labels <label cores jsonl>]
 // unknown-out lines: {mid, text, core, sop, who: ["top1"] or ["readings"]} for a Codex sample (judge-sample in run.sh).
 import {readFileSync, writeFileSync} from 'node:fs'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readRegistry, defaultRegistryDir, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {replay} = await import(root + 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs')
@@ -20,7 +21,7 @@ const inputs = jl(inFile), dec = new Map(jl(decFile).map(o => [o.id, o])), hist 
 // the label cores of the set (E7's label-cores.mjs output, written when E7 built its pools: the same labels as E7's
 // comparison; the dataset's syntactic files no longer load in a 10 GB heap)
 const labCores = new Map()
-for (const o of jl(opt('--labels', root + '.local-data/brainvss/e7/labels-' + (mode === 'nlu' ? 'nlu' : 'fresh-f') + '.jsonl')))
+for (const o of jl(opt('--labels', LOCAL_DATA + '/brainvss/e7/labels-' + (mode === 'nlu' ? 'nlu' : 'fresh-f') + '.jsonl')))
   (labCores.get(o.mid) ?? labCores.set(o.mid, new Set()).get(o.mid)).add(o.core)
 // the registry's lines for this set's texts only (the whole registry no longer fits in a 10 GB heap), with the
 // registry's own rules (addToRegistry: the newest line of a circuit counts)

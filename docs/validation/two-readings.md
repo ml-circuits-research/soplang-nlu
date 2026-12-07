@@ -42,7 +42,7 @@ B2 14.7%). A reranker's selective thresholds did not carry from fresh e to fresh
 | general | 92.3%, 4.4%, 1.29 |
 
 **3. Judged, with the held-out rVSS** (GOAL: an acceptable circuit among the readings; Astra asked for this
-endpoint; [four-readers run](../../eval-results/2026-11-29-fresh-f-four-readers/table.md)):
+endpoint; [four-readers run](../results/2026-11-29-fresh-f-four-readers/table.md)):
 
 | Area | Acceptable among readings, singles acceptable, readings |
 | --- | --- |

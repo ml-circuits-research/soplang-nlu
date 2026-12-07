@@ -1,5 +1,5 @@
 // Suspicion score of spaCy's circuit of one message, with the weights of strategies/rvss/data/silver-audit/score.py
-// (eval-results/2026-11-27-silver-audit/key/summary.json: the logistic fit on 3,115 judged circuits), and its level 1..4
+// ($SOP_NLU_RUNS/2026-11-27-silver-audit/key/summary.json: the logistic fit on 3,115 judged circuits), and its level 1..4
 // (the cut points of that audit, quantiles .50/.80/.95 of the frame).
 // The signals that need the circuit and the text (text, spaCy's circuit, hmm-rules' circuit) are computed here again with
 // the code of features.mjs; the signals that need old runs of other strategies (earlier hmm-rules runs, spacy-direct, the
@@ -11,8 +11,9 @@ import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {normalForm, agreementKeysOf, relaxedCore, packageRoot} from '../lib.mjs'
 import {parseCircuit, wordsOf} from '../../../../lib/syntax.mjs'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 
-const summary = JSON.parse(readFileSync(join(packageRoot, 'eval-results/2026-11-27-silver-audit/key/summary.json'), 'utf8'))
+const summary = JSON.parse(readFileSync(join(RUNS, '2026-11-27-silver-audit/key/summary.json'), 'utf8'))
 export const model = summary.model
 export const boundaries = summary.boundaries
 

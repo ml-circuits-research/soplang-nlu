@@ -1,6 +1,6 @@
 """brainVSS B3c v2: the messages as arrays for the structured span critic (train2.py).
 
-  python prep2.py <messages.jsonl> <out prefix>      (default .local-data/brainvss/b3c/v2/data)
+  python prep2.py <messages.jsonl> <out prefix>      (default $SOP_NLU_LOCAL_DATA/brainvss/b3c/v2/data)
 
 Per message: its words (lowercased, as ids of a vocabulary whose word stars f(w) are stored), capitals, the marks of
 its n + 1 gaps (ids, -1 for none), and the label's groups as spans [i, j] (the label = the first accepted circuit,
@@ -9,6 +9,9 @@ their contiguous groups kept. Also: whether the label was accepted by a judge (a
 (fresh f), area, whether the text is exactly a fresh-f sample text, and, for fresh-f messages, the word sets of rVSS
 a19b's and spaCy's circuits (a side file) for the comparison.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA, RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import gzip, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,10 +28,10 @@ def word_sets(tree):
 
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else ROOT + '.local-data/brainvss/b3c/messages.jsonl'
-    out = sys.argv[2] if len(sys.argv) > 2 else ROOT + '.local-data/brainvss/b3c/v2/data'
+    src = sys.argv[1] if len(sys.argv) > 1 else LOCAL_DATA + '/brainvss/b3c/messages.jsonl'
+    out = sys.argv[2] if len(sys.argv) > 2 else LOCAL_DATA + '/brainvss/b3c/v2/data'
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    sample = {s['text'] for s in json.load(gzip.open(ROOT + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz'))}
+    sample = {s['text'] for s in json.load(gzip.open(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz'))}
     acc_by = json.load(open(os.path.join(os.path.dirname(out), 'accepted-by.json')))   # accepted-by.mjs
     vocab, marks = {}, {}
     toks, caps, gaps, spans = [], [], [], []

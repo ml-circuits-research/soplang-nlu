@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {join, wholeCut} from '../strategies/cut-then-read/core.mjs'
 
-// one piece read with the "to" gap of eval-results/2026-12-05-c18: the second coordinated verb written as a command
+// one piece read with the "to" gap of docs/results/2026-12-05-c18: the second coordinated verb written as a command
 test('join: a coordinated clause after "to" is nonfinite, not imperative', () => {
   const text = 'They invited students to develop ideas and present them'
   const sop = [

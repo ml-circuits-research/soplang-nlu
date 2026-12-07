@@ -4,7 +4,7 @@
 // For each folder (all of syntax/train/general/ when none is named) it takes the messages without a label (empty `sop`, not
 // accepted by a judge), runs the strategies spacy and rvss on them (CPU only: CUDA_VISIBLE_DEVICES is emptied; at most
 // 4 processes: the messages go to --jobs/2 shards, each shard runs the two strategies side by side with run.mjs), and writes
-// into eval-results/<date>-general-batches/<name>/:
+// into $SOP_NLU_RUNS/<date>-general-batches/<name>/:
 //   <name>-simple.pNN.csv     n,text,sop,label_state    the two strategies write the same circuit ('variants' key of writtenAlike)
 //   <name>-advanced.pNN.csv   n,text,sop,alt,label_state they differ, or one has no circuit (sop = spacy's, alt = rvss')
 //   <name>-simple.pNN.key.jsonl, -advanced.pNN.key.jsonl   {n, file, row}: the dataset file and row (1-based data row) of each part row
@@ -17,6 +17,7 @@ import {spawn} from 'node:child_process'
 import {join, resolve, dirname} from 'node:path'
 import {gzipSync} from 'node:zlib'
 import {readCsv, writeCsv, packageRoot, normalForm, writtenAlike, readJsonl, defaultSyntacticDir} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), named = {}, names = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else names.push(args[i]) }
@@ -24,8 +25,8 @@ const date = named.date ?? new Date().toISOString().slice(0, 10)
 const jobs = Math.min(4, Math.max(2, Number(named.jobs ?? 4))), shards = Math.floor(jobs / 2), PART = 150, limit = Number(named.limit ?? Infinity)
 const syntactic = named.dataset ? resolve(named.dataset, 'syntax/train') : defaultSyntacticDir
 const generalDir = join(syntactic, 'general')
-const outRoot = resolve(packageRoot, named.out ?? `eval-results/${date}-general-batches`)
-const scratch = join(packageRoot, '.local-data/general-runs')
+const outRoot = resolve(packageRoot, named.out ?? `${RUNS}/${date}-general-batches`)
+const scratch = join(LOCAL_DATA, 'general-runs')
 const folders = names.length ? names : readdirSync(generalDir, {withFileTypes: true}).filter(e => e.isDirectory()).map(e => e.name).sort()
 
 const runShard = (runDir, sample) => new Promise(done => {

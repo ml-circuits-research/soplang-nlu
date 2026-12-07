@@ -2,7 +2,7 @@
 
   python train.py --model vsa|logreg --data d15g[,rollin12] --out <dir> [--epochs 2] [--D 1024] [--C 64]
                   [--batch 96] [--max-words N] [--minutes M]
-Reads .local-data/rvss/model/<data>.{train,dev-B}.npz (prep.py; rollin.py gives a train part only). dev-B is the
+Reads $SOP_NLU_LOCAL_DATA/rvss/model/<data>.{train,dev-B}.npz (prep.py; rollin.py gives a train part only). dev-B is the
 dev-B (or --dev-split) of --dev (default: the first set of --data; d15g holds the targets of the spaCy writer at 3f13f69 on
 webmeet and syntax/train/general, view 2).
 --init <dir>: start from that model (fine-tuning); parameters indexed by label are copied row by row by the label's
@@ -13,6 +13,9 @@ checkpoint's list, extended in order by every label of the sets read, and each s
 every set read needs <set>.<split>.segrole.npy made by segrole.py annotate with DIR as the reader's segmenter, whose
 checkpoint is saved in model.pt (ck['seg_role']) for the reader (decode.py).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA, RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, math, os, sys, time
 import numpy as np
 import torch
@@ -20,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import Stars, seeded
 from net import VSA, LogReg
 
-L = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/rvss/model/'
+L = LOCAL_DATA + '/rvss/model/'
 TYPES = ['M', 'nominal', 'relation', 'clause', 'coordination']
 WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.0, 8: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntax/train/general), plausible, codex, pick (d20: accepted_by), real-segment (d21r: judged real-segment rows and the pieces derived from them)
 ORIGINS = ['spacy', 'agreement', 'judge', 'written', 'general', 'plausible', 'codex', 'pick', 'real-segment']   # prep.py's origin codes
@@ -234,7 +237,7 @@ def main():
     ap.add_argument('--init', default=''); ap.add_argument('--data-weight', default=''); ap.add_argument('--dev-split', default='dev-B'); ap.add_argument('--rb', type=int, default=0, help='route book memory slots (DESIGN 7)'); ap.add_argument('--path', type=int, default=0, help='path drawing memory slots (DESIGN 7.2)')
     ap.add_argument('--focus', default='', help='weights of the weak kinds of message, e.g. len25=2,coord=1.5,reopen=2,rel3=1.5 (multiplied, at most 4)')
     ap.add_argument('--origin-weight', default='', help='loss weight by origin (accepted_by in d20), overriding WEIGHT, e.g. pick=0.5 or pick=0.5,codex=2')
-    ap.add_argument('--seg-role', default='', help='eval-results/2026-12-06-rvss-segmenter: the syntacticSegmenter folder (tagger.pt) whose per-word channel joins the kinds and the move scores (segrole.py)')
+    ap.add_argument('--seg-role', default='', help=RUNS + '/2026-12-06-rvss-segmenter: the syntacticSegmenter folder (tagger.pt) whose per-word channel joins the kinds and the move scores (segrole.py)')
     ap.add_argument('--eval-only', action='store_true'); ap.add_argument('--replace', action='store_true'); ap.add_argument('--confusion', action='store_true')
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)

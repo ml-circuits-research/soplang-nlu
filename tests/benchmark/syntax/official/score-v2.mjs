@@ -6,14 +6,16 @@ import {existsSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {packageRoot, readJson, readJsonl, readSample, writeJson, writeJsonl} from '../lib.mjs'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 
 const [run, action] = process.argv.slice(2)
 const frozen = resolve(process.env.OFFICIAL_PROTOCOL_ROOT ?? process.env.OFFICIAL_READER_ROOT ?? packageRoot)
 const load = file => import(pathToFileURL(join(frozen,'tests/benchmark/syntax',file)))
 const {normalForm,isVariant,readLabelsBefore,readRunVerdicts} = await load('lib.mjs')
 const {messagesOfJoined,mergedSpans} = await load('official/official-lib.mjs')
-const previous = join(packageRoot,'eval-results')
-const publicRun = join(frozen,'eval-results/2026-12-03-public-prompts')
+// the public-prompt verdicts are read from the runs folder (since 2026-12-07 no frozen copy carries run data)
+const previous = RUNS
+const publicRun = join(RUNS, '2026-12-03-public-prompts')
 const names = ['brainvss','rvss','spacy']
 const combos = [['brainvss','rvss'],['brainvss','spacy'],names]
 const comboName = members => members.filter(n=>n!=='brainvss').reverse().concat('brainvss').join('+')

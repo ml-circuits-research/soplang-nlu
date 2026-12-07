@@ -1,9 +1,10 @@
 // acceptance by near-duplicate level, for prototypes and baselines (verdicts recomputed as in recompute.mjs)
 import {readFileSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const S = '/tmp/claude-1000/-home-salboaie-work-sopworlds/e235462f-8553-42ea-b357-85307b023a32/scratchpad/learned/'
 const {normalForm, readRegistry, lookup, readLabels, readLabelsBefore} = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const round = 'eval-results/2026-11-27-syntax-benchmark-random'
+const round = RUNS + '/2026-11-27-syntax-benchmark-random'
 const lines = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
 const {readdirSync} = await import('node:fs')
 const registry = readRegistry(), labels = readLabels(), before = readLabelsBefore(root + round, new Map())

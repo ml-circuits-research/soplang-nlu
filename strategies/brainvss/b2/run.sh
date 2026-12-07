@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # brainVSS B2: the verifier, end to end (README "B2"). CPU except the route book's training (tools/gpu-run.sh).
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-B=.local-data/brainvss/b1; B2=.local-data/brainvss/b2; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+B=$SOP_NLU_LOCAL_DATA/brainvss/b1; B2=$SOP_NLU_LOCAL_DATA/brainvss/b2; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
 ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl,$B2/stations-b2.jsonl
 # 1. registry circuits (+ one-edit corruptions), sets A / A-dev / B; fresh f's judged circuits; moves of every circuit
 node --max-old-space-size=8000 strategies/brainvss/b2/export.mjs
@@ -21,5 +22,5 @@ CUDA_VISIBLE_DEVICES="" $PY strategies/brainvss/b2/features.py $B2/runs/rb-noA $
 CUDA_VISIBLE_DEVICES="" $PY strategies/brainvss/b2/features.py $B2/runs/rb-noA $B2/registry-moves.jsonl $ST $B2/feat/registry.jsonl --threads 2
 # ModernBERT holdout-e5 on the same circuits (CPU, 2 threads)
 [ -f $B2/fresh-judged-modernbert.jsonl ] || CUDA_VISIBLE_DEVICES="" $PY tests/benchmark/syntax/verifier/score.py --in $B2/fresh-judged.jsonl \
-  --out $B2/fresh-judged-modernbert.jsonl --model .local-data/verifier/models/holdout-e5 --threads 2
+  --out $B2/fresh-judged-modernbert.jsonl --model $SOP_NLU_LOCAL_DATA/verifier/models/holdout-e5 --threads 2
 $PY strategies/brainvss/b2/calibrate.py $B2/feat/registry.jsonl $B2/feat/fresh.jsonl $B2/fresh-judged-modernbert.jsonl $B2/feat/calibrate.json

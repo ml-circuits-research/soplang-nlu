@@ -4,7 +4,7 @@
 //   node tests/benchmark/semantic-goal/run-baseline.mjs score <rows.csv> <out-dir> --reader spacy|brainvss|combvss
 // brainvss is the default syntax strategy of the package (owner decision 2026-12-07); --reader still defaults to spacy
 // here so that runs written before keep their meaning. Each reader reads with its own installed model (brainvss:
-// .local-data/brainvss/model/current; combvss: its combvss-current link) unless SOP_NLU_BRAINVSS_MODEL is set. Until
+// $SOP_NLU_LOCAL_DATA/brainvss/model/current; combvss: its combvss-current link) unless SOP_NLU_BRAINVSS_MODEL is set. Until
 // 2026-12-07 brainvss was pinned to v11-ka-c9-slim here, and combvss read brainVSS's `current`; syntax files read before
 // keep those readings (a piece already in syntax.<reader>.*.jsonl is not read again).
 // <rows>: the benchmark CSV (context, input, goal1 … goalN) or the sample JSONL of sample.mjs (context, input).

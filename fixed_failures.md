@@ -18,7 +18,7 @@ three readings (greedy-first order as before). A replay pinned to an older revis
 
 | Group | Cases | Where they go |
 | --- | ---: | --- |
-| Prompts with no native reading, original 480 turns | 22 | `eval-results/2026-12-03-public-prompts/` |
+| Prompts with no native reading, original 480 turns | 22 | `docs/results/2026-12-03-public-prompts/` |
 | Prompts with no native reading, IFEval holdout of 321 | 14 | same |
 | Wrong-structure cases (kinetic energy, three qualified objects, ARC "A student rapidly rubs...") | 5 | same, with the expected attachment as a note |
 | Private case O3 | 1 | not used, it is private |
@@ -59,7 +59,7 @@ timeout, transport or length-limit error.
 ## What the full public evaluation shows
 
 All 801 public turns plus the structure panel (807 cases), each turn read whole and judged blind
-(`eval-results/2026-12-03-public-prompts/README.md`):
+(`docs/results/2026-12-03-public-prompts/README.md`):
 
 | Reader | Public prompts GOAL | First reading accepted | WebMeet official GOAL |
 | --- | ---: | ---: | ---: |
@@ -82,7 +82,7 @@ and joins the circuits in order. An item label ("A.", "1.") is its own nominal t
 The installed brainVSS model is now `v11-ka-c9-slim`.
 
 Effect on the 807 public cases, same models, same judge and rubric
-(`eval-results/2026-12-03-public-prompts/README.md`, "Replay results"):
+(`docs/results/2026-12-03-public-prompts/README.md`, "Replay results"):
 
 | Reader | GOAL, turn read whole | GOAL, read part by part | No reading, before and after |
 | --- | ---: | ---: | ---: |
@@ -109,15 +109,15 @@ Cause: the installed model `v11-ka-c9-slim` had no fitted first-reading ranker, 
 greedy one.
 
 **Fixed 2026-12-04 12:50 CET** (commit `4b5e719`). The ranker is now fitted for c9 and installed as
-`first-reading.json` beside the local checkpoint `.local-data/brainvss/model/v11-ka-c9-slim`. The default single
+`first-reading.json` beside the local checkpoint `$SOP_NLU_LOCAL_DATA/brainvss/model/v11-ka-c9-slim`. The default single
 reading of this sentence is now the one-nominal reading (`dependent="Alliaria" head="petiolata"`). On the held-out
 half of the development messages the ranker raises exact first readings from 828 to 844 of 1,222
-(`eval-results/2026-12-04-first-reading-c9/README.md`). The fix is in the model folder, not in the code: a replay
+(`docs/results/2026-12-04-first-reading-c9/README.md`). The fix is in the model folder, not in the code: a replay
 must use the installed model folder as it is now.
 
 ### Official benchmark v2 (real text included)
 
-`eval-results/2026-12-04-official-2/README.md`: 1,600 fresh NLU messages plus 1,600 real whole turns, one reading
+`docs/results/2026-12-04-official-2/README.md`: 1,600 fresh NLU messages plus 1,600 real whole turns, one reading
 per reader, turns read whole with the library of `c1ca223`: brainVSS 89.4% on NLU and 30.0% on real turns; spaCy
 89.3% and 49.3%; rVSS 86.5% and 29.8%. The next benchmark judges the real turns part by part.
 
@@ -141,7 +141,7 @@ botanical title case). Reading quality on long real turns is still low; training
   Before, it stayed a separate fragment tied to nothing; the judge rejected about 430 such pieces.
 - The installed brainVSS model is now `v12-ka-c11-slim` (c9 plus training on real-segment labels).
 
-Official benchmark v3 (`eval-results/2026-12-04-official-3/README.md`), real turns judged piece by piece: brainVSS 65.9%
+Official benchmark v3 (`docs/results/2026-12-04-official-3/README.md`), real turns judged piece by piece: brainVSS 65.9%
 of pieces (c9: 59.9%), spaCy 82.3%, rVSS 60.1%; NLU messages unchanged (brainVSS 90.2%).
 
 Ready to replay: **yes, from `868b504` with the installed model folder**.
@@ -173,7 +173,7 @@ circuits with a small fitted selector (it uses the syntacticSegmenter's per-word
 benchmark v3 under one judge: NLU 95.1% -> 96.2%, real pieces 76.9% -> 80.3%, normal-text pieces 78.6% -> 82.0%; about 2%
 of the pieces c19 read acceptably are now rejected, three times as many are fixed. Reading is slower (about 3 s instead
 of 0.7 s per piece on a loaded machine); `SOP_NLU_BRAINVSS_BEAM=1` gives the old fast greedy reading.
-Details: `eval-results/2026-12-06-reranker/README.md`. Ready to replay: **yes, from the current `main` with the installed
+Details: `docs/results/2026-12-06-reranker/README.md`. Ready to replay: **yes, from the current `main` with the installed
 model folder**.
 
 ### New brainVSS model c21 (2026-12-06 09:00 CET)
@@ -181,7 +181,7 @@ model folder**.
 The installed brainVSS model is now `v20-ka-c21-slim`: c19's recipe plus the hard real-text rows, with the syntacticSegmenter
 as its word-role input, and its own first-reading selector. On official benchmark v3 under one judge: NLU 96.1% (c19 + selector
 96.4%), real pieces 82.1% (80.1%), normal-text pieces 82.9% (81.8%), whole real turns with every piece accepted 65.4% (62.6%).
-The folder is 46 MB (was 64.8 MB). Details: `eval-results/2026-12-06-c20-c21/README.md`. Ready to replay: **yes, from the
+The folder is 46 MB (was 64.8 MB). Details: `docs/results/2026-12-06-c20-c21/README.md`. Ready to replay: **yes, from the
 current `main` with the installed model folder**.
 
 ### brainVSS cuts long pieces further (2026-12-06 10:00 CET, commits `1ae59b91`, `fa6f7b8c`)
@@ -190,13 +190,13 @@ A piece of more than 20 words is now cut further before brainVSS reads it: quote
 read alone and tied back to their host, and the host is cut after a colon and at line breaks. If any part fails, the piece
 is read whole as before. `SOP_NLU_LONG_CUTS=0` turns it off. Other readers are unchanged. On official v3 under one judge:
 pieces of 21-40 words 60.4% -> 66.0%, 41+ words 18.3% -> 26.9%, normal text 82.9% -> 83.4%, NLU unchanged (96.1%).
-Details: `eval-results/2026-12-06-long-piece-cuts/README.md`. Ready to replay: **yes, from the current `main`**.
+Details: `docs/results/2026-12-06-long-piece-cuts/README.md`. Ready to replay: **yes, from the current `main`**.
 
 ### New rVSS model d21seg (2026-12-06 10:35 CET)
 
 The installed rVSS model is now `vsa2k2hmm-d21seg-e1`: it reads with the syntacticSegmenter's per-word hints (the same small model
 brainVSS uses) and was trained one more epoch on real-text rows. On official benchmark v3 under one judge: NLU 94.7% (was 90.3%),
-real pieces 80.2% (68.5%), normal-text pieces 81.5% (69.8%). Details: `eval-results/2026-12-06-rvss-segmenter/README.md`.
+real pieces 80.2% (68.5%), normal-text pieces 81.5% (69.8%). Details: `docs/results/2026-12-06-rvss-segmenter/README.md`.
 Ready to replay: **yes, from the current `main` with the installed model folder**.
 
 ### brainVSS chooses between its own readings and rVSS's (2026-12-06 12:30 CET, commit `f3193b56`)
@@ -205,7 +205,7 @@ The installed brainVSS reader now also runs rVSS and picks its single reading am
 with a small fitted chooser (fitted on non-evaluation dev texts only). Official v3 under one judge: NLU 96.1% -> 96.6%,
 normal-text pieces 83.4% -> 84.6%, whole real turns 66.7% -> 68.6%; code and tables get worse (75.3% -> 68.0%). Reading is
 slower (median 0.75 s -> 0.96 s per text). `SOP_NLU_BRAINVSS_ENSEMBLE=0` gives the previous reader; `SOP_NLU_BRAINVSS_BEAM=1`
-the fast greedy one. Details: `eval-results/2026-12-06-ensemble-chooser/README.md`. Ready to replay: **yes, from the current
+the fast greedy one. Details: `docs/results/2026-12-06-ensemble-chooser/README.md`. Ready to replay: **yes, from the current
 `main` with the installed model folder**.
 
 ### New brainVSS model c22 and rVSS model d22seg, chooser refitted (2026-12-06 17:10 CET)
@@ -215,7 +215,7 @@ Both readers now use the pretrained syntacticSegmenter as their per-word role in
 Official v3 under one judge, brainVSS (installed reader): NLU 96.6% -> 97.0%, normal-text pieces 84.6% -> 87.2%, real
 pieces 83.8% -> 86.4%, whole real turns 68.6% -> 72.5%; code and tables 68.0% -> 71.0%. rVSS alone: NLU 94.7% -> 94.9%,
 normal text 81.5% -> 82.4%. Speed (about 1 s median per text) and API unchanged (`SOP_NLU_BRAINVSS_ENSEMBLE=0` still gives the reader without the
-chooser). Details: `eval-results/2026-12-06-ensemble-c22/README.md`. Ready to replay: **yes, from the current `main` with
+chooser). Details: `docs/results/2026-12-06-ensemble-c22/README.md`. Ready to replay: **yes, from the current `main` with
 the installed model folders**.
 
 ### brainVSS cuts short pieces at brackets and bracketed lines (2026-12-06 17:50 CET)
@@ -225,7 +225,7 @@ A piece of 20 words or fewer is now also read in parts at a bracketed passage of
 is no longer the complement of "put"). Official v3 under one judge, installed brainVSS: normal-text pieces 87.2% -> 87.4%
 (12 fixed / 2 broken), NLU unchanged (97.0%), whole real turns 72.5% -> 72.9%. The colon cut and the "i.e." reader unit
 were measured too and stay off. `SOP_NLU_SHORT_CUTS=0` gives the previous reader. Details:
-`eval-results/2026-12-06-small-fixes-stack/README.md`. Ready to replay: **yes, from the current `main`**.
+`docs/results/2026-12-06-small-fixes-stack/README.md`. Ready to replay: **yes, from the current `main`**.
 
 ### API change: brainVSS no longer includes the combination; use combvss for best accuracy (2026-12-06 evening)
 
@@ -248,12 +248,12 @@ const reader = await createReader({strategy: combvss})   // same API as brainvss
 `SOP_NLU_BRAINVSS_ENSEMBLE=1` still turns the chooser on inside `brainvss`. Fresh-draw numbers (official v4, 4,800 NLU
 messages and 1,509 normal-text pieces, all four on the same draw): NLU combvss 96.7%, brainvss 95.9%, rvss 95.4%, spacy
 92.3%; normal text combvss 88.4%, spacy 87.7%, brainvss 85.2%, rvss 82.9%
-(`eval-results/2026-12-06-official-4-s230325456/README.md`). Ready to replay: **yes, from the current `main`; switch
+(`docs/results/2026-12-06-official-4-s230325456/README.md`). Ready to replay: **yes, from the current `main`; switch
 `brainvss` to `combvss` to keep the previous behaviour**.
 
 ### brainvss is the default, recommended strategy again (2026-12-07)
 
-Owner decision 2026-12-07, after official v4 seed 53835861 (`eval-results/2026-12-07-official-4-s53835861/README.md`,
+Owner decision 2026-12-07, after official v4 seed 53835861 (`docs/results/2026-12-07-official-4-s53835861/README.md`,
 1,600 NLU messages and 488 normal-text pieces, all four on the same draw): **`brainvss` is the default, recommended
 syntax strategy**; `combvss` stays supported and measured. The API is unchanged.
 

@@ -4,7 +4,7 @@ Kind: Explanation. Date: 2026-12-01.
 
 brainVSS v7c-k14 (the learned step-by-step reader of `strategies/brainvss/e1/`, model `v7c-k14`: 14 training stages,
 the last five on the large labelled set "v7") reached **GOAL 80.9%** (share of messages with an acceptable circuit) on
-the 1,600 messages of the official benchmark run `eval-results/2026-11-30-official-1/` (fresh 10% of the held-out NLU
+the 1,600 messages of the official benchmark run `docs/results/2026-11-30-official-1/` (fresh 10% of the held-out NLU
 messages). This page looks at the **287 messages whose circuit the judge rejected** (levels L1-L6: Codex Sol graded the
 circuit as wrong) and asks what kind of mistakes they are, whether spaCy or rVSS read them right, and what would fix
 them. Not counted here: 12 messages with no circuit (L0, level 0) and 6 still waiting for a judge.
@@ -15,7 +15,7 @@ The level of every message is decided with the same code as `tests/benchmark/syn
 (`report()`): `levelOf` of `tests/benchmark/syntax/lib.mjs` with the registry of earlier verdicts plus the verdicts of
 earlier runs (`memoryOf`), the run's own verdicts (`readRunVerdicts`), the labels as they were before the run
 (`key/labels-before.jsonl`), the readings as `readingsOf` builds them and the outcome as `outcomeOf`. The script
-(`.local-data/brainvss/k14-errors/extract.mjs`, not in git) reproduces the README's counts exactly: brainVSS-k14
+(`$SOP_NLU_LOCAL_DATA/brainvss/k14-errors/extract.mjs`, not in git) reproduces the README's counts exactly: brainVSS-k14
 accepted 1,295, rejected 287, no circuit 12, waiting 6; spaCy accepted 1,389, rVSS 1,180.
 
 For each rejected message the list holds: text, corpus, brainVSS's circuit, the label variants, the judge's grade and
@@ -200,7 +200,7 @@ The ranges overlap (a message fixed by the beam is not fixed again by a rule), s
 
 | File | What |
 | --- | --- |
-| `.local-data/brainvss/k14-errors/extract.mjs` | levels as run-official.mjs, all 1,600 messages for k14, spaCy and rVSS (`all.jsonl`), rejected list (`rejected.json`) |
-| `.local-data/brainvss/k14-errors/diff.mjs`, `feats.py` | core difference against the correction or the nearest label |
-| `.local-data/brainvss/k14-errors/cats.txt`, `rejected-cat.json` | the main error type of each of the 287 |
-| `.local-data/brainvss/k14-errors/nbest.sh`, `nbest-check.mjs`, `nbest-check.json` | the beam 8 n-best re-decode and where the acceptable readings stand |
+| `$SOP_NLU_LOCAL_DATA/brainvss/k14-errors/extract.mjs` | levels as run-official.mjs, all 1,600 messages for k14, spaCy and rVSS (`all.jsonl`), rejected list (`rejected.json`) |
+| `$SOP_NLU_LOCAL_DATA/brainvss/k14-errors/diff.mjs`, `feats.py` | core difference against the correction or the nearest label |
+| `$SOP_NLU_LOCAL_DATA/brainvss/k14-errors/cats.txt`, `rejected-cat.json` | the main error type of each of the 287 |
+| `$SOP_NLU_LOCAL_DATA/brainvss/k14-errors/nbest.sh`, `nbest-check.mjs`, `nbest-check.json` | the beam 8 n-best re-decode and where the acceptable readings stand |

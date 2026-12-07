@@ -9,6 +9,9 @@ Without --beam, <model dir>/reading.json (as worker.py reads it) gives beam, fit
 in: lines {text, file, row, words, gaps}; out: lines {file, row, text, nodes, moves, readback, ms, error}
 Also importable: Pilot(model_dir).read(words, gaps) -> dict (used by worker.py).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, math, os, sys, time, zlib
 if __name__ == '__main__': os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import numpy as np
@@ -255,11 +258,11 @@ class Pilot:
 
     def stations(self, words, given=None):
         """(n, 25) station posteriors: given by the caller (index.mjs computes them), else looked up in the
-        file of data/stations.mjs (SOP_RVSS_STATIONS, default .local-data/rvss/model/stations.jsonl)"""
+        file of data/stations.mjs (SOP_RVSS_STATIONS, default $SOP_NLU_LOCAL_DATA/rvss/model/stations.jsonl)"""
         P = np.zeros((len(words), 25), np.float32)
         if given is None:
             if not hasattr(self, '_st'):
-                path = os.environ.get('SOP_RVSS_STATIONS', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../.local-data/rvss/model/stations.jsonl'))
+                path = os.environ.get('SOP_RVSS_STATIONS', os.path.join(LOCAL_DATA, 'rvss/model/stations.jsonl'))
                 self._st = {}
                 for line in open(path):
                     o = json.loads(line); self._st[o['key']] = o['post']

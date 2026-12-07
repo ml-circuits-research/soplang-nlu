@@ -6,10 +6,10 @@
 // Evaluation texts are excluded by normalised text, with the same near-duplicate rule as the cutter's and the
 // segmenter's training data (strategies/cutter/eval-texts.mjs: same text, holds or is held by a qa-formaliser
 // measure/dev text, or half of its 6-word runs in evaluation strings). The evaluation strings: every string of
-// eval-texts.mjs evalDirs() (webmeet-dataset nlu/, eval-results/*official*, *public-prompts*, *benchmark*), and also
-// eval-results/*real-segments-dev*, every real segment and real-segment piece of webmeet-dataset syntax/train/general
+// eval-texts.mjs evalDirs() (webmeet-dataset nlu/, $SOP_NLU_RUNS/*official*, *public-prompts*, *benchmark*), and also
+// $SOP_NLU_RUNS/*real-segments-dev*, every real segment and real-segment piece of webmeet-dataset syntax/train/general
 // (the held-out measurement of the segmenter is a fold of these), the real-turn pool (real-turns-pending), the
-// normalised evaluation list of the real-turn import (.local-data/official/real-import/evaluation-normalized.txt);
+// normalised evaluation list of the real-turn import ($SOP_NLU_LOCAL_DATA/official/real-import/evaluation-normalized.txt);
 // and labels.mjs loadExcluded() (exact). An excluded segment is left out; when the whole text of a document is
 // excluded, every document of its group (WildChat conversation, oasst2 tree, GSM8K row) is left out. (The source ids of
 // every evaluation and real-text turn are already left out whole by pretrain-extract.py.)
@@ -17,7 +17,7 @@
 // A unit is one segment or, with probability 0.25 (as segmenter.py --concat joins two labelled messages), a segment
 // joined with the next kept segment of the same document. Units are deduplicated by lower-cased words and written
 // in random order to --buckets files.
-//   node strategies/syntactic-segmenter/pretrain-corpus.mjs --docs=.local-data/segmenter-pretrain/docs --out=.local-data/segmenter-pretrain/corpus [--shards=8]
+//   node strategies/syntactic-segmenter/pretrain-corpus.mjs --docs=$SOP_NLU_LOCAL_DATA/segmenter-pretrain/docs --out=$SOP_NLU_LOCAL_DATA/segmenter-pretrain/corpus [--shards=8]
 import {readFileSync, writeFileSync, existsSync, createWriteStream, createReadStream, readdirSync, statSync, mkdirSync, unlinkSync} from 'node:fs'
 import {join} from 'node:path'
 import {spawn} from 'node:child_process'
@@ -27,6 +27,7 @@ import {readerInput} from '../../lib/syntax.mjs'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {loadEvalTexts, evalDirs, norm} from '../cutter/eval-texts.mjs'
 import {loadExcluded} from './labels.mjs'
+import {LOCAL_DATA, RUNS} from '../../lib/local-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
@@ -47,7 +48,7 @@ function stringsOf(x, o) {
 
 /** the evaluation strings (normalised), written once as a loadEvalTexts cache */
 function buildCache() {
-  const ev = join(nlu, 'eval-results'), gen = join(data, 'syntax/train/general')
+  const ev = join(RUNS), gen = join(data, 'syntax/train/general')
   const dirs = [...evalDirs(), ...readdirSync(ev).filter(d => /real-segments-dev/u.test(d)).map(d => join(ev, d)),
     ...['real-segments', 'real-segments-pieces', 'real-turns-pending'].map(d => join(gen, d))]
   const set = new Set()
@@ -61,7 +62,7 @@ function buildCache() {
     else for (const line of s.split('\n')) { if (!line.trim()) continue; try { stringsOf(JSON.parse(line), o) } catch {} }
     for (const x of o) { const n = norm(x); if (n) set.add(n) }
   }
-  const rn = join(nlu, '.local-data/official/real-import/evaluation-normalized.txt')
+  const rn = join(LOCAL_DATA, 'official/real-import/evaluation-normalized.txt')
   if (existsSync(rn)) for (const l of readFileSync(rn, 'utf8').split('\n')) { const n = norm(l); if (n) set.add(n) }
   writeFileSync(cache, JSON.stringify([...set]))
   return {dirs: dirs.map(d => d.replace(nlu + '/', '').replace(data + '/', 'webmeet-dataset/')), strings: set.size}

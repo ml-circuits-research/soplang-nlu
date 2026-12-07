@@ -33,7 +33,7 @@ sources, so their agreement means something.
 Left out of rounds and benchmark (too close to one of the above, code kept): spacy-direct, spacy-beam,
 neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer.
 
-The benchmark: eval-results/2026-11-27-syntax-benchmark-random, 1,831 messages drawn at random from the whole
+The benchmark: docs/results/2026-11-27-syntax-benchmark-random, 1,831 messages drawn at random from the whole
 dataset, every circuit of the five strategies judged (5,858 distinct circuits). VSS scored 84–87% on the small
 files of the first two conversion rounds; the dataset as a whole is dominated by long drawing and chart
 messages, where it does worse.
@@ -93,7 +93,7 @@ messages, where it does worse.
 - DistilBERT retrained on the current labels (syntax-v2, benchmark messages held out): 73.0% of development
   messages equal the gold circuit (61.3% for the previous checkpoint). Its new benchmark circuits are being
   judged together with the repaired spaCy's (packets 36-42 of the benchmark run).
-- Lever study for VSS (eval-results/2026-11-27-vss-levers-study, read-only, 7 agents). Findings:
+- Lever study for VSS ($SOP_NLU_RUNS/2026-11-27-vss-levers-study, read-only, 7 agents). Findings:
   - The faults left are a long tail: 17 rule groups of 5 to 32 messages each (of about 520 rejected); five
     have measured prototypes (sentence ties, causative verb + object + bare verb, compound nouns, the opening
     command verb, participles after a comma).
@@ -104,7 +104,7 @@ messages, where it does worse.
   - Learned levers, estimated on the benchmark: a station prior from the accepted circuits +1.4 points;
     learned linker decisions +0.3; a table of evidence from spaCy and DistilBERT +1.1 to +6 (depends on unread
     circuits); reranking VSS readings +0.1.
-  - Trials judged (eval-results/2026-11-27-vss-lever-trials, 791 circuits, against the same copy of VSS):
+  - Trials judged (docs/results/2026-11-27-vss-lever-trials, 791 circuits, against the same copy of VSS):
     plain 68.5%; station prior 69.8% (+1.3); DistilBERT evidence on the verb 70.7% (+2.2); DistilBERT evidence
     on the roles of words 72.4% (+3.9). Evidence from a better tagger is a real lever; to keep VSS portable it
     would be distilled into a table VSS reads, with no model at run time.
@@ -167,7 +167,7 @@ messages, where it does worse.
   is parked (focus: semantic-goal). Where it stands, the causes of the long-piece failures (240 failures by hand: coordination
   scope 53, roles 26, layout 24, attachment 20, clause form 20; cut errors 2) and the open ideas with cost and gain:
   **[Syntax status and open ideas](docs/brainvss/status-and-ideas.md)**
-  (`eval-results/2026-12-07-brainvss-long-errors/`).
+  (`docs/results/2026-12-07-brainvss-long-errors/`).
 
 - **Four strategies, official v4 (2026-12-06 evening).** Owner: supported = rVSS, brainVSS, combVSS (new, brainVSS +
   rVSS with the chooser; `strategies/brainvss` is now brainVSS alone), spaCy as reference; the rest archived. Official
@@ -178,10 +178,10 @@ messages, where it does worse.
   next v4 run (about 3,900 circuits, hours on the shared server).
 
 - **Real text first (2026-12-04).** Official benchmark v2, seed 2, is judged by Codex alone
-  (`eval-results/2026-12-04-official-2/`). Baseline with whole-input reading, one reading per reader: brainVSS c7
+  (`docs/results/2026-12-04-official-2/`). Baseline with whole-input reading, one reading per reader: brainVSS c7
   NLU 89.44%, REAL 30.00%, NLU + REAL 59.72%; spaCy 89.25% / 49.31% / 69.28%; rVSS 86.50% / 29.81% / 58.16%.
   Segment-wise reading, already the library default, adds 5.6 to 7.1 points on the 807 public prompts (brainVSS
-  33.7% -> 39.3%; `eval-results/2026-12-03-public-prompts/README.md`). 69% of the rejections on public prompts are
+  33.7% -> 39.3%; `docs/results/2026-12-03-public-prompts/README.md`). 69% of the rejections on public prompts are
   ordinary grammatical readings inside one sentence, so
   the next training records (v12) add real segments: 62,535 segments are cut from the 25,026 real turns
   (`webmeet-dataset/tools/real-turns/segments.mjs`).
@@ -193,7 +193,7 @@ messages, where it does worse.
   over the pool: spaCy about 80%, rVSS about 58%. Plan: shared circuits become labels with `accepted_by=agreement`;
   where the readers differ, Codex judges spaCy's circuit, then rVSS's; Opus at low effort writes only the segments
   where neither is accepted (about 14% of the pool), then Codex judges those. The 677 sampled segments become a fixed
-  dev set on real segments (`eval-results/2026-12-04-real-segments-dev/`), kept out of training, for a quick measure
+  dev set on real segments (`docs/results/2026-12-04-real-segments-dev/`), kept out of training, for a quick measure
   of each new brainVSS checkpoint. Labels go to `webmeet-dataset/syntax/train/general/real-segments/`.
 - **v12 records and the next run (2026-12-04).** More epochs and a wider model no longer help on the v11 data:
   internal dev "messages with every move right" is 67.12% for c9, 66.96% after one more epoch (c10), 67.18% and 67.44%
@@ -203,7 +203,7 @@ messages, where it does worse.
   judged by itself; the "long" and "concat" parts leave the syntax benchmark and become inputs of the semantic-goal
   benchmark. The cutter is checked by unit tests (`tests/sentence-cut.test.mjs`, `tests/document-input.test.mjs`),
   not by the benchmark. The whole-turn re-reading of v2 was stopped and its partial output removed. Official
-  benchmark v3 (`eval-results/2026-12-04-official-3/`, in progress): the 1,600 NLU messages and the 1,600 real turns
+  benchmark v3 (`docs/results/2026-12-04-official-3/`, in progress): the 1,600 NLU messages and the 1,600 real turns
   of v2; the real turns give 6,029 pieces (median 3 per turn), at most 12 per turn are judged; the whole-turn rate is
   derived (a turn passes when all its pieces pass).
 - **Cutter fixes (2026-12-04, commit `0d0f3df`).** Decided by shape, no word list: "King Jr. gave", "J. K. Rowling",
@@ -251,18 +251,18 @@ messages, where it does worse.
   statements bear on a request 348 (107). These are the decision points for a small trained scorer on brainVSS
   vectors; an end-to-end model only if this stops improving. In progress: benchmark 1, 100 held-out real rows
   (40 long, 30 medium, 30 with context) with written and judged circuits, an overlap score in the manner of Smatch,
-  and the baseline measured on them (`eval-results/2026-12-04-semantic-goal-1/`); then 1,000 rows.
+  and the baseline measured on them (`docs/results/2026-12-04-semantic-goal-1/`); then 1,000 rows.
 - Waiting for the Codex subscription (5% left on 2026-12-01; owner: use it only when absolutely needed). Then:
   judge the waiting readings of the best brainVSS (v8a-ls with 1-3 readings: 80 waiting, GOAL 89.1-94.1%), and
   improve the dataset from L10 verdicts (plausible new circuits become extra variants). A superficial review of
-  its 94 rejections (`.local-data/brainvss/v8als-review/rejected.txt`) found the judge right on most; 4-6 borderline
+  its 94 rejections (`$SOP_NLU_LOCAL_DATA/brainvss/v8als-review/rejected.txt`) found the judge right on most; 4-6 borderline
   ("Help." as an exclamation, a trailing "Why?" as its own fragment, a declarative ending in "?", question words
   left in place) that a convention decision could settle.
-- Cheaper judges (2026-12-02, `.local-data/brainvss/vibe-judge/README.md`, `.local-data/brainvss/claude-judge/README.md`):
+- Cheaper judges (2026-12-02, `$SOP_NLU_LOCAL_DATA/brainvss/vibe-judge/README.md`, `$SOP_NLU_LOCAL_DATA/brainvss/claude-judge/README.md`):
   blind against 170 Codex verdicts, vibe models (GLM-5.3, DeepSeek-v4-flash, Mistral Large) accept 21-34% of
   Codex rejections; a Claude (Opus) agent judging by hand 11% (7-18%). None can accept circuits for a >99% claim;
   their rejections agree with Codex 92-100%, so they can filter. GOAL stays known-verdict ranges until Codex.
-- Judge conventions settled (owner, 2026-12-02; `.local-data/brainvss/rootcause-128-2026-12-02.md` fix 1): four
+- Judge conventions settled (owner, 2026-12-02; `$SOP_NLU_LOCAL_DATA/brainvss/rootcause-128-2026-12-02.md` fix 1): four
   settled cases added to `tests/benchmark/syntax/rules.md`, the way most labels write them: the fragment of an opening
   nominal may be written as the last wire (about 6,100 training labels do so, against about 1,250 that write it
   first); "from high to low order" with "low" a dependent of "order" (188 of 201 training rows); "row M standard seats
@@ -282,18 +282,18 @@ messages, where it does worse.
 - Documentation rebuilt as a hierarchical Markdown wiki in docs/ (workflow).
 
 - **State at 2026-12-04 22:45 (before a context compaction).**
-  - Installed brainVSS: `v14-ka-c13-slim` (c13). Official benchmark v3 (`eval-results/2026-12-04-official-3/README.md`): NLU 90.8%, real pieces 67.1%, 21-40 words 35.5% (spaCy 82.3% / 67.7%).
-  - Running: `runs/v14-ka-c14` (second epoch of v14 records from c13, `.local-data/brainvss/e1/v14/train-c14.sh`). A background script then exports `v14-ka-c14-slim`, reads v3 as `brainvss-c14`, has DeepSeek judge the new circuits (packets r7) and scores (`judging/c14.log`). Install c14 only if it beats c13 on NLU and real pieces.
-  - Capacity diagnosis (`eval-results/2026-12-04-brainvss-capacity/`): D = 1024 does not saturate; long-sentence errors come from far attachment and unseen constructions (lists of 10+ members), adding up over many decisions. Next for brainVSS: Codex-written labels for 41+ word sentences and long lists, judged by DeepSeek; then a proposal (to show the owner first) for reaching an open phrase far back.
+  - Installed brainVSS: `v14-ka-c13-slim` (c13). Official benchmark v3 (`docs/results/2026-12-04-official-3/README.md`): NLU 90.8%, real pieces 67.1%, 21-40 words 35.5% (spaCy 82.3% / 67.7%).
+  - Running: `runs/v14-ka-c14` (second epoch of v14 records from c13, `$SOP_NLU_LOCAL_DATA/brainvss/e1/v14/train-c14.sh`). A background script then exports `v14-ka-c14-slim`, reads v3 as `brainvss-c14`, has DeepSeek judge the new circuits (packets r7) and scores (`judging/c14.log`). Install c14 only if it beats c13 on NLU and real pieces.
+  - Capacity diagnosis (`docs/results/2026-12-04-brainvss-capacity/`): D = 1024 does not saturate; long-sentence errors come from far attachment and unseen constructions (lists of 10+ members), adding up over many decisions. Next for brainVSS: Codex-written labels for 41+ word sentences and long lists, judged by DeepSeek; then a proposal (to show the owner first) for reaching an open phrase far back.
   - Judges: syntax judging goes to DeepSeek Flash through Mistral Vibe (`judge-batch.mjs --engine vibe`, agrees with Codex 49/50); semantic-goal judging stays on Codex, with the DeepSeek seven-check list (`tests/benchmark/semantic-goal/judge-checklist.mjs`) as a pre-filter (owner approved, to save Codex). DeepSeek is also a good closed-choice classifier (87% on roles).
   - Semantic-goal: owner decisions of 2026-12-04 in docs/semantic-goal/form.md settled cases 18-23 (query or task both accepted; plural quantity=several; known things a query wire; nuance keys focus, certainty, emphasis, attitude, degree; no linking-word keys: roles from the schema plus `relation`, `whole`, `unit`, `rate`, `standard`, `concession`, `exception`). Training rows: webmeet-dataset/semantic-goal/train/ (4,142 rows, converted to the new form, stamped `converted`; 2,698 accepted under old rules need re-judging through DeepSeek checklist then Codex; rejected ones rewritten).
-  - Running: `eval-results/2026-12-04-semantic-goal-route2/` (3,000 sentences from all sources: rules write, DeepSeek checklist, Codex judges what passes). Its rows use the old linking-word keys: convert them with `tests/benchmark/semantic-goal/relations.mjs` (needs a JSONL input mode) before storing. `store-train.mjs` undoes the conversion if re-run: run `relations.mjs collect` and `apply` after it.
+  - Running: `docs/results/2026-12-04-semantic-goal-route2/` (3,000 sentences from all sources: rules write, DeepSeek checklist, Codex judges what passes). Its rows use the old linking-word keys: convert them with `tests/benchmark/semantic-goal/relations.mjs` (needs a JSONL input mode) before storing. `store-train.mjs` undoes the conversion if re-run: run `relations.mjs collect` and `apply` after it.
   - Rules baseline: 46% / 43% complete rows on the rules-only sets (from 29% / 23%); remaining errors need noun meaning (owner forbids nouns in rules) -> trained scorer at the decision points, trained on the rows above.
   - Owner reviews pending: the 16 provisional semantic-goal decisions 1-17 (case 7 superseded by 21).
 
 ## Next steps, in order
 
-**First measurement on the official benchmark (NLU, all 16,000, judged by Codex Sol; eval-results/2026-11-29-nlu-benchmark/):**
+**First measurement on the official benchmark (NLU, all 16,000, judged by Codex Sol; docs/results/2026-11-29-nlu-benchmark/):**
 GOAL spaCy 86.3%, rVSS a19b 71.5% (never trained on nlu: the honest gap is 15 points), brainVSS r0b 63.4% (inherits
 rVSS's grouping). Two-reading rule: acceptable among readings 90.0%, single readings acceptable 96.2%, 1.47 readings.
 Weakest source for all: nvBench chart requests (spaCy 57.1%). Sol-Astra agreement on 300 verdicts 94.0%. The 98% target
@@ -301,12 +301,12 @@ on NLU is far: spaCy needs +12 points; the readers' data (varied general corpora
 are the levers.
 
 **Official benchmark script (2026-11-30):** `tests/benchmark/syntax/official/run-official.mjs` (steps prepare, read,
-judge, publish, report) makes one run per seed in `eval-results/<date>-official-<seed>/`: fresh 10% of nlu (1,600),
+judge, publish, report) makes one run per seed in `$SOP_NLU_RUNS/<date>-official-<seed>/`: fresh 10% of nlu (1,600),
 joined texts from 10% of it (8 texts, 160 messages, rVSS streaming with safe cuts, spaCy whole), the 100 held-out long
 texts (263 rows); GOAL with L8/L9/L10 (L8 accepted earlier, L9 equal to a variant, L10 judged acceptable in this run),
 1-3 readings, single readings and how many are wrong; Codex Sol only with `--judge`, after an estimate; readers that
 decode elsewhere hand in files (`--from`). The registry is read only for the run's messages (`readRegistry {texts}`).
-Dry run seed 1 (`eval-results/2026-11-30-official-1/`, sample outputs from the 2026-11-29 NLU run, no Codex call):
+Dry run seed 1 (`docs/results/2026-11-30-official-1/`, sample outputs from the 2026-11-29 NLU run, no Codex call):
 499 circuits wait for Codex (58 message circuits of the joined texts, 441 long-text rows) in 24 calls, about 470k input
 tokens; sample GOAL spaCy 86.8%, rVSS 73.8%, both readings 90.5% (all known from earlier verdicts); joined and long
 texts are lower bounds until judged. Next: judge it when the Codex budget allows, then a run per reader change.
@@ -320,11 +320,11 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   accepted 381, rejected 86, not judged 404 -> GOAL at least 68.3% (morning model 60.5%; rVSS 73.8%; spaCy 86.8%).
   Codex hit its usage limit at 00:40 (0 of 400 judged): the not-judged circuits wait for Codex (or a Claude judge if
   the owner chooses). Per corpus the weakest is nvbench (no training text of that kind exists).
-- GPU now: chain 11 (.local-data/brainvss/e1/e2/chain11.sh): v7c-k13, v7c-k14 (one epoch of v7 each, ~95 min), a free
+- GPU now: chain 11 ($SOP_NLU_LOCAL_DATA/brainvss/e1/e2/chain11.sh): v7c-k13, v7c-k14 (one epoch of v7 each, ~95 min), a free
   reading of the official sample after each (line "free reading kNN" in e2/scratch.log), then rVSS on d20 recipe a
-  (eval-results/2026-11-30-rvss-d20/train-d20.sh, ~4 h, 45-50 GB memory).
+  ($SOP_NLU_RUNS/2026-11-30-rvss-d20/train-d20.sh, ~4 h, 45-50 GB memory).
 - Also done this night: noise of a from-scratch pair is ~100 messages (e5-k2 981 vs seed 2 883); spaCy: 4 general
-  repairs (eval-results/2026-11-30-spacy-errors; ~87.5% expected; most of the gap is the parser); contractions change
+  repairs (docs/results/2026-11-30-spacy-errors; ~87.5% expected; most of the gap is the parser); contractions change
   prepared on branch contractions-expand (owner accepted the defaults; apply now that the labelling ended); station
   model separated (lib/stations.mjs); disk cleaned (141 GB free).
 - NEXT: judge the waiting circuits when Codex returns; keep training while the official reading rises; then 1-3
@@ -345,9 +345,9 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   so the gain is similarity between words; vectors alone (873) beat stations alone (1,570).
 - Stage s1 (RUNS.md): s1-k3 1,011 every move right; s1-k3-lex5 1,041, key errors 611 -> 521. GPU queue:
   s1-k3-kindlex5 (chain4) -> e7-nost (chain5, from scratch, --no-stations, pair of e5-k2) -> e8-dist (chain6,
-  from scratch, --dist-stars .local-data/brainvss/dist, pair of e5-k2; queued once its parity test passes).
+  from scratch, --dist-stars $SOP_NLU_LOCAL_DATA/brainvss/dist, pair of e5-k2; queued once its parity test passes).
 - Agent a0cbc1bb (CPU): trains station model general-2026-11-30, writes .general station files, brainVSS records
-  v6g (.local-data/brainvss/e1/v6g, prep snapshot 8cc2b1a), the rVSS retraining recipe, docs/project/station-model.md.
+  v6g ($SOP_NLU_LOCAL_DATA/brainvss/e1/v6g, prep snapshot 8cc2b1a), the rVSS retraining recipe, docs/project/station-model.md.
 - NEXT: read the three arms; combine the winners (lex5, kind-lex, dist-stars, stations general or none) into one
   base; long training to 8 epochs; free decode on dev; then retrain rVSS with the general stations; then the
   official benchmark for the active readers.
@@ -357,7 +357,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   sense); learned per-word evidence is allowed; model under ~50 MB if possible, quality first; step-by-step
   experiments, one difference per run; reply in Romanian, everything on disk in English, every short name explained.
 - Rules of work (strategies/brainvss/e1/RUN-PROTOCOL.md): one editor of the E1 code at a time; every run from a code
-  snapshot (.local-data/brainvss/e1/snap-<hash>) with a manifest and a row in strategies/brainvss/e1/RUNS.md; choices
+  snapshot ($SOP_NLU_LOCAL_DATA/brainvss/e1/snap-<hash>) with a manifest and a row in strategies/brainvss/e1/RUNS.md; choices
   on dev, fresh f only at a stage's end; fix reviewer-found defects before experiments; parity test
   (tests/brainvss-e1-parity.test.mjs) after any change to the reader; fresh agents per stage; subagents never push,
   the coordinator pushes both repos after each step; GPU one job at a time via tools/gpu-run.sh; re-arm the
@@ -374,7 +374,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   identity of the word and of the next word cuts key errors 497 -> 432-446 (flags --lex 5 = table per word, 0.7 MB;
   --look-lex = sixth drawing, 0.08 MB). Kinds are soft (a word spreads over ~38 of 64 kinds, top 0.10; neighbours'
   word stars get almost no weight).
-- GPU chain running (.local-data/brainvss/e1/e2/chain2.sh, log e2/scratch.log and e2/e5-scratch.log): e5-k2 (from
+- GPU chain running ($SOP_NLU_LOCAL_DATA/brainvss/e1/e2/chain2.sh, log e2/scratch.log and e2/e5-scratch.log): e5-k2 (from
   scratch, rVSS's learning-rate groups: phase tables 0.02, scalars 0.005; pair of e4-k2 = 905 every move right at 2
   epochs, single lr 0.01) -> e3-looklex and e3-lex5 (470 steps from e2-k5, base e3-base = 1,198 every move right, key
   errors 488) -> e6-k2 (from scratch, 512 word kinds, owner's question whether 64 is too few). Then: take the
@@ -387,12 +387,12 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   (--lex 5), every move right inside the noise: candidates, to test from scratch. brainVSS e2-k5 on the official NLU
   sample: GOAL 60.5% (spaCy 86.8, rVSS 73.8); all three readers 91.0% at 1.90 readings, wrong singles 2.5%; 8
   messages right for brainVSS alone; 35 with no usable circuit. NOW on the GPU: e6-k2 (from scratch, 512 word kinds,
-  base e5-k2; started 12:56 by e2/chain2.sh, ends ~14:00; result line in .local-data/brainvss/e1/e2/scratch.log,
+  base e5-k2; started 12:56 by e2/chain2.sh, ends ~14:00; result line in $SOP_NLU_LOCAL_DATA/brainvss/e1/e2/scratch.log,
   tables in runs/e6-k2/). NEXT: compare e6-k2 with e5-k2 (981; close 645/387; keys 665); continue the winner one
   epoch per stage with `--lr-phase 0.005 --lr-scalar 0.002` (script pattern: e2/e4-scratch.sh, driver
   rootcause/e2.sh with SNAP and TRAIN_ARGS), teacher-forced dev table after each; test --lex 5 and a sharper kind
   assignment as from-scratch pairs; then free decode, fresh f, the official sample again (decode recipe in
-  .local-data/official/2026-11-30-official-1/decode.sh).
+  $SOP_NLU_LOCAL_DATA/official/2026-11-30-official-1/decode.sh).
 - Results 13:00-14:00: e6-k2 (512 word kinds) 961 every move right vs e5-k2 981: not adopted, 64 stays (keys 650 vs 665,
   but closes +14%). New flag `--kind-lex N` (commit 72b5584; a learned row of kind scores per word, the owner's
   "index of words and roles"; parity 0 differences) and a fix: `--eval-only` takes the model's shape from its saved
@@ -407,7 +407,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   is weak evidence: measure each reader with commas removed.
 - hmm-rules on the official sample (14:10): GOAL 56.3% (L9 524); spacy+hmm-rules 89.8%, rvss+hmm-rules 78.4%; 15
   messages right for hmm-rules alone. The installed station HMM (learned on WebMeet text only) does not know 10.5% of
-  the sample's words; retrained on all of syntax/train/ text (16 min CPU, .local-data/hmm-rules/model-syntactic-full/):
+  the sample's words; retrained on all of syntax/train/ text (16 min CPU, $SOP_NLU_LOCAL_DATA/hmm-rules/model-syntactic-full/):
   1.1% unknown, L9 599. THIS MATTERS FOR rVSS AND brainVSS: their station inputs come from the same WebMeet-only HMM.
   To do with the next regeneration of training records (together with the contraction change, branch
   contractions-expand, owner accepted the defaults): stations from the retrained HMM, as a separate, paired step.
@@ -419,7 +419,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   cap 289,700 rows after step 02; all 940k general messages labelled: judged, rule b, or provisional pick).
 - Official benchmark now judges linked spans and reads the 5 documents whole (seed 1: no linked span accepted;
   documents 0 of 5; paragraph cases spaCy 19 of 95, rVSS 1 of 95). Astra check of 60 long-text labels: 54 accepted,
-  6 corrected (eval-results/2026-11-30-long-texts-astra-check/corrections.jsonl, not published).
+  6 corrected ($SOP_NLU_RUNS/2026-11-30-long-texts-astra-check/corrections.jsonl, not published).
 - Waiting for the owner: publish Astra's 6 corrections and send the other ~200 held-out long-text rows to Astra?
   If the from-scratch pairs show no gain, a design choice (what the decisions read; brainVSS as a layer of meaning
   over a reader; reading by search with the star choosing).
@@ -454,12 +454,12 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   judged by Codex Sol): GOAL 60.5% (L9 572, L10 167, L8 229; rejected 597, no circuit 35 = 16 no finished reading + 19
   invalid) vs spaCy 86.8%, rVSS 73.8%; spacy+brainvss 89.4%, rvss+brainvss 77.3%, all three 91.0% (vs spacy+rvss 90.5%);
   only 8 messages right for brainVSS alone; 93 of its 597 rejected circuits equal rVSS's or spaCy's
-  (eval-results/2026-11-30-official-1/README.md).
-- Disk, second cleanup (2026-11-30 noon): deleted .local-data/brainvss/e1/v3/train.npz and v5/train.npz (training
+  (docs/results/2026-11-30-official-1/README.md).
+- Disk, second cleanup (2026-11-30 noon): deleted $SOP_NLU_LOCAL_DATA/brainvss/e1/v3/train.npz and v5/train.npz (training
   records of the old versions, 7.6 GB; regenerable with prep.py without flags and with --live --rp --mwire; their
   dev and fresh-f records and all models are kept) and e1/smoke (0.8 GB of old smoke runs). Records v4 and v6 kept.
 - Disk (2026-11-30): the machine was at 9.4 GB free (99%). Deleted regenerable intermediates under
-  .local-data/brainvss/ (21 GB): b3c/groups (span-critic features, parked), b3/leaky (the leaky B3 run), e1/v2 and
+  $SOP_NLU_LOCAL_DATA/brainvss/ (21 GB): b3c/groups (span-critic features, parked), b3/leaky (the leaky B3 run), e1/v2 and
   e1/train.npz (records v1 and v2, superseded by v3-v5), e7b/inst-pilot*.npz and e7/inst-r1-train.npz (soft-star
   training instances from the old reader's beams; to be rebuilt on the repaired reader). Models, results, pools,
   verdicts and records v3-v5 kept. Now 31 GB free; watch it: records v6 need ~4 GB, each run ~0.3 GB.
@@ -470,7 +470,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Method (owner 2026-11-30): settle brainVSS's architecture with equal-budget screens and learning curves (1/8, 1/4,
   1/2 epoch on a fixed 500-message dev subset) before long training; no training on the new large dataset until the
   architecture is fixed, so that more data does not hide which architecture is right. One softmax (e1one-k3) 46.7 /
-  56.65 vs its pair e1l-k3 47.48 / 57.31: dropped. Official benchmark seed 1 (eval-results/2026-11-30-official-1):
+  56.65 vs its pair e1l-k3 47.48 / 57.31: dropped. Official benchmark seed 1 (docs/results/2026-11-30-official-1):
   NLU sample spaCy 86.8%, rVSS 73.8%, both 90.5%; joined texts 81.9 / 54.4 / 84.4%; long-text rows 39.9 / 11.4 /
   41.8%, whole long texts 19 / 1 / 19 of 100.
 - brainVSS night results (dev split, greedy, exact / grouping / label coordinations found): e1c-s1 42.45 / 51.74 /
@@ -505,7 +505,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   for only 43% of dev). Margin ranks risk (pool quartiles 32/68/84/93% accepted). Next in the same direction (E7b):
   make the soft reader hold the right circuit: re-read training texts with e7a and train on its own beams, all 37,531
   groups, E1c's stack features; Astra review of E7's failures first.
-- Night updates: streaming cuts done (agent 3; eval-results/2026-11-29-longtext-cuts/): cuts are 97-98% safe but find
+- Night updates: streaming cuts done (agent 3; docs/results/2026-11-29-longtext-cuts/): cuts are 97-98% safe but find
   only 54-68% of safe positions; with more text in view rVSS merges the next message at 13-18% of junctions; fix =
   train rVSS on joined messages (junctions safe by construction). Bulk general: Codex judge step 01 published (23,103
   judged, 73.1% accepted); fresh check of rule (b) 383/400 = 95.8% (below ~97%), sgd failed (93.3%), its threshold
@@ -521,11 +521,11 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
      provenance `legacy/annotations-syntax-v1/verified/2026-11-29-bulk-general-NN.jsonl`); Codex one pass in 50k steps (judge
      full mode where spaCy's circuit exists, write-batch where readers have not run); spaCy/rVSS reading on CPU (~20 h);
      a fresh 400-message check once ~30k are auto-labelled; registry files split under ~35 MB. Records:
-     eval-results/2026-11-29-bulk-general/, .local-data/bulk-general/.
+     docs/results/2026-11-29-bulk-general/, $SOP_NLU_LOCAL_DATA/bulk-general/.
   2. Long texts import: ~4,000 texts of 40-400 words + ~50 documents (oasst, dolly, AMI, wiki, docci...), exactly 100
      very diverse ones held out in syntax/eval/nlu/long-texts/, the rest in syntax/train/general/long-texts/; Codex labels; split only
      where no wire crosses.
-  3. NLU benchmark (eval-results/2026-11-29-nlu-benchmark/): spaCy, rVSS a19b, brainVSS r0b (chunked, ≤10 GB per
+  3. NLU benchmark (docs/results/2026-11-29-nlu-benchmark/): spaCy, rVSS a19b, brainVSS r0b (chunked, ≤10 GB per
      process) on all 16,000 nlu messages; Codex Sol judges differing circuits, Astra re-judges 300; two-reading rule.
   4. Streaming long-text reading with safe cuts around rVSS (tests/benchmark/syntax/longtext/): gold-cuts, stream,
      concatenation benchmark on a run's random sample (first on the fresh-f run).
@@ -543,7 +543,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   Astra 300/300. Node tools on the 1.1M-message dataset need --max-old-space-size=24000.
 
 **Running on 2026-11-28 evening (pick up here):**
-- Codex (gpt-6.2-sol) on level 3 of the hard half, `eval-results/2026-11-28-hard-half/codex-l3/`. Owner decision: one
+- Codex (gpt-6.2-sol) on level 3 of the hard half, `docs/results/2026-11-28-hard-half/codex-l3/`. Owner decision: one
   judge, no Opus second layer. Pass 1 `half-a/b.csv` gives verdicts only (cheap filter); pass 2 `full-1a/b.csv`
   (`judge-batch.mjs --mode full --rows 150`) re-judges the rejections and writes a corrected circuit, kept when it passes
   validateSyntax (trial: 150 rows in one call, 46 accepted on second look, 104 corrected, all valid). When pass 1
@@ -558,17 +558,17 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 - Verifier (system 1) done (c55185c, `tests/benchmark/syntax/verifier/README.md`): ModernBERT-base cross-encoder, fresh e
   held out: AUC 0.880 (spaCy) / 0.866 (rVSS); alone at the baseline's flag rate it catches 87.2% / 86.1% (baseline
   83.8% / 84.4%). Rule "spaCy and rVSS disagree OR score < 0.5": flags 39.1%, catches 94.0% / 94.3% of the bad circuits.
-  Final model trained on everything: `.local-data/verifier/models/final/`. Next: use the rule to choose which circuits of
+  Final model trained on everything: `$SOP_NLU_LOCAL_DATA/verifier/models/final/`. Next: use the rule to choose which circuits of
   the next fresh sample go to a judge (judge the rest on a small random share to keep measuring the misses).
 - brainVSS (`strategies/brainvss/DESIGN.md`, owner decisions in section 7): B1 (route book, grouping given) beats the
   logistic control by +1.5 to +1.7 points of keys right on fresh f (held out), repeated over seeds; then the quick reader
   r0 (rVSS grouping + B1 keys, an experiment only). B3c, the constellation critic (owner's proposal: P(real) for any
   candidate group, search with backtracking or a chart over spans), built in parallel by a second agent. Note: keys-right
   percentages are not GOAL (share of messages with an accepted circuit); brainVSS has no GOAL number until it writes.
-- Calibration done (`eval-results/2026-11-28-calibration/README.md`): the 152,503 unverified webmeet messages are about
+- Calibration done (`docs/results/2026-11-28-calibration/README.md`): the 152,503 unverified webmeet messages are about
   85% right with spaCy's circuit (unlabelled 73.7%, agreement label = spaCy 97.1%). Rule B (spaCy = rVSS, and agreement
   label = spaCy with score >= 0.9, or another agreement label with score >= 0.99) covers 51,231 messages at an estimated
-  98.9% (lower bound 98.2%). Running (`eval-results/2026-11-29-codex-remaining/`): Codex on a fresh random 300 of rule B
+  98.9% (lower bound 98.2%). Running (`docs/results/2026-11-29-codex-remaining/`): Codex on a fresh random 300 of rule B
   (the check before writing those labels) and Codex full mode (verdict + correction, rVSS circuit as alt where it differs)
   on the other 101,118, lowest score first. Nothing published until the owner agrees.
 - Results 2026-11-29 morning: brainVSS B2 verifier AUC 0.778 on fresh-f judged circuits (ModernBERT holdout 0.829, mean of
@@ -600,7 +600,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   `syntax/train/general/`, labelled fast (spaCy and rVSS, then judges). (3) Codex resumed now on the remaining 59,621.
   (4) Re-judge the old agreement labels so the syntactic dataset is as correct as possible; 2-3 acceptable readings per
   message are allowed (already decided). L0-L10 tables for spaCy, a19b, held-out rVSS and brainVSS r0 on fresh f being
-  made (`eval-results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
+  made (`docs/results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
   message 0:695, 1:65,771, 2:4,702, 3:711, 4+:499.
 - Owner decision 2026-11-29 (late): bulk general labelling by the fastest, cheapest path, accepting noise to be cleaned
   in a second phase; target "Codex Sol level, no syntax errors". On the new corpora no rule reached 98% (agree 49.6%;
@@ -613,7 +613,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   CSV standard may carry one or more SOP columns (acceptable variants); today one `sop` column plus accepted
   alternatives in the registry; extra columns (sop2, sop3) need every tool that rewrites CSVs to keep them: planned.
   nlu/: 15,983 Codex labels; an independent gpt-6.2-astra check of 300 random ones accepted all 300.
-- Done 2026-11-30 (bulk labelling of syntax/train/general, eval-results/2026-11-29-bulk-general/): all 937,166 unlabelled
+- Done 2026-11-30 (bulk labelling of syntax/train/general, docs/results/2026-11-29-bulk-general/): all 937,166 unlabelled
   general messages read by spaCy and rVSS a19b and scored by ModernBERT. Calibration on these corpora (1,587 Codex
   verdicts) shows agreement is weaker than on webmeet (49.6% agree; agree 91.6%, differ 67.0% acceptable). Rule b (the
   agreeing cells per corpus, sgd raised to 0.995 after a fresh check of 400: 95.8%) labelled 87,422 messages. Codex
@@ -629,7 +629,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   the columns. `backfill-variants.mjs --dry` on the registry: 6,287 messages would get 7,861 variants (4,713 one,
   1,574 two; 4,990 judge-accepted, 519 judge-written, 2,352 agreement; 900 more candidates left out for room; 1,106
   files). The real backfill is the coordinator's step, when no other session writes labels.
-- Judged two-reading rule with the held-out rVSS (fresh f, GOAL = judge-accepted, eval-results/2026-11-29-fresh-f-four-readers):
+- Judged two-reading rule with the held-out rVSS (fresh f, GOAL = judge-accepted, docs/results/2026-11-29-fresh-f-four-readers):
   one reading when spaCy and the held-out rVSS write the same core, both otherwise: webmeet an acceptable circuit among
   the readings for 96.3% of messages, single readings acceptable 99.4% (1,157 messages), 1.39 readings; general 96.7%,
   single readings acceptable 98.0% (495), 1.29 readings. On disagreements spaCy is acceptable 81.0% / 88.8%, rVSS
@@ -647,10 +647,10 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   (a19b 96.2% / 96.6%), single readings wrong 4-5%. More epochs of the same recipe do not close the gap: about 9 points
   (webmeet) and 4 (general) of a19b's figures come from having trained on the texts. These are exact-match numbers; the
   held-out rVSS's GOAL (judge-accepted, which also counts acceptable non-label circuits) is not measured yet.
-  Circuits: .local-data/brainvss/b3/rvss-nf.jsonl (epoch 8).
+  Circuits: $SOP_NLU_LOCAL_DATA/brainvss/b3/rvss-nf.jsonl (epoch 8).
 - Codex hit its usage limit on 2026-11-29 at about 07:00 ("try again at Dec 2nd, 2026 9:21 AM"): 41,497 of the
   101,118 remaining messages judged (27,542 accepted, 13,955 corrected), verdicts in
-  `eval-results/2026-11-29-codex-remaining/part-?.verdicts.jsonl`, not published. Rerunning the same part-??.csv files
+  `$SOP_NLU_RUNS/2026-11-29-codex-remaining/part-?.verdicts.jsonl`, not published. Rerunning the same part-??.csv files
   with `--out part-?.verdicts.jsonl` skips the judged rows. My cost estimate (13-14% of the subscription) was wrong:
   the limit is a usage window, not the overall share.
 - Owner decision 2026-11-29: readers may return 2-3 circuits when a message is ambiguous (natural language is); a
@@ -661,7 +661,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   and mark messages that are really ambiguous, so extra readings cannot hide confident errors. brainVSS B3r (few
   candidates chosen by verification) is the first place to measure it (oracle@2, oracle@3, a selective rule).
 - Overnight 2026-11-28/29 (owner asleep): calibration of the ModernBERT verifier against ~3,000 Codex verdicts on the
-  unverified webmeet messages (`eval-results/2026-11-28-calibration/`, no labels written: decide with the owner);
+  unverified webmeet messages (`docs/results/2026-11-28-calibration/`, no labels written: decide with the owner);
   brainVSS B1 report, r0, B3c. At most 4 CPU processes in total, one GPU job at a time.
 
 1. Conversion rounds for the messages that stay open: one judge reads one circuit per message (the one most
@@ -733,7 +733,7 @@ circuits are concatenated in text order with wire ids renamed (wire order is kep
 recommended, not required, and a later pass reads neighbouring parts together to add them. Same idea as B0's blocks
 and the book's "structures of states".
 
-Streaming with safe cuts, first measures (2026-11-29, `eval-results/2026-11-29-longtext-cuts/`): a wrapper around the
+Streaming with safe cuts, first measures (2026-11-29, `docs/results/2026-11-29-longtext-cuts/`): a wrapper around the
 rVSS pilot (no change to rVSS) cuts where its state is back to the message level, all beam hypotheses agree and a
 lookahead of k words sees no reopen / point / gather back. Test half of joined labelled messages: 97.0% of the cuts
 safe (98.7% against rVSS's own per-message circuits), 54% of the safe positions found, 51% of the junctions; whole

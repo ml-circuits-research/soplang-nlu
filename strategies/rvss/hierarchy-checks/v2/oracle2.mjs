@@ -19,6 +19,7 @@
 //   {op:'open', t, at: key|'held', h}  {op:'coord', h, at, gather:[h...]}  {op:'claim', item:h, key}
 //   {op:'place', key}  {op:'close', atoms:[[key, value]...]}  {op:'reopen', chain:[h...]}  {op:'point', key, target:h}
 import {writeFileSync} from 'node:fs'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit, validateSyntax, coreOf, writeCircuit, wordsOf} = await import(root + 'lib/syntax.mjs')
@@ -247,7 +248,7 @@ export function replay(text, moves) {
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-  const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+  const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
   const labels = readLabels(process.env.SYNTACTIC_DIR || undefined)
   const hist = (h, k, v = 1) => { h[k] = (h[k] ?? 0) + v }
   const bucket = L => L <= 0 ? '0' : L <= 3 ? String(L) : L <= 6 ? '4-6' : '7+'

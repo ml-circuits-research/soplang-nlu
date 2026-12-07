@@ -20,6 +20,9 @@ rest, by reason.
 The records prefix must have been written from <labels.jsonl> with the same flags (prep.py --live [--rp --mwire --parity2]);
 --fail exits 1 on any difference (the fast test in tests/brainvss-e1-parity.test.mjs).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import sys, os, json, argparse, collections
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np, torch
@@ -192,7 +195,7 @@ def main():
                     'the label must be among the options the loop generates, and the context and scores the loop builds must equal the record\'s')
     ap.add_argument('--free', type=int, default=0, help='also read this many messages freely (greedy) and count the silent cuts: the 200-step guard, '
                     'exceptions, readings that do not finish')
-    ap.add_argument('--stations', default=ROOT + '/.local-data/rvss/model/stations.jsonl,' + ROOT + '/.local-data/rvss/model/stations-fresh-f.jsonl')
+    ap.add_argument('--stations', default=LOCAL_DATA + '/rvss/model/stations.jsonl,' + LOCAL_DATA + '/rvss/model/stations-fresh-f.jsonl')
     a_ = ap.parse_args(); set_valid(a_.valid_rules)
     torch.set_num_threads(2)
     rpar = a_.parity2 or a_.reader_parity2

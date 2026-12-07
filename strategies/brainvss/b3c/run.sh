@@ -3,8 +3,9 @@
 # tools/gpu-run.sh; the Python process exits when it is done), grouping search (CPU).
 #   strategies/brainvss/b3c/run.sh [export] [groups] [critic] [search] [v2]      (default: the first four; v2 = B3c v2)
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-B=.local-data/brainvss/b3c; PY=/home/salboaie/nlp-venv/bin/python; H=strategies/brainvss/b3c
+B=$SOP_NLU_LOCAL_DATA/brainvss/b3c; PY=/home/salboaie/nlp-venv/bin/python; H=strategies/brainvss/b3c
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(export groups critic search)
 for s in "${steps[@]}"; do case $s in

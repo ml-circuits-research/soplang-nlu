@@ -10,10 +10,11 @@
 # SKIP_GOALS=1 judges a baseline.<tag>.jsonl written before (the rules of that moment).
 # JUDGE_RULES=<file> judges the wires under another text of the judge's rules (local-wire-judge.mjs --rules).
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd "$(dirname "$0")/../../.."
 O=$1; T=$2; TAGS=${3:-$T}
 RUN=${RUN:-$(basename "$O")}
-S=eval-results/2026-12-04-semantic-goal-1/sample.jsonl
+S=$SOP_NLU_RUNS/2026-12-04-semantic-goal-1/sample.jsonl
 B=tests/benchmark/semantic-goal
 COMMIT=$(git rev-parse --short HEAD)
 READER=${READER:-combvss}

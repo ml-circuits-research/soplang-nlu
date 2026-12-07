@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # brainVSS E1S: fast screens of gate changes (E1S.md). A candidate fine-tunes from e1l-k3 for a quarter of an epoch
 # (470 steps at batch 128, OneCycle max lr 0.005, records v4) and is decoded greedy on a fixed random 500-message subset
-# of the dev split (.local-data/brainvss/e1/dev500.jsonl, made once with random.Random(20261130), never changed).
+# of the dev split ($SOP_NLU_LOCAL_DATA/brainvss/e1/dev500.jsonl, made once with random.Random(20261130), never changed).
 # The baseline is the same quarter-epoch continuation with nothing new (run e1s-base).
 #   screen.sh train <run> [train.py args]            GPU through tools/gpu-run.sh (it queues); teacher-forced table on the whole dev split
 #   screen.sh tf <run> [train.py args of the run]     the teacher-forced dev table of a trained run again (tf-dev.json in the run)
 #   screen.sh table <run> [run ...]                   close / open / key errors and messages with every move right, from the dev tables
 #   screen.sh decode <run> <tag> [decode.py args]   greedy (beam 1, branching 3 nats) on dev500, 2 CPU processes; prints the measures
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e1; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
-O=.local-data/brainvss/e1/screens; ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl; INIT=${INIT:-$E/runs/e1l-k3}; STEPS=${STEPS:-470}
+E=$SOP_NLU_LOCAL_DATA/brainvss/e1; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
+O=$SOP_NLU_LOCAL_DATA/brainvss/e1/screens; ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl; INIT=${INIT:-$E/runs/e1l-k3}; STEPS=${STEPS:-470}
 mkdir -p $O
 case "$1" in
 train)

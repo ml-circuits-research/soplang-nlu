@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # brainVSS B3r: every CPU step, in order (at most 3 CPU processes at a time; the GPU steps are run-gpu.sh).
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-O=.local-data/brainvss/b3r; R=.local-data/rvss/model; B2=.local-data/brainvss/b2; PY=/home/salboaie/nlp-venv/bin/python
+O=$SOP_NLU_LOCAL_DATA/brainvss/b3r; R=$SOP_NLU_LOCAL_DATA/rvss/model; B2=$SOP_NLU_LOCAL_DATA/brainvss/b2; PY=/home/salboaie/nlp-venv/bin/python
 ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl; STB=$ST,$B2/stations-b2.jsonl
-FE=eval-results/2026-11-28-syntax-benchmark-fresh-e; FF=eval-results/2026-11-28-syntax-benchmark-fresh-f
+FE=$SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-e; FF=$SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f
 export CUDA_VISIBLE_DEVICES=""
 step() { [ -s "$1" ] && return 1 || return 0; }      # skip a step whose output exists
 mkdir -p $O/fresh-e $O/feat
 # 1. rVSS a19b n-best (beam 10) and a19b's own reading (beam 4) where no published a19b output exists (fresh e)
-step $O/nbest10-fresh-f.jsonl && $PY strategies/brainvss/b3r/nbest.py $R/vsa2k2hmm-a19b .local-data/rvss/runs/fresh-f/inputs.jsonl $O/nbest10-fresh-f.jsonl --beam 10 --workers 3 --stations $ST
+step $O/nbest10-fresh-f.jsonl && $PY strategies/brainvss/b3r/nbest.py $R/vsa2k2hmm-a19b $SOP_NLU_LOCAL_DATA/rvss/runs/fresh-f/inputs.jsonl $O/nbest10-fresh-f.jsonl --beam 10 --workers 3 --stations $ST
 step $O/fresh-e/inputs.jsonl && node strategies/brainvss/b3r/inputs.mjs $FE $O/fresh-e/inputs.jsonl
 step $O/fresh-e/nbest10.jsonl && $PY strategies/brainvss/b3r/nbest.py $R/vsa2k2hmm-a19b $O/fresh-e/inputs.jsonl $O/fresh-e/nbest10.jsonl --beam 10 --workers 2 --stations $ST
 step $O/fresh-e/nbest4.jsonl && $PY strategies/brainvss/b3r/nbest.py $R/vsa2k2hmm-a19b $O/fresh-e/inputs.jsonl $O/fresh-e/nbest4.jsonl --beam 4 --workers 2 --stations $ST
-step $O/nbest4-fresh-f.jsonl && $PY strategies/brainvss/b3r/nbest.py $R/vsa2k2hmm-a19b .local-data/rvss/runs/fresh-f/inputs.jsonl $O/nbest4-fresh-f.jsonl --beam 4 --workers 2 --stations $ST
+step $O/nbest4-fresh-f.jsonl && $PY strategies/brainvss/b3r/nbest.py $R/vsa2k2hmm-a19b $SOP_NLU_LOCAL_DATA/rvss/runs/fresh-f/inputs.jsonl $O/nbest4-fresh-f.jsonl --beam 4 --workers 2 --stations $ST
 # 2. candidate pools (fresh f: test; fresh e: dev split of the operating points) and the reranker's registry groups
 step $O/pool-fresh-f.jsonl && node --max-old-space-size=8000 strategies/brainvss/b3r/candidates.mjs $FF $O/nbest10-fresh-f.jsonl $FF/rvss.jsonl $O/pool-fresh-f.jsonl $O/pool-fresh-f-circuits.jsonl
 step $O/pool-fresh-e.jsonl && node --max-old-space-size=8000 strategies/brainvss/b3r/candidates.mjs $FE $O/fresh-e/nbest10.jsonl $O/fresh-e/nbest4.jsonl $O/pool-fresh-e.jsonl $O/pool-fresh-e-circuits.jsonl

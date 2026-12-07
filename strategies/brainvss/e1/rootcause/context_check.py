@@ -9,6 +9,9 @@ coordination opens and gathers it): the record does not show it, the decoder doe
 
   python context_check.py <run dir> <out.json> [--limit N]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import sys, json, argparse, collections
 import numpy as np, torch
 sys.path.insert(0, 'strategies/rvss/model'); sys.path.insert(0, 'strategies/brainvss/e1')
@@ -20,10 +23,10 @@ from core import State
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('run'); ap.add_argument('out'); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--kw-first', action='store_true'); ap.add_argument('--data', default='.local-data/brainvss/e1/v3', help='the records (v4: prep.py --live)')
+    ap = argparse.ArgumentParser(); ap.add_argument('run'); ap.add_argument('out'); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--kw-first', action='store_true'); ap.add_argument('--data', default=LOCAL_DATA + '/brainvss/e1/v3', help='the records (v4: prep.py --live)')
     a_ = ap.parse_args()
     torch.set_num_threads(2)
-    E = '.local-data/brainvss/e1'; md = a_.run
+    E = LOCAL_DATA + '/brainvss/e1'; md = a_.run
     ck = torch.load(md + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
     EV = Data(a_.data + '/fresh-f'); W = torch.as_tensor(word_stars(EV.vocab, 1024)); G = torch.as_tensor(gap_stars(EV.gvocab, 1024))
     m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False), rp=a.get('rp', False), starread=a.get('starread', 0),
@@ -31,15 +34,15 @@ def main():
     m.load_state_dict({k: v for k, v in ck['state'].items() if k not in ('W', 'G')}, strict=False); m.eval()
     R = Dc.Reader(md); R.branch_lim = 3
     post = {}
-    for l in open('.local-data/rvss/model/stations-fresh-f.jsonl'):
+    for l in open(LOCAL_DATA + '/rvss/model/stations-fresh-f.jsonl'):
         o = json.loads(l); post[o['key']] = o['post']
     gold = {}
-    for l in open('.local-data/brainvss/b1/fresh-f.jsonl'):
+    for l in open(LOCAL_DATA + '/brainvss/b1/fresh-f.jsonl'):
         o = json.loads(l); gold[o['text']] = o
     texts = json.load(open(a_.data + '/fresh-f.texts.json'))
     order = list(range(len(texts)))
     if a_.kw_first:                 # the messages whose label opens a coordination inside a clause or relation first
-        mc = json.load(open('.local-data/brainvss/rootcause/message-class.json'))
+        mc = json.load(open(LOCAL_DATA + '/brainvss/rootcause/message-class.json'))
         order.sort(key=lambda i: (not mc[texts[i]].startswith('B.'), i))
     if a_.limit: order = order[:a_.limit]
     n_msg = len(order)

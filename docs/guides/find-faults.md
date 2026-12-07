@@ -40,7 +40,7 @@ Prefer rejections from the conversion folders, or analyses by area, over the ben
 Run the formalizer on the same sample into two scratch folders, one before the change and one after:
 
 ```sh
-S=eval-results/conversion/<tab>__<name>/sample.json
+S=$SOP_NLU_RUNS/conversion/<tab>__<name>/sample.json
 node tests/benchmark/syntax/run.mjs <scratch>/before \
   --only spacy --sample $S
 # … make the change (and retrain, if it needs it) …

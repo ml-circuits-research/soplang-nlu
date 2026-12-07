@@ -4,10 +4,11 @@
 # with the hint heads equals the channel alone). Run as the pworker job kind workflows/jobs/segmenter-hints-train.md.
 #   strategies/syntactic-segmenter/train-hints.sh <out-dir> [layers] [epochs] [trunk model dir]
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd "$(dirname "$0")/../.."
-OUT=$1; LAYERS=${2:-1}; EPOCHS=${3:-40}; TRUNK=${4:-.local-data/brainvss/model/combvss-current}
+OUT=$1; LAYERS=${2:-1}; EPOCHS=${3:-40}; TRUNK=${4:-$SOP_NLU_LOCAL_DATA/brainvss/model/combvss-current}
 PY=${PY:-$HOME/nlp-venv/bin/python}
-D=.local-data/syntactic-segmenter/hints
+D=$SOP_NLU_LOCAL_DATA/syntactic-segmenter/hints
 mkdir -p "$OUT"
 [ -s $D/data.jsonl ] || node strategies/syntactic-segmenter/hints-data.mjs $D/data.jsonl
 CUDA_VISIBLE_DEVICES= $PY -u strategies/syntactic-segmenter/hints.py train --trunk "$TRUNK" --data $D/data.jsonl --out "$OUT" \

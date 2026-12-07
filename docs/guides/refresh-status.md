@@ -68,7 +68,7 @@ Commit `docs/STATUS.md`, `docs/status.html` and the changed files under `docs/st
 
 ## Pitfalls
 
-- **The live table reads one folder.** `build.mjs` computes the benchmark table from `eval-results/2026-11-27-syntax-benchmark-random`, with the formalizer files that stand in it now, including reruns. The formalizer files of the first judging are kept in that folder's `first-run/`.
+- **The live table reads one folder.** `build.mjs` computes the benchmark table from `docs/results/2026-11-27-syntax-benchmark-random`, with the formalizer files that stand in it now, including reruns. The formalizer files of the first judging are kept in that folder's `first-run/`.
 - **`status.html` on GitHub shows its source.** GitHub shows the HTML of a private repository as text; open the file in a browser from a local checkout.
 - **Hand-written numbers age.** `now.md` and the journal are written by hand; the computed sections of the page are recomputed at every build. Keep scores out of `now.md`.
 

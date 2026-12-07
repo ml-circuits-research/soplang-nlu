@@ -2,16 +2,17 @@
 // B0), in the format of strategies/rvss/hierarchy-checks/export-trees.mjs (copied here so that rVSS is not changed),
 // with the file each message stands in, in file and row order, so that long texts can be made of consecutive messages.
 //
-//   node strategies/brainvss/b0/export-trees.mjs [out.json]      (default .local-data/brainvss/b0/trees.json)
+//   node strategies/brainvss/b0/export-trees.mjs [out.json]      (default $SOP_NLU_LOCAL_DATA/brainvss/b0/trees.json)
 //
 // Per message: {file, n, words (lowercased), top [wire ids], wires [{t: type/form, amb, a: anchor, w: [[pos, key]],
 // c: [[key, child]], p: [[key, target]]}]}. Labels: tests/benchmark/syntax/lib.mjs readLabels (webmeet-dataset/syntax/train).
 import {writeFileSync, mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit, validateSyntax, wordsOf} = await import(root + 'lib/syntax.mjs')
-const outFile = process.argv[2] ?? root + '.local-data/brainvss/b0/trees.json'
+const outFile = process.argv[2] ?? LOCAL_DATA + '/brainvss/b0/trees.json'
 const labels = readLabels()
 const out = [], skipped = {invalid: 0, cycle: 0}
 let noOrigin = 0

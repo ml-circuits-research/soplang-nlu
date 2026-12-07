@@ -118,7 +118,7 @@ dev splits first, spread over domains, messages that stand alone, no duplicates)
 
 Labels: 15,987 circuits written that pass the checker; 15,767 accepted by the self-check, 216 replaced by the
 judge's correction; 15,983 labels published. Because the self-check is the same model, Codex Astra judged 300 random
-labels independently: 300 accepted ([2026-11-29-nlu-codex](../../eval-results/2026-11-29-nlu-codex/README.md)).
+labels independently: 300 accepted ([2026-11-29-nlu-codex](../results/2026-11-29-nlu-codex/README.md)).
 `syntax/eval/nlu/` is the [official benchmark](../validation/official-benchmark.md).
 
 ## Long texts

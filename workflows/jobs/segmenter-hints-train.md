@@ -9,9 +9,10 @@ the GPU stays with the Qwen server. Progress lines: "ep 3 step 150/2000 ...".
 
 ```json
 {
-  "out": {"type": "path", "default": ".local-data/syntactic-segmenter/hints/h1", "doc": "the output folder"},
+  "out": {"type": "path", "default": "../local-data/soplang-nlu/syntactic-segmenter/hints/h1", "doc": "the output folder"},
   "layers": {"type": "int", "default": 1, "doc": "transformer layers of the heads' own"},
-  "epochs": {"type": "int", "default": 40}
+  "epochs": {"type": "int", "default": 40},
+  "localData": {"type": "path", "default": "../local-data/soplang-nlu", "doc": "the local data folder, SOP_NLU_LOCAL_DATA (this default is the one of lib/local-paths.mjs, relative to the repository root)"}
 }
 ```
 
@@ -24,7 +25,7 @@ bash strategies/syntactic-segmenter/train-hints.sh ${out} ${layers} ${epochs}
 ## inputs
 
 ```json
-{"trunk": ".local-data/brainvss/model/combvss-current/model.pt"}
+{"trunk": "${localData}/brainvss/model/combvss-current/model.pt"}
 ```
 
 ## resources

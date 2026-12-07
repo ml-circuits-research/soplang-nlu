@@ -45,7 +45,7 @@ node tests/benchmark/syntax/run.mjs <run-folder> [options]
 
 | Option | Meaning |
 | --- | --- |
-| `--sample` | a JSON array of `{id, text}`, gzipped or not. Default: the earlier fixed sample, `eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz` |
+| `--sample` | a JSON array of `{id, text}`, gzipped or not. Default: the earlier fixed sample, `$SOP_NLU_RUNS/2026-11-26-fresh-locked-one-percent/sample.json.gz` |
 | `--only` | `spacy,z3`: run only these; a retired strategy runs when named here |
 | `--limit` | `50`: only the first 50 messages |
 | `--reuse` | a folder: take `<folder>/<strategy>.jsonl` when it exists, and check every circuit again. Name the run folder itself to continue a run |
@@ -84,7 +84,7 @@ node tests/benchmark/syntax/judge-prepare.mjs <run-folder> [options]
 Checks a judge's verdict file. `judge-prepare.mjs` copies it into the judging folder; it needs nothing but Node.
 
 ```sh
-node eval-results/<run>/judging/check.mjs [k]
+node $SOP_NLU_RUNS/<run>/judging/check.mjs [k]
 ```
 
 - With `k` it checks `verdicts-<k>.jsonl` against `packet-<k>.jsonl`; without, every packet of the folder.

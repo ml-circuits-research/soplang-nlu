@@ -31,7 +31,7 @@ Kind: Reference. rVSS (`../../rvss/`) is not changed: its decoder is imported (`
 | `run-cpu.sh`, `run-gpu.sh`, `run-gpu2.sh` | every step: CPU, then the GPU jobs one at a time through `tools/gpu-run.sh` |
 | `results/b3r.json` | every measure below |
 
-Large files are in `.local-data/brainvss/b3r/` (git-ignored).
+Large files are in `$SOP_NLU_LOCAL_DATA/brainvss/b3r/` (git-ignored).
 
 ## How it was made
 
@@ -56,7 +56,7 @@ candidates per message.
 
 **Verifiers.**
 
-- ModernBERT holdout-e5 (`.local-data/verifier/models/holdout-e5`). It scored the S and SV candidates of fresh f and fresh e on the CPU: 58,296 circuits in 3 processes. Its training data holds older judgements of 60 fresh-f texts.
+- ModernBERT holdout-e5 (`$SOP_NLU_LOCAL_DATA/verifier/models/holdout-e5`). It scored the S and SV candidates of fresh f and fresh e on the CPU: 58,296 circuits in 3 processes. Its training data holds older judgements of 60 fresh-f texts.
 - brainVSS B2: the twelve guided-score features of the rb-noA route book (`b2/features.py`) on every candidate, with B2's calibration refitted exactly as `b2/calibrate.py` fits it (set A).
 - Their mean.
 

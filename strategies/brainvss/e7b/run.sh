@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# brainVSS E7b: every step, with the exact commands (large files under .local-data/brainvss/e7b/, git-ignored).
-# Reuses E7's code (../e7/) and data (.local-data/brainvss/e7/). At most 3 CPU processes; GPU jobs only through
+# brainVSS E7b: every step, with the exact commands (large files under $SOP_NLU_LOCAL_DATA/brainvss/e7b/, git-ignored).
+# Reuses E7's code (../e7/) and data ($SOP_NLU_LOCAL_DATA/brainvss/e7/). At most 3 CPU processes; GPU jobs only through
 # tools/gpu-run.sh, one at a time.
 #   run.sh decode <model> <inputs> <tag> [decode.py args]   the reader's beam (8) and n-best (8), CPU, 3 processes
 #   run.sh inst <inputs> <decoded> <prefix> [--no-gold]       histories as E1 records
@@ -10,8 +10,9 @@
 #   run.sh parity <model> <prefix> <out.json>                 decoder vs teacher-forced scores
 #   run.sh heldout <model> <tag> <fresh-f|nlu3k> [decode args] decode, records, text stars, chooser comparison, reader readings
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e7; E2=.local-data/brainvss/e7b; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e7; S2=strategies/brainvss/e7b
+E=$SOP_NLU_LOCAL_DATA/brainvss/e7; E2=$SOP_NLU_LOCAL_DATA/brainvss/e7b; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e7; S2=strategies/brainvss/e7b
 ST=$E/stations-e7.jsonl; T=$E/targets-r1.npz
 case "$1" in
 decode)

@@ -5,7 +5,7 @@
 //
 //   node strategies/rvss/eval/accepted.mjs <outputs.jsonl>... [--texts <sample.json.gz or .jsonl with text>] [--json <file>]
 //
-// --texts keeps the messages of that file (e.g. the 1,000 messages of eval-results/2026-11-28-h2h-general, which are
+// --texts keeps the messages of that file (e.g. the 1,000 messages of docs/results/2026-11-28-h2h-general, which are
 // fully judged for spaCy and rVSS g15). Prints, per outputs file: messages, accepted, rejected, unjudged, no circuit,
 // and the same by length.
 import {readFileSync, writeFileSync} from 'node:fs'

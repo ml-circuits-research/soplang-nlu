@@ -1,10 +1,10 @@
 // Refreshes the ADVANCED side of the vibe batches with the spaCy circuits of a newer writer commit.
-//   node tests/benchmark/syntax/vibe/refresh.mjs --commit <sha> [--out eval-results/2026-11-28-hard-half/refresh-<sha>] [--force]
-// 1. a copy of the spaCy strategy's code at <sha> (git archive, which changes nothing) in .local-data/rvss/code/spacy-<sha>;
+//   node tests/benchmark/syntax/vibe/refresh.mjs --commit <sha> [--out $SOP_NLU_RUNS/2026-11-28-hard-half/refresh-<sha>] [--force]
+// 1. a copy of the spaCy strategy's code at <sha> (git archive, which changes nothing) in $SOP_NLU_LOCAL_DATA/rvss/code/spacy-<sha>;
 // 2. strategies/rvss/data/rewrite.mjs writes the circuits of every message from the recorded parses (the parser does not
-//    run again) into .local-data/rvss/spacy-run-0f20f16/rewritten-<sha>.jsonl (skipped when it exists; --force again);
-// 3. for every row of every <file>-advanced.csv of eval-results/2026-11-28-vibe-batches (hmm-rules' circuit `alt`
-//    stays as it was made, .local-data/rvss/hmm-rules-all.jsonl.gz): the new circuit is put in its normal form and the
+//    run again) into $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/rewritten-<sha>.jsonl (skipped when it exists; --force again);
+// 3. for every row of every <file>-advanced.csv of docs/results/2026-11-28-vibe-batches (hmm-rules' circuit `alt`
+//    stays as it was made, $SOP_NLU_LOCAL_DATA/rvss/hmm-rules-all.jsonl.gz): the new circuit is put in its normal form and the
 //    row is sorted again by the rule of prepare.mjs (writtenAlike with 'variants'):
 //      - rows that are now simple go to <file>-simple2.csv (+ .pNN.csv parts of at most 150 rows) in the batches folder; the
 //        -simple files and their verdicts are not touched;
@@ -17,14 +17,15 @@ import {gunzipSync} from 'node:zlib'
 import {execFileSync, spawnSync} from 'node:child_process'
 import {join, dirname, resolve} from 'node:path'
 import {readCsv, writeCsv, packageRoot, normalForm, writtenAlike, readRegistry, lookup} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2)
 const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
 const commit = opt('commit')
 if (!commit) { console.error('Usage: node refresh.mjs --commit <sha> [--out <dir>] [--force]'); process.exit(2) }
-const outDir = resolve(packageRoot, opt('out', `eval-results/2026-11-28-hard-half/refresh-${commit}`))
-const batches = join(packageRoot, 'eval-results/2026-11-28-vibe-batches')
-const rvss = join(packageRoot, '.local-data/rvss')
+const outDir = resolve(packageRoot, opt('out', `${RUNS}/2026-11-28-hard-half/refresh-${commit}`))
+const batches = join(RUNS, '2026-11-28-vibe-batches')
+const rvss = join(LOCAL_DATA, 'rvss')
 const code = join(rvss, 'code/spacy-' + commit)
 const rewritten = join(rvss, `spacy-run-0f20f16/rewritten-${commit}.jsonl`)
 const force = args.includes('--force')
@@ -61,7 +62,7 @@ for (const vf of advancedParts) {
   const numbers = new Map(readCsv(readFileSync(csv, 'utf8')).slice(1).map(c => [Number(c[0]), c[1]]))
   for (const l of readFileSync(vf, 'utf8').split('\n')) { if (!l.trim()) continue; try { const v = JSON.parse(l); if (numbers.has(v.n)) judgedParts.add(numbers.get(v.n)) } catch {} }
 }
-const pilot = join(packageRoot, 'eval-results/2026-11-28-vibe-advanced-pilot/opus')
+const pilot = join(RUNS, '2026-11-28-vibe-advanced-pilot/opus')
 const pilotTexts = new Set()
 if (existsSync(pilot)) for (const f of readdirSync(pilot).filter(f => /-advanced\.p\d+\.csv$/u.test(f)))
   for (const c of readCsv(readFileSync(join(pilot, f), 'utf8')).slice(1)) pilotTexts.add(c[1])

@@ -4,17 +4,18 @@
 // Population: every message of webmeet-dataset/syntax/train outside general/ whose label is missing or has
 // accepted_by "agreement". Messages are found by text only. spaCy's circuit is the newest spaCy writer output
 // (writer at commit 3f13f69 on the parses made at 0f20f16, plus the run of new messages at 3f13f69).
-// Writes .local-data/calibrate/population.jsonl ({text, file, state, label, spacy, spacyCore, labelCore, labelIsSpacy,
+// Writes $SOP_NLU_LOCAL_DATA/calibrate/population.jsonl ({text, file, state, label, spacy, spacyCore, labelCore, labelIsSpacy,
 // inTraining}) and rvss-inputs.jsonl (decode.py inputs) and prints the counts.
 import {createReadStream, createWriteStream, readFileSync, mkdirSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {createGunzip} from 'node:zlib'
 import {readLabels, normalForm, packageRoot} from '../lib.mjs'
 import {input} from '../../../../strategies/rvss/model/io.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
-const out = packageRoot + '/.local-data/calibrate'
+const out = LOCAL_DATA + '/calibrate'
 mkdirSync(out, {recursive: true})
-const spacyFiles = ['.local-data/rvss/spacy-run-0f20f16/rewritten-3f13f69.jsonl', '.local-data/rvss/spacy-run-new-3f13f69/run.jsonl']
+const spacyFiles = [LOCAL_DATA + '/rvss/spacy-run-0f20f16/rewritten-3f13f69.jsonl', LOCAL_DATA + '/rvss/spacy-run-new-3f13f69/run.jsonl']
 const lines = async function* (file) {
   const stream = createReadStream(file)
   for await (const line of createInterface({input: file.endsWith('.gz') ? stream.pipe(createGunzip()) : stream, crlfDelay: Infinity})) if (line.trim()) yield JSON.parse(line)
@@ -32,7 +33,7 @@ const spacy = new Map()
 for (const file of spacyFiles) for await (const row of lines(packageRoot + '/' + file)) if (population.has(row.text) && row.sop && !spacy.has(row.text)) spacy.set(row.text, row.sop)
 // texts the verifier was trained on (any judged circuit of the message): the score of those may be optimistic
 const trained = new Set()
-for await (const row of lines(packageRoot + '/.local-data/verifier/all/train.jsonl')) if (population.has(row.text)) trained.add(row.text)
+for await (const row of lines(LOCAL_DATA + '/verifier/all/train.jsonl')) if (population.has(row.text)) trained.add(row.text)
 
 const counts = {}
 const add = key => { counts[key] = (counts[key] ?? 0) + 1 }

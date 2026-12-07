@@ -47,7 +47,7 @@ in the same calibration, header of `codex/split.mjs`); its bare rejections are n
 where a rejection must come with a valid correction, became the standard.
 
 **Blind spot check of Sol's corrections** (2026-11-28,
-[RESULT.md](../../eval-results/2026-11-28-hard-half/codex-l3/spotcheck/RESULT.md)): 200 corrections drawn at
+[RESULT.md](../results/2026-11-28-hard-half/codex-l3/spotcheck/RESULT.md)): 200 corrections drawn at
 random from the 6,148 valid corrections of level 3 of the hard half. An Opus judge saw the original circuit and
 Codex's correction as A and B in random order, without the key.
 
@@ -68,7 +68,7 @@ corrections were invalid and were not published (commit `a69fc2d`). Every correc
 
 - **Independent check of Sol's labels.** The 15,983 labels of the held-out `syntax/eval/nlu/` set were written and self-checked
   by Sol, which is not an independent measure (the self-check accepted 98.6%). Astra judged 300 random ones in two
-  calls of 150 rows: **300 accepted** (`eval-results/2026-11-29-nlu-codex/astra-check.*`, commit `29f8060`).
+  calls of 150 rows: **300 accepted** (`$SOP_NLU_RUNS/2026-11-29-nlu-codex/astra-check.*`, commit `29f8060`).
 - **Advice and review.** Astra advised on the brainVSS E1 reader
   ([ASTRA-ADVICE.md](../../strategies/brainvss/e1/ASTRA-ADVICE.md)) and reviewed the failed brainVSS experiments
   ([ASTRA-REVIEW.md](../../strategies/brainvss/ASTRA-REVIEW.md)); see [brainVSS: Astra](../brainvss/plan.md).
@@ -86,8 +86,8 @@ corrections were invalid and were not published (commit `a69fc2d`). Every correc
 | General calibration | 1,587 spaCy and 475 rVSS circuits. |
 
 Sources: dataset commits `18eb032f`, `7c2317f3`, `f3c300cb`, `f46b44f5`, `bcc92175`, `d2d22c32`, `dd9a6ca5`;
-[calibration](../../eval-results/2026-11-28-calibration/README.md);
-[codex-remaining](../../eval-results/2026-11-29-codex-remaining/README.md).
+[calibration](../results/2026-11-28-calibration/README.md);
+[codex-remaining](../results/2026-11-29-codex-remaining/README.md).
 
 ## What is not known
 

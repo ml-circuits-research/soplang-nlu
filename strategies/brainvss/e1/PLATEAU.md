@@ -37,7 +37,7 @@ path is then the old one. `E1.phase_params()` / `E1.scalar_params()` follow rVSS
   bit-identical to the commit before.
 - **Two groups at the old rate and warm-up are also bit-identical.**
 - **The parity test passes.**
-- **Commit and snapshot.** Commit f48656f; snapshot `.local-data/brainvss/e1/snap-1713363` (f48656f plus this page's
+- **Commit and snapshot.** Commit f48656f; snapshot `$SOP_NLU_LOCAL_DATA/brainvss/e1/snap-1713363` (f48656f plus this page's
   tool).
 - **One departure from the brief.** B1's memory values `A.V`, `B.V`, `Lm.V` are phase tables, so they are in the phase
   group. rVSS puts its own phase-valued memory values `SV` there too. Only the gate memories' values `G1.V` … `G5.V`
@@ -57,10 +57,10 @@ Tool: `rootcause/plateau.py`.
   samples are fixed draws (seed 20261130) of 2,443 and of 8,000 training messages. e2-k5 saw all of them in its epoch.
 - **The tool reproduces RUNS.md exactly.** e2-k5 in-text close errors 529 / 304, PLACE errors 497; e1l-k4 438 and e2-k6
   540 PLACE errors.
-- **Files.** The per-record dumps and results are in `.local-data/brainvss/e1/plateau/`.
+- **Files.** The per-record dumps and results are in `$SOP_NLU_LOCAL_DATA/brainvss/e1/plateau/`.
 
 ```sh
-P=strategies/brainvss/e1/rootcause/plateau.py; R=.local-data/brainvss/e1/runs; O=.local-data/brainvss/e1/plateau
+P=strategies/brainvss/e1/rootcause/plateau.py; R=$SOP_NLU_LOCAL_DATA/brainvss/e1/runs; O=$SOP_NLU_LOCAL_DATA/brainvss/e1/plateau
 python $P dump $R/e2-k5 $O/e2-k5-dev.npz --set dev --feats --bs 16
 python $P dump $R/e2-k5 $O/e2-k5-train.npz --set train --n 2443 --feats --bs 16
 python $P groups $O/e2-k5-dev.npz $O/e2-k5-train.npz
@@ -163,7 +163,7 @@ Reading: (ii) does not beat (i). It removes 3 errors of 833, and 4 in the single
 ## Where E1 loses to rVSS under teacher forcing, by decision (coordinator, 2026-11-30)
 
 The same 2,581 fresh-f messages and the same count of decisions (rVSS's moves; `result.json`, "moves (as rVSS counts
-decisions)" for E1's `e1l-k4` on records v4; `.local-data/brainvss/b3/runs/heldout-e8/by-decision.json` for the
+decisions)" for E1's `e1l-k4` on records v4; `$SOP_NLU_LOCAL_DATA/brainvss/b3/runs/heldout-e8/by-decision.json` for the
 held-out rVSS). Both read every decision on the label's own state.
 
 | Decision | n | E1 wrong | rVSS wrong | E1's excess |
@@ -193,7 +193,7 @@ nominal is exactly the choice that depends on what follows.
 
 The question from the section above: does E1 lose the word keys and the close atoms because its key vote does not see
 the next word? Frozen e2-k5, v6 records, teacher forcing, CPU only. Tool: `rootcause/lookahead.py` (commits 515290f and
-9b13358). Dumps and results are in `.local-data/brainvss/e1/lookahead/`. Fits use the 8,000 training
+9b13358). Dumps and results are in `$SOP_NLU_LOCAL_DATA/brainvss/e1/lookahead/`. Fits use the 8,000 training
 messages of section c (97,878 PLACE records, 31,997 FORM records); errors are counted on dev (29,379 PLACE, 9,681 FORM).
 
 Short names used here:

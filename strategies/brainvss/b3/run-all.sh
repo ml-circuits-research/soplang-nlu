@@ -2,8 +2,9 @@
 # brainVSS B3: every run, one GPU job at a time through tools/gpu-run.sh (a finished run is skipped).
 #   strategies/brainvss/b3/run-all.sh [run names...]
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-B3=.local-data/brainvss/b3; PY=/home/salboaie/nlp-venv/bin/python; R=.local-data/rvss/model
+B3=$SOP_NLU_LOCAL_DATA/brainvss/b3; PY=/home/salboaie/nlp-venv/bin/python; R=$SOP_NLU_LOCAL_DATA/rvss/model
 T="strategies/brainvss/b3/train.py --data d19nf --dev-split fresh-f --k2 64 --hmm $R/stations.jsonl,$R/stations-fresh-f.jsonl --epochs 2"
 declare -A RUN=(
   [a19b]="--eval-only --by-decision --eval-from $R/vsa2k2hmm-a19b"

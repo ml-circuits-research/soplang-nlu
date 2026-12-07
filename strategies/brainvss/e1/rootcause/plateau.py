@@ -19,6 +19,9 @@ evaluates); the training sample is a fixed random draw (seed 20261130) of the me
                               in-text close errors on dev (first / later, missed / premature), by top wire type and by
                               single-legal-key cases
 CPU only (CUDA_VISIBLE_DEVICES="")."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, math, os, sys, zipfile, struct
 os.environ['CUDA_VISIBLE_DEVICES'] = ''
 import numpy as np, torch, torch.nn as nn
@@ -28,7 +31,7 @@ import model as Mo
 from model import E1, Data, word_stars, gap_stars, polar, NG, NG_RP, XNONE
 from prep import K, KEYS, XT, C_KIND, C_LAB, C_CUR, C_XT, C_MSG
 
-ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'; E = ROOT + '/.local-data/brainvss/e1'
+ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'; E = LOCAL_DATA + '/brainvss/e1'
 TRAIN = E + '/v6/train'
 
 

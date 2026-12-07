@@ -5,6 +5,7 @@
 // Line: {id, text, area, words, gaps, moves}. Messages are found by text. Prints what was left out and why.
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs'
 import {dirname, join} from 'node:path'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {derive, replay, Fail} = await import(join(root, 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs'))
@@ -13,7 +14,7 @@ const {coreOf, readerInput} = await import(root + 'lib/syntax.mjs')
 const [what, ...rest] = process.argv.slice(2)
 const outFile = rest.at(-1)
 // R0B_SAMPLE: another sample file (default: fresh f); its messages outside webmeet/general (nlu/...) count as area general
-const sample = readSample(process.env.R0B_SAMPLE ?? root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
+const sample = readSample(process.env.R0B_SAMPLE ?? RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
 let circuitOf
 if (what === 'gold') { const labels = readLabels(); circuitOf = text => labels.get(text)?.label }
 else if (what === 'circuits') {

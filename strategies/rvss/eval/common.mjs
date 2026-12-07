@@ -8,12 +8,13 @@ import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {normalForm, relaxedCore, agreementKey} from '../../../tests/benchmark/syntax/lib.mjs'
 import {validateSyntax, wordsOf} from '../../../lib/syntax.mjs'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const packageRoot = resolve(here, '../../..')
 export const datasetRoot = resolve(packageRoot, '../webmeet-dataset')
-export const benchmarkDir = join(packageRoot, 'eval-results/2026-11-27-syntax-benchmark-random')
-export const localData = join(packageRoot, '.local-data/rvss')
+export const benchmarkDir = join(RUNS, '2026-11-27-syntax-benchmark-random')
+export const localData = join(LOCAL_DATA, 'rvss')
 
 /** Rows of a .jsonl, .jsonl.gz, .json or .json.gz file (gzip is recognised by its magic bytes, not by the name). */
 export function readRows(file) {

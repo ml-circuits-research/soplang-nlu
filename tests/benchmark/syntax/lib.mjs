@@ -11,10 +11,11 @@ import {validateSyntax, parseCircuit, writeCircuit, coreOf, schema, wordsOf} fro
 import {checkPacket, packetNumbers} from './check.mjs'
 import {SYNTAX_TRAIN, SYNTAX_VERDICTS} from '../../../lib/dataset-paths.mjs'
 import {SHARDS, isCache, shardsIn, readCache, appendJudgments, judgeId, judgeName, splitRun, fullRun} from '../../../lib/verdict-cache.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const packageRoot = resolve(here, '../../..')
-export const sampleFile = join(packageRoot, 'eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz')
+export const sampleFile = join(RUNS, '2026-11-26-fresh-locked-one-percent/sample.json.gz')
 export const defaultRegistryDir = SYNTAX_VERDICTS
 export const defaultSyntacticDir = SYNTAX_TRAIN
 /**

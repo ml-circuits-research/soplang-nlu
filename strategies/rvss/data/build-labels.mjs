@@ -38,14 +38,15 @@ import {createGunzip, gzipSync, gunzipSync} from 'node:zlib'
 import {execFileSync} from 'node:child_process'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const args = process.argv.slice(2)
 const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
 const many = name => args.flatMap((a, i) => a === '--' + name ? [args[i + 1]] : [])
 const dataset = resolve(opt('dataset', join(repo, '../webmeet-dataset')))
-const setsDir = resolve(opt('sets', join(repo, '.local-data/rvss')))
-const out = resolve(opt('out', join(repo, '.local-data/rvss/at-labels')))
+const setsDir = resolve(opt('sets', join(LOCAL_DATA, 'rvss')))
+const out = resolve(opt('out', join(LOCAL_DATA, 'rvss/at-labels')))
 const ALL = args.includes('--all'), SPACY_FIRST = args.includes('--spacy-first')
 const {readRegistry, normalForm, readSample} = await import(join(repo, 'tests/benchmark/syntax/lib.mjs'))
 const {messagesOf} = await import(join(repo, 'strategies/rvss/data/run-spacy.mjs'))

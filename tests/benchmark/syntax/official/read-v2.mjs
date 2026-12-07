@@ -4,6 +4,7 @@ import {join, resolve} from 'node:path'
 import {homedir,tmpdir} from 'node:os'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {readJson, readJsonl, readSample, packageRoot} from '../lib.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
 const [folder, name, part, shard = '0/1'] = process.argv.slice(2)
 const [index, count] = shard.split('/').map(Number)
@@ -15,8 +16,8 @@ const root = resolve(process.env.OFFICIAL_READER_ROOT ?? packageRoot)
 const trf = join(homedir(), 'models/sop-nlu-trf')
 Object.assign(process.env, {CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1', MKL_NUM_THREADS: '1',
   SOP_STATIONS: 'webmeet-2026-11-27', SOP_NLU_BRAINVSS_READINGS: '1',
-  SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? join(packageRoot,'.local-data/brainvss/model/v10-ka-c7-slim'),
-  SOP_NLU_RVSS_MODEL: process.env.SOP_NLU_RVSS_MODEL ?? join(packageRoot,'.local-data/rvss/model/vsa2k2hmm-d20-e8'),
+  SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? join(LOCAL_DATA, 'brainvss/model/v10-ka-c7-slim'),
+  SOP_NLU_RVSS_MODEL: process.env.SOP_NLU_RVSS_MODEL ?? join(LOCAL_DATA, 'rvss/model/vsa2k2hmm-d20-e8'),
   SOP_NLU_SYNTAX_PYTHON: join(trf,'python-trf-one'),
   SOP_NLU_SYNTAX_MODEL: join(trf,'venv/lib/python3.12/site-packages/en_core_web_trf/en_core_web_trf-3.8.0')})
 if (!existsSync(join(process.env.SOP_NLU_BRAINVSS_MODEL,'first-reading.json'))) throw Error('Installed selector required')

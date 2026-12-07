@@ -36,7 +36,7 @@ The exact definitions are on [Levels L0-L10 and GOAL](../evaluation/levels.md); 
 
 **GOAL** is the share of all messages at L8, L9 or L10. A message whose circuit still waits for a judge is not
 counted, so GOAL can only rise while circuits wait. Grades as the four-readers run counts them:
-[analysis.md](../../eval-results/2026-11-29-fresh-f-four-readers/analysis.md).
+[analysis.md](../results/2026-11-29-fresh-f-four-readers/analysis.md).
 
 ## Judged against exact
 
@@ -50,7 +50,7 @@ Two ways to score a reader, and they give very different numbers:
 On fresh sample f, the rVSS that never saw the texts was exact on 67.1% of webmeet messages and 72.3% of general
 ones, but judged acceptable on 86.6% and 88.1% (Astra's review,
 [ASTRA-REVIEW.md](../../strategies/brainvss/ASTRA-REVIEW.md); levels in
-[table.md](../../eval-results/2026-11-29-fresh-f-four-readers/table.md)). Exact match is useful as a fast
+[table.md](../results/2026-11-29-fresh-f-four-readers/table.md)). Exact match is useful as a fast
 development signal (no judge needed); GOAL is the score that counts, because a reader may write a different
 circuit that is just as right. In B3r, 310 of the reranker's 443 "wrong" choices were circuits the registry
 already held as accepted ([b3r/README.md](../../strategies/brainvss/b3r/README.md)).

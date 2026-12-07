@@ -4,7 +4,7 @@
 //   node strategies/rvss/data/build-sets.mjs --run <run.jsonl | rewritten.jsonl> --commit <spaCy commit>
 //        [--dataset <webmeet-dataset>] [--out <folder>] [--parses [<run.jsonl the parses come from>]]
 //
-// Writes into <out> (default .local-data/rvss):
+// Writes into <out> (default $SOP_NLU_LOCAL_DATA/rvss):
 //   spacy-silver.jsonl.gz   every message: {text, file, row, sop, error, ms}; sop null where the strategy gave none
 //   spacy-parses-by-text.jsonl.gz   (--parses) the parser's output per message {text, parse, file, row}: text is the key; file and row are information only (see run-spacy.mjs)
 //   distill.jsonl.gz        every message outside the benchmark with a spaCy circuit:
@@ -30,6 +30,7 @@ import {execFileSync} from 'node:child_process'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {messagesOf, csvFilesOf} from './run-spacy.mjs'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const args = process.argv.slice(2)
@@ -37,8 +38,8 @@ const opt = (name, fallback) => { const at = args.indexOf('--' + name); return a
 const runFile = resolve(opt('run')), commit = opt('commit')
 if (!runFile || !commit) { console.error('--run and --commit are required'); process.exit(2) }
 const dataset = resolve(opt('dataset', join(repo, '../webmeet-dataset')))
-const out = resolve(opt('out', join(repo, '.local-data/rvss')))
-const benchDir = join(repo, 'eval-results/2026-11-27-syntax-benchmark-random')
+const out = resolve(opt('out', join(LOCAL_DATA, 'rvss')))
+const benchDir = join(RUNS, '2026-11-27-syntax-benchmark-random')
 const {readRegistry, lookup, normalForm} = await import(join(repo, 'tests/benchmark/syntax/lib.mjs'))
 mkdirSync(out, {recursive: true})
 const t0 = performance.now()

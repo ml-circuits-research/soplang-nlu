@@ -11,12 +11,12 @@ from pathlib import Path
 here = Path(__file__).resolve().parent
 repo = here.parents[3]
 run = Path(sys.argv[1]).resolve()
-protocol = repo/'.local-data/official'/run.name/'frozen-c1ca223/tests/benchmark/syntax'
+protocol = Path(LOCAL_DATA)/'official'/run.name/'frozen-c1ca223/tests/benchmark/syntax'
 rubric = protocol/'rules.md'
 rule_hash = hashlib.sha256(rubric.read_bytes()).hexdigest()
 if rule_hash != 'af788036606f0a4b1f3dfab1c79a6101a53ab40c97e89a6a6bae4c491d99740b':
     raise ValueError('Frozen v2 rubric checksum mismatch')
-scratch = repo/'.local-data/official'/run.name/('codex-'+rule_hash[:12])
+scratch = Path(LOCAL_DATA)/'official'/run.name/('codex-'+rule_hash[:12])
 scratch.mkdir(parents=True,exist_ok=True)
 target = run/'judging/verdicts.jsonl'
 

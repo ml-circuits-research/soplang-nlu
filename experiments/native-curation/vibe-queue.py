@@ -1,4 +1,7 @@
 """Convert unannotated WebMeet texts and publish static-only conversion shards."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse
 from collections import defaultdict
 import fcntl
@@ -124,7 +127,7 @@ def main():
     root = Path(__file__).resolve().parents[2]
     backend, model, prefix, default_width = BACKENDS[a.backend]
     if a.reserved_only:
-        benchmark = root / "eval-results/2026-11-26-prospective-ownership-one-percent/source-review"
+        benchmark = Path(RUNS) / "2026-11-26-prospective-ownership-one-percent/source-review"
         if not (benchmark / "candidate-review-summary.json").is_file():
             p.error("Finish scoring the frozen holdout before converting its reserved texts")
     queue.mkdir(parents=True, exist_ok=True)

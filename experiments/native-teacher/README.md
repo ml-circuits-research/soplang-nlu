@@ -5,7 +5,7 @@ Select 64 exact sources by sorting the sealed 500 rank-train identifiers by SHA-
 Run from the repository root using the pinned knowledge installation and the proposal pool archive.
 
 ```sh
-archive="$PWD/eval-results/2026-11-26-neuro-selector-proposal-pools/train"
+archive="$SOP_NLU_RUNS/2026-11-26-neuro-selector-proposal-pools/train"
 work=/absolute/path/to/new-output-directory
 knowledge=/absolute/path/to/sop-knowledge-worlds
 node experiments/native-teacher/teach.mjs "$archive" "$work" "$knowledge"

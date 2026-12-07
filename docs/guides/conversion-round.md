@@ -8,7 +8,7 @@ A conversion round takes one or more files of `webmeet-dataset/legacy/semantic/`
 
 **Note.** Every semantic file now has its syntactic file, so `round.mjs plan` reports "No source file is left for a round", and `start --files` refuses a file that has one. A round is for new source files. The rewrite step (step 5) and the write step (step 6) also serve the folders of the [batch conversion](batch-conversion.md).
 
-`<round>` below is a new folder under `eval-results/`, for example `eval-results/<date>-round-03`. All options: [Conversion tools](../reference/conversion-tools.md).
+`<round>` below is a new folder under `$SOP_NLU_RUNS`, for example `$SOP_NLU_RUNS/<date>-round-03`. All options: [Conversion tools](../reference/conversion-tools.md).
 
 ## Step 1: plan and start
 

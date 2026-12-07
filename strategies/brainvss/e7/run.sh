@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# brainVSS E7: every step, with the exact commands (large files under .local-data/brainvss/e7/, git-ignored).
+# brainVSS E7: every step, with the exact commands (large files under $SOP_NLU_LOCAL_DATA/brainvss/e7/, git-ignored).
 # At most 3 CPU processes at a time; GPU jobs only through tools/gpu-run.sh, one at a time.
 #   run.sh groups            the registry's groups (accepted readings, judged rejections, one-edit variants), 3 shards
 #   run.sh gap               step 1: the gap test of the fixed circuit stars
@@ -10,8 +10,9 @@
 #   run.sh train <run> [train.py args]       GPU
 #   run.sh pool <fresh-f|nlu>                locked pools (spaCy, held-out rVSS, their one-edit variants) and their S*
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e7; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e7
+E=$SOP_NLU_LOCAL_DATA/brainvss/e7; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e7
 G=$E/groups-reg.part0.jsonl,$E/groups-reg.part1.jsonl,$E/groups-reg.part2.jsonl
 ST=$E/stations-e7.jsonl
 case "$1" in

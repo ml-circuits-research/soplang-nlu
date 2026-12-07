@@ -1,5 +1,5 @@
 // Measures one strategy's circuits on the 1,831 messages of the 1% benchmark
-// (eval-results/2026-11-27-syntax-benchmark-random), the same way for every run of rvss and for the baselines.
+// (docs/results/2026-11-27-syntax-benchmark-random), the same way for every run of rvss and for the baselines.
 //
 //   node strategies/rvss/eval/evaluate-benchmark.mjs <outputs.jsonl> [--name <name>] [--reference <file>]
 //        [--out-dir <folder>] [--registry <folder>] [--syntactic <folder>] [--quiet]
@@ -23,7 +23,7 @@
 //      length; and against the reference strategy on the messages where both circuits have a verdict;
 //   5. the unjudged circuits, each distinct (message, core) once, in normal form, as packet lines {n, text, sop}
 //      for judges: <out-dir>/unjudged.jsonl.
-// Writes <out-dir>/summary.json and <out-dir>/summary.md (default out-dir: .local-data/rvss/eval/benchmark/<name>/).
+// Writes <out-dir>/summary.json and <out-dir>/summary.md (default out-dir: $SOP_NLU_LOCAL_DATA/rvss/eval/benchmark/<name>/).
 // Reads only; nothing in the benchmark folder or the dataset is written.
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {basename, join, resolve} from 'node:path'

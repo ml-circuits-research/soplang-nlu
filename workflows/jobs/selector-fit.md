@@ -1,7 +1,7 @@
 # selector-fit
 
 Fits brainVSS's first-reading selector on scored candidate features and the judged verdicts
-(`eval-results/2026-12-06-reranker/fit.py <scored> <verdicts> <fit.json> all`), then writes the selector into the model folder
+(`run-scripts/2026-12-06-reranker/fit.py <scored> <verdicts> <fit.json> all`), then writes the selector into the model folder
 as `first-reading.json` (segmenter `.`), as evaluate-c24.sh step 2 does. CPU only.
 
 ## parameters
@@ -19,7 +19,7 @@ as `first-reading.json` (segmenter `.`), as evaluate-c24.sh step 2 does. CPU onl
 ## command
 
 ```bash
-/home/salboaie/nlp-venv/bin/python eval-results/2026-12-06-reranker/fit.py ${scored} ${verdicts} ${fit} all > ${log} 2>&1
+/home/salboaie/nlp-venv/bin/python run-scripts/2026-12-06-reranker/fit.py ${scored} ${verdicts} ${fit} all > ${log} 2>&1
 /home/salboaie/nlp-venv/bin/python -c "import json,sys; r=json.load(open(sys.argv[1])); s=r['selector']; s['segmenter']='.'; json.dump(s, open(sys.argv[2]+'/first-reading.json','w'), indent=2)" ${fit} ${model}
 ```
 

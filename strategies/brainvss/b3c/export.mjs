@@ -2,13 +2,13 @@
 // as holding trees (the tree builder is copied from b0/export-trees.mjs, which is a script, so that B0 is not changed).
 //
 //   node --max-old-space-size=12000 strategies/brainvss/b3c/export.mjs [out.jsonl]
-//        (default .local-data/brainvss/b3c/messages.jsonl)
+//        (default $SOP_NLU_LOCAL_DATA/brainvss/b3c/messages.jsonl)
 //
 // Accepted circuits of a message: its label (webmeet-dataset/syntax/train, readLabels: accepted_by judge, written,
 // agreement or plausible) and every circuit of the judged registry (syntax/verdicts/*.jsonl) whose
 // newest line (readRegistry: newest line per text and core) is accepted. Rejected circuits: registry circuits whose
 // newest line is rejected and whose core is no accepted circuit's core.
-// Held out: the texts of fresh sample f (eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz), by text and
+// Held out: the texts of fresh sample f ($SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz), by text and
 // by text equal up to case and spaces; for those messages the circuits of rVSS a19b and spaCy on that sample
 // (rvss.jsonl, spacy.jsonl there) are exported too, for the grouping comparison.
 //
@@ -17,11 +17,12 @@
 // A tree: {top [wire], wires [{t, amb, a, w [[pos, key]], c [[key, child]], p [[key, target]]}]} as in B0.
 import {writeFileSync, mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readRegistry, normalForm, readJsonl, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit, validateSyntax, wordsOf} = await import(root + 'lib/syntax.mjs')
-const outFile = process.argv[2] ?? root + '.local-data/brainvss/b3c/messages.jsonl'
-const freshDir = root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/'
+const outFile = process.argv[2] ?? LOCAL_DATA + '/brainvss/b3c/messages.jsonl'
+const freshDir = RUNS + '/2026-11-28-syntax-benchmark-fresh-f/'
 
 // the holding tree of one valid circuit (b0/export-trees.mjs); null when the circuit is invalid or has a holding cycle
 function treeOf(text, sop) {

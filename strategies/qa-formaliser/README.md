@@ -2,7 +2,7 @@
 
 Status (2026-12-05): **experimental**. A syntax reader that does not ask a language model to write a circuit. It asks
 four short questions instead. Code reads the answers, fills in the keys and checks the circuit with `validateSyntax`.
-Results: [eval-results/2026-12-05-qa-formaliser/README.md](../../eval-results/2026-12-05-qa-formaliser/README.md).
+Results: [docs/results/2026-12-05-qa-formaliser/README.md](../../docs/results/2026-12-05-qa-formaliser/README.md).
 
 ## Why
 
@@ -56,7 +56,7 @@ unanimity to pick the circuits that can be trusted, and send the rest to a repai
 
 ```sh
 # the dev and measurement sets (judged training rows of webmeet-dataset real-segments; never evaluation texts)
-node strategies/qa-formaliser/dev-set.mjs eval-results/2026-12-05-qa-formaliser 10 25
+node strategies/qa-formaliser/dev-set.mjs $SOP_NLU_RUNS/2026-12-05-qa-formaliser 10 25
 # formalise and score by exact core, by length bucket (answers cached in <out>/cache, a ledger of tokens and seconds)
 node strategies/qa-formaliser/run.mjs <rows.jsonl> <out> --model=agy:gemini-4-hydrogen-low
 node strategies/qa-formaliser/run.mjs <rows.jsonl> <out> --models=vibe:deepseek-v4-1-flash-1017,agy:gemini-4-hydrogen-low,local:qwen4-35b-a3b
@@ -85,7 +85,7 @@ From the library (four calls per text, slow): `createReader({strategy: qaFormali
 | `lib.mjs` | The cached model call with a ledger (`call-worker.mjs` runs the synchronous routes in a child process), buckets, matching by core. |
 | `run.mjs`, `probe.mjs`, `agree.mjs`, `judge.mjs`, `score-readers.mjs`, `show.mjs`, `self-test.mjs`, `roundtrip.mjs`, `dev-set.mjs` | The tools above. |
 | `index.mjs` | The reader strategy for `createReader`. |
-| `pipeline.mjs`, `run-pipeline.mjs` | The label pipeline: every question to every engine, unanimous units kept, disputed regions sent to a repair question with closed choices (two engines must agree), code checks; results in [eval-results/2026-12-05-qa-pipeline](../../eval-results/2026-12-05-qa-pipeline/README.md). |
+| `pipeline.mjs`, `run-pipeline.mjs` | The label pipeline: every question to every engine, unanimous units kept, disputed regions sent to a repair question with closed choices (two engines must agree), code checks; results in [docs/results/2026-12-05-qa-pipeline](../../docs/results/2026-12-05-qa-pipeline/README.md). |
 
 ## Design notes
 

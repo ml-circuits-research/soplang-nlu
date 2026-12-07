@@ -6,7 +6,7 @@ pretrain-corpus.mjs.
 Sources (all read locally from Parquet; nothing is downloaded and no dataset script is run):
   wildchat  WildChat-1M (allenai, revision 7d6490e, ODC-BY 1.0), all 14 shards: every English user and assistant turn of
             a conversation that is English, not toxic, not redacted. Checksums against the Hugging Face tree. Read from
-            .local-data/sources/wildchat/ (the shards and tree.json; .local-data/sources/README.md), or SOP_NLU_WILDCHAT.
+            $SOP_NLU_LOCAL_DATA/sources/wildchat/ (the shards and tree.json; $SOP_NLU_LOCAL_DATA/sources/README.md), or SOP_NLU_WILDCHAT.
   oasst2    OpenAssistant oasst2 (Apache-2.0), train split only: every English message not deleted, of a tree with no
             message held by an evaluation or real-text set.
   gsm8k     GSM8K main (MIT), train split only: question and answer (calculator annotations <<...>> removed).
@@ -16,12 +16,15 @@ Left out by source id (whole conversation / tree / row):
     tools/real-turns/select.py: sha256('official-real-2\\0wildchat\\0<hash>')[:8] mod 10 == 0), on every shard;
   - oasst2 validation (the real-turn evaluation split), GSM8K test (its evaluation split);
   - every 32-hex id, UUID and GSM8K row id ('train/N') written anywhere in the evaluation and real-text folders
-    (webmeet-dataset nlu/, syntax/train/general/real-*; soplang-nlu eval-results/*official*, *benchmark*,
+    (webmeet-dataset nlu/, syntax/train/general/real-*; soplang-nlu $SOP_NLU_RUNS/*official*, *benchmark*,
     *public-prompts*, *real-segments-dev*, 2026-12-05-qa-formaliser): the measured real segments come from these turns.
 
-  ~/nlp-venv/bin/python -I strategies/syntactic-segmenter/pretrain-extract.py --out .local-data/segmenter-pretrain/docs
+  ~/nlp-venv/bin/python -I strategies/syntactic-segmenter/pretrain-extract.py --out $SOP_NLU_LOCAL_DATA/segmenter-pretrain/docs
 Output: <out>/<source>.jsonl rows {src, group, id, role, text}; <out>/extract-stats.json.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../lib'))
+from local_paths import LOCAL_DATA, RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, hashlib, json, os, re, sys, time
 from pathlib import Path
 import pyarrow.parquet as pq
@@ -29,8 +32,8 @@ import pyarrow.parquet as pq
 HERE = Path(__file__).resolve().parent
 NLU = HERE.parents[1]
 DATA = NLU.parent / 'webmeet-dataset'
-WILDCHAT = Path(os.environ.get('SOP_NLU_WILDCHAT') or NLU / '.local-data/sources/wildchat')
-REAL = NLU / '.local-data/official/real-import'
+WILDCHAT = Path(os.environ.get('SOP_NLU_WILDCHAT') or Path(LOCAL_DATA) / 'sources/wildchat')
+REAL = Path(LOCAL_DATA) / 'official/real-import'
 
 HEX = re.compile(r'(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])')
 UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
@@ -38,9 +41,9 @@ GSM = re.compile(r'(?<![\w/])(train|test)/(\d+)(?!\d)')
 
 
 def ref_dirs():
-    ev = NLU / 'eval-results'
+    ev = Path(RUNS)
     # every folder named eval of the dataset (the rule of lib/dataset-paths.mjs), the real-text sets, the held-out
-    # eval-results folders (HELD_OUT_OUTSIDE of lib/dataset-paths.mjs)
+    # run folders of SOP_NLU_RUNS (HELD_OUT_OUTSIDE of lib/dataset-paths.mjs)
     out = [DATA / 'syntax/eval', DATA / 'semantic-goal/eval'] + sorted(p for p in (DATA / 'syntax/train/general').iterdir() if p.name.startswith('real-'))
     out += sorted(p for p in ev.iterdir() if re.search(r'official|benchmark|public-prompts|real-segments-dev', p.name))
     out.append(ev / '2026-12-05-qa-formaliser')

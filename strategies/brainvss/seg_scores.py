@@ -1,7 +1,7 @@
 """Agreement of candidate circuits with the syntacticSegmenter (strategies/syntactic-segmenter), a feature of the
 first-reading selector: per head, the sum over words of the log probability the segmenter gives to the candidate's own
 per-word labels (labels.mjs wordLabels: role tag, value start, noun-phrase boundary, slot, tie pointers).
-Used by worker.py (request {seg: {words, gaps, labels}, segmenter: dir}) and eval-results/2026-12-06-reranker/segscore.py."""
+Used by worker.py (request {seg: {words, gaps, labels}, segmenter: dir}) and run-scripts/2026-12-06-reranker/segscore.py."""
 import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -5,7 +5,7 @@
 //        [--qa-engine=agy:gemini-4-hydrogen-low] [--qa-cache=<dir>]
 // --attach-all=1: use the attach answer of every piece (models trained on cut-from-circuit data).
 // --segmenter=<dir>: cut with the cut head of syntacticSegmenter (strategies/syntactic-segmenter/cut.mjs; a fold folder
-// such as .local-data/syntactic-segmenter/f0) in place of the tiny cutter; use it with --attach-all=1.
+// such as $SOP_NLU_LOCAL_DATA/syntactic-segmenter/f0) in place of the tiny cutter; use it with --attach-all=1.
 // --max: merge pieces back along their attachments up to that many words (cut-then-read mergePieces); default 0.
 // Writes <out>/cuts.jsonl and <out>/readings-<reader>.jsonl ({id, text, bucket, sop, valid, problems, pieces}).
 import {writeFileSync, mkdirSync} from 'node:fs'
@@ -17,6 +17,7 @@ import {readJsonl} from '../qa-formaliser/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {writeForms, formText, backToPiece, formItems} from './standalone.mjs'
 import {segmenterCut} from '../syntactic-segmenter/cut.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const [rowsFile, out] = args.filter(a => !a.startsWith('--'))
@@ -68,7 +69,7 @@ for (const r of rows) for (const p of cuts.get(r.id).pieces) if (p.kind !== 'lit
 const readingsBy = {}
 if (readers.some(x => x.startsWith('brainvss'))) {
   Object.assign(process.env, {CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '2', SOP_NLU_BRAINVSS_READINGS: '1',
-    SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? joinPath(nlu, '.local-data/brainvss/model/current'),
+    SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? joinPath(LOCAL_DATA, 'brainvss/model/current'),
     SOP_NLU_BRAINVSS_PYTHON: process.env.SOP_NLU_BRAINVSS_PYTHON ?? py})
   const {createReader} = await import('../../lib/index.mjs')
   const {brainvss} = await import('../brainvss/index.mjs')

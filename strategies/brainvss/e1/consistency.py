@@ -1,5 +1,8 @@
 """brainVSS E1: are the decoder's contexts the training records'? Walk the gold moves of 5 fresh-f messages through decode.py
 and compare the open-gate logits with the training forward's (max abs difference per word).  python consistency.py <run dir>"""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import sys, json, torch, numpy as np
 sys.path.insert(0, 'strategies/rvss/model'); sys.path.insert(0, 'strategies/brainvss/e1')
 import train as T, importlib.util
@@ -8,15 +11,15 @@ from model import E1, Data, word_stars, gap_stars
 from prep import K, C_KIND, C_LAB, C_STOK, C_MSG
 from core import State
 torch.set_num_threads(2)
-E='.local-data/brainvss/e1'; md=sys.argv[1]
+E=LOCAL_DATA + '/brainvss/e1'; md=sys.argv[1]
 ck=torch.load(md+'/model.pt', map_location='cpu', weights_only=False); a=ck['args']
 EV=Data(E+'/v3/fresh-f'); W=torch.as_tensor(word_stars(EV.vocab,1024)); G=torch.as_tensor(gap_stars(EV.gvocab,1024))
 m=E1(1024,W,G,holder=a.get('holder',False),stack=a.get('stack',False)); m.load_state_dict({k:v for k,v in ck['state'].items() if k not in ('W','G')}, strict=False); m.eval()
 R=Dc.Reader(md); R.branch_lim=3
 post={}
-for l in open('.local-data/rvss/model/stations-fresh-f.jsonl'):
+for l in open(LOCAL_DATA + '/rvss/model/stations-fresh-f.jsonl'):
     o=json.loads(l); post[o['key']]=o['post']
-gold=[json.loads(l) for l in open('.local-data/brainvss/b1/fresh-f.jsonl')]
+gold=[json.loads(l) for l in open(LOCAL_DATA + '/brainvss/b1/fresh-f.jsonl')]
 diffs=[]
 for mi in range(5):
     o=gold[mi]

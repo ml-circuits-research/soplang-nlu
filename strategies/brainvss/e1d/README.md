@@ -7,9 +7,9 @@ it gives what was done, the numbers, every simplification, and the commands. Kin
 [../README.md](../README.md) (B1, B2).
 
 Fresh sample f has 2,592 messages (1,892 webmeet, 700 general). Its texts were held out of every brainVSS training and of
-the held-out rVSS (`.local-data/brainvss/b3/rvss-nf.jsonl`). Nothing below was tuned on fresh f. "Acceptable" means
+the held-out rVSS (`$SOP_NLU_LOCAL_DATA/brainvss/b3/rvss-nf.jsonl`). Nothing below was tuned on fresh f. "Acceptable" means
 judged level L8, L9 or L10: `levelOf` in `tests/benchmark/syntax/lib.mjs`, with the registry, the four-readers run
-(`eval-results/2026-11-29-fresh-f-four-readers`) and this experiment's Codex verdicts. The Codex judge was
+(`docs/results/2026-11-29-fresh-f-four-readers`) and this experiment's Codex verdicts. The Codex judge was
 `judge-batch.mjs --mode full --rows 150`, gpt-6.2-sol medium, at most 3 processes.
 
 ## Results in short
@@ -258,7 +258,7 @@ reading 1).
 | --- | --- |
 | fit split for "one reading suffices" | No judged messages other than fresh f have a held-out rVSS reading (the held-out rVSS trained on every other text). The fit used fresh e (set-A texts), where rVSS is a17, which had trained on those texts, so rVSS is stronger there than on fresh f. B2's route book never saw set A, but B2's 12-weight calibration was fit on set A's registry judgments, which include fresh e's. ModernBERT holdout-e5 was trained without fresh e |
 | threshold target | t keeps the disagreement singles at ≤2% on the fit split, a portable target. The overall rate also includes agreement singles, which differ between the two samples |
-| judging | One Codex judge per circuit, not blind across readers (each circuit judged alone, without the other reader's circuit). 5 circuits whose full-mode corrections were invalid were judged in verdict-only mode. This experiment's verdicts are in `.local-data/brainvss/e1d/*/judging*` and are not published to the registry |
+| judging | One Codex judge per circuit, not blind across readers (each circuit judged alone, without the other reader's circuit). 5 circuits whose full-mode corrections were invalid were judged in verdict-only mode. This experiment's verdicts are in `$SOP_NLU_LOCAL_DATA/brainvss/e1d/*/judging*` and are not published to the registry |
 | B2 features | Recomputed for every circuit with this experiment's station posteriors. They agree with B2's earlier features within 0.032 on the 2,296 shared circuits. ModernBERT scores agree within 2e-5 |
 | attachment boundaries | Only relations opened right after a placed word, under a nominal on top with a head and nothing held aside. Destinations deeper than the holder (397 on fresh f) are left out. The holder skips relations in between |
 | scorer data | Every 8th training message (29,925 messages, 35,012 boundaries), not the full set. Features come from E1c's frozen kinds and route book. The lexical identity is a hashed embedding (16,384 buckets, 8 dimensions) |
@@ -272,17 +272,17 @@ reading 1).
 ## Commands
 
 ```sh
-B=.local-data/brainvss; D=$B/e1d/b2; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl
-F=eval-results/2026-11-28-syntax-benchmark-fresh-f; E=eval-results/2026-11-28-syntax-benchmark-fresh-e
+B=$SOP_NLU_LOCAL_DATA/brainvss; D=$B/e1d/b2; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl
+F=$SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f; E=$SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-e
 # 1. readings, levels, circuits to judge; verifiers; the decision
-node --max-old-space-size=24000 strategies/brainvss/e1d/circuits.mjs eval-results/2026-11-29-fresh-f-four-readers $F/spacy.jsonl $B/b3/rvss-nf.jsonl $D/fresh-f --parts $D/judging-f --write-parts 1
+node --max-old-space-size=24000 strategies/brainvss/e1d/circuits.mjs $SOP_NLU_RUNS/2026-11-29-fresh-f-four-readers $F/spacy.jsonl $B/b3/rvss-nf.jsonl $D/fresh-f --parts $D/judging-f --write-parts 1
 node --max-old-space-size=24000 strategies/brainvss/e1d/circuits.mjs $E $E/spacy.jsonl $E/rvss.jsonl $D/fresh-e --parts $D/judging-e --write-parts 1 --only $B/b2/registry-A-texts.jsonl
 for k in 1 2 3; do node tests/benchmark/syntax/codex/judge-batch.mjs $D/judging-f/part-$k.csv --mode full --rows 150 & done; wait   # (then judging-e)
 #   (run circuits.mjs again without --write-parts to read the verdicts)
 node strategies/rvss/data/stations.mjs $D/stations-e1d.jsonl $D/fresh-f.circuits.jsonl $D/fresh-e.circuits.jsonl
 for s in fresh-f fresh-e; do node strategies/brainvss/b2/to-moves.mjs $D/$s.circuits.jsonl $D/$s.moves.jsonl
   CUDA_VISIBLE_DEVICES= $PY strategies/brainvss/b2/features.py $B/b2/runs/rb-noA $D/$s.moves.jsonl $D/stations-e1d.jsonl $D/feat-$s.jsonl --threads 3; done
-#   ModernBERT: score.py --in $D/mb-in.jsonl (the two circuit files, fresh f first, numbered in order) --model .local-data/verifier/models/holdout-e5
+#   ModernBERT: score.py --in $D/mb-in.jsonl (the two circuit files, fresh f first, numbered in order) --model $SOP_NLU_LOCAL_DATA/verifier/models/holdout-e5
 $PY strategies/brainvss/e1d/b2_decision.py $D $D/decision.json
 # 2. boundaries (CPU, 2 shards for train), the scorer, the replay
 M=$B/e1/runs/e1cc-s1; A=$B/e1d/attach
@@ -300,7 +300,7 @@ node strategies/brainvss/r0b/write.mjs $B/e1d/b1keys/rvss-nf.jsonl $B/b3/rvss-nf
 node strategies/brainvss/r0b/write.mjs $B/e1d/b1keys/gold.jsonl gold $B/e1d/b1keys/b-gold
 V=$B/e1d/b1keys/judging,$B/r0b/judging-a,$B/r0b/judging-b,$D/judging-f
 node --max-old-space-size=24000 strategies/brainvss/e1d/pairwise.mjs export $V b1w-rvss=$B/e1d/b1keys/a-rvss-nf.joint.jsonl b1w-gold=$B/e1d/b1keys/b-gold.joint.jsonl
-node --max-old-space-size=24000 strategies/brainvss/e1d/pairwise.mjs table $V rvss=eval-results/2026-11-29-fresh-f-four-readers/rvss-heldout.jsonl \
+node --max-old-space-size=24000 strategies/brainvss/e1d/pairwise.mjs table $V rvss=$SOP_NLU_RUNS/2026-11-29-fresh-f-four-readers/rvss-heldout.jsonl \
   b1w-rvss=$B/e1d/b1keys/a-rvss-nf.joint.jsonl r0b-joint=$B/r0b/a-rvss-nf.joint.jsonl b1w-gold=$B/e1d/b1keys/b-gold.joint.jsonl \
   r0b-gold=$B/r0b/b-gold.joint.jsonl --pairs rvss:b1w-rvss,b1w-gold:rvss --by $B/e1d/b1keys/rvss-nf.jsonl:word_keys_changed --out $B/e1d/b1keys/pairwise.json
 # 4. E1c's unique rescues
@@ -324,4 +324,4 @@ $PY strategies/brainvss/e1d/first_error.py $B/e1/decode/e1b-s1-dev-b1-decoded.js
 | `b1keys.py` | step 3: B1's word keys on a supplied grouping with its structural edges kept |
 | `pairwise.mjs` | steps 3 and 4: judged levels, message-by-message comparisons, exports to judge, unique rescues of a third reader |
 | `first_error.py` | where a free reading first leaves the gold moves, crossed with exact |
-| `results/` | copies of every measure (the large files and the verdicts are in `.local-data/brainvss/e1d/`) |
+| `results/` | copies of every measure (the large files and the verdicts are in `$SOP_NLU_LOCAL_DATA/brainvss/e1d/`) |

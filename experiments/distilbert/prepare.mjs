@@ -7,11 +7,12 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {createAnalysisValidator,hasCompleteSource} from '../../lib/check-analysis.mjs'
 import {encodeGraph,renderGraph} from '../../strategies/distilbert/graph.mjs'
+import {RUNS} from '../../lib/local-paths.mjs'
 
 const [out] = process.argv.slice(2)
 if(!out)throw Error('Expected new output directory')
 const root=fileURLToPath(new URL('../../',import.meta.url))
-const archives=join(root,'eval-results')
+const archives=join(RUNS)
 const knowledge=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
 const {parse}=await import(pathToFileURL(join(knowledge,'tools/sopworld/sopworld.mjs')))
 const validate=await createAnalysisValidator({knowledgeDir:knowledge})

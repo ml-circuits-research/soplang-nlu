@@ -1,8 +1,8 @@
 """brainVSS dist: the probe data. For every word of a labelled message, what its gold circuit says about it.
 
 Sources (the ones of E1's records, strategies/brainvss/e1/rootcause/v6.sh): the training labels are the oracle's moves
-of .local-data/rvss/model/distill19s.jsonl (rVSS's export, strategies/rvss/model/export.mjs), without the fresh-f
-texts; E1's dev split is the messages with sha1(text) mod 100 = 0 (.local-data/brainvss/e1/dev.jsonl, 2,443 messages,
+of $SOP_NLU_LOCAL_DATA/rvss/model/distill19s.jsonl (rVSS's export, strategies/rvss/model/export.mjs), without the fresh-f
+texts; E1's dev split is the messages with sha1(text) mod 100 = 0 ($SOP_NLU_LOCAL_DATA/brainvss/e1/dev.jsonl, 2,443 messages,
 left out of E1's training). The fitting set here is the training messages with sha1(text) mod 100 in 1..25 (about a
 quarter, 60k messages; never a dev message, checked also up to case and spaces).
 
@@ -17,9 +17,12 @@ The moves are replayed with rVSS's State (strategies/rvss/model/core.py, importe
 with the word's text, the 25 station posteriors (stations.jsonl) and the punctuation before and after it (the gap's
 first 3 characters, as E1 reads it).
 
-  CUDA_VISIBLE_DEVICES= python strategies/brainvss/dist/probe_data.py .local-data/brainvss/dist
+  CUDA_VISIBLE_DEVICES= python strategies/brainvss/dist/probe_data.py $SOP_NLU_LOCAL_DATA/brainvss/dist
 writes <out>/probe-fit.npz, probe-dev.npz (+ .words.json: the distinct words; .texts.json) and probe-data.json (counts).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import hashlib, json, os, sys
 from collections import Counter
 import numpy as np
@@ -30,7 +33,7 @@ from core import State
 KEYS = ['head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse']
 TYP = ['nominal', 'relation', 'coordination', 'clause']
 NST = 25
-R = ROOT + '.local-data/rvss/model/'; E = ROOT + '.local-data/brainvss/e1/'
+R = LOCAL_DATA + '/rvss/model/'; E = LOCAL_DATA + '/brainvss/e1/'
 
 
 def norm(t): return ' '.join(t.lower().split())

@@ -2,11 +2,12 @@
 // scratchpad/vss-registry.mjs (judged in the run, registry, label now, label before the run), by core.
 //   node recompute.mjs
 import {readFileSync, readdirSync, existsSync, writeFileSync, statSync} from 'node:fs'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const S = '/tmp/claude-1000/-home-salboaie-work-sopworlds/e235462f-8553-42ea-b357-85307b023a32/scratchpad/learned/'
 const {normalForm, readRegistry, lookup, readLabels, readLabelsBefore, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {validateSyntax} = await import(root + 'lib/syntax.mjs')
-const round = 'eval-results/2026-11-27-syntax-benchmark-random'
+const round = RUNS + '/2026-11-27-syntax-benchmark-random'
 const lines = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
 const sample = readSample(root + round + '/sample.json.gz')
 const sampleTexts = new Set(sample.map(r => r.text))

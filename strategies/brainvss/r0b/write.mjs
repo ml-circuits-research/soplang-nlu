@@ -7,6 +7,7 @@
 // the sample, an invalid or missing circuit as sop null), <out>.json (the measures), <out>.md (the tables).
 import {readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {replay} = await import(join(root, 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs'))
@@ -14,7 +15,7 @@ const {validateSyntax} = await import(root + 'lib/syntax.mjs')
 const [inFile, readerFile, outPrefix] = process.argv.slice(2)
 const labels = process.env.R0B_LABELS ? readLabels(process.env.R0B_LABELS) : readLabels()
 // R0B_SAMPLE: another sample file (default: fresh f); exact is then measured against the labels of R0B_LABELS (a folder of syntactic files)
-const sample = readSample(process.env.R0B_SAMPLE ?? root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
+const sample = readSample(process.env.R0B_SAMPLE ?? RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')
 const reader = readerFile === 'gold' ? null : new Map(readFileSync(readerFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(o => [o.text, o.sop]))
 const decoded = new Map(readFileSync(inFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(o => [o.text, o]))
 const write = (text, moves) => { try { return replay(text, moves) } catch { return null } }

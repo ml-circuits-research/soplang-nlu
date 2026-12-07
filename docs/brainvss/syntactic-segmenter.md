@@ -33,7 +33,7 @@ cutter, and how well it does. Kind: Explanation.
 
 The three semantic-goal hint heads (owner decision 2026-12-06/07) sit on the frozen trunk: they read the encoder states of
 the same pass that gives brainVSS its channel and add one small layer of their own (0.76 MB, `hints.pt`), so the syntax
-reading is unchanged. Results: [segmenter hints](../../eval-results/2026-12-07-segmenter-hints/README.md).
+reading is unchanged. Results: [segmenter hints](../results/2026-12-07-segmenter-hints/README.md).
 
 Together these labels hold most of a circuit: rebuilt by code from the gold labels alone, 93.8% of circuits come out
 identical (real segments 85.8%).
@@ -49,7 +49,7 @@ identical (real segments 85.8%).
 | Noun-phrase spans F1, real segments | 82.5-83.7% (read off the tagger's roles) | 91.4-92.1% |
 | Size | 17.7 MB + 5.6 MB | 19.3 MB |
 
-Details, method and caveats: [results](../../eval-results/2026-12-06-syntactic-segmenter/README.md).
+Details, method and caveats: [results](../results/2026-12-06-syntactic-segmenter/README.md).
 
 ## How brainVSS uses it
 

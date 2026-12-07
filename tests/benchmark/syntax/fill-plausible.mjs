@@ -14,6 +14,7 @@ import {join} from 'node:path'
 import {gzipSync} from 'node:zlib'
 import {readCsv, packageRoot, readJsonl, readLabels, writeLabels, defaultSyntacticDir} from './lib.mjs'
 import {validateSyntax} from '../../../lib/syntax.mjs'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), named = {}, names = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[i + 1]?.startsWith('--') || args[i + 1] === undefined ? true : args[++i]; else names.push(args[i]) }
@@ -26,7 +27,7 @@ const prefix = `general/${name}/`
 const rows = [...labels.files.entries()].filter(([text, file]) => file.startsWith(prefix) && !labels.has(text)).map(([text]) => text)
 if (!rows.length) { console.log(`${name}: no message without a label`); process.exit(0) }
 
-const runDir = join(packageRoot, '.local-data/plausible-runs', name)
+const runDir = join(LOCAL_DATA, 'plausible-runs', name)
 rmSync(runDir, {recursive: true, force: true}); mkdirSync(runDir, {recursive: true})
 const sample = join(runDir, 'sample.json.gz')
 writeFileSync(sample, gzipSync(JSON.stringify(rows.map((text, k) => ({id: `${prefix}#${k + 1}`, text})))))

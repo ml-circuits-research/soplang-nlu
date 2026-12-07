@@ -2,7 +2,7 @@
 // works step by step; a segment over 20 words is never formalised whole). Same cut as e2e.mjs with tiny-circ:
 // the tiny cutter trained on circuit cuts (model.py predict, CPU), every attach answer used (--attach-all), pieces
 // merged back along their attachments up to --max words (cut-then-read mergePieces).
-//   node strategies/cutter/cut-rows.mjs <rows.jsonl> <out dir> [--ckpt=.local-data/cutter/from-circuits/ckpt] [--over=20] [--max=20]
+//   node strategies/cutter/cut-rows.mjs <rows.jsonl> <out dir> [--ckpt=$SOP_NLU_LOCAL_DATA/cutter/from-circuits/ckpt] [--over=20] [--max=20]
 //        [--segmenter=<dir>]   the cut head of syntacticSegmenter (strategies/syntactic-segmenter/cut.mjs) in place of the tiny cutter
 // rows: {id, text, ...}. Writes
 //   <out>/cuts.jsonl   one line per row: {id, words, cut: null (read whole) | {how, pieces: [{id, kind, joint, words, text}], attach}}
@@ -15,11 +15,12 @@ import {readCut, checkCut, wholeCut, attachItems, pieceText, mergePieces} from '
 import {readJsonl} from '../qa-formaliser/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {segmenterCut} from '../syntactic-segmenter/cut.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const [rowsFile, out] = args.filter(a => !a.startsWith('--'))
 const nlu = joinPath(import.meta.dirname, '../..'), py = joinPath(homedir(), 'nlp-venv/bin/python')
-const over = +opt('over', 20), max = +opt('max', 20), ckpt = opt('ckpt', joinPath(nlu, '.local-data/cutter/from-circuits/ckpt'))
+const over = +opt('over', 20), max = +opt('max', 20), ckpt = opt('ckpt', joinPath(LOCAL_DATA, 'cutter/from-circuits/ckpt'))
 mkdirSync(out, {recursive: true})
 const rows = readJsonl(rowsFile).map(r => ({...r, n: wordsOf(r.text).length}))
 const long = rows.filter(r => r.n > over)

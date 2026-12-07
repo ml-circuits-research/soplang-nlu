@@ -23,6 +23,7 @@ import {readFileSync, writeFileSync, existsSync, readdirSync, lstatSync, statSyn
 import {dirname, join, resolve, relative} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {execFileSync} from 'node:child_process'
+import {RUNS} from '../../lib/local-paths.mjs'
 
 delete process.env.SOP_KNOWLEDGE_DIR
 const startedAt = performance.now()
@@ -32,8 +33,8 @@ const docsDir = resolve(here, '..')
 const datasetRoot = resolve(root, '../webmeet-dataset')
 const syntacticDir = join(datasetRoot, 'syntax/train')
 const runName = '2026-11-27-syntax-benchmark-random'
-const runDir = join(root, 'eval-results', runName)
-const conversionDir = join(root, 'eval-results/conversion')
+const runDir = join(RUNS, runName)
+const conversionDir = join(RUNS, 'conversion')
 const snapshotFile = join(here, 'last-build.json')
 const lib = await import(new URL('../../tests/benchmark/syntax/lib.mjs', import.meta.url).href)
 const {readCache, fullRun} = await import(new URL('../../lib/verdict-cache.mjs', import.meta.url).href)
@@ -470,7 +471,7 @@ const LINKS = [
   ['evaluation/README.md', 'How circuits are judged and become labels'],
   ['project/reports.md', 'The three full reports (HTML)'],
   ['../improvements-ideas.md', 'The working journal (also below)'],
-  [`../eval-results/${runName}/table.md`, 'The benchmark table as table.mjs writes it']
+  [`../results/${runName}/table.md`, 'The benchmark table as table.mjs writes it']
 ]
 const EXAMPLE = 'make a bar chart of the projects by name please'
 
@@ -931,12 +932,12 @@ section('agreement', 'Agreement between hmm-rules and spaCy', () => {
       ['… rejected', `${num(judgedCount - accepted)} (${pct(judgedCount - accepted, judgedCount, 2)})`]
     ], ['', 'r']))
     // the journal (and commit a09047d) gave the audit of the first batch alone: 1,154 read; the records also hold the later refills
-    const pools = readdirSync(join(root, 'eval-results')).filter(name => /^conversion-audit/u.test(name)).sort()
+    const pools = readdirSync(join(RUNS)).filter(name => /^conversion-audit/u.test(name)).sort()
     blocks.push(mdOnly(`**Audit of the batch conversion:** a judge read ${num(judgedCount)} of the ${num(agreed)} circuits settled by agreement (${pct(judgedCount, agreed)}) ` +
       `and rejected ${num(judgedCount - accepted)} (${pct(judgedCount - accepted, judgedCount, 2)}). What the audit is: [The audit](evaluation/audit.md).`))
     if (judgedCount !== 1154 || sent !== judgedCount) more.push(`The records count ${num(judgedCount)} audit circuits read (${num(accepted)} accepted, ${num(judgedCount - accepted)} rejected), and these are the figures shown. ` +
       'The journal and commit `a09047d` give 1,154 read and 10 rejected: the audit of the first batch conversion alone. The records also hold the audits of the later refills of the conversion. ' +
-      `The judges read the audit circuits in pooled packets (${pools.map(name => '`eval-results/' + name + '`').join(', ')}), together with other circuits of the conversion folders` +
+      `The judges read the audit circuits in pooled packets (${pools.map(name => '`${RUNS}/' + name + '`').join(', ')}), together with other circuits of the conversion folders` +
       (sent !== judgedCount ? `; ${num(sent - judgedCount)} sent to a judge still have no verdict` : '') + '. How the counts add up: [The audit: the counts](evaluation/audit.md#the-counts).')
     // where the agreed circuits stand in the dataset now
     try {
@@ -1273,7 +1274,7 @@ ${sinceLine ? `<div class="box">${markdownToHtml(sinceLine)}</div>` : ''}
 ${htmlSections.map(s => `<section id="${s.id}" aria-labelledby="${s.id}-title">\n<h2 id="${s.id}-title">${esc(s.title)}</h2>\n${s.html}\n<p class="top"><a href="#contents">Back to contents</a></p>\n</section>`).join('\n')}
 </main>
 <nav class="next" aria-label="Next and up">Next: <a href="${NEXT[0]}">${esc(NEXT[1])}</a> · Up: <a href="README.md">Home</a></nav>
-<footer>Built in ${seconds} s from the repositories as they are: <code>eval-results/${runName}</code>, the registry and the syntactic files of webmeet-dataset, <code>improvements-ideas.md</code>, git, and the two hand-written files <code>docs/status/now.md</code> and <code>docs/status/history.json</code>. "Uncommitted paths" counts the entries of <code>git status</code>, where a new folder counts once. The Markdown version is <a href="STATUS.md">STATUS.md</a>.</footer>
+<footer>Built in ${seconds} s from the repositories as they are: <code>docs/results/${runName}</code>, the registry and the syntactic files of webmeet-dataset, <code>improvements-ideas.md</code>, git, and the two hand-written files <code>docs/status/now.md</code> and <code>docs/status/history.json</code>. "Uncommitted paths" counts the entries of <code>git status</code>, where a new folder counts once. The Markdown version is <a href="STATUS.md">STATUS.md</a>.</footer>
 </div>
 </body>
 </html>

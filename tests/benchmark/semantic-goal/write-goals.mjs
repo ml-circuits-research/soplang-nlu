@@ -7,7 +7,7 @@
 // attempts}. A row whose circuits fail the form check (checkForm) is sent back once with the checker's findings; the
 // last answer is kept either way and `form` says what is still wrong. `checks` lists the other findings of
 // validateGoals (content, grammar, invented, vague, order): recorded, not a reason to send back, because the checker's
-// word tables have known gaps (eval-results/2026-12-04-semantic-goal-1/README.md).
+// word tables have known gaps (docs/results/2026-12-04-semantic-goal-1/README.md).
 // The prompt starts with a fixed head, identical in every call: the judge's rules of the form (judge-rules.md), the
 // settled cases of docs/semantic-goal/form.md, the schema keys, 12 rows of the seed and the 9 examples of
 // writer-examples.jsonl beside this file (composed from the specification, not rows of a benchmark). Then the rows.

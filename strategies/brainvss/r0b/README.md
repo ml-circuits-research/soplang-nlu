@@ -9,7 +9,7 @@ Kind: Reference. Nothing is retrained. Measured on fresh sample f (2,592 message
 
 | Step | What |
 | --- | --- |
-| groupings | (a) the held-out rVSS's circuits (`.local-data/brainvss/b3/rvss-nf.jsonl`, epoch 8, never trained on fresh f); (b) the labels' own groupings. Both are turned into moves by `moves-of.mjs` (normal form, oracle2 `derive(late)`, checked by replay) |
+| groupings | (a) the held-out rVSS's circuits (`$SOP_NLU_LOCAL_DATA/brainvss/b3/rvss-nf.jsonl`, epoch 8, never trained on fresh f); (b) the labels' own groupings. Both are turned into moves by `moves-of.mjs` (normal form, oracle2 `derive(late)`, checked by replay) |
 | scores | B1 route book `full-beacon-raw-s1` (`--beacon-raw`, trained without the fresh-f texts), read once in order (`read_free`: deepest wires first, members left to right), on the CPU. Gives one log-probability vector per star |
 | independent | every star takes its best key. This is r0's choice |
 | joint | per wire, an exact search over the assignments that are legal for the wire's type (rules below); the best total log-probability wins |
@@ -30,7 +30,7 @@ the circuit):
 ## Commands
 
 ```sh
-B=.local-data/brainvss; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+B=$SOP_NLU_LOCAL_DATA/brainvss; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
 node strategies/brainvss/r0b/moves-of.mjs gold $B/r0b/gold.moves.jsonl
 node strategies/brainvss/r0b/moves-of.mjs circuits $B/b3/rvss-nf.jsonl $B/r0b/rvss-nf.moves.jsonl
 for g in gold rvss-nf; do CUDA_VISIBLE_DEVICES="" $PY strategies/brainvss/r0b/decode.py $B/b1/runs/full-beacon-raw-s1 \
@@ -39,14 +39,14 @@ node strategies/brainvss/r0b/write.mjs $B/r0b/rvss-nf.jsonl $B/b3/rvss-nf.jsonl 
 node strategies/brainvss/r0b/write.mjs $B/r0b/gold.jsonl gold $B/r0b/b-gold
 node strategies/brainvss/r0b/goal.mjs export $B/r0b/judging-a r0b-a-joint=$B/r0b/a-rvss-nf.joint.jsonl
 for k in 1 2 3 4; do node tests/benchmark/syntax/codex/judge-batch.mjs $B/r0b/judging-a/part-$k.csv --mode full --rows 150 & done; wait
-H=eval-results/2026-11-29-fresh-f-four-readers/rvss-heldout.jsonl
+H=$SOP_NLU_RUNS/2026-11-29-fresh-f-four-readers/rvss-heldout.jsonl
 node strategies/brainvss/r0b/goal.mjs table $B/r0b/judging-a rvss-heldout=$H r0b-a-indep=$B/r0b/a-rvss-nf.indep.jsonl \
   r0b-a-joint=$B/r0b/a-rvss-nf.joint.jsonl r0b-a-joint-fallback=$B/r0b/a-rvss-nf.joint-fallback.jsonl rvss-heldout=$H
 # the same for (b): judging-b with b-gold.joint.jsonl, then table with b-gold-indep / b-gold-joint
 ```
 
 `results/` holds copies of the measures (`a-*`: rVSS grouping, `b-*`: gold grouping; `*.decode.json`: the search's
-counts; `*-goal.*`: the GOAL tables). The large files and the verdicts are in `.local-data/brainvss/r0b/`.
+counts; `*-goal.*`: the GOAL tables). The large files and the verdicts are in `$SOP_NLU_LOCAL_DATA/brainvss/r0b/`.
 
 ## Results
 
@@ -143,5 +143,5 @@ Level changes:
 | one model, one seed | `full-beacon-raw-s1` only |
 | groupings from circuits | The held-out rVSS's circuits are turned into moves with oracle2 `derive(late)` and are not its decoded moves. 1 circuit does not derive and gets no grouping (the fallback row gives it back) |
 | exact | Measured against the current labels, as r0-write.mjs did. GOAL levels use the four-readers run's labels-before, as that run's `analyse.mjs` does |
-| judging | One Codex judge per circuit. The verdicts are kept in `.local-data/brainvss/r0b/judging-*/` and are not published to the registry. 5 circuits in (a) and 3 in (b) got no verdict and count as waiting |
+| judging | One Codex judge per circuit. The verdicts are kept in `$SOP_NLU_LOCAL_DATA/brainvss/r0b/judging-*/` and are not published to the registry. 5 circuits in (a) and 3 in (b) got no verdict and count as waiting |
 | independent ≠ r0 | The independent row uses the `--beacon-raw` model and the held-out rVSS or gold grouping. r0 used `full-rollin-s1` and a19b's grouping, which had seen fresh f |

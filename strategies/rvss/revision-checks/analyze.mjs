@@ -2,12 +2,13 @@
 // under the static oracle's opening conventions (strategies/strict-vss/hierarchy-checks/oracle.mjs).
 // Usage: node analyze.mjs [sampleSize] [all]
 import {writeFileSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit, wordsOf} = await import(root + 'lib/syntax.mjs')
 const {derive} = await import('./oracle-instr.mjs')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 const all = [...readLabels()].filter(([text]) => !bench.has(norm(text)))
 const N = Number(process.argv[2] ?? 200), doAll = process.argv[3] === 'all'
 let seed = 20261127; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648

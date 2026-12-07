@@ -44,7 +44,7 @@ Later the benchmark publication replaced one agreement label of round 2 with a j
 
 ## The first batch conversion
 
-After the two rounds, every remaining source file was converted in one pass, with agreement of two families and a 2% audit instead of a judge for every message ([T1](tool-decisions.md#t1), [T4](tool-decisions.md#t4)). Output in `eval-results/conversion/`, one folder per source file, which git ignores.
+After the two rounds, every remaining source file was converted in one pass, with agreement of two families and a 2% audit instead of a judge for every message ([T1](tool-decisions.md#t1), [T4](tool-decisions.md#t4)). Output in `$SOP_NLU_RUNS/conversion/`, one folder per source file, which git ignores.
 
 - **217 folders.** hmm-rules and spacy-direct ran over all of them; the older DistilBERT ran only on six calendar files.
 - **58,103 circuits agreed.** 43,471 were written exactly alike by at least two families; 14,632 matched only when it is ignored where each relation with a marker (a linking word such as "on") starts, its attachment site.

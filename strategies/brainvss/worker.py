@@ -20,7 +20,7 @@ Segmenter request: {id, seg: {words, gaps, labels: [per candidate labels.mjs wor
           syntacticSegmenter checkpoint <dir>/tagger.pt is loaded once).
 The trees are canonical valid circuits from the JS replay of the same message.
 
-The two decodes are the ones of the official benchmark (.local-data/official/2026-11-30-official-1): greedy as
+The two decodes are the ones of the official benchmark ($SOP_NLU_LOCAL_DATA/official/2026-11-30-official-1): greedy as
 decode-v8a-ls.sh (decode.py --beam 1 --end-open --valid-rules 1, branch 3 by default) and the n-best as
 decode-v8alsnb.sh (--beam 8 --nbest 8 --branch 4 --end-open --valid-rules 1). The moves become circuits on the JS side
 (oracle2.mjs replay, as e1/write.mjs). The reader runs on the CPU only, one thread.
@@ -47,11 +47,11 @@ def main():
     R = Reader(model, 1, fast=fast)
     R.branch_atoms = False; R.relax_head = False; R.rekey_head = False; R.end_open = True     # decode.py --end-open
     # decode.py --branch-atoms (E7b; strategies/brainvss/e7b): close atoms, gathers and claims branch like keys; opt-in by
-    # SOP_NLU_BRAINVSS_BRANCH_ATOMS=1 (eval-results/2026-12-06-noise-revisit), off by default
+    # SOP_NLU_BRAINVSS_BRANCH_ATOMS=1 (docs/results/2026-12-06-noise-revisit), off by default
     if os.environ.get('SOP_NLU_BRAINVSS_BRANCH_ATOMS', '0') == '1': R.branch_atoms = True
     if valid: set_valid(valid)                                                             # decode.py --valid-rules
     if R.parity2: R.end_open = True
-    # evaluation only (eval-results/2026-12-07-oracle-hints): SOP_NLU_BRAINVSS_CHANNELS=<jsonl of {words, channel}> replaces
+    # evaluation only (docs/results/2026-12-07-oracle-hints): SOP_NLU_BRAINVSS_CHANNELS=<jsonl of {words, channel}> replaces
     # the segmenter's word-role channel of a message whose words are those of a line, or a contiguous run of them (a part
     # of a long piece read in parts gets the rows of its words); every other message keeps the segmenter's channel
     gold = os.environ.get('SOP_NLU_BRAINVSS_CHANNELS')
@@ -143,7 +143,7 @@ def main():
                 print(json.dumps(out), flush=True)
                 continue
             # the beam first, then greedy with the beam's cache (Reader.read reuse): greedy's contexts are all among the beam's
-            # (eval-results/2026-12-06-speed); every request starts from the message's own tables and an empty cache
+            # (docs/results/2026-12-06-speed); every request starts from the message's own tables and an empty cache
             fresh = not req.get('reuse')      # reuse: a second request on the message just read (index.mjs lazyBeam)
             beam = int(req.get('beam', 0))
             if beam > 1:

@@ -1,5 +1,5 @@
 // Checks that run-spacy.mjs gives what the syntax benchmark's runner gave: the circuits of the run for the messages of
-// the 1% benchmark against eval-results/2026-11-27-syntax-benchmark-random/spacy.jsonl (written at 21:41 on
+// the 1% benchmark against $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/spacy.jsonl (written at 21:41 on
 // 2026-11-27, after commit 0f20f16), compared as written and in the normal form; the texts decide (the sample's
 // ids name rows that have moved since).
 //   node strategies/rvss/data/check-bench.mjs <run.jsonl | spacy-silver.jsonl.gz>
@@ -8,10 +8,11 @@ import {createInterface} from 'node:readline'
 import {createGunzip} from 'node:zlib'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const {normalForm} = await import(join(repo, 'tests/benchmark/syntax/lib.mjs'))
 const file = resolve(process.argv[2])
-const bench = readFileSync(join(repo, 'eval-results/2026-11-27-syntax-benchmark-random/spacy.jsonl'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
+const bench = readFileSync(join(RUNS, '2026-11-27-syntax-benchmark-random/spacy.jsonl'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
 const want = new Map(bench.map(row => [row.text, row]))
 const got = new Map()
 const stream = createReadStream(file)

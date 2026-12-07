@@ -5,14 +5,15 @@
 # concatenated; junction merges (a wire spanning two joined messages) counted apart.
 #   bash tests/benchmark/syntax/longtext/bench-run.sh <run folder> [out prefix] [configs]
 # Defaults: out prefix <run folder>/longtext; configs: the one chosen on the dev half of the file-consecutive texts
-# (eval-results/2026-11-29-longtext-cuts/README.md). Data in .local-data/longtext/sample-<run name>/.
+# ($SOP_NLU_RUNS/2026-11-29-longtext-cuts/README.md). Data in $SOP_NLU_LOCAL_DATA/longtext/sample-<run name>/.
 # CPU only, 3 processes.
 set -e
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 R=/home/salboaie/work/sopworlds/soplang-nlu; PY=/home/salboaie/nlp-venv/bin/python
 RUN=$(cd "$1" && pwd); NAME=$(basename "$RUN")
 OUT=${2:-$RUN/longtext}
 CFG=${3:-"k=2,m=0;k=2,m=0,alone=1"}
-D=$R/.local-data/longtext/sample-$NAME; mkdir -p "$D"
+D=$SOP_NLU_LOCAL_DATA/longtext/sample-$NAME; mkdir -p "$D"
 export CUDA_VISIBLE_DEVICES=""
 [ -s "$D/texts.jsonl" ] || node --max-old-space-size=24000 $R/tests/benchmark/syntax/longtext/make-texts.mjs sample "$D/texts.jsonl" --run "$RUN"
 for i in 0 1 2; do

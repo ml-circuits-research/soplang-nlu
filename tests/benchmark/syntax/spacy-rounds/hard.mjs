@@ -3,6 +3,7 @@
 import {readFileSync, writeFileSync, existsSync, createReadStream} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {createGunzip} from 'node:zlib'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 const R = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {normalForm, writtenAlike} = await import(R + 'tests/benchmark/syntax/lib.mjs')
 const [S, step] = process.argv.slice(2)
@@ -12,7 +13,7 @@ const SETS = ['fresh', 'freshb', 'freshc', 'vibe', 'audit', 'wide', 'bench']
 if (!existsSync(S + '/hard.json')) {
   const texts = new Set(SETS.flatMap(s => sets[s].map(m => m.text)))
   const hmm = new Map()
-  const rl = createInterface({input: createReadStream(R + '.local-data/rvss/hmm-rules-all.jsonl.gz').pipe(createGunzip()), crlfDelay: Infinity})
+  const rl = createInterface({input: createReadStream(LOCAL_DATA + '/rvss/hmm-rules-all.jsonl.gz').pipe(createGunzip()), crlfDelay: Infinity})
   for await (const raw of rl) { if (!raw) continue; const r = JSON.parse(raw); if (texts.has(r.text) && !hmm.has(r.text)) hmm.set(r.text, r.sop ?? null) }
   const hard = {}
   for (const s of SETS) { const now = read(`${S}/${s}-r12.jsonl`); hard[s] = sets[s].filter(m => { const a = hmm.get(m.text) ? normalForm(m.text, hmm.get(m.text)) : null, b = now.get(m.key)?.sop ? normalForm(m.text, now.get(m.key).sop) : null; return !(a && b && writtenAlike(m.text, b, a, 'variants')) }).map(m => m.key) }

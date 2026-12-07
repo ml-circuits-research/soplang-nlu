@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the strategies of the batch conversion over every source file of the dataset that has
-# no syntactic file yet: one round folder per file, eval-results/conversion/<tab>__<name>/.
+# no syntactic file yet: one round folder per file, $SOP_NLU_RUNS/conversion/<tab>__<name>/.
 # The strategies read a message from different sources (the dependency parser, DistilBERT), so
 # that two of them writing the same circuit says something. No judge is involved here.
 #
@@ -9,11 +9,12 @@
 # A file whose round folder already holds the output of a strategy is not run again for it
 # (run.mjs --reuse). The strategies see the environment variables they document; set them first.
 set -u
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd "$(dirname "$0")/../../.."
 parallel="${1:-4}"
 strategies="${2:-spacy-direct,distilbert}"
 dataset="../webmeet-dataset"
-out="eval-results/conversion"
+out="$SOP_NLU_RUNS/conversion"
 mkdir -p "$out"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 unset SOP_KNOWLEDGE_DIR
@@ -31,10 +32,10 @@ one() {
 export -f one
 
 # the source files with no syntactic file, smallest first
-# (a file that a hand-run round holds, eval-results/*-round-*/files.json, is left to that round)
-# With a third argument "open", the files of the batch conversion (they have a folder in eval-results/conversion and empty cells) are run again
+# (a file that a hand-run round holds, $SOP_NLU_RUNS/*-round-*/files.json, is left to that round)
+# With a third argument "open", the files of the batch conversion (they have a folder in $SOP_NLU_RUNS/conversion and empty cells) are run again
 # (after the strategies improved): their earlier outputs must have been moved aside first, since --reuse keeps them.
-held="$(cat eval-results/*-round-*/files.json 2>/dev/null)"
+held="$(cat $SOP_NLU_RUNS/*-round-*/files.json 2>/dev/null)"
 mode="${3:-new}"
 (cd "$dataset/legacy/semantic" && find . -name '*.csv' | sed 's#^\./##' | sort) | while read -r file; do
   case "$held" in *"\"$file\""*) continue ;; esac

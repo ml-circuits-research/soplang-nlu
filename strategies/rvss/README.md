@@ -38,7 +38,7 @@ in train. spaCy is 100% equal to itself by definition; on the old benchmark it i
 
 ## What the first builder did (2026-11-27 23:00 to 2026-11-28 07:25)
 
-Reconstructed from the logs in `.local-data/rvss/model/` and `runs/`; the builder died in the machine freeze of
+Reconstructed from the logs in `$SOP_NLU_LOCAL_DATA/rvss/model/` and `runs/`; the builder died in the machine freeze of
 07:25 without writing a report.
 
 **Data.** `prep.py` turned the derived moves into teacher-forced decision examples: 165,098 train and 15,077 dev-B
@@ -93,7 +93,7 @@ on the GPU and the machine froze (`tools/README.md`).
 from the same recorded parses (`data/rewrite.mjs`, a `git archive` copy of HEAD in `code/spacy-9f76a39/`), keeping
 every message, split and benchmark exclusion as they are (built on dataset c6b11f6; `build-sets.mjs` is not run
 again, since the dataset has moved). `judged` is the registry's decision on the new circuit at dataset 44fcebe. The
-eb576f9 sets are kept in `.local-data/rvss/at-eb576f9/`.
+eb576f9 sets are kept in `$SOP_NLU_LOCAL_DATA/rvss/at-eb576f9/`.
 
 | Count (refresh.json) | Value |
 | --- | ---: |
@@ -113,16 +113,16 @@ of the writer, if it is not yet committed, is not in these targets.
 Commands (from `soplang-nlu/`, 2 minutes in all):
 
 ```sh
-C=.local-data/rvss/code/spacy-9f76a39; mkdir -p $C
+C=$SOP_NLU_LOCAL_DATA/rvss/code/spacy-9f76a39; mkdir -p $C
 git archive 9f76a39 lib schemas worlds package.json strategies/spacy strategies/spacy-beam strategies/spacy-direct \
   strategies/neural-dependencies | tar -x -C $C
-node strategies/rvss/data/rewrite.mjs .local-data/rvss/spacy-run-0f20f16/run.jsonl --code $C \
-  --out .local-data/rvss/spacy-run-0f20f16/rewritten-9f76a39.jsonl
-node strategies/rvss/data/refresh.mjs --rewritten .local-data/rvss/spacy-run-0f20f16/rewritten-9f76a39.jsonl --commit 9f76a39
-#   then distill/mixed/spacy-silver.jsonl.gz moved from at-9f76a39/ to .local-data/rvss/ (the eb576f9 ones to at-eb576f9/)
+node strategies/rvss/data/rewrite.mjs $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/run.jsonl --code $C \
+  --out $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/rewritten-9f76a39.jsonl
+node strategies/rvss/data/refresh.mjs --rewritten $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/rewritten-9f76a39.jsonl --commit 9f76a39
+#   then distill/mixed/spacy-silver.jsonl.gz moved from at-9f76a39/ to $SOP_NLU_LOCAL_DATA/rvss/ (the eb576f9 ones to at-eb576f9/)
 node strategies/rvss/data/moves.mjs --threads 4
 node strategies/rvss/model/export.mjs
-python strategies/rvss/model/prep.py .local-data/rvss/model/distill.jsonl .local-data/rvss/model/d9f2 --workers 4 --view 2
+python strategies/rvss/model/prep.py $SOP_NLU_LOCAL_DATA/rvss/model/distill.jsonl $SOP_NLU_LOCAL_DATA/rvss/model/d9f2 --workers 4 --view 2
 ```
 
 ## Sprint 4 (2026-11-28, from 14:40): verified labels as targets, weak-spot weights, reading rules, all data
@@ -135,7 +135,7 @@ measurement is a new random 1% of the dataset per run, judged by Opus (drawn by 
 corrected at dataset 83c7436); the old benchmark keeps its 1,831 messages (57 of its texts are no longer in the dataset).
 `eval/accepted.mjs` counts a circuit as accepted when it equals the message's label or a circuit the registry accepted,
 rejected when the registry rejected it, else unjudged (so the share is a lower bound): on the 1,000 dev-G messages of the
-head-to-head (`eval-results/2026-11-28-h2h-general`, fully judged for spaCy and g15) it gives spaCy 93.0% and g15 80.2%,
+head-to-head (`docs/results/2026-11-28-h2h-general`, fully judged for spaCy and g15) it gives spaCy 93.0% and g15 80.2%,
 as the judges did. `eval/measure16.sh` measures a model on all of these.
 
 **Decisions by distance (teacher forcing, targets 3f13f69).** dev-B / dev-G, decisions right:
@@ -217,7 +217,7 @@ copies), 137 corrections of those. a17: from g15, 2 epochs on d17s, without weak
 met per decision or by more data of those kinds).
 dev-B and dev-G numbers of a17 are seen data (a diagnostic of fit); its real measurement is the coordinator's new 1%.
 
-**Fresh sample e, fully judged** (`eval-results/2026-11-28-syntax-benchmark-fresh-e/`, seed 2026-11-28-e, 2,542 messages:
+**Fresh sample e, fully judged** (`docs/results/2026-11-28-syntax-benchmark-fresh-e/`, seed 2026-11-28-e, 2,542 messages:
 1,842 webmeet + 700 general, file-level, drawn by the coordinator after a17 was trained, judged by Opus, published to the
 dataset at 0886cb3):
 
@@ -298,7 +298,7 @@ set onto it; `rollin.py` writes its model's list into its meta.
 Commands (from `soplang-nlu/`; the data steps are in `data/README.md`):
 
 ```sh
-M=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+M=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
 T="strategies/rvss/model/train.py --init $M/vsa2k2hmm-dag12 --epochs 1 --lr 0.005 --lr-scalar 0.002 --k2 64 --hmm $M/stations.jsonl"
 tools/gpu-run.sh $PY $T --data d15 --dev d15 --out $M/vsa2k2hmm-ft15
 tools/gpu-run.sh $PY $T --data d15g --dev d15g --out $M/vsa2k2hmm-g15
@@ -318,7 +318,7 @@ gives +0.8. The fit of closed constellations (DESIGN 10), by superposition or le
 constellations, lowers equality at every weight tried, and is not used. The condensed constellation stars as the
 pilot's state (view 3) improve close decisions and opening at 8+ words under teacher forcing but not free running
 (58.0%). `current` now points to vsa2k2hmm-dag12, whose `reading.json` sets the beam of 4. Its old-benchmark circuits
-are in `eval-results/2026-11-28-levels-rvss-vsa2k2hmm-dag12-b4/`, with 392 circuits to judge in 3 packets. The long
+are in `docs/results/2026-11-28-levels-rvss-vsa2k2hmm-dag12-b4/`, with 392 circuits to judge in 3 packets. The long
 messages are not solved: 21.6% at 25-39 words. **Next step:** the route book inside the pilot (keys read from
 the opener, the pair of kinds and the path, DESIGN 7), so that the pilot's open/close decisions at a distance read the
 constellation it would place into; and a dynamic oracle for structural deviations, without which roll-in sees only
@@ -333,7 +333,7 @@ free memory stayed above 70 GB; the watchdog stopped nothing.
 re-split since); `file` and `row` stay in the lines as information. The parses are those recorded at 0f20f16; the
 spaCy code (lib/, strategies/spacy*, strategies/neural-dependencies) is the same at 195075d and at HEAD 4b000ab, and
 `rewrite.mjs` with the `git archive` copy of 195075d gives byte for byte the existing `rewritten-195075d.jsonl`.
-dev-B stays the same 15,104 texts. The 9f76a39 sets moved to `.local-data/rvss/at-9f76a39/`.
+dev-B stays the same 15,104 texts. The 9f76a39 sets moved to `$SOP_NLU_LOCAL_DATA/rvss/at-9f76a39/`.
 
 | Count (refresh.json) | Value |
 | --- | ---: |
@@ -435,7 +435,7 @@ a later word overturn an earlier decision: +0.8 exact, +1.0 relaxed, valid circu
 words (49.7% to 50.8%). The condensed stars help the decisions that read the constellation's content (close, point,
 reopen, opening at 8+), not free running. Long messages (25-39 words: 21.6%) and reopen (0.45) stay the losses.
 
-**Old benchmark for judges.** `eval-results/2026-11-28-levels-rvss-vsa2k2hmm-dag12-b4/` (as
+**Old benchmark for judges.** `docs/results/2026-11-28-levels-rvss-vsa2k2hmm-dag12-b4/` (as
 `2026-11-28-levels-spacy-rvss`): the old benchmark's sample (1,831 messages, held out of training), `rvss.jsonl`
 (vsa2k2hmm-dag12 with beam 4), `summary.json`, and `judge-prepare.mjs --size 170`: 849 circuits equal to the
 message's label, 513 already accepted, 70 already rejected, 7 without a valid circuit, **392 to judge in 3 packets**
@@ -451,9 +451,9 @@ view-1 models read them), the 9f76a39 set `d9f2.*` (1.7 GB; superseded by `d12`,
 Commands (from `soplang-nlu/`):
 
 ```sh
-M=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
-node strategies/rvss/data/refresh.mjs --rewritten .local-data/rvss/spacy-run-0f20f16/rewritten-195075d.jsonl --commit 195075d
-#   then the 9f76a39 sets moved to at-9f76a39/, the 195075d ones from at-195075d/ to .local-data/rvss/
+M=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+node strategies/rvss/data/refresh.mjs --rewritten $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/rewritten-195075d.jsonl --commit 195075d
+#   then the 9f76a39 sets moved to at-9f76a39/, the 195075d ones from at-195075d/ to $SOP_NLU_LOCAL_DATA/rvss/
 node strategies/rvss/data/moves.mjs --threads 4; node strategies/rvss/model/export.mjs
 $PY strategies/rvss/model/prep.py $M/distill.jsonl $M/d12 --workers 4 --view 2      # and $M/d12v3 --view 3
 tools/gpu-run.sh $PY strategies/rvss/model/train.py --data d12 --out $M/vsa2k2hmm-ft12 --init $M/vsa2k2hmm-d9f \
@@ -494,7 +494,7 @@ in 4 min (the 26 to 43 min of the first builder's runs came from several jobs sh
 | `--P 16` | | 16 prototypes per outcome and part instead of 4 (more capacity in the decisions) |
 | `--k2 64` | `net.py` `kinds` | kinds of kinds: the window -3..+3 of the first-level kinds, permutation-coded as the words are, cleaned up against 64 learned stars and added to the kind with a learned weight; a word's kind then also tells the context up to six words away (DESIGN 5.4, a second level of constellation) |
 | `--hmm <stations.jsonl>` | `net.py` `kinds`, `data/stations.mjs` | the HMM half (owner, 2026-11-28): each word's posterior over the 25 stations of the shared station HMM, bundled from fixed station stars, enters the kind window with 7 learned weights (section below) |
-| `--seg-role <segmenter dir>` | `net.py` `kinds`, `act_logits`; `segrole.py` | the syntacticSegmenter's per-word channel (14 role probabilities and the value-start probability, the channel brainVSS c21 reads with `--ctx-role`) joins the kind scores (`TRC`) and the move scores of the incoming and next word (`TRA`); both start at zero; the segmenter is saved in `model.pt`. Parity test `segrole_parity.py` ([2026-12-06-rvss-segmenter](../../eval-results/2026-12-06-rvss-segmenter/README.md)) |
+| `--seg-role <segmenter dir>` | `net.py` `kinds`, `act_logits`; `segrole.py` | the syntacticSegmenter's per-word channel (14 role probabilities and the value-start probability, the channel brainVSS c21 reads with `--ctx-role`) joins the kind scores (`TRC`) and the move scores of the incoming and next word (`TRA`); both start at zero; the segmenter is saved in `model.pt`. Parity test `segrole_parity.py` ([2026-12-06-rvss-segmenter](../../docs/results/2026-12-06-rvss-segmenter/README.md)) |
 
 The numpy decoder (`decode.py`) computes the same kinds as the trainer (checked: largest difference 1.4e-6 on a
 random model with `--lex` and `--k2`; 9.6e-7 with `--k2` and `--hmm`).
@@ -522,7 +522,7 @@ Model sizes: the VSA pilot at P = 4 has 1.9 M phases and scalars (7.4-8.2 MB wit
 (28 MB); the control 98.6 M weights (376 MB); spaCy's `en_core_web_trf` 477.5 MB.
 
 **The fresh sample** (`draw-sample.mjs --seed 2026-11-28-rvss --share 0.01`, dataset 44fcebe: 2,022 messages from 22
-files; folder `.local-data/rvss/fresh-2026-11-28-rvss/`). spaCy's targets are its current circuits (writer 9f76a39,
+files; folder `$SOP_NLU_LOCAL_DATA/rvss/fresh-2026-11-28-rvss/`). spaCy's targets are its current circuits (writer 9f76a39,
 from the recorded parses: all 2,022 texts are in them). **1,748 of the 2,022 messages are training messages of
 rvss** (whole files of the train split), 255 are dev-B and 19 were left out as benchmark copies; only 274 are held
 out. The table gives equality with spaCy (exact) on each part:
@@ -623,7 +623,7 @@ decisions at the end of the message or with only the message open. Claim, reopen
 | reopen: which wire | 747 | 0.7898 | 0.8501 | 0.8273 |
 | point, all | 511 | 0.8513 | 0.8826 | 0.8787 |
 
-The full tables are in `.local-data/rvss/model/<run>/by-decision.json`. Opening and closing wires are where the
+The full tables are in `$SOP_NLU_LOCAL_DATA/rvss/model/<run>/by-decision.json`. Opening and closing wires are where the
 pilot still loses to the control, and they get worse with distance (open at 8+ words: 0.896); the VSA pilot is better
 at claims, gathers and pointers. Reopen (a finished wire taking a later word, 747 decisions) is right less than half
 the time for every model; it is rare but each error breaks a circuit.
@@ -648,7 +648,7 @@ measured on held-out files and the fresh sample.
   The posterior is bundled from 25 fixed station stars and enters the kind window beside the word stars
   (DESIGN 5.7's `x_k`), with one learned weight per window position (7 scalars). Nothing else is learned for it.
   At reading time `index.mjs` computes the posteriors in JavaScript and sends them with the words; the batch
-  decoder reads them from `.local-data/rvss/model/stations.jsonl` (all 182,042 texts of the sets, the old
+  decoder reads them from `$SOP_NLU_LOCAL_DATA/rvss/model/stations.jsonl` (all 182,042 texts of the sets, the old
   benchmark and the fresh sample: 2,411,036 words, every one overlapped by a station-model token; 16 s).
 
 **DESIGN.md, part by part.**
@@ -684,11 +684,11 @@ measured on held-out files and the fresh sample.
 | `model/rollin.py` | roll-in with the pilot's own moves (DESIGN 9.4): examples in the states the pilot reaches (train), or held-out ones for measuring (`--split dev-B`) |
 | `model/fitproto.py`, `model/fitlearn.py` | DESIGN 10: kind constellations of closed constellations; prototypes by superposition (`fit.npz`) and learned against the beam's own wrong constellations (`fit-learned.npz`) |
 | `eval/beam-tune.sh` | a decoding setting tried on 2,064 training messages (`train-inputs-s80.jsonl`) before dev-B is read |
-| `data/stations.mjs` | the station HMM's posterior per word (forward–backward); `.local-data/rvss/model/stations.jsonl` |
+| `data/stations.mjs` | the station HMM's posterior per word (forward–backward); `$SOP_NLU_LOCAL_DATA/rvss/model/stations.jsonl` |
 | `eval/measure-fresh.sh` | decode a run on the fresh sample, equality with spaCy by split, the unjudged list |
 | `eval/fresh-sample.mjs` | inputs, spaCy targets and the unjudged list for a fresh file-level sample |
-| `.local-data/rvss/model/<run>/`, `<run>.log` | models and training logs |
-| `.local-data/rvss/runs/<run>/` | decoded outputs and the harness's reports |
+| `$SOP_NLU_LOCAL_DATA/rvss/model/<run>/`, `<run>.log` | models and training logs |
+| `$SOP_NLU_LOCAL_DATA/rvss/runs/<run>/` | decoded outputs and the harness's reports |
 
 ### a18 and a18p (2026-11-28, measured by the coordinator)
 
@@ -740,10 +740,10 @@ correction in five, and reproduces spaCy's accepted circuit for only 37% of the 
 messages, many over 25 words); the pilot does not take in hard long messages from a few thousand examples. **a19b is
 chosen** for the fresh-f decode; `current` stays a17 until fresh f is judged.
 
-**Fresh sample f** (`eval-results/2026-11-28-syntax-benchmark-fresh-f/`, seed 2026-11-28-f, 2,592 messages, drawn at
+**Fresh sample f** (`docs/results/2026-11-28-syntax-benchmark-fresh-f/`, seed 2026-11-28-f, 2,592 messages, drawn at
 aef1526 after the runs were set up): a19b decoded every message (decode.py exit 0, beam 4, CPU, 4 workers, 58 s), 2,580
 valid (12 invalid circuits), 42.3 ms per message; `rvss.jsonl` and the `rvss` entry of `summary.json` written as for fresh e
-(`.local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/`). Judging is the coordinator's.
+(`$SOP_NLU_LOCAL_DATA/rvss/runs/vsa2k2hmm-a19b-fresh-f/`). Judging is the coordinator's.
 
 **Fresh f judged** (17 packets, 2,723 circuits, 4 Opus judges): GOAL spaCy 93.1% (webmeet 92.2%, general 95.3%), rVSS
 a19b 91.5% (webmeet 92.0%, general 90.0%). On webmeet the two are level; rVSS is still behind on the general corpora
@@ -752,18 +752,18 @@ now points to a19b.
 
 ### d22seg installed (2026-12-06 17:10)
 
-`.local-data/rvss/model/current` -> `vsa2k2hmm-d22seg-e1` (28 MB: d21seg's recipe with one difference, the pretrained syntacticSegmenter p0 as the per-word hint channel; `eval-results/2026-12-06-c22-pretrained-seg/README.md`). Official v3, one judge: NLU 94.9% (d21seg 94.7%), real pieces 81.4% (80.2%), normal text 82.4% (81.5%), non-prose 62.2% (54.4%), 21-40 words 55.6%, 41+ 20.4%. brainVSS's installed ensemble chooser (c22) was fitted on d22seg's beam readings (`eval-results/2026-12-06-ensemble-c22/README.md`). Rollback: `ln -sfn vsa2k2hmm-d21seg-e1 current` in that folder (with brainVSS back to c21). Smoke test through `createReader`: valid circuits, about 65-100 ms per short text on CPU.
+`$SOP_NLU_LOCAL_DATA/rvss/model/current` -> `vsa2k2hmm-d22seg-e1` (28 MB: d21seg's recipe with one difference, the pretrained syntacticSegmenter p0 as the per-word hint channel; `docs/results/2026-12-06-c22-pretrained-seg/README.md`). Official v3, one judge: NLU 94.9% (d21seg 94.7%), real pieces 81.4% (80.2%), normal text 82.4% (81.5%), non-prose 62.2% (54.4%), 21-40 words 55.6%, 41+ 20.4%. brainVSS's installed ensemble chooser (c22) was fitted on d22seg's beam readings (`docs/results/2026-12-06-ensemble-c22/README.md`). Rollback: `ln -sfn vsa2k2hmm-d21seg-e1 current` in that folder (with brainVSS back to c21). Smoke test through `createReader`: valid circuits, about 65-100 ms per short text on CPU.
 
 ### d21seg installed (2026-12-06 10:35)
 
-`.local-data/rvss/model/current` -> `vsa2k2hmm-d21seg-e1` (28 MB: d20 plus one epoch on the d21r set with the syntacticSegmenter's
-per-word hints as an input, the segmenter carried inside `model.pt`; `eval-results/2026-12-06-rvss-segmenter/README.md`). Official v3,
+`$SOP_NLU_LOCAL_DATA/rvss/model/current` -> `vsa2k2hmm-d21seg-e1` (28 MB: d20 plus one epoch on the d21r set with the syntacticSegmenter's
+per-word hints as an input, the segmenter carried inside `model.pt`; `docs/results/2026-12-06-rvss-segmenter/README.md`). Official v3,
 one judge: NLU 94.7% (d20 90.3%, d21ft 91.4%), real pieces 80.2% (68.5%, 73.1%), normal text 81.5% (69.8%, 73.9%), 21-40 words 54.8%,
 41+ words 21.5%. About 65 ms per short text on CPU.
 
 ### d20 installed (2026-12-01)
 
-`.local-data/rvss/model/current` now points to `vsa2k2hmm-d20-e8` (recipe a of `eval-results/2026-11-30-rvss-d20/`,
+`$SOP_NLU_LOCAL_DATA/rvss/model/current` now points to `vsa2k2hmm-d20-e8` (recipe a of `docs/results/2026-11-30-rvss-d20/`,
 8 epochs on d20 = the large set distill20s): official GOAL 88.7% against 73.8% for a19b, on the seed-1 official
 sample. Checked through the library (`createReader({strategy: rvss})`). Not yet measured: streaming of long texts
 (`stream.py`) with this model. To go back: `ln -sfn vsa2k2hmm-a19b current` in that folder.

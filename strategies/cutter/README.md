@@ -4,8 +4,8 @@ A small model (4-layer transformer encoder, about 5.4 MB) that cuts a text into 
 words (joints) and says what each piece attaches to. A short-text reader (brainVSS, qa-formaliser) reads the pieces,
 and the join of [cut-then-read](../cut-then-read/README.md) puts their circuits back into one circuit.
 
-Results: [iterations 1-2, cuts written by Qwen4 and DeepSeek](../../eval-results/2026-12-05-tiny-cutter/README.md);
-[iteration 3, cuts computed from the gold circuits](../../eval-results/2026-12-05-cut-from-circuits/README.md).
+Results: [iterations 1-2, cuts written by Qwen4 and DeepSeek](../../docs/results/2026-12-05-tiny-cutter/README.md);
+[iteration 3, cuts computed from the gold circuits](../../docs/results/2026-12-05-cut-from-circuits/README.md).
 
 ## What a piece is (circuit-derived cut, `cut-from-circuit.mjs`)
 
@@ -47,7 +47,7 @@ stands alone with the attachment "none".
 | --- | --- |
 | `cut-from-circuit.mjs` | The circuit-derived cut (`cutFromCircuit`), the piece circuits taken from the whole circuit (`derivePiece`), the round trip (`roundTrip`), and the dataset row (`rowOf`) |
 | `cut-from-circuit.test.mjs` | Unit tests on invented sentences: `node strategies/cutter/cut-from-circuit.test.mjs` |
-| `build-from-circuits.mjs` | Builds the circuit-derived training data under `.local-data/cutter/from-circuits/data/` (not in git: it is recomputed from the `sop` columns) |
+| `build-from-circuits.mjs` | Builds the circuit-derived training data under `$SOP_NLU_LOCAL_DATA/cutter/from-circuits/data/` (not in git: it is recomputed from the `sop` columns) |
 | `eval-texts.mjs` | The evaluation texts that training data must not contain (matched by normalised text) |
 | `compare-rephrasing.mjs` | Agreement of the Qwen4/DeepSeek cuts of `webmeet-dataset/legacy/rephrasing/` with the circuit-derived cut |
 | `model.py` | The model: pretrain, train, predict |
@@ -56,4 +56,4 @@ stands alone with the attachment "none".
 | `e2e.mjs` | End to end: cut, read the pieces with brainVSS or qa-formaliser, join |
 | `pool.mjs`, `short-pool.mjs`, `write.mjs`, `standalone.mjs`, `build-dataset.mjs`, `pretrain-data.mjs` | Iterations 1-2: texts, model-written cuts, standalone forms, the rephrasing dataset, pretraining data |
 | `derive-pieces.mjs`, `write-pieces.mjs` | Piece circuits derived from gold for brainVSS training (tiny-cutter cut; the checks by text) |
-| `circuit-pieces.mjs` | Piece circuits for brainVSS training cut by code from the gold circuit (`cutFromCircuit`, merged back to 20 words, `derivePiece`); run inside the brainVSS records build (`.local-data/brainvss/e1/v17/make-labels.sh`), not stored in webmeet-dataset |
+| `circuit-pieces.mjs` | Piece circuits for brainVSS training cut by code from the gold circuit (`cutFromCircuit`, merged back to 20 words, `derivePiece`); run inside the brainVSS records build (`$SOP_NLU_LOCAL_DATA/brainvss/e1/v17/make-labels.sh`), not stored in webmeet-dataset |

@@ -1,11 +1,14 @@
 """brainVSS B3c v2: the README's tables (v2 runs on the development split and on fresh f, against v1, rVSS a19b and
 spaCy, by area and by whether the label's groups are all contiguous).
-  python summarize2.py [.local-data/brainvss/b3c]
+  python summarize2.py [$SOP_NLU_LOCAL_DATA/brainvss/b3c]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import glob, json, os, sys
 import numpy as np
 
-B = sys.argv[1] if len(sys.argv) > 1 else '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/b3c'
+B = sys.argv[1] if len(sys.argv) > 1 else LOCAL_DATA + '/brainvss/b3c'
 runs = {}
 for f in sorted(glob.glob(os.path.join(B, 'v2', 'runs', '*', 'result.json'))):
     r = json.load(open(f)); runs[r['run']] = r

@@ -10,8 +10,9 @@
 import {createReadStream, createWriteStream, readdirSync, readFileSync, existsSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {normalForm, packageRoot} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
-const dir = packageRoot + '/.local-data/calibrate'
+const dir = LOCAL_DATA + '/calibrate'
 const lines = async function* (file) { for await (const line of createInterface({input: createReadStream(file), crlfDelay: Infinity})) if (line.trim()) yield JSON.parse(line) }
 const rvss = new Map()
 for (const file of readdirSync(dir + '/chunks').filter(f => /^outputs-\d+\.jsonl$/u.test(f)).sort())
@@ -20,7 +21,7 @@ for (const file of readdirSync(dir + '/chunks').filter(f => /^outputs-\d+\.jsonl
 const cmd = process.argv[2]
 if (cmd === 'rvss') {
   const out = createWriteStream(dir + '/score-in-rvss.jsonl'); let n = 0, missing = 0
-  const sample = readFileSync(packageRoot + '/eval-results/2026-11-28-calibration/sample.jsonl', 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
+  const sample = readFileSync(RUNS + '/2026-11-28-calibration/sample.jsonl', 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
   for (const row of sample) {
     const r = rvss.get(row.text)
     if (!r) missing++

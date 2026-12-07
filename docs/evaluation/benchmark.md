@@ -18,8 +18,8 @@ formalizers comes from this benchmark, not from every conversion round (owner's 
 
 | Sample | What it is |
 | --- | --- |
-| fixed | `eval-results/2026-11-26-fresh-locked-one-percent/`: an earlier 1%. Formalizers were tuned on it on 2026-11-27, so it no longer measures them. `run.mjs` takes it when no `--sample` is given. |
-| random | `eval-results/2026-11-27-syntax-benchmark-random/`: seed "syntax-2026-11-27", share 0.01, drawn from the 183,094 distinct texts at dataset commit `5c45966`, with no message of the fixed sample. |
+| fixed | `docs/results/2026-11-26-fresh-locked-one-percent/`: an earlier 1%. Formalizers were tuned on it on 2026-11-27, so it no longer measures them. `run.mjs` takes it when no `--sample` is given. |
+| random | `docs/results/2026-11-27-syntax-benchmark-random/`: seed "syntax-2026-11-27", share 0.01, drawn from the 183,094 distinct texts at dataset commit `5c45966`, with no message of the fixed sample. |
 
 All current figures use the random sample ([decision D6](../project/decisions.md#d6): a random 1% of
 the whole dataset).

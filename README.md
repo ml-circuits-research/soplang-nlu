@@ -19,7 +19,7 @@ soplang-nlu **depends only on webmeet-dataset** (the data, beside this checkout)
 
 Each is measured on its own and has its own use. Numbers: the latest run of the
 [official benchmark](docs/validation/official-benchmark.md) v4,
-[2026-12-07, seed 53835861](eval-results/2026-12-07-official-4-s53835861/README.md): a fresh 10% draw (1,600 NLU
+[2026-12-07, seed 53835861](docs/results/2026-12-07-official-4-s53835861/README.md): a fresh 10% draw (1,600 NLU
 messages, 488 normal-text real pieces), all four on the same draw, one reading per text, one judge (local Qwen, then
 DeepSeek Flash for Qwen's rejections). Speed: median ms per text on one CPU thread.
 
@@ -36,14 +36,14 @@ Why brainVSS is the default: on the latest run it is first on normal text and on
 against combVSS's 4 of 11) and needs one model; combVSS is 0.5 points higher on NLU (8 messages of 1,600) and stays
 supported and measured. The draw is small (70 pieces of 21-40 words, 11 of 41+), so single-run differences of 1-2
 points are noise; on the frozen v3 sample, c24 (brainVSS training run 24) alone scored NLU 96.5% / normal text 87.9%
-([c24](eval-results/2026-12-07-c24/README.md)).
+([c24](docs/results/2026-12-07-c24/README.md)).
 
 Archived (too weak; the code stays and runs by name, not measured): DistilBERT, Prolog, Z3, spacy-direct, spacy-beam,
 neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer
 ([docs/formalizers/retired.md](docs/formalizers/retired.md)). hmm-rules retired 2026-12-03; see git history. Their tests are in `tests/archived/` and do not run with `npm test`.
 
 The numbers in [docs/STATUS.md](docs/STATUS.md) were built on 2026-11-27 on the old benchmark; the current work is
-recorded in `improvements-ideas.md` and `eval-results/2026-11-30-official-1/`.
+recorded in `improvements-ideas.md` and `docs/results/2026-11-30-official-1/`.
 
 **Documentation: [docs/README.md](docs/README.md)**: what the project is, reading paths, and sections from the
 concepts to the reference.
@@ -73,16 +73,17 @@ Details: [Run a formalizer](docs/guides/run-a-formalizer.md) and [Library API](d
 
 ### Trained models (where a reader finds them)
 
-The trained readers load their model from a folder outside git, under `.local-data/` of this checkout; another
-checkout or a copy of the package must point to it with an environment variable. Models are not in git yet
-(the best one will be committed when the work settles). The scripts under `.local-data/` are historical experiment
-files, not maintained, and may use old dataset paths; the live tools are in the repository.
+The trained readers load their model, and the semantic-goal rules their lexicon, from the local data folder outside
+git: `SOP_NLU_LOCAL_DATA`, by default `../local-data/soplang-nlu` beside this checkout (`lib/local-paths.mjs`). Run
+outputs go to `SOP_NLU_RUNS` (default `../runs/soplang-nlu/eval-results`); their light record (README, reports,
+results) is in [docs/results/](docs/results/README.md). How to install the models and the lexicon on another machine:
+[Installed models and lexicon](docs/models/README.md).
 
 | Reader | Default model folder | Environment variable | What it is |
 | --- | --- | --- | --- |
-| brainVSS | `.local-data/brainvss/model/current` (link to `v24-ka-c24-slim`, 49 MB, with `first-reading.json` and `first-reading-ens.json`) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | c24: c23's recipe plus 28,627 targeted real-text rows; the syntacticSegmenter as word-role channel; selector fitted on dev texts |
-| rVSS | `.local-data/rvss/model/current` (link to `vsa2k2hmm-d22seg-e1`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` (`~/nlp-venv/bin/python`) | d22seg: reads with the syntacticSegmenter's per-word hints |
-| combVSS | `.local-data/brainvss/model/combvss-current` (link to `v20-ka-c23-slim`, 48 MB, with its chooser `first-reading-ens.json`) and the rVSS folder | `SOP_NLU_COMBVSS_MODEL`, else the variables of both | c23 inside combVSS: c24 there tied on normal text and lost NLU |
+| brainVSS | `$SOP_NLU_LOCAL_DATA/brainvss/model/current` (link to `v24-ka-c24-slim`, 49 MB, with `first-reading.json` and `first-reading-ens.json`) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | c24: c23's recipe plus 28,627 targeted real-text rows; the syntacticSegmenter as word-role channel; selector fitted on dev texts |
+| rVSS | `$SOP_NLU_LOCAL_DATA/rvss/model/current` (link to `vsa2k2hmm-d22seg-e1`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` (`~/nlp-venv/bin/python`) | d22seg: reads with the syntacticSegmenter's per-word hints |
+| combVSS | `$SOP_NLU_LOCAL_DATA/brainvss/model/combvss-current` (link to `v20-ka-c23-slim`, 48 MB, with its chooser `first-reading-ens.json`) and the rVSS folder | `SOP_NLU_COMBVSS_MODEL`, else the variables of both | c23 inside combVSS: c24 there tied on normal text and lost NLU |
 | spaCy | `~/models/sop-nlu-trf` (the transformer parser) | `SOP_NLU_SYNTAX_PYTHON`, `SOP_NLU_SYNTAX_MODEL` | `en_core_web_trf` 3.8 |
 
 brainVSS and rVSS also read the station model (`models/stations/`, in git), the shared HMM of 25 word classes

@@ -12,7 +12,7 @@ Why Codex and how far it is trusted: [The judges](../validation/judges.md). Publ
 
 - The Codex CLI is installed and logged in; calls run on Codex's side, so the local machine only waits.
 - Commands run from the `soplang-nlu` folder, with `webmeet-dataset` beside it.
-- Keep work files under `eval-results/<run>/` or `.local-data/`, never in `/tmp`.
+- Keep work files under `$SOP_NLU_RUNS/<run>/` or `$SOP_NLU_LOCAL_DATA`, never in `/tmp`.
 
 ## Judge a part
 
@@ -55,7 +55,7 @@ check are asked once more within the run.
 
 The prompt holds the schema, the judges' rules and ten accepted example circuits, identical in every call. For
 `syntax/eval/nlu/`, `codex/nlu-label.mjs` does steps 1 and 4 and the publishing: `prepare`, then `judge-parts`, then `publish`
-([2026-11-29-nlu-codex](../../eval-results/2026-11-29-nlu-codex/README.md)).
+([2026-11-29-nlu-codex](../results/2026-11-29-nlu-codex/README.md)).
 
 ## Run large jobs in steps of 50,000 rows
 

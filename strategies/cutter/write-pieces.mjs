@@ -1,9 +1,9 @@
 // Writes the derived piece rows (derive-pieces.mjs) into a webmeet-dataset folder, after the checks by text.
-//   SNAP=.local-data/brainvss/e1/snap-f634bbd node strategies/cutter/write-pieces.mjs <out folder> <pieces.jsonl>...
+//   SNAP=$SOP_NLU_LOCAL_DATA/brainvss/e1/snap-f634bbd node strategies/cutter/write-pieces.mjs <out folder> <pieces.jsonl>...
 // Drops, by text: a piece (or its source row) that is an evaluation text or a sentence of one (the held-out sets of
 // brainVSS's record build: nlu/, official benchmarks 2 and 3, public prompts, the locked dev and fresh-f sets, the
 // real-segments dev set), a piece of 5+ words contained in one of them, any text of the official benchmark folders
-// (eval-results/*official*, ARC included) and of the 140 qa-formaliser measure/dev rows (whole, or contained for 5+
+// ($SOP_NLU_RUNS/*official*, ARC included) and of the 140 qa-formaliser measure/dev rows (whole, or contained for 5+
 // words); a piece that is the text of a real-segment row already (env SEGMENTS: the real-segments folder to check;
 // default the working tree's); repeated piece texts (the first kept; a repeat with
 // another circuit is counted). Rows are written in source order, 200 per file, per source.
@@ -12,11 +12,11 @@ import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {readCsv, writeCsv} from '../../tests/benchmark/syntax/lib.mjs'
-import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out eval-results folders
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
 
 const [out, ...inputs] = process.argv.slice(2)
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
-const {heldOut, squash} = await import(join(nlu, '.local-data/brainvss/e1/v12/held-out.mjs'))
+const {heldOut, squash} = await import(join(LOCAL_DATA, 'brainvss/e1/v12/held-out.mjs'))
 const held = await heldOut(nlu, data)
 const norm = s => ' ' + s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '
 const walk = dir => readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p] })
@@ -40,7 +40,7 @@ const addGrams = str => { const w = str.split(' '); for (let i = 0; i + 4 <= w.l
 const maybeInside = n => grams(n).every(h => bits[h >>> 5] & (1 << (h & 31)))
 for (const big of bigs) for (let i = 0; i < big.length; i += 1 << 24) { const a = big.lastIndexOf(' ', i) + 1, b = big.indexOf(' ', Math.min(big.length, i + (1 << 24) + 200)); addGrams(big.slice(a, b < 0 ? big.length : b)) }
 for (const t of held.joined.split('\u0001')) addGrams(norm(t).trim())
-const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
+const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
 function evaluation(t) {
   const s = squash(t), n = norm(t), long = wordsOf(t).length >= 5
   if (held.all.has(s) || whole.has(n) || e2e.includes(n)) return true
@@ -83,3 +83,5 @@ for (const p of kept) {
 }
 stats.kept = kept.length
 console.log(JSON.stringify(stats, null, 1))
+
+import {LOCAL_DATA, RUNS} from '../../lib/local-paths.mjs'

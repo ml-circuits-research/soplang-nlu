@@ -2,15 +2,16 @@
 // Calibration, rVSS for comparison: the rVSS circuits of a random half of the sampled messages where spaCy and rVSS
 // disagree (where they agree, rVSS's circuit has spaCy's core and spaCy's verdict holds for it).
 //   node sample-rvss.mjs [--share 0.5] [--rows 150]
-// Writes eval-results/2026-11-28-calibration/parts-rvss/part-XX.csv (n, text, sop; n is the sample's n) and
+// Writes $SOP_NLU_RUNS/2026-11-28-calibration/parts-rvss/part-XX.csv (n, text, sop; n is the sample's n) and
 // sample-rvss.jsonl (the rows chosen).
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs'
 import {packageRoot, writeCsv, readArguments} from '../lib.mjs'
 import {rankOf} from './sample.mjs'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 
 const args = readArguments(process.argv.slice(2)).named
 const share = Number(args.share ?? 0.5), per = Number(args.rows ?? 150)
-const results = packageRoot + '/eval-results/2026-11-28-calibration'
+const results = RUNS + '/2026-11-28-calibration'
 const sample = readFileSync(results + '/sample.jsonl', 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const cells = new Map()
 for (const r of sample.filter(r => !r.agree && r.rvss)) { if (!cells.has(r.cell)) cells.set(r.cell, []); cells.get(r.cell).push(r) }

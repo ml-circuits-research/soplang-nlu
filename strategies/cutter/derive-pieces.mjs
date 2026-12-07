@@ -1,6 +1,6 @@
 // Piece labels derived from gold, no model call but the tiny cutter: cut every judged real-segment row with the tiny
 // cutter (model.py predict, CPU) and derive each piece's circuit from the row's whole circuit.
-//   node strategies/cutter/derive-pieces.mjs <work dir> [--ckpt=.local-data/cutter/ckpt-it2] [--style=deepseek-flash] [--max=0|20]
+//   node strategies/cutter/derive-pieces.mjs <work dir> [--ckpt=$SOP_NLU_LOCAL_DATA/cutter/ckpt-it2] [--style=deepseek-flash] [--max=0|20]
 // --style: the writer style token of the cutter; without it no style token is given (the real-segments-pieces rows of
 // webmeet-dataset 03279b3d6 were cut so; e2e.mjs and the tiny-cutter measures use --style=deepseek-flash).
 // Writes <work>/input.jsonl, <work>/tiny.jsonl (the cuts; reused when present), <work>/pieces-max<max>.jsonl (every
@@ -32,6 +32,7 @@ import {wordsOf, coreOf} from '../../lib/syntax.mjs'
 import {readCut, checkCut, wholeCut, attachItems, join, mergePieces, cutLines} from '../cut-then-read/core.mjs'
 import {wiresOf, derivePiece} from './cut-from-circuit.mjs'
 import {readCsv, writeCsv} from '../../tests/benchmark/syntax/lib.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const [work] = args.filter(a => !a.startsWith('--'))
@@ -54,7 +55,7 @@ for (const path of walk(seg).filter(f => f.endsWith('.csv'))) {
 const input = joinPath(work, 'input.jsonl'), tiny = joinPath(work, 'tiny.jsonl')
 if (!existsSync(tiny)) {
   writeFileSync(input, rows.map(r => JSON.stringify({id: r.id, text: r.text, spans: wordsOf(r.text).map(w => [w.start, w.end])})).join('\n') + '\n')
-  const run = spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt', joinPath(nlu, '.local-data/cutter/ckpt-it2')), '--input', input, '--output', tiny, '--device', 'cpu', ...(opt('style') ? ['--style', opt('style')] : [])],
+  const run = spawnSync(py, [joinPath(import.meta.dirname, 'model.py'), 'predict', '--ckpt', opt('ckpt', joinPath(LOCAL_DATA, 'cutter/ckpt-it2')), '--input', input, '--output', tiny, '--device', 'cpu', ...(opt('style') ? ['--style', opt('style')] : [])],
     {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}, maxBuffer: 1 << 26})
   if (run.status) { console.error(run.stderr); process.exit(1) }
   console.error(run.stdout.trim())

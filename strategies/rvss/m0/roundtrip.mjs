@@ -1,9 +1,10 @@
 // Ceiling of a per-word (domain, beacon) readout: label -> tree -> circuit; is the core (and the variants key) the same?
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample, normalForm, agreementKey} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {circuitToTree, treeToCircuit} = await import(root + 'experiments/syntax-learned/parser/tree.mjs')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 const c = {n: 0, unencodable: 0, writerError: 0, core: 0, variants: 0}
 for (const [text, row] of readLabels()) {
   if (bench.has(norm(text))) continue

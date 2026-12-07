@@ -27,6 +27,7 @@ import {wordsOf} from '../../../lib/syntax.mjs'
 import {degreeOf, one, readTable, usageOf} from '../../../lib/goal-words.mjs'
 import {appendJudged, asConversion, conversionRecord, CONVERT_RULES, readJudged} from './judged-store.mjs'
 import {SG_ROOT} from '../../../lib/dataset-paths.mjs'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const datasetRoot = SG_ROOT
@@ -135,7 +136,7 @@ function datasetRows() {
 
 // ---- the judge (local Qwen, tools/local-llm.sh; answers cached by the prompt)
 const url = localLlmUrl() + '/v1/chat/completions' // SOP_LLM_URL, else LOCAL_LLM_URL, else 8090
-const cacheDir = resolve(here, '../../../.local-data/semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
+const cacheDir = join(LOCAL_DATA, 'semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
 async function ask(prompt, maxTokens = 120) {
   const file = join(cacheDir, createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).content

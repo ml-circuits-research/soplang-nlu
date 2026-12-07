@@ -9,7 +9,7 @@ Short names used here:
 | Name | Meaning |
 | --- | --- |
 | E1 | the brainVSS reader in `strategies/brainvss/e1/` |
-| records v6, v7 | the training records `prep.py` built in `.local-data/brainvss/e1/v6/` and `v7/` |
+| records v6, v7 | the training records `prep.py` built in `$SOP_NLU_LOCAL_DATA/brainvss/e1/v6/` and `v7/` |
 | key record | a record where the reader chooses a key: PLACE (a word), CHILD (a closed constellation goes into the one below, at a key or held aside), CLAIM, CONJ |
 | key mask | the keys a key record may choose (`model.py` `resolve`, `allowed`; the same rule in `decode.py` `ctx`); a forbidden key gets the logit -1e9 |
 | REFT | the schema's list of the wire types a reference key takes (`model.py` `REFT`, copied from `schemas/syntax/schema.sop`): `complement` and `subject` take only a nominal or a coordination |
@@ -78,7 +78,7 @@ close the conjunct aside (key `aside`, held) and the coordination can then gathe
 (which the mask removes), never `aside`, so nothing trains the path the reader would need. Not run: a forced decode
 of the 7 messages to confirm the aside path end to end.
 
-Official sample (`eval-results/2026-11-30-official-1/`): the same circuit test (a coordination at `complement` or
+Official sample (`docs/results/2026-11-30-official-1/`): the same circuit test (a coordination at `complement` or
 `subject` whose conjuncts are of a type that key does not take) on the labels finds 0 of the 1,600 messages in
 `key/labels-before.jsonl` and 1 message in `key/items.jsonl` (the judged items, 1,123 sample texts with a `sop`):
 "What are the job titles, and range of salaries for jobs with maximum salary between 12000 and 18000 Plot them as bar
@@ -135,4 +135,4 @@ counter gives 17 CHILD records and the parity check's forced loop replays 0 of 7
 at complement" 5, "a relation at complement" 1, "a clause at subject" 1); with the flag the counter gives 0, 17 opens
 rewritten, records 1,527 → 1,594, and the parity check gives 0 differences (fields, scores, legality, loop), 7 of 7
 labels replayed by the reader's loop, reachability 7 of 7 (run `s1-k3-both`, `--valid-rules 1`, the v7 flags).
-Records v8 are built with the flag (`.local-data/brainvss/e1/v8/make.sh`).
+Records v8 are built with the flag (`$SOP_NLU_LOCAL_DATA/brainvss/e1/v8/make.sh`).

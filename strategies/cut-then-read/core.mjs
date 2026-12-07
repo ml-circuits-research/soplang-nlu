@@ -378,7 +378,7 @@ export function join(text, pieces, readings, attach, second = null) {
 /**
  * A clause opened by the infinitive marker "to", or a bare infinitive after "help", is nonfinite, never a command. A
  * short-text reader reads a piece alone and often writes the second verb of "to develop ideas and present them" or the
- * "rank" of "help rank" as imperative; the join sets them back (eval-results/2026-12-05-c18). Applies to the clause a
+ * "rank" of "help rank" as imperative; the join sets them back (docs/results/2026-12-05-c18). Applies to the clause a
  * relation with the marker "to" ends at, to every clause conjunct of a coordination it ends at (recursively), and to
  * a clause tied without a marker to a clause whose verb is a form of "help". Each change is logged in problems.
  * Wires: the join's internal form ({id, type, slots: [{key, span|ref|value}]}); w: wordsOf(text).

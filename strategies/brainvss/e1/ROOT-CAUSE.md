@@ -530,26 +530,26 @@ training, then (a) only if the probe on better kinds shows the view parts adding
 | `rootcause/probe.py` | a plain network on what the gate sees, and on that plus rVSS's view |
 | `rootcause/build_pack.py` | builds the question sent to Astra and Sol |
 
-Data (git-ignored): `.local-data/brainvss/rootcause/` (`diverge.json`, `gates.json`, `fine.json`, `classes.json`,
+Data (git-ignored): `$SOP_NLU_LOCAL_DATA/brainvss/rootcause/` (`diverge.json`, `gates.json`, `fine.json`, `classes.json`,
 `support.json`, `context-check-e1c.json`, `oracle.json`, `tf-ablate.json`, `probe.json`, the readings of every oracle).
 
 ```sh
-R=.local-data/brainvss/rootcause; G=.local-data/brainvss/b1/fresh-f.jsonl; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
-node $S/derive-circuits.mjs .local-data/brainvss/b3/rvss-nf.jsonl $G $R/rvss-nf.moves.jsonl $R/rvss-nf.outs.jsonl
-E=.local-data/brainvss/e1/decode/e1c-s1-fresh-f-b8n-decoded.jsonl
+R=$SOP_NLU_LOCAL_DATA/brainvss/rootcause; G=$SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
+node $S/derive-circuits.mjs $SOP_NLU_LOCAL_DATA/brainvss/b3/rvss-nf.jsonl $G $R/rvss-nf.moves.jsonl $R/rvss-nf.outs.jsonl
+E=$SOP_NLU_LOCAL_DATA/brainvss/e1/decode/e1c-s1-fresh-f-b8n-decoded.jsonl
 $PY $S/rootcause/diverge.py $G $R/diverge.json e1c_raw=$E rvss=$R/rvss-nf.moves.jsonl
 $PY $S/rootcause/gates.py $G $R/gates.json e1c=$E rvss=$R/rvss-nf.moves.jsonl
 $PY $S/rootcause/fine.py $G $R/fine.json e1c=$E rvss=$R/rvss-nf.moves.jsonl
 $PY $S/rootcause/support.py $G $R/support.json $R/diverge.e1c_raw.rows.jsonl $E
-$PY $S/rootcause/context_check.py .local-data/brainvss/e1/runs/e1c-s1 $R/context-check-e1c.json --kw-first --limit 450
-$PY $S/rootcause/tf_ablate.py .local-data/brainvss/e1/runs/e1c-s1 $R/tf-ablate.json --limit 1000
-$PY $S/rootcause/probe.py .local-data/brainvss/e1/runs/e1c-s1 $R/probe.json
+$PY $S/rootcause/context_check.py $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/e1c-s1 $R/context-check-e1c.json --kw-first --limit 450
+$PY $S/rootcause/tf_ablate.py $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/e1c-s1 $R/tf-ablate.json --limit 1000
+$PY $S/rootcause/probe.py $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/e1c-s1 $R/probe.json
 ```
 
 ## 9. Handover (2026-11-30, night): what landed, what to run next
 
-**Short names.** `v3` = the records all E1c runs were trained on (`.local-data/brainvss/e1/v3/`); `v4` = the live
-records (`prep.py --live`, `.local-data/brainvss/e1/v4/`); `e1l-s1` = `e1c-s1` plus one epoch on v4 ("l" for live);
+**Short names.** `v3` = the records all E1c runs were trained on (`$SOP_NLU_LOCAL_DATA/brainvss/e1/v3/`); `v4` = the live
+records (`prep.py --live`, `$SOP_NLU_LOCAL_DATA/brainvss/e1/v4/`); `e1l-s1` = `e1c-s1` plus one epoch on v4 ("l" for live);
 `e1c-cont-s1` = `e1c-s1` plus one epoch on v3, the control (trained by `rootcause-opus/night.sh` with the same
 arguments); `b1` = greedy decode (beam 1, branching 3 nats inside a word); `b1eo` = the same with `--end-open`.
 
@@ -589,7 +589,7 @@ First, side by side (one needs the GPU, the other only the CPU):
 Then:
 
 0. **The probe with rVSS's kinds** (hours, CPU): `rootcause/probe.py` with the kind posteriors of the held-out rVSS
-   (`.local-data/brainvss/b3/runs/heldout-e8`, same kind mechanism, `strategies/rvss/model/net.py` `kinds`) in place of
+   (`$SOP_NLU_LOCAL_DATA/brainvss/b3/runs/heldout-e8`, same kind mechanism, `strategies/rvss/model/net.py` `kinds`) in place of
    E1c's. If the close decision then reads clearly better than 2.99% wrong, the kinds are the limit, and the first
    experiment is E1 trained with its kinds free from the start on every decision (or started from rVSS's kind stars).
 1. **Reopen and point** (class A1: 111 fresh-f labels, rVSS groups 35 right; E1 0). rVSS's form (`core.State.apply`,

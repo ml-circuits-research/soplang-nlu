@@ -8,11 +8,12 @@ import test from 'node:test'
 import {existsSync, mkdirSync, readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
+import {LOCAL_DATA} from '../lib/local-paths.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const py = '/home/salboaie/nlp-venv/bin/python'
-const E = root + '.local-data/brainvss/e1'
-const R = root + '.local-data/rvss/model'
+const E = LOCAL_DATA + '/brainvss/e1'
+const R = LOCAL_DATA + '/rvss/model'
 const run = process.env.E1_PARITY_RUN ?? E + '/runs/e1rp-k3'
 const have = [py, E + '/dev.jsonl', run + '/model.pt', R + '/stations.jsonl'].every(f => existsSync(f))
 
@@ -34,7 +35,7 @@ test('E1 training records and reading agree on 200 dev messages (records v6)', {
   assert.equal(res.forced['records whose loop decision has another kind or rank'] ?? 0, 0)
 })
 
-// --ctx-role (eval-results/2026-12-05-c19-ctx-role): the contextual word-role channel. The records' channel is made by the
+// --ctx-role (docs/results/2026-12-05-c19-ctx-role): the contextual word-role channel. The records' channel is made by the
 // tagger saved in the model (tagger.py annotate --model), as the reader runs it; then the same replay. E1_PARITY_CTX_RUN:
 // a model with the channel (default the c19 run); the record flags of v16 (--valid-rules 1 --held-conjuncts).
 const ctxRun = process.env.E1_PARITY_CTX_RUN ?? E + '/runs/v16ns-ka-c19'

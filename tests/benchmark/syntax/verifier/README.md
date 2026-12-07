@@ -10,7 +10,7 @@ go to the LLM judges.
 | Input | the message, then the circuit in its normal form (`represent.mjs`), at most 1,024 tokens (the longest pair seen: 920) |
 | Output | `score` from 0 to 1; higher means more likely acceptable; a circuit that fails `validateSyntax` gets 0 |
 | Speed | GPU (bf16): about 540 circuits per second; CPU (4 threads, float32): about 15 circuits per second |
-| Final model | `.local-data/verifier/models/final/` (not in git) |
+| Final model | `$SOP_NLU_LOCAL_DATA/verifier/models/final/` (not in git) |
 
 ## Use it
 
@@ -38,7 +38,7 @@ message, or when the verifier scores it below 0.5.**
 
 ## Measured on fresh e
 
-The measuring model was trained the same way with every message of `eval-results/2026-11-28-syntax-benchmark-fresh-e/`
+The measuring model was trained the same way with every message of `docs/results/2026-11-28-syntax-benchmark-fresh-e/`
 left out (by text, 2,114 messages; 19,974 accepted, 8,584 rejected, 5,043 synthetic). It was scored on the spaCy and the
 rVSS circuit of all 2,542 messages of the run. Bad = rejected by a judge; the 8 rVSS circuits that fail
 `validateSyntax` count as bad and are always flagged. "Disagree" = spaCy and rVSS wrote circuits with different cores.
@@ -88,12 +88,12 @@ after four and stayed at 0.918 after five; three epochs gave 0.874 / 0.854 on fr
 Reproduce:
 
 ```sh
-node tests/benchmark/syntax/verifier/export-data.mjs --holdout eval-results/2026-11-28-syntax-benchmark-fresh-e
+node tests/benchmark/syntax/verifier/export-data.mjs --holdout $SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-e
 cd tests/benchmark/syntax/verifier
-../../../../tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python train.py --data ../../../../.local-data/verifier/holdout \
-    --out ../../../../.local-data/verifier/models/holdout-e5 --epochs 5 --dev-share 0.05
-/home/salboaie/nlp-venv/bin/python evaluate.py --scores ../../../../.local-data/verifier/models/holdout-e5
-# final model: export without --holdout (writes .local-data/verifier/all), then train.py --data .../all --out .../final --epochs 5
+../../../../tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python train.py --data $SOP_NLU_LOCAL_DATA/verifier/holdout \
+    --out $SOP_NLU_LOCAL_DATA/verifier/models/holdout-e5 --epochs 5 --dev-share 0.05
+/home/salboaie/nlp-venv/bin/python evaluate.py --scores $SOP_NLU_LOCAL_DATA/verifier/models/holdout-e5
+# final model: export without --holdout (writes $SOP_NLU_LOCAL_DATA/verifier/all), then train.py --data .../all --out .../final --epochs 5
 ```
 
 Notes: `model.py` turns off the Triton kernels that torch 2.14 uses for some operations, and the models are loaded with

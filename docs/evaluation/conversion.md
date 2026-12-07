@@ -72,7 +72,7 @@ A written circuit is accepted with no second judge, and its accuracy is not meas
 After rounds 1 and 2, the rest of the dataset was converted in one pass on 2026-11-27:
 
 1. `batch-run.sh` ran the formalizers over every semantic file with no syntactic file, one folder
-   per file under `eval-results/conversion/`.
+   per file under `$SOP_NLU_RUNS/conversion/`.
 2. `batch-settle.sh` settled each folder with two families, the `relaxed` key, `--prefer hmm-rules` and a
    2% audit.
 3. `pool.mjs` gathered the audit lines of all folders into packets of the usual size for judges, and

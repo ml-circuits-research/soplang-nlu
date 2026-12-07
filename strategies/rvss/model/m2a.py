@@ -12,13 +12,16 @@ Control: a logistic regression on the same view (opener, previous star and its k
 forms and type atoms as symbolic features).
   python m2a.py --out <dir> [--minutes 8]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, math, os, sys, time, zlib
 import numpy as np
 import torch, torch.nn as nn
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import State, Stars, seeded
 
-L_ = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/rvss/model/'
+L_ = LOCAL_DATA + '/rvss/model/'
 KEYS = ['head', 'dependent', 'marker', 'negation', 'conjunction', 'verb', 'auxiliary', 'modifier', 'discourse',
         'rel', 'to', 'conjunct', 'subject', 'complement', 'ellipsis']
 DOM = {'nominal': ['head', 'dependent', 'rel'], 'relation': ['marker', 'negation', 'to'], 'coordination': ['conjunction', 'conjunct', 'rel'],

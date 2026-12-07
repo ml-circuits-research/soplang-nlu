@@ -4,7 +4,7 @@
 //   node tests/benchmark/syntax/bulk/fresh-check.mjs draw [--size 400] [--seed bulk-fresh-check-2026-11-29]
 //        a random sample of the messages in webmeet-dataset/legacy/annotations-syntax-v1/verified/2026-11-29-bulk-general-NN.jsonl,
 //        stratified by corpus in proportion to the labelled messages, none from the calibration sample ->
-//        eval-results/2026-11-29-bulk-general/fresh-check/sample.jsonl and packet-NN.csv (n, text, sop) for judge-batch
+//        $SOP_NLU_RUNS/2026-11-29-bulk-general/fresh-check/sample.jsonl and packet-NN.csv (n, text, sop) for judge-batch
 //   node tests/benchmark/syntax/bulk/fresh-check.mjs report
 //        the share Codex accepted (L8), with the Jeffreys interval and one-sided 95% lower bound, overall and by corpus
 //        -> fresh-check/summary.json and summary.md
@@ -12,17 +12,18 @@ import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'n
 import {packageRoot, readArguments, writeCsv} from '../lib.mjs'
 import {rankOf} from './population.mjs'
 import {jeffreys} from './stats.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
-const out = packageRoot + '/eval-results/2026-11-29-bulk-general/fresh-check'
+const out = RUNS + '/2026-11-29-bulk-general/fresh-check'
 const verifiedDir = packageRoot + '/../webmeet-dataset/legacy/annotations-syntax-v1/verified'
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 
 
 if (words[0] === 'draw') {
   const size = Number(named.size ?? 400), seed = named.seed ?? 'bulk-fresh-check-2026-11-29'
-  const corpus = new Map(read(packageRoot + '/.local-data/bulk-general/population.jsonl').map(m => [m.text, m.corpus]))
-  const calibration = new Set(read(packageRoot + '/eval-results/2026-11-29-bulk-general/calibration/sample.jsonl').map(r => r.text))
+  const corpus = new Map(read(LOCAL_DATA + '/bulk-general/population.jsonl').map(m => [m.text, m.corpus]))
+  const calibration = new Set(read(RUNS + '/2026-11-29-bulk-general/calibration/sample.jsonl').map(r => r.text))
   const labelled = readdirSync(verifiedDir).filter(f => /^2026-11-29-bulk-general-\d+\.jsonl$/u.test(f)).sort().flatMap(f => read(verifiedDir + '/' + f)).filter(r => !calibration.has(r.text)).map(r => ({...r, corpus: corpus.get(r.text), rank: rankOf(r.text, seed)}))
   const by = new Map()
   for (const r of labelled) { if (!by.has(r.corpus)) by.set(r.corpus, []); by.get(r.corpus).push(r) }

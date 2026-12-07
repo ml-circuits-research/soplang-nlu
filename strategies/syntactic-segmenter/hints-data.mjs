@@ -37,6 +37,7 @@ import {messagesOf} from '../../lib/goal-session.mjs'
 import {loadExcluded, norm} from './labels.mjs'
 import {loadEvalTexts} from '../cutter/eval-texts.mjs'
 import {DATASET, SG_EVAL} from '../../lib/dataset-paths.mjs'
+import {RUNS} from '../../lib/local-paths.mjs'
 
 export const ACTS = ['info', 'profile', 'preference', 'constraint', 'desire', 'intention', 'opinion', 'query', 'task', 'suggestion',
   'commitment', 'declaration', 'answer', 'correction', 'agreement', 'disagreement', 'acknowledgement', 'topic', 'expressive', 'attachment']
@@ -233,10 +234,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const excluded = loadExcluded(), evalTexts = loadEvalTexts()
   const addCsv = f => { const [h, ...rows] = readCsv(readFileSync(f, 'utf8')); for (const r of rows) for (const c of ['input', 'context']) if (h.indexOf(c) >= 0 && r[h.indexOf(c)]) { excluded.add(norm(r[h.indexOf(c)])); for (const p of piecesOf(r[h.indexOf(c)])) excluded.add(norm(p.text)) } }
   for (const f of files(SG_EVAL).filter(f => f.endsWith('.csv'))) addCsv(f)   // the eval pool, every origin
-  for (const l of readFileSync(join(nlu, 'eval-results/2026-12-04-semantic-goal-1/sample.jsonl'), 'utf8').split('\n').filter(Boolean)) {
+  for (const l of readFileSync(join(RUNS, '2026-12-04-semantic-goal-1/sample.jsonl'), 'utf8').split('\n').filter(Boolean)) {
     const r = JSON.parse(l); for (const t of [r.input, ...messagesOf(r.context ?? '').map(m => m.text)]) { excluded.add(norm(t)); for (const p of piecesOf(t)) excluded.add(norm(p.text)) }
   }
-  const segDev = join(nlu, 'eval-results/2026-12-04-real-segments-dev/segments.csv')
+  const segDev = join(RUNS, '2026-12-04-real-segments-dev/segments.csv')
   if (existsSync(segDev)) { const [h, ...rows] = readCsv(readFileSync(segDev, 'utf8')); for (const r of rows) if (r.length > 1) excluded.add(norm(r[h.indexOf('text')])) }
   const stats = {rows: 0, rowsExcluded: 0, pieces: 0, piecesExcluded: 0, written: {train: 0, eval: 0}, act: {}, ref: {pointer: 0, none: 0, outside: 0}, person: {}, actWords: 0, refWords: 0, personWords: 0}
   const lines = []

@@ -19,26 +19,26 @@ A sample is a gzipped JSON array of `{id, text}`. Only the `id` and the `text` o
 
 | Sample | Messages | Use |
 | --- | ---: | --- |
-| `eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz` | 1,831 | The earlier fixed sample, 1% of the dataset. `run.mjs` takes it when no `--sample` is given. Strategies were tuned on it on 2026-11-27. |
-| `eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz` | 1,831 | A fresh 1%, drawn with the seed "syntax-2026-11-27". It shares no message with the fixed sample. |
+| `$SOP_NLU_RUNS/2026-11-26-fresh-locked-one-percent/sample.json.gz` | 1,831 | The earlier fixed sample, 1% of the dataset. `run.mjs` takes it when no `--sample` is given. Strategies were tuned on it on 2026-11-27. |
+| `$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/sample.json.gz` | 1,831 | A fresh 1%, drawn with the seed "syntax-2026-11-27". It shares no message with the fixed sample. |
 
 `sample.mjs` draws a new sample:
 
 ```sh
-node tests/benchmark/syntax/sample.mjs eval-results/<folder>/sample.json.gz --share 0.01 --seed <text> \
-  --exclude eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz
+node tests/benchmark/syntax/sample.mjs $SOP_NLU_RUNS/<folder>/sample.json.gz --share 0.01 --seed <text> \
+  --exclude $SOP_NLU_RUNS/2026-11-26-fresh-locked-one-percent/sample.json.gz $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/sample.json.gz
 ```
 
 It reads the `text` column of every CSV file under `syntax/train/` of the dataset as committed (before 2026-12-07: `semantic/`), keeps each distinct text once, puts the texts in a random order fixed by the seed, and takes the first share of them that stand in no excluded sample. Beside the sample it writes a `.lock.json` with the seed, the share, the dataset commit and the count. The same seed, share, commit and exclusions give the same sample. An existing sample file is never replaced by another one.
 
 ## One benchmark, from start to table
 
-Choose a new run folder under `eval-results/`, for example `eval-results/2026-11-27-syntax-benchmark-a`. The steps below write only into that folder, until step 4 publishes the verdicts.
+Choose a new run folder under `$SOP_NLU_RUNS`, for example `$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a`. The steps below write only into that folder, until step 4 publishes the verdicts.
 
 **1. Run the strategies.**
 
 ```sh
-node tests/benchmark/syntax/run.mjs eval-results/2026-11-27-syntax-benchmark-a --sample eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz
+node tests/benchmark/syntax/run.mjs $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a --sample $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/sample.json.gz
 ```
 
 Every strategy of `strategies.mjs` whose exported object declares `schema: 'syntax'` is run over the sample through the common reader `createReader({strategy})`, with no knowledge directory. A strategy without that declaration is reported as "not ported". Each strategy runs in a process of its own: when it throws, ends or hangs on a message, that message gets an error and the run goes on.
@@ -58,7 +58,7 @@ Every strategy of `strategies.mjs` whose exported object declares `schema: 'synt
 **2. Prepare the packets for the judge.**
 
 ```sh
-node tests/benchmark/syntax/judge-prepare.mjs eval-results/2026-11-27-syntax-benchmark-a --size 200
+node tests/benchmark/syntax/judge-prepare.mjs $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a --size 200
 ```
 
 Every circuit is looked up in the registry and compared with the label of its message. The circuits that the registry does not hold, and that are not the label, are written once each into `judging/packet-<k>.jsonl`, 200 to a packet, however many strategies wrote them. A packet line holds a number, the message and the circuit. It does not say which strategy wrote the circuit. The labels that the messages of the run have at this moment are kept in the run folder, as the labels before the run.
@@ -66,7 +66,7 @@ Every circuit is looked up in the registry and compared with the label of its me
 **3. Judge.** A judge reads `judging/RULES.md` and one packet, and writes `judging/verdicts-<k>.jsonl`: one line `{"n", "grade", "note"}` for each packet line. The grade is L8 for an acceptable circuit, or L1 to L6 for a rejected one. A rejection quotes the words of the message in single quotes. The judge then checks the file:
 
 ```sh
-node eval-results/2026-11-27-syntax-benchmark-a/judging/check.mjs 3
+node $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a/judging/check.mjs 3
 ```
 
 It reports format problems and how many lines are judged. A line with a format problem does not count until it is corrected. The benchmark tools do not start judges.
@@ -74,7 +74,7 @@ It reports format problems and how many lines are judged. A line with a format p
 **4. Publish the verdicts into the dataset.**
 
 ```sh
-node tests/benchmark/syntax/judge-publish.mjs eval-results/2026-11-27-syntax-benchmark-a --tag 2026-11-27-syntax-benchmark-a --judge <model>
+node tests/benchmark/syntax/judge-publish.mjs $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a --tag 2026-11-27-syntax-benchmark-a --judge <model>
 ```
 
 This adds the run's judgments to the verdict cache (`webmeet-dataset/syntax/verdicts/`, run `<tag>`); a tag is published once. When a circuit was judged again in the run, only its newest verdict is published, once it is written (see "Judging again when the rules change"). It also sets the labels, in the syntactic files: every circuit accepted in this run is added to the variants of its message, with `accepted_by` "judge" (the rules are in "The labels"). A message with no label gets it as its label; a label a judge accepted or wrote stays, and a different accepted circuit is appended as a further variant (`sop2`, then `sop3`) while the message has fewer than three; a label settled by agreement is replaced, and stays as a further variant unless this run's judge rejected it. Only the files that change are written, and in them only the rows of these messages, so `node tools/layers.mjs check` in the dataset still passes. Nothing is committed: committing the dataset is a separate decision.
@@ -82,8 +82,8 @@ This adds the run's judgments to the verdict cache (`webmeet-dataset/syntax/verd
 **5. Print the table.**
 
 ```sh
-node tests/benchmark/syntax/table.mjs eval-results/2026-11-27-syntax-benchmark-a
-node tests/benchmark/syntax/agree.mjs eval-results/2026-11-27-syntax-benchmark-a
+node tests/benchmark/syntax/table.mjs $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a
+node tests/benchmark/syntax/agree.mjs $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a
 ```
 
 `table.mjs` can be called at any time, also before any judge has worked: the circuits not yet judged stand in the column "waiting".
@@ -92,7 +92,7 @@ node tests/benchmark/syntax/agree.mjs eval-results/2026-11-27-syntax-benchmark-a
 
 The dataset keeps its messages in `webmeet-dataset/legacy/semantic/<tab>/<file>.csv`. A conversion round gives one or more of these files their counterpart in `webmeet-dataset/syntax/train/`, with the syntax circuit of every message. The round is also a test of the formalizers: its report has the same table of levels. Testing and converting are one activity.
 
-`round.mjs` has one sub-command for each step. `<round>` is a new folder under `eval-results/`.
+`round.mjs` has one sub-command for each step. `<round>` is a new folder under `$SOP_NLU_RUNS`.
 
 **0. See what the next rounds would take.** This writes nothing.
 
@@ -171,14 +171,14 @@ It can be called at any time. It says how the messages of the round are settled 
 
 When `rules.md` gains or changes a rule, verdicts given before can contradict it. The circuits of those verdicts go to a judge again. The earlier verdicts stay where they are, as the history; the newest verdict counts.
 
-**1. Prepare.** A list of the verdicts to judge again is a JSON array, as the consistency check of the rules writes it (`eval-results/2026-11-27-rules-consistency/rejudge.json`). An entry names its message (`text`), where its verdict stands (`file`, a path from the folder that holds `soplang-nlu` and `webmeet-dataset`, and `n`) and why it is judged again (`settled_case`, `why`, `grade_by_rules`). `file` is a verdict file of a run (`<run>/judging/verdicts-<k>.jsonl`, `n` the number of the item), a verdict file of a pool of `pool.mjs` (`n` the pooled number; the pool's `key.jsonl` names the round and the item), a registry file (`n` its line, from 1) or a syntactic file (the label of the message, `n` its record).
+**1. Prepare.** A list of the verdicts to judge again is a JSON array, as the consistency check of the rules writes it (`$SOP_NLU_RUNS/2026-11-27-rules-consistency/rejudge.json`). An entry names its message (`text`), where its verdict stands (`file`, a path from the folder that holds `soplang-nlu` and `webmeet-dataset`, and `n`) and why it is judged again (`settled_case`, `why`, `grade_by_rules`). `file` is a verdict file of a run (`<run>/judging/verdicts-<k>.jsonl`, `n` the number of the item), a verdict file of a pool of `pool.mjs` (`n` the pooled number; the pool's `key.jsonl` names the round and the item), a registry file (`n` its line, from 1) or a syntactic file (the label of the message, `n` its record).
 
 ```sh
 node tests/benchmark/syntax/rejudge.mjs prepare <run-folder> <list.json>…
 node tests/benchmark/syntax/rejudge.mjs prepare <folder> <list.json>… --from <file or folder>…
 ```
 
-The first form takes the entries whose verdict stands in the run folder. The second takes the entries whose `file` is one of the paths after `--from` or lies inside one of them, wherever their verdict stands; the folder is then one of its own, for circuits that have no run folder (the fixed sample is known from the registry only) or whose run folder git does not keep (`eval-results/conversion/`). Each circuit gets a new item, numbered after the last item of the folder, in new packets numbered after the last packet. Its record in `key/items.jsonl` has the field `rejudge`: the list entry it came from (`from`), the earlier item of the circuit in the folder (`of`), the registry file whose line the new verdict will supersede (`against`, or null), the decision before (`before`), the settled case, the reason and the grade the rules now give (`case`, `why`, `expected`), and the version of the rules (`rules`, the first 12 hexadecimal digits of the sha256 of `rules.md`): a circuit is sent again once per version of the rules. The packet line is like any other, the number, the message and the circuit, so the judge does not know that the circuit is judged again. `judging/RULES.md` and `check.mjs` are copied again from this folder. The packets and verdict files already there are not touched. A folder of its own also keeps `key/labels-before.jsonl`.
+The first form takes the entries whose verdict stands in the run folder. The second takes the entries whose `file` is one of the paths after `--from` or lies inside one of them, wherever their verdict stands; the folder is then one of its own, for circuits that have no run folder (the fixed sample is known from the registry only) or whose run folder git does not keep (`$SOP_NLU_RUNS/conversion/`). Each circuit gets a new item, numbered after the last item of the folder, in new packets numbered after the last packet. Its record in `key/items.jsonl` has the field `rejudge`: the list entry it came from (`from`), the earlier item of the circuit in the folder (`of`), the registry file whose line the new verdict will supersede (`against`, or null), the decision before (`before`), the settled case, the reason and the grade the rules now give (`case`, `why`, `expected`), and the version of the rules (`rules`, the first 12 hexadecimal digits of the sha256 of `rules.md`): a circuit is sent again once per version of the rules. The packet line is like any other, the number, the message and the circuit, so the judge does not know that the circuit is judged again. `judging/RULES.md` and `check.mjs` are copied again from this folder. The packets and verdict files already there are not touched. A folder of its own also keeps `key/labels-before.jsonl`.
 
 **2. Judge**, as in step 3 of a benchmark.
 

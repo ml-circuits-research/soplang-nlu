@@ -8,16 +8,17 @@
 // rvss, spacyScore, rvssScore}. A pick counts as no label for the Codex queue; a Codex verdict replaces it (addVariant:
 // a pick has acceptance 0).
 //   node tests/benchmark/syntax/bulk/pick.mjs check-draw [--per 150]   a random sample of picks, half where the readers
-//        agree (below rule b's threshold), half where they differ -> eval-results/2026-11-29-bulk-general/pick-check/
+//        agree (below rule b's threshold), half where they differ -> docs/results/2026-11-29-bulk-general/pick-check/
 //   node tests/benchmark/syntax/bulk/pick.mjs check-report             the share Codex accepted per kind
 //   node --max-old-space-size=24000 tests/benchmark/syntax/bulk/pick.mjs apply [--dry]   writes the picks
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs'
 import {packageRoot, readArguments, readLabels, writeLabels, labelLine, writeCsv, defaultSyntacticDir} from '../lib.mjs'
 import {rankOf} from './population.mjs'
 import {jeffreys} from './stats.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
-const dir = packageRoot + '/.local-data/bulk-general', check = packageRoot + '/eval-results/2026-11-29-bulk-general/pick-check'
+const dir = LOCAL_DATA + '/bulk-general', check = RUNS + '/2026-11-29-bulk-general/pick-check'
 const provisional = packageRoot + '/../webmeet-dataset/syntax/verdicts-provisional'
 export const RULE = 'pick (owner 2026-11-30): agreed circuit; else the higher ModernBERT score (spaCy on a tie or a missing score); else the only valid circuit'
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))

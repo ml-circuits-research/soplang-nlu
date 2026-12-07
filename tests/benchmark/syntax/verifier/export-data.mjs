@@ -1,21 +1,22 @@
 #!/usr/bin/env node
-// Writes the training and evaluation data of the verifier to .local-data/verifier/ (or --out):
+// Writes the training and evaluation data of the verifier to $SOP_NLU_LOCAL_DATA/verifier/ (or --out):
 //   train.jsonl  {text, input, label, kind, grade}  every circuit of the registry that counts (newest line per
 //                message and core), label 1 accepted / 0 rejected, plus synthetic corruptions of accepted circuits
 //                (kind "synthetic", label 0). With --holdout <run dir>, the messages of that run are left out (by text).
 //   eval-<strategy>.jsonl  {id, text, input, label, valid}  the circuits of the held-out run with the registry verdict, or
 //                accepted when equal to the label the message had before the run (label null when the registry has no verdict; valid false for a circuit that is not valid).
-// Usage: node export-data.mjs [--holdout eval-results/<run>] [--out .local-data/verifier/<name>] [--synthetic 0.25] [--seed 7]
+// Usage: node export-data.mjs [--holdout $SOP_NLU_RUNS/<run>] [--out $SOP_NLU_LOCAL_DATA/verifier/<name>] [--synthetic 0.25] [--seed 7]
 import {existsSync, mkdirSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {readRegistry, lookup, readJsonl, writeJsonl, packageRoot, normalForm, readLabelsBefore, isVariant} from '../lib.mjs'
 import {parseCircuit, validateSyntax} from '../../../../lib/syntax.mjs'
 import {modelInput} from './represent.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
 const holdout = option('holdout', null)
-const out = resolve(option('out', join(packageRoot, '.local-data/verifier', holdout ? 'holdout' : 'all')))
+const out = resolve(option('out', join(LOCAL_DATA, 'verifier', holdout ? 'holdout' : 'all')))
 const syntheticShare = Number(option('synthetic', '0.25'))
 let seed = Number(option('seed', '7'))
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }

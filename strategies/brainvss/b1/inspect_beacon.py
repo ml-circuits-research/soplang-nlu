@@ -3,13 +3,16 @@ the keys read for the stars of a chosen key, the vote's mean weight per drawing 
 each drawing alone says for them.
   python inspect_beacon.py <run> [<run> ...] [--key negation]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, os, sys, zlib
 import numpy as np, torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import train as T
 
 ap = argparse.ArgumentParser(); ap.add_argument('runs', nargs='+'); ap.add_argument('--key', default='negation'); a = ap.parse_args()
-B = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/b1/'
+B = LOCAL_DATA + '/brainvss/b1/'
 dev = torch.device('cuda')
 out = {}
 for run in a.runs:

@@ -8,7 +8,7 @@
 // sample can be drawn before the whole population is read.
 // Earlier spaCy circuits at the same writer code (spacy-run-general-3f13f69, the unchanged writer at 3f13f69) are
 // reused by text: they seed the spaCy run file so that run-spacy.mjs skips those messages.
-// Writes .local-data/bulk-general/population.jsonl {text, file, corpus, rank, chunk}, spacy-messages.jsonl (the
+// Writes $SOP_NLU_LOCAL_DATA/bulk-general/population.jsonl {text, file, corpus, rank, chunk}, spacy-messages.jsonl (the
 // run-spacy.mjs --messages input, in reading order), spacy-run/run.jsonl (seeded), rvss/inputs-XX.jsonl.
 import {createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync, createWriteStream} from 'node:fs'
 import {createInterface} from 'node:readline'
@@ -17,10 +17,11 @@ import {join} from 'node:path'
 import {packageRoot, readArguments, readCsv} from '../lib.mjs'
 import {csvFilesOf} from '../../../../strategies/rvss/data/run-spacy.mjs'
 import {input} from '../../../../strategies/rvss/model/io.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
 const args = readArguments(process.argv.slice(2)).named
 const seed = args.seed ?? 'bulk-general-2026-11-29', first = Number(args.first ?? 1000), chunk = Number(args.chunk ?? 25000)
-export const out = packageRoot + '/.local-data/bulk-general'
+export const out = LOCAL_DATA + '/bulk-general'
 export const rankOf = (text, s = seed) => createHash('sha256').update(s + '\u0000' + text).digest('hex')
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
@@ -53,7 +54,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
   let seeded = 0
   if (!existsSync(runFile)) {
     const key = new Map(ordered.map(m => [m.text, m])), w = createWriteStream(runFile)
-    const earlier = packageRoot + '/.local-data/rvss/spacy-run-general-3f13f69/run.jsonl'
+    const earlier = LOCAL_DATA + '/rvss/spacy-run-general-3f13f69/run.jsonl'
     for await (const line of createInterface({input: createReadStream(earlier), crlfDelay: Infinity})) {
       if (!line.trim()) continue
       const row = JSON.parse(line), m = key.get(row.text)

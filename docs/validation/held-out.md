@@ -42,8 +42,8 @@ and 4 (general)** of a19b's figures came from having trained on the texts.
 
 Exact match undercounts (see [How a circuit is judged](judging-a-circuit.md#judged-against-exact)), so the held-out
 rVSS (epoch 8) was judged on all of fresh f beside spaCy, a19b and brainVSS r0
-([table.md](../../eval-results/2026-11-29-fresh-f-four-readers/table.md),
-[analysis.md](../../eval-results/2026-11-29-fresh-f-four-readers/analysis.md)):
+([table.md](../results/2026-11-29-fresh-f-four-readers/table.md),
+[analysis.md](../results/2026-11-29-fresh-f-four-readers/analysis.md)):
 
 | Reader | GOAL all (webmeet / general) |
 | --- | --- |
@@ -81,7 +81,7 @@ Read these with care; they come from readers that had trained on the texts:
 | Two readings 96.2% | Exact, made with a19b. |
 | B3r oracle 96.7% | a19b's n-best on texts it saw. |
 
-The held-out circuits are kept in `.local-data/brainvss/b3/rvss-nf.jsonl` (epoch 8, the end of the recipe fixed in
+The held-out circuits are kept in `$SOP_NLU_LOCAL_DATA/brainvss/b3/rvss-nf.jsonl` (epoch 8, the end of the recipe fixed in
 advance, not chosen on fresh f).
 
 ---

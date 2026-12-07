@@ -11,7 +11,7 @@ You need to know how to read a circuit ([Read your first circuit](../concepts/fi
 the judging rule ([Judges](judging.md)) and the grades ([Levels: Grades](levels.md#grades)).
 
 Every circuit below is real. It comes from `key/items.jsonl` and the verdict files of the benchmark
-folder `eval-results/2026-11-27-syntax-benchmark-random/`. The *item number* is the circuit's number
+folder `docs/results/2026-11-27-syntax-benchmark-random/`. The *item number* is the circuit's number
 in that run. The comment lines with formalizer names and grades are added here: the judge saw only
 the message and the circuit.
 

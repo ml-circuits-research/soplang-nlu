@@ -21,7 +21,7 @@ After new labels are published: a benchmark publication, a conversion round, or 
 `--exclude` takes a plain JSON array or a JSON Lines file of `{text}`, read as UTF-8 text, so unpack the gzipped sample first:
 
 ```sh
-B=eval-results/2026-11-27-syntax-benchmark-random
+B=$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random
 gunzip -c $B/sample.json.gz > <scratch>/exclude.json
 ```
 

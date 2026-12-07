@@ -20,13 +20,14 @@ import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const args = process.argv.slice(2)
 const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
 const run = resolve(opt('run')), commit = opt('commit')
-const input = resolve(opt('in', join(repo, '.local-data/rvss')))
-const out = resolve(opt('out', join(repo, '.local-data/rvss/at-' + commit + 'g')))
+const input = resolve(opt('in', join(LOCAL_DATA, 'rvss')))
+const out = resolve(opt('out', join(LOCAL_DATA, 'rvss/at-' + commit + 'g')))
 const share = Number(opt('share', 0.05))
 const dataset = resolve(opt('dataset', join(repo, '../webmeet-dataset')))
 const {readRegistry, lookup, normalForm, readSample} = await import(join(repo, 'tests/benchmark/syntax/lib.mjs'))

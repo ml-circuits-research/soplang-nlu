@@ -5,9 +5,10 @@
 // single readings, the mean number of readings. Messages with no label are left out (counted).
 //   node strategies/brainvss/b3/two-readings.mjs <rvss circuits.jsonl> [out.json]
 import {readFileSync, writeFileSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, normalForm, readJsonl, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const run = root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/'
+const run = RUNS + '/2026-11-28-syntax-benchmark-fresh-f/'
 const [rvssFile, outFile] = process.argv.slice(2)
 const labels = readLabels()
 const core = (text, sop) => (sop ? normalForm(text, sop)?.core : null) ?? null

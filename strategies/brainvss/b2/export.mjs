@@ -5,22 +5,23 @@
 // kept (normal form) so the route book can replay it. The texts of fresh sample f are left out (by text).
 // Every text gets a set by sha1(text): A (half the texts: the calibration's data, and left out of B2's route book) or B
 // (the route book trains on it); within A, a tenth of the texts are `dev` (thresholds are chosen there).
-//   node strategies/brainvss/b2/export.mjs [--out .local-data/brainvss/b2/registry.jsonl] [--synthetic 0.25] [--seed 7]
+//   node strategies/brainvss/b2/export.mjs [--out $SOP_NLU_LOCAL_DATA/brainvss/b2/registry.jsonl] [--synthetic 0.25] [--seed 7]
 import {createHash} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
 import {dirname, join} from 'node:path'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readRegistry, readSample, writeJsonl, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit, validateSyntax} = await import(root + 'lib/syntax.mjs')
 const {modelInput} = await import(root + 'tests/benchmark/syntax/verifier/represent.mjs')
 const args = process.argv.slice(2)
 const option = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
-const out = option('out', root + '.local-data/brainvss/b2/registry.jsonl')
+const out = option('out', LOCAL_DATA + '/brainvss/b2/registry.jsonl')
 const syntheticShare = Number(option('synthetic', '0.25'))
 let seed = Number(option('seed', '7'))
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
 const pick = list => list[Math.floor(random() * list.length)]
-const held = new Set(readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => r.text))
+const held = new Set(readSample(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => r.text))
 const registry = readRegistry()
 const setOf = text => { const h = createHash('sha1').update(text).digest(); return h[0] % 2 === 0 ? (h[1] % 10 === 0 ? 'A-dev' : 'A') : 'B' }
 

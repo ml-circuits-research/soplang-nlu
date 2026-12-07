@@ -1,7 +1,7 @@
 # Learned structure for syntax circuits: two prototypes (2026-11-27)
 
 Two general methods, tried in a scratch folder and copied here so that the code and the findings stay in the
-history. Neither is adopted: on the 1% benchmark (eval-results/2026-11-27-syntax-benchmark-random) neither
+history. Neither is adopted: on the 1% benchmark (docs/results/2026-11-27-syntax-benchmark-random) neither
 beats the strategy it would replace. The scripts still name the scratch paths they were run from
 (`/tmp/claude-1000/…/scratchpad/learned/…`); the training data, the parses and the spaCy models (3.8 GB) were
 not copied. The parser uses the historical VSS observations in [features/](features/reader.mjs) and the shared station model. Its saved comparisons use the original VSS outputs.

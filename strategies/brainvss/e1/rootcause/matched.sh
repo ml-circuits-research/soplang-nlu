@@ -7,8 +7,9 @@
 # next one trains. Stop rule: dev grouping (whole skeleton right) has not improved for 2 epochs, or k = last (8).
 #   strategies/brainvss/e1/rootcause/matched.sh [last k, default 8]
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e1; O=.local-data/brainvss/rootcause; S=strategies/brainvss/e1/rootcause; last=${1:-8}
+E=$SOP_NLU_LOCAL_DATA/brainvss/e1; O=$SOP_NLU_LOCAL_DATA/brainvss/rootcause; S=strategies/brainvss/e1/rootcause; last=${1:-8}
 LOG=$O/matched.log
 grp() { python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['all']['grouping exact %'])" "$O/decode/$1-dev-b1-measure.json" 2>/dev/null; }
 name() { if [ "$1" = 1 ]; then echo e1c-s1; elif [ "$1" = 2 ]; then echo e1l-s1; else echo e1l-k$1; fi; }

@@ -1,10 +1,11 @@
 // Whole-set round trip, original tree.mjs vs the scratch patch (relation coordinations carry no anchor)
+import {RUNS} from '../../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const A = await import(root + 'experiments/syntax-learned/parser/tree.mjs')
 const B = await import('./tree-patched.mjs')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 const res = {orig: {enc: 0, ok: 0}, patched: {enc: 0, ok: 0}}; let n = 0
 const show = process.argv[2]
 let shown = 0

@@ -8,6 +8,7 @@
 //   node strategies/brainvss/b3r/regpool.mjs <out pool.jsonl> <out circuits.jsonl> [--variants 8] [--seed 11]
 import {createHash} from 'node:crypto'
 import {writeFileSync, createWriteStream} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readRegistry, readSample, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {variantsOf} = await import(root + 'strategies/brainvss/b3r/variants.mjs')
@@ -18,7 +19,7 @@ const perAccepted = Number(option('variants', '8'))
 let seed = Number(option('seed', '11'))
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
 const squash = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const held = readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => r.text)
+const held = readSample(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => r.text)
 const heldExact = new Set(held), heldSquash = new Set(held.map(squash))
 const setOf = text => { const h = createHash('sha1').update(text).digest(); return h[0] % 2 === 0 ? (h[1] % 10 === 0 ? 'A-dev' : 'A') : 'B' }
 const registry = readRegistry()

@@ -11,6 +11,8 @@
 //   - a page under docs/ with no "Next:" or no "Up:" link in its last lines;
 //   - a page under docs/ that cannot be reached from docs/README.md by following links.
 //   The home page docs/README.md needs no breadcrumb and no Up link.
+//   Records (the light record of the runs, docs/results/<run>/, and the model and history records copied there with
+//   it) are kept as written: only their links are checked.
 // Warnings:
 //   - a table whose first column holds more than 20 characters of visible text;
 //   - no "This page: … Kind: …" line near the top;
@@ -33,6 +35,10 @@ const verbose = process.argv.includes('--verbose')
 const SKIP = new Set([join(docs, 'status/now.md')])
 // generated pages whose length follows the data, not the writer: a copy of the journal, and one-table pages
 const GENERATED = new Set(['journal.md', 'dataset.md', 'progress.md'].map(name => join(docs, 'status', name)))
+// records: copied from the run folders as they were written (tools/results-record.mjs); links checked, nothing else
+const RECORD_DIRS = ['results', 'models/brainvss-records'].map(d => join(docs, d) + sep)
+const RECORD_FILES = new Set(['history/conventions-2026-12-03-report.md', 'history/judge-audit-sonnet.md'].map(name => join(docs, name)))
+const isRecord = path => path !== join(docs, 'results', 'README.md') && (RECORD_FILES.has(path) || RECORD_DIRS.some(d => path.startsWith(d)))
 const FIRST_COLUMN = 20, CODE_LINE = 70, SHORT = 60, LONG = 180
 
 const rel = path => relative(root, path).split(sep).join('/')
@@ -159,6 +165,7 @@ for (const path of files) {
     }
   }
   linksTo.set(path, targets)
+  if (isRecord(path)) continue
   // tables
   for (const table of tablesOf(lines)) {
     if (table.columns > 2) fault(path, table.number, `table with ${table.columns} columns (at most 2)`)
@@ -194,7 +201,7 @@ while (queue.length) for (const next of linksTo.get(queue.shift()) ?? []) {
   if (!next.startsWith(docs + sep) || reached.has(next) || !linksTo.has(next)) continue
   reached.add(next); queue.push(next)
 }
-for (const path of files) if (path.startsWith(docs + sep) && !reached.has(path)) fault(path, 1, 'not reachable from docs/README.md by links')
+for (const path of files) if (path.startsWith(docs + sep) && !isRecord(path) && !reached.has(path)) fault(path, 1, 'not reachable from docs/README.md by links')
 
 // ---- the report
 const byFile = list => {

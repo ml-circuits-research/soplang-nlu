@@ -60,7 +60,7 @@ Where both circuits were accepted, the schema allows more than one reading (whic
 | … accepted | 1,698 |
 | … rejected | 17 (0.99%) |
 
-The records count 1,715 audit circuits read (1,698 accepted, 17 rejected), and these are the figures shown. The journal and commit `a09047d` give 1,154 read and 10 rejected: the audit of the first batch conversion alone. The records also hold the audits of the later refills of the conversion. The judges read the audit circuits in pooled packets (`eval-results/conversion-audit`, `eval-results/conversion-audit-02`, `eval-results/conversion-audit-03`), together with other circuits of the conversion folders. How the counts add up: [The audit: the counts](../evaluation/audit.md#the-counts).
+The records count 1,715 audit circuits read (1,698 accepted, 17 rejected), and these are the figures shown. The journal and commit `a09047d` give 1,154 read and 10 rejected: the audit of the first batch conversion alone. The records also hold the audits of the later refills of the conversion. The judges read the audit circuits in pooled packets (`docs/results/conversion-audit`, `docs/results/conversion-audit-02`, `docs/results/conversion-audit-03`), together with other circuits of the conversion folders. How the counts add up: [The audit: the counts](../evaluation/audit.md#the-counts).
 
 **Why the dataset has 84,186 agreement labels, not 86,437.** Where the 86,437 agreed circuits stand in the dataset now:
 

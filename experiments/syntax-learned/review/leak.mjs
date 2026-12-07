@@ -2,11 +2,12 @@
 //   node leak.mjs
 import {readFileSync, writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const S = '/tmp/claude-1000/-home-salboaie-work-sopworlds/e235462f-8553-42ea-b357-85307b023a32/scratchpad/learned/'
 const {readSample, readLabels} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const lines = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
-const bench = readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => r.text)
+const bench = readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => r.text)
 
 const squash = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
 const alnum = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')

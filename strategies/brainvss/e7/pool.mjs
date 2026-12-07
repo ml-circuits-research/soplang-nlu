@@ -6,20 +6,21 @@
 // 0 when the registry holds it as rejected, -1 when nobody judged it.
 //   node --max-old-space-size=24000 strategies/brainvss/e7/pool.mjs fresh-f <inputs.jsonl> <out pool.jsonl> <out circuits.jsonl>
 //   node --max-old-space-size=24000 strategies/brainvss/e7/pool.mjs nlu <inputs.jsonl> <out pool.jsonl> <out circuits.jsonl>
-// fresh f: spaCy = eval-results/2026-11-28-syntax-benchmark-fresh-f/spacy.jsonl, rVSS = .local-data/brainvss/b3/rvss-nf.jsonl
-//   (a19b's recipe trained without the fresh-f texts); nlu: eval-results/2026-11-29-nlu-benchmark/{spacy,rvss}.jsonl
+// fresh f: spaCy = $SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f/spacy.jsonl, rVSS = $SOP_NLU_LOCAL_DATA/brainvss/b3/rvss-nf.jsonl
+//   (a19b's recipe trained without the fresh-f texts); nlu: $SOP_NLU_RUNS/2026-11-29-nlu-benchmark/{spacy,rvss}.jsonl
 //   (rVSS a19b, never trained on nlu).
 // pool line: {mid, text, area, nacc, cands: [{core, src, lab, kind, edit, tree}]}  (kind: 0 accepted, 1 rejected, 3 unknown)
 // circuits line (for ModernBERT and B2): {n: mid, cid: "<mid>:<i>", text, sop}
 import {readFileSync, openSync, writeSync, closeSync} from 'node:fs'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readJsonl, readLabels, readRegistry, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {variantsOf} = await import(root + 'strategies/brainvss/b3r/variants.mjs')
 const {treeOf} = await import(root + 'strategies/brainvss/e7/tree.mjs')
 const [mode, inFile, poolFile, circFile] = process.argv.slice(2)
-const FF = root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/', NL = root + 'eval-results/2026-11-29-nlu-benchmark/'
+const FF = RUNS + '/2026-11-28-syntax-benchmark-fresh-f/', NL = RUNS + '/2026-11-29-nlu-benchmark/'
 const spacy = new Map(readJsonl(mode === 'nlu' ? NL + 'spacy.jsonl' : FF + 'spacy.jsonl').map(r => [r.text, r.sop]))
-const rvss = new Map(readJsonl(mode === 'nlu' ? NL + 'rvss.jsonl' : root + '.local-data/brainvss/b3/rvss-nf.jsonl').map(r => [r.text, r.sop]))
+const rvss = new Map(readJsonl(mode === 'nlu' ? NL + 'rvss.jsonl' : LOCAL_DATA + '/brainvss/b3/rvss-nf.jsonl').map(r => [r.text, r.sop]))
 const labels = mode === 'nlu' ? readLabels(root + '../webmeet-dataset/syntax/eval/nlu') : readLabels()
 const registry = readRegistry()
 const pool = openSync(poolFile, 'w'), circ = openSync(circFile, 'w')

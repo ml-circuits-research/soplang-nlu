@@ -6,8 +6,9 @@
 # with the two-reading rule (two-readings.mjs); the decode of epoch k runs while epoch k+1 trains.
 #   strategies/brainvss/b3/heldout.sh [last epoch, default 8]
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-B3=.local-data/brainvss/b3; PY=/home/salboaie/nlp-venv/bin/python; R=.local-data/rvss/model; last=${1:-8}
+B3=$SOP_NLU_LOCAL_DATA/brainvss/b3; PY=/home/salboaie/nlp-venv/bin/python; R=$SOP_NLU_LOCAL_DATA/rvss/model; last=${1:-8}
 T="strategies/brainvss/b3/train.py --data d19nf --dev-split fresh-f --k2 64 --hmm $R/stations.jsonl,$R/stations-fresh-f.jsonl"
 mkdir -p $B3/decode
 decode() {   # model dir, name

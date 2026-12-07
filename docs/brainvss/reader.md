@@ -31,7 +31,7 @@ The reader itself is E1, the book's reader made recursive ([E1 and E1c](e1.md)).
 | 5. The walk | Left to right: close gate, open gate, then the route book places the word; the per-word key table (`--lex`) joins the route book's vote. |
 | 6. Legal moves only | `--valid-rules 1`: the reader cannot build a state that ends in an invalid circuit ([Changes against the book](book-changes.md)). |
 | 7. Readings | Greedy first. The beam runs when more readings are asked for, or when greedy gives no valid circuit. |
-| 8. Join | The part circuits are concatenated; a list label is tied to its item. A piece of 21+ words is first cut at quoted and bracketed passages, colons and line breaks, and those parts are joined by code ([long-piece cuts](../../eval-results/2026-12-06-long-piece-cuts/README.md)). |
+| 8. Join | The part circuits are concatenated; a list label is tied to its item. A piece of 21+ words is first cut at quoted and bracketed passages, colons and line breaks, and those parts are joined by code ([long-piece cuts](../results/2026-12-06-long-piece-cuts/README.md)). |
 
 ## Inputs of every decision
 
@@ -67,7 +67,7 @@ of giving every term weight 1. Dev every move right 55.81% → 58.91%; every mod
 A real turn often has several sentences and list items. Since 2026-12-03 the library reads each part alone and
 concatenates the circuits (wire names renamed `w1`, `w2`, ...). If a part gets no valid circuit, the whole turn is
 read at once instead. On the 807 public prompts (MT-Bench, ARC, IFEval) part-by-part reading raised brainVSS from
-33.7% to 39.3% ([public prompts](../../eval-results/2026-12-03-public-prompts/README.md)). Whole real turns are still
+33.7% to 39.3% ([public prompts](../results/2026-12-03-public-prompts/README.md)). Whole real turns are still
 hard: 30.0% on official v2, so official v3 judges each piece alone.
 
 **List labels (2026-12-04).** The cutter left a label such as "1.", "A." or "b)" as a part of its own, and the
@@ -79,15 +79,15 @@ joins the next part on its line, and code ties it to the item by a relation. On 
 
 When several readings exist, five weights fitted on the dev split pick the first one: the log-probability margin,
 whether it is the greedy reading, the number of wires, the number of clauses, and the cosine of its circuit star with
-the beam's mixed star ([method](../../eval-results/2026-12-03-first-reading/README.md)).
+the beam's mixed star ([method](../results/2026-12-03-first-reading/README.md)).
 
 | Model | Effect |
 | --- | --- |
 | c7 | Official v1 first reading 1,446 against 1,444 for greedy first (16 fixed, 14 broken). Installed 2026-12-03. |
-| c9 | Dev exact first reading 1,673 against 1,657 ([c9 fit](../../eval-results/2026-12-04-first-reading-c9/README.md)). Adding agreement with rVSS made it worse. |
+| c9 | Dev exact first reading 1,673 against 1,657 ([c9 fit](../results/2026-12-04-first-reading-c9/README.md)). Adding agreement with rVSS made it worse. |
 | c11 and later | No ranker fitted: the reader takes greedy first, the beam only as a fallback. The installed c19 has none. |
-| c19, c21 | A selector over greedy and the beam with the syntacticSegmenter's agreement ([reranker](../../eval-results/2026-12-06-reranker/README.md)). |
-| c21 + ensemble (installed 2026-12-06) | rVSS reads the text too; its beam readings join the pool and one chooser ranks all, with agreement features across the two readers. Official v3 one judge: normal text 83.4% → 84.6%, NLU 96.1% → 96.6%, about 0.8 s more per text ([ensemble chooser](../../eval-results/2026-12-06-ensemble-chooser/README.md)). `SOP_NLU_BRAINVSS_ENSEMBLE=0` turns it off. |
+| c19, c21 | A selector over greedy and the beam with the syntacticSegmenter's agreement ([reranker](../results/2026-12-06-reranker/README.md)). |
+| c21 + ensemble (installed 2026-12-06) | rVSS reads the text too; its beam readings join the pool and one chooser ranks all, with agreement features across the two readers. Official v3 one judge: normal text 83.4% → 84.6%, NLU 96.1% → 96.6%, about 0.8 s more per text ([ensemble chooser](../results/2026-12-06-ensemble-chooser/README.md)). `SOP_NLU_BRAINVSS_ENSEMBLE=0` turns it off. |
 
 The gain is small (0.1-0.7 points), while the best candidate in the beam would be right far more often (dev 83.0%
 against 67.8% greedy for c9). A better ranker is in the [plan](plan.md).
@@ -101,7 +101,7 @@ against 67.8% greedy for c9). A better ranker is in the [plan](plan.md).
 | `--end-open`, `--valid-rules 1` | From 2026-11-30, as before. |
 
 Speed on the CPU (2026-12-03, c7, one worker): median 160.6 ms per message greedy, 524.1 ms with the beam for 1-3
-readings ([speed](../../eval-results/2026-12-03-speed-and-combination/README.md)).
+readings ([speed](../results/2026-12-03-speed-and-combination/README.md)).
 
 ## The slim model file
 
@@ -114,7 +114,7 @@ text), never learned, and the reader rebuilds them per message. `export-slim.py`
 **Why.** Hand-reading 150 rejected c17ns pieces found that 83% of the errors can be decided from the 3 words around
 the error, and that about 37% are a word read in the wrong category for its place: a verb read as a noun ("Susan
 orders 3 magazines"), a finite verb read as nonfinite, a copula read as an auxiliary
-([diagnosis](../../eval-results/2026-12-05-c17ns-diagnosis/README.md)). The model's per-word row (`--kind-lex`) is
+([diagnosis](../results/2026-12-05-c17ns-diagnosis/README.md)). The model's per-word row (`--kind-lex`) is
 the same in every sentence, so it cannot tell "orders" the verb from "orders" the noun.
 
 **What.** A small transformer encoder (`strategies/brainvss/ctxrole/tagger.py`; 8.7 M parameters, 17.7 MB) reads
@@ -141,7 +141,7 @@ uses the first half's tagger.
 | Tag accuracy on held-out text | 97.9% (training pool), 94.8% (real segments) |
 | Training and reading compute the same (parity test, 200 dev messages) | 0 differences |
 | Tagger's role matches the accepted spaCy reading where c17ns was wrong (286 words of the diagnosis sample) | 137 (47.9%); most named noun/verb flips right ("orders", "evaporates", "spans"), some still wrong ("works" in "seminal works") |
-| c19 on official v3 | NLU 91.0% → 91.6%, real pieces 70.6% → 73.1%, normal text 71.2% → 74.7%; wrong clause (L1) 467 → 326; non-prose 58.3% → 43.6%; left untied (L6) 18 → 45 ([c19](../../eval-results/2026-12-05-c19-ctx-role/README.md)) |
+| c19 on official v3 | NLU 91.0% → 91.6%, real pieces 70.6% → 73.1%, normal text 71.2% → 74.7%; wrong clause (L1) 467 → 326; non-prose 58.3% → 43.6%; left untied (L6) 18 → 45 ([c19](../results/2026-12-05-c19-ctx-role/README.md)) |
 
 ---
 

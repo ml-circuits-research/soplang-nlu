@@ -1,7 +1,7 @@
 // Builds the text pool for the cutter's training data: long segments (21+ words, and a share of 11-20) of real user
 // turns from webmeet-dataset syntax/train/general/real-segments (WildChat, oasst2, GSM8K training texts).
-// Excluded by text (normalised substring match): every text of the official benchmarks (eval-results/*official*),
-// webmeet-dataset nlu/, and the qa-formaliser end-to-end rows (eval-results/2026-12-05-qa-formaliser measure/dev).
+// Excluded by text (normalised substring match): every text of the official benchmarks ($SOP_NLU_RUNS/*official*),
+// webmeet-dataset nlu/, and the qa-formaliser end-to-end rows (docs/results/2026-12-05-qa-formaliser measure/dev).
 //   node strategies/cutter/pool.mjs <out.jsonl> [--long=2200] [--mid=500] [--seed=1] [--skip=<earlier pool.jsonl>] [--prefix=t]
 // Writes {id, text, words, bucket, source, source_id, turn, licence, row} per text; split is decided later by source_id.
 import {readFileSync, writeFileSync, readdirSync, statSync} from 'node:fs'
@@ -9,7 +9,7 @@ import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
-import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out eval-results folders
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
 const args = process.argv.slice(2), opt = (n, d) => +(args.find(a => a.startsWith(`--${n}=`))?.split('=')[1] ?? d)
@@ -26,7 +26,7 @@ for (const d of excludedDirs) for (const f of files(d)) {
   let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } }
   bigs.push(norm(c.toString('utf8').replace(/\\"/gu, '"').replace(/""/gu, '"')))
 }
-const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
+const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
 const excluded = t => { const n = norm(t); return bigs.some(big => big.includes(n)) || e2e.some(x => x.includes(n) || n.includes(x)) }
 
 // ---- the candidates ----
@@ -54,3 +54,5 @@ const all = [...long, ...mid].map((c, i) => ({id: `${sopt('prefix') ?? 't'}${i +
 writeFileSync(out, all.map(r => JSON.stringify(r)).join('\n') + '\n')
 const count = k => all.filter(r => r.bucket === k).length
 console.log(`candidates ${cands.length}; taken ${all.length} (11-20 ${count('11-20')}, 21-40 ${count('21-40')}, 41+ ${count('41+')}); excluded by text ${d1 + d2}; sources ${['wildchat', 'oasst2', 'gsm8k'].map(s => s + ' ' + all.filter(r => r.source === s).length).join(', ')}; turns ${new Set(all.map(r => r.source_id)).size}`)
+
+import {RUNS} from '../../lib/local-paths.mjs'

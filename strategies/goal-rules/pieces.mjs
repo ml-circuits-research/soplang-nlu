@@ -99,7 +99,7 @@ function markHeadings(text, pieces) {
   })
 }
 
-// ---- pasted material (eval-results/2026-12-07-semantic-goal-step2, fix 3). Material the user hands over (an essay,
+// ---- pasted material (docs/results/2026-12-07-semantic-goal-step2, fix 3). Material the user hands over (an essay,
 // a story, a script, a table) is one attachment and is never read as the user's own statements. Only layout,
 // punctuation and function words are used:
 //   a lead that points forward: a line with "following" or "below" (among the first three lines of the message, or

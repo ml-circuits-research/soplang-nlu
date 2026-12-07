@@ -138,7 +138,7 @@ Each was measured against a matched model (same start, one difference) unless st
 | spaCy's circuit as a label whenever DeepSeek accepts it | Dropped: DeepSeek accepted 14 of 50 circuits Codex had rejected. |
 
 Changes dropped only as ties or within noise were revisited on 2026-12-06 (owner rule: stack small gains of positive
-sign): [the revisit table and c23](../../eval-results/2026-12-06-noise-revisit/README.md).
+sign): [the revisit table and c23](../results/2026-12-06-noise-revisit/README.md).
 
 ---
 

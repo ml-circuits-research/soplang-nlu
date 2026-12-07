@@ -5,10 +5,11 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {createAnalysisValidator,hasCompleteSource} from '../../../lib/check-analysis.mjs'
 import {describeGraph} from './describe.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const [base,extra,out]=process.argv.slice(2)
 if(!out)throw Error('Expected BASE_LABEL_DIR EXPANSION_DIR NEW_OUTPUT')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
-const archive=join(root,'eval-results')
+const archive=join(RUNS)
 const kd=resolve(process.env.SOP_KNOWLEDGE_DIR??join(root,'../sop-knowledge-worlds'))
 const validate=await createAnalysisValidator({knowledgeDir:kd})
 const {parse}=await import(pathToFileURL(join(kd,'tools/sopworld/sopworld.mjs')))

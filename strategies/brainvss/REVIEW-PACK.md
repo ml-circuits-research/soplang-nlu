@@ -23,10 +23,10 @@ wrong in how we execute, not only in the ideas. Read this page first; every clai
 
 | Set | What | Use |
 | --- | --- | --- |
-| E1 training records | from `.local-data/rvss/model/distill19s.jsonl` (+ stations), `prep.py`; v3 = old, v4 = live state (`--live`), v5 = v4 + reopen/point + message level as a wire | training |
-| dev | 2,443 messages E1 never trained on (`.local-data/brainvss/e1/dev.jsonl`) | model choice |
-| dev500 | fixed random 500 of dev (`.local-data/brainvss/e1/dev500.jsonl`) | quick screens |
-| fresh f | 2,592 sampled dataset messages (webmeet 1,892, general 700), 2,581 with derivable label moves (`.local-data/brainvss/b1/fresh-f.jsonl`) | held-out measure |
+| E1 training records | from `$SOP_NLU_LOCAL_DATA/rvss/model/distill19s.jsonl` (+ stations), `prep.py`; v3 = old, v4 = live state (`--live`), v5 = v4 + reopen/point + message level as a wire | training |
+| dev | 2,443 messages E1 never trained on (`$SOP_NLU_LOCAL_DATA/brainvss/e1/dev.jsonl`) | model choice |
+| dev500 | fixed random 500 of dev (`$SOP_NLU_LOCAL_DATA/brainvss/e1/dev500.jsonl`) | quick screens |
+| fresh f | 2,592 sampled dataset messages (webmeet 1,892, general 700), 2,581 with derivable label moves (`$SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl`) | held-out measure |
 | nlu | 16,000 held-out messages with Codex labels, never trained on | official benchmark |
 
 Measures (`e1/measure.py`):
@@ -209,6 +209,6 @@ without `to`, a nominal without head, a clause form against its verb, and a few 
 ## 6. Where everything is
 
 - Code: `strategies/brainvss/` (e1/, e7/, e7b/, b1/, b2/, b3*/, r0b/), and `strategies/rvss/model/`.
-- Records and runs: `.local-data/brainvss/` (git-ignored, on the owner's machine).
+- Records and runs: `$SOP_NLU_LOCAL_DATA/brainvss/` (git-ignored, on the owner's machine).
 - Plan and journal: `PLAN.md`, `../../improvements-ideas.md`.
 - Docs: `../../docs/brainvss/`.

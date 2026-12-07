@@ -1,6 +1,6 @@
 // Builds the circuit-derived cut data for the tiny cutter (cut-from-circuit.mjs): no model, no style. Not stored in
-// webmeet-dataset (the cut is computed from the sop column by code); written under .local-data (git-ignored).
-//   node --max-old-space-size=16000 strategies/cutter/build-from-circuits.mjs [--out=.local-data/cutter/from-circuits/data] [--long=140000] [--short=60000] [--seed=7]
+// webmeet-dataset (the cut is computed from the sop column by code); written under $SOP_NLU_LOCAL_DATA (git-ignored).
+//   node --max-old-space-size=16000 strategies/cutter/build-from-circuits.mjs [--out=$SOP_NLU_LOCAL_DATA/cutter/from-circuits/data] [--long=140000] [--short=60000] [--seed=7]
 // Sources (webmeet-dataset syntactic/):
 // - every judged row of general/real-segments/ (wildchat, oasst2, gsm8k, qa-pipeline); not real-segments-pieces
 //   (derived from these), not long-texts or real-turns-pending;
@@ -19,10 +19,11 @@ import {wordsOf} from '../../lib/syntax.mjs'
 import {cutFromCircuit, roundTrip, rowOf} from './cut-from-circuit.mjs'
 import {loadEvalTexts, norm} from './eval-texts.mjs'
 import {splitOf} from './build-dataset.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntax/train')
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
-const out = opt('out', join(nlu, '.local-data/cutter/from-circuits/data')), LONG = +opt('long', 140000), SHORT = +opt('short', 60000)
+const out = opt('out', join(LOCAL_DATA, 'cutter/from-circuits/data')), LONG = +opt('long', 140000), SHORT = +opt('short', 60000)
 let seed = +opt('seed', 7); const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
 const files = dir => readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : [p] })
 const bucketOf = n => n <= 10 ? '1-10' : n <= 20 ? '11-20' : n <= 40 ? '21-40' : '41+'

@@ -38,7 +38,7 @@ The shared door is `lib/stations.mjs`. A model is a folder of `models/stations/`
 | Training | 18 min, 6.0 GB, one CPU process |
 | nlu overlap | 0 messages of `syntax/eval/nlu/`; 2 short document paragraphs ("Yes I do.") |
 
-The same options for both: 25 rounds, words seen at least 3 times. `syntax/eval/nlu/`, the official benchmark's pool, was never read; the check is by exact text ([overlap.json](../../eval-results/2026-11-30-station-model-general/overlap.json)).
+The same options for both: 25 rounds, words seen at least 3 times. `syntax/eval/nlu/`, the official benchmark's pool, was never read; the check is by exact text ([overlap.json](../results/2026-11-30-station-model-general/overlap.json)).
 
 Words each model does not know (punctuation, numbers, dates and codes not counted):
 
@@ -48,18 +48,18 @@ Words each model does not know (punctuation, numbers, dates and codes not counte
 | rVSS texts | 2.8% → 0.5% (251,532 texts) |
 | Fresh f | 2.7% → 0.2% (2,592 messages) |
 
-Words whose most probable station changes between the two models: 20.5% of the official sample, 13.8% of the rVSS training texts, 13.4% of fresh f. The largest change is between the two verb stations (`predicate` → `following`): the general model draws that line elsewhere. So a reader trained on the old stations reads the new ones as different inputs; it must be retrained, not just given the new file. Per set: the `compare-*.json` files in [the results folder](../../eval-results/2026-11-30-station-model-general/compare-official-1.json).
+Words whose most probable station changes between the two models: 20.5% of the official sample, 13.8% of the rVSS training texts, 13.4% of fresh f. The largest change is between the two verb stations (`predicate` → `following`): the general model draws that line elsewhere. So a reader trained on the old stations reads the new ones as different inputs; it must be retrained, not just given the new file. Per set: the `compare-*.json` files in [the results folder](../results/2026-11-30-station-model-general/compare-official-1.json).
 
 ## Commands
 
 Train a model (CPU, about 18 minutes and 6 GB for the general text). The text folder holds one CSV per source, first column `text`:
 
 ```sh
-node eval-results/2026-11-30-hmm-rules-retrain/make-corpus.mjs \
-  .local-data/stations/corpus-general-2026-11-30
+node $SOP_NLU_RUNS/2026-11-30-hmm-rules-retrain/make-corpus.mjs \
+  $SOP_NLU_LOCAL_DATA/stations/corpus-general-2026-11-30
 node --max-old-space-size=8000 lib/station-model/train.mjs \
-  --dataset .local-data/stations/corpus-general-2026-11-30 \
-  --out .local-data/stations/general-2026-11-30/model.json
+  --dataset $SOP_NLU_LOCAL_DATA/stations/corpus-general-2026-11-30 \
+  --out $SOP_NLU_LOCAL_DATA/stations/general-2026-11-30/model.json
 ```
 
 Then copy `model.json` into `models/stations/<name>/`, write its `manifest.json`, add a fixture in `tests/fixtures/stations/` and run `node --test tests/stations.test.mjs`. A changed model takes a new name.
@@ -79,17 +79,17 @@ Beside each old file, never over it:
 
 | Set | New file, from |
 | --- | --- |
-| rVSS texts | `.local-data/rvss/model/stations.general.jsonl`, from the 251,532 texts of `stations.jsonl` |
-| Fresh f | `.local-data/rvss/model/stations-fresh-f.general.jsonl`, from `fresh-f-inputs.jsonl` |
-| Official sample | `stations-fresh.general.jsonl` in `.local-data/official/2026-11-30-official-1/`, from its `inputs.jsonl` |
+| rVSS texts | `$SOP_NLU_LOCAL_DATA/rvss/model/stations.general.jsonl`, from the 251,532 texts of `stations.jsonl` |
+| Fresh f | `$SOP_NLU_LOCAL_DATA/rvss/model/stations-fresh-f.general.jsonl`, from `fresh-f-inputs.jsonl` |
+| Official sample | `stations-fresh.general.jsonl` in `$SOP_NLU_LOCAL_DATA/official/2026-11-30-official-1/`, from its `inputs.jsonl` |
 
-`stations.jsonl` was built in several appends, and not every input file is kept. Its texts were recovered line by line ([recover-inputs.mjs](../../eval-results/2026-11-30-station-model-general/recover-inputs.mjs)): a candidate text counts only when the old model gives it exactly the line's posteriors. With the recovered texts the old model writes the old file again byte for byte, so the key sets of old and new are equal.
+`stations.jsonl` was built in several appends, and not every input file is kept. Its texts were recovered line by line (`$SOP_NLU_RUNS/2026-11-30-station-model-general/recover-inputs.mjs`): a candidate text counts only when the old model gives it exactly the line's posteriors. With the recovered texts the old model writes the old file again byte for byte, so the key sets of old and new are equal.
 
 ## Retraining the readers
 
-brainVSS: the E1 records `v6g` are `v6` with the new station files (`.local-data/brainvss/e1/v6g/`, `commands.log` and `manifest.json` there).
+brainVSS: the E1 records `v6g` are `v6` with the new station files (`$SOP_NLU_LOCAL_DATA/brainvss/e1/v6g/`, `commands.log` and `manifest.json` there).
 
-rVSS: the recipe is [rvss-retrain-g.sh](../../eval-results/2026-11-30-station-model-general/rvss-retrain-g.sh), not run yet. It has two chains into new folders with the suffix `-g`:
+rVSS: the recipe is `$SOP_NLU_RUNS/2026-11-30-station-model-general/rvss-retrain-g.sh`, not run yet. It has two chains into new folders with the suffix `-g`:
 
 | Chain | What |
 | --- | --- |

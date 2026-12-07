@@ -2,7 +2,7 @@
 its role in the syntax circuit, decided in context: the type of the wire whose value holds the word and the key
 ("nominal.head", "clause.auxiliary", "relation.marker", ...), the clause form for a clause's verb ("clause.verb.nonfinite"),
 and whether the word starts a value. brainVSS's word kinds are otherwise made from a context-free per-word row (--kind-lex)
-and a 7-word window; this tagger reads the whole message (eval-results/2026-12-05-c17ns-diagnosis: part-of-speech and
+and a 7-word window; this tagger reads the whole message (docs/results/2026-12-05-c17ns-diagnosis: part-of-speech and
 clause-form errors decidable from the words around).
 
 Input: the reader's own input, the words and the gap atoms (the first 3 characters of the punctuation before each word and

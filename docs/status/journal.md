@@ -39,7 +39,7 @@ sources, so their agreement means something.
 Left out of rounds and benchmark (too close to one of the above, code kept): spacy-direct, spacy-beam,
 neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3, prolog-example-transfer.
 
-The benchmark: eval-results/2026-11-27-syntax-benchmark-random, 1,831 messages drawn at random from the whole
+The benchmark: docs/results/2026-11-27-syntax-benchmark-random, 1,831 messages drawn at random from the whole
 dataset, every circuit of the five strategies judged (5,858 distinct circuits). VSS scored 84–87% on the small
 files of the first two conversion rounds; the dataset as a whole is dominated by long drawing and chart
 messages, where it does worse.
@@ -99,7 +99,7 @@ messages, where it does worse.
 - DistilBERT retrained on the current labels (syntax-v2, benchmark messages held out): 73.0% of development
   messages equal the gold circuit (61.3% for the previous checkpoint). Its new benchmark circuits are being
   judged together with the repaired spaCy's (packets 36-42 of the benchmark run).
-- Lever study for VSS (eval-results/2026-11-27-vss-levers-study, read-only, 7 agents). Findings:
+- Lever study for VSS ($SOP_NLU_RUNS/2026-11-27-vss-levers-study, read-only, 7 agents). Findings:
   - The faults left are a long tail: 17 rule groups of 5 to 32 messages each (of about 520 rejected); five
     have measured prototypes (sentence ties, causative verb + object + bare verb, compound nouns, the opening
     command verb, participles after a comma).
@@ -110,7 +110,7 @@ messages, where it does worse.
   - Learned levers, estimated on the benchmark: a station prior from the accepted circuits +1.4 points;
     learned linker decisions +0.3; a table of evidence from spaCy and DistilBERT +1.1 to +6 (depends on unread
     circuits); reranking VSS readings +0.1.
-  - Trials judged (eval-results/2026-11-27-vss-lever-trials, 791 circuits, against the same copy of VSS):
+  - Trials judged (docs/results/2026-11-27-vss-lever-trials, 791 circuits, against the same copy of VSS):
     plain 68.5%; station prior 69.8% (+1.3); DistilBERT evidence on the verb 70.7% (+2.2); DistilBERT evidence
     on the roles of words 72.4% (+3.9). Evidence from a better tagger is a real lever; to keep VSS portable it
     would be distilled into a table VSS reads, with no model at run time.

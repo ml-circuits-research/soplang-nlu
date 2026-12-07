@@ -1,4 +1,4 @@
-// The ensemble chooser (eval-results/2026-12-06-ensemble-chooser): brainVSS's candidate pool plus rVSS's readings
+// The ensemble chooser (docs/results/2026-12-06-ensemble-chooser): brainVSS's candidate pool plus rVSS's readings
 // (its pick and the other finished hypotheses of its beam), ranked by one weighted sum of features across both readers.
 // Used by index.mjs (option ensemble) and by the offline fitting scripts, so that both compute the same numbers.
 import {validateSyntax} from '../../lib/syntax.mjs'

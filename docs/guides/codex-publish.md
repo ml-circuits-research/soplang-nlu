@@ -77,7 +77,7 @@ GitHub warns about files over 50 MB and refuses files over 100 MB. Keep every co
 
 - publish-opus splits its registry file into `<tag>-01.jsonl`, `-02`, ... when it would pass about 35 MB;
 - bulk provenance files are split the same way (`verified/2026-11-29-bulk-general-NN.jsonl`);
-- large intermediate files (decoded circuits, scores, models) stay in `.local-data/`, which is not in git;
+- large intermediate files (decoded circuits, scores, models) stay in `$SOP_NLU_LOCAL_DATA`, which is not in git;
 - before committing, list the files over 40 MB in the working tree: `find . -size +40M -not -path './.git/*'`.
 
 ## Pitfalls

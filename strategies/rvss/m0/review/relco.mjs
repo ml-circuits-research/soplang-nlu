@@ -1,10 +1,11 @@
 // Why do 26 relation coordinations still not come back with the patched tree? Compare cores without attachment=ambiguous.
+import {RUNS} from '../../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit} = await import(root + 'lib/syntax.mjs')
 const B = await import('./tree-patched.mjs')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 const strip = s => s.split('\n').map(l => l.replace(/ attachment=ambiguous/u, '')).join('\n')
 let n = 0, lost = 0, onlyAmb = 0; const other = []
 for (const [text, row] of readLabels()) {

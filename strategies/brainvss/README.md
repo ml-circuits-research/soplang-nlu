@@ -39,7 +39,7 @@ Options (or environment variables):
 
 | Option | Meaning |
 | --- | --- |
-| `modelPath` (`SOP_NLU_BRAINVSS_MODEL`) | a folder with `model.pt`; default `.local-data/brainvss/model/current` |
+| `modelPath` (`SOP_NLU_BRAINVSS_MODEL`) | a folder with `model.pt`; default `$SOP_NLU_LOCAL_DATA/brainvss/model/current` |
 | `python` (`SOP_NLU_BRAINVSS_PYTHON`) | Python with PyTorch and numpy; default `python3` when it can import torch, else `~/nlp-venv/bin/python` (on this machine `python3` has no torch) |
 | `device` (`SOP_NLU_BRAINVSS_DEVICE`) | `cpu`, the only one supported; the worker runs with `CUDA_VISIBLE_DEVICES` empty and one thread |
 | `readings` (`SOP_NLU_BRAINVSS_READINGS`) | 1 (default), 2 or 3 valid circuits, best first |
@@ -58,15 +58,15 @@ agreement of each candidate with the syntacticSegmenter (`segmenter/tagger.pt` i
 `seg_scores.py` in the worker); only greedy and candidates within 3 nats of the best compete. Official v3, one judge:
 NLU 95.1% -> 96.2%, real pieces 76.9% -> 80.3%, normal text 78.6% -> 82.0%; reading is about 5 times slower (the beam
 always runs; `beam: 1` keeps the fast greedy reading). The same fitting script serves later models:
-[eval-results/2026-12-06-reranker](../../eval-results/2026-12-06-reranker/README.md).
+[docs/results/2026-12-06-reranker](../../docs/results/2026-12-06-reranker/README.md).
 
-**The installed model.** Since 2026-12-07 14:10 `.local-data/brainvss/model/current` points to `v24-ka-c24-slim` for brainVSS alone (c23 recipe plus 28,627 targeted training rows; `eval-results/2026-12-07-c24/README.md`): official v3 against c23, NLU 96.6% → 96.5% (16 fixed / 17 broken), normal text 86.8% → 87.9% (204 / 149), 21-40 words 75.2% → 80.7%, 41+ words 48.4% → 59.1%. combVSS keeps c23 through its own link `combvss-current` (with c24 it tied on normal text, 89.1% both, and lost 10 NLU messages; see [combVSS](../combvss/README.md)). Rollback: `ln -sfn v20-ka-c23-slim current`. From 2026-12-07 03:20 it pointed to `v20-ka-c23-slim` for both (the c22 recipe plus the revived positive-sign training flags, with its own `first-reading.json` selector and `first-reading-ens.json` chooser refitted on rVSS d22seg; `eval-results/2026-12-06-noise-revisit/README.md`). Official v3, one judge, against c22: brainVSS alone NLU 96.1% → 96.6%, normal text 84.8% → 86.8%, 21-40 words 63.3% → 75.2% (normal text 233 fixed / 130 broken); combVSS NLU 97.0% → 97.2%, normal text 87.4% → 89.1%, 21-40 words 69.5% → 78.9% (168 fixed / 83 broken). rVSS stays d22seg. Rollback: `ln -sfn v20-ka-c22-slim current` (same rVSS). From 2026-12-06 17:10 it pointed to `v20-ka-c22-slim` (46 MB: the c21 recipe with the pretrained syntacticSegmenter p0/p1 as the word-role channel, `eval-results/2026-12-06-c22-pretrained-seg/README.md`; its own `first-reading.json` selector, and `first-reading-ens.json`, the ensemble chooser over brainVSS's pool and the readings of rVSS's beam of 4, refitted for rVSS d22seg, `eval-results/2026-12-06-ensemble-c22/README.md`). **Since 2026-12-06 (owner decision) the chooser is off here: `strategies/brainvss` is brainVSS alone; brainVSS + rVSS with the chooser is the strategy [`combvss`](../combvss/README.md)** (`SOP_NLU_BRAINVSS_ENSEMBLE=1` still turns it on here). Official v3, one judge: NLU 97.0%, normal text 87.2%, real pieces 86.4%, 21-40 words 69.5%, whole real turns 72.5% (c22 + selector + cut without the chooser: 96.1 / 84.8 / 84.0 / 63.3 / 67.8). Since 2026-12-06 17:50 short pieces (20 words or fewer) are also cut at a bracketed passage and before a line wholly in square brackets (`cutShortPieces: ['paren', 'line']`, `SOP_NLU_SHORT_CUTS=0` turns it off; colon cut and reader units stay off): official v3 normal text 87.2% → 87.4% (12 fixed / 2 broken), NLU unchanged 97.0%, whole real turns 72.9% (`eval-results/2026-12-06-small-fixes-stack/README.md`). Rollback: `ln -sfn v20-ka-c21-slim current`, together with rVSS back to d21seg (c21's chooser was fitted on d21seg). From 12:30 to 17:10 it was c21 with its own ensemble chooser (`eval-results/2026-12-06-ensemble-chooser/README.md`: NLU 96.6%, normal text 84.6%). Since 2026-12-06 09:00 `.local-data/brainvss/model/current` pointed to `v20-ka-c21-slim` (46 MB in all: the c20 recipe with the syntacticSegmenter as the word-role channel, carried inside `model.pt`, plus its own first-reading selector that reuses that copy; official v3, one judge: NLU 96.1%, real pieces 82.1%, normal text 82.9%, 21-40 words 60.4%, whole real turns 65.4%; c19 + selector: 96.4 / 80.1 / 81.8 / 55.2 / 62.6; `eval-results/2026-12-06-c20-c21/README.md`). It was installed although NLU is 4 messages lower (inside judge noise), because it is better on the target (normal text) and smaller (46 MB against 64.8 MB). From 2026-12-05 23:58 it pointed to `v16ns-ka-c19-slim` (45.5 MB: the c17ns recipe plus the contextual word-role tagger channel `--ctx-role`, tagger carried inside the model; v3: NLU 91.6%, real pieces 73.1%, normal text 74.7%; `eval-results/2026-12-05-c19-ctx-role/README.md`). From 2026-12-05 17:36 it pointed to `v16ns-ka-c17ns-slim`
+**The installed model.** Since 2026-12-07 14:10 `$SOP_NLU_LOCAL_DATA/brainvss/model/current` points to `v24-ka-c24-slim` for brainVSS alone (c23 recipe plus 28,627 targeted training rows; `docs/results/2026-12-07-c24/README.md`): official v3 against c23, NLU 96.6% → 96.5% (16 fixed / 17 broken), normal text 86.8% → 87.9% (204 / 149), 21-40 words 75.2% → 80.7%, 41+ words 48.4% → 59.1%. combVSS keeps c23 through its own link `combvss-current` (with c24 it tied on normal text, 89.1% both, and lost 10 NLU messages; see [combVSS](../combvss/README.md)). Rollback: `ln -sfn v20-ka-c23-slim current`. From 2026-12-07 03:20 it pointed to `v20-ka-c23-slim` for both (the c22 recipe plus the revived positive-sign training flags, with its own `first-reading.json` selector and `first-reading-ens.json` chooser refitted on rVSS d22seg; `docs/results/2026-12-06-noise-revisit/README.md`). Official v3, one judge, against c22: brainVSS alone NLU 96.1% → 96.6%, normal text 84.8% → 86.8%, 21-40 words 63.3% → 75.2% (normal text 233 fixed / 130 broken); combVSS NLU 97.0% → 97.2%, normal text 87.4% → 89.1%, 21-40 words 69.5% → 78.9% (168 fixed / 83 broken). rVSS stays d22seg. Rollback: `ln -sfn v20-ka-c22-slim current` (same rVSS). From 2026-12-06 17:10 it pointed to `v20-ka-c22-slim` (46 MB: the c21 recipe with the pretrained syntacticSegmenter p0/p1 as the word-role channel, `docs/results/2026-12-06-c22-pretrained-seg/README.md`; its own `first-reading.json` selector, and `first-reading-ens.json`, the ensemble chooser over brainVSS's pool and the readings of rVSS's beam of 4, refitted for rVSS d22seg, `docs/results/2026-12-06-ensemble-c22/README.md`). **Since 2026-12-06 (owner decision) the chooser is off here: `strategies/brainvss` is brainVSS alone; brainVSS + rVSS with the chooser is the strategy [`combvss`](../combvss/README.md)** (`SOP_NLU_BRAINVSS_ENSEMBLE=1` still turns it on here). Official v3, one judge: NLU 97.0%, normal text 87.2%, real pieces 86.4%, 21-40 words 69.5%, whole real turns 72.5% (c22 + selector + cut without the chooser: 96.1 / 84.8 / 84.0 / 63.3 / 67.8). Since 2026-12-06 17:50 short pieces (20 words or fewer) are also cut at a bracketed passage and before a line wholly in square brackets (`cutShortPieces: ['paren', 'line']`, `SOP_NLU_SHORT_CUTS=0` turns it off; colon cut and reader units stay off): official v3 normal text 87.2% → 87.4% (12 fixed / 2 broken), NLU unchanged 97.0%, whole real turns 72.9% (`docs/results/2026-12-06-small-fixes-stack/README.md`). Rollback: `ln -sfn v20-ka-c21-slim current`, together with rVSS back to d21seg (c21's chooser was fitted on d21seg). From 12:30 to 17:10 it was c21 with its own ensemble chooser (`docs/results/2026-12-06-ensemble-chooser/README.md`: NLU 96.6%, normal text 84.6%). Since 2026-12-06 09:00 `$SOP_NLU_LOCAL_DATA/brainvss/model/current` pointed to `v20-ka-c21-slim` (46 MB in all: the c20 recipe with the syntacticSegmenter as the word-role channel, carried inside `model.pt`, plus its own first-reading selector that reuses that copy; official v3, one judge: NLU 96.1%, real pieces 82.1%, normal text 82.9%, 21-40 words 60.4%, whole real turns 65.4%; c19 + selector: 96.4 / 80.1 / 81.8 / 55.2 / 62.6; `docs/results/2026-12-06-c20-c21/README.md`). It was installed although NLU is 4 messages lower (inside judge noise), because it is better on the target (normal text) and smaller (46 MB against 64.8 MB). From 2026-12-05 23:58 it pointed to `v16ns-ka-c19-slim` (45.5 MB: the c17ns recipe plus the contextual word-role tagger channel `--ctx-role`, tagger carried inside the model; v3: NLU 91.6%, real pieces 73.1%, normal text 74.7%; `docs/results/2026-12-05-c19-ctx-role/README.md`). From 2026-12-05 17:36 it pointed to `v16ns-ka-c17ns-slim`
 (c14 plus one epoch on the v15 records and 27,804 clause pieces cut by the tiny cutter, circuits derived from the judged
 real-segment labels; v3: NLU 91.0%, real pieces 70.6%). From 2026-12-05 00:29 it pointed to `v14-ka-c14-slim`
 (c13 plus a second epoch on the v14 records; v3: NLU 90.5%, real pieces 69.0%). From 2026-12-04 21:30 it pointed to `v14-ka-c13-slim`
 (c9 plus one epoch with 33,443 real-segment labels; v3: NLU 90.8%, real pieces 67.1%). From 18:24 to 21:30 it pointed to `v12-ka-c11-slim`
 (25.9 MB, run `e1/runs/v12-ka-c11`: c9 plus one epoch with the real-segment labels; greedy first reading, no
-`first-reading.json` yet). On official benchmark v3 (`eval-results/2026-12-04-official-3/README.md`) it keeps NLU at 90.2%
+`first-reading.json` yet). On official benchmark v3 (`docs/results/2026-12-04-official-3/README.md`) it keeps NLU at 90.2%
 and raises the real pieces from 59.9% (c9) to 65.9%. Before it, `current` pointed to `v11-ka-c9-slim`, the
 24.0 MB export of `e1/runs/v11-ka-c9`. On the official v1 sample of 1,600 messages, c9 scored
 **93.88% GOAL with 1–3 readings** (1,502 accepted, 97 rejected, one with no reading).
@@ -75,12 +75,12 @@ first published reading, down from 90.25% for c7. Raw greedy scored 89.75% for c
 
 c9 uses greedy-first ordering with beam fallback. The previous c7 installation also had a
 dev-fitted selector that scored 90.38% on the first reading. Its five coefficients belong to
-the c7 checkpoint. [c7 selector evaluation](../../eval-results/2026-12-03-first-reading/README.md)
+the c7 checkpoint. [c7 selector evaluation](../../docs/results/2026-12-03-first-reading/README.md)
 
 To switch models, run
 
 ```sh
-cd .local-data/brainvss/model
+cd $SOP_NLU_LOCAL_DATA/brainvss/model
 python ../../../strategies/brainvss/export-slim.py ../e1/runs/<run> <run>-slim    # optional for c9: 610 MB -> 24 MB
 ln -sfn <run>-slim current                                                         # or ln -sfn ../e1/runs/<run> current
 ```
@@ -93,12 +93,12 @@ makes them again for every message from the message's own words (`decode.py` `pr
 read. `export-slim.py` writes the model without them (24 MB; their shapes stay in the file), and `decode.py` `Reader`
 puts zero views without memory in their place. Training cannot start from a slim file.
 
-**Checked against the official run** (`verify-official.mjs`; `.local-data/official/2026-11-30-official-1`, whose
+**Checked against the official run** (`verify-official.mjs`; `$SOP_NLU_LOCAL_DATA/official/2026-11-30-official-1`, whose
 brainVSS outputs were decoded from precomputed files): on the first 240 messages of the sample, with
 the earlier `v8a-ls-slim` model, every message gives the same words and gaps, the same station posteriors, the same greedy circuit as
 `v8a-ls-outputs.jsonl` and the same 1-3 readings as `v8alsg-d1-outputs.jsonl` (56 of the 240 have more than one
 reading; the 2 messages with no greedy circuit match too). The full 602 MB model gives the same on the first 100. The
-words, gaps and station posteriors match on all 1,600 messages. Results: `.local-data/brainvss/model/verify-*.jsonl`.
+words, gaps and station posteriors match on all 1,600 messages. Results: `$SOP_NLU_LOCAL_DATA/brainvss/model/verify-*.jsonl`.
 
 With the installed `v11-ka-c9-slim`, all 240 station posteriors, greedy circuits and lists of 1-3 readings matched
 the official c9 references. The verifier flagged one gap in its older `inputs.jsonl` for `syntax/eval/nlu/banking77/0002.csv#53`
@@ -143,7 +143,7 @@ checks: [e1/SPEED.md](e1/SPEED.md#reading-decodepy---fast-2026-12-02).
 | `b1/run-all.sh`, `b1/summarize.py` | every B1 run, one GPU job at a time; the tables |
 | `b1/inspect_beacon.py` | what trained runs read for the stars of one key, the vote's weights, each drawing alone |
 | `b1/r0.py`, `b1/r0-write.mjs` | r0, the quick reader: a19b's grouping, the route book's keys; circuits and measures |
-| `b1/results/<run>.json`, `b1/r0-fresh-f.json` | every B1 run's measures (copies of `.local-data/brainvss/b1/runs/<run>/result.json`), the beacon inspection, r0's measures |
+| `b1/results/<run>.json`, `b1/r0-fresh-f.json` | every B1 run's measures (copies of `$SOP_NLU_LOCAL_DATA/brainvss/b1/runs/<run>/result.json`), the beacon inspection, r0's measures |
 | `b2/export.mjs`, `b2/fresh-judged.mjs`, `b2/to-moves.mjs` | B2 data: registry circuits with one-edit corruptions and sets A / A-dev / B; fresh f's judged circuits with the baseline flag; every circuit's moves |
 | `b2/features.py`, `b2/calibrate.py`, `b2/run.sh` | B2: the guided score's features (CPU), the calibration and the measures; the whole pipeline |
 | `b2/results/` | B2's measures (`calibrate.json`), feature timing, the B2 route book's own result |
@@ -151,7 +151,7 @@ checks: [e1/SPEED.md](e1/SPEED.md#reading-decodepy---fast-2026-12-02).
 | `b3/heldout.sh`, `b3/heldout_curve.py`, `b3/two-readings.mjs` | the honest a19b (rVSS without the fresh-f texts, epoch by epoch), decoded on fresh f; the two-reading rule |
 | `b3/results/` | decisions by kind and distance per run, the two-reading measures per decoded model |
 
-Large files are in `.local-data/brainvss/` (git-ignored): `b0/` (trees, results), `b1/` (sets), `b1/runs/<run>/`
+Large files are in `$SOP_NLU_LOCAL_DATA/brainvss/` (git-ignored): `b0/` (trees, results), `b1/` (sets), `b1/runs/<run>/`
 (`model.pt`, `result.json`, log).
 
 ## B0: the representation of long texts (nothing learned)
@@ -173,9 +173,9 @@ span; a higher block: the blocks of the level below in its span; the text star: 
 text with no blocks). Exact = every wire, type, ambiguity mark, top link, reference and word placement as labelled.
 
 ```sh
-node --max-old-space-size=12000 strategies/brainvss/b0/export-trees.mjs            # .local-data/brainvss/b0/trees.json, 30 s
-/home/salboaie/nlp-venv/bin/python strategies/brainvss/b0/b0.py .local-data/brainvss/b0/trees.json \
-  .local-data/brainvss/b0/b0-D1024.json --workers 4                                # 206 s on 4 processes
+node --max-old-space-size=12000 strategies/brainvss/b0/export-trees.mjs            # $SOP_NLU_LOCAL_DATA/brainvss/b0/trees.json, 30 s
+/home/salboaie/nlp-venv/bin/python strategies/brainvss/b0/b0.py $SOP_NLU_LOCAL_DATA/brainvss/b0/trees.json \
+  $SOP_NLU_LOCAL_DATA/brainvss/b0/b0-D1024.json --workers 4                                # 206 s on 4 processes
 ```
 
 **Results** (texts read back exactly, D = 1024):
@@ -216,11 +216,11 @@ What it says:
 
 ## B1: the route book, grouping given (rVSS M2a again, at full scale)
 
-**Data.** Training: rVSS's set d19s (`.local-data/rvss/model/distill19s.jsonl`, the moves of
-`.local-data/rvss/at-labels19s/`: judged circuits, then spaCy's, webmeet and general), with the texts of fresh sample f
+**Data.** Training: rVSS's set d19s (`$SOP_NLU_LOCAL_DATA/rvss/model/distill19s.jsonl`, the moves of
+`$SOP_NLU_LOCAL_DATA/rvss/at-labels19s/`: judged circuits, then spaCy's, webmeet and general), with the texts of fresh sample f
 left out (2,578 by text, 12 more equal up to case and spaces): 241,898 messages, 4,634,579 stars (words and closed
 child wires placed in a wire), 1,965,344 wires; judged circuits (15,767 messages) weigh 3. Measurement: the 2,592
-texts of fresh f (`eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz`, all of them in rVSS's training
+texts of fresh f (`$SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz`, all of them in rVSS's training
 sets, none in B1's) with their **current labels** (the circuits the judges accepted, `webmeet-dataset/syntax/train`,
 `readLabels`), turned into moves by the same oracle: 2,581 texts (2 have no label, 9 labels cannot be derived), 42,852
 stars (webmeet 1,883 texts, general 698). The 11 texts left out: 2 have no label in `webmeet-dataset/syntax/train`, and
@@ -244,7 +244,7 @@ nearby distances share what they learn; the address's own position factor cancel
 `addr = phase(Σ_d g_d d_d)`, g a softmax over the five drawings from the star's kind, X's type and the star's type.
 Cleanup against the named key stars of X's domain (the schema's keys per wire type), margin = best − second.
 Kinds as rVSS a19b (`--k2 64 --hmm`): window ±3 of word stars and station-HMM posteriors
-(`.local-data/rvss/model/stations.jsonl`), 64 learned kind stars, a second level of 64 over the window of kinds;
+(`$SOP_NLU_LOCAL_DATA/rvss/model/stations.jsonl`), 64 learned kind stars, a second level of 64 over the window of kinds;
 trained from scratch (not from a19b, which had seen the fresh-f texts). A closed child's kind: its kind-track
 constellation `ρ(phase(Σ R_key ⊗ Z_s^(p − a_Y) ⊗ κ_member))` cleaned up softly against 64 learned
 constellation-kind stars. Loss: key cross-entropy plus per-wire `1 − cos(C̃_X, C*_X)`, with
@@ -265,7 +265,7 @@ readings): in half of the batches the keys the pair drawing, the beacon and the 
 (one pass without gradient), for both models; the cosine target stays the label.
 
 ```sh
-B=.local-data/brainvss/b1; PY=/home/salboaie/nlp-venv/bin/python; R=.local-data/rvss/model
+B=$SOP_NLU_LOCAL_DATA/brainvss/b1; PY=/home/salboaie/nlp-venv/bin/python; R=$SOP_NLU_LOCAL_DATA/rvss/model
 node strategies/brainvss/b1/eval-set.mjs                                              # $B/fresh-f.jsonl, 10 s
 $PY strategies/brainvss/b1/prep.py eval $B/fresh-f.jsonl $R/stations.jsonl,$R/stations-fresh-f.jsonl $B/fresh-f
 $PY strategies/brainvss/b1/prep.py train $R/distill19s.jsonl $R/stations.jsonl,$R/stations-fresh-f.jsonl $B/train \
@@ -427,16 +427,16 @@ not add anything measurable either. The phase-normalised beacon of the design (a
 
 The owner asked for a quick reader built from what exists: the grouping (open, close, claim, coord, reopen, point,
 and the clause forms and attachment marks) from the rVSS a19b pilot's own decoding of fresh f
-(`.local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/decoded.jsonl`, beam 4), and every star's key (each word's place key,
+(`$SOP_NLU_LOCAL_DATA/rvss/runs/vsa2k2hmm-a19b-fresh-f/decoded.jsonl`, beam 4), and every star's key (each word's place key,
 each child wire's key in its holder) from the B1 route book (`full-rollin-s1`, read in order). `b1/r0.py` maps every
 star to the move that holds its key (checked: writing the pilot's own keys back gives the pilot's moves for 2,581 of
 2,581 texts), re-keys, and `b1/r0-write.mjs` writes the circuits with oracle2's replay and measures them against the
 labels. 575 conjuncts gathered by a coord move are conjuncts by the move and are not re-keyed.
 
 ```sh
-tools/gpu-run.sh $PY strategies/brainvss/b1/r0.py $B/runs/full-rollin-s1 .local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/decoded.jsonl \
+tools/gpu-run.sh $PY strategies/brainvss/b1/r0.py $B/runs/full-rollin-s1 $SOP_NLU_LOCAL_DATA/rvss/runs/vsa2k2hmm-a19b-fresh-f/decoded.jsonl \
   $B/fresh-f.jsonl $R/stations.jsonl,$R/stations-fresh-f.jsonl $B/r0-fresh-f.jsonl
-node strategies/brainvss/b1/r0-write.mjs $B/r0-fresh-f.jsonl .local-data/rvss/runs/vsa2k2hmm-a19b-fresh-f/outputs.jsonl $B/r0-fresh-f
+node strategies/brainvss/b1/r0-write.mjs $B/r0-fresh-f.jsonl $SOP_NLU_LOCAL_DATA/rvss/runs/vsa2k2hmm-a19b-fresh-f/outputs.jsonl $B/r0-fresh-f
 ```
 
 | Reader | Area | Valid | Exact (= label, normal-form core) | Word keys right |
@@ -495,7 +495,7 @@ on fresh f it keys 97.42% in order, 98.16% with previous keys given, as B1). Not
 340; 2,011 messages; every circuit is spaCy's and/or rVSS's). Baseline "spaCy and rVSS disagree" (different
 normal-form cores) flags 56.2% of these circuits and catches 94.4% of the bad ones: higher than fresh e's 42.9% / 83.8%,
 because only circuits that went to a judge are in the set (circuits equal to the earlier label were not judged). The
-ModernBERT holdout model (`.local-data/verifier/models/holdout-e5`, trained without the fresh-e texts; its data was
+ModernBERT holdout model (`$SOP_NLU_LOCAL_DATA/verifier/models/holdout-e5`, trained without the fresh-e texts; its data was
 exported at 19:30, before the fresh-f verdicts were published at 19:35) was scored on the same circuits on the CPU.
 Its training data holds older judgements of 60 fresh-f texts; without those texts (2,646 circuits) every number below
 moves by at most 0.6 points.
@@ -602,7 +602,7 @@ carries the grouping only if open at 8+ words rises by at least 2 points over a1
 1 point, in three seeds.
 
 ```sh
-B3=.local-data/brainvss/b3; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+B3=$SOP_NLU_LOCAL_DATA/brainvss/b3; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
 A=$PWD/$B3; (cd strategies/rvss/model && $PY prep.py $A/d19nf.jsonl $A/d19nf --workers 1 --view 2)   # 4 min
 $PY strategies/brainvss/b3/prep_vote.py $B3/d19nf.jsonl $B3/d19nf $R/stations.jsonl,$R/stations-fresh-f.jsonl $B3/vote-train --split train
 $PY strategies/brainvss/b3/prep_vote.py $B3/d19nf.jsonl $B3/d19nf $R/stations.jsonl,$R/stations-fresh-f.jsonl $B3/vote-fresh-f --split fresh-f
@@ -677,13 +677,13 @@ labelled messages: webmeet 1,891, general 700):
 and 92% (general)** of messages, against a19b's 96.2% / 96.6% on texts it trained on. About 9 points (webmeet) and 4
 (general) of a19b's figure come from having seen the texts; more epochs of the same recipe do not close that gap. The
 single readings get a little worse with training (4.1% to 5.0% wrong): the rVSS agrees with spaCy more often, part of
-it on spaCy's errors. `.local-data/brainvss/b3/rvss-nf.jsonl` holds epoch 8's circuits (the recipe's end, fixed in
+it on spaCy's errors. `$SOP_NLU_LOCAL_DATA/brainvss/b3/rvss-nf.jsonl` holds epoch 8's circuits (the recipe's end, fixed in
 advance, not chosen on fresh f), in the format of the run's `rvss.jsonl` (2,581 valid of 2,592).
 
 ```sh
 strategies/brainvss/b3/heldout.sh 8                     # epochs 3..8 through tools/gpu-run.sh, each decoded on the CPU
 /home/salboaie/nlp-venv/bin/python strategies/brainvss/b3/heldout_curve.py
-node strategies/brainvss/b3/two-readings.mjs eval-results/2026-11-28-syntax-benchmark-fresh-f/rvss.jsonl   # a19b, for reference
+node strategies/brainvss/b3/two-readings.mjs $SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f/rvss.jsonl   # a19b, for reference
 ```
 
 

@@ -9,13 +9,14 @@
 #   rp.sh train <run> <init run> [args] one epoch on v5 (GPU through tools/gpu-run.sh)
 #   rp.sh decode <run> <dev|fresh-f>    greedy decode with --end-open (night.sh decode, tag b1eo)
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e1; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
+E=$SOP_NLU_LOCAL_DATA/brainvss/e1; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
 ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl
 case "$1" in
 prep)
   mkdir -p $E/v5
-  CUDA_VISIBLE_DEVICES= $PY $S/prep.py eval .local-data/brainvss/b1/fresh-f.jsonl $ST $E/v5/fresh-f --workers 1 --live --rp --mwire > $E/v5/prep-fresh-f.log 2>&1
+  CUDA_VISIBLE_DEVICES= $PY $S/prep.py eval $SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl $ST $E/v5/fresh-f --workers 1 --live --rp --mwire > $E/v5/prep-fresh-f.log 2>&1
   CUDA_VISIBLE_DEVICES= $PY $S/prep.py train $R/distill19s.jsonl $ST $E/v5/train --exclude $R/fresh-f-inputs.jsonl --workers 1 --live --rp --mwire > $E/v5/prep-train.log 2>&1 ;;
 train)
   run=$2; init=$3; shift 3; mkdir -p $E/runs/$run

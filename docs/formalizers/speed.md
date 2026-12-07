@@ -98,7 +98,7 @@ The training times are on the status page.
 
 ## In practice
 
-The [official-sample CPU timings](../../eval-results/2026-12-03-speed-and-combination/README.md) cover the three active readers on the same messages.
+The [official-sample CPU timings](../results/2026-12-03-speed-and-combination/README.md) cover the three active readers on the same messages.
 
 
 ## Where the numbers are

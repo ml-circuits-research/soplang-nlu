@@ -2,7 +2,7 @@
 
 Run on the GPU only through tools/gpu-run.sh (one GPU job at a time, memory capped):
   tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python tests/benchmark/syntax/verifier/train.py \
-      --data .local-data/verifier/holdout --out .local-data/verifier/models/holdout
+      --data $SOP_NLU_LOCAL_DATA/verifier/holdout --out $SOP_NLU_LOCAL_DATA/verifier/models/holdout
 Writes the model (bf16) and tokenizer to --out, the training log to --out/train-log.jsonl, and, for every
 eval-*.jsonl of --data, the scores to --out/scores-<name>.jsonl.
 """

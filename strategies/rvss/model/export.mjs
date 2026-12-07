@@ -1,15 +1,16 @@
 // rvss M2: export the derived moves with the words and the marks between them, for the Python trainer.
-//   node strategies/rvss/model/export.mjs [--in <folder under .local-data/rvss/, default the top>] [--name distill]
-//        [--no-labels]   ->  .local-data/rvss/model/{<name>,labels}.jsonl
+//   node strategies/rvss/model/export.mjs [--in <folder under $SOP_NLU_LOCAL_DATA/rvss/, default the top>] [--name distill]
+//        [--no-labels]   ->  $SOP_NLU_LOCAL_DATA/rvss/model/{<name>,labels}.jsonl
 // distill: every derived spaCy line (moves-distill, also the general corpora's, origin general); labels: the label
 // lines of moves-mixed (origin neither spacy nor general).
 import {createReadStream, createWriteStream} from 'node:fs'
 import {createGunzip} from 'node:zlib'
 import {createInterface} from 'node:readline'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readerInput} = await import(root + 'lib/syntax.mjs')
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d }
-const D = root + '.local-data/rvss/', IN = D + (opt('in') ? opt('in') + '/' : '').replace(/^\.local-data\/rvss\//, '')
+const D = LOCAL_DATA + '/rvss/', IN = D + (opt('in') ? opt('in') + '/' : '').replace(D, '')   // --in may be given as a full path under LOCAL_DATA/rvss/
 async function run(src, dst, keep) {
   const out = createWriteStream(D + 'model/' + dst); const c = {}
   for await (const l of createInterface({input: createReadStream(IN + src).pipe(createGunzip())})) {

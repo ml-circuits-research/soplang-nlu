@@ -1,10 +1,13 @@
 """brainVSS B1: the README's tables from the runs' result.json files.
-  python summarize.py [.local-data/brainvss/b1/runs]
+  python summarize.py [$SOP_NLU_LOCAL_DATA/brainvss/b1/runs]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, os, sys
 import numpy as np
 
-D = sys.argv[1] if len(sys.argv) > 1 else '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/b1/runs'
+D = sys.argv[1] if len(sys.argv) > 1 else LOCAL_DATA + '/brainvss/b1/runs'
 
 
 def load(r):

@@ -7,8 +7,8 @@ This page: how to run the formalizers on the benchmark sample, send their circui
 ## Before you start
 
 - What the benchmark is and why it is built this way: [The benchmark](../evaluation/benchmark.md). A first, small walk-through: [Measure spaCy on 20 messages](../evaluation/first-measurement.md).
-- Choose a new run folder under `eval-results/`, for example `eval-results/2026-11-27-syntax-benchmark-a`. Steps 1 to 3 write only into that folder; step 4 writes into the dataset.
-- The sample of the benchmark is `eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz`, a random 1% of the dataset's messages.
+- Choose a new run folder under `$SOP_NLU_RUNS`, for example `$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-a`. Steps 1 to 3 write only into that folder; step 4 writes into the dataset.
+- The sample of the benchmark is `$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/sample.json.gz`, a random 1% of the dataset's messages.
 - The commands below use two shell variables:
 
 ```sh

@@ -102,7 +102,7 @@ from its saved arguments.
 ## Stage s1: epoch 3 from e5-k2, three arms (coordinator, 2026-11-30 afternoon)
 
 All from e5-k2, one epoch, rVSS's later-stage learning rates (phase tables 0.005, scalars 0.002, warm-up 0.05),
-records v6, seed 1, batch 128. One difference per arm against s1-k3. Scripts: `.local-data/brainvss/e1/e2/chain3.sh`
+records v6, seed 1, batch 128. One difference per arm against s1-k3. Scripts: `$SOP_NLU_LOCAL_DATA/brainvss/e1/e2/chain3.sh`
 (snapshot 9b13358) and `chain4.sh` (snapshot 72b5584 = 9b13358 + the `--kind-lex` flag, off by default, and the
 evaluation fix; parity test 0 differences with the flag on and off).
 
@@ -174,7 +174,7 @@ the verdicts known so far (no new judging: Codex stopped at its usage limit):
 | v8b-ka-c4 (chain 20, v8b-ka-c3 + 1 epoch of v8 with `--kind-attn 4`) | v8 dev every move right 3,507 = 62.49%. Greedy free reading had 811 equal, 593 known accepted, 146 known rejected, 42 waiting and 8 with no reading. GOAL 87.8-90.4% at decode time. |
 | v8b-ka-c4, 1-3 readings (decode `--fast`) | At decode time, 1,473 accepted, 83 known rejected, 42 waiting and 2 with no reading. GOAL 92.1-94.7%. |
 | model size | model.pt is 602 MB, but 577 MB of it is the word-star table W (70,384 words × 1,024 complex numbers), a fixed buffer seeded from each word's text (stars.py seeded), never learned: it can be rebuilt at load time. The learned part is about 25 MB (per-word tables TK/TL 7.6 MB, the rest gates and route book) |
-| speed benchmark (snapshot 5504afb, 100 timed steps each, GB10) | messages/s: b128 plain 142, b128 bf16 144, b128 bf16 + compile 151, b256 plain 142: the GPU is saturated by memory-bound elementwise work on complex tensors; bf16, compile and larger batches give at most 6%. Results in .local-data/brainvss/e1/speed/out/results.md |
+| speed benchmark (snapshot 5504afb, 100 timed steps each, GB10) | messages/s: b128 plain 142, b128 bf16 144, b128 bf16 + compile 151, b256 plain 142: the GPU is saturated by memory-bound elementwise work on complex tensors; bf16, compile and larger batches give at most 6%. Results in $SOP_NLU_LOCAL_DATA/brainvss/e1/speed/out/results.md |
 
 v7c-k10 against s1-both-k9: 969 identical circuits; 167 messages move to accepted, 3 move away. One epoch of the
 large set (with the benchmark's domains) gives the largest step of the day. Note: v7's dev split (5,580 messages,
@@ -228,8 +228,8 @@ from scratch on the new optimiser setup, where the model is not stuck.
 v8 = v7's flags plus `prep.py --held-conjuncts`, on `distill21s.jsonl` = `distill20s.jsonl` + 2,829 derived rows of
 `webmeet-dataset/syntax/train/general/nvbench-train/` (2,991 Codex-labelled nvBench chart requests, dataset ffffc3420;
 162 have no oracle derivation: "wire not placed" 150, pointer to a later wire 10, other 2), origin = accepted_by =
-codex, area general. Made by `.local-data/rvss/model/make-distill21s.sh` (stations of the new texts:
-`stations-d21.jsonl`). Snapshot a055119, `.local-data/brainvss/e1/v8/make.sh` and `commands.log`; the train build
+codex, area general. Made by `$SOP_NLU_LOCAL_DATA/rvss/model/make-distill21s.sh` (stations of the new texts:
+`stations-d21.jsonl`). Snapshot a055119, `$SOP_NLU_LOCAL_DATA/brainvss/e1/v8/make.sh` and `commands.log`; the train build
 peaks at 26 GB (main process), 18 minutes.
 
 | Set | v7 | v8 |
@@ -239,16 +239,16 @@ peaks at 26 GB (main process), 18 minutes.
 | gold keys the key mask forbids | 17 | 0 (17 opens rewritten held) |
 | dev, fresh f records | 223,547; 206,451 | the same counts |
 
-Parity (`.local-data/brainvss/e1/parity/v8/run.sh`, run s1-k3-both): dev200 0 differences, 200/200 replayed;
+Parity (`$SOP_NLU_LOCAL_DATA/brainvss/e1/parity/v8/run.sh`, run s1-k3-both): dev200 0 differences, 200/200 replayed;
 nvbench200 0 differences, 199/200 replayed (1 label: an oracle close the reader cannot take, the known can_close
-conflict). Training flags for v8: v7c-k14's flags with `--train .local-data/brainvss/e1/v8/train --eval
-.local-data/brainvss/e1/v8/dev`; `--skip-forbidden` changes nothing on v8; `--loss-share` is the hypothesis-2 arm.
+conflict). Training flags for v8: v7c-k14's flags with `--train $SOP_NLU_LOCAL_DATA/brainvss/e1/v8/train --eval
+$SOP_NLU_LOCAL_DATA/brainvss/e1/v8/dev`; `--skip-forbidden` changes nothing on v8; `--loss-share` is the hypothesis-2 arm.
 
 ## Whole-message context, `--msg-star` (E1 editor, 2026-12-01)
 
 The question (rootcause/k14-official-errors.md, rvss-d20-vs-k14.md): the remaining errors depend on words after the
 decision (auxiliary or main verb, verb or noun, where a compound ends, clause form), so does the reader gain from a
-star of the whole message? Built (commit 4560267, snapshot `.local-data/brainvss/e1/snap-4560267`): `--msg-star`
+star of the whole message? Built (commit 4560267, snapshot `$SOP_NLU_LOCAL_DATA/brainvss/e1/snap-4560267`): `--msg-star`
 (off by default; `--msg-star-decay` 0.8, `--msg-star-max` 0). `model.msg_context` makes, per token, from the fixed word
 stars (and the punctuation after each word, permuted): the right context (sum over following words of
 decay^(j-1) Zs(j) (x) X_{p+j}), the left context (the same with Zs(-j)) and the message star, each normalised. It is
@@ -259,7 +259,7 @@ parity with random UM (gates move by up to 2.5): dev200 0/0/0/0, 200/200 replaye
 known can_close label). Step time on CPU (128 messages): kinds 0.35 s -> 1.35 s, the whole step about +5% (within
 noise); on the GPU expected +3-5%.
 
-Probes on v8a-ls, dev split (5,612 messages, teacher forcing), `.local-data/brainvss/e1/msgstar/`:
+Probes on v8a-ls, dev split (5,612 messages, teacher forcing), `$SOP_NLU_LOCAL_DATA/brainvss/e1/msgstar/`:
 
 | Probe | What is fitted | Dev errors, all records (frozen 4,667) | Groups |
 | --- | --- | --- | --- |
@@ -277,11 +277,11 @@ over the kind stars), measured the same way.
 
 Pair if scheduled (base = v8b-ls, the coordinator's v8a-ls + 1 epoch, snapshot a055119; the flag-off path of
 4560267 is the same code):
-`tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python .local-data/brainvss/e1/snap-4560267/strategies/brainvss/e1/rootcause/tfeval.py .local-data/brainvss/e1/snap-4560267/strategies/brainvss/e1 --train .local-data/brainvss/e1/v8/train --eval .local-data/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --msg-star --out .local-data/brainvss/e1/runs/v8b-ms --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init .local-data/brainvss/e1/runs/v8a-ls`
+`tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python $SOP_NLU_LOCAL_DATA/brainvss/e1/snap-4560267/strategies/brainvss/e1/rootcause/tfeval.py $SOP_NLU_LOCAL_DATA/brainvss/e1/snap-4560267/strategies/brainvss/e1 --train $SOP_NLU_LOCAL_DATA/brainvss/e1/v8/train --eval $SOP_NLU_LOCAL_DATA/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --msg-star --out $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/v8b-ms --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/v8a-ls`
 
 ## Learned whole-message context, `--kind-attn` (E1 editor, 2026-12-01)
 
-The learned version `--msg-star`'s probes asked for. Built (commit 550735c, snapshot `.local-data/brainvss/e1/snap-550735c`):
+The learned version `--msg-star`'s probes asked for. Built (commit 550735c, snapshot `$SOP_NLU_LOCAL_DATA/brainvss/e1/snap-550735c`):
 `--kind-attn N` (off by default; `--kind-attn-dk` 16, `--kind-attn-passes` 1). In `kinds()` (the function training and
 reading share), after the first-level kind distribution pi of every word is made (window, `--msg-star`, `--kind-lex`),
 `model.kind_attend` lets every word attend to all words of its message: N heads, queries pi @ KAq and keys pi @ KAk
@@ -290,14 +290,14 @@ doubling, 15 each side); the values are the kind distributions pi; the heads' ou
 the start) into the kind logits, and pi is recomputed. The messages are padded to (messages, longest, C) and masked: no
 loop over words. With `--kind-attn 4`: 24,700 numbers, 0.09 MB.
 
-Checks (`rootcause/kindattn_check.py`, `.local-data/brainvss/e1/kindattn/`): step 0 from v8a-ls equals v8a-ls exactly
+Checks (`rootcause/kindattn_check.py`, `$SOP_NLU_LOCAL_DATA/brainvss/e1/kindattn/`): step 0 from v8a-ls equals v8a-ls exactly
 (keys, gates, open, forms, kinds pi and kap: max difference 0, parity/v8 dev200); batched equals one message at a time
 (max 7e-7, two passes); parity with random KAo, KAr (gates move by up to 7.5, the top kind changes on 13% of records):
 dev200 0/0/0, 200/200 replayed; nvbench200 0/0/0, 199/200 (the known can_close label). CPU time of `kinds()` on 128
 messages (1,986 tokens, 4 threads): forward 0.255 s -> 0.254 s, forward + backward 0.71 s -> 0.74 s (within noise).
 
 Arm (base v8b-ls, snapshot a055119; the flag-off path of 550735c is the same code):
-`tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python .local-data/brainvss/e1/snap-550735c/strategies/brainvss/e1/rootcause/tfeval.py .local-data/brainvss/e1/snap-550735c/strategies/brainvss/e1 --train .local-data/brainvss/e1/v8/train --eval .local-data/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --kind-attn 4 --out .local-data/brainvss/e1/runs/v8b-ka --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init .local-data/brainvss/e1/runs/v8a-ls`
+`tools/gpu-run.sh /home/salboaie/nlp-venv/bin/python $SOP_NLU_LOCAL_DATA/brainvss/e1/snap-550735c/strategies/brainvss/e1/rootcause/tfeval.py $SOP_NLU_LOCAL_DATA/brainvss/e1/snap-550735c/strategies/brainvss/e1 --train $SOP_NLU_LOCAL_DATA/brainvss/e1/v8/train --eval $SOP_NLU_LOCAL_DATA/brainvss/e1/v8/dev --holder --stack --rp --mwire --tf-dev-only --fast-real --fast-votes --valid-rules 1 --kind-lex 5 --lex 5 --seed 1 --bs 128 --loss-share --kind-attn 4 --out $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/v8b-ka --epochs 1 --lr 0.005 --lr-phase 0.005 --lr-scalar 0.002 --pct-start 0.05 --init $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/v8a-ls`
 
 ## Reading speed, `decode.py --fast` (E1 editor, 2026-12-02)
 
@@ -310,7 +310,7 @@ end with no reading; the worker uses it only as a second try for those.
 ## All readings judged (Codex, 2026-12-02)
 
 Codex (gpt-6.2-sol, full mode) judged the 1,371 readings still waiting across 18 brainVSS runs of the official sample
-(packets 49-53 of `eval-results/2026-11-30-official-1/judging`); at most 4 messages per run stay without a verdict.
+(packets 49-53 of `docs/results/2026-11-30-official-1/judging`); at most 4 messages per run stay without a verdict.
 The table includes later verdicts for c2, c3 and c4. GOAL counts a message as accepted when any reading equals a label
 or receives an L8 verdict. The denominator is all 1,600 messages.
 
@@ -329,7 +329,7 @@ or receives an L8 verdict. The denominator is all 1,600 messages.
 | k15, k15lr, greedy | 80.9, 78.3% |
 
 The earlier c2 analysis covers its 128 rejected messages at the time and 1,714 plausible circuits that match no label (869 messages; 395 given by 10 or
-more runs): `.local-data/brainvss/codex-judge-2026-12-02.md`, `.local-data/brainvss/l10-candidates-2026-12-02.jsonl`.
+more runs): `$SOP_NLU_LOCAL_DATA/brainvss/codex-judge-2026-12-02.md`, `$SOP_NLU_LOCAL_DATA/brainvss/l10-candidates-2026-12-02.jsonl`.
 
 ## Chain 21 on records v9 (2026-12-02)
 
@@ -362,7 +362,7 @@ Installed `v9-ka-c5-slim` as the library model on 2026-12-02.
 
 ## Chain 22 on records v10 (December 2 iteration)
 
-`v10-ka-c6` started from `v9-ka-c5` and completed one epoch in 6,246 steps (1h 34m 30s). Both runs used the same architecture, optimization flags and seed. Each lexical table carried over all 23,142 c5 word rows into the 23,245-row v10 vocabulary. The v10 archive incorporates the convention relabels and new gap examples. The teacher-forced percentages use each archive's internal dev split. [Records and checks](../../../.local-data/brainvss/e1/v10/README.md)
+`v10-ka-c6` started from `v9-ka-c5` and completed one epoch in 6,246 steps (1h 34m 30s). Both runs used the same architecture, optimization flags and seed. Each lexical table carried over all 23,142 c5 word rows into the 23,245-row v10 vocabulary. The v10 archive incorporates the convention relabels and new gap examples. The teacher-forced percentages use each archive's internal dev split. [Records and checks](../../../docs/models/brainvss-records/v10.md)
 
 | Run | Messages | Close premature | Close missed | Stay after a close wrong | Open where the label places | Open wrong where the label opens | Key errors | Reopen / point choice / point target wrong | Messages with every move right | Dev loss |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -415,7 +415,7 @@ bit-identical with checkpointing disabled. The standing 200-message parity test 
 All five epochs completed from snapshot `7190d0c`: 31,230 steps, 28,198 training seconds (7h 49m 58s),
 plus loading and dev evaluation. Every stage logged zero forbidden gold-key records. The slim checkpoint is
 24,110,417 bytes (24.11 MB), with 5,263,106 learned parameters; it is exported under
-`.local-data/brainvss/e1/chain23/v10-ka2-k5-slim` and is not installed.
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/chain23/v10-ka2-k5-slim` and is not installed.
 
 Each dev row uses the same 5,796 v10 internal-dev messages as c6. The epoch-1 checkpoint preserves the initial
 two-epoch schedule; epochs 3–5 initialize from the preceding two-pass checkpoint, carrying all 23,245 lexical rows.
@@ -436,7 +436,7 @@ beam-8 readings within one nat, up to three in all. The sample and frozen labels
 item identities were preserved. Codex (`gpt-6.2-sol`, full mode, medium effort) judged all 237 new circuits in
 packets 60–65: 89 accepted and 148 rejected. All verdicts and corrections passed the format, quoted-word and
 syntax checks; no new circuit or sample message remains waiting. Codex calls used `/dev/null` stdin, with prompts
-and raw answers kept under `.local-data/brainvss/e1/chain23/judge-calls/`. No variants were published.
+and raw answers kept under `$SOP_NLU_LOCAL_DATA/brainvss/e1/chain23/judge-calls/`. No variants were published.
 
 | Run | Reading policy | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -457,11 +457,11 @@ that a second attention pass is useless at matched exposure. Both attention outp
 and 33.69); the saved architecture differs from c6 only in `kind_attn_passes`, with matching records, seed, batch
 size and loss flags. The installed model remains `v10-ka-c6-slim`.
 
-Reproduction: `.local-data/brainvss/e1/e2/chain23.sh`; manifests beside each checkpoint; dev and official score
-summaries in `.local-data/brainvss/e1/chain23/{dev-summary,scores}.json`. The final comparison was made with
-`node .local-data/brainvss/v8als-review/extract-many.mjs brainvss-v10kac6gb brainvss-v10ka2k5gb`, then
-`node .local-data/brainvss/e1/chain23/score.mjs`. Its complete paired rows are retained locally as
-`.local-data/brainvss/e1/chain23/comparison.jsonl`.
+Reproduction: `$SOP_NLU_LOCAL_DATA/brainvss/e1/e2/chain23.sh`; manifests beside each checkpoint; dev and official score
+summaries in `$SOP_NLU_LOCAL_DATA/brainvss/e1/chain23/{dev-summary,scores}.json`. The final comparison was made with
+`node $SOP_NLU_LOCAL_DATA/brainvss/v8als-review/extract-many.mjs brainvss-v10kac6gb brainvss-v10ka2k5gb`, then
+`node $SOP_NLU_LOCAL_DATA/brainvss/e1/chain23/score.mjs`. Its complete paired rows are retained locally as
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/chain23/comparison.jsonl`.
 
 ## Chain 24: full-budget continuation of two-pass attention (2026-12-03)
 
@@ -476,8 +476,8 @@ previous epoch is below 0.3 percentage points, calculated from exact counts. Bef
 log `df` and stop below 15 GiB free. Retain `model.pt` only for the last and best new epoch;
 delete only checkpoints explicitly created by chain24. Existing chains are left intact.
 GPU training uses `tools/gpu-run.sh` sequentially. Reproduction:
-`.local-data/brainvss/e1/e2/chain24.sh`; state and dev summaries:
-`.local-data/brainvss/e1/chain24/`. The best new dev reader received the same official
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/e2/chain24.sh`; state and dev summaries:
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/chain24/`. The best new dev reader received the same official
 raw-greedy and greedy-first 1–3 reading evaluation as chain23, with Codex judging of new
 circuits and `extract-many.mjs` against `brainvss-v10kac6gb`. The experiment is not installed.
 
@@ -504,7 +504,7 @@ within one nat, up to three in all. All 6,057 earlier item identities were prese
 checks; all published readings passed syntax validation and no new circuit remains waiting.
 Item 6194 needed validator feedback about illegal nested coordination before its correction
 passed; the judges' grading rules were unchanged. Prompts and raw answers are retained under
-`.local-data/brainvss/e1/chain24/judge-calls/`; every Codex call used `/dev/null` stdin.
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/chain24/judge-calls/`; every Codex call used `/dev/null` stdin.
 
 | Run | Reading policy | L9 | L10 | L8 | Accepted (GOAL) | Rejected | Waiting | No reading |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -521,9 +521,9 @@ one reading on 1,110 messages, two on 330 and three on 160. Against k5, GOAL imp
 messages (+0.69 points), while first-reading acceptance fell by 10 (-0.63 points). This
 continuation did not beat c6; the installed model remains `v10-ka-c6-slim`.
 
-Reproduction after training/decoding: `node .local-data/brainvss/e1/chain24/evaluate.mjs`.
-It runs `node .local-data/brainvss/v8als-review/extract-many.mjs brainvss-v10kac6gb
-brainvss-v10ka2k6gb`, followed by `.local-data/brainvss/e1/chain24/score.mjs`. Dev counts,
+Reproduction after training/decoding: `node $SOP_NLU_LOCAL_DATA/brainvss/e1/chain24/evaluate.mjs`.
+It runs `node $SOP_NLU_LOCAL_DATA/brainvss/v8als-review/extract-many.mjs brainvss-v10kac6gb
+brainvss-v10ka2k6gb`, followed by `$SOP_NLU_LOCAL_DATA/brainvss/e1/chain24/score.mjs`. Dev counts,
 official scores and judging checks are retained under `chain24/{dev-summary,scores,verdict-check}.json`;
 the complete paired rows are local in `chain24/comparison.jsonl`. No variants were published.
 
@@ -567,9 +567,9 @@ were preserved. The 1,600 decode inputs were byte-identical to c6’s.
 Up to three readings gained 23 and lost 17 messages relative to c6 (+6 net).
 The first published reading gained 28 and lost 27 messages relative to c6 (+1 net).
 
-Reproduce training, decoding and judging with `.local-data/brainvss/e1/e2/chain25.sh all`.
+Reproduce training, decoding and judging with `$SOP_NLU_LOCAL_DATA/brainvss/e1/e2/chain25.sh all`.
 The paired comparison used `extract-many.mjs brainvss-v10kac6gb brainvss-v10kac7gb`.
-The dev decision, official scores and verdict checks are in `.local-data/brainvss/e1/chain25/`.
+The dev decision, official scores and verdict checks are in `$SOP_NLU_LOCAL_DATA/brainvss/e1/chain25/`.
 
 Installed `v10-ka-c7-slim` (24,011,537 bytes) as the library model. On 240 official messages,
 the slim export matched all station posteriors, greedy circuits and lists of readings. The older
@@ -623,8 +623,8 @@ Codex (`gpt-6.2-sol`, full mode, medium effort) used c7's rubric from `1f0a0b3`
 to judge the 126 new circuits in packets 74–77. It accepted 73 and rejected 53.
 All corrections passed validation and all 6,316 prior item identities were preserved.
 
-Reproduce with `.local-data/brainvss/e1/e2/chain26.sh all`. Matched dev counts, verdict
-checks and official scores are under `.local-data/brainvss/e1/chain26/`.
+Reproduce with `$SOP_NLU_LOCAL_DATA/brainvss/e1/e2/chain26.sh all`. Matched dev counts, verdict
+checks and official scores are under `$SOP_NLU_LOCAL_DATA/brainvss/e1/chain26/`.
 
 Installed `v11-ka-c9-slim` (24,011,601 bytes) through the library's `current` link.
 On the 240-message verification sample, all station posteriors, raw greedy circuits and
@@ -641,23 +641,23 @@ chain25 reading policy throughout.
 
 From c11 on, the records and results of each run are written in eval-results, not here. Every run below is one epoch
 with c9's command (`runs/v11-ka-c9/manifest.json`), only `--train`, `--init` and `--out` changed (c19 adds
-`--ctx-role`); builds and commands are in `.local-data/brainvss/e1/v<NN>/` (README, `make.sh` or `make-labels.sh`,
+`--ctx-role`); builds and commands are in `$SOP_NLU_LOCAL_DATA/brainvss/e1/v<NN>/` (README, `make.sh` or `make-labels.sh`,
 `train.sh`). Results: official benchmark v3, one reading, NLU / real pieces (normal text where measured); tables in
-`eval-results/2026-12-04-official-3/`.
+`docs/results/2026-12-04-official-3/`.
 
 | Run | Records, init | Official v3 | Installed | Record |
 | --- | --- | --- | --- | --- |
-| v12-ka-c11 | v12 (v11 + 14,412 real-segment labels, K = 5), from c9 | 90.2% / 65.9% | 2026-12-04 18:24 | `eval-results/2026-12-04-v12-real-segments/` |
-| v13-ka-c12 | v13 (7,128 judged labels, K = 3), from c9 | 89.6% / 65.4% | no | `eval-results/2026-12-04-official-3/` |
-| v14-ka-c13 | v14 (33,443 rows, 5,411 Codex-written), from c9 | 90.8% / 67.1% | 2026-12-04 21:30 | `eval-results/2026-12-04-official-3/` |
-| v14-ka-c14 | v14, from c13 | 90.5% / 69.0% (69.8%) | 2026-12-05 00:29 | `eval-results/2026-12-04-official-3/` |
-| v15-ka-c15 | v15 (+ 4,356 long and targeted labels, K = 2), from c14 | 90.5% / 68.2% | no | `eval-results/2026-12-05-long-labels/` |
-| v15-ka-c16 | v15, from c15 | 90.1% / 68.8% | no | `eval-results/2026-12-04-official-3/` |
-| v16ns-ka-c17ns | v16ns (v15 + 27,804 pieces cut with no style token), from c14 | 91.0% / 70.6% (71.2%) | 2026-12-05 17:36 | `eval-results/2026-12-05-pieces-c17/` |
-| v16-ka-c17 | v16 (v15 + 47,793 pieces, DeepSeek style token), from c14 | 90.6% / 70.1% | no | `eval-results/2026-12-05-pieces-c17/` |
-| v17-ka-c18 | v17 (v15 + about 21,500 pieces cut from gold circuits), from c14 | 90.6% / 70.3% (71.4%) | no | `eval-results/2026-12-05-c18/` |
-| v16ns-ka-c19 | v16ns + `--ctx-role .local-data/brainvss/ctxrole/f0`, from c14 | 91.6% / 73.1% (74.7%) | 2026-12-05 23:58 | `eval-results/2026-12-05-c19-ctx-role/` |
+| v12-ka-c11 | v12 (v11 + 14,412 real-segment labels, K = 5), from c9 | 90.2% / 65.9% | 2026-12-04 18:24 | `docs/results/2026-12-04-v12-real-segments/` |
+| v13-ka-c12 | v13 (7,128 judged labels, K = 3), from c9 | 89.6% / 65.4% | no | `docs/results/2026-12-04-official-3/` |
+| v14-ka-c13 | v14 (33,443 rows, 5,411 Codex-written), from c9 | 90.8% / 67.1% | 2026-12-04 21:30 | `docs/results/2026-12-04-official-3/` |
+| v14-ka-c14 | v14, from c13 | 90.5% / 69.0% (69.8%) | 2026-12-05 00:29 | `docs/results/2026-12-04-official-3/` |
+| v15-ka-c15 | v15 (+ 4,356 long and targeted labels, K = 2), from c14 | 90.5% / 68.2% | no | `docs/results/2026-12-05-long-labels/` |
+| v15-ka-c16 | v15, from c15 | 90.1% / 68.8% | no | `docs/results/2026-12-04-official-3/` |
+| v16ns-ka-c17ns | v16ns (v15 + 27,804 pieces cut with no style token), from c14 | 91.0% / 70.6% (71.2%) | 2026-12-05 17:36 | `docs/results/2026-12-05-pieces-c17/` |
+| v16-ka-c17 | v16 (v15 + 47,793 pieces, DeepSeek style token), from c14 | 90.6% / 70.1% | no | `docs/results/2026-12-05-pieces-c17/` |
+| v17-ka-c18 | v17 (v15 + about 21,500 pieces cut from gold circuits), from c14 | 90.6% / 70.3% (71.4%) | no | `docs/results/2026-12-05-c18/` |
+| v16ns-ka-c19 | v16ns + `--ctx-role $SOP_NLU_LOCAL_DATA/brainvss/ctxrole/f0`, from c14 | 91.6% / 73.1% (74.7%) | 2026-12-05 23:58 | `docs/results/2026-12-05-c19-ctx-role/` |
 
 Note: the run `v16ns-ka-c17ns` was first named `v16-ka-c17`; its `manifest.json` (and the slim model's) still give
-that name and `--train .local-data/brainvss/e1/v16/train`. The folder `v16` was later rebuilt with the DeepSeek-style
+that name and `--train $SOP_NLU_LOCAL_DATA/brainvss/e1/v16/train`. The folder `v16` was later rebuilt with the DeepSeek-style
 pieces for c17, so that path no longer holds c17ns's records (they are in `v16ns/`).

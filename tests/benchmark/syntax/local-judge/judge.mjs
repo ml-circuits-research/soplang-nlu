@@ -3,7 +3,7 @@
 //   node tests/benchmark/syntax/local-judge/judge.mjs <in.jsonl> --out <verdicts.jsonl> [--rows 8] [--width 4]
 //        [--threshold 0.8] [--band 0.15,0.9] [--rules digest|full] [--vote 1] [--cache <dir>] [--url http://127.0.0.1:8090]
 // in.jsonl lines: {id, text, sop}. Out lines: {id, grade, note, pWrong, route, parts: [{label, verdict, pWrong, grade, note}], vote}.
-// route: 'local' when pWrong < 0.15 or >= 0.9 (--band), else 'deepseek' (the hybrid of eval-results/2026-12-06-local-judge/).
+// route: 'local' when pWrong < 0.15 or >= 0.9 (--band), else 'deepseek' (the hybrid of docs/results/2026-12-06-local-judge/).
 // Give the circuits in a mixed order: a batch of similar circuits biases the answers (see that README).
 //
 // How: each circuit is written as numbered parts in plain words (render.mjs: one line per clause, nominal, relation,
@@ -12,7 +12,7 @@
 // token log-probabilities of that word. A circuit's pWrong is the largest pWrong of its parts; it is rejected when
 // pWrong >= threshold (0.8, chosen on shuffled dev batches) and the wrong part quotes words of the message (a rejection must quote the words: rules.md).
 // An invalid circuit (validateSyntax) is rejected in code. --vote k shuffles the batch order with seed k (a second
-// independent vote for the hybrid). Answers are cached by prompt under --cache (default .local-data/local-judge/cache).
+// independent vote for the hybrid). Answers are cached by prompt under --cache (default $SOP_NLU_LOCAL_DATA/local-judge/cache).
 import {readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'
@@ -20,6 +20,7 @@ import {renderCircuit} from './render.mjs'
 import {localLlmUrl, localLlmHeaders} from '../../local-llm-endpoint.mjs'
 import {verbCandidates, verbPrompt, readYes} from './verb-check.mjs'
 import {passRules, appealPrompt, readBreak} from './appeal.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
 const here = import.meta.dirname
 const args = process.argv.slice(2), named = {}, files = []
@@ -31,7 +32,7 @@ const verbOn = (named.verb ?? 'on') === 'on', verbThreshold = +(named['verb-thre
 const appealMode = named.appeal ?? 'nonverb', appealOn = appealMode === 'on' || appealMode === 'nonverb', appealThreshold = +(named['appeal-threshold'] ?? 0.1)
 const rowsPer = +(named.rows ?? 8), width = +(named.width ?? 4), threshold = +(named.threshold ?? 0.8), vote = +(named.vote ?? 2)
 const url = localLlmUrl(named.url ?? null) + '/v1/chat/completions' // --url, else SOP_LLM_URL, LOCAL_LLM_URL, 8090
-const cacheDir = resolve(named.cache ?? join(here, '../../../../.local-data/local-judge/cache')); mkdirSync(cacheDir, {recursive: true})
+const cacheDir = resolve(named.cache ?? join(LOCAL_DATA, 'local-judge/cache')); mkdirSync(cacheDir, {recursive: true})
 const rulesKind = named.rules ?? 'digest-f'
 // --rules digest (round 1, the default), digest-f (round 2: more readings that pass, 2 more examples) or full (../rules.md)
 const rules = readFileSync(rulesKind === 'full' ? join(here, '../rules.md') : join(here, rulesKind === 'digest' ? 'rules-digest.md' : `rules-${rulesKind}.md`), 'utf8')

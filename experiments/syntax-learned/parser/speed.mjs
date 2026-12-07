@@ -1,11 +1,12 @@
 // End-to-end speed through the common reader: VSS's routes for the stations, the habits, the parser,
 // the circuit, and the validator of createReader.   node speed.mjs model.json.gz
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {createReader} = await import(root + 'lib/index.mjs')
 const {readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {vssParser} = await import('./strategy.mjs')
 const model = new URL(process.argv[2] ?? 'model.json.gz', import.meta.url)
-const bench = readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz')
+const bench = readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz')
 for (const [name, strategy, options] of [['vss-parser', vssParser, {model}]]) {
   const t0 = performance.now()
   const opened = await strategy.open(options)

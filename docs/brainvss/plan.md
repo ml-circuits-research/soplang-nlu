@@ -28,8 +28,8 @@ Model details: [The models](models.md).
 ## What the failures are
 
 Two hand-read samples of c17ns, before c19: 150 rejected real pieces and all 144 rejected NLU messages
-([diagnosis](../../eval-results/2026-12-05-c17ns-diagnosis/README.md),
-[ceiling](../../eval-results/2026-12-05-ceiling/README.md)).
+([diagnosis](../results/2026-12-05-c17ns-diagnosis/README.md),
+[ceiling](../results/2026-12-05-ceiling/README.md)).
 
 | Cause (share of rejected normal text) | What it looks like |
 | --- | --- |
@@ -59,9 +59,9 @@ times against 119.
 | 6 | **Long pieces by cut-then-read.** The tiny cutter with merge to 20 words and the installed model; join fixes for a jointless noun phrase and for lists across pieces ([Long texts](long-texts.md)). |
 | 7 | **Piece data.** A union of the cutter's pieces and the circuit-cut pieces, or a second epoch of c17ns. |
 | 8 | **Smaller items.** Quotations read as passages; no `head` across a sentence end; rare-word shape features (the c19 tagger already sees letter groups and case). |
-| 9 | **Pretraining the syntacticSegmenter without labels (owner, 2026-12-06).** Its shared encoder first learns to guess a hidden word from its context on 10-20 million sentences of plain prose from permissive sources (no labels), then trains on the same circuit labels as now; one difference. Measured on held-out real text: word roles (95.5% now), noun-phrase spans (91-92%), cuts. Kept if it gains at least 1 point on real text. Why it may help: our labels are mostly short commands while we are judged on real prose, and the diagnosis's largest causes are part of speech and rare words; plain prose teaches how words are used without labels. Not certain: with 1.1M labels already, the gain may be small. Adding letter or word-piece features covers words never seen. Prepared as run p0 (8.7 M units, 187 M words from WildChat-1M, oasst2 and GSM8K, evaluation ids and texts excluded; f0's vocabulary kept), waiting for a GPU pause: [2026-12-06-segmenter-pretrain](../../eval-results/2026-12-06-segmenter-pretrain/README.md). |
+| 9 | **Pretraining the syntacticSegmenter without labels (owner, 2026-12-06).** Its shared encoder first learns to guess a hidden word from its context on 10-20 million sentences of plain prose from permissive sources (no labels), then trains on the same circuit labels as now; one difference. Measured on held-out real text: word roles (95.5% now), noun-phrase spans (91-92%), cuts. Kept if it gains at least 1 point on real text. Why it may help: our labels are mostly short commands while we are judged on real prose, and the diagnosis's largest causes are part of speech and rare words; plain prose teaches how words are used without labels. Not certain: with 1.1M labels already, the gain may be small. Adding letter or word-piece features covers words never seen. Prepared as run p0 (8.7 M units, 187 M words from WildChat-1M, oasst2 and GSM8K, evaluation ids and texts excluded; f0's vocabulary kept), waiting for a GPU pause: [2026-12-06-segmenter-pretrain](../results/2026-12-06-segmenter-pretrain/README.md). |
 | 10 | **Hints for semantic-goal in the same model (owner, 2026-12-06).** Columns `links` (the semantic role of each linking word, from the role list of semantic-goal case 23) and `refs` (what each pronoun refers to: a wire of the same text, none, generic, speaker, listener, or "outside the text" — never guessed; cases 10, 14, 17 confirmed) added to the syntactic CSVs by the local Qwen (DeepSeek as extra generator); then extra heads of the syntacticSegmenter, kept only if the syntax heads do not lose. |
-| 11 | **Speed: a reply in tens to a few hundred milliseconds with both VSS readers (owner, 2026-12-06). First pass done 2026-12-07, output identical, about 1.2x; the 4x target is still open** ([2026-12-06-speed](../../eval-results/2026-12-06-speed/README.md)). The profile: 95% of the time is the decode and 99% of the decode is the beam (the search keeping 8 candidate readings). That is about 80 model calls per text at a fixed 7-13 ms each, about 300 small tensor operations per call; the selector's extras take under 5%. Done (default, the same circuits on 1,120 of 1,120 texts for both readers, worker answers equal bit for bit): greedy reads from the beam's cache (993 → 137 ms per text), the segmenter is the reader's own copy, models load at start (first text 896 → 462 ms). Tried and dropped: prefetching queued hypotheses (no gain). The opt-in lazyBeam (`SOP_NLU_BRAINVSS_LAZY_BEAM=1`: the beam only when greedy and rVSS disagree, item a) halves the median but changes 19 of 1,120 readings and loses 2 accepted ones, so it stays off. Next exact step: rewrite `E1.core` for reading as a few large real-valued products (expected 3-5x on the per-call cost), checked with the same parity set; then GPU reading (item e). |
+| 11 | **Speed: a reply in tens to a few hundred milliseconds with both VSS readers (owner, 2026-12-06). First pass done 2026-12-07, output identical, about 1.2x; the 4x target is still open** ([2026-12-06-speed](../results/2026-12-06-speed/README.md)). The profile: 95% of the time is the decode and 99% of the decode is the beam (the search keeping 8 candidate readings). That is about 80 model calls per text at a fixed 7-13 ms each, about 300 small tensor operations per call; the selector's extras take under 5%. Done (default, the same circuits on 1,120 of 1,120 texts for both readers, worker answers equal bit for bit): greedy reads from the beam's cache (993 → 137 ms per text), the segmenter is the reader's own copy, models load at start (first text 896 → 462 ms). Tried and dropped: prefetching queued hypotheses (no gain). The opt-in lazyBeam (`SOP_NLU_BRAINVSS_LAZY_BEAM=1`: the beam only when greedy and rVSS disagree, item a) halves the median but changes 19 of 1,120 readings and loses 2 accepted ones, so it stays off. Next exact step: rewrite `E1.core` for reading as a few large real-valued products (expected 3-5x on the per-call cost), checked with the same parity set; then GPU reading (item e). |
 
 Estimated gains overlap and do not add up; together they reach about spaCy's level (83-86%). Above that, most of the
 category and clause-form errors and more than half of the structural ones must be fixed.
@@ -79,7 +79,7 @@ c19 stays under the 50 MB wish, with little room left.
 
 | Tried | Why it is not the path |
 | --- | --- |
-| Larger vectors (D = 2048) | No saturation at D = 1024 ([capacity](../../eval-results/2026-12-04-brainvss-capacity/README.md)). |
+| Larger vectors (D = 2048) | No saturation at D = 1024 ([capacity](../results/2026-12-04-brainvss-capacity/README.md)). |
 | More epochs on the same labels | c8 and c10 fell on dev; c16 (a second epoch of the long labels) gave no net gain. |
 | Two passes of message attention | Worse than c6 at five and six epochs. |
 | spaCy's circuit when DeepSeek accepts it, as labels | DeepSeek too lenient (accepted 14 of 50 circuits Codex rejected). |
@@ -118,7 +118,7 @@ uncertainty.
 
 | Advice | Outcome |
 | --- | --- |
-| Judged endpoint | The four readers of fresh f judged ([table.md](../../eval-results/2026-11-29-fresh-f-four-readers/table.md)); the two-reading rule measured by judges. |
+| Judged endpoint | The four readers of fresh f judged ([table.md](../results/2026-11-29-fresh-f-four-readers/table.md)); the two-reading rule measured by judges. |
 | Held-out readers | The held-out rVSS is now the reference ([Held-out measurement](../validation/held-out.md)). |
 | r0 retry | Done as r0b: valid 91% to 99.5%, GOAL +4.2, still below rVSS ([What failed](experiments-failed.md#r0b-r0-with-keys-chosen-jointly-per-wire)). |
 | E1 advice | Tried as E1c: step 1 met its criterion with a small gain ([E1 and E1c](e1.md#e1c-the-advice-step-by-step)). |

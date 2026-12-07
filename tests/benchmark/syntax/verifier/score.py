@@ -7,6 +7,9 @@ Every input line is written back with `score` (0..1, higher = more likely accept
 not valid for its message (validateSyntax) gets score 0 without being read by the model. Lines that send a circuit
 to a judge: score below --threshold (default from the model's threshold.json, when present), printed as a count.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse
 import json
 import os
@@ -21,7 +24,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 from model import predict, read_jsonl, write_jsonl  # noqa: E402
 
-DEFAULT_MODEL = os.path.normpath(os.path.join(here, '../../../../.local-data/verifier/models/final'))
+DEFAULT_MODEL = os.path.join(LOCAL_DATA, 'verifier/models/final')
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--in', dest='source', required=True)

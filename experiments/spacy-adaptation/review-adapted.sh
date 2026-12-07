@@ -4,7 +4,7 @@ work=$1
 nlu=$2
 projector=$3
 review="$work/adapted/review"
-results="$nlu/eval-results"
+results="$SOP_NLU_RUNS"
 historical="$results/2026-11-26-spacy-direct-historical-refresh-one-percent"
 prior=()
 if [[ -s "$work/exact-prior-directories.txt" ]]; then

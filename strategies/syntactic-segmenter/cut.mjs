@@ -2,15 +2,16 @@
 // words_read}; strategies/cutter/model.py predict), so the long-text chain (strategies/cutter/e2e.mjs, cut-rows.mjs) can
 // use it in place of the tiny cutter (--segmenter=<dir>). The input is the reader's (lib/syntax.mjs readerInput: words
 // and gap atoms); the head outputs are decoded and repaired by the tiny cutter's own decode (segmenter.py cut_of).
-//   node strategies/syntactic-segmenter/cut.mjs <rows.jsonl: {id, text}> <out.jsonl> [--ckpt=.local-data/syntactic-segmenter/f0] [--device=cpu]
+//   node strategies/syntactic-segmenter/cut.mjs <rows.jsonl: {id, text}> <out.jsonl> [--ckpt=$SOP_NLU_LOCAL_DATA/syntactic-segmenter/f0] [--device=cpu]
 import {writeFileSync, readFileSync, mkdirSync} from 'node:fs'
 import {join, dirname} from 'node:path'
 import {homedir} from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {readerInput} from '../../lib/syntax.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../..')
-export const defaultCkpt = join(nlu, '.local-data/syntactic-segmenter/f0')
+export const defaultCkpt = join(LOCAL_DATA, 'syntactic-segmenter/f0')
 
 /** rows [{id, text}] -> cut answers [{id, cut, attach, words_read}]; work files go to workDir. */
 export function segmenterCut(rows, workDir, {ckpt = defaultCkpt, device = 'cpu', py = join(homedir(), 'nlp-venv/bin/python')} = {}) {

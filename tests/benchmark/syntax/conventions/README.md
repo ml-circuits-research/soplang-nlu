@@ -5,7 +5,7 @@ Run these commands from the soplang-nlu repository. Give each baseline its own o
 ```sh
 audit=tests/benchmark/syntax/conventions
 data=../webmeet-dataset
-out=.local-data/conventions-2026-12-02
+out=$SOP_NLU_LOCAL_DATA/conventions-2026-12-02
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 "$audit/postpositive.py" "$data" "$out" "$WORDNET_DICT"
 node "$audit/audit.mjs" scan "$data" "$out"
 node "$audit/audit.mjs" plan "$data" "$out"
@@ -30,11 +30,11 @@ The December 3 audit uses the fixed c6 training export, its internal-dev hash fr
 ```bash
 audit=tests/benchmark/syntax/conventions
 data=../webmeet-dataset
-out=.local-data/conventions-2026-12-03
+out=$SOP_NLU_LOCAL_DATA/conventions-2026-12-03
 base=$(git -C "$data" rev-parse HEAD)
 mkdir -p "$out"
 export CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python3 "$audit/sample-training.py" .local-data/rvss/model/distill23s.jsonl "$out"
+python3 "$audit/sample-training.py" $SOP_NLU_LOCAL_DATA/rvss/model/distill23s.jsonl "$out"
 for shard in 0 1 2; do node "$audit/probe-training.mjs" "$out" "$shard" & done
 wait
 "$HOME/spacy-venv/bin/python" "$audit/tag-names.py" "$data" "$out"

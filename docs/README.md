@@ -83,7 +83,7 @@ random 10% of the NLU messages and of the held-out real turns (30% on the first 
 draw; one judge (local Qwen, then DeepSeek Flash for Qwen's rejections). Real turns are cut into pieces (sentences,
 list items), each judged alone. Normal text: the real pieces that are prose (code, formulas and tables left out).
 Turns: a turn passes when every one of its pieces passes. Latest run:
-[2026-12-07, seed 53835861](../eval-results/2026-12-07-official-4-s53835861/README.md) (1,600 NLU messages, 488
+[2026-12-07, seed 53835861](results/2026-12-07-official-4-s53835861/README.md) (1,600 NLU messages, 488
 normal-text pieces):
 
 | Reader | NLU / normal text / turns |
@@ -93,7 +93,7 @@ normal-text pieces):
 | rVSS (model d22seg) | 96.9% / 80.3% / 63.6% |
 | spaCy | 90.9% / 85.9% / 67.5% |
 
-The run before: [2026-12-06, seed 230325456](../eval-results/2026-12-06-official-4-s230325456/README.md) (30% draw,
+The run before: [2026-12-06, seed 230325456](results/2026-12-06-official-4-s230325456/README.md) (30% draw,
 brainVSS model c22): combVSS 96.7% / 88.4% / 73.4%, brainVSS 95.9% / 85.2% / 68.0%, rVSS 95.4% / 82.9% / 63.0%,
 spaCy 92.3% / 87.7% / 73.4%.
 
@@ -106,19 +106,19 @@ The frozen v3 sample (1,600 NLU messages, 4,991 normal-text pieces), one judge, 
 | rVSS (model d22seg) | 94.9% / 82.4% / 63.6% |
 | spaCy | 92.1% / 86.9% / 71.4% |
 
-The same sample with the models installed on 2026-12-07 ([c24](../eval-results/2026-12-07-c24/README.md)): brainVSS
+The same sample with the models installed on 2026-12-07 ([c24](results/2026-12-07-c24/README.md)): brainVSS
 c24 96.5% / 87.9% / 71.8%; combVSS with c23 97.2% / 89.1% / 75.2%.
 
 brainVSS's goal is above 95% on normal text ([the plan](brainvss/plan.md); where it stands and what is open:
 [status and open ideas](brainvss/status-and-ideas.md)). On official v2 (2026-12-04), where a
 whole real turn had to be right in one circuit, the readers scored 30.0% (brainVSS), 49.3% (spaCy) and 29.8% (rVSS)
-on real turns ([v2 results](../eval-results/2026-12-04-official-2/README.md)).
+on real turns ([v2 results](results/2026-12-04-official-2/README.md)).
 
-**Speed on CPU, 2026-12-03** ([results](../eval-results/2026-12-03-speed-and-combination/README.md)), median
+**Speed on CPU, 2026-12-03** ([results](results/2026-12-03-speed-and-combination/README.md)), median
 per message: rVSS 56.1 ms, spaCy 144.0 ms, brainVSS (model c7, one reading) 160.6 ms.
 
 The target of the official benchmark is GOAL 98% on the NLU part
-([seed-1 run](../eval-results/2026-11-30-official-1/README.md)). How far to trust the numbers:
+([seed-1 run](results/2026-11-30-official-1/README.md)). How far to trust the numbers:
 [Limits of the measurements](evaluation/validity.md).
 
 ## Map of the documentation
@@ -137,6 +137,8 @@ The target of the official benchmark is GOAL 98% on the NLU part
 | [Reference](reference/README.md) | Glossary, SOP Lang rules, the schemas, library API, tools, storage, folders. |
 | [Project](project/README.md) | Goal and plan, the owner's decisions, what was tried and dropped, history. |
 | [History](history/README.md) | Pages kept for the record: earlier layers, schemas and status pages. |
+| [Results](results/README.md) | The light record of every measurement run (README, reports, results); the rest of each run is outside git. |
+| [Models](models/README.md) | The installed models and lexicon: what they are, where they are, how to install them on another machine. |
 
 ## Where to start
 

@@ -21,6 +21,7 @@ import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readCsv} from '../syntax/lib.mjs'
 import {REAL_TURNS, SG_EVAL, SG_ROOT, SG_TRAIN} from '../../../lib/dataset-paths.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const packageRoot = join(here, '../../..')
@@ -122,7 +123,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]
   const batch = Number(named.batch ?? 1)
   const rows = drawSample({long: Number(named.long ?? 40), veryLong: Number(named['very-long'] ?? 15), medium: Number(named.medium ?? 30), context: Number(named.context ?? 30)})
-  const out = named.out ?? join(packageRoot, `eval-results/2026-12-04-semantic-goal-${batch}/sample.jsonl`)
+  const out = named.out ?? join(RUNS, `2026-12-04-semantic-goal-${batch}/sample.jsonl`)
   mkdirSync(dirname(out), {recursive: true})
   writeFileSync(out, rows.map(r => JSON.stringify(r)).join('\n') + '\n')
   const count = {}

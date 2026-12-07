@@ -1,11 +1,14 @@
-"""Calibration step 6: writes eval-results/2026-11-28-calibration/README.md from calibration.json and calibration.md.
+"""Calibration step 6: writes docs/results/2026-11-28-calibration/README.md from calibration.json and calibration.md.
 
   python3 tests/benchmark/syntax/calibrate/report.py
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, os, re
 
 here = os.path.dirname(os.path.abspath(__file__))
-res = os.path.normpath(os.path.join(here, '../../../../eval-results/2026-11-28-calibration'))
+res = os.path.join(RUNS, '2026-11-28-calibration')
 o = json.load(open(os.path.join(res, 'calibration.json')))
 cal = open(os.path.join(res, 'calibration.md')).read()
 facts = json.load(open(os.path.join(res, 'facts.json')))
@@ -57,10 +60,10 @@ Unlabelled messages never reach 98%: even where spaCy and rVSS agree and the sco
 | Item | What |
 | --- | --- |
 | Labels | `readLabels(webmeet-dataset/syntax/train)`, dataset at commit `{facts['datasetCommit']}`; messages found by text. Codex pass 3 (dataset `6e49a6a`, published during this run) has since labelled 154 of the unlabelled messages (137 written, 17 judged) |
-| spaCy circuit | the newest spaCy writer: commit `3f13f69` (no change to `strategies/spacy` since) on the `en_core_web_trf` 3.8.0 parses made at `0f20f16` (`.local-data/rvss/spacy-run-0f20f16/rewritten-3f13f69.jsonl`, and `spacy-run-new-3f13f69/run.jsonl` for the newer messages); every population message has a valid one |
-| rVSS circuit | model `vsa2k2hmm-a19b` (`.local-data/rvss/model/current`), beam 4 as its `reading.json` says, decoded on the CPU with `strategies/rvss/model/decode.py` (2-3 workers), chunk by chunk (`decode-chunks.sh`), about 2 h 50 min for all; {num(facts['rvssOutputs'].get('valid', 0))} valid circuits, {facts['rvssOutputs'].get('invalid circuit', 0)} invalid, {facts['rvssOutputs'].get('no circuit', 0)} without a circuit |
+| spaCy circuit | the newest spaCy writer: commit `3f13f69` (no change to `strategies/spacy` since) on the `en_core_web_trf` 3.8.0 parses made at `0f20f16` (`$SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/rewritten-3f13f69.jsonl`, and `spacy-run-new-3f13f69/run.jsonl` for the newer messages); every population message has a valid one |
+| rVSS circuit | model `vsa2k2hmm-a19b` (`$SOP_NLU_LOCAL_DATA/rvss/model/current`), beam 4 as its `reading.json` says, decoded on the CPU with `strategies/rvss/model/decode.py` (2-3 workers), chunk by chunk (`decode-chunks.sh`), about 2 h 50 min for all; {num(facts['rvssOutputs'].get('valid', 0))} valid circuits, {facts['rvssOutputs'].get('invalid circuit', 0)} invalid, {facts['rvssOutputs'].get('no circuit', 0)} without a circuit |
 | Agree | spaCy's and rVSS's circuits have the same core (`normalForm`); a missing or invalid rVSS circuit disagrees |
-| Score | the verifier `.local-data/verifier/models/final/` (`tests/benchmark/syntax/verifier/score.py`, GPU through `tools/gpu-run.sh`): {num(N)} spaCy circuits, {num(facts['agreementOther'])} agreement labels that differ from spaCy, {facts['rvssScored']:,} rVSS circuits of the sample |
+| Score | the verifier `$SOP_NLU_LOCAL_DATA/verifier/models/final/` (`tests/benchmark/syntax/verifier/score.py`, GPU through `tools/gpu-run.sh`): {num(N)} spaCy circuits, {num(facts['agreementOther'])} agreement labels that differ from spaCy, {facts['rvssScored']:,} rVSS circuits of the sample |
 | Verifier training overlap | {num(facts['inTraining'])} population texts have some judged circuit in the verifier's training data (another circuit of the same text); {facts['inTrainingSample']} of them are in the sample |
 | Cell sizes | {decoded_note} |
 
@@ -158,13 +161,13 @@ Full rule table (one threshold for a group):
 | --- | --- |
 | `tests/benchmark/syntax/calibrate/population.mjs` | the population, spaCy's circuit, rVSS inputs |
 | `order.mjs`, `decode-chunks.sh` | the random order and the chunked rVSS decode (resumable) |
-| `join.mjs` | joins circuits and scores into `.local-data/calibrate/messages.jsonl` |
+| `join.mjs` | joins circuits and scores into `$SOP_NLU_LOCAL_DATA/calibrate/messages.jsonl` |
 | `sample.mjs`, `sample-rvss.mjs` | the stratified sample and the rVSS comparison rows |
 | `judge-all.sh` | Codex on all parts, 4 at a time |
 | `calibrate.py`, `report.py` | the estimates (`calibration.md`, `calibration.json`) and this page |
 | `parts/`, `parts-rvss/` | the judged parts and Codex's verdicts (not published anywhere) |
 
-Reproduce: `node tests/benchmark/syntax/calibrate/population.mjs`; score `.local-data/calibrate/score-in-spacy-label.jsonl`
+Reproduce: `node tests/benchmark/syntax/calibrate/population.mjs`; score `$SOP_NLU_LOCAL_DATA/calibrate/score-in-spacy-label.jsonl`
 with the verifier; `node order.mjs`; `decode-chunks.sh 3`; `node join.mjs messages`; `node sample.mjs --parts 21`;
 `judge-all.sh`; `node sample-rvss.mjs`; `judge-all.sh <parts-rvss>`; `node join.mjs rvss` and score it;
 `calibrate.py`; `report.py`.

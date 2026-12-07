@@ -1,5 +1,5 @@
 // The official benchmark of the SOP Lang syntax readers (owner's definition of 2026-11-29; docs/validation/official-benchmark.md).
-// One run, one seed, one folder eval-results/<date>-official-<seed>/, three parts:
+// One run, one seed, one folder $SOP_NLU_RUNS/<date>-official-<seed>/, three parts:
 //   sample  a fresh random 10% of webmeet-dataset/syntax/eval/nlu/ (16,000 held-out messages, Codex labels, never trained on)
 //   concat  10% of that sample joined into about 8 long texts of 15-25 messages, read by streaming with safe cuts
 //   long    the 100 fixed held-out long texts of nlu/long-texts/ (263 rows): the 95 paragraphs one row each; the 5
@@ -18,16 +18,16 @@
 //   report    README.md and results.json: per reader and per part, GOAL with L8/L9/L10, readings, single readings
 //   all       prepare, read, judge (no Codex without --judge), report
 // Options:
-//   --seed <s>                 required; the run folder is eval-results/<date>-official-<seed>
+//   --seed <s>                 required; the run folder is $SOP_NLU_RUNS/<date>-official-<seed>
 //   --date <yyyy-mm-dd>        default today; --run <folder> names the folder instead
 //   --readers spacy,rvss         readers for a new run; later steps use official.json by default
 //   --combine spacy+rvss       combinations of readers scored as one reader with their readings together (two-reading rule)
 //   --from <reader>.<part>=<file>   a reader's output made elsewhere (several, comma-separated): for sample and long,
 //                              JSONL {id?, text, sop, readings?}; for concat, JSONL per joined text {id, parts: [{a, b, sop}]}
 //                              or {id, sop}, or stream.py's own lines (parts with rVSS nodes)
-//   --stream-config "k=2,m=0"  the rVSS streaming setting (chosen on the dev half, eval-results/2026-11-29-longtext-cuts)
+//   --stream-config "k=2,m=0"  the rVSS streaming setting (chosen on the dev half, docs/results/2026-11-29-longtext-cuts)
 //   --memory <run,...>         earlier run folders whose verdicts count as known (default: 2026-11-29-nlu-benchmark and
-//                              every other eval-results/*-official-* folder)
+//                              every other $SOP_NLU_RUNS/*-official-* folder)
 //   --judge                    call Codex (gpt-6.2-sol, judge-batch.mjs --mode full); --max-rows <n> (default 2000)
 //                              refuses when more rows wait; --effort <e> passes to judge-batch.mjs
 //   --only-spans               judge only the packets of linked spans (see below), not the other waiting rows
@@ -39,7 +39,7 @@
 // corrected, they count as rejected. Spans are never published to nlu/ (items with `span: true`).
 //   --packet <n> / --packet-long <n>   rows per Codex call for messages (400) and for long-text rows (20)
 // Memory: the registry is read only for the run's messages (readRegistry {texts}); the labels only from nlu/.
-// Files: heavy inputs (station posteriors, raw stream lines) go to .local-data/official/<run name>/, never to git.
+// Files: heavy inputs (station posteriors, raw stream lines) go to $SOP_NLU_LOCAL_DATA/official/<run name>/, never to git.
 import {spawnSync} from 'node:child_process'
 import {readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, copyFileSync} from 'node:fs'
 import {join, resolve, dirname, basename, relative} from 'node:path'
@@ -57,6 +57,7 @@ import {concatCircuits} from '../longtext/gold-cuts.mjs'
 import {strategyModules} from './strategies.mjs'
 import {addNluVariant, PARTS, nluMessages, longTexts, drawShare, sopsOfRow, readingsOf, messagesOfJoined, mergedSpans, combineReadings, emptyScore, addToScore, sharesOf,
   emptySpanScore, addSpanToScore, LINKED} from './official-lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const syntaxDir = join(here, '..'), longtextDir = join(syntaxDir, 'longtext')
@@ -74,8 +75,8 @@ if (!['prepare', 'read', 'judge', 'publish', 'report', 'all'].includes(step) || 
   process.exit(2)
 }
 const today = new Date().toISOString().slice(0, 10)
-const runDir = resolve(named.run ?? join(packageRoot, 'eval-results', `${named.date ?? today}-official-${named.seed}`))
-const runName = basename(runDir), local = join(packageRoot, '.local-data/official', runName)
+const runDir = resolve(named.run ?? join(RUNS, `${named.date ?? today}-official-${named.seed}`))
+const runName = basename(runDir), local = join(LOCAL_DATA, 'official', runName)
 const stateFile = join(runDir, 'official.json')
 mkdirSync(runDir, {recursive: true}); mkdirSync(local, {recursive: true})
 const state = existsSync(stateFile) ? readJson(stateFile) : {}
@@ -164,7 +165,7 @@ const messagesOfPart = part => part === 'sample' ? readSample(files.sample)
   : part === 'concat' ? readJson(files.concatTexts).flatMap(t => t.messages)
   : readJson(files.longRows).rows
 
-/** A strategy of strategies.mjs over a list of {id, text}, by run.mjs in a folder of .local-data; its rows. */
+/** A strategy of strategies.mjs over a list of {id, text}, by run.mjs in a folder of $SOP_NLU_LOCAL_DATA; its rows. */
 function runStrategy(reader, items, name) {
   const folder = join(local, `run-${name}`), sampleFile = join(folder, 'input.json')
   mkdirSync(folder, {recursive: true})
@@ -245,7 +246,7 @@ function readOne(reader, part) {
   } else if (part === 'concat' && reader === 'rvss') {
     const byId = new Map(stream(files.concatLocal, 'rvss-concat-stream').map(l => [l.id, l]))
     rows = texts.map(t => partsOfStream(byId.get(t.id), t.text)); how = `run here (stream.py, safe cuts, ${streamConfig})`
-    // the cut measures of eval-results/2026-11-29-longtext-cuts on these texts: against the labels and against rVSS's own per-message reading
+    // the cut measures of docs/results/2026-11-29-longtext-cuts on these texts: against the labels and against rVSS's own per-message reading
     stream(files.concatLocal, 'rvss-concat-separate', 'separate')
     run('node', ['--max-old-space-size=4000', join(longtextDir, 'measure.mjs'), '--texts', files.concatLocal, '--separate', join(local, 'rvss-concat-separate.jsonl'),
       '--runs', join(local, 'rvss-concat-stream.jsonl'), '--out', join(runDir, 'concat/rvss-cuts'), '--title', `rVSS streaming on the joined texts of ${runName}`])
@@ -334,10 +335,10 @@ const runTexts = () => new Set([...readSample(files.sample).map(m => m.text), ..
 function memoryOf(texts) {
   const memory = readRegistry(defaultRegistryDir, {texts})
   const fromRegistry = memory.rows
-  const runs = list(named.memory) ?? ['2026-11-29-nlu-benchmark', ...readdirSync(join(packageRoot, 'eval-results')).filter(n => /-official-/u.test(n))]
+  const runs = list(named.memory) ?? ['2026-11-29-nlu-benchmark', ...readdirSync(join(RUNS)).filter(n => /-official-/u.test(n))]
   const used = {}
   for (const name of runs.filter(n => n !== runName)) {
-    const dir = join(packageRoot, 'eval-results', name)
+    const dir = join(RUNS, name)
     if (!existsSync(join(dir, 'key/items.jsonl'))) continue
     const {verdicts} = readRunVerdicts(dir)
     let n = 0

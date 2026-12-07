@@ -2,10 +2,11 @@
 # brainVSS E7b: one model's text stars on a held-out set read by a given beam, then E7's chooser/verifier comparison on
 # the locked pools and the reader's own readings.
 #   heldout.sh <fresh-f|nlu3k> <beam tag> <model tag> <model dir>
-# needs .local-data/brainvss/e7b/inst-<set>-<beam tag>.npz (prep_inst.py --no-gold of decode/<set>-<beam tag>.jsonl)
+# needs $SOP_NLU_LOCAL_DATA/brainvss/e7b/inst-<set>-<beam tag>.npz (prep_inst.py --no-gold of decode/<set>-<beam tag>.jsonl)
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e7; E2=.local-data/brainvss/e7b; PY=/home/salboaie/nlp-venv/bin/python
+E=$SOP_NLU_LOCAL_DATA/brainvss/e7; E2=$SOP_NLU_LOCAL_DATA/brainvss/e7b; PY=/home/salboaie/nlp-venv/bin/python
 set_=$1; beam=$2; tag=$3; model=$4; run=$tag-on-$beam
 if [ "$set_" = nlu3k ]; then pool=nlu; mode=nlu; J=$E/judged-nlu3k.jsonl; L=$E/labels-nlu.jsonl; MB=$E/mb-e5-nlu.jsonl; B2=$E/b2-nlu3k.jsonl; MIDS="--mids $E/inputs-nlu3k.jsonl"
 else pool=fresh-f; mode=fresh-f; J=$E/judged-ff.jsonl; L=$E/labels-fresh-f.jsonl; MB=$E/mb-e5-fresh-f.jsonl; B2=$E/b2-fresh-f.jsonl; MIDS=""; fi

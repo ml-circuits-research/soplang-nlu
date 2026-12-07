@@ -14,7 +14,7 @@ Why and how the dataset is converted: [Converting the dataset](../evaluation/con
 node tests/benchmark/syntax/round.mjs <command> <round> [options]
 ```
 
-`<round>` is a new folder under `eval-results/`. The commands, in order: `plan`, `start`, then `run.mjs`, `settle`, `rewrite-prepare`, `write`, `report`. Every command takes:
+`<round>` is a new folder under `$SOP_NLU_RUNS`. The commands, in order: `plan`, `start`, then `run.mjs`, `settle`, `rewrite-prepare`, `write`, `report`. Every command takes:
 
 | Option | Meaning |
 | --- | --- |

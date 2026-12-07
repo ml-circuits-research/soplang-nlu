@@ -1,14 +1,15 @@
 #!/bin/bash
-# Bulk labelling, step 2: rVSS (model .local-data/rvss/model/current, beam from its reading.json) decodes the bulk
+# Bulk labelling, step 2: rVSS (model $SOP_NLU_LOCAL_DATA/rvss/model/current, beam from its reading.json) decodes the bulk
 # population chunk by chunk on the CPU, in the order population.mjs wrote (chunk 00 = calibration candidates first).
 # The model's HMM half needs every word's station posteriors (strategies/rvss/data/stations.mjs, as the live strategy
 # computes them): stations-XX.jsonl per chunk, made here when missing, given to decode.py by SOP_RVSS_STATIONS.
 # Resumable: a chunk with outputs is skipped. The number of workers is read before every chunk from
-# .local-data/bulk-general/rvss/workers (default 2), so it can grow when the spaCy run ends (at most 4 CPU workers in all).
+# $SOP_NLU_LOCAL_DATA/bulk-general/rvss/workers (default 2), so it can grow when the spaCy run ends (at most 4 CPU workers in all).
 #   tests/benchmark/syntax/bulk/decode-chunks.sh
 set -e
-R=/home/salboaie/work/sopworlds/soplang-nlu; D=$R/.local-data/bulk-general/rvss; PY=/home/salboaie/nlp-venv/bin/python
-M=$(readlink -f $R/.local-data/rvss/model/current)
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
+R=/home/salboaie/work/sopworlds/soplang-nlu; D=$SOP_NLU_LOCAL_DATA/bulk-general/rvss; PY=/home/salboaie/nlp-venv/bin/python
+M=$(readlink -f $SOP_NLU_LOCAL_DATA/rvss/model/current)
 cd $R
 echo "model $M started $(date +%FT%T)" >> $D/decode.log
 for f in $(ls $D/inputs-*.jsonl | sort); do

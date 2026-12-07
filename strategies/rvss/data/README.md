@@ -4,7 +4,7 @@ The data for the first rvss sprint (2026-11-27): rvss learns to write the circui
 (distillation), on every message of the dataset, with the accepted labels where they exist. It is then measured
 against spaCy on held-out files, on the 1% benchmark (judged), and by speed and size.
 
-Everything large is in `.local-data/rvss/` (git-ignored). The code is here.
+Everything large is in `$SOP_NLU_LOCAL_DATA/rvss/` (git-ignored). The code is here.
 
 ## Commits
 
@@ -29,38 +29,38 @@ machine `. ~/models/sop-nlu-trf/env.sh`, which also unsets `SOP_KNOWLEDGE_DIR`):
 
 ```sh
 # 0. a copy of the spaCy strategy's code at one commit, so the run does not change when the working tree does
-for c in 0f20f16 eb576f9; do C=.local-data/rvss/code/spacy-$c; mkdir -p $C
+for c in 0f20f16 eb576f9; do C=$SOP_NLU_LOCAL_DATA/rvss/code/spacy-$c; mkdir -p $C
   git archive $c lib schemas worlds package.json strategies/spacy strategies/spacy-beam \
     strategies/spacy-direct strategies/neural-dependencies | tar -x -C $C; done
 
 # 1. the strategy over every message, 10 worker processes (33 min here). If it is interrupted, start it again:
 #    it skips the messages already in run.jsonl
-node --max-old-space-size=16000 strategies/rvss/data/run-spacy.mjs --code .local-data/rvss/code/spacy-0f20f16 \
-  --out .local-data/rvss/spacy-run-0f20f16 --workers 10
+node --max-old-space-size=16000 strategies/rvss/data/run-spacy.mjs --code $SOP_NLU_LOCAL_DATA/rvss/code/spacy-0f20f16 \
+  --out $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16 --workers 10
 
 # checks: the run gives what the benchmark's runner gave; the CSV reader reads what tests/benchmark reads;
 # the circuits written again from the recorded parses are the run's circuits
-node strategies/rvss/data/check-bench.mjs .local-data/rvss/spacy-run-0f20f16/run.jsonl
+node strategies/rvss/data/check-bench.mjs $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/run.jsonl
 node strategies/rvss/data/check-csv.mjs
-node strategies/rvss/data/rewrite.mjs .local-data/rvss/spacy-run-0f20f16/run.jsonl \
-  --code .local-data/rvss/code/spacy-0f20f16 --compare
+node strategies/rvss/data/rewrite.mjs $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/run.jsonl \
+  --code $SOP_NLU_LOCAL_DATA/rvss/code/spacy-0f20f16 --compare
 
 # 2. the circuits of eb576f9 from the recorded parses (3.5 min), checked against the live strategy on every
 #    90th message (2,039)
-node strategies/rvss/data/rewrite.mjs .local-data/rvss/spacy-run-0f20f16/run.jsonl --code .local-data/rvss/code/spacy-eb576f9 \
-  --out .local-data/rvss/spacy-run-0f20f16/rewritten-eb576f9.jsonl --compare
-node --max-old-space-size=16000 strategies/rvss/data/run-spacy.mjs --code .local-data/rvss/code/spacy-eb576f9 \
-  --out .local-data/rvss/spacy-live-eb576f9-stride90 --workers 10 --stride 90
+node strategies/rvss/data/rewrite.mjs $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/run.jsonl --code $SOP_NLU_LOCAL_DATA/rvss/code/spacy-eb576f9 \
+  --out $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/rewritten-eb576f9.jsonl --compare
+node --max-old-space-size=16000 strategies/rvss/data/run-spacy.mjs --code $SOP_NLU_LOCAL_DATA/rvss/code/spacy-eb576f9 \
+  --out $SOP_NLU_LOCAL_DATA/rvss/spacy-live-eb576f9-stride90 --workers 10 --stride 90
 
 # 3. silver, training sets, split, benchmark left out (45 s); the same at 0f20f16 into at-0f20f16/
-node --max-old-space-size=24000 strategies/rvss/data/build-sets.mjs --run .local-data/rvss/spacy-run-0f20f16/rewritten-eb576f9.jsonl \
-  --commit eb576f9 --parses .local-data/rvss/spacy-run-0f20f16/run.jsonl
-node --max-old-space-size=16000 strategies/rvss/data/build-sets.mjs --run .local-data/rvss/spacy-run-0f20f16/run.jsonl \
-  --commit 0f20f16 --out .local-data/rvss/at-0f20f16
+node --max-old-space-size=24000 strategies/rvss/data/build-sets.mjs --run $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/rewritten-eb576f9.jsonl \
+  --commit eb576f9 --parses $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/run.jsonl
+node --max-old-space-size=16000 strategies/rvss/data/build-sets.mjs --run $SOP_NLU_LOCAL_DATA/rvss/spacy-run-0f20f16/run.jsonl \
+  --commit 0f20f16 --out $SOP_NLU_LOCAL_DATA/rvss/at-0f20f16
 
 # 4. the moves (25 s with 10 threads)
 node --max-old-space-size=24000 strategies/rvss/data/moves.mjs --threads 10
-node --max-old-space-size=24000 strategies/rvss/data/moves.mjs --in .local-data/rvss/at-0f20f16 --threads 6
+node --max-old-space-size=24000 strategies/rvss/data/moves.mjs --in $SOP_NLU_LOCAL_DATA/rvss/at-0f20f16 --threads 6
 ```
 
 **A newer spaCy writer.** The parser (Python) is the slow part of the strategy. The writer of circuits
@@ -91,13 +91,13 @@ until labelled). rvss learns spaCy's circuits on them too, so it serves other pr
 | prepared sets | `export.mjs --in at-3f13f69g --name distill15g --no-labels`; `prep.py` | `d15g` (train 227,289 messages, 6.72 M decisions; dev-B 15,079; dev-G 3,293), `d15` (webmeet only, the control: train 165,141) |
 | stations | `stations.mjs` on the general texts, appended to `model/stations.jsonl` | 65,494 texts, 589,304 words, every one with a station |
 
-The top level of `.local-data/rvss/` now holds the 3f13f69 sets with the general lines (`distill`, `mixed`, `moves-*`,
+The top level of `$SOP_NLU_LOCAL_DATA/rvss/` now holds the 3f13f69 sets with the general lines (`distill`, `mixed`, `moves-*`,
 `general.json`); the 195075d sets are in `at-195075d/`. dev-B (15,104 texts) and the old benchmark are the same texts.
 A move-label list is no longer kept apart (`labels.json` is gone): each prepared set's `meta.json` holds its own list,
 and `train.py` builds the run's list from the checkpoint and the sets it reads.
 
 ```sh
-R=.local-data/rvss; M=$R/model; PY=/home/salboaie/nlp-venv/bin/python; . ~/models/sop-nlu-trf/env.sh
+R=$SOP_NLU_LOCAL_DATA/rvss; M=$R/model; PY=/home/salboaie/nlp-venv/bin/python; . ~/models/sop-nlu-trf/env.sh
 C=$R/code/spacy-3f13f69; mkdir -p $C; git archive 3f13f69 lib schemas worlds package.json strategies/spacy strategies/spacy-beam \
   strategies/spacy-direct strategies/neural-dependencies | tar -x -C $C
 node --max-old-space-size=12000 strategies/rvss/data/run-spacy.mjs --code $C --out $R/spacy-run-general-3f13f69 --workers 4 \
@@ -112,7 +112,7 @@ node strategies/rvss/data/stations.mjs $M/stations-general.jsonl $R/spacy-run-ge
 $PY strategies/rvss/model/prep.py $M/distill15g.jsonl $M/d15g --workers 4 --view 2; $PY strategies/rvss/model/prep.py $M/distill15.jsonl $M/d15 --workers 4 --view 2
 ```
 
-## Files (in `.local-data/rvss/`)
+## Files (in `$SOP_NLU_LOCAL_DATA/rvss/`)
 
 | File | What it holds |
 | --- | --- |
@@ -152,7 +152,7 @@ the run: 10 processes at once, one thread each, on 10 Cortex-X925 and 10 Cortex-
 messages. Use 50.9 ms for spaCy's speed and these numbers only for the run.
 
 **The run against the benchmark's runner.** For the 1,831 benchmark messages, the circuits at 0f20f16 equal
-`eval-results/2026-11-27-syntax-benchmark-random/spacy.jsonl`: 1,831 of 1,831, as written.
+`$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/spacy.jsonl`: 1,831 of 1,831, as written.
 
 **Left out (benchmark).** 2,043 messages:
 

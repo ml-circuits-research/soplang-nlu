@@ -1,9 +1,10 @@
 // 20 random unjudged circuits of a prototype, each with the diff to the nearest known circuit of the message.
 //   node sample.mjs <name> <seed>
 import {readFileSync, readdirSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {normalForm, readRegistry, readLabelsBefore} = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const round = 'eval-results/2026-11-27-syntax-benchmark-random'
+const round = RUNS + '/2026-11-27-syntax-benchmark-random'
 const lines = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
 const [name, seedArg, countArg] = process.argv.slice(2)
 const rows = lines(`unjudged-${name}.jsonl`)

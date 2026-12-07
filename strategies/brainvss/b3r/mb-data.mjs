@@ -7,6 +7,7 @@
 import {createReadStream, createWriteStream, mkdirSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {join} from 'node:path'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {modelInput} = await import(root + 'tests/benchmark/syntax/verifier/represent.mjs')
 const [outDir, ...evals] = process.argv.slice(2)
@@ -14,7 +15,7 @@ mkdirSync(outDir, {recursive: true})
 const lines = async function* (file) { for await (const l of createInterface({input: createReadStream(file)})) if (l.trim()) yield JSON.parse(l) }
 const counts = {train: 0, skipped: 0, byKind: {}}
 const train = createWriteStream(join(outDir, 'train.jsonl'))
-for await (const r of lines(root + '.local-data/brainvss/b2/registry.jsonl')) {
+for await (const r of lines(LOCAL_DATA + '/brainvss/b2/registry.jsonl')) {
   if (r.set !== 'B') continue
   const m = modelInput(r.text, r.sop)
   if (!m) { counts.skipped++; continue }

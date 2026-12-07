@@ -3,7 +3,7 @@
 // hash of the id, so no turn is in two splits). Only answers that pass the code check are kept (every word in exactly
 // one piece or joint, a valid joint and gap, each attach answer names a word of another piece).
 //   node strategies/cutter/build-dataset.mjs <out dir> <gen dir> <pool.jsonl>:<writer file>:<writer> ...
-//   e.g. ... .local-data/cutter/gen pool.jsonl:qwen:qwen4-35b-a3b pool-d.jsonl:deepseek:deepseek-flash
+//   e.g. ... $SOP_NLU_LOCAL_DATA/cutter/gen pool.jsonl:qwen:qwen4-35b-a3b pool-d.jsonl:deepseek:deepseek-flash
 // Standalone forms are read from <gen dir>/standalone-<writer file>.jsonl when present.
 import {writeFileSync, existsSync, mkdirSync} from 'node:fs'
 import {join} from 'node:path'

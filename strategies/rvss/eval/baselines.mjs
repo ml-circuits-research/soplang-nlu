@@ -1,6 +1,6 @@
 // The baseline tables of BASELINES.md: evaluate-benchmark on the strategy files of the 1% benchmark, and the speed
 // files that speed.mjs wrote. Prints Markdown; writes nothing but the per-strategy summaries of evaluate-benchmark
-// (in .local-data/rvss/eval/benchmark/<name>/).
+// (in $SOP_NLU_LOCAL_DATA/rvss/eval/benchmark/<name>/).
 //   node strategies/rvss/eval/baselines.mjs [--strategies spacy,distilbert,prolog,z3] [--extra <name>=<outputs.jsonl>]...
 // --extra adds a row for any other outputs file (an rvss run, for example).
 import {existsSync, readFileSync, mkdirSync, writeFileSync} from 'node:fs'

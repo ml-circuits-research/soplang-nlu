@@ -1,5 +1,5 @@
 // Splits the dataset's syntactic files into batches for the judge.
-//   node tests/benchmark/syntax/vibe/prepare.mjs [--out eval-results/2026-11-28-vibe-batches]
+//   node tests/benchmark/syntax/vibe/prepare.mjs [--out docs/results/2026-11-28-vibe-batches]
 // For each file F (a/b.csv) it writes a/b-simple.csv (spaCy and hmm-rules agree under 'variants': n,text,sop,label_state)
 // and a/b-advanced.csv (they disagree or one has none: n,text,sop,alt,label_state), index.json and summary.md.
 // Left out: rows already judged (accepted_by judge or written) and the benchmark messages (excluded.jsonl.gz).
@@ -7,10 +7,11 @@ import {readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, exist
 import {gunzipSync} from 'node:zlib'
 import {join, dirname, resolve} from 'node:path'
 import {readCsv, writeCsv, defaultSyntacticDir, packageRoot, normalForm, writtenAlike} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const arg = process.argv.indexOf('--out')
-const outDir = resolve(packageRoot, arg > 0 ? process.argv[arg + 1] : 'eval-results/2026-11-28-vibe-batches')
-const rvss = join(packageRoot, '.local-data/rvss')
+const outDir = resolve(packageRoot, arg > 0 ? process.argv[arg + 1] : RUNS + '/2026-11-28-vibe-batches')
+const rvss = join(LOCAL_DATA, 'rvss')
 const jsonl = f => gunzipSync(readFileSync(join(rvss, f))).toString('utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 // The recorded files (and the dataset's files and rows) are matched by text, which is unique in the dataset: their file
 // names and rows may be those of an older split.

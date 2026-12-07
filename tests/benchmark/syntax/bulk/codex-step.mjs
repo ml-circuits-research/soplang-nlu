@@ -4,17 +4,18 @@
 //   node tests/benchmark/syntax/bulk/codex-step.mjs <NN> [--size 50000] [--packet 150] [--hold 0.9]
 // --hold t: rows where spaCy and rVSS agree with a score >= t are held back (a later rule may label them without a judge).
 // Rows already given to an earlier judge step and messages that have a label now (other than a provisional pick) are left out. Writes
-// .local-data/bulk-general/codex/step-NN/rows.jsonl and packet-NNNN.csv (n, text, sop, alt: rVSS's circuit where it
+// $SOP_NLU_LOCAL_DATA/bulk-general/codex/step-NN/rows.jsonl and packet-NNNN.csv (n, text, sop, alt: rVSS's circuit where it
 // differs from spaCy's); the rows whose sop is rVSS's circuit (no valid spaCy circuit) go to step-NN/rvss/ (published
 // with --source rvss).
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {packageRoot, readArguments, readLabels, writeCsv, defaultSyntacticDir} from '../lib.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
 const step = String(words[0] ?? '').padStart(2, '0'), size = Number(named.size ?? 50000), per = Number(named.packet ?? 150)
 if (!/^\d+$/u.test(step)) { console.error('Usage: node codex-step.mjs <NN> [--size 50000] [--packet 150]'); process.exit(2) }
 const hold = named.hold === undefined ? Infinity : Number(named.hold)
-const dir = packageRoot + '/.local-data/bulk-general', base = dir + '/codex', out = `${base}/step-${step}`
+const dir = LOCAL_DATA + '/bulk-general', base = dir + '/codex', out = `${base}/step-${step}`
 if (existsSync(out + '/rows.jsonl')) { console.error(out + ' exists'); process.exit(1) }
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 mkdirSync(base, {recursive: true})

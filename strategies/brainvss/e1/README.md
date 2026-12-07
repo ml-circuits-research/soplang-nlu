@@ -389,20 +389,20 @@ strategies/brainvss/e1/run.sh smoke                # CPU smoke test (2,000 messa
 strategies/brainvss/e1/run.sh train e1-s1 --epochs 2 --seed 1                  # GPU, through tools/gpu-run.sh
 strategies/brainvss/e1/run.sh train e1-s2 --epochs 2 --seed 2
 strategies/brainvss/e1/run.sh train e1-nogate-s1 --epochs 2 --seed 1 --no-gate-loss
-E1_DATA=.local-data/brainvss/e1/v2 strategies/brainvss/e1/run.sh train e1b-s1 --epochs 2 --seed 1 --holder \
-  --init .local-data/brainvss/e1/runs/e1-s1 --lr 0.005
+E1_DATA=$SOP_NLU_LOCAL_DATA/brainvss/e1/v2 strategies/brainvss/e1/run.sh train e1b-s1 --epochs 2 --seed 1 --holder \
+  --init $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/e1-s1 --lr 0.005
 strategies/brainvss/e1/run.sh decode e1b-s1 dev b1 --beam 1                    # CPU, 3 processes
 strategies/brainvss/e1/run.sh decode e1b-s1 dev b8n --beam 8 --nbest 8 --branch 4
 strategies/brainvss/e1/run.sh decode e1b-s1 fresh-f b8n --beam 8 --nbest 8 --branch 4      # (the same for e1-s1)
-node strategies/brainvss/e1/readings.mjs .local-data/brainvss/e1/decode/e1b-s1-fresh-f-b8n-decoded.jsonl out.json \
-  --spacy eval-results/2026-11-28-syntax-benchmark-fresh-f/spacy.jsonl --deltas 0,0.5        # readings with spaCy added
-/home/salboaie/nlp-venv/bin/python strategies/brainvss/e1/summarize.py .local-data/brainvss/e1/runs/e1-s1   # TF decisions vs rVSS
+node strategies/brainvss/e1/readings.mjs $SOP_NLU_LOCAL_DATA/brainvss/e1/decode/e1b-s1-fresh-f-b8n-decoded.jsonl out.json \
+  --spacy $SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f/spacy.jsonl --deltas 0,0.5        # readings with spaCy added
+/home/salboaie/nlp-venv/bin/python strategies/brainvss/e1/summarize.py $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/e1-s1   # TF decisions vs rVSS
 ```
 
-`.local-data/brainvss/e1/` holds the records written before the holder code was added to the close-atom records (used
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/` holds the records written before the holder code was added to the close-atom records (used
 by `e1-s1`, `e1-s2`, `e1-nogate-s1`, which ignore it) and `v2/` the records written after (used by `e1b`); `run.sh prep`
 now writes the `v2` form, usable by every run. The runs above were queued through a frozen copy of `run.sh`
-(`.local-data/brainvss/e1/run-frozen.sh`), so that editing the script could not change a queued run.
+(`$SOP_NLU_LOCAL_DATA/brainvss/e1/run-frozen.sh`), so that editing the script could not change a queued run.
 
 | File | What |
 | --- | --- |

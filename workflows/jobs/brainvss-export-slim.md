@@ -6,19 +6,24 @@ It loads the checkpoint on the CPU, so it needs no GPU window. Nothing is instal
 ## parameters
 
 ```json
-{"run": {"type": "name", "doc": "the run name, e.g. v24-ka-c24"}}
+{
+  "run": {"type": "name", "doc": "the run name, e.g. v24-ka-c24"},
+  "localData": {"type": "path", "default": "../local-data/soplang-nlu", "doc": "the local data folder, SOP_NLU_LOCAL_DATA (this default is the one of lib/local-paths.mjs, relative to the repository root)"},
+  "runs": {"type": "path", "default": "../runs/soplang-nlu/eval-results", "doc": "the runs folder, SOP_NLU_RUNS (this default is the one of lib/local-paths.mjs, relative to the repository root)"}
+}
 ```
 
 ## command
 
 ```bash
-/home/salboaie/nlp-venv/bin/python strategies/brainvss/export-slim.py .local-data/brainvss/e1/runs/${run} .local-data/brainvss/model/${run}-slim
+export SOP_NLU_LOCAL_DATA="$(realpath -m ${localData})" SOP_NLU_RUNS="$(realpath -m ${runs})"
+/home/salboaie/nlp-venv/bin/python strategies/brainvss/export-slim.py $SOP_NLU_LOCAL_DATA/brainvss/e1/runs/${run} $SOP_NLU_LOCAL_DATA/brainvss/model/${run}-slim
 ```
 
 ## inputs
 
 ```json
-{"run": ".local-data/brainvss/e1/runs/${run}/model.pt"}
+{"run": "${localData}/brainvss/e1/runs/${run}/model.pt"}
 ```
 
 ## resources
@@ -30,11 +35,11 @@ It loads the checkpoint on the CPU, so it needs no GPU window. Nothing is instal
 ## outputs
 
 ```json
-[".local-data/brainvss/model/${run}-slim/model.pt"]
+["${localData}/brainvss/model/${run}-slim/model.pt"]
 ```
 
 ## checks
 
 ```json
-[{"type": "nonempty", "path": ".local-data/brainvss/model/${run}-slim/model.pt"}]
+[{"type": "nonempty", "path": "${localData}/brainvss/model/${run}-slim/model.pt"}]
 ```

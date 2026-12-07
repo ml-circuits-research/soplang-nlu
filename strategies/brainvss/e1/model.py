@@ -283,7 +283,7 @@ class E1(nn.Module):
             self.KAk = nn.Parameter(torch.as_tensor(rng_.normal(0, 1, (P_, C, H * dk)).astype(np.float32)))
             self.KAr = nn.Parameter(torch.zeros(P_, H, 2 * KA_NB + 1))
             self.KAo = nn.Parameter(torch.zeros(P_, H * C, C))
-        # --ctx-role (eval-results/2026-12-05-c19-ctx-role): a contextual word-role channel from a small tagger
+        # --ctx-role (docs/results/2026-12-05-c19-ctx-role): a contextual word-role channel from a small tagger
         # (strategies/brainvss/ctxrole/tagger.py) that reads the whole message: per token, the distribution over the word's
         # roles in the circuit (wire type and key, the clause form of a verb) and the probability that it starts a value
         # (ctx_roles numbers; zeros for </s>). It is added beside the static tables, which stay: (a) to the first-level kind

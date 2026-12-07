@@ -4,6 +4,9 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 
 
 def digest(text):
@@ -22,7 +25,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[3])
     args = parser.parse_args()
-    archive = args.root / "eval-results"
+    archive = Path(RUNS)
     env = json.loads((args.run / "environment.json").read_text())
     sample_path = args.run / "sample.json.gz"
     sample_sha = hashlib.sha256(sample_path.read_bytes()).hexdigest()

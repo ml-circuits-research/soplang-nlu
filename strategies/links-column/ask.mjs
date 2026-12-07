@@ -16,11 +16,12 @@ import {join} from 'node:path'
 import {ask, pool, ledgerTotals, DEFAULT_MODEL} from '../qa-formaliser/lib.mjs'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {linksOf, prompt, readAnswer, rowKey, loadAnswers} from './core.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), opt = name => args.find(a => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=')
 const W = opt('dataset') ?? join(import.meta.dirname, '../../../webmeet-dataset'), base = join(W, 'syntax/train')
 const answersFile = opt('answers'); if (!answersFile) { console.error('--answers=<file> is needed'); process.exit(2) }
-const model = opt('model') ?? DEFAULT_MODEL, cacheDir = opt('cache') ?? join(import.meta.dirname, '../../.local-data/links-column/cache')
+const model = opt('model') ?? DEFAULT_MODEL, cacheDir = opt('cache') ?? join(LOCAL_DATA, 'links-column/cache')
 const effort = opt('effort') ?? (model.startsWith('local:') || model.startsWith('kiro:') ? 'none' : 'low')   // none: no thinking (a thinking Qwen ran to the token cap)
 const budget = +(opt('budget') ?? 30), size = +(opt('size') ?? 10), width = +(opt('width') ?? 4), maxLinks = 40
 const dirs = opt('dirs')?.split(',') ?? readdirSync(base).filter(d => statSync(join(base, d)).isDirectory())

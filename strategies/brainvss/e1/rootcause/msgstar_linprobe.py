@@ -13,6 +13,9 @@ are counted, fixed / broken against the frozen model, per decision and per error
   python msgstar_linprobe.py dump <run dir> <records prefix> <out dir> [--n 4000] [--threads 8]
   python msgstar_linprobe.py fit <out dir> [--l2 1e-3] [--epochs 8]
 CPU only (CUDA_VISIBLE_DEVICES="")."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, os, sys, time
 os.environ['CUDA_VISIBLE_DEVICES'] = ''
 import numpy as np, torch, torch.nn as nn

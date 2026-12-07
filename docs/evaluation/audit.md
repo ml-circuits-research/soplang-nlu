@@ -54,7 +54,7 @@ counts a different part.
 | The status page | Every audit recorded in the conversion folders now: the first batch and the later refills of the conversion, recomputed at every build ([Agreement and audit in detail](../status/agreement.md)). |
 
 When this page was written, the status page counted 1,715 read and 17 rejected. That total is the
-sum of three pooled audits, each a folder of verdicts under `eval-results/`:
+sum of three pooled audits, each a folder of verdicts under `$SOP_NLU_RUNS`:
 
 - `conversion-audit`: the first batch, 1,163 audit circuits read, 10 rejected;
 - `conversion-audit-02`: a refill of the conversion, 433 read, 431 accepted (2 rejected);
@@ -85,7 +85,7 @@ error rates apart.
 ## Three rejected examples
 
 Judges' notes on circuits that hmm-rules and the parser agreed on (from
-`eval-results/conversion-audit/verdicts-*.jsonl`):
+`$SOP_NLU_RUNS/conversion-audit/verdicts-*.jsonl`):
 
 - L1: "'Have the legend switched on.' is a command with 'Have' as its verb and 'the legend' as its
   complement, but the circuit writes an interrogative clause".

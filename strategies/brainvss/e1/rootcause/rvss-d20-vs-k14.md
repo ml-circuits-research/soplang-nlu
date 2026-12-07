@@ -11,7 +11,7 @@ sample. They got different scores:
   `v7c-k14`: 14 training stages, the last five on records v7. Its reader is `brainvss-k14`, and it reached **GOAL
   80.9%**.
 
-GOAL is the share of messages with an acceptable circuit. The benchmark is `eval-results/2026-11-30-official-1/`:
+GOAL is the share of messages with an acceptable circuit. The benchmark is `docs/results/2026-11-30-official-1/`:
 1,600 messages, one reading per message. This page asks where the 124 messages of difference lie and which design
 differences explain them. It builds on [k14-official-errors.md](k14-official-errors.md) (the error types of brainVSS's
 287 rejections), [../ROOT-CAUSE.md](../ROOT-CAUSE.md) and [../PLATEAU.md](../PLATEAU.md).
@@ -41,7 +41,7 @@ differences explain them. It builds on [k14-official-errors.md](k14-official-err
 ## 1. Message by message
 
 The levels were computed with the code of `run-official.mjs` (`report()`), through
-`.local-data/brainvss/d20-vs-k14/extract.mjs`. That script is `../k14-errors/extract.mjs` with `rvss-d20` added. It
+`$SOP_NLU_LOCAL_DATA/brainvss/d20-vs-k14/extract.mjs`. That script is `../k14-errors/extract.mjs` with `rvss-d20` added. It
 reproduces the README exactly:
 
 | Reader | Accepted | Rejected | No circuit | Waiting |
@@ -306,9 +306,9 @@ so the kind tables of `vsa2k2hmm-d20-e8` can be read directly.
 
 | File | What |
 | --- | --- |
-| `.local-data/brainvss/d20-vs-k14/extract.mjs` | levels as `run-official.mjs` computes them, for `brainvss-k14`, `rvss-d20`, spaCy and rVSS (installed) on all 1,600 messages (`all.jsonl`) |
-| `.local-data/brainvss/d20-vs-k14/tab.py`, `groups.json` | the four groups, and the tables by type, corpus and length |
-| `.local-data/brainvss/k14-errors/rejected-cat.json`, `nbest-check.json` | the error types of the 287 and the n-best positions (reused) |
-| `.local-data/rvss/model/vsa2k2hmm-d20-e{2..8}/log.json`, `vsa2k2hmm-d20-e8/by-decision-d20f-fresh-f.json` | rVSS dev curves and decisions per family |
-| `.local-data/brainvss/e1/runs/v7c-k1{0..4}/tf-dev.json`, `manifest.json` | brainVSS dev curves, flags and the chain of stages |
-| `.local-data/rvss/model/make-distill20s.mjs`, `.local-data/brainvss/e1/v7/make.sh`, `prep-train.log` | how the shared set was made and prepared |
+| `$SOP_NLU_LOCAL_DATA/brainvss/d20-vs-k14/extract.mjs` | levels as `run-official.mjs` computes them, for `brainvss-k14`, `rvss-d20`, spaCy and rVSS (installed) on all 1,600 messages (`all.jsonl`) |
+| `$SOP_NLU_LOCAL_DATA/brainvss/d20-vs-k14/tab.py`, `groups.json` | the four groups, and the tables by type, corpus and length |
+| `$SOP_NLU_LOCAL_DATA/brainvss/k14-errors/rejected-cat.json`, `nbest-check.json` | the error types of the 287 and the n-best positions (reused) |
+| `$SOP_NLU_LOCAL_DATA/rvss/model/vsa2k2hmm-d20-e{2..8}/log.json`, `vsa2k2hmm-d20-e8/by-decision-d20f-fresh-f.json` | rVSS dev curves and decisions per family |
+| `$SOP_NLU_LOCAL_DATA/brainvss/e1/runs/v7c-k1{0..4}/tf-dev.json`, `manifest.json` | brainVSS dev curves, flags and the chain of stages |
+| `$SOP_NLU_LOCAL_DATA/rvss/model/make-distill20s.mjs`, `$SOP_NLU_LOCAL_DATA/brainvss/e1/v7/make.sh`, `prep-train.log` | how the shared set was made and prepared |

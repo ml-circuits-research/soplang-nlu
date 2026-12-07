@@ -1,9 +1,10 @@
 #!/bin/bash
 # rvss: free running on a fresh file-level sample (eval/fresh-sample.mjs prepare made <folder>/inputs.jsonl and
 # targets.jsonl.gz), equality with spaCy by split, and the circuits no judge has decided yet. CPU only.
-#   strategies/rvss/eval/measure-fresh.sh <model name under .local-data/rvss/model/> <folder> [workers, default 4]
+#   strategies/rvss/eval/measure-fresh.sh <model name under $SOP_NLU_LOCAL_DATA/rvss/model/> <folder> [workers, default 4]
 set -e
-R=/home/salboaie/work/sopworlds/soplang-nlu; M=$R/.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
+R=/home/salboaie/work/sopworlds/soplang-nlu; M=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
 name=$1; F=$2; w=${3:-4}
 cd $R
 PYTHONWARNINGS=ignore CUDA_VISIBLE_DEVICES= $PY strategies/rvss/model/decode.py $M/$name $F/inputs.jsonl $F/$name-decoded.jsonl --workers $w | tee $F/$name-decode.log

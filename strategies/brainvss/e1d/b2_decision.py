@@ -17,6 +17,9 @@ this experiment's Codex verdicts for the circuits nobody had judged). Acceptable
 
   python b2_decision.py <e1d b2 dir> <out.json>
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, sys, importlib.util
 import numpy as np
 
@@ -31,11 +34,11 @@ def load(p):
 
 def main():
     d, outp = sys.argv[1], sys.argv[2]
-    reg = load(ROOT + '.local-data/brainvss/b2/feat/registry.jsonl')
+    reg = load(LOCAL_DATA + '/brainvss/b2/feat/registry.jsonl')
     X = np.array([o['features'] for o in reg], float); y = np.array([o['label'] for o in reg], float); sets = np.array([o['set'] for o in reg])
     b2model, _ = cal.fit(X[sets == 'A'], y[sets == 'A'])
     mb = {o['n']: o['score'] for o in load(d + '/mb-scores.jsonl')}
-    A = {o['text'] for o in load(ROOT + '.local-data/brainvss/b2/registry-A-texts.jsonl')}
+    A = {o['text'] for o in load(LOCAL_DATA + '/brainvss/b2/registry-A-texts.jsonl')}
     score = {}
     off = 0
     for s in ('fresh-f', 'fresh-e'):

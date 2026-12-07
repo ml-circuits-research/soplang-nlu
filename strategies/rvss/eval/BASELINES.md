@@ -3,7 +3,7 @@
 Every rvss run is measured with the scripts of this folder, the same way as the strategies below. The numbers
 were computed on 2026-11-27 (23:06–23:13, local time) on **dataset c6b11f6** (`syntax/train/` and
 `annotations/syntax/` as committed, no local changes), repository 6b84375, with the strategy files of the 1%
-benchmark `eval-results/2026-11-27-syntax-benchmark-random/` as last committed in 0dd21c3. The hmm-rules circuits
+benchmark `docs/results/2026-11-27-syntax-benchmark-random/` as last committed in 0dd21c3. The hmm-rules circuits
 are in that folder's `vss.jsonl` (the strategy's old name).
 
 ## The commands
@@ -13,17 +13,17 @@ From `soplang-nlu/`:
 ```sh
 # 1. the 1,831 benchmark messages: validity, equality with spaCy, known accepted / rejected / unjudged
 node strategies/rvss/eval/evaluate-benchmark.mjs <outputs.jsonl> [--name rvss-<run>]
-#    writes .local-data/rvss/eval/benchmark/<name>/summary.{json,md} and unjudged.jsonl (packet lines {n, text, sop}
+#    writes $SOP_NLU_LOCAL_DATA/rvss/eval/benchmark/<name>/summary.{json,md} and unjudged.jsonl (packet lines {n, text, sop}
 #    in normal form, for judges)
 
 # 2. development targets (spaCy's circuits and labels of held-out messages)
 node strategies/rvss/eval/evaluate-dev.mjs <outputs.jsonl> <targets.jsonl.gz> [--split dev-B] [--only-outputs]
-#    writes .local-data/rvss/eval/dev/<name>.json
+#    writes $SOP_NLU_LOCAL_DATA/rvss/eval/dev/<name>.json
 
 # 3. speed and size of any strategy module, on CPU
 . ~/models/sop-nlu-trf/env.sh    # what spaCy and DistilBERT need on this machine (it unsets SOP_KNOWLEDGE_DIR)
 node strategies/rvss/eval/speed.mjs strategies/spacy/index.mjs [--threads 1] [--limit 400]
-#    writes .local-data/rvss/eval/speed/<name>-cpu[-<n>thread].json
+#    writes $SOP_NLU_LOCAL_DATA/rvss/eval/speed/<name>-cpu[-<n>thread].json
 
 # 4. these tables again, with any rvss run as one more row
 node strategies/rvss/eval/baselines.mjs [--extra rvss=<outputs.jsonl>]

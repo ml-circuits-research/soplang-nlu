@@ -128,7 +128,7 @@ A thing written as one word carries no type. A later stage resolves it by that w
 
 ## Settled cases
 
-Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-semantic-goal-1/README.md#open-questions-of-the-specification) (the number is that of its list of open questions). Decided provisionally on 2026-12-04, for the owner's review.
+Each row settles one case met in [benchmark 1](../results/2026-12-04-semantic-goal-1/README.md#open-questions-of-the-specification) (the number is that of its list of open questions). Decided provisionally on 2026-12-04, for the owner's review.
 
 | Case | Rule and example |
 | --- | --- |

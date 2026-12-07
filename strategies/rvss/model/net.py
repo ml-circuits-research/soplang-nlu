@@ -111,7 +111,7 @@ class VSA(nn.Module):
         self.ug = nn.Parameter(torch.full((4, 3), 8.0))
         self.betag = nn.Parameter(torch.full((4, 3), 8.0))
         self.biasg = nn.Parameter(torch.zeros(4))
-        # seg (--seg-role, eval-results/2026-12-06-rvss-segmenter): the syntacticSegmenter's per-word channel, the one
+        # seg (--seg-role, docs/results/2026-12-06-rvss-segmenter): the syntacticSegmenter's per-word channel, the one
         # brainVSS c21 reads (--ctx-role): per word the distribution over its 14 roles in the circuit and the probability
         # that it starts a value (seg = 15 numbers; strategies/rvss/model/segrole.py). As in brainVSS it is added beside
         # what is there: (a) to the first-level kind scores before their softmax, crole @ TRC (seg x C), so a word's kind

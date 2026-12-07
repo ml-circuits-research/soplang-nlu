@@ -4,7 +4,7 @@
 // of the row's circuit by derivePiece (kept only when it passes validateSyntax). Rows cut into one piece give nothing.
 //   node strategies/cutter/circuit-pieces.mjs <real-segments folder> <out.jsonl> [--max=20]
 // The checks by text (evaluation texts, existing real-segment rows, repeats) are write-pieces.mjs's, run after this.
-// Called by the brainVSS records build (.local-data/brainvss/e1/v17/make-labels.sh); the rows are not stored in
+// Called by the brainVSS records build ($SOP_NLU_LOCAL_DATA/brainvss/e1/v17/make-labels.sh); the rows are not stored in
 // webmeet-dataset.
 import {readFileSync, writeFileSync, readdirSync, statSync} from 'node:fs'
 import {join, relative} from 'node:path'

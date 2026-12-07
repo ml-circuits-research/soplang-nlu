@@ -99,7 +99,7 @@ History only; current scores are in [STATUS](../STATUS.md#the-benchmark-live). A
 | --- | --- |
 | Trained on | 2,328 labels (the labels file at dataset `7be6e99`): 2,103 training, 225 development. 20 epochs. |
 | Held out | Nothing excluded. |
-| Measured in | `eval-results/2026-11-27-distilbert-syntax-training/gold-only.summary.json`: 121 of 225 development circuits equal the label. GPU 4.1 ms median, CPU 61.5 ms median per message (598 messages of round 2). |
+| Measured in | `$SOP_NLU_RUNS/2026-11-27-distilbert-syntax-training/gold-only.summary.json`: 121 of 225 development circuits equal the label. GPU 4.1 ms median, CPU 61.5 ms median per message (598 messages of round 2). |
 
 ### syntax-v1-without-round-02
 
@@ -137,7 +137,7 @@ The sizes of `syntax-v2` and `syntax-v3` come from their `training-summary.json`
 
 ## Measuring a checkpoint
 
-`eval-results/2026-11-27-distilbert-syntax-training/measure.mjs <name> <training folder>` runs a checkpoint through the common reader. It reports the valid circuits and those equal to the gold circuit on the development messages; on the 598 messages of round 2, how often the circuit is the one hmm-rules or spacy-direct wrote; and the time per message on CPU and GPU.
+`$SOP_NLU_RUNS/2026-11-27-distilbert-syntax-training/measure.mjs <name> <training folder>` runs a checkpoint through the common reader. It reports the valid circuits and those equal to the gold circuit on the development messages; on the 598 messages of round 2, how often the circuit is the one hmm-rules or spacy-direct wrote; and the time per message on CPU and GPU.
 
 ## Older files
 

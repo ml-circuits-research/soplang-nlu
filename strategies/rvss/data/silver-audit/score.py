@@ -5,11 +5,14 @@ random audit sample written as judging packets.
   python score.py --stats            fit, cross-validate and print the weights and AUC (writes nothing)
   python score.py --write            also write the scores, the packets and the key
 
-Inputs: the features of features.mjs (.local-data/rvss/silver-audit/features/*.jsonl) and the distilbert comparison
-of distil-compare.mjs (.local-data/rvss/silver-audit/distil-compare.jsonl).
+Inputs: the features of features.mjs ($SOP_NLU_LOCAL_DATA/rvss/silver-audit/features/*.jsonl) and the distilbert comparison
+of distil-compare.mjs ($SOP_NLU_LOCAL_DATA/rvss/silver-audit/distil-compare.jsonl).
 A logistic regression with an L2 penalty (Newton's method, numpy only); its penalty is chosen inside each fold
 (nested cross-validation), so the AUC reported is the AUC of predictions for circuits the fit never saw.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA, RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import glob, json, math, os, random, shutil, sys
 for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '1')
@@ -17,8 +20,8 @@ from collections import Counter
 import numpy as np
 
 ROOT = '/home/salboaie/work/sopworlds/soplang-nlu/'
-LOCAL = ROOT + '.local-data/rvss/silver-audit/'
-AUDIT = ROOT + 'eval-results/2026-11-27-silver-audit/'
+LOCAL = LOCAL_DATA + '/rvss/silver-audit/'
+AUDIT = RUNS + '/2026-11-27-silver-audit/'
 SEED = '2026-11-27-silver-audit'
 PER_BUCKET = 450
 PACKET = 150
@@ -364,7 +367,7 @@ def main():
         for it in items:
             fh.write(json.dumps(it, ensure_ascii=False) + '\n')
     shutil.copyfile(ROOT + 'tests/benchmark/syntax/rules.md', AUDIT + 'judging/RULES.md')
-    shutil.copyfile(ROOT + 'eval-results/2026-11-27-syntax-benchmark-random/judging/check.mjs', AUDIT + 'judging/check.mjs')
+    shutil.copyfile(RUNS + '/2026-11-27-syntax-benchmark-random/judging/check.mjs', AUDIT + 'judging/check.mjs')
     summary = {
         'dataset': dataset, 'seed': SEED, 'perBucket': PER_BUCKET, 'packetSize': PACKET, 'packets': packets, 'cuts': CUTS, 'boundaries': cut_values,
         'messages': len(recs), 'validSpacy': len(rows), 'unlabelled': len(unlabelled), 'frame': len(frame),

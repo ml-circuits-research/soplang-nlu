@@ -25,7 +25,7 @@ import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {readerInput, validateSyntax, parseCircuit, writeCircuit, coreOf, wordsOf} from '../../lib/syntax.mjs'
 import {cutFromCircuit, stripFlag} from '../cutter/cut-from-circuit.mjs'
 import {pieceText, join as joinPieces} from '../cut-then-read/core.mjs'
-import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out eval-results folders
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
 export const norm = s => ' ' + s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '
@@ -38,7 +38,7 @@ export function loadExcluded() {
   const excluded = new Set()
   for (const d of heldOutPlaces().dirs)
     for (const f of files(d)) { if (!/\.(json|jsonl|csv|gz|tsv)$/u.test(f)) continue; let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } } const t = c.toString('utf8'); for (const m of t.matchAll(/"((?:[^"\\]|\\.)*)"/gu)) excluded.add(norm(m[1])); for (const line of t.split('\n')) excluded.add(norm(line)); for (const row of readCsv(t)) { excluded.add(norm(row[0] ?? '')); excluded.add(norm(row[1] ?? '')) } }
-  for (const f of ['measure.jsonl', 'dev.jsonl']) for (const l of readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
+  for (const f of ['measure.jsonl', 'dev.jsonl']) for (const l of readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
   return excluded
 }
 
@@ -261,3 +261,5 @@ export function rebuild(text, L) {
 }
 
 export {coreOf, wordsOf, stripFlag}
+
+import {RUNS} from '../../lib/local-paths.mjs'

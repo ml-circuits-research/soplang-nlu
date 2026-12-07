@@ -4,9 +4,10 @@
 // rejected; otherwise unjudged. `labelNow` says whether it equals the label the message has now
 // (set after the run, by a judge or by agreement), reported apart.
 import {readFileSync, readdirSync, existsSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {normalForm, readRegistry, lookup, readLabels, readLabelsBefore, relaxedCore} = await import(root + 'tests/benchmark/syntax/lib.mjs')
-export const runDir = root + 'eval-results/2026-11-27-syntax-benchmark-random/'
+export const runDir = RUNS + '/2026-11-27-syntax-benchmark-random/'
 const lines = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
 
 export function openVerdicts() {

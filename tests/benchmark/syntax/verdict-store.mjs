@@ -13,6 +13,7 @@ import {join, resolve} from 'node:path'
 import {packageRoot, defaultRegistryDir, readRegistry, addToRegistry, lookup, normalForm, readCsv, readLabels, writeLabels, labelLine, addVariant, isVariant, filesWithTexts, cacheJudgment} from './lib.mjs'
 import {DATASET, NLU_EVAL, SYNTAX_TRAIN, REAL_TURNS} from '../../../lib/dataset-paths.mjs'
 import {appendJudgments, shardsIn, SHARDS} from '../../../lib/verdict-cache.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 export const STORE_DIR = defaultRegistryDir
 export const DATASET_DIR = DATASET
@@ -91,7 +92,7 @@ export function writeVerdicts(lines, {run, store = null, dir = STORE_DIR, dryRun
 const jl = file => existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)) : []
 const csvTexts = file => { if (!existsSync(file)) return []; const [header, ...rows] = readCsv(readFileSync(file, 'utf8')); const at = header.indexOf('text'); return rows.map(row => row[at]).filter(Boolean) }
 export function evaluationTexts() {
-  const results = join(packageRoot, 'eval-results'), texts = new Set()
+  const results = join(RUNS), texts = new Set()
   for (const r of jl(REAL_TURNS)) texts.add(r.text)
   for (const d of readdirSync(results).filter(d => /official-3$|-official-4-s\d+$/u.test(d))) for (const t of csvTexts(join(results, d, 'pieces.csv'))) texts.add(t)
   for (const t of csvTexts(join(results, '2026-12-04-real-segments-dev/segments.csv'))) texts.add(t)

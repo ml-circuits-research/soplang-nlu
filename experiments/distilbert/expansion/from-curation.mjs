@@ -7,6 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {createAnalysisValidator,hasCompleteSource} from '../../../lib/check-analysis.mjs'
 import {encodeGraph,renderGraph} from '../../../strategies/distilbert/graph.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 const [base,dataset,revision,out]=process.argv.slice(2)
 if(!out)throw Error('Expected BASELINE DATASET COMMIT NEW_OUTPUT')
@@ -23,12 +24,12 @@ const train=unpack(join(base,'train.jsonl.gz'))
 const byText=new Map(train.map(row=>[row.text,row]))
 const deny=new Set(JSON.parse(gunzipSync(readFileSync(join(root,'tests/benchmark/next-evaluation/reserved-exact-texts.json.gz')))))
 for(const file of [join(base,'dev.jsonl.gz'),join(base,'study.jsonl.gz'),
-  join(root,'eval-results/2026-11-26-neuro-selector-proposal-pools/diagnostic/sources.jsonl.gz')]){
+  join(RUNS, '2026-11-26-neuro-selector-proposal-pools/diagnostic/sources.jsonl.gz')]){
   for(const row of unpack(file))deny.add(sha(row.text))
 }
 if(byText.size!==train.length||train.some(row=>deny.has(sha(row.text))))throw Error('Invalid baseline split')
 const decisions=new Map()
-for(const filename of git(root,'ls-files','eval-results/**/candidate-decisions.jsonl.gz').toString().trim().split('\n')){
+for(const filename of git(root,'ls-files',RUNS + '/**/candidate-decisions.jsonl.gz').toString().trim().split('\n')){
   const path=join(root,filename)
   decisions.set(sha(readFileSync(path)),path)
 }

@@ -8,6 +8,7 @@
 // line: {mid, text, set, area, words, gaps, moves?, gacc? (the accepted reading the moves are of), judged?}; mid = the line's number in the file
 import {readFileSync, openSync, writeSync, closeSync} from 'node:fs'
 import {join} from 'node:path'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readSample, readLabels, readArguments, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {derive, replay, Fail} = await import(join(root, 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs'))
@@ -54,7 +55,7 @@ if (mode === 'groups') {
 } else {
   const [outFile] = rest
   let list
-  if (mode === 'fresh-f') list = readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => ({text: r.text, area: r.id.startsWith('general/') ? 'general' : 'webmeet'}))
+  if (mode === 'fresh-f') list = readSample(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => ({text: r.text, area: r.id.startsWith('general/') ? 'general' : 'webmeet'}))
   else { const nlu = readLabels(root + '../webmeet-dataset/syntax/eval/nlu'); list = [...nlu.keys()].map(text => ({text, area: nlu.files.get(text).split('/')[0]})) }
   const out = openSync(outFile, 'w')
   list.forEach((r, mid) => { note(r.area); writeSync(out, JSON.stringify({mid, id: mid, text: r.text, set: mode, area: r.area, ...io(r.text)}) + '\n') })

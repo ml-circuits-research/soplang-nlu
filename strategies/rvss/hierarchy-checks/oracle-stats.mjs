@@ -1,8 +1,9 @@
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {derive} = await import('./oracle.mjs')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 const hist = (h, k) => { h[k] = (h[k] ?? 0) + 1 }
 const H = {maxDepth: {}, need: {}, short12: {}}
 let msgs = 0

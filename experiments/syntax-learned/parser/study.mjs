@@ -1,8 +1,9 @@
 // Data study: label counts, benchmark overlap, shapes of the circuits.
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit} = await import(root + 'lib/syntax.mjs')
-const bench = readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz')
+const bench = readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz')
 const benchTexts = new Set(bench.map(b => b.text))
 const t0 = performance.now()
 const labels = readLabels()

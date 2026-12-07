@@ -3,13 +3,14 @@
 # class table's readouts (class B: a coordination inside a clause or relation; coordination words at the message level
 # and inside a wire, read right with the skeleton right). CPU, one process.
 #   strategies/brainvss/e1/rootcause/track.sh <tag (b1, b1eo)> <run> [run ...]
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-O=.local-data/brainvss/rootcause/decode; PY=/home/salboaie/nlp-venv/bin/python; tag=$1; shift
+O=$SOP_NLU_LOCAL_DATA/brainvss/rootcause/decode; PY=/home/salboaie/nlp-venv/bin/python; tag=$1; shift
 for run in "$@"; do
   f=$O/$run-dev-$tag
   [ -f $f-measure.json ] || { echo "$run: no dev decode ($tag)"; continue; }
-  [ -f .local-data/brainvss/rootcause/classes-dev-$run-$tag.json ] || CUDA_VISIBLE_DEVICES= $PY strategies/brainvss/e1/rootcause/classes.py .local-data/brainvss/e1/dev.jsonl .local-data/brainvss/rootcause/classes-dev-$run-$tag.json r=$f-decoded.jsonl > /dev/null
-  $PY - "$f-measure.json" ".local-data/brainvss/rootcause/classes-dev-$run-$tag.json" "$run" <<'EOF'
+  [ -f $SOP_NLU_LOCAL_DATA/brainvss/rootcause/classes-dev-$run-$tag.json ] || CUDA_VISIBLE_DEVICES= $PY strategies/brainvss/e1/rootcause/classes.py $SOP_NLU_LOCAL_DATA/brainvss/e1/dev.jsonl $SOP_NLU_LOCAL_DATA/brainvss/rootcause/classes-dev-$run-$tag.json r=$f-decoded.jsonl > /dev/null
+  $PY - "$f-measure.json" "$SOP_NLU_LOCAL_DATA/brainvss/rootcause/classes-dev-$run-$tag.json" "$run" <<'EOF'
 import json, sys
 m = json.load(open(sys.argv[1]))['all']; c = json.load(open(sys.argv[2]))['r']
 g = c['grouping right by class of message']; k = c['coordination words reached with the skeleton right']

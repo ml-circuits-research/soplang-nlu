@@ -158,7 +158,7 @@ Each round was checked by rewriting circuits from cached parses, then judged on 
 
 ### 2026-11-30 and 2026-12-01: repairs from the errors of the official benchmark
 
-The rounds above were followed by eleven more (fifth to fifteenth, up to `3f13f69`), which added rules 21 to 85. The repairs below come from an analysis of the 211 circuits the judge rejected in the official benchmark of 2026-11-30 ([the analysis](../../eval-results/2026-11-30-spacy-errors/README.md)). Each was measured by writing circuits again from recorded parses: on a development set of 2,000 messages outside `syntax/eval/nlu/`, and on the 1,600 messages of the official sample against the label variants and every circuit a judge accepted or wrote.
+The rounds above were followed by eleven more (fifth to fifteenth, up to `3f13f69`), which added rules 21 to 85. The repairs below come from an analysis of the 211 circuits the judge rejected in the official benchmark of 2026-11-30 ([the analysis](../results/2026-11-30-spacy-errors/README.md)). Each was measured by writing circuits again from recorded parses: on a development set of 2,000 messages outside `syntax/eval/nlu/`, and on the 1,600 messages of the official sample against the label variants and every circuit a judge accepted or wrote.
 
 | Commit | Repair | Sample: fixed / broken | Dev: fixed / broken |
 | --- | --- | --- | --- |

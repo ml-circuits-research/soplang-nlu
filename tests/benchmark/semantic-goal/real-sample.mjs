@@ -1,7 +1,7 @@
 // Run the goal-rules strategy (draft 1) on the fixed sample of real sessions and count what it does, without judging
 // meaning. It reads NO text with a syntax reader: every part comes from the syntax cache written by the draft-0 run
 // (<out>/syntax-cache.jsonl, spaCy en_core_web_trf on the CPU); a part that is not in the cache is counted as unread.
-//   node tests/benchmark/semantic-goal/real-sample.mjs [label] [--out .local-data/semantic-goal/real-sample-1]
+//   node tests/benchmark/semantic-goal/real-sample.mjs [label] [--out $SOP_NLU_LOCAL_DATA/semantic-goal/real-sample-1]
 // Sample (<out>/sample.jsonl, written by the draft-0 run): 300 rows of webmeet-dataset/semantic-goal/train,
 // 100 GSM8K, 100 WildChat, 50 + 50 OpenAssistant (empty and non-empty context); real-pending-eval is never read.
 // Writes <out>/goals.<label>.jsonl, <out>/counts.<label>.json and <out>/reading.<label>.md (30 goals for reading).
@@ -13,12 +13,13 @@ import {goalSchema, parseGoalCircuit, validateGoals, valuesOf} from '../../../li
 import {createGoalSession, messagesOf} from '../../../lib/goal-session.mjs'
 import {vagueWord} from '../../../lib/goal-words.mjs'
 import {goalRules} from '../../../strategies/goal-rules/index.mjs'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const packageRoot = join(here, '../../..')
 const args = process.argv.slice(2)
 const label = args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--out') ?? 'draft1'
-const out = join(packageRoot, args.includes('--out') ? args[args.indexOf('--out') + 1] : '.local-data/semantic-goal/real-sample-1')
+const out = resolve(packageRoot, args.includes('--out') ? args[args.indexOf('--out') + 1] : LOCAL_DATA + '/semantic-goal/real-sample-1')
 const sha = text => createHash('sha256').update(text, 'utf8').digest('hex')
 const clip = (text, n) => text.length > n ? text.slice(0, n - 1) + '…' : text
 const tally = (list, key = x => x) => list.reduce((m, x) => (m[key(x)] = (m[key(x)] ?? 0) + 1, m), {})

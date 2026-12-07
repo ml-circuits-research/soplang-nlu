@@ -23,6 +23,9 @@ view is short; if neither, the kinds (or the task) are the limit.
   reading code computes from the words (decode.py VSAScorer.kinds), with the station posteriors of the files and of E1's
   records (stored as float16).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import sys, json, argparse, time
 import numpy as np, torch, torch.nn as nn
 sys.path.insert(0, 'strategies/rvss/model'); sys.path.insert(0, 'strategies/brainvss/e1')
@@ -191,7 +194,7 @@ def main():
     ap.add_argument('--epochs', type=int, default=4); ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--kinds-from', default=''); ap.add_argument('--no-piy', action='store_true'); ap.add_argument('--verify', type=int, default=0)
     a_ = ap.parse_args(); torch.set_num_threads(a_.threads)
-    E = '.local-data/brainvss/e1'; RV = {}
+    E = LOCAL_DATA + '/brainvss/e1'; RV = {}
     ck = torch.load(a_.run + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
     def load(prefix):
         D = Data(prefix); W = torch.as_tensor(word_stars(D.vocab, 1024)); G = torch.as_tensor(gap_stars(D.gvocab, 1024))

@@ -2,8 +2,9 @@
 # brainVSS B1: every run of the README's tables, one GPU job at a time through tools/gpu-run.sh.
 #   strategies/brainvss/b1/run-all.sh [run names...]     (default: all, in this order; a finished run is skipped)
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-B=.local-data/brainvss/b1; PY=/home/salboaie/nlp-venv/bin/python
+B=$SOP_NLU_LOCAL_DATA/brainvss/b1; PY=/home/salboaie/nlp-venv/bin/python
 T="strategies/brainvss/b1/train.py --train $B/train --eval $B/fresh-f"
 declare -A RUN=(
   [full-s1]="--epochs 2 --seed 1"

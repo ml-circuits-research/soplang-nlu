@@ -7,14 +7,15 @@
 #   (a)       e1c-pl-s1     the two pair codes also read by a linear map beside G1, G2
 #   strategies/brainvss/e1/rootcause-opus/night.sh [run names...]
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e1; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
-O=.local-data/brainvss/rootcause-opus; ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl
+E=$SOP_NLU_LOCAL_DATA/brainvss/e1; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python; S=strategies/brainvss/e1
+O=$SOP_NLU_LOCAL_DATA/brainvss/rootcause-opus; ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl
 declare -A ARGS=([e1c-cont-s1]="" [e1c-gm1024-s1]="--gm 1024" [e1c-pl-s1]="--pairlin")
 runs=("$@"); [ ${#runs[@]} -eq 0 ] && runs=(e1c-cont-s1 e1c-gm1024-s1 e1c-pl-s1)
 decode() {   # run, set (dev | fresh-f), tag, extra args
   local run=$1 set_=$2 tag=$3; shift 3; local out=$O/decode/$run-$set_-$tag; mkdir -p $O/decode
-  if [ "$set_" = dev ]; then IN=$E/dev.jsonl; GOLD=$E/dev.jsonl; G="--gold $GOLD"; else IN=$R/fresh-f-inputs.jsonl; GOLD=.local-data/brainvss/b1/fresh-f.jsonl; G="--gold $GOLD"; fi   # labels replayed from the fresh-f moves (readLabels no longer fits in memory)
+  if [ "$set_" = dev ]; then IN=$E/dev.jsonl; GOLD=$E/dev.jsonl; G="--gold $GOLD"; else IN=$R/fresh-f-inputs.jsonl; GOLD=$SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl; G="--gold $GOLD"; fi   # labels replayed from the fresh-f moves (readLabels no longer fits in memory)
   CUDA_VISIBLE_DEVICES= $PY $S/decode.py $E/runs/$run $IN $ST $out-decoded.jsonl --beam 1 "$@" > $out.log 2>&1
   node --max-old-space-size=10000 $S/write.mjs $out-decoded.jsonl $out-outputs.jsonl $G > $out-write.json
   CUDA_VISIBLE_DEVICES= $PY $S/measure.py $out-decoded.jsonl $out-outputs.jsonl $GOLD $out-measure.json > /dev/null

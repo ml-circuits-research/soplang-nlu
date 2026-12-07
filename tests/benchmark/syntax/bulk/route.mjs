@@ -6,16 +6,17 @@
 //        label yet (accepted_by "agreement", source "spacy+rvss") and appends it to the provenance file
 //        webmeet-dataset/legacy/annotations-syntax-v1/verified/2026-11-29-bulk-general-NN.jsonl (parts of <= ~35 MB) {text, sop, score, rule, calibration}
 //        (calibration: the rule's estimated share right and its one-sided 95% lower bound, rule.json)
-// The rule is eval-results/2026-11-29-bulk-general/rule.json {name, thresholds: {corpus: minimum score}}: spaCy and rVSS
+// The rule is $SOP_NLU_RUNS/2026-11-29-bulk-general/rule.json {name, thresholds: {corpus: minimum score}}: spaCy and rVSS
 // write the same core and the verifier's score of that circuit reaches the corpus's threshold (a corpus without a
 // threshold is never auto-labelled). Codex rows: {text, sop, alt, score, kind}: sop is spaCy's circuit (kind "spacy"),
 // alt rVSS's where it differs; a message without a valid spaCy circuit gets rVSS's as sop (kind "rvss"); a message
 // with neither is kind "none" (sop empty). Messages are found by text.
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs'
 import {packageRoot, readArguments, readLabels, writeLabels, labelLine, defaultSyntacticDir} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
-const dir = packageRoot + '/.local-data/bulk-general', routed = dir + '/routed'
-const ruleFile = packageRoot + '/eval-results/2026-11-29-bulk-general/rule.json'
+const dir = LOCAL_DATA + '/bulk-general', routed = dir + '/routed'
+const ruleFile = RUNS + '/2026-11-29-bulk-general/rule.json'
 const verifiedDir = packageRoot + '/../webmeet-dataset/legacy/annotations-syntax-v1/verified'
 // the provenance file is written in parts of at most ~35 MB: 2026-11-29-bulk-general-01.jsonl, -02, ...
 const provenancePart = extra => {

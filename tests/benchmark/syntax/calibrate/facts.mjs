@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Calibration: the counts report.py puts in the README (population, Codex use) -> eval-results/2026-11-28-calibration/facts.json
+// Calibration: the counts report.py puts in the README (population, Codex use) -> $SOP_NLU_RUNS/2026-11-28-calibration/facts.json
 //   node facts.mjs <codex wall minutes>
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {packageRoot} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
-const dir = packageRoot + '/.local-data/calibrate', res = packageRoot + '/eval-results/2026-11-28-calibration'
+const dir = LOCAL_DATA + '/calibrate', res = RUNS + '/2026-11-28-calibration'
 const jsonl = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const pop = jsonl(dir + '/population.jsonl')
 const sample = jsonl(res + '/sample.jsonl')

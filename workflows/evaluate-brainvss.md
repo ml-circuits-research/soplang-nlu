@@ -1,6 +1,6 @@
 # evaluate-brainvss
 
-Evaluates a trained brainVSS run against the earlier one, the way `eval-results/2026-12-07-c24/evaluate-c24.sh` did
+Evaluates a trained brainVSS run against the earlier one, the way `$SOP_NLU_RUNS/2026-12-07-c24/evaluate-c24.sh` did
 for c24 against c23. With the default parameters, this workflow is that script. pworker runs it as one chain of
 steps. Each step comes from a job kind in [jobs/](jobs/). The CPU glue between the steps is
 [scripts/brainvss-eval.sh](scripts/brainvss-eval.sh), which is the old script cut at its step boundaries.
@@ -33,8 +33,8 @@ To submit it (c25 against c24, for example):
 
 ```bash
 pworker gpu-job plan   --workflow workflows/evaluate-brainvss.md --kinds workflows/jobs --name evaluate-c25 \
-  --param tag=c25 --param prev=c24 --param run=v25-ka-c25 --param work=eval-results/2026-12-08-c25 \
-  --param trainTexts=.local-data/brainvss/e1/v25/train.texts.json --param baseVerdicts=eval-results/2026-12-07-c24/scratch/verdicts-c24.jsonl
+  --param tag=c25 --param prev=c24 --param run=v25-ka-c25 --param work=$SOP_NLU_RUNS/2026-12-08-c25 \
+  --param trainTexts=$SOP_NLU_LOCAL_DATA/brainvss/e1/v25/train.texts.json --param baseVerdicts=$SOP_NLU_RUNS/2026-12-07-c24/scratch/verdicts-c24.jsonl
 pworker gpu-job submit ...same parameters...
 pworker wait gpu-...     # exits 0 when done, 1 failed, 2 cancelled, 3 stalled
 ```
@@ -46,10 +46,12 @@ pworker wait gpu-...     # exits 0 when done, 1 failed, 2 cancelled, 3 stalled
   "tag": {"type": "name", "default": "c24"},
   "prev": {"type": "name", "default": "c23"},
   "run": {"type": "name", "default": "v24-ka-c24"},
-  "work": {"type": "path", "default": "eval-results/2026-12-07-c24"},
-  "trainTexts": {"type": "path", "default": ".local-data/brainvss/e1/v24/train.texts.json"},
-  "baseVerdicts": {"type": "path", "default": "eval-results/2026-12-06-noise-revisit/scratch/verdicts-c23.jsonl"},
-  "minGain": {"type": "number", "default": 0.005}
+  "work": {"type": "path", "default": "../runs/soplang-nlu/eval-results/2026-12-07-c24"},
+  "trainTexts": {"type": "path", "default": "../local-data/soplang-nlu/brainvss/e1/v24/train.texts.json"},
+  "baseVerdicts": {"type": "path", "default": "../runs/soplang-nlu/eval-results/2026-12-06-noise-revisit/scratch/verdicts-c23.jsonl"},
+  "minGain": {"type": "number", "default": 0.005},
+  "localData": {"type": "path", "default": "../local-data/soplang-nlu", "doc": "the local data folder, SOP_NLU_LOCAL_DATA (this default is the one of lib/local-paths.mjs, relative to the repository root)"},
+  "runs": {"type": "path", "default": "../runs/soplang-nlu/eval-results", "doc": "the runs folder, SOP_NLU_RUNS (this default is the one of lib/local-paths.mjs, relative to the repository root)"}
 }
 ```
 
@@ -68,7 +70,7 @@ pworker wait gpu-...     # exits 0 when done, 1 failed, 2 cancelled, 3 stalled
 ## step judge-selector
 
 ```json
-{"kind": "syntax-hybrid-judge", "params": {"todo": ".local-data/brainvss/reranker/${tag}/seg-todo.jsonl", "work": "${work}/judge/seg-sel", "log": "${work}/logs/judge-seg-sel.log"}}
+{"kind": "syntax-hybrid-judge", "params": {"todo": "${localData}/brainvss/reranker/${tag}/seg-todo.jsonl", "work": "${work}/judge/seg-sel", "log": "${work}/logs/judge-seg-sel.log"}}
 ```
 
 ## step selector-features
@@ -80,8 +82,8 @@ pworker wait gpu-...     # exits 0 when done, 1 failed, 2 cancelled, 3 stalled
 ## step selector-fit
 
 ```json
-{"kind": "selector-fit", "params": {"scored": ".local-data/brainvss/reranker/${tag}/derived/fit.scored.jsonl", "verdicts": ".local-data/brainvss/reranker/${tag}/seg-verdicts.jsonl",
-  "fit": ".local-data/brainvss/reranker/${tag}/fit.json", "model": ".local-data/brainvss/model/${run}-slim", "log": "${work}/logs/fit-sel.log"}}
+{"kind": "selector-fit", "params": {"scored": "${localData}/brainvss/reranker/${tag}/derived/fit.scored.jsonl", "verdicts": "${localData}/brainvss/reranker/${tag}/seg-verdicts.jsonl",
+  "fit": "${localData}/brainvss/reranker/${tag}/fit.json", "model": "${localData}/brainvss/model/${run}-slim", "log": "${work}/logs/fit-sel.log"}}
 ```
 
 ## step chooser-pools
@@ -93,7 +95,7 @@ pworker wait gpu-...     # exits 0 when done, 1 failed, 2 cancelled, 3 stalled
 ## step judge-chooser
 
 ```json
-{"kind": "syntax-hybrid-judge", "params": {"todo": ".local-data/brainvss/ensemble-${tag}/seg-todo.jsonl", "work": "${work}/judge/seg-ens", "log": "${work}/logs/judge-seg-ens.log"}}
+{"kind": "syntax-hybrid-judge", "params": {"todo": "${localData}/brainvss/ensemble-${tag}/seg-todo.jsonl", "work": "${work}/judge/seg-ens", "log": "${work}/logs/judge-seg-ens.log"}}
 ```
 
 ## step chooser-features
@@ -105,22 +107,22 @@ pworker wait gpu-...     # exits 0 when done, 1 failed, 2 cancelled, 3 stalled
 ## step chooser-fit
 
 ```json
-{"kind": "chooser-fit", "params": {"scored": ".local-data/brainvss/ensemble-${tag}/fit.scored.jsonl", "verdictsList": ".local-data/brainvss/ensemble-${tag}/chooser-verdicts.txt",
-  "out": "${work}/fit-ens-${tag}.json", "model": ".local-data/brainvss/model/${run}-slim", "log": "${work}/logs/fit-ens.log"}}
+{"kind": "chooser-fit", "params": {"scored": "${localData}/brainvss/ensemble-${tag}/fit.scored.jsonl", "verdictsList": "${localData}/brainvss/ensemble-${tag}/chooser-verdicts.txt",
+  "out": "${work}/fit-ens-${tag}.json", "model": "${localData}/brainvss/model/${run}-slim", "log": "${work}/logs/fit-ens.log"}}
 ```
 
 ## step read-alone
 
 ```json
-{"kind": "official-v3-read", "params": {"model": "/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/model/${run}-slim", "variant": "alone",
-  "work": ".local-data/brainvss/${tag}-eval", "reader": "eval-results/2026-12-04-official-3/readers/brainvss-${tag}-cut.jsonl"}}
+{"kind": "official-v3-read", "params": {"model": "${localData}/brainvss/model/${run}-slim", "variant": "alone",
+  "work": "${localData}/brainvss/${tag}-eval", "reader": "${runs}/2026-12-04-official-3/readers/brainvss-${tag}-cut.jsonl"}}
 ```
 
 ## step read-ens
 
 ```json
-{"kind": "official-v3-read", "params": {"model": "/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/model/${run}-slim", "variant": "ens",
-  "work": ".local-data/brainvss/${tag}-eval", "reader": "eval-results/2026-12-04-official-3/readers/brainvss-${tag}-ens-paren-line.jsonl"}}
+{"kind": "official-v3-read", "params": {"model": "${localData}/brainvss/model/${run}-slim", "variant": "ens",
+  "work": "${localData}/brainvss/${tag}-eval", "reader": "${runs}/2026-12-04-official-3/readers/brainvss-${tag}-ens-paren-line.jsonl"}}
 ```
 
 ## step official-todo
@@ -163,5 +165,5 @@ pworker wait gpu-...     # exits 0 when done, 1 failed, 2 cancelled, 3 stalled
 ## step install
 
 ```json
-{"kind": "cpu-command", "params": {"command": "ln -sfn ${run}-slim .local-data/brainvss/model/current && ln -sfn ${run}-slim .local-data/brainvss/model/combvss-current", "memGiB": 1}}
+{"kind": "cpu-command", "params": {"command": "ln -sfn ${run}-slim ${localData}/brainvss/model/current && ln -sfn ${run}-slim ${localData}/brainvss/model/combvss-current", "memGiB": 1}}
 ```

@@ -10,6 +10,9 @@ forms) and per message length. Step 0 is checked to read exactly as the model wi
   python msgstar_probe.py <run dir> <records prefix (train)> <out.json> [--n 4000] [--epochs 2] [--bs 64] [--lr 0.003]
                           [--decay 0.8] [--max 0] [--threads 4] [--dev-n 0]
 CPU only (CUDA_VISIBLE_DEVICES="")."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, math, os, sys, time
 os.environ['CUDA_VISIBLE_DEVICES'] = ''
 import numpy as np, torch

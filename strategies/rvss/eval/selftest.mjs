@@ -1,5 +1,5 @@
 // A test of evaluate-dev.mjs and evaluate-benchmark.mjs on small fake outputs whose answers are known by
-// construction, and a check that the two scripts count alike. Writes only into .local-data/rvss/eval/selftest/.
+// construction, and a check that the two scripts count alike. Writes only into $SOP_NLU_LOCAL_DATA/rvss/eval/selftest/.
 //   node strategies/rvss/eval/selftest.mjs        (about 45 s)
 import assert from 'node:assert/strict'
 import {mkdirSync, writeFileSync, readFileSync} from 'node:fs'

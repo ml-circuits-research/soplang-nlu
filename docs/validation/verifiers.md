@@ -35,7 +35,7 @@ Details: [verifier/README.md](../../tests/benchmark/syntax/verifier/README.md) (
 | Input | The message, then the circuit in normal form, at most 1,024 tokens. |
 | Training | Every judged circuit of the registry, plus one program-made corruption of about one accepted circuit in four. |
 | Speed | About 540 circuits/s on the GPU, about 15/s on the CPU (4 threads). |
-| Model file | `.local-data/verifier/models/final/` (not in git). |
+| Model file | `$SOP_NLU_LOCAL_DATA/verifier/models/final/` (not in git). |
 
 **Measured on fresh e**, with a model trained without the fresh-e texts (spaCy / rVSS circuits):
 

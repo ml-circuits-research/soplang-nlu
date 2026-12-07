@@ -109,7 +109,7 @@ This calls the formalizer's engine directly, so the reader's check of the circui
 ## Run a formalizer over a sample
 
 ```sh
-S=eval-results/2026-11-27-syntax-benchmark-random
+S=$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random
 node tests/benchmark/syntax/run.mjs <scratch>/try \
   --only spacy --limit 50 --sample $S/sample.json.gz
 ```
@@ -127,7 +127,7 @@ Leave out `--limit` to run the whole sample. Every option is in [Benchmark tools
 ## Pitfalls
 
 - **The package is private.** `import … from 'soplang-nlu'` works only in code inside a checkout of `soplang-nlu`, or after installing the package from a local path.
-- **`run.mjs` without `--sample` runs the earlier fixed sample** (`eval-results/2026-11-26-fresh-locked-one-percent`). The formalizers were tuned on it, so it measures nothing new.
+- **`run.mjs` without `--sample` runs the earlier fixed sample** (`docs/results/2026-11-26-fresh-locked-one-percent`). The formalizers were tuned on it, so it measures nothing new.
 - **`run.mjs` removes `SOP_KNOWLEDGE_DIR`** and drops a `knowledgeDir` option before a formalizer loads. A formalizer that needs the knowledge repository fails there, by design.
 
 Next: [Run the tests](run-tests.md) · Up: [How-to guides](README.md)

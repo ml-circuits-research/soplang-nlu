@@ -39,10 +39,10 @@ Every text is checked against all evaluation texts (whole and sentence by senten
 | v17 (c18) | v15 plus about 21,500 pieces cut by code from the gold circuits, computed at build time (not stored). Real pieces 70.3%, normal text 71.4%. |
 | v20 (c20, planned) | v16ns plus real-text segments and pieces whose circuits the qa-formaliser wrote with one engine (local Qwen4 or DeepSeek), kept when schema-valid, no judge. Build scripts ready, not built or trained on 2026-12-05. |
 
-Details: [real-segments dev set](../../eval-results/2026-12-04-real-segments-dev/README.md) ·
-[c11](../../eval-results/2026-12-04-v12-real-segments/README.md) ·
-[long labels](../../eval-results/2026-12-05-long-labels/README.md) ·
-[pieces](../../eval-results/2026-12-05-pieces-c17/README.md) · [c18](../../eval-results/2026-12-05-c18/README.md).
+Details: [real-segments dev set](../results/2026-12-04-real-segments-dev/README.md) ·
+[c11](../results/2026-12-04-v12-real-segments/README.md) ·
+[long labels](../results/2026-12-05-long-labels/README.md) ·
+[pieces](../results/2026-12-05-pieces-c17/README.md) · [c18](../results/2026-12-05-c18/README.md).
 
 ## How the long labels were made (v15)
 
@@ -93,7 +93,7 @@ c18 then tested pieces cut by code from the circuit and merged to 20 words: leve
 
 So the labels are not the ceiling, but the measurement is noisy: NLU 91.0% mixes two judges, and with DeepSeek alone
 c17ns would score about 95% without any change. Gains under about 2 points cannot be told from noise until one judge
-and written conventions are used ([label ceiling](../../eval-results/2026-12-05-ceiling/README.md)).
+and written conventions are used ([label ceiling](../results/2026-12-05-ceiling/README.md)).
 
 Known label doubts:
 

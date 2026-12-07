@@ -8,16 +8,17 @@
 // Two phases (order.mjs): rVSS has decoded the candidates (the first 600 of every bin x state group by a random rank);
 // the cell sizes are estimated from them, and a cell's sample is the first n_cell candidates by rank that fall in it,
 // a simple random sample of the cell. The sampling weight N_cell / n_cell is recomputed by calibrate.py from the
-// whole decoded population. Writes .local-data/calibrate/strata.json, eval-results/2026-11-28-calibration/sample.jsonl and the
-// judge parts eval-results/2026-11-28-calibration/parts/part-XX.csv (n, text, sop; the rows shuffled across strata).
+// whole decoded population. Writes $SOP_NLU_LOCAL_DATA/calibrate/strata.json, $SOP_NLU_RUNS/2026-11-28-calibration/sample.jsonl and the
+// judge parts $SOP_NLU_RUNS/2026-11-28-calibration/parts/part-XX.csv (n, text, sop; the rows shuffled across strata).
 import {createReadStream, readFileSync, writeFileSync, mkdirSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {createHash} from 'node:crypto'
 import {packageRoot, writeCsv, readArguments, normalForm} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const args = readArguments(process.argv.slice(2)).named
 const size = Number(args.size ?? 3000), seed = args.seed ?? 'calibration-2026-11-28', parts = Number(args.parts ?? 20)
-const dir = packageRoot + '/.local-data/calibrate', results = packageRoot + '/eval-results/2026-11-28-calibration'
+const dir = LOCAL_DATA + '/calibrate', results = RUNS + '/2026-11-28-calibration'
 export const EDGES = [0, 0.5, 0.8, 0.9, 0.95, 0.97, 0.98, 0.985, 0.99, 0.995, 0.998, 1.0001]
 // relative share of the sample per bin: more where the curve matters (the high bins near a labelling threshold)
 const BIN_WEIGHT = [0.8, 0.8, 1, 1, 1.2, 1.3, 1.3, 1.4, 1.4, 1.4, 1.4]

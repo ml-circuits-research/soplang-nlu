@@ -4,7 +4,7 @@ This page tests the owner's three hypotheses about E1c's grouping gap against th
 fresh sample f. It gives a verdict on each, names the root cause that the counts point to, and proposes fixes. Kind:
 Explanation (diagnosis). Written by the Opus root-cause agent on 2026-11-30, alongside the Fable agent's
 [ROOT-CAUSE.md](ROOT-CAUSE.md), which covers the first-divergence classification and the oracle checks. Scripts are in
-[rootcause-opus/](rootcause-opus/); data is in `.local-data/brainvss/rootcause-opus/`.
+[rootcause-opus/](rootcause-opus/); data is in `$SOP_NLU_LOCAL_DATA/brainvss/rootcause-opus/`.
 
 Short names used on this page:
 
@@ -379,7 +379,7 @@ context.**
 Each run is one epoch from e1c (v3 records, bs 128, lr 0.005), trained through `rootcause-opus/night.sh`. Teacher
 forcing comes from train.py's evaluation. Free running is greedy (beam 1), decoded with today's decode.py; the e1c
 baseline decoded the same way reproduces the README's numbers. `compare_night.py` writes the table to
-`.local-data/brainvss/rootcause-opus/night-compare.md`. The linear readout of the pair codes (`--pairlin`) was dropped
+`$SOP_NLU_LOCAL_DATA/brainvss/rootcause-opus/night-compare.md`. The linear readout of the pair codes (`--pairlin`) was dropped
 before it ran, because both agents' probes found that it adds nothing.
 
 | run | split | premature | missed | close wrong | open wrong (gold none / gold opens) | moves right | messages with every move right | free: exact | free: grouping | free: word keys |
@@ -433,18 +433,18 @@ as rVSS counts decisions. Free: greedy, exact circuit, grouping exact and word k
 ## Reproduce
 
 ```sh
-P=/home/salboaie/nlp-venv/bin/python; O=.local-data/brainvss/rootcause-opus; R=.local-data/brainvss/e1/runs/e1c-s1
+P=/home/salboaie/nlp-venv/bin/python; O=$SOP_NLU_LOCAL_DATA/brainvss/rootcause-opus; R=$SOP_NLU_LOCAL_DATA/brainvss/e1/runs/e1c-s1
 export CUDA_VISIBLE_DEVICES=
-$P strategies/brainvss/e1/rootcause-opus/anatomy.py $R .local-data/brainvss/e1/v3/fresh-f $O/anatomy-e1c-ff.npz
+$P strategies/brainvss/e1/rootcause-opus/anatomy.py $R $SOP_NLU_LOCAL_DATA/brainvss/e1/v3/fresh-f $O/anatomy-e1c-ff.npz
 $P strategies/brainvss/e1/rootcause-opus/analyze_anatomy.py $O/anatomy-e1c-ff.npz $O/anatomy-e1c-ff.json
 $P strategies/brainvss/e1/rootcause-opus/strata.py $O/anatomy-e1c-ff.npz $O/anatomy-strata.json
-$P strategies/brainvss/e1/rootcause-opus/gradcheck.py $R .local-data/brainvss/e1/v3/fresh-f $O/gradcheck-e1c-ff.json --limit 480
-$P strategies/brainvss/e1/rootcause-opus/h3count.py .local-data/brainvss/b1/fresh-f.jsonl $O/h3count.json \
-  e1c=.local-data/brainvss/e1/decode/e1c-s1-fresh-f-b8n-decoded.jsonl rvss=.local-data/brainvss/rootcause/rvss-nf.moves.jsonl
-$P strategies/brainvss/e1/rootcause-opus/probe2.py $R .local-data/brainvss/e1/v3/train .local-data/brainvss/e1/v3/fresh-f $O/probe2-e1c.json --train-msgs 2500
-$P strategies/brainvss/e1/rootcause-opus/kinds_compare.py $R .local-data/brainvss/b3/runs/heldout-e8/model.pt .local-data/brainvss/e1/v3/fresh-f $O/kinds-compare.json
-$P strategies/brainvss/e1/rootcause-opus/kindprobe.py $R .local-data/brainvss/e1/v3/fresh-f $O/kindprobe-e1c.json
-$P strategies/brainvss/e1/rootcause-opus/drift.py .local-data/rvss/model/distill19s.jsonl .local-data/brainvss/b1/fresh-f.jsonl $O/drift.json
+$P strategies/brainvss/e1/rootcause-opus/gradcheck.py $R $SOP_NLU_LOCAL_DATA/brainvss/e1/v3/fresh-f $O/gradcheck-e1c-ff.json --limit 480
+$P strategies/brainvss/e1/rootcause-opus/h3count.py $SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl $O/h3count.json \
+  e1c=$SOP_NLU_LOCAL_DATA/brainvss/e1/decode/e1c-s1-fresh-f-b8n-decoded.jsonl rvss=$SOP_NLU_LOCAL_DATA/brainvss/rootcause/rvss-nf.moves.jsonl
+$P strategies/brainvss/e1/rootcause-opus/probe2.py $R $SOP_NLU_LOCAL_DATA/brainvss/e1/v3/train $SOP_NLU_LOCAL_DATA/brainvss/e1/v3/fresh-f $O/probe2-e1c.json --train-msgs 2500
+$P strategies/brainvss/e1/rootcause-opus/kinds_compare.py $R $SOP_NLU_LOCAL_DATA/brainvss/b3/runs/heldout-e8/model.pt $SOP_NLU_LOCAL_DATA/brainvss/e1/v3/fresh-f $O/kinds-compare.json
+$P strategies/brainvss/e1/rootcause-opus/kindprobe.py $R $SOP_NLU_LOCAL_DATA/brainvss/e1/v3/fresh-f $O/kindprobe-e1c.json
+$P strategies/brainvss/e1/rootcause-opus/drift.py $SOP_NLU_LOCAL_DATA/rvss/model/distill19s.jsonl $SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl $O/drift.json
 strategies/brainvss/e1/rootcause-opus/night.sh e1c-cont-s1 e1c-gm1024-s1     # GPU via tools/gpu-run.sh, then greedy decodes
 strategies/brainvss/e1/rootcause-opus/relax.sh e1c-s1                        # decode.py --relax-head
 $P strategies/brainvss/e1/rootcause-opus/compare_night.py $O/night-compare.md e1c-s1 e1c-cont-s1 e1c-gm1024-s1

@@ -18,7 +18,7 @@ not counted as any process's memory, so the kernel cannot see which job is respo
 | Under memory pressure the job dies, not the machine | `gpu-run.sh` gives the job `oom_score_adj` 1000 |
 | A watchdog stops the newest GPU job below 15 GB available | `tools/memory-watchdog.sh`, started once per boot |
 | Decoding and measuring run on the CPU | the rVSS worker's default device is `cpu` |
-| Large models and environments never live in `/tmp` | `/tmp` is emptied at every restart; use `~/models/` or `.local-data/` |
+| Large models and environments never live in `/tmp` | `/tmp` is emptied at every restart; use `~/models/` or `$SOP_NLU_LOCAL_DATA` |
 
 ## The local LLM server (holds the GPU lock while it runs)
 
@@ -31,7 +31,7 @@ not counted as any process's memory, so the kernel cannot see which job is respo
 | --- | --- |
 | It holds the GPU lock for as long as it runs | it starts through `gpu-run.sh`; **stop it before any training**, or the training waits |
 | It does not start while another GPU job runs | `start` refuses when the lock is taken; `start --wait` queues for it |
-| Fixed memory | context 32k tokens, one slot, host prompt cache off (`--cache-ram 0`); measured flat over 200 requests (eval-results/2026-12-05-local-qwen4) |
+| Fixed memory | context 32k tokens, one slot, host prompt cache off (`--cache-ram 0`); measured flat over 200 requests (docs/results/2026-12-05-local-qwen4) |
 | The watchdog can stop it | it is registered like any `gpu-run.sh` job, first in line for the out-of-memory killer |
 | Stop kills only the server | `stop` sends SIGTERM to the exact PID in `local-llm/run/server.pid`, SIGKILL after 30 s |
 

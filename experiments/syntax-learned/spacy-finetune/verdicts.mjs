@@ -2,10 +2,11 @@
 // scratchpad/vss-registry.mjs: a circuit is accepted or rejected when its core matches a circuit judged in
 // the run (L8 = accepted), a line of the registry, or the label of the message (now, or before the run).
 import {readFileSync, readdirSync, existsSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {normalForm, readRegistry, lookup, readLabels, readLabelsBefore} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 export {normalForm}
-const round = 'eval-results/2026-11-27-syntax-benchmark-random'
+const round = RUNS + '/2026-11-27-syntax-benchmark-random'
 const lines = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
 
 export function openVerdicts() {

@@ -26,7 +26,7 @@ absolute numbers (few such words in dev), and most of it comes from the neighbou
 | `run.sh` | everything, in order |
 | `results/` | copies of the small outputs: `tables.md` (all tables), `results.jsonl` (every probe), `vectors.json`, `neighbours.txt`, `probe-data.json`, `tokens.count.json` |
 
-Large files are in `.local-data/brainvss/dist/` (not in git): `tokens.txt`, `vocab.json`, `vec64.f16.npy`,
+Large files are in `$SOP_NLU_LOCAL_DATA/brainvss/dist/` (not in git): `tokens.txt`, `vocab.json`, `vec64.f16.npy`,
 `vec128.f16.npy`, `probe-fit.npz`, `probe-dev.npz`, `probes/`.
 
 ## Commands
@@ -34,7 +34,7 @@ Large files are in `.local-data/brainvss/dist/` (not in git): `tokens.txt`, `voc
 ```sh
 strategies/brainvss/dist/run.sh            # all: tokens (17 s), vectors (33 s), probe data (17 s), 165 probes (about 50 min, 4 processes of 1 thread)
 strategies/brainvss/dist/run.sh probes     # only the probes and the tables
-CUDA_VISIBLE_DEVICES= /home/salboaie/nlp-venv/bin/python strategies/brainvss/dist/backoff.py .local-data/brainvss/dist 64   # the trigram check
+CUDA_VISIBLE_DEVICES= /home/salboaie/nlp-venv/bin/python strategies/brainvss/dist/backoff.py $SOP_NLU_LOCAL_DATA/brainvss/dist 64   # the trigram check
 ```
 
 Every Python step runs with `CUDA_VISIBLE_DEVICES=` (CPU). Peak memory: 2.5 GB (vectors), 1.8 GB (probe data), 1 GB
@@ -85,9 +85,9 @@ words but come out close ("Delete" next to "Cancel", "Change", "Move", ...).
 
 ## Step 2: the probe data
 
-**Labels.** As E1's records (`e1/rootcause/v6.sh`): the oracle's moves in `.local-data/rvss/model/distill19s.jsonl`
+**Labels.** As E1's records (`e1/rootcause/v6.sh`): the oracle's moves in `$SOP_NLU_LOCAL_DATA/rvss/model/distill19s.jsonl`
 (rVSS's export, `strategies/rvss/model/export.mjs`), without the fresh-f texts; E1's dev split is the messages with
-sha1(text) mod 100 = 0, i.e. `.local-data/brainvss/e1/dev.jsonl`. The moves are replayed with rVSS's `State`
+sha1(text) mod 100 = 0, i.e. `$SOP_NLU_LOCAL_DATA/brainvss/e1/dev.jsonl`. The moves are replayed with rVSS's `State`
 (`strategies/rvss/model/core.py`, imported unchanged).
 
 **Sets.** Fitting: the E1 training messages with sha1(text) mod 100 in 1..25: 60,527 messages, 735,423 words (3

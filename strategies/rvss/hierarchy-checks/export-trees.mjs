@@ -2,11 +2,12 @@
 // Per message: words (lowercased), wires [{t: type/form, amb, w: [[pos, key]], c: [[key, child]], p: [[key, target]], a: anchor}], top [ids].
 // Sample: every label of 25+ words, plus a deterministic random sample of the rest (argv[2], default 6000).
 import {writeFileSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit, validateSyntax, wordsOf} = await import(root + 'lib/syntax.mjs')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 const want = Number(process.argv[2] ?? 6000)
 const all = [...readLabels(process.env.SYNTACTIC_DIR || undefined)].filter(([text]) => !bench.has(norm(text)))   // SYNTACTIC_DIR: frozen snapshot; TREES_OUT: output path; argv[2] = 'all' keeps every label
 let seed = 777; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648

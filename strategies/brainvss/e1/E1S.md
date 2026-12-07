@@ -15,7 +15,7 @@ Short names:
 | G1, G2 | the gates' two pair memories: 256-slot key-value memories over the bound codes (opener kind ⊗ incoming kind ⊗ distance) and (previous member ⊗ incoming kind ⊗ distance) |
 | screen | a fine-tune from e1l-k3 on records v4 for 470 steps (batch 128, OneCycle schedule, max lr 0.005; a quarter of an epoch) |
 | base | the same screen with nothing new (run `e1s-base`): every variant is compared with it at an equal budget |
-| dev500 | a fixed random subset of 500 messages of the dev split (the 2,443 messages never trained on): `.local-data/brainvss/e1/dev500.jsonl`, made once with `random.Random(20261130)` |
+| dev500 | a fixed random subset of 500 messages of the dev split (the 2,443 messages never trained on): `$SOP_NLU_LOCAL_DATA/brainvss/e1/dev500.jsonl`, made once with `random.Random(20261130)` |
 | dev table | the teacher-forced decisions on the whole dev split (train.py's evaluation, `rootcause/tftable.py`) |
 | grouping, exact | grouping: the multiset of the wires' word sets equals the label's; exact: the circuit equals the label's (`measure.py`) |
 
@@ -40,7 +40,7 @@ as the stack parts). `model.py`: `E1(..., starread=P)`, `star_gates`, `star_of`;
 cumulative sum over the batch's rows (the members as they stand, records v4); `decode.py` `view()` builds the same star
 from `live_members`. 115k parameters for P = 4.
 
-Parity: `rootcause/context_check.py --data .local-data/brainvss/e1/v4` on a copy of e1l-k3 with the module switched on
+Parity: `rootcause/context_check.py --data $SOP_NLU_LOCAL_DATA/brainvss/e1/v4` on a copy of e1l-k3 with the module switched on
 (u = 3): on 60 fresh-f messages, the same members at every gate decision; largest score difference 0.031, median 0.0001.
 
 | Flag | Default | Where |
@@ -108,14 +108,14 @@ RUN-PROTOCOL.md on the new base.
 
 ## Files and commands
 
-Data (git-ignored): `.local-data/brainvss/e1/screens/` (decodes, measures, `e1s.log`), runs
-`.local-data/brainvss/e1/runs/e1s-base`, `e1s-star4` (`result.json`; `e1s-base/tf-dev.json` is its whole-dev table).
+Data (git-ignored): `$SOP_NLU_LOCAL_DATA/brainvss/e1/screens/` (decodes, measures, `e1s.log`), runs
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/runs/e1s-base`, `e1s-star4` (`result.json`; `e1s-base/tf-dev.json` is its whole-dev table).
 
 ```sh
-S=strategies/brainvss/e1/rootcause; E=.local-data/brainvss/e1/runs
+S=strategies/brainvss/e1/rootcause; E=$SOP_NLU_LOCAL_DATA/brainvss/e1/runs
 $S/e1s.sh "e1s-base:470:" "e1s-star4:470:--starread 4"     # screens: train (GPU queue), decode on dev500 (CPU)
 $S/screen.sh tf e1s-base                                    # the whole-dev teacher-forced table of a trained run
 $S/screen.sh table $E/e1s-base $E/e1s-star4                 # the dev table
-python $S/paired.py .local-data/brainvss/e1/dev500.jsonl .local-data/brainvss/e1/screens/e1s-base-dev500-b1 .local-data/brainvss/e1/screens/e1s-star4-dev500-b1
+python $S/paired.py $SOP_NLU_LOCAL_DATA/brainvss/e1/dev500.jsonl $SOP_NLU_LOCAL_DATA/brainvss/e1/screens/e1s-base-dev500-b1 $SOP_NLU_LOCAL_DATA/brainvss/e1/screens/e1s-star4-dev500-b1
 $S/screen.sh decode e1l-k3 rekey --relax-head --rekey-head  # S2
 ```

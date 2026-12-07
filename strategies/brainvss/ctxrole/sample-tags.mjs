@@ -1,4 +1,4 @@
-// The word roles of the 150 rejected c17ns pieces of eval-results/2026-12-05-c17ns-diagnosis/sample.jsonl, for measuring
+// The word roles of the 150 rejected c17ns pieces of $SOP_NLU_RUNS/2026-12-05-c17ns-diagnosis/sample.jsonl, for measuring
 // the tagger where c17ns goes wrong (tagger.py sample). Per text: the reader's words and gap atoms, the roles that the
 // c17ns circuit gives each word, and, where the judge accepted spaCy's reading of the same text (sample field spacy),
 // the roles of that accepted reading (readers/spacy-lab.jsonl of official v3): the reference. Roles as build-data.mjs.
@@ -7,9 +7,10 @@
 import {readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {readerInput, validateSyntax, parseCircuit} from '../../../lib/syntax.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../../..')
-const run = join(nlu, 'eval-results/2026-12-04-official-3')
+const run = join(RUNS, '2026-12-04-official-3')
 const lines = f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const spacy = new Map(lines(join(run, 'readers/spacy-lab.jsonl')).map(o => [o.text, o.sop]))
 function roles(text, sop) {
@@ -26,7 +27,7 @@ function roles(text, sop) {
   return tags
 }
 const out = []
-for (const o of lines(join(nlu, 'eval-results/2026-12-05-c17ns-diagnosis/sample.jsonl'))) {
+for (const o of lines(join(RUNS, '2026-12-05-c17ns-diagnosis/sample.jsonl'))) {
   const inp = readerInput(o.text)
   out.push({k: o.k, text: o.text, cause: o.cause, prose: o.prose, words: inp.words, gaps: inp.gaps.map(g => g.slice(0, 3)),
     c17ns: roles(o.text, o.sop), spacy: o.spacy === 'accepted' ? roles(o.text, spacy.get(o.text)) : null})

@@ -26,6 +26,9 @@ stream, the parts' circuits from these readings (twice the reading time; stable 
   mode separate: every message read alone by Pilot.read (the strategy's own reading), {id, mode, messages: [{nodes}]}
   mode whole: the whole text as one input, no cut (one window), stopped after --timeout seconds
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, os, re, sys, time, resource
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../..'))
@@ -245,7 +248,7 @@ def main():
     src, dst = a[0], a[1]
     opt = lambda name, d=None: a[a.index('--' + name) + 1] if '--' + name in a else d
     mode = opt('mode', 'stream')
-    model = opt('model', os.path.join(REPO, '.local-data/rvss/model/current'))
+    model = opt('model', os.path.join(LOCAL_DATA, 'rvss/model/current'))
     configs = []
     for c in opt('configs', 'k=4,m=1').split(';'):
         kv = dict(x.split('=') for x in c.split(','))

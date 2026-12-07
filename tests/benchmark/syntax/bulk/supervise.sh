@@ -5,14 +5,15 @@
 # readers wrote; no more write steps). Budget (owner 2026-11-30): judge steps after step 02 hold at most BUDGET rows in
 # all (default 170,000, the Codex window minus a 10% reserve); then no step starts and the in-flight ones are finished. When a lane's step ends, the step is published (judge:
 # publish-opus.mjs --keep-judged, write: publish-written.mjs), committed in webmeet-dataset, recorded in
-# .local-data/bulk-general/codex/steps.log, and the lane starts the next step of at most 50,000 rows. Every hour the
-# auto-labels of newly routed chunks are written (route.mjs apply) and committed, then (once .local-data/bulk-general/
+# $SOP_NLU_LOCAL_DATA/bulk-general/codex/steps.log, and the lane starts the next step of at most 50,000 rows. Every hour the
+# auto-labels of newly routed chunks are written (route.mjs apply) and committed, then (once $SOP_NLU_LOCAL_DATA/bulk-general/
 # codex/picks-on exists) the provisional picks of the other read messages (pick.mjs apply, accepted_by pick). One label tool runs at a time.
 # When a step folder has STOP (Codex usage limit), the step is published and committed, no step starts any more and
 # the supervisor ends once both lanes are idle. It also ends when there is nothing left to give Codex.
 # Never push (the coordinator pushes). The pick provenance (provisional/*.jsonl) is local only (git-ignored): never added.
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 BUDGET=${BUDGET:-170000}
-R=/home/salboaie/work/sopworlds/soplang-nlu; W=$R/../webmeet-dataset; D=$R/.local-data/bulk-general; C=$D/codex; B=$R/tests/benchmark/syntax/bulk
+R=/home/salboaie/work/sopworlds/soplang-nlu; W=$R/../webmeet-dataset; D=$SOP_NLU_LOCAL_DATA/bulk-general; C=$D/codex; B=$R/tests/benchmark/syntax/bulk
 LOG=$C/supervise.log; NODE="node --max-old-space-size=24000"
 TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 cd $R

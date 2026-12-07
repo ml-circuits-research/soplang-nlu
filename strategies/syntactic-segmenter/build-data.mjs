@@ -17,6 +17,7 @@ import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {loadEvalTexts} from '../cutter/eval-texts.mjs'
 import {splitOf} from '../cutter/build-dataset.mjs'
 import {wordLabels, loadExcluded, norm, files} from './labels.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntax/train')
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
@@ -62,7 +63,7 @@ if (opt('shard') === undefined) {
   const excluded = loadExcluded(), evalTexts = loadEvalTexts()
   // the tiny cutter's split: its dev and test texts, and the source ids of real segments
   const cutterSplit = new Map()
-  for (const s of ['dev', 'test']) { const f = join(nlu, `.local-data/cutter/from-circuits/data/${s}.jsonl`); if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n')) if (l) cutterSplit.set(norm(JSON.parse(l).text), s) }
+  for (const s of ['dev', 'test']) { const f = join(LOCAL_DATA, `cutter/from-circuits/data/${s}.jsonl`); if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n')) if (l) cutterSplit.set(norm(JSON.parse(l).text), s) }
   const seg = join(syn, 'general/real-segments'), src = new Map()
   for (const f of [join(seg, 'sources.jsonl'), join(seg, 'qa-pipeline/sources.jsonl')]) for (const l of readFileSync(f, 'utf8').split('\n')) if (l.trim()) { const o = JSON.parse(l); src.set(o.row, o) }
   const lines = [], seen = new Set(); let rows = 0, dropped = 0, bad = 0

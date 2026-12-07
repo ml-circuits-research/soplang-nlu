@@ -6,6 +6,7 @@
 import {createReadStream, createWriteStream, readFileSync, writeFileSync} from 'node:fs'
 import {createGunzip, gunzipSync} from 'node:zlib'
 import {createInterface} from 'node:readline'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readerInput, validateSyntax} = await import(root + 'lib/syntax.mjs')
 const {writeNodes} = await import(root + 'strategies/rvss/writer.mjs')
@@ -13,7 +14,7 @@ const [cmd, a, b, c3] = process.argv.slice(2)
 export const input = readerInput      // lib/syntax.mjs: words and the marks between them (abbreviation dots left out)
 if (cmd === 'inputs-dev') {
   const out = createWriteStream(a); let n = 0
-  for await (const l of createInterface({input: createReadStream(root + '.local-data/rvss/distill.jsonl.gz').pipe(createGunzip())})) {
+  for await (const l of createInterface({input: createReadStream(LOCAL_DATA + '/rvss/distill.jsonl.gz').pipe(createGunzip())})) {
     const o = JSON.parse(l); if (o.split !== 'dev-B') continue
     out.write(JSON.stringify({text: o.text, file: o.file, row: o.row, split: o.split, ...input(o.text)}) + '\n'); n++ }
   out.end(); console.log(n)
@@ -24,7 +25,7 @@ if (cmd === 'inputs-dev') {
     out.write(JSON.stringify({text: o.text, file: o.file, row: o.row, split: o.split, ...input(o.text)}) + '\n'); n++ }
   out.end(); console.log(n)
 } else if (cmd === 'inputs-bench') {
-  const s = JSON.parse(gunzipSync(readFileSync(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz')))
+  const s = JSON.parse(gunzipSync(readFileSync(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz')))
   writeFileSync(a, s.map(o => JSON.stringify({id: o.id, text: o.text, ...input(o.text)})).join('\n') + '\n'); console.log(s.length)
 } else if (cmd === 'write') {
   const out = createWriteStream(b); const c = {}

@@ -14,12 +14,15 @@ whose label matches (or does not match) another regex, and prints samples with t
 
 Regexes are Python, case-insensitive unless --case. --sop/--nosop are tried on the primary label only.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, collections, csv, json, os, re, sys
 
 ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'
-DIST = ROOT + '/.local-data/rvss/model/distill21s.jsonl'
+DIST = LOCAL_DATA + '/rvss/model/distill21s.jsonl'
 DATA = '/home/salboaie/work/sopworlds/webmeet-dataset/syntax/train/'
-OUT = ROOT + '/.local-data/brainvss/rootcause128/train-labels.jsonl'
+OUT = LOCAL_DATA + '/brainvss/rootcause128/train-labels.jsonl'
 
 
 def build(a):

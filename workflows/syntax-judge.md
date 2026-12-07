@@ -1,7 +1,7 @@
 # syntax-judge
 
 The owner's judging scheme for syntax circuits (2026-12-06) as a pworker task. It replaces the steps of
-`eval-results/2026-12-06-noise-revisit/hybrid-judge.sh` and runs them as phases of one durable pworker job. The
+`run-scripts/2026-12-06-noise-revisit/hybrid-judge.sh` and runs them as phases of one durable pworker job. The
 job can be paused and resumed, its model requests count on the job, and its progress shows in `pworker status`.
 
 Each pair `{text, sop[, core, form]}` goes through these phases:
@@ -34,8 +34,8 @@ The work folder is the task's working directory. It must hold the pairs file, an
 judges' raw answers and `counts.json`.
 
 ```bash
-mkdir -p eval-results/2026-12-08-x/judge/seg && cp pairs.jsonl eval-results/2026-12-08-x/judge/seg/
-pworker job submit workflows/syntax-judge.md --purpose sop:syntax-judge --cwd eval-results/2026-12-08-x/judge/seg \
+mkdir -p $SOP_NLU_RUNS/2026-12-08-x/judge/seg && cp pairs.jsonl $SOP_NLU_RUNS/2026-12-08-x/judge/seg/
+pworker job submit workflows/syntax-judge.md --purpose sop:syntax-judge --cwd $SOP_NLU_RUNS/2026-12-08-x/judge/seg \
   --input '{"pairs": "pairs.jsonl", "run": "2026-12-08-hybrid-x-seg", "mode": "--store", "deepseek": false}' --upstream qwen
 pworker wait job-...
 ```

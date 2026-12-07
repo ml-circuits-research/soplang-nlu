@@ -15,7 +15,7 @@ test split against its 81.8%.
 
 On official v3 the installed brainVSS accepts 42.0% of real pieces of 21-40 words and 14.0% of 41+ words; spaCy
 67.7% and 35.5%. Per decision brainVSS stays accurate on long sentences, but a long sentence needs many decisions and
-holds more unseen constructions ([capacity diagnosis](../../eval-results/2026-12-04-brainvss-capacity/README.md)).
+holds more unseen constructions ([capacity diagnosis](../results/2026-12-04-brainvss-capacity/README.md)).
 Short texts are easy for every reader, so the owner's idea (2026-12-05): cut a long text into short pieces, let
 brainVSS read them, join the circuits in code.
 
@@ -31,7 +31,7 @@ brainVSS read them, join the circuits in code.
 | tiny-circ | The tiny cutter of iteration 3, learned from cuts computed from gold circuits. |
 | max 0 / max 20 | Pieces as cut / short pieces merged back into the piece they attach to while it stays at most 20 words. |
 | strict judge | Fresh Claude Opus agents judging blind: circuits normalised and shuffled, no reader names. |
-| the 50 long rows | 25 texts of 21-40 words and 25 of 41+ words from real training segments (`eval-results/2026-12-05-qa-formaliser/measure.jsonl`); many 41+ rows are code, tables or lyrics. |
+| the 50 long rows | 25 texts of 21-40 words and 25 of 41+ words from real training segments (`$SOP_NLU_RUNS/2026-12-05-qa-formaliser/measure.jsonl`); many 41+ rows are code, tables or lyrics. |
 
 ## What a piece is
 
@@ -39,7 +39,7 @@ First the cut followed prompt rules given to Qwen4 and DeepSeek. The two writers
 cuts, so no model could score far above that. The fix was a crisp definition: **a piece is one clause of the syntax
 circuit**, and the cut is computed by code from the gold circuit (`strategies/cutter/cut-from-circuit.mjs`). Joining
 the pieces back gives the original circuit exactly for 97.6% of 237,216 texts
-([cut from circuits](../../eval-results/2026-12-05-cut-from-circuits/README.md)).
+([cut from circuits](../results/2026-12-05-cut-from-circuits/README.md)).
 
 ## Results on the 50 long rows (strict judge)
 
@@ -71,9 +71,9 @@ What the numbers say:
   of the size; tiny-circ learns the crisp cut far better (81.8% exact on held-out text, 34% on 21+ word real texts),
   but end to end it is not better yet.
 
-Records: [cut-then-read](../../eval-results/2026-12-05-cut-then-read/README.md) ·
-[tiny cutter](../../eval-results/2026-12-05-tiny-cutter/README.md) ·
-[pieces and c17ns](../../eval-results/2026-12-05-pieces-c17/README.md) · [c18](../../eval-results/2026-12-05-c18/README.md).
+Records: [cut-then-read](../results/2026-12-05-cut-then-read/README.md) ·
+[tiny cutter](../results/2026-12-05-tiny-cutter/README.md) ·
+[pieces and c17ns](../results/2026-12-05-pieces-c17/README.md) · [c18](../results/2026-12-05-c18/README.md).
 
 ## What the join cannot do yet
 
@@ -94,14 +94,14 @@ passage of 3+ words, which stands as the placeholder `X` in its host. It cuts ou
 cuts at a colon (after 3+ words) and at a line break. Code joins the circuits: a nominal quote takes the place of `X`; a
 clause quote, or a bracketed passage, is tied by a relation without a marker. Only punctuation decides a cut. On official
 v3 (one judge), c21 + selector: 21-40 words 60.4% → 66.0%, 41+ 18.3% → 26.9%, normal text 82.9% → 83.4%, NLU unchanged
-([long-piece cuts](../../eval-results/2026-12-06-long-piece-cuts/README.md)).
+([long-piece cuts](../results/2026-12-06-long-piece-cuts/README.md)).
 
 The same cuts on short pieces (20 words or fewer: brackets, colons, a heading above a `[...]` line), and reading "i.e."
 or "such as" as one input word, were measured apart on 2026-12-06. Each gives +3 normal-text occurrences (noise), and both
 are off by default. Headings above `[...]` lines and bracketed asides gain, colons lose. Joining words the model was
-trained on split needs a retrain ([short-piece cuts and reader units](../../eval-results/2026-12-06-short-cuts-abbr/README.md)).
+trained on split needs a retrain ([short-piece cuts and reader units](../results/2026-12-06-short-cuts-abbr/README.md)).
 Re-measured on the installed reader (c22 + ensemble chooser), part by part: brackets (+6) and `[...]` lines (+4) are
-**on by default since 2026-12-06**; colons and units stay off ([small fixes stacked](../../eval-results/2026-12-06-small-fixes-stack/README.md)).
+**on by default since 2026-12-06**; colons and units stay off ([small fixes stacked](../results/2026-12-06-small-fixes-stack/README.md)).
 
 ## Where this sits in the design
 

@@ -6,7 +6,7 @@ a trigram is the sum of the vectors of the vocabulary words that contain it (eac
 without one is the sum of its trigrams' vectors, each scaled to length 1, scaled to length 1 (zeros when none of its
 trigrams is known).
 
-  CUDA_VISIBLE_DEVICES= python strategies/brainvss/dist/backoff.py .local-data/brainvss/dist 64
+  CUDA_VISIBLE_DEVICES= python strategies/brainvss/dist/backoff.py $SOP_NLU_LOCAL_DATA/brainvss/dist 64
 prints a check on vocabulary words: the cosine between a word's own vector and the one made from its trigrams with the
 word itself left out, by how often the word occurs in the corpus, next to the mean cosine of random pairs.
 """

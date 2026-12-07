@@ -5,6 +5,7 @@ import {readFileSync, writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {openParserFeatures} from '../features/reader.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {circuitToTree} = await import('./tree.mjs')
@@ -15,7 +16,7 @@ const model = JSON.parse(readFileSync(root + 'models/stations/webmeet-2026-11-27
 const vss = openParserFeatures(model)
 const clusters = JSON.parse(readFileSync('clusters.json', 'utf8'))
 const outFile = process.argv[2] ?? 'data.json.gz'
-const bench = readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz')
+const bench = readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz')
 const benchTexts = new Set(bench.map(b => b.text))
 const labels = readLabels()
 export const isDev = text => createHash('sha1').update(text).digest()[0] % 10 === 0

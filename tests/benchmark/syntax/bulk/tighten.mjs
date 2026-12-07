@@ -7,11 +7,12 @@
 // Afterwards the chunks are routed again (route.mjs route after emptying routed/), so those messages go to Codex.
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {packageRoot, readArguments, readLabels, writeLabels, labelLine, normalForm, defaultSyntacticDir} from '../lib.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const {named} = readArguments(process.argv.slice(2))
-const rule = JSON.parse(readFileSync(packageRoot + '/eval-results/2026-11-29-bulk-general/rule.json', 'utf8'))
+const rule = JSON.parse(readFileSync(RUNS + '/2026-11-29-bulk-general/rule.json', 'utf8'))
 const verified = packageRoot + '/../webmeet-dataset/legacy/annotations-syntax-v1/verified'
-const corpus = new Map(readFileSync(packageRoot + '/.local-data/bulk-general/population.jsonl', 'utf8').split('\n').filter(Boolean).map(l => { const m = JSON.parse(l); return [m.text, m.corpus] }))
+const corpus = new Map(readFileSync(LOCAL_DATA + '/bulk-general/population.jsonl', 'utf8').split('\n').filter(Boolean).map(l => { const m = JSON.parse(l); return [m.text, m.corpus] }))
 const labels = readLabels(defaultSyntacticDir), changes = new Map(), stat = {lines: 0, kept: 0, takenBack: 0, labelChangedSince: 0}
 const parts = readdirSync(verified).filter(f => /^2026-11-29-bulk-general-\d+\.jsonl$/u.test(f)).sort(), keep = new Map()
 for (const f of parts) {

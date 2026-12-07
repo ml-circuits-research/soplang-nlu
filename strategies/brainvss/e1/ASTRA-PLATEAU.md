@@ -3,7 +3,7 @@
 This page: Codex Astra's answer to [ASTRA-PLATEAU-QUESTION.md](ASTRA-PLATEAU-QUESTION.md) (why the close and open
 decisions inside the text stopped improving after records v6), verbatim, followed by a section "Checked" where a Claude
 agent checked its concrete claims against the code (`model.py`, `train.py`, `prep.py` at commit 3267abc) and the run
-logs (`.local-data/brainvss/e1/runs/`). Kind: Explanation (a review). Asked with `codex exec -m gpt-6.2-astra -c
+logs (`$SOP_NLU_LOCAL_DATA/brainvss/e1/runs/`). Kind: Explanation (a review). Asked with `codex exec -m gpt-6.2-astra -c
 model_reasoning_effort=high --sandbox read-only --ephemeral`, the question on stdin, no file access.
 
 ## Astra's answer (verbatim)

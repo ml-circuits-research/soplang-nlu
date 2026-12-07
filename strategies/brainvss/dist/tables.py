@@ -1,7 +1,7 @@
 """brainVSS dist: the result tables (Markdown) from <dir>/probes/results.jsonl. Every number of errors is the mean of
 the seeds (the range over the seeds is given for the whole dev split).
 
-  python strategies/brainvss/dist/tables.py .local-data/brainvss/dist
+  python strategies/brainvss/dist/tables.py $SOP_NLU_LOCAL_DATA/brainvss/dist
 """
 import json, os, sys
 from collections import defaultdict

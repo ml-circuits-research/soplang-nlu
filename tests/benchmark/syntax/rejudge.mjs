@@ -1,7 +1,7 @@
 // Sends circuits to a judge again after the judges' rules changed, so that the newest verdict on them counts.
 //   node tests/benchmark/syntax/rejudge.mjs prepare <run-folder> <list.json>… [--from <path>…] [--size 200] [--registry <folder>] [--syntactic <folder>]
 // A list is a JSON array of verdicts to judge again, as the consistency check of the rules writes it
-// (eval-results/2026-11-27-rules-consistency/rejudge.json). An entry names its message (`text`) and where its verdict
+// ($SOP_NLU_RUNS/2026-11-27-rules-consistency/rejudge.json). An entry names its message (`text`) and where its verdict
 // stands (`file`, a path from the folder that holds soplang-nlu and webmeet-dataset, and `n`), and may say why it is
 // judged again (`settled_case`, `why`, `grade_by_rules`). `file` is one of:
 //   <run>/judging/verdicts-<k>.jsonl       n is the number of the item in that run

@@ -1,9 +1,12 @@
 """brainVSS root cause: build the self-contained question for Codex (Astra and Sol). No conclusion of ours goes in:
 the mechanism (code excerpts), the measured error classes, 20 failing examples, the owner's three hypotheses.
   python build_pack.py <out.md>"""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, sys, random, collections, subprocess
 ROOT = '/home/salboaie/work/sopworlds/soplang-nlu/'
-RC = ROOT + '.local-data/brainvss/rootcause/'
+RC = LOCAL_DATA + '/brainvss/rootcause/'
 
 
 def lines(path, a, b):
@@ -347,10 +350,10 @@ and E1c's moves, cut per word (`open T@K` = open a wire of type T that will sit 
 wire opened).
 """)
     gold = {}
-    for l in open(ROOT + '.local-data/brainvss/b1/fresh-f.jsonl'):
+    for l in open(LOCAL_DATA + '/brainvss/b1/fresh-f.jsonl'):
         o = json.loads(l); gold[o['text']] = o
     dec = {}
-    for l in open(ROOT + '.local-data/brainvss/e1/decode/e1c-s1-fresh-f-b8n-decoded.jsonl'):
+    for l in open(LOCAL_DATA + '/brainvss/e1/decode/e1c-s1-fresh-f-b8n-decoded.jsonl'):
         o = json.loads(l); dec[o['text']] = o
     rws = [json.loads(l) for l in open(RC + 'diverge.e1c_raw.rows.jsonl')]
     by = collections.defaultdict(list)

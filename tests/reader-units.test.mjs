@@ -1,5 +1,5 @@
 // Unit tests for reader units: an abbreviation with inner periods and "such as" read as one input word, with the
-// moves written back over the words (lib/reader-units.mjs, eval-results/2026-12-06-short-cuts-abbr/).
+// moves written back over the words (lib/reader-units.mjs, docs/results/2026-12-06-short-cuts-abbr/).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {expandMoves, joinInput, unitGroups, unitWorker} from '../lib/reader-units.mjs'

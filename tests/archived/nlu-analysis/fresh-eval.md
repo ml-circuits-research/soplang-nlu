@@ -13,7 +13,7 @@ node --test tests/public-candidate-review.test.mjs tests/native-references.test.
 Once the engine revisions are ready, launch the explicitly separate final stages from the repository root:
 
 ```sh
-run=eval-results/fresh-native-one-percent
+run=$SOP_NLU_RUNS/fresh-native-one-percent
 review="$run/candidate-review"
 node tests/benchmark/fresh-eval.mjs infer "$run"
 node tests/benchmark/fresh-eval.mjs prepare "$run" "$review"

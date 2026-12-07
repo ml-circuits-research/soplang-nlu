@@ -7,12 +7,13 @@
 # A circuit settled by agreement is written into the syntactic file only; the registry gets a file
 # for a folder only when a judge decided something in it. The folders are written one after the other.
 set -u
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd "$(dirname "$0")/../../.."
 prefix="${1:?a tag prefix, for example 2026-11-27-agreement}"
 judge="${2:-claude-opus-5-5}"
 unset SOP_KNOWLEDGE_DIR
 done=0; failed=0
-for dir in eval-results/conversion/*/; do
+for dir in $SOP_NLU_RUNS/conversion/*/; do
   dir="${dir%/}"; name="$(basename "$dir")"
   [ -f "$dir/settle.json" ] || continue
   if node tests/benchmark/syntax/round.mjs write "$dir" --tag "$prefix-$name" --judge "$judge" --allow-open > "$dir.write.log" 2>&1; then done=$((done+1)); else failed=$((failed+1)); echo "failed: $name: $(tail -n 1 "$dir.write.log" | cut -c1-160)"; fi

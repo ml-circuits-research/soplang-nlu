@@ -120,13 +120,13 @@ python $P tf out.json --init <run> --limit 300 [flags]                # the teac
 ```
 
 `profile_step.py` loads the v6 dev records by default, which use about 0.5 GB. The proofs above used the v6 training
-records (`--train .local-data/brainvss/e1/v6/train`), which use about 12 GB. Load those only when no long run is
+records (`--train $SOP_NLU_LOCAL_DATA/brainvss/e1/v6/train`), which use about 12 GB. Load those only when no long run is
 training.
 
 ## How to switch
 
 Use `e2.sh train` / `e2long.sh` with `TRAIN_ARGS="--fast-real --fast-votes"` (commit 1f04317, snapshot
-`.local-data/brainvss/e1/snap-1f04317`). The flag is recorded in each run's manifest (`train_args`).
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/snap-1f04317`). The flag is recorded in each run's manifest (`train_args`).
 
 ## Not done, possible next
 
@@ -193,13 +193,13 @@ one device sync per depth level (item and nonzero, about 50 per step).
 | --- | --- | --- |
 | `--amp-bf16` | the products of `model.re_mm` and `model.mix_mm` (the `--fast-real` products, the large ones) take bfloat16 inputs and return float32; everything else, the losses included, stays float32. Needs `--fast-real`. Explicit casts rather than `torch.autocast`, because autocast cannot hold complex tensors and its bfloat16 outputs would meet float32 tensors in index_copy / index_add | no (bfloat16 rounding) |
 | `--tf32` | float32 matmuls on TF32 tensor cores (`torch.backends.cuda.matmul.allow_tf32`) | no |
-| `--compile` | `torch.compile` (mode default, `dynamic=True`) of `kinds`, `resolve`, `route`, `votes`, `summary` and the gate memories' forward: fuses the elementwise chains, forward and backward. On this machine Inductor/Triton need the Python headers, which are not installed: set `C_INCLUDE_PATH` / `CPLUS_INCLUDE_PATH` to `.local-data/brainvss/e1/speed/pyinclude/python3.12:.local-data/brainvss/e1/speed/pyinclude` | up to float rounding |
+| `--compile` | `torch.compile` (mode default, `dynamic=True`) of `kinds`, `resolve`, `route`, `votes`, `summary` and the gate memories' forward: fuses the elementwise chains, forward and backward. On this machine Inductor/Triton need the Python headers, which are not installed: set `C_INCLUDE_PATH` / `CPLUS_INCLUDE_PATH` to `$SOP_NLU_LOCAL_DATA/brainvss/e1/speed/pyinclude/python3.12:$SOP_NLU_LOCAL_DATA/brainvss/e1/speed/pyinclude` | up to float rounding |
 | `--fast-levels` | the depth levels' row and wire indices of compile_star and child_kinds made on the host in `Data.batch` and copied once: no device sync per level | yes |
 
 Checks (CPU, `--threads 1`, 3 steps of 16 messages from v7c-k14 on the v8 dev records): every flag off, model.pt
 bit-identical to the commit before (5fee4c7); `--fast-levels` bit-identical too; `--amp-bf16`, `--compile` and all four
 run, with the mean loss 0.43228 / 0.43254 / 0.43258 against 0.43254. The GPU benchmark is
-`.local-data/brainvss/e1/speed/bench.sh` (out: `speed/out/results.md`).
+`$SOP_NLU_LOCAL_DATA/brainvss/e1/speed/bench.sh` (out: `speed/out/results.md`).
 
 Batch size and learning rate: `--bs` does not scale the learning rate. OneCycle's total steps are ceil(messages / bs) x
 epochs, so a larger batch makes fewer steps (and a shorter warm-up, pct_start is a fraction) at the same peak rates. With

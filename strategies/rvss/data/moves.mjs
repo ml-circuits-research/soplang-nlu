@@ -24,6 +24,7 @@ import {createInterface} from 'node:readline'
 import {createGunzip, gzipSync} from 'node:zlib'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const thisFile = fileURLToPath(import.meta.url)
 const repo = resolve(thisFile, '../../../..')
@@ -58,7 +59,7 @@ if (!isMainThread) {
 } else {
   const args = process.argv.slice(2)
   const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
-  const dir = resolve(opt('in', join(repo, '.local-data/rvss')))
+  const dir = resolve(opt('in', join(LOCAL_DATA, 'rvss')))
   const threads = Number(opt('threads', 10))
   const t0 = performance.now()
   const read = async file => {

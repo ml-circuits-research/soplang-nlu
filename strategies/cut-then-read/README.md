@@ -1,7 +1,7 @@
 # cut-then-read: cut a long text into clause pieces, read each piece with a short-text reader, join in code
 
 Status (2026-12-05): **experimental**. Results:
-[eval-results/2026-12-05-cut-then-read/README.md](../../eval-results/2026-12-05-cut-then-read/README.md).
+[docs/results/2026-12-05-cut-then-read/README.md](../../docs/results/2026-12-05-cut-then-read/README.md).
 
 ## Why
 
@@ -43,7 +43,7 @@ word is in exactly one piece or one joint.
    merged piece) while the merged piece has at most `max` words and no new gap appears. `max 0` keeps the
    clause-level cut; `max 20` keeps pieces in the range where the readers are good, and lets the reader see the tie
    itself in context ("he plans to participate" instead of "he plans" + "participate").
-6. **Read each piece** with a short-text reader: brainVSS (the installed model `.local-data/brainvss/model/current`,
+6. **Read each piece** with a short-text reader: brainVSS (the installed model `$SOP_NLU_LOCAL_DATA/brainvss/model/current`,
    or `SOP_NLU_BRAINVSS_MODEL`; CPU only, one reading), and qa-formaliser with the first engine.
 7. **Join** (`join`): the wires of each piece are renamed `P<k><id>` and their quoted values mapped to the text's word
    spans. Each tie becomes a wire:
@@ -80,7 +80,7 @@ circuits).
 | --- | --- |
 | `core.mjs` | Numbered text, the two prompts, reading and checking the answers, piece texts, merging, joining. |
 | `examples.mjs` | The worked examples (cut and attach answers) and the wrong answers. |
-| `links.mjs` | The link question, asked after the pieces are formalised: which piece attaches to which item and which items form each coordination across pieces; `joinWithLinks` applies the answer (used by `strategies/cutter/link-rows.mjs` and `join-rows.mjs --links=`; `eval-results/2026-12-06-link-question/`). |
+| `links.mjs` | The link question, asked after the pieces are formalised: which piece attaches to which item and which items form each coordination across pieces; `joinWithLinks` applies the answer (used by `strategies/cutter/link-rows.mjs` and `join-rows.mjs --links=`; `docs/results/2026-12-06-link-question/`). |
 | `run.mjs` | The driver: cut, attach, merge, read, join. |
 | `score.mjs` | Validity and exact-core match against labels. |
 | `self-test.mjs` | Checks the worked examples; prints the prompts. |

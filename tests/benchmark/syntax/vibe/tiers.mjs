@@ -4,8 +4,8 @@
 //   node tests/benchmark/syntax/vibe/tiers.mjs spotcheck [--size 300] [--seed <text>]   a random sample of the rows both cheap models accepted, as Opus packets
 //
 // build: every row of <refresh>/advanced/<file>.csv (refresh.mjs) gets a suspicion level 1..4 (suspicion.mjs; the audit's own
-// score from .local-data/rvss/silver-audit/scores.jsonl stands for a row whose spaCy circuit did not change since, the weights
-// applied to the signals computed again for the others). Output (default eval-results/2026-11-28-hard-half/):
+// score from $SOP_NLU_LOCAL_DATA/rvss/silver-audit/scores.jsonl stands for a row whose spaCy circuit did not change since, the weights
+// applied to the signals computed again for the others). Output (default docs/results/2026-11-28-hard-half/):
 //   levels.jsonl.gz                          {file, row, level, score, from}
 //   level1/glm/ and level1/deepseek/         the same parts twice (<area>__<name>-advanced.pNN.csv, at most 150 rows, n = the dataset row),
 //                                            so that the verdict files of the two models do not collide; run.mjs judges them
@@ -26,12 +26,13 @@ import {join, resolve, dirname} from 'node:path'
 import {readCsv, writeCsv, packageRoot, normalForm, GRADES} from '../lib.mjs'
 import {validateSyntax} from '../../../../lib/syntax.mjs'
 import {quotesTheMessage} from '../check.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2)
 const command = args[0]
 const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
-const out = resolve(packageRoot, opt('out', 'eval-results/2026-11-28-hard-half'))
-const batches = join(packageRoot, 'eval-results/2026-11-28-vibe-batches')
+const out = resolve(packageRoot, opt('out', RUNS + '/2026-11-28-hard-half'))
+const batches = join(RUNS, '2026-11-28-vibe-batches')
 const PART = 150
 const flat = file => file.replace(/\.csv$/u, '').replace('/', '__')
 const unflat = name => name.replace('__', '/') + '.csv'
@@ -76,10 +77,10 @@ function readVerdicts(csv) {
 // ------------------------------------------------------------------------------------------------ build
 if (command === 'build') {
   const {score} = await import('./suspicion.mjs')
-  const refresh = resolve(packageRoot, opt('refresh', 'eval-results/2026-11-28-hard-half/refresh-45d48a3'))
+  const refresh = resolve(packageRoot, opt('refresh', RUNS + '/2026-11-28-hard-half/refresh-45d48a3'))
   const refreshInfo = JSON.parse(readFileSync(join(refresh, 'refresh.json'), 'utf8'))
   const stored = new Map()
-  for (const l of readFileSync(join(packageRoot, '.local-data/rvss/silver-audit/scores.jsonl'), 'utf8').split('\n')) { if (!l) continue; const r = JSON.parse(l); stored.set(r.text, r) }
+  for (const l of readFileSync(join(LOCAL_DATA, 'rvss/silver-audit/scores.jsonl'), 'utf8').split('\n')) { if (!l) continue; const r = JSON.parse(l); stored.set(r.text, r) }
   const levels = [], byFile = new Map(), count = {rows: 0, noCircuit: 0, fromAudit: 0, fromPort: 0, levels: {1: 0, 2: 0, 3: 0, 4: 0}}
   const check = {n: 0, same: 0, a: [], b: []}
   for (const file of walk(join(refresh, 'advanced')).sort()) {

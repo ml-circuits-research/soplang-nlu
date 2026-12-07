@@ -29,7 +29,7 @@ annotate / channel work unchanged.
         pretraining of the encoder on plain prose (pretrain-corpus.mjs) first, then the same labelled training
   python segmenter.py train --data data.jsonl --fold 0 --out DIR --init-pretrained DIR0/pretrained.pt   # the labelled training
         from an encoder already pretrained (the same vocabulary is checked)
-  python segmenter.py measure --ckpt DIR --data data.jsonl [--baseline .local-data/brainvss/ctxrole/f0] --out res.json --cut-out PREFIX
+  python segmenter.py measure --ckpt DIR --data data.jsonl [--baseline $SOP_NLU_LOCAL_DATA/brainvss/ctxrole/f0] --out res.json --cut-out PREFIX
   python segmenter.py predict-cut --ckpt DIR --input rows.jsonl --output out.jsonl    # rows {id, words, gaps} -> {id, cut, attach}
   python segmenter.py train-links --init-ckpt DIR0 --links-data links.jsonl --data data.jsonl --out DIR   # plan step 10: the links
         heads (role, relation, polarity of each linking word; links-data.mjs) added to a trained fold model, short training
@@ -49,7 +49,7 @@ TAGS, TI, NOUT, MAXPOS = CT.TAGS, CT.TI, CT.NOUT, CT.MAXPOS
 KINDS = ['main', 'sub', 'rel', 'nonfinite', 'paren', 'literal']
 SLOTS = ['none', 'subject', 'complement', 'to', 'conjunct', 'other']
 ARCH = 'syntactic-segmenter'
-# plan step 10: the `links` column (eval-results/2026-12-06-links-column; the lists of strategies/links-column/core.mjs): at the
+# plan step 10: the `links` column (docs/results/2026-12-06-links-column; the lists of strategies/links-column/core.mjs): at the
 # first word of a relation's marker or a coordination's conjunction, its semantic role, the order/position relation, polarity
 LINK_ROLES = ['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary',
               'instrument', 'manner', 'cause', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier', 'whole',

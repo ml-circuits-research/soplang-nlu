@@ -899,7 +899,7 @@ keys.
   weighted to the population, with length buckets shown.
 - **dev-B first.** dev-B (whole files) is the primary development measure; dev-A is reported beside
   it, and texts of either with a near-duplicate in training are reported apart.
-- **Benchmark** (1,831 messages, `eval-results/2026-11-27-syntax-benchmark-random`), with a copy of
+- **Benchmark** (1,831 messages, `docs/results/2026-11-27-syntax-benchmark-random`), with a copy of
   the review procedure writing into the scratch folder, every strategy recounted in the same run and
   the verdict snapshot recorded:
   - known accepted, known rejected, unjudged and invalid, by source;

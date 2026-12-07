@@ -13,6 +13,9 @@ added fresh), takes fixed batches of training messages (seeded), and
            messages of --train (default the v6 dev records: small enough to load beside a training run)
   python profile_step.py compare <a.pt> <b.pt>
 The model flags (--starread, --fast-*) are passed to E1 as train.py would. CPU only (CUDA_VISIBLE_DEVICES="")."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, collections, json, math, os, sys, time
 os.environ.setdefault('CUDA_VISIBLE_DEVICES', '')
 import numpy as np, torch
@@ -20,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.di
 import train as T
 from model import E1, Data, word_stars, gap_stars, NG, NG_RP
 
-ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'; E = ROOT + '/.local-data/brainvss/e1'
+ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'; E = LOCAL_DATA + '/brainvss/e1'
 
 
 def build(a):

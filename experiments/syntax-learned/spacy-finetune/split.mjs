@@ -4,11 +4,12 @@
 // data/bench.jsonl (the benchmark messages), data/split-counts.json
 import {createHash} from 'node:crypto'
 import {writeFileSync, mkdirSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const here = new URL('.', import.meta.url).pathname
 mkdirSync(here + 'data', {recursive: true})
-const bench = readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz')
+const bench = readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz')
 const benchTexts = new Set(bench.map(row => row.text))
 // the same text with other spacing or case is also left out
 const squash = text => text.toLowerCase().replace(/\s+/gu, ' ').trim()

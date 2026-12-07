@@ -15,17 +15,17 @@ Where data and run outputs are stored, file by file: [Where everything is stored
 | `schemas/nlu/` | the earlier nlu schema, with more than 50 keys |
 | `strategies/` | one folder per formalizer ([below](#strategies)) |
 | `tests/` | the tests; `npm test` runs `tests/*.test.mjs` |
-| `eval-results/` | every run and round, with its sample, outputs and verdicts, so that each number can be checked again |
+| `docs/results/` | the light record of every run: its `README.md`, its `.md` reports and its small `results.json` (each under 200 KB), copied from the run folder by `tools/results-record.mjs`; the documentation links here |
+| `run-scripts/` | the scripts of past runs that live workflows and the official benchmark still call (`run-scripts/<run>/`), kept in git; the rest of each run folder is outside the repository ([below](#outside-the-repository)) |
 | `experiments/` | measured prototypes: `syntax-learned/` (two learned methods, not adopted) and older ones |
-| `docs/` | this documentation ([below](#docs)) |
-| `worlds/` | `en.valency/`: English verb frames imported from WordNet 3.1 |
+| `docs/` | this documentation ([below](#docs)); `docs/models/` says which models are installed and how to install them |
 | `.local-models/` | trained models, kept out of git, such as the DistilBERT checkpoints |
-| `.local-data/` | local only (git-ignored, a few READMEs tracked): the trained models of brainVSS and rVSS, run work files, the source corpora (`sources/`, see its README). The scripts under `.local-data/` are historical experiment files, not maintained, and may use old dataset paths; the live tools are in the repository (`lib/`, `strategies/`, `tests/`, `tools/`) |
 
 In `lib/`:
 
 - `index.mjs`: the exports of the package.
 - `reader.mjs`: `createReader`, the common reader.
+- `local-paths.mjs`: where the installed models, the installed lexicon and the run folders are (outside the repository; [below](#outside-the-repository)).
 - `syntax.mjs`: the syntax contract: `wordsOf`, `parseCircuit`, `validateSyntax`, `writeCircuit`, `coreOf`.
 - `measure-strategy.mjs`: `measureStrategy`, for speed.
 - `check-analysis.mjs`, `compare-alternatives.mjs`: the old checker and comparison of the nlu-schema period.
@@ -35,6 +35,20 @@ In `lib/`:
 In `tests/`: `tests/benchmark/syntax/` holds the evaluation and labelling tools ([Benchmark tools](run-tools.md), [Conversion tools](conversion-tools.md)). The other files of `tests/benchmark/` are older evaluation tools; those that need the sop-knowledge-worlds checkout (`port-run.mjs`, `fresh-eval.mjs`, `grade.mjs`, `model-matrix.mjs`, `analysis-breadth.mjs` and their tests) are archived in `tests/archived/nlu-analysis/`.
 
 In `experiments/`: `syntax-learned/` with its README, and the older prototypes `distilbert/`, `native-curation/`, `native-teacher/`, `proposal-selection/`, `sequence-graph/` and `spacy-adaptation/`.
+
+## Outside the repository
+
+Models, training data, caches and run outputs are not in git. Two folders beside the checkout hold them; the code reaches
+them only through `lib/local-paths.mjs` (Python: `lib/local_paths.py`, shell: `tools/local-paths.sh`), and an
+environment variable moves each one:
+
+| Folder | What it holds |
+| --- | --- |
+| `SOP_NLU_LOCAL_DATA`, default `../local-data/soplang-nlu` | the installed models (`brainvss/model/current`, `brainvss/model/combvss-current`, `rvss/model/current`), the installed lexicon (`lexicon/`), training records, caches, logs and the source corpora (`sources/`, see its README). The scripts kept there are historical experiment files, not maintained; the live tools are in the repository |
+| `SOP_NLU_RUNS`, default `../runs/soplang-nlu/eval-results` | one folder per measurement run or conversion round: its sample, packets, readings, verdicts and logs, so that each number can be checked again. Its light record is in `docs/results/` |
+
+In docs and comments, `$SOP_NLU_LOCAL_DATA/...` and `$SOP_NLU_RUNS/...` name files in these folders. In a shell,
+`. tools/local-paths.sh` sets both variables to their defaults when they are not set.
 
 ## Strategies
 
@@ -100,7 +114,7 @@ when live code (`lib/`, the strategies that are not archived, `tests/` outside `
 `workflows/`) names a path into another sibling folder. Runtime tools are not code dependencies: the local language
 model in `../local-llm/` is reached only through `tools/local-llm.sh`, and pworker through its URL (an environment
 variable of `tests/benchmark/local-llm-endpoint.mjs`). Data once read from other repositories is copied here
-(`worlds/`; the WildChat shards in `.local-data/sources/wildchat/`). Archived code may still name the old paths.
+(`worlds/`; the WildChat shards in `$SOP_NLU_LOCAL_DATA/sources/wildchat/`). Archived code may still name the old paths.
 
 - `webmeet-dataset/`: the data: the messages, the syntax and semantic-goal layers, the verdict caches, `tools/layers.mjs`. The only dependency.
 - `soplang-words-lib/`: SOP Lang's definition (`docs/language.md`) and the sopworld library that runs worlds; not read by soplang-nlu.

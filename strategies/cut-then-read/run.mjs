@@ -5,7 +5,7 @@
 // The first engine's cut is used when it passes checkCut; else the second engine's; else the first engine asked
 // again for that text alone; else the whole text is one piece. Attach answers: the first engine's are used, the
 // second engine's are compared (disputed items are marked, not dropped).
-// Readers: brainvss (the installed brainVSS model, .local-data/brainvss/model/current or SOP_NLU_BRAINVSS_MODEL, CPU,
+// Readers: brainvss (the installed brainVSS model, $SOP_NLU_LOCAL_DATA/brainvss/model/current or SOP_NLU_BRAINVSS_MODEL, CPU,
 // one reading) and qa (qa-formaliser with the first engine). Model answers are cached in <out>/cache (ledger.jsonl).
 // --max=0,20: the variants, by the most words a piece may have after merging pieces back (0 = the clause-level cut).
 // Writes <out>/cuts.jsonl and <out>/readings-<reader>-max<max>.jsonl ({id, text, bucket, sop, valid, problems, disputed, pieces}).
@@ -15,6 +15,7 @@ import {homedir} from 'node:os'
 import {cutPrompt, attachPrompt, blocks, readCut, checkCut, wholeCut, cutLines, attachItems, readAttach, pieceText, join, mergePieces} from './core.mjs'
 import {ask, pool, readJsonl, chunk, ledgerTotals} from '../qa-formaliser/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), opt = name => args.find(a => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=')
 const [rowsFile, out] = args.filter(a => !a.startsWith('--'))
@@ -80,7 +81,7 @@ const readingsBy = {}
 if (readers.includes('brainvss')) {
   const nlu = joinPath(import.meta.dirname, '../..')
   Object.assign(process.env, {CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '2', SOP_NLU_BRAINVSS_READINGS: '1',
-    SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? joinPath(nlu, '.local-data/brainvss/model/current'),
+    SOP_NLU_BRAINVSS_MODEL: process.env.SOP_NLU_BRAINVSS_MODEL ?? joinPath(LOCAL_DATA, 'brainvss/model/current'),
     SOP_NLU_BRAINVSS_PYTHON: process.env.SOP_NLU_BRAINVSS_PYTHON ?? joinPath(homedir(), 'nlp-venv/bin/python')})
   const {createReader} = await import('../../lib/index.mjs')
   const {brainvss} = await import('../brainvss/index.mjs')

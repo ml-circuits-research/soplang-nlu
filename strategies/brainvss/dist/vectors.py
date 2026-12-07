@@ -16,7 +16,7 @@ Input: tokens.txt (tokens.mjs: one message per line, the cutter's words, case as
 Output: <out>/vocab.json (words, most frequent first), counts.npy, vec128.f16.npy, vec64.f16.npy (float16), vectors.json
 (sizes, times), neighbours.txt (--probe words with their 10 nearest neighbours by cosine).
 
-  CUDA_VISIBLE_DEVICES= python strategies/brainvss/dist/vectors.py .local-data/brainvss/dist/tokens.txt .local-data/brainvss/dist
+  CUDA_VISIBLE_DEVICES= python strategies/brainvss/dist/vectors.py $SOP_NLU_LOCAL_DATA/brainvss/dist/tokens.txt $SOP_NLU_LOCAL_DATA/brainvss/dist
 """
 import argparse, json, os, time
 from collections import Counter

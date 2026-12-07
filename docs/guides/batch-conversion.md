@@ -8,7 +8,7 @@ This page: how to run the batch scripts over many files, or again over the files
 
 The dataset has two mirrored layers: `semantic/` holds the messages and everything the dataset held before the split, and `syntax/train/` holds the same messages, in the same files and order, with one circuit per message in the `sop` cell, or an empty cell ([The dataset](../evaluation/dataset.md)). Every semantic file now has its syntactic file, so `round.mjs plan` reports "No source file is left for a round." Filling the empty cells of those files is done in batch: the formalizers run again over the files, the circuits that formalizers of different [families](../evaluation/agreement.md) wrote alike are settled by agreement, a judge reads a random share of them (the [audit](../evaluation/audit.md)), and the settled circuits are written into the empty cells. Why this works and what it rests on: [Converting the dataset](../evaluation/conversion.md).
 
-Each file gets its own folder, `eval-results/conversion/<tab>__<name>/`: the file path with `/` replaced by `__`, so `calendar/meetings-01.01.csv` becomes `calendar__meetings-01.01`. The arguments of every script are in [Conversion tools](../reference/conversion-tools.md).
+Each file gets its own folder, `$SOP_NLU_RUNS/conversion/<tab>__<name>/`: the file path with `/` replaced by `__`, so `calendar/meetings-01.01.csv` becomes `calendar__meetings-01.01`. The arguments of every script are in [Conversion tools](../reference/conversion-tools.md).
 
 ## Step 1: run the formalizers
 
@@ -20,7 +20,7 @@ tests/benchmark/syntax/batch-run.sh 4 \
 The arguments are the number of files run in parallel (default 4), the formalizers (default `spacy-direct,distilbert`) and the mode (default `new`).
 
 - `new`: every semantic file with no syntactic file, and not held by a hand-run round, gets a folder (`round.mjs start --files <file> --min-messages 1`), then `run.mjs --reuse` runs the formalizers. Output already in the folder is kept.
-- `open`: every file that has a folder under `eval-results/conversion/` and a syntactic file is run again, after the formalizers improved, so that its empty cells can be filled. The script does not look at the cells, so files with no empty cell run too. Move the earlier outputs aside first: `--reuse` keeps any output it finds.
+- `open`: every file that has a folder under `$SOP_NLU_RUNS/conversion/` and a syntactic file is run again, after the formalizers improved, so that its empty cells can be filled. The script does not look at the cells, so files with no empty cell run too. Move the earlier outputs aside first: `--reuse` keeps any output it finds.
 
 No judge is involved in this step.
 
@@ -38,14 +38,14 @@ Each folder holds only a few audit lines, so the lines are pooled into packets o
 
 ```sh
 node tests/benchmark/syntax/pool.mjs collect \
-  eval-results/conversion-audit --size 170 eval-results/conversion/*/
+  $SOP_NLU_RUNS/conversion-audit --size 170 $SOP_NLU_RUNS/conversion/*/
 ```
 
 The pool folder gets `packet-<k>.jsonl`, `RULES.md`, a check script, and `key.jsonl`, which records the folder, packet and line each pooled line came from. Judges work on the pool ([Judge a packet](judge-a-packet.md)). Then hand the verdicts back:
 
 ```sh
 node tests/benchmark/syntax/pool.mjs distribute \
-  eval-results/conversion-audit
+  $SOP_NLU_RUNS/conversion-audit
 ```
 
 Each verdict goes into its folder's `judging/verdicts-<k>.jsonl` under its own number. A verdict a folder already has is kept.

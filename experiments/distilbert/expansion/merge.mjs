@@ -7,6 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {createAnalysisValidator,hasCompleteSource} from '../../../lib/check-analysis.mjs'
 import {encodeGraph,renderGraph} from '../../../strategies/distilbert/graph.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const [baseline,extra,out,hard]=process.argv.slice(2)
 if(!out)throw Error('Expected BASELINE EXPANSION OUTPUT [HARD_TEACHER_DIR]')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
@@ -20,7 +21,7 @@ const seen=new Set(data.map(x=>x.text))
 const seenIds=new Set()
 const denied=new Set(JSON.parse(gunzipSync(readFileSync(join(root,'tests/benchmark/next-evaluation/reserved-exact-texts.json.gz')))))
 for(const file of [join(baseline,'dev.jsonl.gz'),join(baseline,'study.jsonl.gz'),
-  join(root,'eval-results/2026-11-26-neuro-selector-proposal-pools/diagnostic/sources.jsonl.gz')])
+  join(RUNS, '2026-11-26-neuro-selector-proposal-pools/diagnostic/sources.jsonl.gz')])
   for(const row of rows(file))denied.add(sha(row.text))
 const origin=new Map(rows(join(extra,'sources.jsonl.gz')).map(r=>[r.id,r.text]))
 const manifest={baseTrain:data.length,inputs:[],acceptedAdded:0,identifierAliases:[]}

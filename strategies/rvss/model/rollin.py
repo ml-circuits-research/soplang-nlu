@@ -18,6 +18,9 @@ stops where the gold move is not legal in the pilot's state (legal() of core.py)
 Writes <out-prefix>.<split>.npz, .<split>.words.json, .meta.json, for train.py --data (split train) or --dev (split
 dev-B: the decisions in the states the pilot reaches on held-out messages, for --eval-only --by-decision).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, os, sys, collections, functools
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import numpy as np
@@ -25,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import State, label_of, legal, VIEW
 from prep import atom_id, cands_for, pack, TYPES, KIND
 
-L = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../.local-data/rvss/model/')
+L = os.path.join(LOCAL_DATA, 'rvss/model/')
 
 
 def consistent(mp, g):

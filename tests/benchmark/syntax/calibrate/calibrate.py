@@ -2,7 +2,7 @@
 
   /home/salboaie/nlp-venv/bin/python tests/benchmark/syntax/calibrate/calibrate.py
 
-Reads .local-data/calibrate/messages.jsonl (the population), eval-results/2026-11-28-calibration/sample.jsonl (the
+Reads $SOP_NLU_LOCAL_DATA/calibrate/messages.jsonl (the population), $SOP_NLU_RUNS/2026-11-28-calibration/sample.jsonl (the
 stratified sample with its cells) and the verdicts parts/*.verdicts.jsonl (accepted = grade L8); for the rVSS
 comparison parts-rvss/*.verdicts.jsonl and scored-rvss.jsonl. Writes calibration.json and calibration.md beside the
 sample.
@@ -18,6 +18,9 @@ lower bound is the 5% quantile). Rules are unions of whole cells, so their thres
 Monotone calibration: weighted isotonic regression (pool adjacent violators) of accepted on the score, and a weighted
 logistic (Platt) fit on logit(score), agree and state.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA, RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, glob, json, math, os
 import numpy as np
 
@@ -26,7 +29,7 @@ root = os.path.normpath(os.path.join(here, '../../../..'))
 parser = argparse.ArgumentParser()
 parser.add_argument('--draws', type=int, default=20000)
 args = parser.parse_args()
-res = os.path.join(root, 'eval-results/2026-11-28-calibration')
+res = os.path.join(RUNS, '2026-11-28-calibration')
 strata = json.load(open(os.path.join(res, 'strata.json')))
 EDGES = strata['edges']; BINS = len(EDGES) - 1
 rng = np.random.default_rng(20261128)
@@ -48,7 +51,7 @@ binname = lambda b: f"{EDGES[b]:.3f}-{min(EDGES[b + 1], 1):.3f}"
 # group are a random subset (order.mjs), so the share that agrees is estimated from them (Beta posterior, exact when
 # the whole group is decoded) and a cell's size is N_g times that share.
 group_n, group_dec, group_agree, scores_by_cell = {}, {}, {}, {}
-for line in open(os.path.join(root, '.local-data/calibrate/messages.jsonl')):
+for line in open(os.path.join(LOCAL_DATA, 'calibrate/messages.jsonl')):
     m = json.loads(line)
     g = (bin_of(m['spacyScore']), state_of(m))
     group_n[g] = group_n.get(g, 0) + 1
@@ -316,7 +319,7 @@ for f in sorted(glob.glob(os.path.join(res, 'parts-rvss', '*.verdicts.jsonl'))):
             v = json.loads(l); rv_verdict[v['n']] = v
 sample_rvss = {json.loads(l)['n'] for l in open(os.path.join(res, 'sample-rvss.jsonl')) if l.strip()} if os.path.exists(os.path.join(res, 'sample-rvss.jsonl')) else set()
 rv_score = {}
-p_rv = os.path.join(root, '.local-data/calibrate/scored-rvss.jsonl')
+p_rv = os.path.join(LOCAL_DATA, 'calibrate/scored-rvss.jsonl')
 if os.path.exists(p_rv):
     for l in open(p_rv):
         o = json.loads(l); rv_score[o['text']] = o['score']

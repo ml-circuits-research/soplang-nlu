@@ -15,7 +15,7 @@ union of cells; its estimate holds for the messages it labels without a judge.
 
 ## Webmeet: 152,503 unverified messages (2026-11-28)
 
-Full report: [eval-results/2026-11-28-calibration/README.md](../../eval-results/2026-11-28-calibration/README.md).
+Full report: [docs/results/2026-11-28-calibration/README.md](../results/2026-11-28-calibration/README.md).
 
 | Item | What |
 | --- | --- |
@@ -72,13 +72,13 @@ Choosing the best of many rules on the same sample is optimistic, so the README 
 writing labels. **Fresh check:** 300 new random messages of rule B's set, judged by Codex: **295 accepted** (98.3%).
 Rule B was then applied: 51,231 agreement labels verified, 15,184 of them changed to the circuit spaCy and rVSS both
 write (dataset commit `f3c300cb`). The rest was judged by Codex in full mode, lowest score first: 100,936 of
-101,118 ([codex-remaining](../../eval-results/2026-11-29-codex-remaining/README.md)).
+101,118 ([codex-remaining](../results/2026-11-29-codex-remaining/README.md)).
 
 Unlabelled messages never reach 98%: even where the readers agree and the score is at least 0.99, 95.9%.
 
 ## The new general corpora (2026-11-29)
 
-Full report: [eval-results/2026-11-29-bulk-general/README.md](../../eval-results/2026-11-29-bulk-general/README.md).
+Full report: [docs/results/2026-11-29-bulk-general/README.md](../results/2026-11-29-bulk-general/README.md).
 Owner's decision: keep all the imported messages, label most with the readers and a calibrated rule, Codex only
 where there is doubt, noise to be cleaned in a second phase.
 

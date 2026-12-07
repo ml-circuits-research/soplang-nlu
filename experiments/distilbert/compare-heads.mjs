@@ -6,11 +6,12 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gunzipSync} from 'node:zlib'
 import {createAnalysisValidator} from '../../lib/check-analysis.mjs'
 import {encodeGraph} from '../../strategies/distilbert/graph.mjs'
+import {RUNS} from '../../lib/local-paths.mjs'
 
 const [prediction,output]=process.argv.slice(2)
 if(!output)throw Error('Expected DISTILBERT_POOL_JSONL_GZ OUTPUT_JSON')
 const root=fileURLToPath(new URL('../../',import.meta.url))
-const archives=join(root,'eval-results')
+const archives=join(RUNS)
 const dir=join(archives,'2026-11-26-property-result-projector-pilot/validation')
 const readRows=p=>gunzipSync(readFileSync(p)).toString().trim().split('\n').filter(Boolean).map(JSON.parse)
 const known=readRows(join(dir,'baseline-pool.jsonl.gz'))

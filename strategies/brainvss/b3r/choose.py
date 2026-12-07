@@ -1,6 +1,6 @@
 """brainVSS B3r steps 2-3: oracle@k, and the choice among the candidates by the verifiers and by a reranker.
 
-Data (all under .local-data/brainvss/b3r/, see README):
+Data (all under $SOP_NLU_LOCAL_DATA/brainvss/b3r/, see README):
   pool-<set>.jsonl           candidates per message (candidates.mjs, regpool.mjs)
   feat/<set>.jsonl           B2's twelve guided-score features per candidate (strategies/brainvss/b2/features.py, rb-noA)
   mb-e5-<set>.jsonl          ModernBERT holdout-e5 (score.py)
@@ -19,10 +19,13 @@ probabilities; the reranker (listwise logistic over the verifiers' features, tra
 set chosen on A-dev); spaCy back-off (spaCy unless the chooser's best beats spaCy's score by a margin chosen on fresh e).
   python choose.py [--out strategies/brainvss/b3r/results/b3r.json]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, math, os, sys
 import numpy as np, torch
 ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'
-O = ROOT + '/.local-data/brainvss/b3r'
+O = LOCAL_DATA + '/brainvss/b3r'
 sys.path.insert(0, ROOT + '/strategies/brainvss/b2')
 import calibrate as CAL
 
@@ -42,7 +45,7 @@ def logit(p):
 
 def b2_model():
     """B2's calibration exactly as b2/calibrate.py fits it (set A of B2's registry features, rb-noA)"""
-    R = jl(ROOT + '/.local-data/brainvss/b2/feat/registry.jsonl')
+    R = jl(LOCAL_DATA + '/brainvss/b2/feat/registry.jsonl')
     X = np.array([o['features'] for o in R], float); y = np.array([o['label'] for o in R], float)
     tr = np.array([o['set'] == 'A' for o in R])
     model, _ = CAL.fit(X[tr], y[tr])

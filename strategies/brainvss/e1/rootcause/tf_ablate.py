@@ -16,6 +16,9 @@ Gate parts switched off one at a time (which part carries the open and close dec
 
   python tf_ablate.py <run dir> <out.json> [--limit N] [--only a,b,...]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import sys, json, argparse, math
 import numpy as np, torch
 sys.path.insert(0, 'strategies/rvss/model'); sys.path.insert(0, 'strategies/brainvss/e1')
@@ -30,7 +33,7 @@ def main():
     ap.add_argument('--threads', type=int, default=2); ap.add_argument('--no-signals', action='store_true', help='only the variants (the signal statistics and the per-class pass were run before)')
     a_ = ap.parse_args()
     torch.set_num_threads(a_.threads)
-    E = '.local-data/brainvss/e1'
+    E = LOCAL_DATA + '/brainvss/e1'
     ck = torch.load(a_.run + '/model.pt', map_location='cpu', weights_only=False); a = ck['args']
     EV = Data(E + '/v3/fresh-f'); W = torch.as_tensor(word_stars(EV.vocab, 1024)); G = torch.as_tensor(gap_stars(EV.gvocab, 1024))
     m = E1(1024, W, G, holder=a.get('holder', False), stack=a.get('stack', False), coord=a.get('coord', False))
@@ -125,7 +128,7 @@ def main():
           res['signals'] = sharp
           print(json.dumps(sharp, indent=1), flush=True)
     # ---- teacher forcing, every move of a message right, by class of message (message-class.json of this folder's data)
-    mc = json.load(open('.local-data/brainvss/rootcause/message-class.json')); texts = json.load(open(E + '/v3/fresh-f.texts.json'))
+    mc = json.load(open(LOCAL_DATA + '/brainvss/rootcause/message-class.json')); texts = json.load(open(E + '/v3/fresh-f.texts.json'))
     cls = {}
     with torch.no_grad():
         for s0 in range(0, 0 if a_.no_signals else EV.n, 64):

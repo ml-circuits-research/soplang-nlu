@@ -10,10 +10,13 @@ A copy of rVSS's pilot trainer (strategies/rvss/model/train.py; rVSS is not chan
            the vote's log-probability of the key for each place move. Losses: the pilot's move and group cross-entropy
            (the gate cross-entropy), plus the route book's key cross-entropy and per-wire 1 - cos on the gold grouping.
   without --vote: the pilot alone (the a19b-like control: rVSS's VSA pilot with --k2 64 --hmm, trained from scratch).
-Data: rVSS prep.py's sets in .local-data/brainvss/b3/ (d19nf: d19s without the fresh-f texts; split fresh-f), and
+Data: rVSS prep.py's sets in $SOP_NLU_LOCAL_DATA/brainvss/b3/ (d19nf: d19s without the fresh-f texts; split fresh-f), and
 prep_vote.py's vote sets (vote-<split>). --eval-from <model dir>: teacher-forced decisions of an existing rVSS model.
 Every run ends with the decisions by kind and by distance on the fresh-f split (by-decision.json, as rVSS measures).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, math, os, sys, time
 import numpy as np
 import torch
@@ -24,7 +27,7 @@ import importlib.util
 _spec = importlib.util.spec_from_file_location('b1train', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'b1', 'train.py'))
 B1 = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(B1)
 
-L = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/b3/'
+L = LOCAL_DATA + '/brainvss/b3/'
 TYPES = ['M', 'nominal', 'relation', 'clause', 'coordination']
 WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntax/train/general), plausible
 

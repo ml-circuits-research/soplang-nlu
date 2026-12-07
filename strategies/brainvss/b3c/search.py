@@ -22,6 +22,9 @@ messages with --dev, never on fresh f).
 Measured against the label (the circuit accepted for the message), rVSS a19b's and spaCy's circuits on the same
 messages: exact grouping (the set of the wires' word sets equal to the label's), and group precision, recall, F1.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, gzip, json, os, sys, time
 import numpy as np, torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -132,7 +135,7 @@ def main():
     ap.add_argument('--dev', type=int, default=0, help='instead of fresh f: the first N messages of the critic\'s development split (not trained on)')
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
-    sample = {s['text'] for s in json.load(gzip.open(ROOT + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz'))}
+    sample = {s['text'] for s in json.load(gzip.open(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz'))}
     st = Stars(D); scorer = Scorer(a.run)
     agg = {}; t0 = time.time(); per = []
     ndev = 0

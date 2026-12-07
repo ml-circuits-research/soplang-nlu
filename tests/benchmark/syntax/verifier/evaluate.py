@@ -1,6 +1,6 @@
 """Measures the verifier on a held-out run: how many bad circuits it catches when it flags a given share of all circuits.
 
-  python evaluate.py --scores .local-data/verifier/models/holdout   (reads scores-spacy.jsonl and scores-rvss.jsonl)
+  python evaluate.py --scores $SOP_NLU_LOCAL_DATA/verifier/models/holdout   (reads scores-spacy.jsonl and scores-rvss.jsonl)
 
 Bad = rejected by a judge. A circuit that is not valid (rVSS L0) is always flagged and counted as bad.
 "Disagree" = the spaCy and rVSS circuits of the message have different cores (the baseline flag).

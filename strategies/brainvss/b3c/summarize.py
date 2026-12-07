@@ -1,10 +1,13 @@
 """brainVSS B3c: the README's tables from the critic runs and the grouping searches.
-  python summarize.py [.local-data/brainvss/b3c]
+  python summarize.py [$SOP_NLU_LOCAL_DATA/brainvss/b3c]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import glob, json, os, sys
 import numpy as np
 
-B = sys.argv[1] if len(sys.argv) > 1 else '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/b3c'
+B = sys.argv[1] if len(sys.argv) > 1 else LOCAL_DATA + '/brainvss/b3c'
 runs = {}
 for f in sorted(glob.glob(os.path.join(B, 'runs', '*', 'result.json'))):
     r = json.load(open(f)); runs.setdefault(r['variant'], []).append(r)

@@ -6,12 +6,13 @@
 //   node tests/benchmark/syntax/bulk/join.mjs scores      joined-XX + scored-XX -> messages-XX.jsonl (adds spacyScore,
 //        rvssScore) for every chunk that has both
 // agree = both circuits are valid and have the same core (normalForm); a missing or invalid circuit disagrees.
-// Files under .local-data/bulk-general/chunks/. Messages are matched by text.
+// Files under $SOP_NLU_LOCAL_DATA/bulk-general/chunks/. Messages are matched by text.
 import {createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {normalForm, packageRoot} from '../lib.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
-const dir = packageRoot + '/.local-data/bulk-general', chunks = dir + '/chunks'
+const dir = LOCAL_DATA + '/bulk-general', chunks = dir + '/chunks'
 mkdirSync(chunks, {recursive: true})
 const lines = async function* (file) { for await (const line of createInterface({input: createReadStream(file), crlfDelay: Infinity})) if (line.trim()) yield JSON.parse(line) }
 const name = c => String(c).padStart(2, '0')

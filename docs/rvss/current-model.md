@@ -15,7 +15,7 @@ This section describes a19b, the model until 2026-12-01. Since then the installe
 
 | Item | What |
 | --- | --- |
-| Name | `vsa2k2hmm-a19b`, the target of `.local-data/rvss/model/current`. |
+| Name | `vsa2k2hmm-a19b`, the target of `$SOP_NLU_LOCAL_DATA/rvss/model/current`. |
 | Pilot | The VSA pilot (D = 1024 phases), view 2, two levels of learned kinds (`--k2 64`), station-HMM posteriors (`--hmm`). |
 | Reading | Beam of 4, on the CPU; 42.3 ms per message on fresh f (4 workers). |
 | Chain | d9f, then dag12, g15, a17, a19b: about 8 epochs in all. |
@@ -29,16 +29,16 @@ Work since then went to [brainVSS](../brainvss/README.md).
 
 | Change | What, and the effect |
 | --- | --- |
-| d20 installed (2026-12-01) | `.local-data/rvss/model/current` → `vsa2k2hmm-d20-e8`: a19b's recipe, 8 epochs on d20, the large set of every labelled row of `webmeet-dataset/syntax/train/` ([d20](../../eval-results/2026-11-30-rvss-d20/README.md)). Official v1 GOAL 88.7% against 73.8% for a19b. Back: `ln -sfn vsa2k2hmm-a19b current`. |
+| d20 installed (2026-12-01) | `$SOP_NLU_LOCAL_DATA/rvss/model/current` → `vsa2k2hmm-d20-e8`: a19b's recipe, 8 epochs on d20, the large set of every labelled row of `webmeet-dataset/syntax/train/` ([d20](../results/2026-11-30-rvss-d20/README.md)). Official v1 GOAL 88.7% against 73.8% for a19b. Back: `ln -sfn vsa2k2hmm-a19b current`. |
 | Reader input (2026-12-02) | Words and gaps now come from `readerInput` of `lib/syntax.mjs`, shared with brainVSS and the training export: the dot of an abbreviation and the colon of a spaced clock time are no longer gaps. |
 | Station model (2026-12-03) | Read from the shared, versioned component `models/stations/webmeet-2026-11-27` instead of the retired hmm-rules folder ([Station model](../project/station-model.md)). The same numbers. |
 | Part-by-part reading (2026-12-03) | The library reads a turn sentence by sentence for every reader, rVSS included. |
 
 | Measure (d20, one reading) | Result |
 | --- | --- |
-| Official v2, NLU / whole real turns | 86.50% / 29.81% ([v2](../../eval-results/2026-12-04-official-2/README.md)) |
-| Official v3, NLU / real pieces | 86.8% / 60.1% (brainVSS c17ns 91.0% / 70.6%; [v3](../../eval-results/2026-12-04-official-3/README.md)) |
-| Speed on the CPU, median per message | 56.1 ms, the fastest reader; 9.1 MB model plus 3.3 MB stations ([speed](../../eval-results/2026-12-03-speed-and-combination/README.md)) |
+| Official v2, NLU / whole real turns | 86.50% / 29.81% ([v2](../results/2026-12-04-official-2/README.md)) |
+| Official v3, NLU / real pieces | 86.8% / 60.1% (brainVSS c17ns 91.0% / 70.6%; [v3](../results/2026-12-04-official-3/README.md)) |
+| Speed on the CPU, median per message | 56.1 ms, the fastest reader; 9.1 MB model plus 3.3 MB stations ([speed](../results/2026-12-03-speed-and-combination/README.md)) |
 
 Not measured yet: streaming of long texts (`stream.py`) with d20.
 
@@ -88,7 +88,7 @@ The curve is flat from epoch 4: about 9 points (webmeet) and 4 (general) of a19b
 seen the texts, and more epochs of the same recipe do not change that. Judged, the held-out rVSS reaches GOAL 87.0%:
 exact match undercounts it by about 20 points on webmeet (67.1% exact, 86.6% accepted). Its rejections are mostly a
 wrong verb or auxiliary, a clause missing or merged, the clause form and coordination
-([analysis.md](../../eval-results/2026-11-29-fresh-f-four-readers/analysis.md)).
+([analysis.md](../results/2026-11-29-fresh-f-four-readers/analysis.md)).
 
 ## rVSS with spaCy: the two-reading rule
 

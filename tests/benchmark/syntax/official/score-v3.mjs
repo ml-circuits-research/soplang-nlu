@@ -10,13 +10,13 @@
 //   frozen label   the circuit is a variant of the frozen NLU label of the text (key/labels-before.jsonl of the v2 run): L9
 //   v3             <run>/judging/verdicts.jsonl, the verdicts of this protocol ({text, core, sop, grade, note, reader, judge, batch})
 //   v2 and earlier the whole-message verdicts that v2's score-v2.mjs used (earlier official runs, public prompts, v2 judging)
-//   dev set        eval-results/2026-12-04-real-segments-dev/verdicts.jsonl
+//   dev set        $SOP_NLU_RUNS/2026-12-04-real-segments-dev/verdicts.jsonl
 // A reading that is missing or fails validateSyntax is rejected without a judge ("no valid reading").
 // --packet <dir> writes the circuits without a verdict as <dir>/NNNN.csv (n, text, sop; 200 rows each) for
 // tests/benchmark/syntax/codex/judge-batch.mjs, which writes NNNN.verdicts.jsonl beside them; `merge <dir>` adds those
 // verdicts to <run>/judging/verdicts.jsonl. Scoring prints Markdown tables and writes them to <run>/<out>.md and the counts to
 // <run>/<out>.json; <out> is --out, else "results" for the default readers, else "results-<readers>".
-// --verdicts <file>: the one-judge protocol (2026-12-05, eval-results/2026-12-05-one-judge/): verdicts come ONLY from
+// --verdicts <file>: the one-judge protocol (2026-12-05, docs/results/2026-12-05-one-judge/): verdicts come ONLY from
 // that file ({text, core, sop, grade, note, votes, judge}), no frozen label, no v2 or earlier verdicts, no dev set; the
 // circuits it lacks count as not judged (and go to --packet). --pairs <file> writes every distinct (text, core) with a
 // valid reading as JSON lines {text, core, sop, readers, grade, origin} (the verdict of the protocol in use, if any).
@@ -28,6 +28,7 @@ import {join, resolve} from 'node:path'
 import {coreOf, validateSyntax, wordsOf} from '../../../../lib/syntax.mjs'
 import {isProse} from './prose-filter.mjs'
 import {isVariant, normalForm, packageRoot, readCsv, readJsonl, readLabelsBefore, readRunVerdicts, writeCsv} from '../lib.mjs'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
@@ -38,7 +39,7 @@ const table = file => { const [header, ...body] = readCsv(readFileSync(file, 'ut
 const accepting = grade => ['L8', 'L9', 'L10'].includes(grade)
 const key = (text, core) => text + '\0' + core
 const sha = s => createHash('sha256').update(s).digest('hex')
-const results = join(packageRoot, 'eval-results'), v2 = join(results, '2026-12-04-official-2')
+const results = join(RUNS), v2 = join(results, '2026-12-04-official-2')
 const verdictFile = join(run, 'judging/verdicts.jsonl')
 const own = new Map(lines(verdictFile).map(v => [key(v.text, v.core), v]))
 
@@ -226,6 +227,6 @@ for (const name of readers.filter(n => n.startsWith('brainvss'))) {
 print.push('', '## Verdict provenance (distinct text and circuit core pairs)', '', '| Origin | Pairs |', '| --- | ---: |', ...Object.entries(origins).map(([o, n]) => `| ${o} | ${n} |`))
 out.complete = pending.size === 0 && readers.every(n => [...status.get(n).values()].every(s => s.state !== 'unread'))
 const base = named.out ?? (named.readers ? 'results-' + readers.join('-') : 'results') + (oneJudge ? '-one-judge' : '')
-writeFileSync(join(run, base + '.json'), JSON.stringify(out, null, 1) + '\n')
-writeFileSync(join(run, base + '.md'), print.join('\n') + '\n')
+writeFileSync(resolve(run, base + '.json'), JSON.stringify(out, null, 1) + '\n')
+writeFileSync(resolve(run, base + '.md'), print.join('\n') + '\n')
 console.log(print.join('\n'))

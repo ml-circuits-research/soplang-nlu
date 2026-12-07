@@ -42,7 +42,7 @@ are noise.
 The held-out rVSS's kinds carry a little more (0.25 points with B, 0.6 on nominals), and no probe reaches E1c's own gate.
 The kinds are a small part of the limit, not its main part; training E1 on rVSS's kinds alone would not close the gap.
 rVSS's kinds have no punctuation stars and no `</s>` pseudo-word, which E1's have. The rVSS kinds were checked against
-rVSS's own reading code on 200 messages (largest difference 6.2e-6). Files: `.local-data/brainvss/rootcause/probe-rvss-kinds.json`,
+rVSS's own reading code on 200 messages (largest difference 6.2e-6). Files: `$SOP_NLU_LOCAL_DATA/brainvss/rootcause/probe-rvss-kinds.json`,
 `probe-rvss-kinds-nopiy.json`, `probe-e1c-kinds-nopiy.json`.
 
 ## 2. Reopen, point and the message level as a wire (how they are built)
@@ -139,10 +139,10 @@ beyond the 12 candidates 1 / 1, a gather from a deeper entry 1 / 1. They break t
 the labels; the constraints are kept. In the training set prep counts 1,441 oracle closes the reader cannot take and
 163 open options it does not allow (of 241,893 messages; such an option is added to its record's mask).
 
-Records v6 (`.local-data/brainvss/e1/v6/`, manifest there; written from the snapshot of 8cc2b1a by `rootcause/v6.sh`):
+Records v6 (`$SOP_NLU_LOCAL_DATA/brainvss/e1/v6/`, manifest there; written from the snapshot of 8cc2b1a by `rootcause/v6.sh`):
 training set 241,893 messages, 22,376,234 records (v5: 26,566,407), 634,418 snapshot wires; peak 7.8 GB, 8 minutes.
 Dev (2,443) and fresh f (2,581) records for teacher-forced tables; fresh f only for a stage's final measure.
-Checker outputs: `.local-data/brainvss/e1/parity/` (`before-v5-*.json`, `after-v6-*.json`).
+Checker outputs: `$SOP_NLU_LOCAL_DATA/brainvss/e1/parity/` (`before-v5-*.json`, `after-v6-*.json`).
 
 
 ## Results
@@ -157,6 +157,6 @@ $S/rootcause/matched.sh 8                       # experiment 1 (waits for e1l-s1
 $S/rootcause/rp.sh prep                         # records v5 (CPU, peak 8.3 GB, 10 min)
 $S/rootcause/rp.sh train e1rp-k3 e1l-s1         # one epoch on v5
 $S/rootcause/rp.sh decode e1rp-k3 dev           # greedy, --end-open
-# variant (b): train.py ... --train v4/train --one-softmax --init runs/e1l-s1 (see .local-data/brainvss/rootcause/one-k3.sh)
+# variant (b): train.py ... --train v4/train --one-softmax --init runs/e1l-s1 (see $SOP_NLU_LOCAL_DATA/brainvss/rootcause/one-k3.sh)
 $S/rootcause/night.sh classes <tag> name=<decoded.jsonl> ...   # class table on fresh f
 ```

@@ -4,8 +4,9 @@
 # acceptance (eval/accepted.mjs: dev-B, the 1,000 fully judged dev-G messages of the head-to-head, the old benchmark).
 #   strategies/rvss/eval/measure16.sh <model name> [workers, default 4] [run name, default <model>-b4]
 set -e
-R=/home/salboaie/work/sopworlds/soplang-nlu; M=$R/.local-data/rvss/model; E=$R/.local-data/rvss/eval16; PY=/home/salboaie/nlp-venv/bin/python
-name=$1; w=${2:-4}; out=$R/.local-data/rvss/runs/${3:-$name-b4}; mkdir -p $out; H=$R/eval-results/2026-11-28-h2h-general
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
+R=/home/salboaie/work/sopworlds/soplang-nlu; M=$SOP_NLU_LOCAL_DATA/rvss/model; E=$SOP_NLU_LOCAL_DATA/rvss/eval16; PY=/home/salboaie/nlp-venv/bin/python
+name=$1; w=${2:-4}; out=$SOP_NLU_LOCAL_DATA/rvss/runs/${3:-$name-b4}; mkdir -p $out; H=$SOP_NLU_RUNS/2026-11-28-h2h-general
 cd $R
 for s in dev devG bench; do
   [ -s $out/$s-outputs.jsonl ] && continue

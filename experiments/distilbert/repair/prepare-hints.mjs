@@ -12,11 +12,12 @@ import {encodeGraph,tokenizeSource} from '../../../strategies/distilbert/graph.m
 import {neuroSelector} from '../../../strategies/neuro-selector/index.mjs'
 import {selectorChoices} from '../../../strategies/neuro-selector/features.mjs'
 import {selectReadings} from '../../../strategies/neuro-selector/score.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const [baseline,tranche,out,rankArg='0',totalArg='1']=process.argv.slice(2)
 const rank=Number(rankArg),total=Number(totalArg)
 if(!out||!Number.isInteger(total)||!Number.isInteger(rank)||rank<0||rank>=total)throw Error('Expected BASELINE TRANCHE OUTPUT RANK WORKERS')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
-const archives=join(root,'eval-results')
+const archives=join(RUNS)
 const knowledgeDir=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
 const {parse}=await import(pathToFileURL(join(knowledgeDir,'tools/sopworld/sopworld.mjs')))
 const validate=await createAnalysisValidator({knowledgeDir})

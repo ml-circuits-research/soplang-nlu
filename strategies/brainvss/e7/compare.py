@@ -11,6 +11,9 @@ ordered right, averaged over texts. E7's confidence: the margin between its best
   python compare.py <pool.jsonl> <e7 scores.jsonl> <out.json> [--mb <score.py out>] [--b2 <features.py out>]
                     [--judged <verdicts jsonl {mid, core, verdict}>] [--unknown-out <jsonl of unknown picks>]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, os, sys
 import numpy as np
 ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'
@@ -30,7 +33,7 @@ def auc(pos, neg):
 
 def b2_model():
     import calibrate as CAL
-    R = jl(ROOT + '/.local-data/brainvss/b2/feat/registry.jsonl')
+    R = jl(LOCAL_DATA + '/brainvss/b2/feat/registry.jsonl')
     X = np.array([o['features'] for o in R], float); y = np.array([o['label'] for o in R], float)
     tr = np.array([o['set'] == 'A' for o in R])
     return CAL.fit(X[tr], y[tr])[0]

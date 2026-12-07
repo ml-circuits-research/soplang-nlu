@@ -8,6 +8,7 @@
 # only the audit share. Nothing is written to the dataset here; round.mjs write does that per folder.
 # A folder that is settled already (settle.json) is left as it is, unless --again is given.
 set -u
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd "$(dirname "$0")/../../.."
 audit=""; parallel=""; again=""; key="relaxed"
 while [ $# -gt 0 ]; do
@@ -32,5 +33,5 @@ one() {
   echo "$(basename "$dir"): $(grep -E '^Settled by agreement' "$dir.settle.log" | cut -c1-140)"
 }
 export -f one
-ls -d eval-results/conversion/*/ | sed 's#/$##' | xargs -P "$parallel" -I{} bash -c 'one "$@"' _ {} "$audit" "$again" "$key"
+ls -d $SOP_NLU_RUNS/conversion/*/ | sed 's#/$##' | xargs -P "$parallel" -I{} bash -c 'one "$@"' _ {} "$audit" "$again" "$key"
 echo "batch settle finished"

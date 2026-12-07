@@ -11,9 +11,10 @@
 #   e2.sh table <run> ...                                           the dev tables side by side
 # Base flags (E1V2.md): train --holder --stack --rp --mwire on v6 (parity2 is detected from the records); decode --end-open (reopen/point from the model's args).
 set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-E=.local-data/brainvss/e1; R=.local-data/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
-SNAP=${SNAP:?set SNAP=.local-data/brainvss/e1/snap-<hash>}; S=$SNAP/strategies/brainvss/e1; HASH=${SNAP##*snap-}
+E=$SOP_NLU_LOCAL_DATA/brainvss/e1; R=$SOP_NLU_LOCAL_DATA/rvss/model; PY=/home/salboaie/nlp-venv/bin/python
+SNAP=${SNAP:?set SNAP=$SOP_NLU_LOCAL_DATA/brainvss/e1/snap-<hash>}; S=$SNAP/strategies/brainvss/e1; HASH=${SNAP##*snap-}
 O=$E/e2/decode; ST=$R/stations.jsonl,$R/stations-fresh-f.jsonl
 BASE="--train $E/v6/train --eval $E/v6/dev --holder --stack --rp --mwire --tf-dev-only"
 [ -d $S ] || { echo "no snapshot $S"; exit 1; }
@@ -53,7 +54,7 @@ decode)
     dev300) IN=$E/dev300.jsonl; GOLD=$IN ;;
     dev500) IN=$E/dev500.jsonl; GOLD=$IN ;;
     dev) IN=$E/dev.jsonl; GOLD=$IN ;;
-    fresh-f) IN=$R/fresh-f-inputs.jsonl; GOLD=.local-data/brainvss/b1/fresh-f.jsonl ;;
+    fresh-f) IN=$R/fresh-f-inputs.jsonl; GOLD=$SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl ;;
   esac
   args="--beam 1 --end-open $*"     # the reopen/point moves come from the model's own args (--rp); parity2 from records v6
   manifest $E/runs/$run decode "" "-" "decode.py $E/runs/$run $IN $ST $out.part{0,1} --shard i/2 $args"
@@ -73,7 +74,7 @@ cg)
   $PY -c "import json; d=json.load(open('$E/runs/$run/closegroups.json')); print('$run', json.dumps(d))" ;;
 paired)
   set_=$2; a=$3; b=$4
-  case $set_ in dev300) GOLD=$E/dev300.jsonl ;; dev500) GOLD=$E/dev500.jsonl ;; dev) GOLD=$E/dev.jsonl ;; fresh-f) GOLD=.local-data/brainvss/b1/fresh-f.jsonl ;; esac
+  case $set_ in dev300) GOLD=$E/dev300.jsonl ;; dev500) GOLD=$E/dev500.jsonl ;; dev) GOLD=$E/dev.jsonl ;; fresh-f) GOLD=$SOP_NLU_LOCAL_DATA/brainvss/b1/fresh-f.jsonl ;; esac
   CUDA_VISIBLE_DEVICES= $PY $S/rootcause/paired.py $GOLD $O/$a-$set_ $O/$b-$set_ ;;
 table)
   shift; $PY $S/rootcause/tftable.py $(for r in "$@"; do echo $E/runs/$r; done) ;;

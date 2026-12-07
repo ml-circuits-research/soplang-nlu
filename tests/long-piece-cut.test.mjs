@@ -1,5 +1,5 @@
 // Unit tests for cutting a long piece (more than 20 words) at quoted and bracketed passages, colons and line breaks,
-// and for joining the circuits of its parts (lib/long-piece-cut.mjs, eval-results/2026-12-06-long-piece-cuts/).
+// and for joining the circuits of its parts (lib/long-piece-cut.mjs, docs/results/2026-12-06-long-piece-cuts/).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {analyseLong, longPieceParts} from '../lib/long-piece-cut.mjs'
@@ -191,7 +191,7 @@ test('the segmented reader uses the cut for a long piece; SOP_NLU_LONG_CUTS=0 re
 })
 
 // Short pieces (20 words or fewer): cut only when asked, at a bracketed passage, a colon, and a line break before a
-// line wholly in square brackets (eval-results/2026-12-06-short-cuts-abbr/).
+// line wholly in square brackets (docs/results/2026-12-06-short-cuts-abbr/).
 const SHORT = ['paren', 'colon', 'line']
 function shortReadings(text, options) {
   const parts = longPieceParts(text, options)

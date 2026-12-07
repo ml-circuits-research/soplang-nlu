@@ -14,9 +14,10 @@
 // <dirs>: comma-separated judging folders.
 import {writeFileSync, existsSync, readdirSync, mkdirSync} from 'node:fs'
 import {join} from 'node:path'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const L = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const runDir = root + 'eval-results/2026-11-29-fresh-f-four-readers'
+const runDir = RUNS + '/2026-11-29-fresh-f-four-readers'
 const args = process.argv.slice(2), named = {}, pos = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else pos.push(args[i]) }
 const [what, dirsArg, ...specs] = pos

@@ -30,7 +30,7 @@ const repo = resolve(thisFile, '../../../..')
 const args = process.argv.slice(2)
 const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
 const code = resolve(opt('code', repo))
-const out = resolve(opt('out', join(repo, '.local-data/rvss/spacy-run')))
+const out = resolve(opt('out', join(LOCAL_DATA, 'rvss/spacy-run')))
 const workers = Number(opt('workers', 10))
 const dataset = resolve(opt('dataset', join(repo, '../webmeet-dataset')))
 const limit = Number(opt('limit', Infinity))
@@ -140,6 +140,7 @@ async function readDone(file) {
   return done
 }
 import {readSync} from 'node:fs'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 function require_read(fd, buf, position) { let got = 0; while (got < buf.length) { const n = readSync(fd, buf, got, buf.length - got, position + got); if (!n) break; got += n } }
 
 async function parent() {

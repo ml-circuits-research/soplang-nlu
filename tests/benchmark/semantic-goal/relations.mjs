@@ -38,6 +38,7 @@ import {readCsv} from '../syntax/lib.mjs'
 import {datasetRoot} from './sample.mjs'
 import {checkForm, goalCore, goalSchema, isLinkingWord, parseGoalCircuit, reachable, valueKind} from '../../../lib/semantic-goal.mjs'
 import {isClass, numberOf, one, tables} from '../../../lib/goal-words.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 export const PARTS = ['train', 'examples', 'eval']   // folders of webmeet-dataset/semantic-goal
 export const ROLES = ['agent', 'theme', 'recipient', 'possessor', 'whole', 'location', 'time', 'source', 'destination', 'beneficiary',
@@ -323,9 +324,9 @@ if (command === 'collect') {
   console.log(JSON.stringify(counts))
 } else if (command === 'calibration') {
   // Items for calibrating the classifier: linking words whose role the Codex writer decided in the sentence stream of
-  // eval-results/2026-12-04-semantic-goal-train (the alignment of linking-roles.mjs), in rows whose goals the Codex
+  // docs/results/2026-12-04-semantic-goal-train (the alignment of linking-roles.mjs), in rows whose goals the Codex
   // judge accepted. The decided key is put back to the linking word; the gold answer is the writer's role.
-  const run = resolve(runArg), train = resolve(rest[0] ?? 'eval-results/2026-12-04-semantic-goal-train')
+  const run = resolve(runArg), train = resolve(rest[0] ?? RUNS + '/2026-12-04-semantic-goal-train')
   const {readVerdicts, goalKey} = await import('./judge.mjs')
   const names = readdirSync(train)
   const linkingOf = new Map(names.filter(n => /^(?:sentences-\d+|pilot-sentences)\.jsonl$/u.test(n)).flatMap(n => jsonl(join(train, n))).map(r => [r.key, r.linking]))
@@ -406,7 +407,7 @@ if (command === 'collect') {
   console.log(`${picked.length} of ${rows.length} converted train rows sampled`)
 } else if (command === 'compare') {
   // The share of complete rows in the sample now, against the earlier verdicts of the same rows (before conversion).
-  const run = resolve(runArg), train = resolve(rest[0] ?? 'eval-results/2026-12-04-semantic-goal-train')
+  const run = resolve(runArg), train = resolve(rest[0] ?? RUNS + '/2026-12-04-semantic-goal-train')
   const {readVerdicts, goalKey, rowKey} = await import('./judge.mjs')
   const now = readVerdicts(...readdirSync(run).filter(n => /^sample-verdicts.*\.jsonl$/u.test(n)).map(n => join(run, n)))
   const earlier = readVerdicts(...readdirSync(train).filter(n => /verdicts.*\.jsonl$/u.test(n)).map(n => join(train, n)))

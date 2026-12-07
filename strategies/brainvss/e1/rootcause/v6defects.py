@@ -7,6 +7,9 @@ the labels (the oracle's moves replayed with rVSS's State).
                               has it a verb when the name is made, when the naming wire closes, at the end
   mixed conjuncts             a coordination closes with conjuncts of more than one type
   python v6defects.py <labels.jsonl> <out.json> [--every K] [--limit N]"""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import sys, json, argparse, collections
 ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'
 sys.path.insert(0, ROOT + '/strategies/rvss/model')

@@ -15,7 +15,7 @@ numbers describe a form that no longer exists and are in the history of this fil
 
 100 held-out real rows with written and judged circuits (`webmeet-dataset/semantic-goal/eval/`, origin `benchmark-1`), the judge, the
 Smatch-style overlap score and the measurement of this baseline with spaCy and brainVSS syntax:
-[eval-results/2026-12-04-semantic-goal-1](../../../eval-results/2026-12-04-semantic-goal-1/README.md). Scripts here:
+[docs/results/2026-12-04-semantic-goal-1](../../../docs/results/2026-12-04-semantic-goal-1/README.md). Scripts here:
 `sample.mjs` (draws the rows), `write-rows.mjs` (written wires to dataset rows, checked), `judge.mjs` with
 `judge-rules.md` (Codex judge), `overlap.mjs` (the score), `run-baseline.mjs` (read, goals, score).
 
@@ -84,7 +84,7 @@ No difference comes from a reference, a type, a tense, a base form or a link: th
 ## Real rows: real-sample-1 (300 rows)
 
 Run: `node tests/benchmark/semantic-goal/real-sample.mjs [label]`. It reads nothing with a syntax reader: every part
-comes from the syntax cache of the earlier-form run (`.local-data/semantic-goal/real-sample-1/syntax-cache.jsonl`, spaCy on
+comes from the syntax cache of the earlier-form run (`$SOP_NLU_LOCAL_DATA/semantic-goal/real-sample-1/syntax-cache.jsonl`, spaCy on
 the CPU). Outputs (not in git): `goals.<label>.jsonl`, `counts.<label>.json`, `reading.<label>.md`.
 
 Sample: 100 GSM8K word problems, 100 WildChat first turns, 50 OpenAssistant first turns, 50 OpenAssistant later turns

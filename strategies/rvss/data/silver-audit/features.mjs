@@ -1,5 +1,5 @@
 // Cheap signals of how likely spaCy's circuit of a message is wrong, for every message of the batch conversion
-// (eval-results/conversion/<folder>/), with every judged verdict that exists for that circuit. No language model.
+// ($SOP_NLU_RUNS/conversion/<folder>/), with every judged verdict that exists for that circuit. No language model.
 //   node features.mjs <out-dir> <folder> [<folder> ...]
 // Writes <out-dir>/<folder>.jsonl, one line per message of the folder's spacy.jsonl (the current spaCy strategy).
 // The other circuits compared with spaCy's, each by core, by relaxedCore and by the 'variants' agreement key
@@ -16,14 +16,15 @@
 import {readFileSync, existsSync, mkdirSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const lib = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {normalForm, agreementKeysOf, relaxedCore, readRegistry, lookup, readLabels, readRunVerdicts, readLabelsBefore, levelOf} = lib
 const {parseCircuit, wordsOf} = await import(root + 'lib/syntax.mjs')
 
-const conversion = root + 'eval-results/conversion/'
-const benchDir = root + 'eval-results/2026-11-27-syntax-benchmark-random'
+const conversion = RUNS + '/conversion/'
+const benchDir = RUNS + '/2026-11-27-syntax-benchmark-random'
 const [outDir, ...folders] = process.argv.slice(2)
 mkdirSync(outDir, {recursive: true})
 

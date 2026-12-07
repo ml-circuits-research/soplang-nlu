@@ -4,13 +4,13 @@
 // wrote it), the target here is always the row's label; `accepted_by` is kept as the line's origin, so the trainer
 // can weigh the provisional labels (pick, about 88% right) apart.
 //
-//   node strategies/rvss/data/build-d20.mjs [--out .local-data/rvss/at-d20] [--dataset ../webmeet-dataset]
+//   node strategies/rvss/data/build-d20.mjs [--out $SOP_NLU_LOCAL_DATA/rvss/at-d20] [--dataset ../webmeet-dataset]
 //        [--pick-share 0.25] [--parts 3]
 //
 // Left out, by text up to case and spaces (squash of eval/common.mjs):
-//   - the fresh-f texts (eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz, 2,592), the held-out rVSS's
+//   - the fresh-f texts ($SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz, 2,592), the held-out rVSS's
 //     dev split: written instead to part `f` with split `fresh-f` (as d19nf held them), never to a training part;
-//   - the dev split of brainVSS E1 (.local-data/brainvss/e1/dev.jsonl, 2,443 texts), left out entirely;
+//   - the dev split of brainVSS E1 ($SOP_NLU_LOCAL_DATA/brainvss/e1/dev.jsonl, 2,443 texts), left out entirely;
 //   - the texts E1's prep.py would take as its dev split if it were built from this set (sha1(text), first 8 hex
 //     digits, = 0 mod 100): written to part `e` (split train for E1's export, distill20.jsonl), never to an rVSS
 //     training part, so rVSS d20 does not train on brainVSS's future dev texts;
@@ -30,12 +30,13 @@ import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const args = process.argv.slice(2)
 const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
 const dataset = resolve(opt('dataset', join(repo, '../webmeet-dataset')))
-const out = resolve(opt('out', join(repo, '.local-data/rvss/at-d20')))
+const out = resolve(opt('out', join(LOCAL_DATA, 'rvss/at-d20')))
 const pickShare = Number(opt('pick-share', 0.25)), nParts = Number(opt('parts', 3))
 const {messagesOf} = await import(join(repo, 'strategies/rvss/data/run-spacy.mjs'))
 const {normalForm} = await import(join(repo, 'tests/benchmark/syntax/lib.mjs'))
@@ -46,8 +47,8 @@ const e1DevOf = text => parseInt(createHash('sha1').update(text).digest('hex').s
 const unit = text => parseInt(createHash('sha1').update('d20\0' + text).digest('hex').slice(0, 8), 16) / 2 ** 32
 
 // the texts left out
-const freshF = new Set(JSON.parse(gunzipSync(readFileSync(join(repo, 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')))).map(o => squash(o.text)))
-const e1dev = new Set(readFileSync(join(repo, '.local-data/brainvss/e1/dev.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => squash(JSON.parse(l).text)))
+const freshF = new Set(JSON.parse(gunzipSync(readFileSync(join(RUNS, '2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')))).map(o => squash(o.text)))
+const e1dev = new Set(readFileSync(join(LOCAL_DATA, 'brainvss/e1/dev.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => squash(JSON.parse(l).text)))
 const nluRows = new Set(messagesOf(join(dataset, 'syntax/eval/nlu')).map(m => squash(m.text)))
 const nluLong = new Set()
 const walk = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p] })

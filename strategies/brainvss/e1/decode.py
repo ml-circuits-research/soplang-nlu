@@ -109,7 +109,7 @@ class Reader:
         # votes in one route() call (model.batch_votes), the beam's hypotheses side by side with one run() per round
         # (drive_many) and the message's context cache (answer); off: the reading as before, bit for bit
         self.fast = fast; self.cache = {}
-        self.last = None    # read(reuse=True): the message last prepared (eval-results/2026-12-06-speed)
+        self.last = None    # read(reuse=True): the message last prepared (docs/results/2026-12-06-speed)
         self.end_gather = False                          # decode.py --end-gather (dup_gather)
         self.dtab = ck.get('dist')                     # --dist-stars: the vectors table saved with the model
         self.widx = {w: i for i, w in enumerate(ck.get('words', []))}       # --lex: the model's vocabulary (word text -> index)
@@ -765,7 +765,7 @@ class Reader:
     def read(self, words, gaps, post, beam=4, reuse=False):
         """reuse=True: when the message is the one read last, keep its tables (prepare) and its context cache, so a second
         reading of it (the worker's greedy after the beam) scores only the contexts the first did not; only which call
-        scored a context changes (float rounding, eval-results/2026-12-06-speed)"""
+        scored a context changes (float rounding, docs/results/2026-12-06-speed)"""
         msg = (words, gaps, post)
         if not (reuse and self.fast and self.last == msg):
             self.prepare(words, gaps, post); self.cache = {}; self.last = msg

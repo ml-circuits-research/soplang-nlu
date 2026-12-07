@@ -14,7 +14,7 @@ This page: the index of the rvss section. It says what rvss is, where it stands,
 
 ## Where it stands
 
-> **Dated 2026-11-29.** Since 2026-12-01 the installed model is `vsa2k2hmm-d20-e8` (the repository's [README](../../README.md)). Current numbers: [Official benchmark v2, 2026-12-04](../../eval-results/2026-12-04-official-2/README.md).
+> **Dated 2026-11-29.** Since 2026-12-01 the installed model is `vsa2k2hmm-d20-e8` (the repository's [README](../../README.md)). Current numbers: [Official benchmark v2, 2026-12-04](../results/2026-12-04-official-2/README.md).
 
 rvss is built and is one of the two readers the project relies on, beside spaCy (2026-11-29). The current model is
 **a19b**: judged GOAL 91.5% on fresh sample f, against spaCy's 93.1%. a19b had trained on every dataset text, fresh f

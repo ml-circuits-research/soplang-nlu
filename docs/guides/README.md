@@ -23,7 +23,7 @@ Four words appear on every page:
 
 - Commands run from the `soplang-nlu` folder. A step that runs in `webmeet-dataset` says so.
 - No tool commits anything. The owner asked for a commit after each step ([decision D14](../project/decisions.md#d14)), so every guide says where to commit.
-- Words in angle brackets are yours to fill in: `<run>` a new folder under `eval-results/`, `<k>` a packet number (a [packet](../reference/glossary.md) is one file of circuits for one judge), `<tag>` the name of a new file in the [registry](../reference/storage.md) of judge decisions, `<model>` the name of the judge's model, `<scratch>` any folder outside the repository.
+- Words in angle brackets are yours to fill in: `<run>` a new folder under `$SOP_NLU_RUNS`, `<k>` a packet number (a [packet](../reference/glossary.md) is one file of circuits for one judge), `<tag>` the name of a new file in the [registry](../reference/storage.md) of judge decisions, `<model>` the name of the judge's model, `<scratch>` any folder outside the repository.
 - Tests and tools run with the environment variable `SOP_KNOWLEDGE_DIR` unset: no formalizer of the syntax schema reads the knowledge repository ([decision D4](../project/decisions.md#d4)).
 - A guide shows command lines. Every option of a tool is listed in [Reference](../reference/README.md).
 

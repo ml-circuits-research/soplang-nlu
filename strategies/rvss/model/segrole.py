@@ -10,9 +10,9 @@ gets its channel from the segmenter trained on the other fold, so rVSS learns ho
 segmenter never saw. The dev set and the reader use fold 0's segmenter (f0), whose checkpoint is saved inside rVSS's
 model.pt (ck['seg_role']), so one model file is the whole install.
 
-  python segrole.py annotate --src part.jsonl[.gz] --prefix .local-data/rvss/model/d21ra --split train \
-      --ckpt0 .local-data/syntactic-segmenter/f0 --ckpt1 .local-data/syntactic-segmenter/f1 --reader .local-data/syntactic-segmenter/f0
-  python segrole.py annotate --src distill20f.jsonl.gz --prefix .local-data/rvss/model/d20f --split fresh-f --reader .../f0
+  python segrole.py annotate --src part.jsonl[.gz] --prefix $SOP_NLU_LOCAL_DATA/rvss/model/d21ra --split train \
+      --ckpt0 $SOP_NLU_LOCAL_DATA/syntactic-segmenter/f0 --ckpt1 $SOP_NLU_LOCAL_DATA/syntactic-segmenter/f1 --reader $SOP_NLU_LOCAL_DATA/syntactic-segmenter/f0
+  python segrole.py annotate --src distill20f.jsonl.gz --prefix $SOP_NLU_LOCAL_DATA/rvss/model/d20f --split fresh-f --reader .../f0
 writes <prefix>.<split>.segrole.npy (float16, one row per word of <prefix>.<split>.words.json, messages in order) and
 <prefix>.<split>.segrole.json (the segmenters' sha1, fold counts). The words and gaps come from the source jsonl that
 prep.py read (prep.py keeps the source order and drops the messages its state machine rejects; they are matched in order).

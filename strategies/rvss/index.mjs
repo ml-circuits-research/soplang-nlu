@@ -5,7 +5,7 @@
 // own constellations and atlas (the m1star decoder) and written with writeCircuit. A Python worker holds the model:
 // numpy on the CPU, one thread (the default), or with device 'cuda' the VSA move scores on the GPU through torch.
 // Each request also carries the shared station HMM's posterior per word (data/stations.mjs), the HMM half of the kinds.
-//   options / environment: modelPath (SOP_NLU_RVSS_MODEL, default .local-data/rvss/model/current: the model chosen on dev-B, see README.md),
+//   options / environment: modelPath (SOP_NLU_RVSS_MODEL, default $SOP_NLU_LOCAL_DATA/rvss/model/current: the model chosen on dev-B, see README.md),
 //   python (SOP_NLU_RVSS_PYTHON, default python3; it needs numpy and torch), device (SOP_NLU_RVSS_DEVICE, cpu | cuda,
 //   default cpu), timeoutMs.
 import {spawn} from 'node:child_process'
@@ -14,9 +14,11 @@ import {fileURLToPath} from 'node:url'
 import {readerInput} from '../../lib/syntax.mjs'
 import {writeNodes} from './writer.mjs'
 import {stationPosteriors} from './data/stations.mjs'
+import {join} from 'node:path'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
-export const installedModel = fileURLToPath(new URL('../../.local-data/rvss/model/current', import.meta.url))
+export const installedModel = join(LOCAL_DATA, 'rvss/model/current')
 
 const inputOf = readerInput      // lib/syntax.mjs: words and the marks between them
 

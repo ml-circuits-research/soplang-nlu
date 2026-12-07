@@ -1,26 +1,4 @@
-eval-results/conversion/
-.local-data/
 __pycache__/
-eval-results/*/*/.vibe-logs/*/
 **/.vibe-logs/*/
-# raw judge packets (the CSVs sent to judges): kept locally only; the verdicts and summaries stay in git and the
-# accepted circuits are in webmeet-dataset's registry (owner 2026-11-30: only long-term valuable files in git)
-eval-results/2026-11-28-hard-half/**/*.csv
-eval-results/2026-11-28-vibe-batches/**/*.csv
-eval-results/2026-11-29-codex-remaining/part-*.csv
-# one-judge protocol: derived files, rebuilt by its README commands
-eval-results/2026-12-05-one-judge/pairs-old-*.jsonl
-eval-results/2026-12-05-one-judge/disagreements.jsonl
-eval-results/2026-12-05-one-judge/scratch.*
-eval-results/2026-12-05-one-judge/disagreements*.jsonl
-eval-results/2026-12-06-c20-c21/scratch/
-eval-results/2026-12-06-long-piece-cuts/scratch/
-eval-results/2026-12-06-ensemble-chooser/scratch/
-eval-results/2026-12-06-ensemble-c22/scratch/
-eval-results/2026-12-06-small-fixes-stack/scratch/verdicts-*.jsonl
-eval-results/*-official-4-s*/packets/**/*.csv
-# speed work: recorded worker requests and answers (rebuilt by bench.mjs with tee-python.sh, replay.py)
-eval-results/2026-12-06-speed/runs/req*.jsonl
-eval-results/2026-12-06-speed/runs/ans-*.jsonl
-eval-results/2026-12-06-speed/scratch/req-*.jsonl
-eval-results/2026-12-07-c24/scratch/
+# Models, training data, caches and run outputs live outside this repository (lib/local-paths.mjs):
+#   SOP_NLU_LOCAL_DATA (default ../local-data/soplang-nlu) and SOP_NLU_RUNS (default ../runs/soplang-nlu/eval-results).

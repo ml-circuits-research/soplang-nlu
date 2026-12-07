@@ -35,7 +35,7 @@ review=verify/'review'
 tool=root/'experiments/native-teacher/curation-review-data.mjs'
 reviewer=root/'tests/benchmark/meaning-review/run-review.py'
 decider=root/'experiments/proposal-selection/review-pool.py'
-archive=root/'eval-results/2026-11-26-sol-native-curation'/number
+archive=Path(RUNS)/'2026-11-26-sol-native-curation'/number
 def run(argv,log=None):
     subprocess.run([str(x) for x in argv],check=True,cwd=root,stdout=log,stderr=log)
 def pass_once(stage,model):

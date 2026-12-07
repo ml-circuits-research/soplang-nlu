@@ -1,9 +1,10 @@
 #!/bin/bash
-# Bulk labelling, step 3: the ModernBERT verifier (.local-data/verifier/models/final) scores every joined chunk that
+# Bulk labelling, step 3: the ModernBERT verifier ($SOP_NLU_LOCAL_DATA/verifier/models/final) scores every joined chunk that
 # has no scores yet (score-in-XX.jsonl -> scored-XX.jsonl), on the GPU, in one job under tools/gpu-run.sh (one GPU job
 # at a time on the machine; the job ends when the chunks waiting now are scored).
 #   tests/benchmark/syntax/bulk/score-chunks.sh
-R=/home/salboaie/work/sopworlds/soplang-nlu; D=$R/.local-data/bulk-general/chunks; PY=/home/salboaie/nlp-venv/bin/python
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
+R=/home/salboaie/work/sopworlds/soplang-nlu; D=$SOP_NLU_LOCAL_DATA/bulk-general/chunks; PY=/home/salboaie/nlp-venv/bin/python
 cd $R
 exec tools/gpu-run.sh bash -c '
 for f in $(ls '$D'/score-in-*.jsonl | sort); do

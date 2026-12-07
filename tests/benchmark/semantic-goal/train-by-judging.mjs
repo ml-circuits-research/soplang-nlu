@@ -23,7 +23,7 @@
 // Left out (by text, normalised as eval-texts.mjs): every evaluation text (strategies/cutter/eval-texts.mjs: nlu/, the
 // official benchmarks of syntax and semantic goal, public prompts with ARC, every benchmark folder, the qa-formaliser
 // rows), the semantic-goal eval pool (semantic-goal/eval/, every origin), the sample of
-// eval-results/2026-12-04-semantic-goal-1), the real-segment dev set, the Colab rows (semantic-goal/colab),
+// docs/results/2026-12-04-semantic-goal-1), the real-segment dev set, the Colab rows (semantic-goal/colab),
 // and for oasst2 every tree that holds any of these texts. Also left out: a row already judged in semantic-goal/train/, a text
 // with a credential or contact details (sample.mjs unsafe), an oasst2 message with a spam, PII, toxicity, hate,
 // sexual or violence label, a turn with a fenced code block, under 2 or over 250 words.
@@ -41,8 +41,8 @@
 //          <source>/NNNN.csv through train-rows.mjs (written_by goal-rules-<commit>; format: the dataset README, "Rows
 //          made by judging"); the verdicts are only in
 //          the store webmeet-dataset/semantic-goal/verdicts/ (run <run>), run = <date>-train-by-judging-bNNNN
-//   report eval-results/2026-12-07-train-by-judging/batches/bNNNN.json and progress.json
-// Local working files: .local-data/semantic-goal/train-by-judging/ (pool, batch rows, syntax readings).
+//   report $SOP_NLU_RUNS/2026-12-07-train-by-judging/batches/bNNNN.json and progress.json
+// Local working files: $SOP_NLU_LOCAL_DATA/semantic-goal/train-by-judging/ (pool, batch rows, syntax readings).
 import {spawn, spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync} from 'node:fs'
@@ -59,10 +59,11 @@ import {finalGoals, readJudged, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
 import {DATASET, SG_COLAB, SG_EVAL, SG_ROOT} from '../../../lib/dataset-paths.mjs'
 import {isPending, storeTrainRows, trainRows} from './train-rows.mjs'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '../../..'), data = DATASET, sgRoot = SG_ROOT
-const work = join(packageRoot, '.local-data/semantic-goal/train-by-judging'), report = join(packageRoot, 'eval-results/2026-12-07-train-by-judging')
+const work = join(LOCAL_DATA, 'semantic-goal/train-by-judging'), report = join(RUNS, '2026-12-07-train-by-judging')
 export const RARE = ['correction', 'topic', 'declaration', 'suggestion', 'answer', 'commitment', 'acknowledgement', 'disagreement',
   'agreement', 'opinion', 'intention', 'preference', 'desire']
 export const TARGET = {perType: 200, refs: 5000}
@@ -122,8 +123,8 @@ function buildPool() {
   const hold = t => { if (!t?.trim()) return; held.add(norm(t)); for (const p of piecesOf(t)) held.add(norm(p.text)) }
   for (const f of csvFiles(SG_EVAL))
     for (const r of csvRecords(f)) { hold(r.input); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
-  for (const r of jsonl(join(packageRoot, 'eval-results/2026-12-04-semantic-goal-1/sample.jsonl'))) { hold(r.input); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
-  const segDev = join(packageRoot, 'eval-results/2026-12-04-real-segments-dev/segments.csv')
+  for (const r of jsonl(join(RUNS, '2026-12-04-semantic-goal-1/sample.jsonl'))) { hold(r.input); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
+  const segDev = join(RUNS, '2026-12-04-real-segments-dev/segments.csv')
   if (existsSync(segDev)) for (const r of csvRecords(segDev)) hold(r.text)
   for (const r of csvRecords(join(SG_COLAB, 'rows.csv'))) { hold(r.text); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
   const isHeld = t => held.has(norm(t)) || !!ev.excluded(t)
@@ -244,7 +245,7 @@ function run(argv, {logFile, env = {}} = {}) {
     child.on('exit', code => code === 0 ? ok(out) : no(Error(`${basename(argv[0])} ${argv[1] ?? ''} ended with ${code}${logFile ? '; see ' + logFile : ''}`)))
   })
 }
-const brainvssModel = () => basename(process.env.SOP_NLU_BRAINVSS_MODEL ?? realpathSync(join(packageRoot, '.local-data/brainvss/model/current')))
+const brainvssModel = () => basename(process.env.SOP_NLU_BRAINVSS_MODEL ?? realpathSync(join(LOCAL_DATA, 'brainvss/model/current')))
 const hasVibe = () => spawnSync('sh', ['-c', 'command -v vibe'], {encoding: 'utf8'}).status === 0
 const git = (...a) => spawnSync('git', a, {cwd: packageRoot, encoding: 'utf8'}).stdout.trim()
 

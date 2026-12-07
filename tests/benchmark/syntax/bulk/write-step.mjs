@@ -3,15 +3,16 @@
 // Codex and the CPU readers run in parallel. The next --size messages from the END of the reading order
 // (population.mjs) that are not read yet (no routed chunk), have no label and were not given to an earlier step.
 //   node tests/benchmark/syntax/bulk/write-step.mjs <NN> [--size 50000] [--packet 200]
-// Writes .local-data/bulk-general/codex/write-NN/rows.jsonl and packet-NNNN.csv (n, text) for codex/write-batch.mjs;
+// Writes $SOP_NLU_LOCAL_DATA/bulk-general/codex/write-NN/rows.jsonl and packet-NNNN.csv (n, text) for codex/write-batch.mjs;
 // publish-written.mjs then writes every valid circuit as the label (source codex, accepted_by codex), no judge pass.
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {packageRoot, readArguments, readLabels, writeCsv, defaultSyntacticDir} from '../lib.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
 const step = String(words[0] ?? '').padStart(2, '0'), size = Number(named.size ?? 50000), per = Number(named.packet ?? 200)
 if (!/^\d+$/u.test(step)) { console.error('Usage: node write-step.mjs <NN> [--size 50000] [--packet 200]'); process.exit(2) }
-const dir = packageRoot + '/.local-data/bulk-general', base = dir + '/codex', out = `${base}/write-${step}`
+const dir = LOCAL_DATA + '/bulk-general', base = dir + '/codex', out = `${base}/write-${step}`
 if (existsSync(out + '/rows.jsonl')) { console.error(out + ' exists'); process.exit(1) }
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 mkdirSync(base, {recursive: true})

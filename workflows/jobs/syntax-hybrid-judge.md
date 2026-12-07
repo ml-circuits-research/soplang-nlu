@@ -1,6 +1,6 @@
 # syntax-hybrid-judge
 
-LLM judging of syntax circuits by the owner's scheme (`eval-results/2026-12-06-noise-revisit/hybrid-judge.sh`): the local Qwen
+LLM judging of syntax circuits by the owner's scheme (`run-scripts/2026-12-06-noise-revisit/hybrid-judge.sh`): the local Qwen
 judge decides, its rejections go once to DeepSeek. Its Qwen calls go through pworker (SOP_LLM_URL), so they are queued at the
 `normal` priority, count on the purpose `sop:syntax-judge` and wait during a GPU window. A CPU step for the scheduler.
 
@@ -13,7 +13,7 @@ judge decides, its rejections go once to DeepSeek. Its Qwen calls go through pwo
 ## command
 
 ```bash
-bash eval-results/2026-12-06-noise-revisit/hybrid-judge.sh ${todo} ${work} >> ${log} 2>&1
+bash run-scripts/2026-12-06-noise-revisit/hybrid-judge.sh ${todo} ${work} >> ${log} 2>&1
 ```
 
 ## inputs

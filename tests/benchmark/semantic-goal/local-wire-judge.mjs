@@ -14,7 +14,7 @@
 //        calls: WHERE (blind: what the word points to: the same sentence, another sentence of the input, an earlier
 //        message, outside the shown text, or no reference) and RIGHT (the rules' choice shown: is it the thing meant?).
 //        Record: kind "reference", `rules` = "reference-probe v1".
-// Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in .local-data/semantic-goal/local-judge
+// Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge
 // (a cache only: a question asked before is never asked again). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
 // Appeal (the owner's judging scheme; run-official.mjs): `wires <file> <run> --engine deepseek [--max-usd 5] [--cost f]`
 //        judges the same prompt with DeepSeek deepseek-v4-1-flash-1017 through Vibe (thinking low, one turn, no tools,
@@ -30,6 +30,7 @@ import {parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
 import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), named = {}, files = []
@@ -37,7 +38,7 @@ for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args
 const [mode, inFile, run] = files
 const date = new Date().toISOString().slice(0, 10)
 const url = localLlmUrl() + '/v1/chat/completions' // SOP_LLM_URL, else LOCAL_LLM_URL, else 8090
-const cacheDir = resolve(here, '../../../.local-data/semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
+const cacheDir = join(LOCAL_DATA, 'semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
 const DEEPSEEK = named.engine === 'deepseek', DEEPSEEK_MODEL = 'deepseek-v4-1-flash-1017'
 const DEEPSEEK_JUDGE = `${DEEPSEEK_MODEL} low (vibe)`
 const jobs = Number(named.jobs ?? (DEEPSEEK ? 3 : 4))

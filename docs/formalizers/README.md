@@ -73,9 +73,9 @@ Every formalizer page has the same headings, in this order:
 
 ## Which is most accurate, which is fastest
 
-On the latest official run ([2026-12-07, seed 53835861](../../eval-results/2026-12-07-official-4-s53835861/README.md)):
+On the latest official run ([2026-12-07, seed 53835861](../results/2026-12-07-official-4-s53835861/README.md)):
 brainVSS is first on normal text (87.9%) and the default; combVSS is first on NLU (97.9%); rVSS is the fastest
-(107 ms median per text, brainVSS 654 ms). Older study: the [CPU speed and first-reading study](../../eval-results/2026-12-03-speed-and-combination/README.md) compares all three active readers on the 1,600-message [official benchmark](../../eval-results/2026-11-30-official-1/README.md).
+(107 ms median per text, brainVSS 654 ms). Older study: the [CPU speed and first-reading study](../results/2026-12-03-speed-and-combination/README.md) compares all three active readers on the 1,600-message [official benchmark](../results/2026-11-30-official-1/README.md).
 
 
 ---

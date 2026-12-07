@@ -37,18 +37,19 @@ import {packageRoot, readCsv, readJsonl, readLabels, writeCsv, isVariant, normal
 import {readStore, known, storeLine, writeVerdicts, publishVariants} from '../verdict-store.mjs'
 import {tmpdir} from 'node:os'
 import {DATASET, NLU_EVAL, REAL_TURNS} from '../../../../lib/dataset-paths.mjs'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 export const STRATEGIES = ['spacy', 'rvss', 'brainvss', 'combvss']
 const SHARE = Number(process.env.SOP_V4_SHARE ?? 0.1), CAP = 12
 const SHARDS = {spacy: 8, rvss: 12, brainvss: 12, combvss: 12}
-const results = join(packageRoot, 'eval-results'), dataset = DATASET, nluDir = NLU_EVAL
+const results = join(RUNS), dataset = DATASET, nluDir = NLU_EVAL
 const REAL_POOL = REAL_TURNS
 const V3 = join(results, '2026-12-04-official-3')
 // the v3 reading of the same strategy, for the expected acceptance of a real piece
 const REFERENCE = {spacy: 'spacy-lab', rvss: 'rvss-d22seg', brainvss: 'brainvss-c22-cut', combvss: 'brainvss-c22-ens-paren-line'}
 const JUDGE = {model: 'deepseek-v4-1-flash-1017', effort: 'low', rows: 50, parallel: 3}
 const JUDGE_LABEL = 'deepseek-v4-1-flash-1017 low (vibe), rules.md'
-// $ per circuit judgement, measured on the one-judge runs (eval-results/2026-12-05-one-judge: $9.5 for about 15,700)
+// $ per circuit judgement, measured on the one-judge runs (docs/results/2026-12-05-one-judge: $9.5 for about 15,700)
 const USD_PER_JUDGEMENT = 0.0007
 
 const args = process.argv.slice(2), named = {}, words = []
@@ -64,7 +65,7 @@ const key = (t, c) => t + '\0' + c, acc = g => ['L8', 'L9', 'L10'].includes(g)
 const table = file => { const [h, ...b] = readCsv(readFileSync(file, 'utf8')); return b.filter(r => r.length > 1).map(r => Object.fromEntries(h.map((x, k) => [x, r[k]]))) }
 const writeJson = (f, o) => writeFileSync(f, JSON.stringify(o, null, 1) + '\n')
 
-// ---- the run folder: --run, else eval-results/<date>-official-4-s<seed>; prepare without --seed draws a new seed
+// ---- the run folder: --run, else $SOP_NLU_RUNS/<date>-official-4-s<seed>; prepare without --seed draws a new seed
 let runDir = named.run ? resolve(named.run) : null
 if (!runDir) {
   let seed = named.seed
@@ -72,7 +73,7 @@ if (!runDir) {
   if (!seed) { console.error('Give --run <dir> or --seed <s>'); process.exit(2) }
   runDir = join(results, `${named.date ?? new Date().toISOString().slice(0, 10)}-official-4-s${seed}`)
 }
-const runName = basename(runDir), local = join(packageRoot, '.local-data/official-v4', runName)
+const runName = basename(runDir), local = join(LOCAL_DATA, 'official-v4', runName)
 mkdirSync(runDir, {recursive: true}); mkdirSync(local, {recursive: true})
 const readers = named.readers ? named.readers.split(',') : STRATEGIES
 
@@ -175,7 +176,7 @@ function packets(dir, pairs, seed) {
   if (existsSync(join(dir, 'index.jsonl'))) return
   const file = join(local, `pairs-${basename(dir)}.jsonl`)
   writeFileSync(file, pairs.map(p => JSON.stringify(p)).join('\n') + '\n')
-  const r = spawnSync(process.execPath, [join(results, '2026-12-05-one-judge/make-packets.mjs'), dir, '--pairs', file, '--seed', String(seed)], {encoding: 'utf8'})
+  const r = spawnSync(process.execPath, [join(packageRoot, 'run-scripts/2026-12-05-one-judge/make-packets.mjs'), dir, '--pairs', file, '--seed', String(seed)], {encoding: 'utf8'})
   if (r.status !== 0) throw Error(r.stderr)
   log(r.stdout.trim())
 }
@@ -239,7 +240,7 @@ async function judge() {
   const base = tempStore(map)
   log('judge: verdict store ' + map.size + ' pairs (' + labelPairs + ' NLU label/variant matches as L9) ' + JSON.stringify(sources))
   const pairsFile = join(local, 'pairs.jsonl')
-  try { score3(['--verdicts', base, '--pairs', pairsFile, '--out', '../../.local-data/official-v4/' + runName + '/before']) } finally { rmSync(base, {force: true}) }
+  try { score3(['--verdicts', base, '--pairs', pairsFile, '--out', join(LOCAL_DATA, 'official-v4', runName, 'before')]) } finally { rmSync(base, {force: true}) }
   const pairs = jl(pairsFile), fresh = pairs.filter(p => !p.grade)
   const p1 = join(runDir, 'packets/p1'), earlier = pass(p1)
   const toQwen = fresh.filter(p => !earlier.has(key(p.text, p.core)))
@@ -296,7 +297,7 @@ function score() {
   const v3map = new Map(map)
   labelL9(v3map, V3, readerFiles(V3, Object.values(REFERENCE)), join(V3, 'nlu.csv'), labels)
   const v3file = tempStore(v3map)
-  const r = spawnSync(process.execPath, ['--max-old-space-size=8000', join(import.meta.dirname, 'score-v3.mjs'), V3, '--readers', Object.values(REFERENCE).join(','), '--verdicts', v3file, '--out', '../../.local-data/official-v4/' + runName + '/v3-same-rule'], {encoding: 'utf8', maxBuffer: 1 << 28})
+  const r = spawnSync(process.execPath, ['--max-old-space-size=8000', join(import.meta.dirname, 'score-v3.mjs'), V3, '--readers', Object.values(REFERENCE).join(','), '--verdicts', v3file, '--out', join(LOCAL_DATA, 'official-v4', runName, 'v3-same-rule')], {encoding: 'utf8', maxBuffer: 1 << 28})
   rmSync(v3file, {force: true})
   if (r.status !== 0) throw Error('score-v3 on v3 failed: ' + r.stderr)
   labelL9(map, runDir, readerFiles(runDir, readers), join(runDir, 'nlu.csv'), labels)
@@ -317,7 +318,7 @@ function publish() {
   if (counts.files) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add syntax && git commit)')
 }
 
-// the frozen official v3 numbers of the same strategies, one judge (eval-results/2026-12-04-official-3 with the
+// the frozen official v3 numbers of the same strategies, one judge (docs/results/2026-12-04-official-3 with the
 // verdict store above; combVSS = brainvss-c22-ens-paren-line, brainVSS = brainvss-c22-cut)
 const V3_ONE_JUDGE = {
   nlu: {spacy: 92.1, rvss: 94.9, brainvss: 96.1, combvss: 97.0},

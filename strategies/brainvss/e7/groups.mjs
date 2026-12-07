@@ -15,6 +15,7 @@
 // line: {text, set, words, acc: [{core, sop, tree}], neg: [{core, sop, tree, kind: rejected|variant, grade, edit}]}
 import {createHash} from 'node:crypto'
 import {openSync, writeSync, closeSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readRegistry, readSample, readLabels, normalForm, readArguments} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {variantsOf} = await import(root + 'strategies/brainvss/b3r/variants.mjs')
@@ -27,7 +28,7 @@ let seed = Number(named.seed ?? 7)
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
 const squash = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
 const held = new Set()
-for (const r of readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')) held.add(squash(r.text))
+for (const r of readSample(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')) held.add(squash(r.text))
 const nlu = readLabels(root + '../webmeet-dataset/syntax/eval/nlu')
 for (const t of nlu.keys()) held.add(squash(t))
 for (const t of nlu.files.keys()) held.add(squash(t))

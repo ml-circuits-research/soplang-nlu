@@ -3,8 +3,8 @@ rVSS and verifier score, and the auto-labelling rule.
 
   /home/salboaie/nlp-venv/bin/python tests/benchmark/syntax/bulk/calibrate.py [--target 0.98] [--draws 20000]
 
-Reads .local-data/bulk-general/population.jsonl (corpus sizes), chunks/messages-XX.jsonl (the messages read and scored
-so far), eval-results/2026-11-29-bulk-general/calibration/{strata.json, sample.jsonl, parts/*.verdicts.jsonl,
+Reads $SOP_NLU_LOCAL_DATA/bulk-general/population.jsonl (corpus sizes), chunks/messages-XX.jsonl (the messages read and scored
+so far), $SOP_NLU_RUNS/2026-11-29-bulk-general/calibration/{strata.json, sample.jsonl, parts/*.verdicts.jsonl,
 parts-rvss/*.verdicts.jsonl}. Writes calibration.json and calibration.md there.
 
 Cell sizes: a cell is corpus x agree x score bin. The messages of a corpus read so far are the first ones by a random
@@ -20,6 +20,9 @@ cells are added top bin first in each corpus, always the cell with the highest p
 as long as the union's lower bound stays >= --target. Choosing among cells on the same sample is optimistic: a fresh
 random check of the chosen rule's messages (check.mjs) guards against it.
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA, RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, glob, json, os
 import numpy as np
 
@@ -31,8 +34,8 @@ parser.add_argument('--target', type=float, default=0.98)
 parser.add_argument('--strength', type=float, default=20, help='weight of the empirical-Bayes prior, in judged rows')
 parser.add_argument('--final', action='store_true', help='judging is over: a sample row without a valid verdict counts as rejected (otherwise it is left out)')
 args = parser.parse_args()
-res = os.path.join(root, 'eval-results/2026-11-29-bulk-general/calibration')
-data = os.path.join(root, '.local-data/bulk-general')
+res = os.path.join(RUNS, '2026-11-29-bulk-general/calibration')
+data = os.path.join(LOCAL_DATA, 'bulk-general')
 strata = json.load(open(os.path.join(res, 'strata.json')))
 EDGES = {'agree': strata['agreeEdges'], 'disagree': strata['disagreeEdges']}
 rng = np.random.default_rng(20261129)

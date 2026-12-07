@@ -1,12 +1,13 @@
 // Structure statistics of the syntax labels, for the strict-vss design (read-only).
 import {readFileSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {wordsOf, validateSyntax, parseCircuit} = await import(root + 'lib/syntax.mjs')
 const {circuitToTree} = await import(root + 'experiments/syntax-learned/parser/tree.mjs')
 
 const labels = readLabels()
-const sample = readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz')
+const sample = readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
 const bench = new Set(sample.map(r => norm(r.text)))
 console.log('labelled messages', labels.size, 'benchmark sample', sample.length)

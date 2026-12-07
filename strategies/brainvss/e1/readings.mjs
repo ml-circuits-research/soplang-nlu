@@ -12,7 +12,7 @@ const {replay} = await import(root + 'strategies/rvss/hierarchy-checks/v2/oracle
 const {validateSyntax} = await import(root + 'lib/syntax.mjs')
 const args = process.argv.slice(2), [decFile, outFile] = args
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
-const spacyFile = opt('--spacy', null)   // also spaCy's circuit as a reading (fresh f: eval-results/.../spacy.jsonl), counted in the at most 3
+const spacyFile = opt('--spacy', null)   // also spaCy's circuit as a reading (fresh f: $SOP_NLU_RUNS/.../spacy.jsonl), counted in the at most 3
 const goldFile = opt('--gold', null), deltas = opt('--deltas', '0,0.25,0.5,0.75,1,1.5,2,3,4').split(',').map(Number), maxR = +opt('--max', 3)
 const core = (text, sop) => (sop ? normalForm(text, sop)?.core : null) ?? null
 let label, areaOf

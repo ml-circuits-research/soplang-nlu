@@ -2,6 +2,7 @@
 //   node strategies/rvss/eval/run-benchmark.mjs <model dir> <out.jsonl> [--python <path>] [--limit n]
 import {writeFileSync, readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {createReader} = await import(root + 'lib/reader.mjs')
 const {rvss} = await import(root + 'strategies/rvss/index.mjs')
@@ -9,7 +10,7 @@ const args = process.argv.slice(2)
 const [modelPath, out] = args
 const opt = k => args.includes(k) ? args[args.indexOf(k) + 1] : undefined
 const python = opt('--python') ?? '/home/salboaie/nlp-venv/bin/python'
-const sample = JSON.parse(gunzipSync(readFileSync(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz'))).slice(0, Number(opt('--limit') ?? Infinity))
+const sample = JSON.parse(gunzipSync(readFileSync(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz'))).slice(0, Number(opt('--limit') ?? Infinity))
 const t0 = performance.now()
 const reader = await createReader({strategy: rvss, modelPath, python})
 const startup = performance.now() - t0

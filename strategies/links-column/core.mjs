@@ -2,7 +2,7 @@
 // `syntax.relation` wire, the `conjunction` of a `syntax.coordination` wire) its semantic role, chosen from the role
 // list of docs/semantic-goal/form.md (settled case 23). This file holds the closed value lists, the linking words of a
 // circuit, the question (one narrow question, a batch of rows), the reading and checking of an answer, and the
-// column format. See eval-results/2026-12-06-links-column/README.md.
+// column format. See docs/results/2026-12-06-links-column/README.md.
 //
 // Column format: entries `<wire id>=<value>` joined by "; ", in the order the wires are written in the circuit, one
 // entry per linking word; empty when the row has no linking word (or no complete answer yet).
@@ -13,6 +13,8 @@
 //   +negative polarity=negative (form.md: "without", "unless" give polarity=negative).
 import {createHash} from 'node:crypto'
 import {parseCircuit, validateSyntax, wordsOf} from '../../lib/syntax.mjs'
+import {join} from 'node:path'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 
 export const ROLES = ['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary',
   'instrument', 'manner', 'cause', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier', 'whole',
@@ -195,7 +197,7 @@ export function loadAnswers(lines) {
 }
 
 /** The default answers file (outside git: the CSV column is the durable copy). */
-export const ANSWERS_FILE = new URL('../../.local-data/links-column/answers.jsonl', import.meta.url).pathname
+export const ANSWERS_FILE = join(LOCAL_DATA, 'links-column/answers.jsonl')
 
 /**
  * The `links` cell of a row: from the answers (by row key) when they cover every linking word, else the cell the row

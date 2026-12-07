@@ -9,6 +9,9 @@
   python kindattn_check.py <run> <records prefix (eval records, e.g. parity/v8/dev200)> <out.json> [--heads 4] [--dk 16]
                            [--passes 1] [--par <dir>] [--scale 0.5] [--threads 4] [--reps 5]
 CPU only."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, os, sys, time
 os.environ['CUDA_VISIBLE_DEVICES'] = ''
 import numpy as np, torch

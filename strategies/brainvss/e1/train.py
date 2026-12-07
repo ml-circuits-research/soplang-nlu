@@ -22,6 +22,9 @@ opener of the constellation it acts on), and each kind of record alone.
   python train.py --train <prefix> --eval <prefix> --out <dir> [--epochs 2] [--limit N] [--seed 1] [--no-gate-loss]
                   [--cpu] [--threads 4] [--max-steps N]
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../lib'))
+from local_paths import RUNS  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import argparse, json, math, os, sys, time
 import numpy as np
 import torch, torch.nn as nn
@@ -374,7 +377,7 @@ def main():
                     'on the first-level kind distributions, added to the kind logits by a map that starts at zero (model.kind_attend; 0: off)')
     ap.add_argument('--kind-attn-dk', type=int, default=16, help='with --kind-attn: query and key numbers per head')
     ap.add_argument('--kind-attn-passes', type=int, default=1, help='with --kind-attn: attention passes, each with its own tables, each on the updated kinds')
-    ap.add_argument('--ctx-role', default='', help='eval-results/2026-12-05-c19-ctx-role: the contextual word-role channel of the tagger in this folder '
+    ap.add_argument('--ctx-role', default='', help=RUNS + '/2026-12-05-c19-ctx-role: the contextual word-role channel of the tagger in this folder '
                     '(strategies/brainvss/ctxrole/tagger.py, tagger.pt) joins the word kinds and the word-key logits, beside the static tables; the records '
                     'need their channel (<prefix>.ctxrole.npy, tagger.py annotate; the eval set\'s made by this tagger). The tagger is saved in model.pt, '
                     'so the reader runs it on the words it reads')

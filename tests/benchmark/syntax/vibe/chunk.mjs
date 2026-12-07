@@ -1,4 +1,4 @@
-// Splits every -simple.csv and -advanced.csv batch of eval-results/2026-11-28-vibe-batches into parts of at
+// Splits every -simple.csv and -advanced.csv batch of docs/results/2026-11-28-vibe-batches into parts of at
 // most N rows (default 150), so that a judge works on short files. A part keeps the header and every row as it
 // is (column n names the row of the batch file, which names the dataset row), so no data is lost and the
 // verdicts of the parts can be joined back. Parts: <batch>.p01.csv, .p02.csv, … beside the batch file.
@@ -6,7 +6,8 @@
 import {readFileSync, writeFileSync, readdirSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {readCsv, writeCsv} from '../lib.mjs'
-const N = Number(process.argv[2] ?? 150), root = 'eval-results/2026-11-28-vibe-batches'
+import {RUNS} from '../../../../lib/local-paths.mjs'
+const N = Number(process.argv[2] ?? 150), root = RUNS + '/2026-11-28-vibe-batches'
 const walk = dir => readdirSync(dir).flatMap(name => { const p = join(dir, name); return statSync(p).isDirectory() ? walk(p) : [p] })
 let parts = 0, rows = 0
 for (const file of walk(root).filter(p => /-(simple|advanced)\.csv$/.test(p))) {

@@ -10,7 +10,7 @@ Configure the Python interpreter and transformer model as described in [Run a fo
 
 ```sh
 RUN=$(mktemp -d)
-SAMPLE=eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz
+SAMPLE=$SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/sample.json.gz
 node tests/benchmark/syntax/run.mjs "$RUN" --only spacy \
   --sample "$SAMPLE" --limit 20 --jobs 1
 ```

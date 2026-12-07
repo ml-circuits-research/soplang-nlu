@@ -17,15 +17,15 @@
 //                                                                or the judges' consistent verdicts is judged again)
 //
 // The sets:
-//   audit  the silver audit (eval-results/2026-11-27-silver-audit): 1,800 judged spaCy circuits, by suspicion level
-//   fresh  the fresh benchmark (eval-results/2026-11-28-syntax-benchmark-fresh): its 2,225 messages; a circuit judged
+//   audit  the silver audit (docs/results/2026-11-27-silver-audit): 1,800 judged spaCy circuits, by suspicion level
+//   fresh  the fresh benchmark (docs/results/2026-11-28-syntax-benchmark-fresh): its 2,225 messages; a circuit judged
 //          there, or equal to the label known before the run (L9)
-//   freshb the second fresh benchmark (eval-results/2026-11-28-syntax-benchmark-fresh-b, seed 2026-11-28-b), read the same way
-//   freshc the third (eval-results/2026-11-28-syntax-benchmark-fresh-c, seed 2026-11-28-c, the first on files of <=100 messages)
-//   freshd the fourth (eval-results/2026-11-28-syntax-benchmark-fresh-d, seed 2026-11-28-d, with the area general)
+//   freshb the second fresh benchmark (docs/results/2026-11-28-syntax-benchmark-fresh-b, seed 2026-11-28-b), read the same way
+//   freshc the third (docs/results/2026-11-28-syntax-benchmark-fresh-c, seed 2026-11-28-c, the first on files of <=100 messages)
+//   freshd the fourth (docs/results/2026-11-28-syntax-benchmark-fresh-d, seed 2026-11-28-d, with the area general)
 //   bench  the two earlier benchmark samples (fixed and random, 2026-11-26/27): their messages
 //   wide   every 60th message of the dataset, in the order of the recorded parses
-//   vibe   the pilot of file-level judging on the hard half (eval-results/2026-11-28-vibe-advanced-pilot/opus): spaCy
+//   vibe   the pilot of file-level judging on the hard half (docs/results/2026-11-28-vibe-advanced-pilot/opus): spaCy
 //          circuits judged by Opus, every rejection with a corrected circuit (known as acceptable, L10)
 // What is known of a circuit (its message and core): the verdict of the set, the label of the message (L9), a
 // line of the registry of judged circuits, or nothing ('?'). A circuit is acceptable at L8, L9 or L10.
@@ -34,16 +34,17 @@ import {createInterface} from 'node:readline'
 import {createGunzip} from 'node:zlib'
 import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {LOCAL_DATA, RUNS} from '../../../../lib/local-paths.mjs'
 
 const root = resolve(new URL('../../../..', import.meta.url).pathname)
 const at = path => join(root, path)
 const {normalForm, readJsonl, readSample, readRegistry, readLabels, readCsv} = await import(pathToFileURL(at('tests/benchmark/syntax/lib.mjs')).href)
 const {unpackParse} = await import(pathToFileURL(at('strategies/rvss/data/run-spacy.mjs')).href)
 
-const AUDIT = 'eval-results/2026-11-27-silver-audit/'
-const FRESH = {fresh: 'eval-results/2026-11-28-syntax-benchmark-fresh/', freshb: 'eval-results/2026-11-28-syntax-benchmark-fresh-b/', freshc: 'eval-results/2026-11-28-syntax-benchmark-fresh-c/', freshd: 'eval-results/2026-11-28-syntax-benchmark-fresh-d/'}
-const BENCH = ['eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz', 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz']
-const VIBE = 'eval-results/2026-11-28-vibe-advanced-pilot/opus/'
+const AUDIT = RUNS + '/2026-11-27-silver-audit/'
+const FRESH = {fresh: RUNS + '/2026-11-28-syntax-benchmark-fresh/', freshb: RUNS + '/2026-11-28-syntax-benchmark-fresh-b/', freshc: RUNS + '/2026-11-28-syntax-benchmark-fresh-c/', freshd: RUNS + '/2026-11-28-syntax-benchmark-fresh-d/'}
+const BENCH = [RUNS + '/2026-11-26-fresh-locked-one-percent/sample.json.gz', RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz']
+const VIBE = RUNS + '/2026-11-28-vibe-advanced-pilot/opus/'
 const SETS = ['audit', 'fresh', 'freshb', 'freshc', 'freshd', 'bench', 'wide', 'vibe']
 const WIDE_STRIDE = 60
 const [command, dirArg, ...rest] = process.argv.slice(2)
@@ -99,7 +100,7 @@ if (command === 'cache') {
   const want = new Set(Object.values(sets).flat().map(m => m.text))
   let line = 0
   const parses = {}
-  const recorded = createInterface({input: createReadStream(at('.local-data/rvss/spacy-parses-by-text.jsonl.gz')).pipe(createGunzip()), crlfDelay: Infinity})
+  const recorded = createInterface({input: createReadStream(at(LOCAL_DATA + '/rvss/spacy-parses-by-text.jsonl.gz')).pipe(createGunzip()), crlfDelay: Infinity})
   let w = 0
   for await (const raw of recorded) {
     if (!raw) continue

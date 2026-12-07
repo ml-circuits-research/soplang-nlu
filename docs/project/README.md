@@ -54,7 +54,7 @@ The history pages hold dated numbers. They do not describe the current state; fo
 | nlu schema | The detailed schema used until the morning of 2026-11-27, with more than 50 keys and knowledge worlds ([The nlu-schema period](nlu-period.md)). |
 | hmm-rules | hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history. |
 | Commit | A short hash such as `9f57aa3`, a commit in soplang-nlu unless "dataset" is written before it (then webmeet-dataset). |
-| Run folder | A folder under `eval-results/` that holds one benchmark run or one conversion round. |
+| Run folder | A folder under `$SOP_NLU_RUNS` that holds one benchmark run or one conversion round. |
 | Session notes | Notes of the working session of 2026-11-27. They are not in the repository, so claims taken only from them are marked. |
 
 Other terms are in the [Glossary](../reference/glossary.md).

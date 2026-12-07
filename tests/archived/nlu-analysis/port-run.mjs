@@ -8,6 +8,7 @@ import {gunzipSync, gzipSync} from 'node:zlib'
 import {compareAlternatives} from '../../../lib/compare-alternatives.mjs'
 import {readNativeReferences,nativeReferenceDigest} from '../../benchmark/native-references.mjs'
 import {datasetRevision, readCommittedRows, splitTrainingRows} from '../../benchmark/train-split.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const workspace = resolve(process.env.SOP_WORKSPACE ?? join(root, '..'))
@@ -211,7 +212,7 @@ async function runWorker(name, options, rows, index) {
 }
 
 const append = process.env.APPEND === '1'
-const dir = resolve(destinationArg ?? join(root, 'eval-results', 'ports-' + new Date().toISOString().replaceAll(':', '-')))
+const dir = resolve(destinationArg ?? join(RUNS, 'ports-' + new Date().toISOString().replaceAll(':', '-')))
 const source = sourceArg && sourceArg !== '-' ? resolve(sourceArg) : append ? dir : null
 if (append && !destinationArg) throw Error('APPEND=1 requires an explicit output directory.')
 if (source && !(append && source === dir)) {

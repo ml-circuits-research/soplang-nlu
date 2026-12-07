@@ -1,10 +1,11 @@
 // How unseen is dev-B? Share of held-out texts with a training text at most one word substitution away,
 // for the design's split (sha1 of the file name) and for a split by file stem (scenes-13.01 -> scenes-13).
 import {createHash} from 'node:crypto'
+import {RUNS} from '../../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => r.text.toLowerCase().replace(/\s+/gu, ' ').trim()))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => r.text.toLowerCase().replace(/\s+/gu, ' ').trim()))
 const labels = readLabels()
 const rows = [...labels].filter(([t]) => !bench.has(t.toLowerCase().replace(/\s+/gu, ' ').trim())).map(([t]) => ({t, file: labels.files.get(t)}))
 const h = s => parseInt(createHash('sha1').update(s).digest('hex').slice(0, 8), 16) % 10
@@ -24,7 +25,7 @@ for (const [name, key] of [['file name', f => f], ['file stem', f => f.replace(/
   console.log(`dev-A by text hash: ${dev.length} texts; ${near} (${(100 * near / dev.length).toFixed(1)}%) near a training text`) }
 // the benchmark itself
 { const train = new Set(); for (const r of rows) for (const v of variants(r.t)) train.add(v)
-  const s = readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz')
+  const s = readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz')
   const near = s.filter(r => variants(r.text).some(v => train.has(v))).length
   const lab = s.filter(r => labels.has(r.text))
   console.log(`benchmark: ${near}/${s.length} (${(100 * near / s.length).toFixed(1)}%) near a training text`) }

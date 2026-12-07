@@ -5,15 +5,16 @@
 // Every message gets a random rank (sha256 of seed and text). Inside every (spaCy score bin x state) group the first
 // --candidates messages by rank are the sample's candidates: chunk 00 holds them all, the other chunks the rest of the
 // population. sample.mjs draws a cell (bin x state x agree) as the first messages of its group by rank that fall in the
-// cell, which is a simple random sample of the cell. Writes .local-data/calibrate/chunks/inputs-XX.jsonl.
+// cell, which is a simple random sample of the cell. Writes $SOP_NLU_LOCAL_DATA/calibrate/chunks/inputs-XX.jsonl.
 import {createReadStream, readFileSync, writeFileSync, mkdirSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {packageRoot, readArguments} from '../lib.mjs'
 import {binOf, rankOf} from './sample.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 
 const args = readArguments(process.argv.slice(2)).named
 const K = Number(args.candidates ?? 600), chunk = Number(args.chunk ?? 20000), seed = args.seed ?? 'calibration-2026-11-28'
-const dir = packageRoot + '/.local-data/calibrate'
+const dir = LOCAL_DATA + '/calibrate'
 const score = new Map()
 for await (const line of createInterface({input: createReadStream(dir + '/scored-spacy-label.jsonl'), crlfDelay: Infinity})) {
   if (!line.trim()) continue

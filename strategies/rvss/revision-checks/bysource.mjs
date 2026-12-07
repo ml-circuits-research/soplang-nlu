@@ -3,8 +3,9 @@ const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib
 const {wordsOf} = await import(root + 'lib/syntax.mjs')
 const {derive} = await import('./oracle-instr.mjs')
 import {statSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 const labels = readLabels()
 const H = {}, S = {}, A = {}, ex = {}
 const cutoff = new Date('2026-11-27T22:02:00').getTime()

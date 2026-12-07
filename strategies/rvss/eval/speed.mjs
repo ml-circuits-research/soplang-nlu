@@ -12,7 +12,7 @@
 //   OPENBLAS_NUM_THREADS (read by torch and numpy in worker processes); without it they stay as they are (torch then
 //   takes one thread per core).
 // --sample: the messages, a JSON array of {id, text} (gzipped or not) or a .jsonl with `text`; default the 1,831
-//   messages of eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz. --limit takes the first n.
+//   messages of $SOP_NLU_RUNS/2026-11-27-syntax-benchmark-random/sample.json.gz. --limit takes the first n.
 // --options: a JSON object passed to createReader (as run.mjs --options passes one strategy's entry).
 // Reports: import and open time (start-up = both), ms per message (median, p90, p99, mean, max, first message), valid
 // circuits, the resident memory of the process and its child processes after the run, and the size on disk:
@@ -22,7 +22,7 @@
 //     (process.env.X, os.environ) that are set to an existing path, except those naming a PYTHON or a DEVICE.
 //   model size = data + model paths. Interpreters and libraries (Python, torch, spaCy itself) are not counted.
 // The load of the machine (load average, CPU count) is recorded with the numbers: other work slows the timings.
-// Writes the result as JSON to --out (default .local-data/rvss/eval/speed/<name>-<device>[-<n>thread].json).
+// Writes the result as JSON to --out (default $SOP_NLU_LOCAL_DATA/rvss/eval/speed/<name>-<device>[-<n>thread].json).
 import {readFileSync, existsSync, statSync, mkdirSync, writeFileSync, readdirSync} from 'node:fs'
 import {dirname, join, resolve, extname, basename} from 'node:path'
 import {pathToFileURL, fileURLToPath} from 'node:url'

@@ -15,6 +15,7 @@ import {createInterface} from 'node:readline'
 import {createGunzip, gunzipSync, gzipSync} from 'node:zlib'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const args = process.argv.slice(2)
@@ -29,8 +30,8 @@ if (args[0] === 'prepare') {
   const spacy = new Map()
   for await (const l of linesOf(resolve(opt('rewritten')))) { if (!l) continue; const r = JSON.parse(l); if (r.sop) spacy.set(r.text, r.sop) }
   const where = new Map()
-  for await (const l of linesOf(join(repo, '.local-data/rvss/distill.jsonl.gz'))) { const o = JSON.parse(l); where.set(o.text, o.split) }
-  for await (const l of linesOf(join(repo, '.local-data/rvss/excluded.jsonl.gz'))) { const o = JSON.parse(l); where.set(o.text, 'excluded') }
+  for await (const l of linesOf(join(LOCAL_DATA, 'rvss/distill.jsonl.gz'))) { const o = JSON.parse(l); where.set(o.text, o.split) }
+  for await (const l of linesOf(join(LOCAL_DATA, 'rvss/excluded.jsonl.gz'))) { const o = JSON.parse(l); where.set(o.text, 'excluded') }
   const inputs = [], targets = [], count = {messages: sample.length, noSpacy: 0, split: {}}
   for (const {id, text} of sample) {
     const [file, row] = [id.slice(0, id.lastIndexOf('#')), Number(id.slice(id.lastIndexOf('#') + 1))]

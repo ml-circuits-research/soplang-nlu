@@ -1,6 +1,6 @@
 # chooser-fit
 
-Fits the ensemble chooser (`eval-results/2026-12-06-ensemble-chooser/fit-ens.py <scored> <verdicts,...> <out> ens-noforce <seg weight>`)
+Fits the ensemble chooser (`run-scripts/2026-12-06-ensemble-chooser/fit-ens.py <scored> <verdicts,...> <out> ens-noforce <seg weight>`)
 with the model's installed selector, and writes it into the model folder as `first-reading-ens.json`, as evaluate-c24.sh step 3. CPU only.
 
 ## parameters
@@ -19,7 +19,7 @@ with the model's installed selector, and writes it into the model folder as `fir
 ## command
 
 ```bash
-INSTALLED_SELECTOR=${model}/first-reading.json /home/salboaie/nlp-venv/bin/python eval-results/2026-12-06-ensemble-chooser/fit-ens.py ${scored} "$(cat ${verdictsList})" ${out} ens-noforce ${weight} > ${log} 2>&1
+INSTALLED_SELECTOR=${model}/first-reading.json /home/salboaie/nlp-venv/bin/python run-scripts/2026-12-06-ensemble-chooser/fit-ens.py ${scored} "$(cat ${verdictsList})" ${out} ens-noforce ${weight} > ${log} 2>&1
 /home/salboaie/nlp-venv/bin/python -c "import json,sys; r=json.load(open(sys.argv[1])); c=r.get('chooser') or r.get('selector'); assert c, list(r); json.dump(c, open(sys.argv[2]+'/first-reading-ens.json','w'), indent=2)" ${out} ${model}
 ```
 

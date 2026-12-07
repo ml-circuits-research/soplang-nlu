@@ -1,10 +1,11 @@
 // Is the yield of every wire (its own words and those of the wires it holds) one contiguous run of words?
 // That is what a bottom-up (merge adjacent constellations) pilot needs.
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, readSample} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {derive} = await import('./oracle-claimstack.mjs')
 const norm = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
-const bench = new Set(readSample(root + 'eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
+const bench = new Set(readSample(RUNS + '/2026-11-27-syntax-benchmark-random/sample.json.gz').map(r => norm(r.text)))
 let n = 0, ok = 0, contig = 0, gapByType = {}, ex = []
 for (const [text, row] of readLabels()) {
   if (bench.has(norm(text))) continue

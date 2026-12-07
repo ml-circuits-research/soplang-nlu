@@ -94,7 +94,7 @@ A job kind is a Markdown file in [workflows/jobs/](../../workflows/jobs/). It de
 
 To add a kind, add a file. A workflow chains steps of these kinds with decision steps. The first one is
 [workflows/evaluate-brainvss.md](../../workflows/evaluate-brainvss.md), which does what
-`eval-results/2026-12-07-c24/evaluate-c24.sh` did.
+`$SOP_NLU_RUNS/2026-12-07-c24/evaluate-c24.sh` did.
 
 | Kind | What it runs |
 | --- | --- |

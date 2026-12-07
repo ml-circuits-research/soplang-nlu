@@ -1,8 +1,9 @@
 // unjudged circuits of each prototype: same agreementKey (rules.md's either-way choices) as a known accepted / rejected circuit?
 import {readFileSync, readdirSync} from 'node:fs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {normalForm, readRegistry, readLabels, readLabelsBefore, agreementKey, relaxedCore} = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const round = 'eval-results/2026-11-27-syntax-benchmark-random'
+const round = RUNS + '/2026-11-27-syntax-benchmark-random'
 const lines = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
 const known = new Map()
 const add = (text, sop, verdict) => { if (sop) (known.get(text) ?? known.set(text, []).get(text)).push({sop, verdict}) }

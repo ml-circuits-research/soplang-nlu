@@ -9,9 +9,10 @@
 // The verdicts are <dir>/part-<k>.verdicts.jsonl (tests/benchmark/syntax/codex/judge-batch.mjs --mode full).
 import {readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync} from 'node:fs'
 import {join} from 'node:path'
+import {RUNS} from '../../../lib/local-paths.mjs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const L = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const runDir = root + 'eval-results/2026-11-29-fresh-f-four-readers'
+const runDir = RUNS + '/2026-11-29-fresh-f-four-readers'
 const [what, dir, ...specs] = process.argv.slice(2)
 mkdirSync(dir, {recursive: true})
 const sample = L.readSample(join(runDir, 'sample.json.gz'))

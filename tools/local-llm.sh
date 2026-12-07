@@ -7,7 +7,7 @@
 # at start; the host prompt cache is off (--cache-ram 0) and context checkpoints of the recurrent layers are capped at 8
 # (--ctx-checkpoints 8), so nothing grows without bound with requests. The 20B per-layer n-gram
 # table stays on disk and is read on demand (llama.cpp --lazy-mode auto), so it shows as reclaimable page cache.
-# Measured on 2026-12-05: see eval-results/2026-12-05-local-qwen4/README.md.
+# Measured on 2026-12-05: see $SOP_NLU_RUNS/2026-12-05-local-qwen4/README.md.
 #
 # GPU lock: the server runs through tools/gpu-run.sh, so it HOLDS THE GPU LOCK FOR AS LONG AS IT RUNS and is
 # registered for tools/memory-watchdog.sh. Stop it before any training: a training started with gpu-run.sh waits
@@ -20,6 +20,7 @@
 # Settings: LOCAL_LLM_DIR (../local-llm), LOCAL_LLM_PORT (8090), LOCAL_LLM_PARALLEL (4 slots, requests served at once),
 #           LOCAL_LLM_CTX (65536 in all, shared by the slots: 16k tokens each with 4), LOCAL_LLM_MTP (1 = MTP speculative decoding head on)
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 root="$(cd "$(dirname "$0")/.." && pwd)"
 llm="${LOCAL_LLM_DIR:-$(cd "$root/.." && pwd)/local-llm}"  # outside the git repos: weights and the llama.cpp build
 bin="$llm/llama.cpp/build/bin/llama-server"

@@ -11,7 +11,7 @@ import {join, relative} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
-import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out eval-results folders
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntax/train')
 const args = process.argv.slice(2), sopt = n => args.find(a => a.startsWith(`--${n}=`))?.split('=')[1]
@@ -24,7 +24,7 @@ const excluded = new Set()
 const addAll = content => { for (const m of content.matchAll(/"((?:[^"\\]|\\.)*)"/gu)) excluded.add(norm(m[1])); for (const line of content.split('\n')) { excluded.add(norm(line)); excluded.add(norm(line.split(',').slice(1).join(','))) } }
 for (const d of heldOutPlaces().dirs)
   for (const f of files(d)) { if (!/\.(json|jsonl|csv|gz|tsv)$/u.test(f)) continue; let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } } addAll(c.toString('utf8')); for (const row of readCsv(c.toString('utf8'))) excluded.add(norm(row[1] ?? '')), excluded.add(norm(row[0] ?? '')) }
-for (const f of ['measure.jsonl', 'dev.jsonl']) for (const l of readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
+for (const f of ['measure.jsonl', 'dev.jsonl']) for (const l of readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
 const skip = new Set((sopt('skip') ?? '').split(',').filter(Boolean).flatMap(f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text))))
 
 const all = files(syn).filter(f => f.endsWith('.csv') && !/\/(long-texts|real-turns-pending)\//u.test(f))
@@ -48,3 +48,5 @@ for (const c of cands) {
 writeFileSync(out, got.map(r => JSON.stringify(r)).join('\n') + '\n')
 const by = {}; for (const r of got) by[r.source] = (by[r.source] ?? 0) + 1
 console.log(`short pool: ${got.length} texts (1-10 ${got.filter(r => r.bucket === '1-10').length}, 11-20 ${got.filter(r => r.bucket === '11-20').length}); excluded by text ${dropped}; by folder ${JSON.stringify(by)}`)
+
+import {RUNS} from '../../lib/local-paths.mjs'

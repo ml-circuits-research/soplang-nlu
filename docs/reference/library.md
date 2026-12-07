@@ -132,7 +132,7 @@ The file is not among the package's exports; code inside the checkout imports it
 - `SOP_NLU_DISTILBERT_PYTHON`: the Python for DistilBERT; default `python3`.
 - `SOP_NLU_DISTILBERT_DEVICE`: the device for DistilBERT; default `auto`.
 - `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON`, `SOP_NLU_RVSS_DEVICE`: rVSS's model folder, Python and device (`strategies/rvss/index.mjs`).
-- `SOP_NLU_BRAINVSS_MODEL`, `SOP_NLU_BRAINVSS_PYTHON`, `SOP_NLU_BRAINVSS_DEVICE`, `SOP_NLU_BRAINVSS_READINGS`, `SOP_NLU_BRAINVSS_DELTA`, `SOP_NLU_BRAINVSS_BEAM`: brainVSS's model folder (default `.local-data/brainvss/model/current`), Python with PyTorch, device (CPU only), readings (1-3, default 1), margin (default 1 nat) and beam (default 8) ([strategies/brainvss/README.md](../../strategies/brainvss/README.md#use-from-the-library)).
+- `SOP_NLU_BRAINVSS_MODEL`, `SOP_NLU_BRAINVSS_PYTHON`, `SOP_NLU_BRAINVSS_DEVICE`, `SOP_NLU_BRAINVSS_READINGS`, `SOP_NLU_BRAINVSS_DELTA`, `SOP_NLU_BRAINVSS_BEAM`: brainVSS's model folder (default `$SOP_NLU_LOCAL_DATA/brainvss/model/current`), Python with PyTorch, device (CPU only), readings (1-3, default 1), margin (default 1 nat) and beam (default 8) ([strategies/brainvss/README.md](../../strategies/brainvss/README.md#use-from-the-library)).
 - `SWIPL`: the SWI-Prolog program for prolog; without it, `swipl` on the path, else a copy in the sibling folder `prolog-formaliser/tools/swipl`.
 - `SOP_KNOWLEDGE_DIR`: in the library, read only on the legacy path of the reader; some tools of the nlu period read it too. `run.mjs` removes it, and drops a `knowledgeDir` option, before a strategy loads.
 

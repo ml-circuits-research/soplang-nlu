@@ -2,8 +2,9 @@
 # brainVSS dist: the whole experiment on CPU (no GPU, at most 4 processes of one thread each for the probes).
 #   strategies/brainvss/dist/run.sh [probes]      (with "probes": only the probes, the data being there)
 set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tools/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 cd /home/salboaie/work/sopworlds/soplang-nlu
-PY=/home/salboaie/nlp-venv/bin/python; D=.local-data/brainvss/dist; S=strategies/brainvss/dist
+PY=/home/salboaie/nlp-venv/bin/python; D=$SOP_NLU_LOCAL_DATA/brainvss/dist; S=strategies/brainvss/dist
 export CUDA_VISIBLE_DEVICES=
 if [ "${1:-}" != probes ]; then
   node $S/tokens.mjs

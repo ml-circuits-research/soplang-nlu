@@ -18,7 +18,7 @@ sections of this page. Each judged step, with its score: [Progress over time](#p
   the choices the judges' rules let pass either way ([Agreement between formalizers](evaluation/agreement.md)).
 - **The conversion refilled**: hmm-rules and spaCy, in newer versions, ran again over the files of the batch
   conversion; agreement was settled with the wider key, and a judge read a random 2% of the new agreed
-  circuits (pooled in `eval-results/conversion-audit-02` and `eval-results/conversion-audit-03`, the
+  circuits (pooled in `docs/results/conversion-audit-02` and `docs/results/conversion-audit-03`, the
   second in commit `aef741e`). Counts: [The dataset](#dataset) and [Agreement](#agreement).
 - **The judges' rules**: ten settled cases added after a consistency check of all distinct verdicts,
   with the verdicts they contradict (commit `7ffdbd4`).

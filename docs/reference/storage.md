@@ -70,7 +70,7 @@ Beside the registry, `legacy/annotations-syntax-v1/reference/reference-nlu-v1.js
 
 ## A run folder
 
-`eval-results/<run>/` holds one benchmark run or one conversion round. One entry per file:
+`$SOP_NLU_RUNS/<run>/` holds one benchmark run or one conversion round. One entry per file:
 
 - `<strategy>.jsonl`: one line per message, `{id, text, sop, error, ms}` (`run.mjs`).
 - `summary.json`: the sample, and per strategy the status, start-up, messages, valid circuits, errors by kind and median milliseconds (`run.mjs`).
@@ -97,9 +97,9 @@ Beside the registry, `legacy/annotations-syntax-v1/reference/reference-nlu-v1.js
 
 ## Conversion folders
 
-- `eval-results/conversion/`: one round folder per source file of the batch conversion, named after the file's path with `/` replaced by `__` (`calendar/meetings-01.01.csv` becomes `calendar__meetings-01.01`). Beside each folder stand its `*.log` files. `silver-vss-spacy.jsonl` holds every circuit the batch settled by agreement; despite its name, it also holds the agreements in which DistilBERT took part. Git ignores this folder.
-- `eval-results/conversion-audit/`: the pooled audit of the batch conversion (`pool.mjs`): packets, `RULES.md`, `check.mjs`, `key.jsonl`, verdicts.
-- `eval-results/conversion-audit-02/`: the pooled audit of the refilled conversion, in the same form.
+- `$SOP_NLU_RUNS/conversion/`: one round folder per source file of the batch conversion, named after the file's path with `/` replaced by `__` (`calendar/meetings-01.01.csv` becomes `calendar__meetings-01.01`). Beside each folder stand its `*.log` files. `silver-vss-spacy.jsonl` holds every circuit the batch settled by agreement; despite its name, it also holds the agreements in which DistilBERT took part. Git ignores this folder.
+- `docs/results/conversion-audit/`: the pooled audit of the batch conversion (`pool.mjs`): packets, `RULES.md`, `check.mjs`, `key.jsonl`, verdicts.
+- `docs/results/conversion-audit-02/`: the pooled audit of the refilled conversion, in the same form.
 
 ## No duplicated data
 

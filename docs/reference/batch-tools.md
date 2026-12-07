@@ -8,7 +8,7 @@ Why and how the dataset is converted in batch: [Converting the dataset](../evalu
 
 ## Batch scripts
 
-All of them run from `soplang-nlu`, write under `eval-results/conversion/`, and unset `SOP_KNOWLEDGE_DIR`.
+All of them run from `soplang-nlu`, write under `$SOP_NLU_RUNS/conversion/`, and unset `SOP_KNOWLEDGE_DIR`.
 
 ### batch-run.sh
 
@@ -22,8 +22,8 @@ tests/benchmark/syntax/batch-run.sh [parallel] [strategies] [mode]
 | strategies | default `spacy-direct,distilbert` |
 | mode | `new` (the default): files with no syntactic file. `open`: the batch files again, after the strategies improved; move the earlier outputs aside first, since `--reuse` keeps them |
 
-- One folder per source file, `eval-results/conversion/<tab>__<name>/`, made with `round.mjs start --files <file> --min-messages 1`; then `run.mjs --only <strategies> --reuse <folder> --jobs 3`.
-- Files that a hand-run round holds (`eval-results/*-round-*/files.json`) are left out. No judge is involved.
+- One folder per source file, `$SOP_NLU_RUNS/conversion/<tab>__<name>/`, made with `round.mjs start --files <file> --min-messages 1`; then `run.mjs --only <strategies> --reuse <folder> --jobs 3`.
+- Files that a hand-run round holds (`$SOP_NLU_RUNS/*-round-*/files.json`) are left out. No judge is involved.
 - It sets `OMP_NUM_THREADS` to 2 unless it is set.
 
 ### batch-settle.sh

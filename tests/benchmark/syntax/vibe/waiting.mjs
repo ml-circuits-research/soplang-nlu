@@ -1,5 +1,5 @@
 // The readings of a reader that still wait for a judge, judged by a vibe judge, and the reader's GOAL with them.
-// Input: per-message level files written by the brainVSS review extracts (.local-data/brainvss/v8als-review/extract-*.mjs:
+// Input: per-message level files written by the brainVSS review extracts ($SOP_NLU_LOCAL_DATA/brainvss/v8als-review/extract-*.mjs:
 // one JSON line per sample message, {text, <reader>: {outcome, all: [{sop, level}]}}, the official run's level logic).
 //   node tests/benchmark/syntax/vibe/waiting.mjs pack <outDir> <reader>=<levels.jsonl> …
 //     writes <outDir>/waiting.csv (n, text, sop) with every waiting reading of the messages whose outcome is "waiting"

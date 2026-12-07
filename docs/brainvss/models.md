@@ -6,7 +6,7 @@ This page: every brainVSS model trained since 2026-12-01, what changed from the 
 which one is installed and why (c19 since 2026-12-05 23:58). Kind: Reference.
 
 Full records: runs up to c10 in [strategies/brainvss/e1/RUNS.md](../../strategies/brainvss/e1/RUNS.md); c11 to
-c19 in [official benchmark v3](../../eval-results/2026-12-04-official-3/README.md) and the eval-results pages linked
+c19 in [official benchmark v3](../results/2026-12-04-official-3/README.md) and the eval-results pages linked
 below.
 
 ## How the names are built
@@ -69,7 +69,7 @@ Measured on official v1. Pairs are GOAL with greedy / with 1-3 readings.
 | v11-ka-c9 (2026-12-03) | Records v11: the 2026-12-03 name and greeting repairs; `attachment=ambiguous` removed from labels. 89.75% / **93.88%**. Installed. c10 (one more) fell on dev. |
 
 On official v2 (2026-12-04, whole inputs) the installed reader scored 89.44% / 92.63% on NLU but only 30.00% /
-36.69% on whole real turns ([results](../../eval-results/2026-12-04-official-2/README.md)). That moved the work to
+36.69% on whole real turns ([results](../results/2026-12-04-official-2/README.md)). That moved the work to
 real text.
 
 ## Phase 2: real text (records v12 to v17, official v3)
@@ -91,10 +91,10 @@ All read with one reading (the library default) and the list-label fix of the pa
 | c18 | v17: v15 plus about 21,500 pieces cut by code from the gold circuits; from c14. 90.6% / 70.3%, normal text **71.4%**. Level with c17ns; not installed. |
 | **c19** | v16ns again with the contextual word-role channel (`--ctx-role`); from c14. **91.6% / 73.1%**, normal text **74.7%**. **Installed 23:58.** |
 
-Details: [real-segment labels, c11](../../eval-results/2026-12-04-v12-real-segments/README.md) ·
-[long labels, v15](../../eval-results/2026-12-05-long-labels/README.md) ·
-[pieces, c17 and c17ns](../../eval-results/2026-12-05-pieces-c17/README.md) ·
-[c18](../../eval-results/2026-12-05-c18/README.md) · [c19](../../eval-results/2026-12-05-c19-ctx-role/README.md).
+Details: [real-segment labels, c11](../results/2026-12-04-v12-real-segments/README.md) ·
+[long labels, v15](../results/2026-12-05-long-labels/README.md) ·
+[pieces, c17 and c17ns](../results/2026-12-05-pieces-c17/README.md) ·
+[c18](../results/2026-12-05-c18/README.md) · [c19](../results/2026-12-05-c19-ctx-role/README.md).
 
 ### Real pieces by length
 
@@ -116,7 +116,7 @@ c19 differs from c17ns only by `--ctx-role`: a small tagger reads the whole mess
 role (see [How the reader reads](reader.md#the-contextual-word-role-channel-c19)). On normal text it gained +3.5
 points; the diagnosis had estimated +5 to +6. On the in-distribution dev split it hardly moved (messages with every
 move right 68.0% → 68.2%): the gain is on real text.
-[c19 record](../../eval-results/2026-12-05-c19-ctx-role/README.md).
+[c19 record](../results/2026-12-05-c19-ctx-role/README.md).
 
 ## Not a capacity limit
 
@@ -125,11 +125,11 @@ fill up. They do not: per-move accuracy on the training distribution stays at 97
 memory margins do not shrink with length, and errors fall early as often as late. Long real sentences fail because
 each extra decision is another chance to fail and because they hold constructions the model has not seen (far
 attachment, lists of 10+ members). So D = 2048 was not tried.
-[Capacity diagnosis](../../eval-results/2026-12-04-brainvss-capacity/README.md).
+[Capacity diagnosis](../results/2026-12-04-brainvss-capacity/README.md).
 
 ## How a model is installed
 
-`.local-data/brainvss/model/current` is a link to the slim folder. The rule used since c13: install only when the
+`$SOP_NLU_LOCAL_DATA/brainvss/model/current` is a link to the slim folder. The rule used since c13: install only when the
 new model is better on both NLU and real pieces, or clearly better in net accepted texts. The commands are in
 [strategies/brainvss/README.md](../../strategies/brainvss/README.md#use-from-the-library).
 

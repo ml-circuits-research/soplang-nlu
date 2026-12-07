@@ -6,7 +6,7 @@
 // Linking words: the rows of worlds/en.goal/linking.sop that have `may=` (the role is chosen among candidates).
 // Kept: 5 to 25 words, no credential or contact details, each text once (compared case-insensitively).
 // Left out by text: every text found in any eval folder of webmeet-dataset (syntax/eval/, semantic-goal/eval/;
-// lib/dataset-paths.mjs), and in the text files (csv, jsonl, json, tsv, txt) of soplang-nlu/eval-results/ except the run
+// lib/dataset-paths.mjs), and in the text files (csv, jsonl, json, tsv, txt) of soplang-nlu/$SOP_NLU_RUNS except the run
 // folders of this training route (*semantic-goal-train*). The test is a fixed-string search of the sentence, also in
 // its JSON and CSV quoted forms, over those files (grep -F), so a sentence inside a longer held-out text is found too.
 // Order: the linking words take turns (round-robin), so rare words are not drowned by "in" and "for"; each word gives its
@@ -21,6 +21,7 @@ import {fileURLToPath} from 'node:url'
 import {readCsv} from '../syntax/lib.mjs'
 import {rowKey, unsafe, wordCount} from './sample.mjs'
 import {DATASET, datasetEvalDirs} from '../../../lib/dataset-paths.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../..'), dataset = DATASET
 const SALT = 'semantic-goal-sentences-v1', ACCEPTED = new Set(['agreement', 'judge', 'written'])
@@ -82,7 +83,7 @@ function roundRobin(limit, bad) {
   }
   return picked
 }
-const heldOutFolders = [...datasetEvalDirs(), join(packageRoot, 'eval-results')]   // syntax/eval, semantic-goal/eval
+const heldOutFolders = [...datasetEvalDirs(), join(RUNS)]   // syntax/eval, semantic-goal/eval
 function heldOut(texts) {
   const dir = join(dirname(out), '.select'); mkdirSync(dir, {recursive: true})
   const patterns = join(dir, 'patterns.txt'), forms = new Map()

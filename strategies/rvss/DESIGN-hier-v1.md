@@ -623,7 +623,7 @@ the 81,761 derivable labels, 78%).
 2. The strategy: `index.mjs` (`{name: 'strict-vss', schema: 'syntax', open(configuration)}`, engine
    with `analyse(text) → {analyses: [{sop}]}` and `close()`), `worker.py`; ms per message, start-up,
    model MB.
-3. The benchmark (1,831 messages, `eval-results/2026-11-27-syntax-benchmark-random`), counted with the
+3. The benchmark (1,831 messages, `docs/results/2026-11-27-syntax-benchmark-random`), counted with the
    procedure of `experiments/syntax-learned/review/` (a copy writing into the scratch folder, every
    strategy recounted in the same run, verdict-file snapshot recorded): known accepted (by source:
    judged in the run / registry / label), known rejected, unjudged, invalid; the 593 messages with a

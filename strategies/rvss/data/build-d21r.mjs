@@ -1,16 +1,16 @@
 // d21r: the rVSS training set with the data brainVSS c17ns trained on (2026-12-05).
-//   SNAP=.local-data/brainvss/e1/snap-f634bbd node --max-old-space-size=16000 strategies/rvss/data/build-d21r.mjs
+//   SNAP=$SOP_NLU_LOCAL_DATA/brainvss/e1/snap-f634bbd node --max-old-space-size=16000 strategies/rvss/data/build-d21r.mjs
 // Inputs (both already hold derived moves, in the format of rVSS's export.mjs):
-//   .local-data/rvss/model/distill24s.jsonl     the E1 train export (805,173 labelled messages of syntactic/, dataset
+//   $SOP_NLU_LOCAL_DATA/rvss/model/distill24s.jsonl     the E1 train export (805,173 labelled messages of syntactic/, dataset
 //                                               4d613c9; brainVSS v11-v16 records start with it byte for byte)
-//   .local-data/brainvss/e1/v16ns/real.jsonl    the 64,407 real-segment rows (judged real-segment labels + the pieces
+//   $SOP_NLU_LOCAL_DATA/brainvss/e1/v16ns/real.jsonl    the 64,407 real-segment rows (judged real-segment labels + the pieces
 //                                               cut by the tiny cutter, circuits derived from the judged labels) that
 //                                               brainVSS c17ns trained on (twice each, K = 2), origin "real-segment"
 // Left out, as in d20: texts under E1's dev rule (sha1(text) first 8 hex = 0 mod 100), the fresh-f texts (rVSS's dev
 // split, d20f), and any evaluation text (the held-out sets of brainVSS's record build: nlu/, locked dev and fresh-f,
-// official-2, official-3, public prompts, the real-segments dev set; plus every text of eval-results/*official*
+// official-2, official-3, public prompts, the real-segments dev set; plus every text of $SOP_NLU_RUNS/*official*
 // (ARC included) and the qa-formaliser measure/dev rows; whole, as a sentence, or contained for 5+ words).
-// Writes .local-data/rvss/at-d21r/{a,b,c,p,r}.jsonl (prep.py's input; a, b, c = the non-pick labels split by a hash
+// Writes $SOP_NLU_LOCAL_DATA/rvss/at-d21r/{a,b,c,p,r}.jsonl (prep.py's input; a, b, c = the non-pick labels split by a hash
 // of the text as in d20, p = the picks (already d20's 25% sample), r = the real-segment rows, one copy: the K = 2 of
 // brainVSS becomes --origin-weight real-segment=2 in train.py), at-d21r/build.json (counts) and
 // at-d21r/station-keys.jsonl (every word sequence the training and the dev set need posteriors for).
@@ -20,12 +20,13 @@ import {createHash} from 'node:crypto'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {heldOutPlaces} from '../../../lib/dataset-paths.mjs'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../../..'), data = join(nlu, '../webmeet-dataset')
-const M = join(nlu, '.local-data/rvss/model'), O = join(nlu, '.local-data/rvss/at-d21r')
+const M = join(LOCAL_DATA, 'rvss/model'), O = join(LOCAL_DATA, 'rvss/at-d21r')
 const {wordsOf} = await import(join(nlu, 'lib/syntax.mjs'))
 const {readCsv} = await import(join(nlu, 'tests/benchmark/syntax/lib.mjs'))
-const {heldOut, squash} = await import(join(nlu, '.local-data/brainvss/e1/v12/held-out.mjs'))
+const {heldOut, squash} = await import(join(LOCAL_DATA, 'brainvss/e1/v12/held-out.mjs'))
 const held = await heldOut(nlu, data)
 
 // ---- the evaluation check (the same as strategies/cutter/write-pieces.mjs) ----
@@ -33,7 +34,7 @@ const norm = s => ' ' + s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{
 const walk = dir => readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p] })
 const textsOf = (v, acc) => { if (Array.isArray(v)) v.forEach(x => textsOf(x, acc)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (typeof x === 'string' && /text|message|segment|piece/u.test(k)) acc.push(x); else textsOf(x, acc) } return acc }
 const bigParts = []; const whole = new Set()
-for (const d of heldOutPlaces().dirs) for (const f of walk(d)) {   // every eval folder of the dataset, the held-out eval-results folders
+for (const d of heldOutPlaces().dirs) for (const f of walk(d)) {   // every eval folder of the dataset, the held-out run folders (SOP_NLU_RUNS)
   if (!/\.(json|jsonl|csv|gz|md|txt|tsv)$/u.test(f)) continue
   let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } }
   const s = c.toString('utf8'); bigParts.push(norm(s.replace(/\\"/gu, '"').replace(/""/gu, '"')))
@@ -48,7 +49,7 @@ const addGrams = str => { const w = str.split(' '); for (let i = 0; i + 4 <= w.l
 const maybeInside = n => grams(n).every(h => bits[h >>> 5] & (1 << (h & 31)))
 for (const big of bigParts) for (let i = 0; i < big.length; i += 1 << 24) { const a = big.lastIndexOf(' ', i) + 1, b = big.indexOf(' ', Math.min(big.length, i + (1 << 24) + 200)); addGrams(big.slice(a, b < 0 ? big.length : b)) }
 for (const t of held.joined.split('\u0001')) addGrams(norm(t).trim())
-const qa = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
+const qa = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
 const qaSet = new Set(qa)
 function evaluation(t) {
   const s = squash(t), n = norm(t)
@@ -75,7 +76,7 @@ const seen = new Map()
 const keys = new Set()
 const write = (s, line) => s.write(line + '\n') || new Promise(r => s.once('drain', r))
 
-for (const [name, file] of [['distill24s', join(M, 'distill24s.jsonl')], ['v16ns real', join(nlu, '.local-data/brainvss/e1/v16ns/real.jsonl')]]) {
+for (const [name, file] of [['distill24s', join(M, 'distill24s.jsonl')], ['v16ns real', join(LOCAL_DATA, 'brainvss/e1/v16ns/real.jsonl')]]) {
   for await (const line of createInterface({input: createReadStream(file), crlfDelay: Infinity})) {
     if (!line) continue
     inc(count.inputs, name)

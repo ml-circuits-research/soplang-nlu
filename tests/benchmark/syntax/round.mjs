@@ -33,6 +33,7 @@ import {readArguments, readSample, readJson, writeJson, readJsonl, writeJsonl, m
   readLabels, labelChanges, labelLine, SYNTACTIC_HEADER, SYNTACTIC_VARIANTS_HEADER, variantsOf, isVariant, collectItems, readItems, writeJudging, agreedCircuits, AGREEMENT_KEYS, chooseAudit, agreementFile, readAgreement, readRunVerdicts,
   keepLabelsBefore, readLabelsBefore, tableOf, renderTable, judgingDir, packageRoot, strategyName} from './lib.mjs'
 import {readWritten, rewritingPackets} from './rewrite-check.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const digest = value => createHash('sha256').update(value).digest('hex')
@@ -203,7 +204,7 @@ function readRound(roundDir, named) {
 
 // ---- the commands
 function plan(named) {
-  const where = places(named), roundsDir = resolve(typeof named['rounds-dir'] === 'string' ? named['rounds-dir'] : join(packageRoot, 'eval-results'))
+  const where = places(named), roundsDir = resolve(typeof named['rounds-dir'] === 'string' ? named['rounds-dir'] : join(RUNS))
   const sources = readSources(where.semantic).map(({file, content}) => ({file, messages: messagesOfFile(content).length}))
   const {taken, claimed} = takenFiles(sources, where.syntactic, roundsDir, null)
   const rounds = planRounds(sources, Number(named.rounds ?? 3), {taken, minMessages: Number(named['min-messages'] ?? 500), order: named.order ?? 'size'})

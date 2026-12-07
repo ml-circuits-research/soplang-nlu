@@ -18,13 +18,14 @@ import {createGunzip, gzipSync} from 'node:zlib'
 import {execFileSync} from 'node:child_process'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const args = process.argv.slice(2)
 const opt = (name, fallback) => { const at = args.indexOf('--' + name); return at >= 0 ? args[at + 1] : fallback }
 const rewritten = resolve(opt('rewritten')), commit = opt('commit')
-const input = resolve(opt('in', join(repo, '.local-data/rvss')))
-const out = resolve(opt('out', join(repo, '.local-data/rvss/at-' + commit)))
+const input = resolve(opt('in', join(LOCAL_DATA, 'rvss')))
+const out = resolve(opt('out', join(LOCAL_DATA, 'rvss/at-' + commit)))
 const dataset = resolve(opt('dataset', join(repo, '../webmeet-dataset')))
 const {readRegistry, lookup, normalForm} = await import(join(repo, 'tests/benchmark/syntax/lib.mjs'))
 const {wordsOf} = await import(join(repo, 'lib/syntax.mjs'))

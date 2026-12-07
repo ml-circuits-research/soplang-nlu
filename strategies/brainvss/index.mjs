@@ -2,24 +2,24 @@
 // ranks their valid circuits: either five weights (margin, greedy, wires, clauses, cosine) or
 // {weights, window, segmenter}: weights over readings.mjs featuresOf + cosine + the syntacticSegmenter agreement
 // (seg_scores.py), only greedy and the candidates within `window` nats of the best compete, and `segmenter` is the
-// segmenter checkpoint folder relative to the model folder (eval-results/2026-12-06-reranker); "." when model.pt carries it. The remaining slots keep the historical greedy/one-nat beam order.
+// segmenter checkpoint folder relative to the model folder (docs/results/2026-12-06-reranker); "." when model.pt carries it. The remaining slots keep the historical greedy/one-nat beam order.
 // Without fitted weights, greedy is preferred and a valid beam circuit can recover a failure.
 //   options / environment:
-//     modelPath  SOP_NLU_BRAINVSS_MODEL   default .local-data/brainvss/model/current (a folder with model.pt)
+//     modelPath  SOP_NLU_BRAINVSS_MODEL   default $SOP_NLU_LOCAL_DATA/brainvss/model/current (a folder with model.pt)
 //     python     SOP_NLU_BRAINVSS_PYTHON  default python3 when it has torch, else ~/nlp-venv/bin/python
 //     device     SOP_NLU_BRAINVSS_DEVICE  cpu (the only one supported; the GPU is never used)
 //     readings   SOP_NLU_BRAINVSS_READINGS  1 to 3, best first; default 1
 //     delta      SOP_NLU_BRAINVSS_DELTA   default 1 (nats)
 //     beam       SOP_NLU_BRAINVSS_BEAM    default 8 (n-best 8, branch 4); 1 runs raw greedy alone
 //     timeoutMs  default 600000 per message
-//     ensemble   SOP_NLU_BRAINVSS_ENSEMBLE  1: the ensemble chooser (ensemble.mjs, eval-results/2026-12-06-ensemble-chooser): an
+//     ensemble   SOP_NLU_BRAINVSS_ENSEMBLE  1: the ensemble chooser (ensemble.mjs, docs/results/2026-12-06-ensemble-chooser): an
 //                rVSS worker (rvssModel / SOP_NLU_RVSS_MODEL, default its installed model) reads every text too; its readings join
 //                the pool and <model>/first-reading-ens.json ranks them all. Default off since 2026-12-06 (owner decision:
 //                brainVSS alone here; the combination is its own strategy, strategies/combvss, which sets ensemble 1).
 //                Needs beam > 1 (beam 1 stays the fast greedy path).
 //     lazyBeam   SOP_NLU_BRAINVSS_LAZY_BEAM  1 (with the ensemble only; off by default, changes readings): when brainVSS's greedy
 //                reading and rVSS's first reading have the same core, that is the answer and the beam is skipped
-//                (eval-results/2026-12-06-speed). The worker decodes the beam first and greedy from its cache (same readings).
+//                (docs/results/2026-12-06-speed). The worker decodes the beam first and greedy from its cache (same readings).
 import {spawn, spawnSync} from 'node:child_process'
 import {existsSync, readFileSync, realpathSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -33,10 +33,11 @@ import {wordLabels} from '../syntactic-segmenter/labels.mjs'
 import {readerUnitKinds, unitGroups, unitWorker} from '../../lib/reader-units.mjs'
 import {ENSEMBLE_FEATURES, rvssCandidates, ensembleCandidates, chooseIndex} from './ensemble.mjs'
 import {derive} from '../rvss/hierarchy-checks/v2/oracle2.mjs'
+import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 export {circuitOf, chooseReadings} from './readings.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
-export const installedModel = fileURLToPath(new URL('../../.local-data/brainvss/model/current', import.meta.url))
+export const installedModel = join(LOCAL_DATA, 'brainvss/model/current')
 
 // the reader's words and gaps: lib/syntax.mjs readerInput (the same as the training records, rvss model/export.mjs)
 export const inputOf = readerInput
@@ -130,7 +131,7 @@ export const brainvss = {
     // off by default (brainVSS alone); strategies/combvss passes ensemble: '1', SOP_NLU_BRAINVSS_ENSEMBLE=1 turns it on here
     const ens = beam > 1 && String(options.ensemble ?? env.SOP_NLU_BRAINVSS_ENSEMBLE ?? '0') === '1' ? loadEnsemble(modelPath) : null
     // lazyBeam (SOP_NLU_BRAINVSS_LAZY_BEAM=1, combVSS only; off by default, changes readings): the beam only when brainVSS's
-    // greedy reading and rVSS's first reading differ (eval-results/2026-12-06-speed)
+    // greedy reading and rVSS's first reading differ (docs/results/2026-12-06-speed)
     const lazy = ens !== null && String(options.lazyBeam ?? env.SOP_NLU_BRAINVSS_LAZY_BEAM ?? '0') === '1'
     // reader units (lib/reader-units.mjs): "i.e.", "such as" as one input word; opt-in (SOP_NLU_READER_UNITS or options.units)
     // what the selector and the ensemble need is loaded when the worker starts (worker.py --preload), not at the first text
@@ -264,7 +265,7 @@ export const brainvss = {
     }
     // cutLongPieces: lib/segmented-reader.mjs reads a piece of 21+ words in parts (lib/long-piece-cut.mjs).
     // cutShortPieces: a piece of 20 words or fewer is cut at a bracketed passage (paren) and before a line wholly in
-    // square brackets (line); on by default since 2026-12-06 (eval-results/2026-12-06-small-fixes-stack/; the colon
+    // square brackets (line); on by default since 2026-12-06 (docs/results/2026-12-06-small-fixes-stack/; the colon
     // cut stays off). SOP_NLU_SHORT_CUTS=0 turns it off.
     const close = async () => { await worker.close(); await rvssWorker?.close() }
     // takeHints(): the semantic-goal hints of every text read since the last call ([{text, words, act, person, ref}], one per

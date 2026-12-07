@@ -1,4 +1,4 @@
-// The rule fixes after the first official semantic-goal run (eval-results/2026-12-07-semantic-goal-official-s544599748):
+// The rule fixes after the first official semantic-goal run (docs/results/2026-12-07-semantic-goal-official-s544599748):
 // one test per fix, on small invented sessions (tests/fixtures/semantic-goal/sessions.mjs, spaCy syntax in
 // session-syntax.sop). Each fix is a general rule over function words, common verbs and layout.
 import test from 'node:test'

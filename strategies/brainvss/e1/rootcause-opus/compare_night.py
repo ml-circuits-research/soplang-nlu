@@ -3,8 +3,11 @@ result.json: close and open errors, moves right, messages with every move right)
 decodes: exact, grouping, word keys).
   python compare_night.py <out.md> run ...
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../../../lib'))
+from local_paths import LOCAL_DATA  # noqa: E402  (lib/local_paths.py: the local data and runs folders)
 import json, os, sys
-E = '.local-data/brainvss/e1/runs'; O = '.local-data/brainvss/rootcause-opus/decode'
+E = LOCAL_DATA + '/brainvss/e1/runs'; O = LOCAL_DATA + '/brainvss/rootcause-opus/decode'
 runs = sys.argv[2:]
 rows = []
 

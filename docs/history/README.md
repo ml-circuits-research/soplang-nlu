@@ -14,6 +14,9 @@ what replaced it. Older history also lives in the [Project](../project/README.md
   [Syntax and semantic goals](../concepts/syntax-and-semantics.md).
 - [Notes from the nlu-schema period](nlu-schema-period.md): a pointer to the pages on the earlier `nlu`
   schema.
+- [Conventions report of 2026-12-03](conventions-2026-12-03-report.md) and
+  [Sonnet judge audit](judge-audit-sonnet.md): records that were kept in the local data folder until 2026-12-07,
+  copied here unchanged when that folder left the repository.
 
 ## Kept elsewhere
 

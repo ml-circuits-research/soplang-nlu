@@ -7,9 +7,9 @@
 // Steps (each can be run again; it keeps what exists):
 //   prepare  the pool (below), a draw of SOP_SG_SHARE (default 0.1) of it with a new seed (random when --seed is not
 //            given) -> draw.jsonl, build.json
-//   read     syntax by brainVSS (its own installed model, .local-data/brainvss/model/current, unless
+//   read     syntax by brainVSS (its own installed model, $SOP_NLU_LOCAL_DATA/brainvss/model/current, unless
 //            SOP_NLU_BRAINVSS_MODEL), 4 CPU processes (run-baseline.mjs read); the readings are kept per model in
-//            .local-data/semantic-goal/official/syntax/<model>/ and reused by every later run; then the rules
+//            $SOP_NLU_LOCAL_DATA/semantic-goal/official/syntax/<model>/ and reused by every later run; then the rules
 //            (strategies/goal-rules) with the session (lib/goal-session.mjs), hints off (SOP_GOAL_HINTS unset)
 //            -> baseline.jsonl (goals, decisions), read.json (counts, speed)
 //   judge    each distinct goal circuit of a row, in this order: (1) label: its goalCore equals a label of the row in the
@@ -54,9 +54,10 @@ import {unsafe, wordCount, rowKey} from './sample.mjs'
 import {finalGoals, readJudged, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
 import {REAL_TURNS, SG_EVAL, SG_ROOT, SG_TRAIN} from '../../../lib/dataset-paths.mjs'
+import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const packageRoot = resolve(here, '../../..'), results = join(packageRoot, 'eval-results')
+const packageRoot = resolve(here, '../../..'), results = join(RUNS)
 const sgRoot = SG_ROOT
 const REAL_POOL = REAL_TURNS
 const SOURCES = ['wildchat', 'mtbench', 'ifeval', 'ifeval-transfer', 'oasst2', 'gsm8k']
@@ -83,7 +84,7 @@ const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 const pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null
 const shortKey = (context, input, core) => createHash('sha256').update(JSON.stringify([context ?? '', input, core])).digest('hex').slice(0, 16)
 
-// ---- the run folder: --run, else eval-results/<date>-semantic-goal-official-s<seed>
+// ---- the run folder: --run, else $SOP_NLU_RUNS/<date>-semantic-goal-official-s<seed>
 let runDir = named.run ? resolve(named.run) : null
 if (!runDir) {
   let seed = named.seed
@@ -91,7 +92,7 @@ if (!runDir) {
   if (!seed) { console.error('Give --run <dir> or --seed <s>'); process.exit(2) }
   runDir = join(results, `${named.date ?? new Date().toISOString().slice(0, 10)}-semantic-goal-official-s${seed}`)
 }
-const runName = basename(runDir), local = join(packageRoot, '.local-data/semantic-goal/official', runName)
+const runName = basename(runDir), local = join(LOCAL_DATA, 'semantic-goal/official', runName)
 mkdirSync(runDir, {recursive: true}); mkdirSync(local, {recursive: true})
 
 // ---- the dataset rows: every CSV of the evaluation folders, by (context, input)
@@ -175,12 +176,12 @@ function run(argv, {logFile, env = {}} = {}) {
     child.on('exit', code => code === 0 ? ok(out) : no(Error(`${basename(argv[0])} ${argv[1] ?? ''} ended with ${code}${logFile ? '; see ' + logFile : ''}`)))
   })
 }
-const brainvssModel = () => basename(process.env.SOP_NLU_BRAINVSS_MODEL ?? realpathSync(join(packageRoot, '.local-data/brainvss/model/current')))
+const brainvssModel = () => basename(process.env.SOP_NLU_BRAINVSS_MODEL ?? realpathSync(join(LOCAL_DATA, 'brainvss/model/current')))
 
 async function read() {
   const draw = join(runDir, 'draw.jsonl'), base = join(runDir, 'baseline.jsonl')
   if (existsSync(base)) { log('read: baseline.jsonl exists, kept'); return }
-  const model = brainvssModel(), cache = join(packageRoot, '.local-data/semantic-goal/official/syntax', model)
+  const model = brainvssModel(), cache = join(LOCAL_DATA, 'semantic-goal/official/syntax', model)
   mkdirSync(cache, {recursive: true}); mkdirSync(join(local, 'logs'), {recursive: true})
   const t0 = Date.now()
   const outs = await Promise.all(Array.from({length: PARTS}, (_, i) => run([join(B, 'run-baseline.mjs'), 'read', draw, cache, '--reader', 'brainvss', '--part', `${i}/${PARTS}`],

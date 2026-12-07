@@ -2,7 +2,7 @@
 //   node tests/benchmark/syntax/run.mjs <run-folder> [--sample <file>] [--only a,b] [--limit n] [--reuse <folder>]
 //        [--timeout <seconds>] [--jobs n] [--options <file>] [--strategies <file>]
 // --sample <file>: a JSON array of {id, text}, gzipped or not, such as sample.mjs writes. Without it,
-// the earlier fixed sample eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz.
+// the earlier fixed sample $SOP_NLU_RUNS/2026-11-26-fresh-locked-one-percent/sample.json.gz.
 // <run-folder>/<strategy>.jsonl   one line per message: {id, text, sop, readings?, error, ms} (readings: a strategy that
 //                                  gives more than one valid circuit, brainvss; the first is sop)
 // <run-folder>/summary.json       per strategy: messages, valid circuits, errors by kind, median ms
