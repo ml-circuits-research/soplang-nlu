@@ -48,26 +48,41 @@ def main():
     if os.environ.get('SOP_NLU_BRAINVSS_BRANCH_ATOMS', '0') == '1': R.branch_atoms = True
     if valid: set_valid(valid)                                                             # decode.py --valid-rules
     if R.parity2: R.end_open = True
-    print(json.dumps({'ready': True, 'device': 'cpu', 'model': model, 'fast': fast, 'ms_load': round((time.time() - t) * 1000)}), flush=True)
 
-    def read(words, gaps, post, beam):
+    def read(words, gaps, post, beam, reuse=True):
         """R.read; a reading that reaches a dead end ('no finished reading': a wire left with two stars at a single-valued
         key after the last word, which the coordinations opened there did not gather) is read again with
         --end-gather (decode.py Reader.dup_gather), so every message that reads without it keeps its reading"""
-        try: return R.read(words, gaps, post, beam), False
+        try: return R.read(words, gaps, post, beam, reuse=reuse), False
         except RuntimeError as e:
             if 'no finished reading' not in str(e): raise
         R.end_gather = True
-        try: return R.read(words, gaps, post, beam), True
+        try: return R.read(words, gaps, post, beam, reuse=True), True
         finally: R.end_gather = False
     space = None; segmenters = {}
+
+    def seg_of(d):
+        """the syntacticSegmenter of folder d: when d is this model's folder and model.pt carries it as the word-role channel
+        (segmenter "."), the reader's own copy (R.ctagger, the same checkpoint dict), so it is not loaded a second time"""
+        import seg_scores
+        if R.ctagger is not None and os.path.realpath(d) == os.path.realpath(model) and getattr(R.ctagger[0], 'heads', None):
+            return R.ctagger
+        return seg_scores.load(d)
+    # --preload seg=DIR,stars: load what the first-reading selector needs at start, not at the first message
+    for item in filter(None, opt('--preload', '').split(',')):
+        if item == 'stars':
+            from star_scores import Space
+            space = Space()
+        elif item.startswith('seg='):
+            segmenters[item[4:]] = seg_of(item[4:])
+    print(json.dumps({'ready': True, 'device': 'cpu', 'model': model, 'fast': fast, 'ms_load': round((time.time() - t) * 1000)}), flush=True)
     for line in sys.stdin:
         req = json.loads(line); out = {'id': req.get('id')}
         try:
             if 'seg' in req:
                 import seg_scores
                 d = req['segmenter']
-                if d not in segmenters: segmenters[d] = seg_scores.load(d)
+                if d not in segmenters: segmenters[d] = seg_of(d)
                 q = req['seg']
                 h = seg_scores.heads_of(segmenters[d], [(q['words'], q['gaps'])])[0] if q['words'] else None
                 out['segScores'] = seg_scores.scores_of(h, q['labels'])
@@ -82,7 +97,7 @@ def main():
                 continue
             words, gaps, post = req['words'], req['gaps'], req.get('stations')
             if 'force' in req:
-                t = time.time(); out['forced'] = []
+                t = time.time(); out['forced'] = []; first = True
                 bl = getattr(R, 'branch_lim', 4.0); R.branch_lim = 1e9
                 try:
                     for mv in req['force']:
@@ -90,7 +105,7 @@ def main():
                         if mv:
                             R.oracle = mv; R.onorm = R.norm_moves(mv)
                             try:
-                                fin, _ = read(words, gaps, post, int(req.get('beam', 8)))
+                                fin, _ = read(words, gaps, post, int(req.get('beam', 8)), reuse=not first); first = False
                                 ok = [F.logp for F in fin if R.norm_moves(F.moves) == R.onorm]
                                 lp = round(max(ok), 3) if ok else None
                             except Exception:
@@ -103,21 +118,15 @@ def main():
                 out['ms_force'] = round((time.time() - t) * 1000, 1)
                 print(json.dumps(out), flush=True)
                 continue
-            if req.get('greedy', True):
-                t = time.time(); R.branch_lim = float(req.get('greedyBranch', 3.0))
-                try:
-                    fin, again = read(words, gaps, post, 1); H = fin[0]
-                    out['greedy'] = {'moves': H.moves, 'logp': round(H.logp, 3)}
-                    if again: out['greedy']['endGather'] = True
-                except Exception as e:
-                    out['greedy'] = {'error': type(e).__name__ + ': ' + str(e)[:200]}
-                out['ms_greedy'] = round((time.time() - t) * 1000, 1)
+            # the beam first, then greedy with the beam's cache (Reader.read reuse): greedy's contexts are all among the beam's
+            # (eval-results/2026-12-06-speed); every request starts from the message's own tables and an empty cache
+            fresh = not req.get('reuse')      # reuse: a second request on the message just read (index.mjs lazyBeam)
             beam = int(req.get('beam', 0))
             if beam > 1:
                 t = time.time(); R.branch_lim = float(req.get('branch', 4.0)); nmax = int(req.get('nbest', 8))
                 try:
                     seen, nb = set(), []
-                    fin, again = read(words, gaps, post, beam)
+                    fin, again = read(words, gaps, post, beam, reuse=not fresh); fresh = False
                     if again: out['nbestEndGather'] = True
                     for F in fin:      # as decode.py main --nbest: distinct circuits, best first
                         sg = R.signature(F.S)
@@ -128,6 +137,15 @@ def main():
                 except Exception as e:
                     out['nbest'] = None; out['nbestError'] = type(e).__name__ + ': ' + str(e)[:200]
                 out['ms_beam'] = round((time.time() - t) * 1000, 1)
+            if req.get('greedy', True):
+                t = time.time(); R.branch_lim = float(req.get('greedyBranch', 3.0))
+                try:
+                    fin, again = read(words, gaps, post, 1, reuse=not fresh); H = fin[0]
+                    out['greedy'] = {'moves': H.moves, 'logp': round(H.logp, 3)}
+                    if again: out['greedy']['endGather'] = True
+                except Exception as e:
+                    out['greedy'] = {'error': type(e).__name__ + ': ' + str(e)[:200]}
+                out['ms_greedy'] = round((time.time() - t) * 1000, 1)
         except Exception as e:
             out['error'] = type(e).__name__ + ': ' + str(e)[:200]
         print(json.dumps(out), flush=True)

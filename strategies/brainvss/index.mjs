@@ -17,6 +17,9 @@
 //                the pool and <model>/first-reading-ens.json ranks them all. Default off since 2026-12-06 (owner decision:
 //                brainVSS alone here; the combination is its own strategy, strategies/combvss, which sets ensemble 1).
 //                Needs beam > 1 (beam 1 stays the fast greedy path).
+//     lazyBeam   SOP_NLU_BRAINVSS_LAZY_BEAM  1 (with the ensemble only; off by default, changes readings): when brainVSS's greedy
+//                reading and rVSS's first reading have the same core, that is the answer and the beam is skipped
+//                (eval-results/2026-12-06-speed). The worker decodes the beam first and greedy from its cache (same readings).
 import {spawn, spawnSync} from 'node:child_process'
 import {existsSync, readFileSync, realpathSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -79,10 +82,10 @@ export function loadEnsemble(modelPath) {
 }
 
 export async function openWorker({python = defaultPython(), modelPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? installedModel,
-  device = process.env.SOP_NLU_BRAINVSS_DEVICE ?? 'cpu', timeoutMs = 600000} = {}) {
+  device = process.env.SOP_NLU_BRAINVSS_DEVICE ?? 'cpu', timeoutMs = 600000, preload = []} = {}) {
   if (device !== 'cpu') throw Error(`brainvss: device ${device} is not supported (CPU only)`)
   // the GPU is hidden from the worker: the reader runs on the CPU only
-  const child = spawn(python, ['-u', workerPath, '--model', modelPath, '--device', 'cpu'], {stdio: ['pipe', 'pipe', 'pipe'], env: {...process.env, CUDA_VISIBLE_DEVICES: '', OPENBLAS_NUM_THREADS: '1', MKL_NUM_THREADS: '1'}})
+  const child = spawn(python, ['-u', workerPath, '--model', modelPath, '--device', 'cpu', ...(preload.length ? ['--preload', preload.join(',')] : [])], {stdio: ['pipe', 'pipe', 'pipe'], env: {...process.env, CUDA_VISIBLE_DEVICES: '', OPENBLAS_NUM_THREADS: '1', MKL_NUM_THREADS: '1'}})
   let stderr = ''
   child.stderr.setEncoding('utf8').on('data', c => { stderr = (stderr + c).slice(-2000) })
   child.stdin.on('error', () => {})
@@ -126,8 +129,14 @@ export const brainvss = {
     const selector = beam > 1 ? loadSelector(modelPath) : null
     // off by default (brainVSS alone); strategies/combvss passes ensemble: '1', SOP_NLU_BRAINVSS_ENSEMBLE=1 turns it on here
     const ens = beam > 1 && String(options.ensemble ?? env.SOP_NLU_BRAINVSS_ENSEMBLE ?? '0') === '1' ? loadEnsemble(modelPath) : null
+    // lazyBeam (SOP_NLU_BRAINVSS_LAZY_BEAM=1, combVSS only; off by default, changes readings): the beam only when brainVSS's
+    // greedy reading and rVSS's first reading differ (eval-results/2026-12-06-speed)
+    const lazy = ens !== null && String(options.lazyBeam ?? env.SOP_NLU_BRAINVSS_LAZY_BEAM ?? '0') === '1'
     // reader units (lib/reader-units.mjs): "i.e.", "such as" as one input word; opt-in (SOP_NLU_READER_UNITS or options.units)
-    const units = readerUnitKinds(options.units ?? []), worker = unitWorker(await openWorker({...options, modelPath}))
+    // what the selector and the ensemble need is loaded when the worker starts (worker.py --preload), not at the first text
+    const preload = [...new Set([selector?.segmenter, ens?.segmenter].filter(Boolean).map(d => 'seg=' + d))]
+    if (selector?.star || (ens && 'cosine' in ens.weights)) preload.push('stars')
+    const units = readerUnitKinds(options.units ?? []), worker = unitWorker(await openWorker({...options, modelPath, preload}))
     let rvssWorker = null
     if (ens) {
       const {openWorker: openRvss} = await import('../rvss/index.mjs')
@@ -155,7 +164,19 @@ export const brainvss = {
         async function decode(input) {
           const request = {...input, stations, greedyBranch: 3, nbest: beam, branch: 4}
           const useBeam = beam > 1 && (selector !== null || max > 1 || ens !== null)
-          const res = await worker.ask({...request, greedy: true, beam: useBeam ? beam : 0})
+          let res
+          if (lazy && useBeam) {
+            // lazyBeam (opt-in, behaviour-changing): greedy alone first; when rVSS's first reading has the same core, that
+            // reading is the answer and the beam is never decoded; otherwise the beam on the same worker cache
+            res = await worker.ask({...request, greedy: true, beam: 0})
+            if (res.error) throw Error(res.error)
+            const g = candidatePool(text, res.greedy, null).candidates[0]
+            const r0 = g && (await rvssRead)[0]
+            if (g && r0 && r0.core === g.core) { ensInfo = {lazy: 'agree'}; return {res, readings: [g.sop], greedyError: null} }
+            const b = await worker.ask({...request, greedy: false, beam, reuse: true})
+            if (b.error) throw Error(b.error)
+            Object.assign(res, {nbest: b.nbest, nbestError: b.nbestError, ms_beam: b.ms_beam})
+          } else res = await worker.ask({...request, greedy: true, beam: useBeam ? beam : 0})
           if (res.error) throw Error(res.error)
           let {candidates, greedyError} = candidatePool(text, res.greedy, res.nbest)
           if (!useBeam && beam > 1 && !candidates.length) {
