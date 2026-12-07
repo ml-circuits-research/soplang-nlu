@@ -135,7 +135,9 @@ decision goes to `pworker gpu-job decisions`, with the rule that fired:
 | --- | --- |
 | memory.ladder | Under memory pressure, one rung per tick: pause background LLM jobs, halve concurrency, stop the lowest GPU job, and finally stop Qwen. `memory-watchdog.sh` stays the last guard. |
 | qwen.health | Restart Qwen with `local-llm.sh` when its health has failed for a minute and no other GPU job holds the lock |
-| concurrency | Lower or raise how many requests pworker sends to Qwen at once (1 to 16) |
+| concurrency | How many requests pworker sends to Qwen at once (1 to 16), learned from Qwen's own output in tokens/s. It tries levels up and down and keeps the lowest level that gives the most output. The table survives restarts (`pworker status` shows it) and starts again when Qwen's slots, context or model change. Low memory lowers it first. |
+| concurrency.lowcap | When normal or higher work is slow (per request below half of the best learned speed), work below normal gets fewer slots first; it gets them back when that work is gone |
+| concurrency.latency | When the low work is already at its minimum and high or interactive work is slow, the level drops by one |
 | admit.* | Start a CPU or shared GPU step only when memory and disk leave the margin |
 | window.* | Stop Qwen for an exclusive step only when the step outranks the pending LLM work (direct clients count as 60), or the LLM work was idle 20 minutes |
 | step.stall | Stop a step with no progress within its stall timeout, and leave a notice |
