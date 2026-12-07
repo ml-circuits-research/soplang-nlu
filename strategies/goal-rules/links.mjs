@@ -8,7 +8,7 @@
 //   A constraint stays in force until a constraint with the same concept, polarity and role keys replaces it.
 //   An expressive is about the latest goal of an earlier request (decision "expressive-topic").
 import {one, tables} from '../../lib/goal-words.mjs'
-import {count, decide, put, resolved} from './decisions.mjs'
+import {count, decide, node, put, resolved} from './decisions.mjs'
 import {nodesOf} from './references.mjs'
 
 const ROLE_KEYS = new Set(['agent', 'theme', 'recipient', 'possessor', 'location', 'time', 'source', 'destination', 'beneficiary', 'instrument',
@@ -56,7 +56,7 @@ function typeNodes(goal) {
       if (c.kind === 'attachment') c.type = 'attachment'
       else if (c.kind === 'ref') c.type = 'query'   // an undecided reference: find it
       else if (c.kind === 'event') {
-        c.type ??= key === 'condition' ? 'query' : kind === 'info' || kind === 'query' ? kind : kind
+        c.type ??= key === 'condition' ? 'query' : kind === 'expressive' ? 'info' : kind
         // A finite clause inside a request keeps its tense: it states or asks a fact ("tell me how the room felt").
         if (key === 'condition' || !inheritedTense && !c.finite) c.tense = null
       } else c.type ??= thingType(c, kind)
@@ -80,7 +80,13 @@ export function typeAndLink(memory, text) {
   for (const unit of text.units) {
     if (unit.kind === 'dropped' || !unit.node) continue
     const sameText = goals.some(g => g.kind === 'info')
-    const goal = {node: unit.node, kind: kindOf(unit, sameText), mood: unit.mood, flags: unit.flags, role: text.role, turn: text.turn,
+    let kind = kindOf(unit, sameText)
+    // A reaction (session rule): "That's correct", "That must have been a sight to see" after an unseen reply: a
+    // description said of the reply (a copula whose subject points outside the text) is expressive, about that reply.
+    if (kind === 'info' && text.afterUnseenReply && unit.node.copula && unit.node.slots.some(([k, v]) => (k === 'theme' || k === 'agent') && v.node?.outside)) {
+      kind = 'expressive'; count(memory, 'reactionsToUnseenReply')
+    }
+    const goal = {node: unit.node, kind, mood: unit.mood, flags: unit.flags, role: text.role, turn: text.turn,
       index: memory.goals.length, given: [], depends: [], unit}
     unit.node.isGoal = goal
     if (text.role !== 'request') unit.node.speaker = text.role === 'response' ? 'assistant' : 'system'
@@ -93,17 +99,31 @@ export function typeAndLink(memory, text) {
     memory.standing.push(c)
   }
   for (const goal of goals) {
-    if (goal.kind === 'expressive') { topicOf(memory, goal); continue }
+    if (goal.kind === 'expressive') { topicOf(memory, goal, text); continue }
     if (goal.kind !== 'query' && goal.kind !== 'task') continue
     link(memory, goal, goals)
   }
   return goals.filter(g => text.role === 'request' || true)
 }
 
-function topicOf(memory, goal) {
-  const earlier = memory.goals.filter(g => g.turn < goal.turn && g.role === 'request' && g.kind !== 'expressive' && g.kind !== 'attachment')
-  const choice = decide(memory, 'expressive-topic', earlier.map(g => ({label: g.node.concept ?? g.kind, value: g})), {rule: 'latest', part: goal.unit.part})
+// The topic of an expressive (session rule): a reaction in a turn that follows an unseen reply is about that reply,
+// written as a thing to find that the assistant said (`@q1 semantic-goal.query possessor=assistant`), never a copy of
+// the earlier request; after a response text, it is about the latest goal of that response; in the first text, none.
+function topicOf(memory, goal, text) {
+  const reply = memory.goals.filter(g => g.turn === goal.turn - 1 && g.role === 'response' && g.kind !== 'expressive')
+  if (text.afterUnseenReply) {
+    decide(memory, 'expressive-topic', [{label: 'unseen reply', value: null}], {rule: 'first', part: goal.unit.part})
+    put(goal.node, 'topic', {node: unseenReply(goal)})
+    return
+  }
+  const choice = decide(memory, 'expressive-topic', reply.map(g => ({label: g.node.concept ?? g.kind, value: g})), {rule: 'latest', part: goal.unit.part})
   if (choice) put(goal.node, 'topic', {node: choice.value.node})
+}
+/** The assistant's reply that the session does not hold: a thing to find, said by the assistant. */
+export function unseenReply(goal) {
+  const n = node('thing', {sign: 'known', type: 'query', part: goal.unit.part.index, position: -1, home: goal})
+  put(n, 'possessor', {atom: 'assistant'})
+  return n
 }
 
 function link(memory, goal, textGoals) {
@@ -114,6 +134,9 @@ function link(memory, goal, textGoals) {
     const sources = [n.home, n.copiedFrom?.home].filter(h => h && h !== goal && h.index < goal.index)
     for (const home of sources) {
       if (home.role === 'response') continue
+      // A thing taken up from an earlier turn is found, not made again: the earlier request is not linked (its result
+      // was the reply); the user's earlier statements that bear on it come in below.
+      if (home.turn < goal.turn && (home.kind === 'query' || home.kind === 'task')) continue
       if (home.kind === 'info' || home.kind === 'constraint') given.add(home)
       else if (home.kind === 'query' || home.kind === 'task') depends.add(home)
     }

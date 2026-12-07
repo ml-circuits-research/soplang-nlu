@@ -430,7 +430,7 @@ function event(info) {
   // content word: the wire has none.
   const bare = verb.lemma === 'be' || verb.modal
   if (bare) count(ctx.memory, 'wiresWithoutConcept')
-  const n = node('event', {concept: bare ? null : verb.lemma || null, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0,
+  const n = node('event', {concept: bare ? null : verb.lemma || null, copula: verb.lemma === 'be', mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0,
     tense, aspect, modality, polarity, flags: info.facts, uid0: clause.id, finite: !!nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? '')})
   ctx.memory.events.set(n.uid, n)
   // The subject: agent, or theme of a passive. A command's subject is the assistant.
@@ -791,7 +791,7 @@ function copula(info) {
     !isClass(m.text, 'time_adverb') && !tables.linking.has(lower(m.text)) && !ctx.scope.has(m.first))
   if (!describing.length && !comps.length && info.modifiers.length === 1 && isClass(info.modifiers[0].text, 'adverb', 'silent', 'yes') && !nuanceRow(info.modifiers[0].text)) describing.push(info.modifiers[0])
   if (!describing.length && !comps.length) return null
-  const e = node('event', {concept: null, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0, finite: !!info.nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? ''),
+  const e = node('event', {concept: null, copula: true, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0, finite: !!info.nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? ''),
     tense: info.tense, aspect: info.aspect, modality: info.modality, polarity: info.polarity, flags: info.facts})
   ctx.memory.events.set(e.uid, e)
   if (describing.length) {

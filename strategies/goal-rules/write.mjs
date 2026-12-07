@@ -70,19 +70,21 @@ export function writeGoal(memory, goal) {
     return kept.map((s, i) => [...s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).map(([k, v]) => [k, v])
   }
   const lines = new Map()
-  const emit = (n, withLinks) => {
+  const emit = (n, withLinks, own = true) => {
     const id = name(n)
     if (lines.has(id)) return
     lines.set(id, null)
     const slots = render(n, withLinks)
-    lines.set(id, ['@' + id + ' semantic-goal.' + (n.type ?? 'info'), ...slots.map(([k, v]) => k + '=' + v)].join(' '))
+    // A thing of the goal itself that was said in an earlier turn is found, whatever its type there (session rule).
+    const type = own && n.kind !== 'attachment' && n.home && n.home !== goal && n.home.turn < goal.turn ? 'query' : n.type ?? 'info'
+    lines.set(id, ['@' + id + ' semantic-goal.' + type, ...slots.map(([k, v]) => k + '=' + v)].join(' '))
     for (const [, v] of slots) if (v.startsWith('$')) {
       const target = [...ids].find(([, i]) => i === v.slice(1))?.[0]
-      if (target && !(target.isGoal && (goal.given.includes(target.isGoal) || goal.depends.includes(target.isGoal)))) emit(target, false)
+      if (target && !(target.isGoal && (goal.given.includes(target.isGoal) || goal.depends.includes(target.isGoal)))) emit(target, false, own)
     }
   }
   emit(goal.node, true)
-  for (const g of [...goal.given, ...goal.depends].sort((a, b) => a.index - b.index)) emit(g.node, false)
+  for (const g of [...goal.given, ...goal.depends].sort((a, b) => a.index - b.index)) emit(g.node, false, false)
   // Wires in the order: the goal, its things, then each linked goal with its things.
   return [...lines.values()].join('\n')
 }

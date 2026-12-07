@@ -25,7 +25,10 @@ export const goalRules = {
   read(memory, {role = 'request', turn, pieces}) {
     memory.parts ??= []; memory.goals ??= []; memory.mentions ??= []; memory.decisions ??= []; memory.stats ??= {}
     memory.names ??= new Map(); memory.events ??= new Map(); memory.standing ??= []; memory.turns ??= []
-    const text = {role, turn, units: []}
+    // An unseen reply: this request follows another request with no response text between them, so the assistant's
+    // reply to the earlier request is not in the session (session rule; eval-results/2026-12-07-semantic-goal-step1).
+    const previous = memory.turns.at(-1)
+    const text = {role, turn, units: [], afterUnseenReply: role === 'request' && previous?.role === 'request'}
     memory.turns.push(text)
     // Pass 1: every piece by itself.
     for (const piece of pieces) {

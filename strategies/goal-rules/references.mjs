@@ -38,7 +38,10 @@ const describe = n => {
 }
 const before = (m, ref) => m.part < ref.part || m.part === ref.part && m.position < ref.position
 
+const POINTING_ALONE = new Set(['this', 'that', 'these', 'those'])
+
 export function bindReferences(memory, text) {
+  memory.currentText = text
   for (const unit of text.units.filter(u => u.kind === 'attachment')) bindAttachment(memory, text, unit)
   for (const unit of text.units) {
     if (unit.kind === 'fragment') continueFragment(memory, unit)
@@ -74,7 +77,8 @@ function bindPronoun(memory, ref) {
   const candidates = []
   for (const m of memory.mentions) {
     if (m.node === ref || !before(m, ref)) continue
-    if (m.node && m.node.kind === 'ref' && !m.node.target) continue
+    // A reference marked outside the text may be taken up again ("I tried this and it didn't help"): the same outside thing.
+    if (m.node && m.node.kind === 'ref' && !m.node.target && !m.node.outside) continue
     const target = m.group ? null : resolved({node: m.node})
     if (target?.node?.kind === 'ref' && !target.node.target) continue
     if (target?.node === ref) continue
@@ -94,6 +98,16 @@ function bindPronoun(memory, ref) {
     if (theirs && ours && theirs !== ours && theirs.concept && theirs.concept === ours.concept && m.role === ref.role) weight += PARALLEL
     weight /= 2 ** (ref.part - m.part)
     candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m})
+  }
+  // Session rule: after an unseen reply, "this", "that", "these", "those" said alone with nothing before them in the
+  // same turn point at that reply (or what it said): outside the text, never a thing of an earlier turn (settled
+  // cases 14 and 17).
+  const text = memory.currentText
+  if (text?.afterUnseenReply && ref.turn === text.turn && POINTING_ALONE.has(ref.word) && !candidates.some(c => c.value.turn === text.turn)) {
+    decide(memory, 'reference', candidates, {chosen: null, part: {index: ref.part}, word: ref.word})
+    memory.decisions.at(-1).outside = true
+    ref.undecided = true; ref.outside = true; count(memory, 'outsideReferences')
+    return
   }
   const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word})
   if (!choice) { ref.undecided = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
@@ -135,7 +149,10 @@ function bindOne(memory, n) {
 }
 
 function continueFragment(memory, unit) {
-  const earlier = memory.goals.filter(g => g.node.kind !== 'attachment' && g.kind !== 'expressive' && g.kind !== 'attachment' && (g.node.concept || g.node.names.length))
+  // A fragment continues a goal of an earlier turn only when it asks ("And how to play?"); otherwise ("Thank you for
+  // your help, but …") the earlier goal is not copied in (session rule).
+  const earlier = memory.goals.filter(g => g.node.kind !== 'attachment' && g.kind !== 'expressive' && g.kind !== 'attachment' && (g.node.concept || g.node.names.length) &&
+    (g.turn === unit.part.turn || unit.question))
   const choice = decide(memory, 'fragment', earlier.map(g => ({label: g.node.concept ?? g.node.names.join(' '), value: g})), {rule: 'latest', part: unit.part})
   const host = unit.node
   if (!choice) {

@@ -125,10 +125,13 @@ test('session: a constraint stays in force for later requests until one with the
 // 34 before 2026-12-04 21:45, when an undecided linking word stayed a key in the seed and in the rules alike; now the
 // rules take the first candidate role of "in" and "for" where the seed has the role by meaning (manner, time, cause,
 // purpose), which no table of function words decides.
-test('rules: the seed circuits written exactly by goal-rules (31 of 41 with spaCy syntax); decision points are logged', async () => {
+// 28 since the session rules of 2026-12-07 (eval-results/2026-12-07-semantic-goal-step2): after an unseen reply,
+// "Great, thank you!" is about that reply (row 20, two circuits) and "translate it" finds the poem without depending on
+// the earlier request (row 6); the seed circuits of these rows predate the rule.
+test('rules: the seed circuits written exactly by goal-rules (28 of 41 with spaCy syntax); decision points are logged', async () => {
   const {exact, total, valid} = await measureSeed({log: () => {}})
   assert.equal(total, 41)
-  assert.ok(exact >= 31, `exact ${exact}`)
+  assert.ok(exact >= 28, `exact ${exact}`)
   assert.equal(valid, 26)
   const session = await createGoalSession({strategy: goalRules, reader: stubReader()})
   await session.send('My laptop is slow. I have 8 GB of memory.')
