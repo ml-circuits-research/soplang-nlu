@@ -21,6 +21,8 @@ import {wordsOf} from '../../lib/syntax.mjs'
 export const ACT_MIN = 0.6, REF_MIN = 0.5, OUTSIDE_MIN = 0.6, NONE_MIN = 0.8, PERSON_MIN = 0.6
 const DEFAULT_KINDS = new Set(['info', 'query', 'task'])
 export const hintMode = () => ['with', 'alone'].includes(process.env.SOP_GOAL_HINTS) ? process.env.SOP_GOAL_HINTS : null
+// SOP_GOAL_HINT_PARTS: which hints are used (comma-separated: act, ref; default both), to measure each part alone
+const partOn = part => (process.env.SOP_GOAL_HINT_PARTS ?? 'act,ref').split(',').includes(part)
 
 /**
  * The hints of a piece, one entry per word of the piece (wordsOf): {act, person, ref} or null. records: the reader's
@@ -52,7 +54,7 @@ const tally = (memory, name) => { const s = memory.stats.hints ??= {}; s[name] =
 
 /** The goal type after the act hint at the goal's head word. */
 export function actHint(memory, unit, root, kind) {
-  const mode = hintMode()
+  const mode = partOn('act') ? hintMode() : null
   if (!mode || unit.kind === 'attachment' || kind === 'attachment' || !root) return kind
   const h = hintAt(memory, root.part, root.head ?? root.span?.[0] ?? root.position)?.act
   if (!h) { tally(memory, 'act: no hint'); return kind }
@@ -78,7 +80,7 @@ const plural = c => c.value.group || c.value.number === 'plural'
  * {outside: true} when the hint decides.
  */
 export function refHint(memory, ref, candidates) {
-  const mode = hintMode()
+  const mode = partOn('ref') ? hintMode() : null
   if (!mode) return null
   const h = hintAt(memory, ref.part, ref.position)
   if (!h?.ref) { tally(memory, 'ref: no hint'); return null }
