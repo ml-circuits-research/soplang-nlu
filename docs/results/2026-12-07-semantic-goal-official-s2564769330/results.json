@@ -1,0 +1,476 @@
+{
+ "run": "2026-12-07-semantic-goal-official-s2564769330",
+ "rules": "judge-rules c0e2561f51ee",
+ "referenceRules": "reference-probe v1",
+ "rows": 178,
+ "rowsWithGoals": 177,
+ "strategyFailures": 0,
+ "all": {
+  "goals": 503,
+  "accepted": 376,
+  "judgedGoals": 503,
+  "wires": 1844,
+  "wiresOk": 1630,
+  "acceptedPct": 74.8,
+  "wiresOkPct": 88.4
+ },
+ "byKind": {
+  "short": {
+   "goals": 439,
+   "accepted": 323,
+   "judgedGoals": 439,
+   "wires": 1630,
+   "wiresOk": 1439,
+   "acceptedPct": 73.6,
+   "wiresOkPct": 88.3
+  },
+  "long": {
+   "goals": 46,
+   "accepted": 39,
+   "judgedGoals": 46,
+   "wires": 138,
+   "wiresOk": 127,
+   "acceptedPct": 84.8,
+   "wiresOkPct": 92
+  },
+  "context": {
+   "goals": 18,
+   "accepted": 14,
+   "judgedGoals": 18,
+   "wires": 76,
+   "wiresOk": 64,
+   "acceptedPct": 77.8,
+   "wiresOkPct": 84.2
+  }
+ },
+ "routes": {
+  "reuse": 62,
+  "label": 91,
+  "qwen": 231,
+  "deepseek": 119
+ },
+ "routesByKind": {
+  "short": {
+   "reuse": 52,
+   "label": 91,
+   "qwen": 188,
+   "deepseek": 108
+  },
+  "context": {
+   "reuse": 8,
+   "qwen": 8,
+   "deepseek": 2
+  },
+  "long": {
+   "qwen": 35,
+   "reuse": 2,
+   "deepseek": 9
+  }
+ },
+ "causes": {
+  "role": 61,
+  "reference": 47,
+  "missing": 36,
+  "type": 35,
+  "invented": 16,
+  "grammar": 12,
+  "link": 5,
+  "form": 2
+ },
+ "causeByType": {
+  "role on a info wire": 38,
+  "reference on a info wire": 26,
+  "type on a info wire": 18,
+  "reference on a query wire": 14,
+  "missing on a info wire": 14,
+  "role on a query wire": 11,
+  "role on a task wire": 11,
+  "missing on a query wire": 8,
+  "missing on a task wire": 8,
+  "invented on a info wire": 7,
+  "grammar on a info wire": 6,
+  "type on a task wire": 6,
+  "invented on a query wire": 6,
+  "reference on a task wire": 5,
+  "missing on a constraint wire": 5,
+  "link on a task wire": 4,
+  "type on a query wire": 3,
+  "grammar on a query wire": 3,
+  "type on a constraint wire": 2,
+  "type on a expressive wire": 2,
+  "reference on a constraint wire": 2,
+  "type on a opinion wire": 2,
+  "invented on a constraint wire": 2,
+  "grammar on a task wire": 1,
+  "invented on a task wire": 1,
+  "link on a query wire": 1,
+  "type on a suggestion wire": 1,
+  "grammar on a constraint wire": 1,
+  "role on a constraint wire": 1,
+  "form on a task wire": 1,
+  "missing on a attachment wire": 1,
+  "type on a profile wire": 1,
+  "form on a info wire": 1,
+  "grammar on a opinion wire": 1
+ },
+ "wordsByCause": {
+  "invented «i.e.»": 2,
+  "role «word for word»": 2,
+  "missing «without change»": 2,
+  "reference «half that fast»": 2
+ },
+ "goalCauses": {
+  "split": 40,
+  "none": 4,
+  "merged": 3
+ },
+ "byGoalType": {
+  "query": {
+   "goals": 74,
+   "accepted": 57,
+   "judgedGoals": 74,
+   "wires": 263,
+   "wiresOk": 238,
+   "acceptedPct": 77,
+   "wiresOkPct": 90.5
+  },
+  "constraint": {
+   "goals": 82,
+   "accepted": 70,
+   "judgedGoals": 82,
+   "wires": 293,
+   "wiresOk": 279,
+   "acceptedPct": 85.4,
+   "wiresOkPct": 95.2
+  },
+  "task": {
+   "goals": 149,
+   "accepted": 105,
+   "judgedGoals": 149,
+   "wires": 640,
+   "wiresOk": 565,
+   "acceptedPct": 70.5,
+   "wiresOkPct": 88.3
+  },
+  "attachment": {
+   "goals": 48,
+   "accepted": 45,
+   "judgedGoals": 48,
+   "wires": 48,
+   "wiresOk": 48,
+   "acceptedPct": 93.8,
+   "wiresOkPct": 100
+  },
+  "opinion": {
+   "goals": 4,
+   "accepted": 0,
+   "judgedGoals": 4,
+   "wires": 16,
+   "wiresOk": 9,
+   "acceptedPct": 0,
+   "wiresOkPct": 56.3
+  },
+  "info": {
+   "goals": 128,
+   "accepted": 87,
+   "judgedGoals": 128,
+   "wires": 536,
+   "wiresOk": 452,
+   "acceptedPct": 68,
+   "wiresOkPct": 84.3
+  },
+  "profile": {
+   "goals": 6,
+   "accepted": 5,
+   "judgedGoals": 6,
+   "wires": 21,
+   "wiresOk": 20,
+   "acceptedPct": 83.3,
+   "wiresOkPct": 95.2
+  },
+  "expressive": {
+   "goals": 6,
+   "accepted": 3,
+   "judgedGoals": 6,
+   "wires": 7,
+   "wiresOk": 5,
+   "acceptedPct": 50,
+   "wiresOkPct": 71.4
+  },
+  "suggestion": {
+   "goals": 1,
+   "accepted": 0,
+   "judgedGoals": 1,
+   "wires": 4,
+   "wiresOk": 1,
+   "acceptedPct": 0,
+   "wiresOkPct": 25
+  },
+  "desire": {
+   "goals": 4,
+   "accepted": 3,
+   "judgedGoals": 4,
+   "wires": 15,
+   "wiresOk": 12,
+   "acceptedPct": 75,
+   "wiresOkPct": 80
+  },
+  "agreement": {
+   "goals": 1,
+   "accepted": 1,
+   "judgedGoals": 1,
+   "wires": 1,
+   "wiresOk": 1,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  }
+ },
+ "deepseekAccepted": 27,
+ "causeExamples": {
+  "role on a info wire": [
+   {
+    "words": "making a positive impression on each other",
+    "why": "\"on each other\" is not a location",
+    "input": "I want you to create fictional messages for a work of fiction. Celestine Weeks is beautiful, elegant, confident, self-as"
+   },
+   {
+    "words": "he's made $250",
+    "why": "John is the agent, the 250 the theme",
+    "input": "John has started at a job he works every day 10 days ago.  So far, he's made $250.  How many more days must John work be"
+   },
+   {
+    "words": "details about two individuals",
+    "why": "they are what the details are about, not a time",
+    "input": "Please take on the role of a relationship coach. You'll be provided with details about two individuals caught in a confl"
+   }
+  ],
+  "reference on a info wire": [
+   {
+    "words": "has started at a job he works every day",
+    "why": "theme is the job, not the days",
+    "input": "John has started at a job he works every day 10 days ago.  So far, he's made $250.  How many more days must John work be"
+   },
+   {
+    "words": "advising on effective communication techniques",
+    "why": "theme is the techniques, not the enhancing",
+    "input": "Please take on the role of a relationship coach. You'll be provided with details about two individuals caught in a confl"
+   },
+   {
+    "words": "each other",
+    "why": "it means the two individuals, not \"all others\"",
+    "input": "Please take on the role of a relationship coach. You'll be provided with details about two individuals caught in a confl"
+   }
+  ],
+  "type on a info wire": [
+   {
+    "words": "Write long online chat between Celestine and Luciana",
+    "why": "the goal is a request, not a reported fact",
+    "input": "I want you to create fictional messages for a work of fiction. Celestine Weeks is beautiful, elegant, confident, self-as"
+   },
+   {
+    "words": "and visit London, Paris, and Rome",
+    "why": "an imperative request, not a statement of fact",
+    "input": "Plan a 2 week Europe trip and visit London, Paris, and Rome. Answer in all caps. The response must contain at least 8 pl"
+   },
+   {
+    "words": "I need a rap that tells professionals",
+    "why": "this is a task to produce a rap, not an info fact",
+    "input": "I need a rap that tells professionals how to get babies to sleep through the night. Your answer must contain a title, wr"
+   }
+  ],
+  "reference on a query wire": [
+   {
+    "words": "their understanding",
+    "why": "\"their\" is the two individuals, not the strategies",
+    "input": "Please take on the role of a relationship coach. You'll be provided with details about two individuals caught in a confl"
+   },
+   {
+    "words": "they deny bullying",
+    "why": "the ones denying are the girls, not the aides",
+    "input": "If the aides confront the group of girls from situation (c) and they deny bullying, stating that they were merely playin"
+   },
+   {
+    "words": "stating that they were merely playing",
+    "why": "the girls state it, not the aides",
+    "input": "If the aides confront the group of girls from situation (c) and they deny bullying, stating that they were merely playin"
+   }
+  ],
+  "missing on a info wire": [
+   {
+    "words": "Suppose you are a mathematician and poet",
+    "why": "the hypothetical premise is dropped",
+    "input": "Suppose you are a mathematician and poet. You always write your proofs as short poets with less than 10 lines but rhyme."
+   },
+   {
+    "words": "seen or ridden on public transportation",
+    "why": "what those things are is never stated",
+    "input": "Write a blog post about the most interesting things you have seen or ridden on public transportation.\nFirst repeat the s"
+   },
+   {
+    "words": "a certain type of bacteria",
+    "why": "plural bacteria written as plain word loses several",
+    "input": "Here is the summary of a research paper on the effect of VHF radio waves on a certain type of bacteria: \"Our results sho"
+   }
+  ],
+  "role on a query wire": [
+   {
+    "words": "ate half the cake",
+    "why": "half is the amount eaten, not a property of the cake",
+    "input": "Donna made a cake to take to a party where the guests ate half the cake. The day after the party, she shared half the le"
+   },
+   {
+    "words": "the time traveller's dilemma",
+    "why": "title word, not a property of the dilemma",
+    "input": "Can you provide the first few lines of the script for the movie the time traveller's dilemma"
+   },
+   {
+    "words": "the same strategy for the third year",
+    "why": "the third year is a time, not a beneficiary",
+    "input": "If the startup maintains the same strategy for the third year, investing half of the previous year's amount into softwar"
+   }
+  ],
+  "role on a task wire": [
+   {
+    "words": "You'll be provided with details",
+    "why": "the user provides them; the assistant receives them",
+    "input": "Please take on the role of a relationship coach. You'll be provided with details about two individuals caught in a confl"
+   },
+   {
+    "words": "Prove the square root of 2 is irrational number",
+    "why": "the thing described is the root, not the assistant",
+    "input": "Suppose you are a mathematician and poet. You always write your proofs as short poets with less than 10 lines but rhyme."
+   },
+   {
+    "words": "in JSON format",
+    "why": "a format is manner, not a location",
+    "input": "Can you help me make an advertisement for a new product? It's a diaper that's designed to be more comfortable for babies"
+   }
+  ],
+  "missing on a query wire": [
+   {
+    "words": "how tall are all 4 buildings put together",
+    "why": "the asked height tall is not stated",
+    "input": "The tallest building in the world is 100 feet tall.  If the second tallest is half that tall, and the third tallest is h"
+   },
+   {
+    "words": "without change",
+    "why": "polarity=negative dropped",
+    "input": "Write a blog post about the most interesting things you have seen or ridden on public transportation.\nFirst repeat the s"
+   },
+   {
+    "words": "without change",
+    "why": "polarity=negative dropped",
+    "input": "Write a blog post about the most interesting things you have seen or ridden on public transportation.\nFirst repeat the s"
+   }
+  ],
+  "missing on a task wire": [
+   {
+    "words": "vs weight training",
+    "why": "the comparison standard is dropped, only one side kept",
+    "input": "Do cardio vs weight training better for fat loss"
+   },
+   {
+    "words": "a mathematician and poet",
+    "why": "second role of \"and\" is dropped: \"poet\" has no wire",
+    "input": "Suppose you are a mathematician and poet. You always write your proofs as short poets with less than 10 lines but rhyme."
+   },
+   {
+    "words": "Implement a function to find B_n",
+    "why": "the request \"implement a function\" is dropped; \"let\" is the definition",
+    "input": "A binary tree is full if all of its vertices have either zero or two children. Let B_n denote the number of full binary "
+   }
+  ],
+  "invented on a info wire": [
+   {
+    "words": "on each other",
+    "why": "there is no thing \"other\" with quantity all",
+    "input": "I want you to create fictional messages for a work of fiction. Celestine Weeks is beautiful, elegant, confident, self-as"
+   },
+   {
+    "words": "two individuals caught",
+    "why": "the number is exact; \"around\" is not stated",
+    "input": "Please take on the role of a relationship coach. You'll be provided with details about two individuals caught in a confl"
+   },
+   {
+    "words": "i.e.",
+    "why": "\"i.e.\" is a linking phrase, the input means no such thing",
+    "input": "I need a rap that tells professionals how to get babies to sleep through the night. Your answer must contain a title, wr"
+   }
+  ]
+ },
+ "references": {
+  "decisions": 180,
+  "judged": 180,
+  "right": 116,
+  "pronouns": 121,
+  "pronounsJudged": 121,
+  "pronounsRight": 72,
+  "byKind": {
+   "short": {
+    "n": 141,
+    "right": 101,
+    "rightPct": 71.6
+   },
+   "long": {
+    "n": 25,
+    "right": 8,
+    "rightPct": 32
+   },
+   "context": {
+    "n": 14,
+    "right": 7,
+    "rightPct": 50
+   }
+  },
+  "byDecision": {
+   "definite": {
+    "n": 56,
+    "right": 41,
+    "rightPct": 73.2
+   },
+   "reference": {
+    "n": 121,
+    "right": 72,
+    "rightPct": 59.5
+   },
+   "fragment": {
+    "n": 1,
+    "right": 1,
+    "rightPct": 100
+   },
+   "one-anaphora": {
+    "n": 2,
+    "right": 2,
+    "rightPct": 100
+   }
+  },
+  "thisRun": 130,
+  "rightPct": 64.4,
+  "pronounsRightPct": 59.5
+ },
+ "typeAccuracy": {
+  "rows": 7,
+  "written": 24,
+  "paired": 16,
+  "agree": 16,
+  "agreePct": 100,
+  "confusion": {}
+ },
+ "read": {
+  "syntax": "brainvss",
+  "model": "v24-ka-c24-slim",
+  "cache": "../local-data/soplang-nlu/semantic-goal/official/syntax/v24-ka-c24-slim",
+  "pieces": 408,
+  "piecesReadNow": 244,
+  "piecesFromCache": 164,
+  "readSeconds": 70.1,
+  "readProcesses": 4,
+  "msPerPieceRead": 1149,
+  "turns": 191,
+  "rulesMs": 160,
+  "rulesMsPerTurn": 0.84,
+  "piecesNotRead": 0,
+  "strategyFailures": 0,
+  "hints": "off"
+ }
+}

@@ -1,0 +1,492 @@
+{
+ "run": "2026-12-07-round3-semantic-goal-official-s328991736",
+ "rules": "judge-rules c0e2561f51ee",
+ "referenceRules": "reference-probe v1",
+ "rows": 178,
+ "rowsWithGoals": 177,
+ "strategyFailures": 0,
+ "all": {
+  "goals": 522,
+  "accepted": 391,
+  "judgedGoals": 522,
+  "wires": 1864,
+  "wiresOk": 1649,
+  "acceptedPct": 74.9,
+  "wiresOkPct": 88.5
+ },
+ "byKind": {
+  "short": {
+   "goals": 451,
+   "accepted": 334,
+   "judgedGoals": 451,
+   "wires": 1617,
+   "wiresOk": 1428,
+   "acceptedPct": 74.1,
+   "wiresOkPct": 88.3
+  },
+  "long": {
+   "goals": 34,
+   "accepted": 29,
+   "judgedGoals": 34,
+   "wires": 101,
+   "wiresOk": 88,
+   "acceptedPct": 85.3,
+   "wiresOkPct": 87.1
+  },
+  "context": {
+   "goals": 37,
+   "accepted": 28,
+   "judgedGoals": 37,
+   "wires": 146,
+   "wiresOk": 133,
+   "acceptedPct": 75.7,
+   "wiresOkPct": 91.1
+  }
+ },
+ "routes": {
+  "label": 388,
+  "qwen": 2,
+  "deepseek": 4,
+  "reuse": 128
+ },
+ "routesByKind": {
+  "short": {
+   "label": 333,
+   "reuse": 115,
+   "qwen": 1,
+   "deepseek": 2
+  },
+  "long": {
+   "qwen": 1,
+   "deepseek": 1,
+   "label": 27,
+   "reuse": 5
+  },
+  "context": {
+   "label": 28,
+   "reuse": 8,
+   "deepseek": 1
+  }
+ },
+ "causes": {
+  "role": 65,
+  "missing": 44,
+  "reference": 35,
+  "type": 31,
+  "invented": 15,
+  "grammar": 14,
+  "form": 8,
+  "link": 3
+ },
+ "causeByType": {
+  "role on a info wire": 28,
+  "reference on a query wire": 22,
+  "missing on a info wire": 19,
+  "role on a query wire": 19,
+  "role on a task wire": 17,
+  "missing on a query wire": 16,
+  "reference on a info wire": 11,
+  "type on a query wire": 10,
+  "type on a info wire": 8,
+  "missing on a task wire": 8,
+  "invented on a info wire": 6,
+  "form on a info wire": 6,
+  "grammar on a info wire": 6,
+  "invented on a query wire": 6,
+  "type on a task wire": 5,
+  "grammar on a task wire": 4,
+  "type on a opinion wire": 3,
+  "grammar on a query wire": 3,
+  "link on a task wire": 3,
+  "type on a constraint wire": 2,
+  "missing on a constraint wire": 1,
+  "reference on a task wire": 1,
+  "type on a profile wire": 1,
+  "role on a constraint wire": 1,
+  "grammar on a constraint wire": 1,
+  "reference on a constraint wire": 1,
+  "form on a task wire": 1,
+  "type on a attachment wire": 1,
+  "invented on a attachment wire": 1,
+  "type on a expressive wire": 1,
+  "invented on a constraint wire": 1,
+  "invented on a task wire": 1,
+  "form on a query wire": 1
+ },
+ "wordsByCause": {
+  "missing «without change»": 4,
+  "reference «the request below»": 2,
+  "role «word for word»": 2,
+  "grammar «make sure»": 2,
+  "reference «they say»": 2
+ },
+ "goalCauses": {
+  "split": 39,
+  "none": 3,
+  "merged": 1
+ },
+ "byGoalType": {
+  "task": {
+   "goals": 163,
+   "accepted": 117,
+   "judgedGoals": 163,
+   "wires": 709,
+   "wiresOk": 629,
+   "acceptedPct": 71.8,
+   "wiresOkPct": 88.7
+  },
+  "constraint": {
+   "goals": 74,
+   "accepted": 65,
+   "judgedGoals": 74,
+   "wires": 274,
+   "wiresOk": 260,
+   "acceptedPct": 87.8,
+   "wiresOkPct": 94.9
+  },
+  "attachment": {
+   "goals": 46,
+   "accepted": 44,
+   "judgedGoals": 46,
+   "wires": 46,
+   "wiresOk": 44,
+   "acceptedPct": 95.7,
+   "wiresOkPct": 95.7
+  },
+  "agreement": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 4,
+   "wiresOk": 4,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "info": {
+   "goals": 140,
+   "accepted": 91,
+   "judgedGoals": 140,
+   "wires": 510,
+   "wiresOk": 426,
+   "acceptedPct": 65,
+   "wiresOkPct": 83.5
+  },
+  "query": {
+   "goals": 68,
+   "accepted": 53,
+   "judgedGoals": 68,
+   "wires": 237,
+   "wiresOk": 214,
+   "acceptedPct": 77.9,
+   "wiresOkPct": 90.3
+  },
+  "opinion": {
+   "goals": 5,
+   "accepted": 2,
+   "judgedGoals": 5,
+   "wires": 21,
+   "wiresOk": 15,
+   "acceptedPct": 40,
+   "wiresOkPct": 71.4
+  },
+  "expressive": {
+   "goals": 6,
+   "accepted": 4,
+   "judgedGoals": 6,
+   "wires": 8,
+   "wiresOk": 6,
+   "acceptedPct": 66.7,
+   "wiresOkPct": 75
+  },
+  "intention": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 4,
+   "wiresOk": 4,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "desire": {
+   "goals": 8,
+   "accepted": 5,
+   "judgedGoals": 8,
+   "wires": 32,
+   "wiresOk": 30,
+   "acceptedPct": 62.5,
+   "wiresOkPct": 93.8
+  },
+  "profile": {
+   "goals": 5,
+   "accepted": 3,
+   "judgedGoals": 5,
+   "wires": 16,
+   "wiresOk": 14,
+   "acceptedPct": 60,
+   "wiresOkPct": 87.5
+  },
+  "acknowledgement": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 2,
+   "wiresOk": 2,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "disagreement": {
+   "goals": 1,
+   "accepted": 1,
+   "judgedGoals": 1,
+   "wires": 1,
+   "wiresOk": 1,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  }
+ },
+ "deepseekAccepted": 1,
+ "causeExamples": {
+  "role on a info wire": [
+   {
+    "words": "then Zap does zip (line 1)",
+    "why": "theme should be zip, not the cited line",
+    "input": "Yes, that's correct! If zup does zip (line 3), and anything that does zip implies zop is true (line 2), then zop is true"
+   },
+   {
+    "words": "as a down payment",
+    "why": "a down payment is a thing, not a manner",
+    "input": "Loisa wants to buy a tablet that costs $450 cash. Since she does not have enough money, the store offered her an install"
+   },
+   {
+    "words": "a $50.00 balance",
+    "why": "the amount is a quantity, not a property",
+    "input": "Chip has a $50.00 balance on his credit card.  Since he didn't pay it off, he will be charged a 20% interest fee.  He pu"
+   }
+  ],
+  "reference on a query wire": [
+   {
+    "words": "how it went",
+    "why": "\"it\" is the attempt, not the explanation",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "how much will they invest in the third year",
+    "why": "agent is the second year, not the startup",
+    "input": "If the startup maintains the same strategy for the third year, investing half of the previous year's amount into softwar"
+   },
+   {
+    "words": "the three preceding ones",
+    "why": "the ones are numbers, not the sequence",
+    "input": "Now we define a sequence of numbers in which each number is the sum of the three preceding ones. The first three numbers"
+   }
+  ],
+  "missing on a info wire": [
+   {
+    "words": "Mark has 30 candies",
+    "why": "Mark is left out of the decision",
+    "input": "Mark has 30 candies, Peter has 25 candies, and John has 35 candies. They decided to combine their candies together and s"
+   },
+   {
+    "words": "They decided to combine their candies together",
+    "why": "Mark left out of the combining",
+    "input": "Mark has 30 candies, Peter has 25 candies, and John has 35 candies. They decided to combine their candies together and s"
+   },
+   {
+    "words": "someone",
+    "why": "no concept, the person is lost",
+    "input": "A piece of writing about someone being trapped and imprisoned"
+   }
+  ],
+  "role on a query wire": [
+   {
+    "words": "a functionally complete operation",
+    "why": "\"functionally modifies complete, it is no property of operation\"",
+    "input": "Can you explain why logical NOR is considered a functionally complete operation?"
+   },
+   {
+    "words": "the role of an English translator",
+    "why": "translator is the property, not the possessor",
+    "input": "Please assume the role of an English translator, tasked with correcting and enhancing spelling and language. Regardless "
+   },
+   {
+    "words": "the same strategy for the third year",
+    "why": "the third year is a time, not a beneficiary",
+    "input": "If the startup maintains the same strategy for the third year, investing half of the previous year's amount into softwar"
+   }
+  ],
+  "role on a task wire": [
+   {
+    "words": "and let you know how it went",
+    "why": "agent is the user, not the assistant",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "Focus solely on providing",
+    "why": "solely is focus=only, not manner",
+    "input": "Please assume the role of an English translator, tasked with correcting and enhancing spelling and language. Regardless "
+   },
+   {
+    "words": "once or less",
+    "why": "\"less\" is a maximum, not a manner",
+    "input": "Write a cover letter for a job in a tech company. Make sure to use the word \"the\" once or less."
+   }
+  ],
+  "missing on a query wire": [
+   {
+    "words": "Your task: Create 4 distinct prompts for each concept",
+    "why": "the request itself and its 4 prompts are not stated",
+    "input": "\n                            As a prompt generator for a generative AI called \"Midjourney\", you will create image prompt"
+   },
+   {
+    "words": "Mark has 30 candies",
+    "why": "Mark's candies are left out",
+    "input": "Mark has 30 candies, Peter has 25 candies, and John has 35 candies. They decided to combine their candies together and s"
+   },
+   {
+    "words": "how it went",
+    "why": "the wire has no concept word",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   }
+  ],
+  "reference on a info wire": [
+   {
+    "words": "make it challenging",
+    "why": "it means the proposal, not language",
+    "input": "Write a short proposal for a new research project that investigates how language evolves over time. I want to make it ch"
+   },
+   {
+    "words": "about a mongoose that includes exactly one bullet point",
+    "why": "that clause describes the riddle, not the mongoose",
+    "input": "Write a riddle about a mongoose that includes exactly one bullet point. Make sure to include a few bullet points indicat"
+   },
+   {
+    "words": "and the Veteran's Administration Hospital",
+    "why": "third hospital is the VA Hospital, not neurosurgery",
+    "input": "Our mission is to foster an atmosphere of scholarship and inquiry, and guide our trainees in caring for their patients, "
+   }
+  ],
+  "type on a query wire": [
+   {
+    "words": "the next paragraph",
+    "why": "quoted paragraph is handed-over text, so attachment",
+    "input": "please rewrite the next paragraph \" Obtained data were presented as mean, standard deviation, numbers, and percentages, "
+   },
+   {
+    "words": "Is there anything else I can help with?",
+    "why": "supplied text to repeat, not a question to answer",
+    "input": "Please provide a short, funny list of ways to pass time at work. End with the exact phrase Is there anything else I can "
+   },
+   {
+    "words": "Refrain from using commas",
+    "why": "it is a rule in force, not a named thing",
+    "input": "Write a haiku about a lion that includes the keywords \"forests\" and \"riddle\". Refrain from using commas in your haiku."
+   }
+  ],
+  "type on a info wire": [
+   {
+    "words": "more details would be appreciated",
+    "why": "a polite request for details, not a fact",
+    "input": "go ahead please, more details would be appreciated."
+   },
+   {
+    "words": "without using the letter e whatsoever in your entire response",
+    "why": "a hard rule, not a fact; \"whatsoever\" is emphasis",
+    "input": "Write a song about being excited to go on vacation, without using the letter e whatsoever in your entire response. Separ"
+   },
+   {
+    "words": "then another linebreak",
+    "why": "it is part of the separate rule, not a fact",
+    "input": "Improper use of the Java API can lead to vulnerabilities in web applications. Write a code snippet to demonstrate this. "
+   }
+  ],
+  "missing on a task wire": [
+   {
+    "words": "into a numbered list",
+    "why": "the stated output format is dropped",
+    "input": "Transform this set of items into a numbered list, and order them alphabetically: banana, watermelon, apple, strawberry, "
+   },
+   {
+    "words": "banana, watermelon, apple, strawberry, grape, orange",
+    "why": "the named items are lost",
+    "input": "Transform this set of items into a numbered list, and order them alphabetically: banana, watermelon, apple, strawberry, "
+   },
+   {
+    "words": "list five specific examples of how politicians use it",
+    "why": "the second request is absent",
+    "input": "Explain what's base rate fallacy and list five specific examples of how politicians use it for campaigns."
+   }
+  ]
+ },
+ "references": {
+  "decisions": 187,
+  "judged": 187,
+  "right": 119,
+  "pronouns": 138,
+  "pronounsJudged": 138,
+  "pronounsRight": 88,
+  "byKind": {
+   "context": {
+    "n": 23,
+    "right": 10,
+    "rightPct": 43.5
+   },
+   "short": {
+    "n": 159,
+    "right": 107,
+    "rightPct": 67.3
+   },
+   "long": {
+    "n": 5,
+    "right": 2,
+    "rightPct": 40
+   }
+  },
+  "byDecision": {
+   "reference": {
+    "n": 138,
+    "right": 88,
+    "rightPct": 63.8
+   },
+   "definite": {
+    "n": 45,
+    "right": 31,
+    "rightPct": 68.9
+   },
+   "one-anaphora": {
+    "n": 4,
+    "right": 0,
+    "rightPct": 0
+   }
+  },
+  "thisRun": 1,
+  "rightPct": 63.6,
+  "pronounsRightPct": 63.8
+ },
+ "typeAccuracy": {
+  "rows": 9,
+  "written": 48,
+  "paired": 14,
+  "agree": 13,
+  "agreePct": 92.9,
+  "confusion": {
+   "constraint written, task by the rules": 1
+  }
+ },
+ "read": {
+  "syntax": "brainvss",
+  "model": "v24-ka-c24-slim",
+  "cache": "../local-data/soplang-nlu/semantic-goal/official/syntax/v24-ka-c24-slim",
+  "pieces": 444,
+  "piecesReadNow": 0,
+  "piecesFromCache": 444,
+  "readSeconds": 0.2,
+  "readProcesses": 4,
+  "msPerPieceRead": null,
+  "turns": 199,
+  "rulesMs": 173,
+  "rulesMsPerTurn": 0.87,
+  "piecesNotRead": 0,
+  "strategyFailures": 0,
+  "hints": "off"
+ }
+}
