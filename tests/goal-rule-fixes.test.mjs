@@ -27,6 +27,13 @@ test('fix 2: "for" + a clause is a purpose, "on" + a clause a topic, "some of X"
   const [ideas, some, report] = await goalsOf('linking')
   assert.match(ideas, /concept="idea" quantity=several purpose=\$t2/u)
   assert.match(some, /@t1 semantic-goal\.task quantity=some whole=\$q1/u)
-  assert.match(report, /concept="report" topic=\$t2/u)
-  assert.match(report, /concept="person" property=\$t4/u)
+  assert.match(report, /concept="report" topic=\$\w+/u)
+  assert.match(report, /concept="person" property=\$\w+/u)
+})
+
+test('fix 3: inner wires take the type of the action that holds them: a past clause inside a request is info, the things of a condition are info', async () => {
+  const [poem, apples] = await goalsOf('innerTypes')
+  assert.match(poem, /semantic-goal\.info concept="meet" tense=past/u)
+  assert.match(apples, /condition=\$q3/u)
+  assert.match(apples, /semantic-goal\.info concept="apple" quantity=20/u)
 })

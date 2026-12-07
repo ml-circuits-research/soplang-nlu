@@ -19,6 +19,7 @@ export const sessions = {
   // Rule fixes after the first official run (2026-12-07): connectives, frequency adverbs and silent runs.
   connectives: [{role: 'request', text: 'However, she rarely visits her parents. For instance, she skipped the party.'}],
   linking: [{role: 'request', text: 'Give me ideas for integrating the app with a tour. Write some of the code. Write a report on how people with allergies react.'}],
+  innerTypes: [{role: 'request', text: 'Write a poem about the day you met your best friend. If he bought 20 apples, how many apples did he buy?'}],
   formatRule: [{role: 'request', text: 'Write three slogans for a bakery. Do not use the word bread. Write each slogan in one line.'}]
 }
 export const sessionSyntax = () => readSyntaxBlocks(readFileSync(new URL('./session-syntax.sop', import.meta.url), 'utf8'))

@@ -63,15 +63,31 @@ function typeNodes(goal) {
       if (c.kind === 'attachment') c.type = 'attachment'
       else if (c.kind === 'ref') c.type = 'query'   // an undecided reference: find it
       else if (c.kind === 'event') {
-        c.type ??= key === 'condition' ? 'query' : kind === 'expressive' || STATEMENT_KINDS.has(kind) ? 'info' : kind
+        c.type ??= key === 'condition' ? 'query' : kind === 'expressive' || STATEMENT_KINDS.has(kind) ? 'info' : statedInside(c, kind) ?? kind
         // A finite clause inside a request keeps its tense: it states or asks a fact ("tell me how the room felt").
         if (key === 'condition' || !inheritedTense && !c.finite) c.tense = null
-      } else c.type ??= thingType(c, kind)
-      visit(c, c.type, inheritedTense && key !== 'condition')
+      } else c.type ??= thingType(c, ownerKind)
+      // The things of an action take their type from that action's wire (a thing of a stated fact inside a request is
+      // told, not made); the things of a thing from the action above it; the things of a condition are supposed, as
+      // in a statement ("if he got it all in 20 dollar bills").
+      visit(c, c.kind !== 'event' ? ownerKind : key === 'condition' ? 'info' : c.type, inheritedTense && key !== 'condition')
     }
   }
   root.home ??= goal
   visit(root, kind, keepsTense(goal.mood))
+}
+const ASKED_KEYS = n => n.polarity === 'asked' || n.slots.some(([, v]) => v.atom === 'asked')
+/**
+ * Inner wires (official run 2026-12-07: 67 of 111 wrong types were inner wires): a finite clause inside a request
+ * (task, query, constraint) is no work to do. Said in the past, or with the user as its doer or subject ("the time you
+ * had a binge-watching episode", "the songs I like"), it states a fact: info; one that asks ("how the enzymes break
+ * down fats") is to be found: query. Other finite clauses keep the goal's type. Returns null when no rule applies.
+ */
+function statedInside(c, kind) {
+  if (!c.finite || !['task', 'query', 'constraint'].includes(kind)) return null
+  if (ASKED_KEYS(c)) return 'query'
+  if (c.tense === 'past' || c.slots.some(([k, v]) => (k === 'agent' || c.copula && k === 'theme') && v.atom === 'user')) return 'info'
+  return null
 }
 function thingType(n, goalKind) {
   const sign = n.sign === 'known' || n.sign === 'bare' ? n.sign : 'new'

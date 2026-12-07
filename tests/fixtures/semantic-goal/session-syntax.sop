@@ -187,6 +187,25 @@
 @r2 syntax.relation marker="with" from=$n2 to=$n3
 @n3 syntax.nominal head="allergies"
 
+> Write a poem about the day you met your best friend.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal dependent="a" head="poem"
+@r1 syntax.relation marker="about" from=$n1 to=$n2
+@n2 syntax.nominal dependent="the" head="day"
+@n3 syntax.nominal head="you"
+@c2 syntax.clause form=declarative verb="met" subject=$n3 complement=$n4
+@n4 syntax.nominal dependent="your" dependent="best" head="friend"
+@r2 syntax.relation from=$n2 to=$c2
+
+> If he bought 20 apples, how many apples did he buy?
+@r1 syntax.relation marker="If" from=$c2 to=$c1
+@n1 syntax.nominal head="he"
+@c1 syntax.clause form=declarative verb="bought" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent="20" head="apples"
+@n3 syntax.nominal dependent="how" dependent="many" head="apples"
+@c2 syntax.clause form=interrogative auxiliary="did" verb="buy" complement=$n3 subject=$n4
+@n4 syntax.nominal head="he"
+
 > Write three slogans for a bakery.
 @c1 syntax.clause form=imperative verb="Write" complement=$n1
 @n1 syntax.nominal dependent="three" head="slogans"
