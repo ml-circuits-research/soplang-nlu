@@ -41,6 +41,12 @@ const before = (m, ref) => m.part < ref.part || m.part === ref.part && m.positio
 const POINTING_ALONE = new Set(['this', 'that', 'these', 'those'])
 // Fix 5: "this"/"that" said alone may mean a whole earlier clause; the latest clause before it weighs CLAUSE.
 const CLAUSE = 100
+// Fix 6: a singular name may be "they" (an organisation, a system, a person of unstated gender): weighs this less.
+const SINGULAR_THEY = 40
+// Fix 6: "he", "she" with no person candidate: the CANDIDATES heaviest things are kept as alternatives (`either`).
+const CANDIDATES = 3
+const nameOf = n => n?.kind === 'thing' && n.names.length > 0
+const personValue = v => v.atom === 'user' || v.atom === 'assistant' || nameOf(v.node) || v.node?.kind === 'ref' && v.node.referent === 'person'
 
 export function bindReferences(memory, text) {
   memory.currentText = text
@@ -92,16 +98,19 @@ function bindPronoun(memory, ref) {
     if (ref.host && (m.node === ref.host || target?.node === ref.host)) continue
     if (ref.refKind === 'reflexive' && m.subjectOf !== ref.clause) continue
     const number = m.group ? 'plural' : m.node?.kind === 'ref' ? (m.node.target?.group ? 'plural' : m.number) : m.number
-    if (ref.number && number && ref.number !== number) continue
+    const singularThey = ref.number === 'plural' && !ref.referent && number === 'singular' && nameOf(target?.node ?? m.node)
+    if (ref.number && number && ref.number !== number && !singularThey) continue
     let weight = ROLE[m.role] ?? ROLE.other
-    if (ref.referent === 'person' && (m.personLike || m.personHint)) weight += PERSON_CUE
+    if (singularThey) weight -= SINGULAR_THEY
+    const person = m.personLike || m.personHint || (m.group && m.group.every(personValue))
+    if (ref.referent === 'person' && person) weight += PERSON_CUE
     if (ref.referent === 'thing' && m.personLike) weight -= PERSON_CUE
     // Parallel predicates: a candidate in the same role of an earlier action with the same concept ("My laptop is
     // slow." … "Why is it slow?").
     const theirs = memory.events.get(m.clause), ours = memory.events.get(ref.clause)
     if (theirs && ours && theirs !== ours && theirs.concept && theirs.concept === ours.concept && m.role === ref.role) weight += PARALLEL
     weight /= 2 ** (ref.part - m.part)
-    candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m})
+    candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m, person: !!person})
   }
   // Fix 5: the latest clause of the same turn before "this"/"that" said alone (not the clause it is in).
   const text0 = memory.currentText
@@ -112,6 +121,14 @@ function bindPronoun(memory, ref) {
     if (clause) candidates.push({label: 'clause:' + (clause.node.concept ?? '?'), weight: CLAUSE / 2 ** (ref.part - clause.part.index),
       value: {node: clause.node, part: clause.part.index, turn: clause.part.turn, clause: true}})
   }
+  // Fix 6: "he", "she" take only persons (names, the user's or the addressee's people, persons said before); with
+  // none, the reference stays undecided with the heaviest things as alternatives.
+  let alternatives = null
+  if (ref.referent === 'person' && ref.refKind !== 'reflexive') {
+    const persons = candidates.filter(c => c.person)
+    if (persons.length) candidates.splice(0, candidates.length, ...persons)
+    else if (candidates.length) { alternatives = [...candidates].sort((a, b) => b.weight - a.weight).slice(0, CANDIDATES); candidates.length = 0 }
+  }
   // Session rule: after an unseen reply, "this", "that", "these", "those" said alone with nothing before them in the
   // same turn point at that reply (or what it said): outside the text, never a thing of an earlier turn (settled
   // cases 14 and 17).
@@ -120,6 +137,12 @@ function bindPronoun(memory, ref) {
     decide(memory, 'reference', candidates, {chosen: null, part: {index: ref.part}, word: ref.word})
     memory.decisions.at(-1).outside = true
     ref.undecided = true; ref.outside = true; count(memory, 'outsideReferences')
+    return
+  }
+  if (alternatives) {
+    decide(memory, 'reference', alternatives, {chosen: null, part: {index: ref.part}, word: ref.word})
+    memory.decisions.at(-1).alternatives = alternatives.map(c => c.label)
+    ref.undecided = true; ref.alternatives = alternatives.map(c => c.value); count(memory, 'personReferencesWithAlternatives')
     return
   }
   const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word})

@@ -3,7 +3,7 @@
 // without links of its own. A thing that one word names is written as that word; keys in schema order.
 import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {expand} from './links.mjs'
-import {count} from './decisions.mjs'
+import {count, resolved} from './decisions.mjs'
 
 const LETTER = {info: 'i', query: 'q', task: 't', constraint: 'c', expressive: 'e', attachment: 'a'}
 const rank = key => { const i = goalSchema.order.indexOf(key); return i < 0 ? 1e6 : i }
@@ -33,7 +33,11 @@ export function writeGoal(memory, goal) {
   }
   const render = (n, withLinks) => {
     const slots = []
-    if (n.kind === 'ref') return [['concept', JSON.stringify(n.word)]]
+    if (n.kind === 'ref') {
+      // An undecided person reference keeps its candidates as alternatives (fix 6): one of them is meant.
+      const alternatives = (n.alternatives ?? []).map(m => resolved({node: m.node})?.node).filter(t => t && t !== n && t.kind !== 'ref')
+      return [['concept', JSON.stringify(n.word)], ...[...new Set(alternatives)].map(t => ['either', oneWord(t) ? JSON.stringify(oneWord(t)) : '$' + name(t)])]
+    }
     if (n.concept) slots.push(['concept', JSON.stringify(n.concept)])
     for (const w of n.names) slots.push(['name', JSON.stringify(w)])
     if (n.kind === 'attachment') slots.push(['text', JSON.stringify(n.text)])
