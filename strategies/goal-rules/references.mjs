@@ -201,15 +201,22 @@ function bindPronoun(memory, ref) {
   // Session rule: after an unseen reply, "this", "that", "these", "those" said alone with nothing before them in the
   // same turn point at that reply (or what it said): outside the text, never a thing of an earlier turn (settled
   // cases 14 and 17).
+  // Fix 4 (step 3): the same in the first sentence of the turn even when a thing was said before it in that sentence
+  // ("Thank you for your help, but I tried this": "this" is what the reply suggested, not the help), unless that thing
+  // is an attachment or a clause. The reference is then the unseen reply, written as a thing the assistant said
+  // (`possessor=assistant`).
   const text = memory.currentText
-  if (text?.afterUnseenReply && ref.turn === text.turn && POINTING_ALONE.has(ref.word) && !candidates.some(c => c.value.turn === text.turn)) {
-    decide(memory, 'reference', candidates, {chosen: null, part: {index: ref.part}, word: ref.word})
+  const firstPiece = text && memory.parts.find(p => p.turn === text.turn)?.index === ref.part
+  if (text?.afterUnseenReply && ref.turn === text.turn && POINTING_ALONE.has(ref.word) && (!candidates.some(c => c.value.turn === text.turn) ||
+    firstPiece && !candidates.some(c => c.value.turn === text.turn && (c.value.clause || c.value.attachment || c.value.part !== ref.part)))) {
+    decide(memory, 'reference', candidates, {chosen: {label: 'the unseen reply'}, part: {index: ref.part}, word: ref.word})
     memory.decisions.at(-1).outside = true
-    ref.undecided = true; ref.outside = true; count(memory, 'outsideReferences')
+    ref.undecided = true; ref.outside = true; ref.outsideOf = 'reply'; count(memory, 'outsideReferences')
     return
   }
   const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word})
-  if (!choice) { ref.undecided = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
+  // Nothing fits: the reference is outside the text (settled cases 10, 14, 17), and a later pronoun may take it up.
+  if (!choice) { ref.undecided = true; ref.outside = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
   const m = choice.value
   // What the binding teaches the registry: "he"/"she" make the entity a person of that gender; "they" a group.
   {

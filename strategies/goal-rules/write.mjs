@@ -35,7 +35,8 @@ export function writeGoal(memory, goal) {
   }
   const render = (n, withLinks) => {
     const slots = []
-    if (n.kind === 'ref') return [['concept', JSON.stringify(n.word)]]
+    // A reference to the unseen reply is a thing the assistant said (settled cases 14 and 17).
+    if (n.kind === 'ref') return [['concept', JSON.stringify(n.word)], ...(n.outsideOf === 'reply' ? [['possessor', 'assistant']] : [])]
     if (n.concept) slots.push(['concept', JSON.stringify(n.concept)])
     for (const w of n.names) slots.push(['name', JSON.stringify(w)])
     if (n.kind === 'attachment') slots.push(['text', JSON.stringify(n.text)])
