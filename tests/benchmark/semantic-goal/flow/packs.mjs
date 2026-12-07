@@ -57,64 +57,71 @@ const GAP_TEXT = {fragment: 'holds no content word (a fragment)', 'no-verb': 'a 
 const checkerLines = (goal, ids) => [...new Map(checkComplete(goal).filter(f => ids.includes(f.wire)).map(f => [f.wire + f.gap, f])).values()]
   .map(f => `checker: ${f.wire} ${GAP_TEXT[f.gap] ?? f.gap}`).join('\n')
 
-// ---- the instructions
+// ---- the instructions (PREFIX: before the case, the same in every call) and the questions (QUESTION: after the case,
+// pworker's `### question`): the layout of today's prompts (local-wire-judge.mjs, fix-rejected.mjs), case first and the
+// question last; only the answer is compact (one line per request).
 const RULES = judgeRules(undefined, {complete: true})
 export const JUDGE_RULES_NAME = RULES.name
 export const PREFIX = {
-  judge: `You check goal circuits of the semantic-goal layer, WIRE BY WIRE. The RULES of the form come first (the same in every call), then the session, the input and the goal circuits written for it.
+  judge: `You check goal circuits of the semantic-goal layer, WIRE BY WIRE. The RULES of the form come first (the same in every call), then the session, then the goal circuits written for the input.
 
 RULES:
 ${RULES.text}
-HOW TO CHECK. Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or "the X". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on its goal wire whether its given/depends links are right (cause link). Goals are judged each by itself. Then judge each goal as a whole: it is one goal of the input, not several merged (merged), not a piece of one (split), and the input states or asks such a thing (none).
-HOW TO ANSWER. One line and nothing else (no headings, no explanations, no copies of wires): the verdicts of goal 1, goal 2, … in order, separated by " | ". The verdict of a goal names EVERY wire listed for it, in the listed order, each as <wire>:ok or <wire>:<cause> when it is wrong, then GOAL:ok, or GOAL:merged, GOAL:split or GOAL:none when the goal as a whole is wrong.
-cause is one of: ${CAUSES.join(', ')}.
-Examples, for one goal with wires g1 q1 q2: "g1:ok q1:reference q2:ok GOAL:ok"; for two goals with wires g1 i1 and g1: "g1:type i1:ok GOAL:ok | g1:ok GOAL:none".
+HOW TO CHECK. Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or "the X". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on its goal wire whether its given/depends links are right (cause link). Goals are judged each by itself. Then judge each goal as a whole: it is one goal of the input (not several merged, not a piece of one), and the input states or asks such a thing.
 
-SESSION, INPUT AND GOAL CIRCUITS:
 `,
-  get rewrite() {
-    return goalHead() + `
-HOW TO ANSWER. The circuits to correct follow the session and the input; each has a number (GOAL <number>) and the findings of the judges and of the completeness check (wires not listed were judged right). Correct each by itself. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys, each corrected circuit as a string with its wires joined by \\n. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
-
-SESSION, INPUT AND CIRCUITS TO CORRECT:
-`
-  },
+  get rewrite() { return goalHead() + '\n' },
   where: `You read a user's message in a chat session and say what one word refers to.
-The places:
+
+`,
+  right: `You read a user's message in a chat session and check what a program decided one word refers to.
+
+`,
+  choose: `You read a user's message in a chat session and choose what one word refers to.
+
+`,
+}
+export const QUESTION = {
+  judge: `
+Judge every wire listed for each goal, then each goal as a whole. Answer with ONE line and nothing else (no headings, no explanations, no copies of wires): the verdicts of goal 1, goal 2, … in order, separated by " | ". The verdict of a goal names each wire listed for it, in order, as <wire> ok, or <wire> <cause> when it is wrong; then GOAL ok, or GOAL merged (several goals merged), GOAL split (a piece of one goal) or GOAL none (the input states or asks no such thing).
+cause is one of: ${CAUSES.join(', ')}.
+Examples, for one goal with wires g1 q1 q2: "g1 ok q1 reference q2 ok GOAL ok"; for two goals with wires g1 i1 and g1: "g1 type i1 ok GOAL ok | g1 ok GOAL none".
+`,
+  rewrite: `
+Correct each circuit by itself, using the findings. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys, each corrected circuit as a string with its wires joined by \\n. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
+`,
+  where: `
+Answer with exactly one line: <place> | <the words it means, copied from the text, or a short description>
+where <place> is one of:
 same      the thing is named in the same sentence as the word
 sentence  the thing is named in another sentence of the input
 message   the thing is named in an earlier message
 outside   the thing is not in the shown text: an earlier reply of the assistant that is not shown, the situation, the world
 none      it is no reference: "it" in "it rains", a generic "you" or "they", or a new thing
-HOW TO ANSWER. Exactly one line and nothing else: <place> | <the words it means, copied from the text, or a short description>
-Examples: "sentence | the first month", "outside | the assistant's earlier answer", "none | it rains".
-
-SESSION, INPUT AND QUESTION:
 `,
-  right: `You read a user's message in a chat session and check what a program decided one word refers to.
+  right: `
 A thing that is not in the shown text (an earlier reply not shown, the situation) should be left undecided, never bound to another thing by guess. A word that is no reference ("it" in "it rains", a generic "you") is right when left undecided.
-HOW TO ANSWER. Exactly one line and nothing else: yes (the program's decision is right), or no | <at most 12 words: what it really means> (it is wrong).
-Examples: "yes", "no | the library the user is building".
-
-SESSION, INPUT AND QUESTION:
+Is the program's decision right? Answer with exactly one line:
+yes
+no | <at most 12 words: what it really means>
 `,
-  choose: `You read a user's message in a chat session and choose what one word refers to, among numbered candidates.
-Besides the candidates:
-NONE     it refers to nothing: "it" in "it rains" or "it is easy to", a generic "they", a word that introduces something new;
-OUTSIDE  it refers to something that is not in the shown text: an earlier reply that is not shown, the situation, the world.
+  choose: `
+Besides the numbered candidates:
+NONE. It refers to nothing: "it" in "it rains" or "it is easy to", a generic "they", a word that introduces something new.
+OUTSIDE. It refers to something that is not in the shown text: an earlier reply that is not shown, the situation, the world.
 Resolve the word from the session whenever you can: the thing talked about, what an earlier message says, an ellipsis of the previous turn. Choose OUTSIDE only when the thing truly cannot be found in the shown text.
-HOW TO ANSWER. Exactly one word and nothing else: the candidate's number, or NONE, or OUTSIDE.
-
-SESSION, INPUT AND QUESTION:
+Answer with exactly one word and nothing else: the candidate's number, or NONE, or OUTSIDE.
 `,
 }
 
-/** Writes the instructions to <dir>/<kind>.txt (the workflows include them); a file is rewritten only when it changed. */
+/** Writes the instructions to <dir>/<kind>.txt and the questions to <dir>/<kind>.q.txt (the workflows include them); a file is
+ * rewritten only when it changed. */
 export function writePrompts(dir) {
   mkdirSync(dir, {recursive: true})
-  for (const kind of Object.keys(PREFIX)) {
-    const f = join(dir, `${kind}.txt`), text = PREFIX[kind]
-    if (/\$\{[A-Za-z_$]/u.test(text)) throw new Error(`the ${kind} instructions hold a \${…} placeholder; pworker refuses such an include`)
+  const files = Object.keys(PREFIX).flatMap(kind => [[`${kind}.txt`, PREFIX[kind]], [`${kind}.q.txt`, QUESTION[kind]]])
+  for (const [name, text] of files) {
+    const f = join(dir, name)
+    if (/\$\{[A-Za-z_$]/u.test(text)) throw new Error(`${name} holds a \${…} placeholder; pworker refuses such an include`)
     if (!existsSync(f) || readFileSync(f, 'utf8') !== text) writeFileSync(f, text)
   }
   return dir
@@ -128,7 +135,7 @@ INPUT (the user's new message):
 ${clip(row.input, 6000)}
 `
 /** goals: [{goal, ids}] of one row. */
-export const judgeItem = (row, goals) => session(row) + '\n' + goals.map((g, k) => {
+export const judgeItem = (row, goals) => session(row) + '\nGOAL CIRCUITS:\n' + goals.map((g, k) => {
   const c = checkerLines(g.goal, g.ids)
   return `--- goal ${k + 1} (wires to judge: ${g.ids.join(' ')})\n${shortText(g.goal)}${c ? '\n' + c : ''}`
 }).join('\n') + '\n'
@@ -140,7 +147,8 @@ ${contextBlock(row.context, true)}
 INPUT (the user's new message):
 ${clip(row.input, 6000)}
 
-${items.map((it, k) => `GOAL ${k + 1}
+CIRCUITS TO CORRECT:
+${items.map((it, k) => `--- goal ${k + 1}
 ${shortText(it.sop)}
 findings of the judges and of the completeness check:
 ${it.findings.map(f => `  ${f}`).join('\n')}${it.retry ? `\nyour earlier rewrite:\n${it.retry.rewrite}\nthe checker's findings on it (fix them): ${JSON.stringify(it.retry.form)}` : ''}`).join('\n')}
@@ -164,7 +172,7 @@ const decided = (row, d) => {
     : `«${d.chosen}», ${d.at?.samePiece ? `named in the same sentence ${k}` : d.at?.sameTurn ? `named in sentence ${row.pieces.indexOf(d.at.piece) + 1} of the input` : `named in an earlier message («${clip(d.at?.piece ?? '', 160)}»)`}`
 }
 export const rightItem = (row, d) => refSession(row) + `
-QUESTION. In sentence ${row.pieces.indexOf(d.piece) + 1}, ${phrase(d)}. The program decided that it means: ${decided(row, d)}. Is the program's decision right?
+In sentence ${row.pieces.indexOf(d.piece) + 1}, ${phrase(d)}. The program decided that it means: ${decided(row, d)}.
 `
 export const chooseItem = (row, d, order) => `SESSION. Earlier messages (context):
 ${contextBlock(row.context, true)}
@@ -177,24 +185,28 @@ ${order.map((c, i) => `${i + 1}. ${c.label}`).join('\n')}
 `
 
 // ---- answers (host side; the same closed sets as the `### validate` blocks of the workflows)
-/** -> [{wires: [{id, ok, cause, words, why}], goalOk, goalCause}] (one per goal) or null. A goal's verdict names every listed wire in
- * order (<wire>:ok or <wire>:<cause>), then GOAL:ok|merged|split|none. */
+/** -> [{wires: [{id, ok, cause, words, why}], goalOk, goalCause}] (one per goal) or null. A goal's verdict is "ok", or its wrong
+ * wires as <wire> <cause> (also <wire>:<cause>; a <wire> ok entry is allowed), then GOAL merged|split|none when the goal as a whole is
+ * wrong. Goals separated by " | ". The same check as the judge's `### validate` (workflows/pworker/sg-goal.md). */
 export function parseJudge(answer, idsList) {
-  const parts = answerLine(answer).replace(/^\d+\s+(?=\S+:)/u, '').split('|').map(s => s.trim())
+  const parts = answerLine(answer).replace(/^\d+\s+(?=\S)/u, '').replace(/^ANSWER\s+/iu, '').split('|').map(s => s.trim().replace(/[.;,]$/u, ''))
   if (parts.length !== idsList.length) return null
   const out = []
   for (const [k, s] of parts.entries()) {
-    const ids = idsList[k], toks = s.split(/\s+/u)
-    if (toks.length !== ids.length + 1) return null
-    const wires = []
-    for (const [i, id] of ids.entries()) {
-      const [w, c] = toks[i].split(':'), v = (c ?? '').toLowerCase()
-      if (w !== id || !(v === 'ok' || CAUSES.includes(v))) return null
-      wires.push(v === 'ok' ? {id, ok: true, cause: null, words: null, why: null} : {id, ok: false, cause: v, words: null, why: null})
+    const ids = idsList[k], toks = s.replace(/[:=,]/gu, ' ').replace(/@/gu, '').split(/\s+/u).filter(Boolean)
+    const wrong = new Map(); let goal = 'ok'
+    if (!(toks.length === 1 && /^ok$/iu.test(toks[0]))) {
+      if (toks.length % 2) return null
+      for (let i = 0; i < toks.length; i += 2) {
+        const w = toks[i], v = toks[i + 1].toLowerCase()
+        if (/^goal$/iu.test(w)) { if (!(v === 'ok' || GOAL_CAUSES.includes(v))) return null; goal = v; continue }
+        if (!(v === 'ok' || CAUSES.includes(v))) return null
+        if (!ids.includes(w)) { if (/^[a-z]+\d+$/iu.test(w)) continue; return null } // a wire of a linked goal's copy: not judged here
+        if (v !== 'ok') wrong.set(w, v)
+      }
     }
-    const [g, gc] = toks.at(-1).split(':'), gv = (gc ?? '').toLowerCase()
-    if (!/^goal$/iu.test(g) || !(gv === 'ok' || GOAL_CAUSES.includes(gv))) return null
-    out.push({wires, goalOk: gv === 'ok', goalCause: gv === 'ok' ? null : gv})
+    out.push({wires: ids.map(id => wrong.has(id) ? {id, ok: false, cause: wrong.get(id), words: null, why: null} : {id, ok: true, cause: null, words: null, why: null}),
+      goalOk: goal === 'ok', goalCause: goal === 'ok' ? null : goal})
   }
   return out
 }
@@ -216,7 +228,7 @@ export function parseRewrite(answer, n) {
 }
 /** -> {where, means} or null ("<place> | <words>") */
 export const parseWhere = a => {
-  const m = /^(?:\d+\s+)?(?:WHERE\s+)?([a-z]+)\b\s*(?:\|\s*(.*))?$/iu.exec(answerLine(a))
+  const m = /^(?:\d+\s+)?(?:WHERE\s+)?<?([a-z]+)>?\s*(?:\|\s*(.*))?$/iu.exec(answerLine(a))
   return m && PLACES.includes(m[1].toLowerCase()) ? {where: m[1].toLowerCase(), means: m[2]?.trim() || null} : null
 }
 /** -> {right, why} or null ("yes" or "no | <what it means>") */

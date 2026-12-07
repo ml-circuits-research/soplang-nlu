@@ -6,7 +6,8 @@ The model phases are pworker batched phases with compact answers (`calibrate` fo
 `sentence | the first month`, `no | the library`, `3`: the place or verdict first, then the words meant, as the
 earlier judge answered);
 pworker chooses the number of requests per call of each phase (its batch-size calibration); each `validate` block
-checks one answer against a closed set. Purpose of the requests: `sop:semantic-train-ref`. Instructions are included from `<prompts>/<kind>.txt`
+checks one answer against a closed set. Purpose of the requests: `sop:semantic-train-ref`. Layout of today's prompts: the instructions (`<prompts>/<kind>.txt`) before the case, the question (`### question`,
+`<prompts>/<kind>.q.txt`) after it. Instructions are included from `<prompts>/<kind>.txt`
 (`flow/packs.mjs`). Input state: `item`, `whereItem`, `rightItem`.
 
 1. **where**: blind, the rules' choice is not shown: where is the thing the word means (same, sentence, message,
@@ -30,7 +31,7 @@ checks one answer against a closed set. Purpose of the requests: `sop:semantic-t
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 400, "retryCut": false}
+{"temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
@@ -45,10 +46,16 @@ checks one answer against a closed set. Purpose of the requests: `sop:semantic-t
 ${{where.txt}}${whereItem}
 ```
 
+### question
+
+```text
+${{where.q.txt}}
+```
+
 ### validate
 
 ```javascript
-const m = /^(?:\d+\s+)?(?:WHERE\s+)?([a-z]+)\b\s*(?:\|.*)?$/i.exec(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim());
+const m = /^(?:\d+\s+)?(?:WHERE\s+)?<?([a-z]+)>?\s*(?:\|.*)?$/i.exec(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim());
 return (!!m && ['same', 'sentence', 'message', 'outside', 'none'].includes(m[1].toLowerCase())) || 'expected <place> | <the words it means>';
 ```
 
@@ -68,7 +75,7 @@ this.next('right');
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 400, "retryCut": false}
+{"temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
@@ -81,6 +88,12 @@ this.next('right');
 
 ```text
 ${{right.txt}}${rightItem}
+```
+
+### question
+
+```text
+${{right.q.txt}}
 ```
 
 ### validate
@@ -122,7 +135,7 @@ else { this.forwardItem = result.forwardItem; this.reverseItem = result.reverseI
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 400, "retryCut": false}
+{"temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
@@ -135,6 +148,12 @@ else { this.forwardItem = result.forwardItem; this.reverseItem = result.reverseI
 
 ```text
 ${{choose.txt}}${forwardItem}
+```
+
+### question
+
+```text
+${{choose.q.txt}}
 ```
 
 ### validate
@@ -161,7 +180,7 @@ this.next('chooseReverse');
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 400, "retryCut": false}
+{"temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
@@ -174,6 +193,12 @@ this.next('chooseReverse');
 
 ```text
 ${{choose.txt}}${reverseItem}
+```
+
+### question
+
+```text
+${{choose.q.txt}}
 ```
 
 ### validate

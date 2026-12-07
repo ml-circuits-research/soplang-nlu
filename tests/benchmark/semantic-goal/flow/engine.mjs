@@ -32,16 +32,24 @@ export function flowClient({purpose = PURPOSE.goal, priority = 'low'} = {}) {
 /** One purpose per workflow type: pworker's fair share is per purpose (owner 2026-12-07). */
 export const PURPOSE = {goal: 'sop:semantic-train-goal', ref: 'sop:semantic-train-ref'}
 
-/** The batching of the three tiers of the workflows (judge: small, rewrite: medium, reference questions: tiny); maxInputChars keeps a call
+/** The batching of the three tiers of the workflows (judge: small, rewrite: medium, reference questions: tiny); the model limits keep a call
  * inside the 16384-token context of a Qwen slot with its instructions (judge 3.1k tokens, rewrite 10k, references 0.2k). size null (the
  * default): pworker calibrates the size of each phase (its `calibrate` block); a number: that many requests per call, calibration off. */
-export function batchingConfig(size) {
-  const tier = (maxInputChars) => ({enabled: true, ...(size ? {maxItems: size} : {}), maxInputChars, windowMs: 300, maxWaitMs: 3000})
-  return {batching: {small: tier(34000), medium: tier(12000), tiny: tier(40000)}}
+export function batchingConfig(size, {affinity = false, cache = null} = {}) {
+  // Client-side configuration of this worker only (the pworker home configuration is not touched): the tiers' model and its
+  // limits (llama-server: 16 slots of 16384 tokens), so a batch is bounded by tokens and pworker's calibration picks the size;
+  // an explicit size (--batch) disables the calibration.
+  const model = 'qwen4-35b-a3b', tiers = ['small', 'medium', 'tiny']
+  return {
+    tiers: Object.fromEntries(tiers.map(t => [t, [{upstream: 'qwen', model}]])),
+    providers: {qwen: {modelLimits: {[model]: {contextTokens: 16384, maxOutputTokens: 8192, charsPerToken: 4}}}},
+    batching: Object.fromEntries(tiers.map(t => [t, {enabled: true, ...(size ? {maxItems: size} : {})}])),
+    taskExecution: {...(cache ? {request: {cache}} : {}), ...(affinity ? {slotAffinity: Object.fromEntries(tiers.map(t => [t, {slots: 16, spread: 4}]))} : {})},
+  }
 }
 
 export class Flow {
-  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000} = {}) {
+  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null} = {}) {
     Object.assign(this, {run, source, dir, dryRun})
     this.client = flowClient({priority}); this.priority = priority
     this.items = new Map()
@@ -56,7 +64,7 @@ export class Flow {
     writePrompts(PROMPTS)
     this.ready = (async () => {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
-      this.worker = new Pworker({client: this.client, config: batchingConfig(size), hostOps: {run: (op, args) => this.op(op, args)},
+      this.worker = new Pworker({client: this.client, config: batchingConfig(size, {affinity, cache}), hostOps: {run: (op, args) => this.op(op, args)},
         onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) }})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
       // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen) under the same rules: the known answers of the calibration
@@ -171,9 +179,9 @@ export class Flow {
     for (const g of ask) {
       const s = this.strong.get(JSON.stringify([row.context ?? '', row.input, g.core]))
       if (!s) return {}
-      const wrong = (s.wires ?? []).filter(w => w.ok === false && g.ids.includes(w.id)).map(w => `${w.id}:${w.cause ?? 'other'}`)
+      // the comparable form of the judge's `### normalize`: per goal ok (accepted) or wrong (a wrong wire or a wrong goal)
       if (s.verdict === 'accepted') parts.push('ok')
-      else if (wrong.length || s.goal_ok === false) parts.push(`wrong ${[...wrong, ...(s.goal_ok === false ? [`GOAL:${s.goal_cause ?? 'none'}`] : [])].join(' ')}`)
+      else if (s.verdict === 'rejected') parts.push('wrong')
       else return {}
     }
     return {gold: parts.join(' | ')}

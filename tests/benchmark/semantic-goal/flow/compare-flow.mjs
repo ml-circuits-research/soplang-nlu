@@ -2,6 +2,7 @@
 // training rows: the rows of batch folders already judged by the current pipeline are run through the workflows with
 // nothing written (dryRun), and the answers are compared with the current pipeline's verdicts in the store (its run).
 //   node tests/benchmark/semantic-goal/flow/compare-flow.mjs <out.json> --rows b0005:30,b0006:30 [--size 20] [--priority normal]
+//     [--affinity on] (pworker slot affinity) [--cache off|use] (pworker's answer cache; off by default, so runs do not feed each other)
 // Compared: goal verdicts (accepted / rejected, and the wrong wires), reference probes (WHERE place, RIGHT yes/no),
 // reference fixes (confirmed choice), rewrites (an accepted rewrite of the same original, and its core).
 // Writes <out.json> with the counts, the pack statistics and every disagreement (by text).
@@ -30,7 +31,7 @@ for (const [b, n] of parts) {
   for (const r of base) { rows.push(r); runOf.set(JSON.stringify([r.context ?? '', r.input]), meta.run) }
 }
 const t0 = Date.now()
-const flow = new Flow({run: '2026-12-07-train-flow-compare', source: 'compare', dryRun: true, size: named.size ? Number(named.size) : null, priority: named.priority ?? 'normal'})
+const flow = new Flow({run: '2026-12-07-train-flow-compare', source: 'compare', dryRun: true, size: named.size ? Number(named.size) : null, priority: named.priority ?? 'normal', affinity: named.affinity === 'on', cache: named.cache ?? 'off'})
 await flow.runRows(rows, syntax)
 const seconds = (Date.now() - t0) / 1000
 await flow.close()
@@ -100,7 +101,7 @@ for (const it0 of flow.items.values()) for (const it of it0.kind === 'row' ? it0
 const pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null
 const summary = {goalVerdictAgreement: pct(c.goals.agree, c.goals.both), goalWireAgreement: pct(c.goals.wiresAgree, c.goals.both),
   whereAgreement: pct(c.where.agree, c.where.both), rightAgreement: pct(c.right.agree, c.right.both), refFixAgreement: pct(c.refFix.agreeConfirmed, c.refFix.both)}
-const res = {when: new Date().toISOString(), size: named.size ? Number(named.size) : null, summary, counts: c, flowCounts: flow.counts, pworker: flow.stats(), diffs}
+const res = {when: new Date().toISOString(), rowsPerMinute: +(rows.length / seconds * 60).toFixed(2), affinity: named.affinity === 'on', size: named.size ? Number(named.size) : null, summary, counts: c, flowCounts: flow.counts, pworker: flow.stats(), diffs}
 mkdirSync(dirname(out), {recursive: true})
 writeFileSync(out, JSON.stringify(res, null, 1) + '\n')
 console.log(JSON.stringify({summary, counts: c, flowCounts: flow.counts, pworker: flow.stats()}, null, 1))

@@ -30,7 +30,7 @@ const here = dirname(fileURLToPath(import.meta.url)), packageRoot = resolve(here
 const args = process.argv.slice(2), named = {}, words = []
 for (let i = 0; i < args.length; i++) { if (!args[i].startsWith('--')) { words.push(args[i]); continue } const k = args[i].slice(2); if (['commit'].includes(k)) named[k] = true; else named[k] = args[++i] }
 const opt = {size: Number(named.size ?? 200), shards: Number(named.shards ?? 6), chunk: Number(named.chunk ?? 10), batch: named.batch ? Number(named.batch) : null,
-  priority: process.env.SOP_LLM_PRIORITY ?? 'low', commit: !!named.commit}
+  priority: process.env.SOP_LLM_PRIORITY ?? 'low', commit: !!named.commit, affinity: named.affinity === 'on'}
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a)
 const jsonl = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
 const writeJsonl = (f, rows) => { mkdirSync(dirname(f), {recursive: true}); writeFileSync(f, rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '')) }
@@ -93,7 +93,7 @@ function startBatch(n) {
   const rulesCommit = git(packageRoot, 'rev-parse', '--short', 'HEAD').stdout.trim()
   const rulesDirty = !!git(packageRoot, 'status', '--porcelain', '--', 'strategies/goal-rules', 'lib/goal-session.mjs').stdout.trim()
   const source = `goal-rules train-by-judging ${name} (${rulesCommit}${rulesDirty ? ', uncommitted rules' : ''}; train-flow)`
-  const flow = new Flow({run: meta.run, source, dir, size: opt.batch, priority: opt.priority})
+  const flow = new Flow({run: meta.run, source, dir, size: opt.batch, priority: opt.priority, affinity: opt.affinity})
   const t0 = Date.now(), chunks = []
   for (let k = 0; k * opt.chunk < rows.length; k++) chunks.push(rows.slice(k * opt.chunk, (k + 1) * opt.chunk))
   const flows = [], baseline = [], syntax = new Map()
