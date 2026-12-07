@@ -47,6 +47,56 @@ The type of a wire says what a later stage must do with it.
 
 **Query or task.** A query asks for information that is expected to exist: in the session, in the user's data, or in general knowledge. A task asks for something to be done, made or worked out. The border is flexible; a query may later turn out to be a task.
 
+### Draft 2 of the kinds (2026-12-07, owner direction: general)
+
+The system must be general: any chat, manual or novel. So `info` is split by what a later stage must do, following
+standard theory: speech acts (Searle: assertives, directives, commissives, expressives, declarations), the dialogue
+acts of ISO 24617-2 (information-providing and -seeking, commissive, directive, feedback, own and partner
+communication management, social obligations), the belief–desire–intention model (BDI) of agents, and hard against
+soft constraints from constraint satisfaction. Every type below is kept even if today's data rarely shows it;
+frequencies only order the work. Not yet in the checker or the rules.
+
+| Type | What a later stage does |
+| --- | --- |
+| `semantic-goal.info` | Keeps it in mind: a fact about the world, including events reported in a story. |
+| `semantic-goal.profile` | Keeps it for the whole session: a fact about the speaker ("I'm vegetarian", "my boss is Ana"). |
+| `semantic-goal.preference` | Uses it to rank: a soft constraint, broken if nothing else fits ("I prefer window seats", "I'd rather", "I hate long emails"). |
+| `semantic-goal.constraint` | Applies it: a hard constraint, in force until replaced ("only", "must", "don't"). |
+| `semantic-goal.desire` | Notes what the speaker wants or needs ("I want to learn Spanish"). The agent of the wanted thing tells desire from request: in "I want you to write a poem" the desire wire points to a task for the assistant. |
+| `semantic-goal.intention` | Notes the speaker's plan ("I'm going to Paris next week", "I plan to"). |
+| `semantic-goal.opinion` | Notes a judgement ("I think it's too formal", "this is great"); about an earlier answer it usually becomes a constraint for a revision. |
+| `semantic-goal.query` | Finds it (unchanged). |
+| `semantic-goal.task` | Does it (unchanged). |
+| `semantic-goal.suggestion` | Weighs it: a soft directive, not an order ("maybe try", "you could", "how about"). |
+| `semantic-goal.commitment` | Notes a promise or an offer by the speaker ("I'll send you the file", "let me check"). |
+| `semantic-goal.declaration` | Carries it out by being said: a performative ("I cancel the order", "I accept the terms"). |
+| `semantic-goal.answer` | Fills an open question of an earlier turn ("yes", "the blue one", "Tuesday"). |
+| `semantic-goal.correction` | Replaces an earlier value, own or the partner's ("no, I meant Tuesday", "actually make it 3"). |
+| `semantic-goal.agreement` | Accepts an earlier proposal, offer or claim ("sounds good", "ok, do it"). |
+| `semantic-goal.disagreement` | Rejects one ("no, that's wrong", "not that one"). |
+| `semantic-goal.acknowledgement` | Notes that the speaker heard or understood ("ok", "got it", "I see"), with nothing accepted. |
+| `semantic-goal.topic` | Opens, closes or switches a topic ("by the way", "anyway", "back to the flights"). |
+| `semantic-goal.expressive` | Notes it: greeting, thanks, apology, goodbye, reaction (unchanged). |
+| `semantic-goal.attachment` | Works on it (unchanged). |
+
+Keys, not types, for what does not change the handling: who said it when it is reported speech (`source`, "she
+said that ..."), a supposed or conditional world (`mood=hypothetical` for "suppose", "imagine", "if"), and the
+nuances already settled (`focus`, `certainty`, `emphasis`, `attitude`).
+
+**Indirect requests** (a request said as a statement of desire, "I want you to write a poem", "I need a summary",
+"could you"): the request is the goal, and the desire is its own wire, linked by `given`; no word is lost.
+
+```sop
+@g1 semantic-goal.task concept="write" agent=assistant theme=$t1 given=$w1
+@t1 semantic-goal.info concept="poem"
+@w1 semantic-goal.desire concept="want" agent=user theme=$g1
+```
+
+**Why the split helps context.** `answer`, `correction`, `agreement`, `disagreement`, `acknowledgement` and an
+`opinion` on an earlier reply point backwards by their nature: once the type is found from linking words and
+common verbs ("no", "actually", "I meant", "sounds good", "too"), the rules know to look for the earlier turn they
+complete. `profile`, `preference` and `constraint` are what the session registry carries forward.
+
 ## The pages
 
 1. [Values, roles and what grammar becomes](form.md): values, the table from grammar to circuit, the roles and other keys, new and known things, questions. *Reference.*
@@ -71,7 +121,7 @@ The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schem
 
 1. **Decided (owner, 2026-12-04):** a request and the thing it must deliver may be `query` or `task`; both are accepted ([settled case 18](form.md#settled-cases)). A new thing in a statement is `info`; a thing that should already exist is `query`.
 2. **Plural decided (owner, 2026-12-04):** a plural with no number is `quantity=several` and gets a wire ([settled case 19](form.md#settled-cases)). Known or new and the speaker's nuances decided too (owner, 2026-12-04: keep every nuance, as semantic values, not words): [settled cases 20 and 21](form.md#settled-cases), keys `focus`, `certainty`, `emphasis`, `attitude`.
-3. A request wrapped in a wish ("I want you to write a poem") could be written as the request alone. The seed does not do this yet.
+3. **Decided (owner, 2026-12-07):** a request wrapped in a wish ("I want you to write a poem") keeps both: the task is the goal and the wish is a `desire` wire linked by `given` (see Draft 2 of the kinds).
 4. **Decided provisionally, for review (cases 10, 14 and 17 confirmed by the owner on 2026-12-06: a reference not found in the text is marked as outside the text, never guessed):** the 17 open questions of benchmark 1, each settled by one rule in [Settled cases](form.md#settled-cases). Two change the schema without a new key: `quantity` takes `more` and `less`, and `aspect` may be given twice (perfect progressive). The checker now accepts a statement named in `given` that comes after the request in the same text. The training rows written by Codex follow these rules.
 
 ## Standard, new here, particular
