@@ -1,0 +1,316 @@
+// Training rows for the RARE semantic-goal types (owner 2026-12-08: the rules almost never write them, so judging the
+// rules' output, train-by-judging.mjs, leaves them with a handful of examples each). Here the local Qwen writes the
+// goals itself, for real training turns mined by cue phrases, and the same checks and judge as the loop decide what is
+// kept. Local Qwen only, through pworker (SOP_LLM_URL, purpose sop:semantic-train-rare); no DeepSeek, no Codex.
+//   node tests/benchmark/semantic-goal/write-rare.mjs batch <N> [--size 40] [--jobs 8] [--max-words 80]
+//   node tests/benchmark/semantic-goal/write-rare.mjs status    counts against the target (JSON); exit 0 while work is
+//                                                               left, 3 when every rare type has its target or the
+//                                                               candidates are used up
+// A batch is resumable: rows.jsonl, prechecks.jsonl and written.jsonl are kept, every Qwen answer is cached by the
+// SHA-256 of its prompt (the cache of local-wire-judge.mjs), and the judge never asks the store twice.
+//
+// Steps of a batch:
+//   mine     candidates from the pool of train-by-judging.mjs (training side only: no eval/ or legacy/ text, see that
+//            file) whose cue phrases (function words and discourse formulas only: CUES of train-by-judging.mjs plus
+//            EXTRA_CUES below) name a rare type still under its target; round robin over those types, the rarest first;
+//            at most --max-words words. Never taken again: a text of an earlier batch here or of train-by-judging.mjs,
+//            or a text already judged in semantic-goal/train/ (by text).
+//   precheck Qwen yes/no, one short call per candidate: "does this turn contain a <type>?" (a fixed prefix with the
+//            rare types, then the session and the input). Only YES rows go on.
+//   write    Qwen writes the FULL goal circuits of the turn from scratch (every goal, not only the rare one): the 20
+//            wire types, the rules of the form (judge-rules.md), the settled cases, the keys, the complete-wire rule
+//            and the inferred marking of fix-rejected.mjs, the examples of write-goals.mjs formParts. Each circuit must
+//            pass the schema check (checkCircuit), checkForm and checkComplete (fix-rejected.mjs allFindings); a turn
+//            with failing circuits is sent back once with the findings; circuits still failing are dropped.
+//   judge    local-wire-judge.mjs wires --completeness on (the judge rules at HEAD), every verdict in the store
+//            webmeet-dataset/semantic-goal/verdicts/ (run <date>-train-rare-bNNNN).
+//   store    storeBatch() of train-by-judging.mjs: accepted complete goals -> semantic-goal/train/<source>/
+//            (written_by qwen-write, accepted_by the judge, complete=1 when every written goal was accepted).
+//   report   $SOP_NLU_RUNS/2026-12-08-train-rare/batches/bNNNN.json, progress.json, results.json.
+// Local working files: $SOP_NLU_LOCAL_DATA/semantic-goal/train-rare/bNNNN/.
+import {spawn} from 'node:child_process'
+import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {basename, dirname, join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {goalCore, goalSchemaChecked} from '../../../lib/semantic-goal.mjs'
+import {messagesOf} from '../../../lib/goal-session.mjs'
+import {RUNS} from '../../../lib/local-paths.mjs'
+import {COMPLETE_RULE, INFERRED_RULE, TYPES, allFindings, llm} from './fix-rejected.mjs'
+import {formParts} from './write-goals.mjs'
+import {isPending, trainRows} from './train-rows.mjs'
+import {CUES, JUDGE_LABELS, RARE, RARE_WORK, TARGET, batchName, counts, storeBatch, work as JUDGING_WORK} from './train-by-judging.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+export const report = join(RUNS, '2026-12-08-train-rare')
+const WRITER = 'qwen-write'
+const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'sop:semantic-train-rare',
+  SOP_LLM_PRIORITY: process.env.SOP_LLM_PRIORITY ?? '50'}
+Object.assign(process.env, LLM_ENV)   // this process's own calls (precheck, write) go through pworker too
+
+const args = process.argv.slice(2), named = {}, words = []
+for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else words.push(args[i]) }
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a)
+const jsonl = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
+const writeJsonl = (f, rows) => { mkdirSync(dirname(f), {recursive: true}); writeFileSync(f, rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '')) }
+const writeJson = (f, o) => { mkdirSync(dirname(f), {recursive: true}); writeFileSync(f, JSON.stringify(o, null, 1) + '\n') }
+const readJson = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null
+const textKey = (context, input) => JSON.stringify([context ?? '', input])
+const clip = (t, n) => t.length > n ? t.slice(0, n * 0.6) + ' […] ' + t.slice(-n * 0.4) : t
+async function pool(items, jobs, fn) {
+  let next = 0
+  await Promise.all(Array.from({length: jobs}, async () => { while (next < items.length) { const k = next++; await fn(items[k], k) } }))
+}
+
+// ---- mining: cue phrases of function words and discourse formulas only (never nouns or adjectives), added to CUES
+export const EXTRA_CUES = {
+  correction: /\b(?:no,? i meant|i meant to say|what i meant|or rather|i mean,|i should have said|not \w+ but)\b/iu,
+  suggestion: /\b(?:maybe (?:you|we) (?:could|should|can)|perhaps (?:you|we)|we could|we should|shall we|could you maybe|try to|have you tried)\b/iu,
+  commitment: /\b(?:let me|i can do|i'll do|i will do|i'll try|i will try|i'll get back|i'll let you know|i'll check)\b/iu,
+  agreement: /\b(?:go ahead|yes,? (?:please|do|that)|ok(?:ay)?,? (?:do|let's|go|then)|me too|so do i|i do too|that's it)\b/iu,
+  disagreement: /\b(?:not really|no,? (?:that|it|this|you|i)\b|that's not|that isn't|it isn't|it's not what|that doesn't|this doesn't|you didn't|but i (?:said|asked)|i didn't (?:say|ask|mean))/iu,
+  acknowledgement: /^(?:ah|ahh|oh|hmm|i see|ok|okay|alright|right|got it)\b[.!,]?/iu,
+  topic: /\b(?:on the other hand|changing the subject|one more thing|another thing|also,|next,|now,)\b/iu,
+  declaration: /\b(?:i (?:hereby|now) |i'll (?:take|go with)|i (?:take|go with) (?:the|option|number))\b/iu,
+  answer: /^(?:yes|no|yeah|nope|sure|the (?:first|second|third|last) one)\b/iu,
+}
+const cuesOfRow = r => {
+  const t = r.input.replace(/[’‘]/gu, "'"), out = new Set(r.cues ?? [])
+  for (const k of RARE) if (CUES[k]?.test(t) || EXTRA_CUES[k]?.test(t)) out.add(k)
+  return [...out]
+}
+
+function takenKeys() {
+  const taken = new Set()
+  for (const dir of [JUDGING_WORK, RARE_WORK]) if (existsSync(dir))
+    for (const d of readdirSync(dir).filter(d => /^b\d{4}$/u.test(d))) for (const r of jsonl(join(dir, d, 'rows.jsonl'))) taken.add(textKey(r.context, r.input))
+  return taken
+}
+/** The free candidates by open type: {open: [type], byType: {type: [row]}}. */
+export function candidates({maxWords = 80} = {}) {
+  const c = counts(), open = RARE.filter(t => c.byType[t] < TARGET.perType).sort((a, b) => c.byType[a] - c.byType[b])
+  const taken = takenKeys(), trained = new Set(trainRows().filter(r => !isPending(r)).map(r => (r.input ?? '').trim()))
+  const byType = Object.fromEntries(open.map(t => [t, []]))
+  for (const r of jsonl(join(JUDGING_WORK, 'pool.jsonl'))) {
+    if (r.words > maxWords || taken.has(textKey(r.context, r.input)) || trained.has(r.input.trim())) continue
+    for (const t of cuesOfRow(r)) if (byType[t]) byType[t].push(r)
+  }
+  return {counts: c, open, byType}
+}
+export function select(n, size, maxWords) {
+  const file = join(RARE_WORK, batchName(n), 'rows.jsonl')
+  if (existsSync(file)) return jsonl(file)
+  const {open, byType} = candidates({maxWords})
+  const queues = open.map(t => byType[t].map(r => ({...r, type: t})))
+  const picked = [], used = new Set()
+  for (let i = 0; picked.length < size && queues.some(q => q.length); i++) {
+    const q = queues[i % queues.length]
+    while (q.length) { const r = q.shift(), k = textKey(r.context, r.input); if (used.has(k)) continue; used.add(k); picked.push(r); break }
+  }
+  writeJsonl(file, picked)
+  return picked
+}
+
+// ---- prompts
+const RARE_TYPES = TYPES.split('\n').filter(l => RARE.some(t => l.startsWith(`| \`semantic-goal.${t}\``))).join('\n')
+const sessionText = row => {
+  const ms = messagesOf(row.context ?? '')
+  return ms.length ? ms.map((m, i) => `[message ${i + 1}, ${m.role === 'request' ? 'user' : m.role === 'response' ? 'assistant reply (its end only)' : m.role}] ${clip(m.text, 3000)}`).join('\n') : '(none: the input is the first message)'
+}
+export const precheckPrompt = (row, type) => `You read one user turn of a chat session and say whether it contains a given kind of act. The kinds:
+${RARE_TYPES}
+A kind counts only when the user performs that act in the input itself, not when the input merely talks about it or quotes it.
+
+SESSION. Earlier messages (context):
+${sessionText(row)}
+
+INPUT (the user's new message):
+${clip(row.input, 3000)}
+
+QUESTION. Does the INPUT contain a ${type} (semantic-goal.${type})? Answer with one word: YES or NO.
+`
+let writeHeadText
+export function writeHead() {
+  if (writeHeadText) return writeHeadText
+  const {rules, settled, keys, shots} = formParts()
+  writeHeadText = `You write the goal circuits of the semantic-goal layer: for the user's new message (input), read with the earlier messages of the session, one circuit for each thing the user stated or asked, in the input's order, under the RULES below. Write EVERY goal of the input, not only one kind.
+${COMPLETE_RULE}
+${INFERRED_RULE}
+Below: the RULES of the form, the SETTLED CASES, the 20 WIRE TYPES (the only types allowed: semantic-goal.<type>), the KEYS of the schema in their required order, EXAMPLES of correct circuits, then the session and the input.
+
+RULES:
+${rules}
+SETTLED CASES:
+${settled}
+
+WIRE TYPES:
+${TYPES}
+
+KEYS (in order): ${keys.join(' ')}
+
+FORM. One wire per line: @<id> semantic-goal.<type> key=value … Keys of a wire in the order of KEYS. Every value is one word (base form, corrected spelling) in double quotes, a whole number, an atom, or a $reference to a wire of the same circuit; an attachment's text is copied exactly from the input. The goal wire is first, then its things, then copies of the goals it names in given/depends (copies have no given/depends of their own). Every wire is reached from the goal. A plural noun keeps its number: quantity=several (or the number). Do not invent content that is not in the session.
+
+EXAMPLES (JSON: context, input, goals):
+${shots.map(x => JSON.stringify(x)).join('\n')}
+`
+  return writeHeadText
+}
+export const writePrompt = (row, type, retry = null) => writeHead() + `
+SESSION. Earlier messages (context):
+${sessionText(row)}
+
+INPUT (the user's new message):
+${clip(row.input, 4000)}
+
+A first reading suggests that the input may hold a ${type} (semantic-goal.${type}); write it only if it is truly there, with the right type for every goal.${retry ? `
+
+YOUR EARLIER ANSWER had circuits that fail the checker. The earlier circuits and the checker's findings ({code, wire, key, value}):
+${retry.map(x => `--- goal ${x.k + 1}\n${x.sop}\nfindings: ${JSON.stringify(x.findings)}`).join('\n')}
+Write ALL the goals again, with the findings fixed.` : ''}
+
+Answer with JSON lines only, one per goal in the input's order, nothing else (no prose, no code fences):
+{"goal": <number>, "circuit": "<the circuit, wires joined by \\n>"}
+`
+/** Mechanical clean-up of a written circuit, no change of content: a wire line repeated exactly (a copy written twice)
+ * is kept once, and the keys of each wire are put in the schema's order (stable: repeated keys keep their order). A
+ * line that does not tokenise back to itself is left as it is. */
+export function normalise(sop) {
+  const seen = new Set(), out = []
+  for (const line of sop.split('\n').map(l => l.trim()).filter(Boolean)) {
+    if (seen.has(line)) continue
+    seen.add(line)
+    const m = /^(@\S+)\s+(\S+)((?:\s+\S+?=(?:"(?:[^"\\]|\\.)*"|\S+))*)$/u.exec(line)
+    const order = m && goalSchemaChecked.types[m[2]]?.order
+    if (!order) { out.push(line); continue }
+    const slots = [...m[3].matchAll(/\s+(\S+?)=("(?:[^"\\]|\\.)*"|\S+)/gu)].map((x, i) => ({k: x[1], t: `${x[1]}=${x[2]}`, i}))
+    const pos = k => { const p = order.indexOf(k); return p < 0 ? order.length : p }
+    slots.sort((a, b) => pos(a.k) - pos(b.k) || a.i - b.i)
+    out.push([m[1], m[2], ...slots.map(x => x.t)].join(' '))
+  }
+  return out.join('\n')
+}
+function parseGoals(answer) {
+  const got = []
+  for (const line of (answer ?? '').split('\n')) {
+    const s = line.trim()
+    if (!s.startsWith('{')) continue
+    let v; try { v = JSON.parse(s) } catch { continue }
+    if (typeof v.circuit === 'string' && v.circuit.trim()) got.push(normalise(v.circuit.replace(/\r/gu, '').trim()))
+  }
+  return got
+}
+
+// ---- a batch
+function run(argv, {logFile, env = {}} = {}) {
+  return new Promise((ok, no) => {
+    const child = spawn(process.execPath, ['--max-old-space-size=6000', ...argv], {stdio: ['ignore', 'pipe', 'pipe'], env: {...process.env, ...env}})
+    let out = ''
+    const append = d => { out += d; if (logFile) writeFileSync(logFile, d, {flag: 'a'}) }
+    child.stdout.on('data', append); child.stderr.on('data', append)
+    child.on('exit', code => code === 0 ? ok(out) : no(Error(`${basename(argv[0])} ${argv[1] ?? ''} ended with ${code}${logFile ? '; see ' + logFile : ''}`)))
+  })
+}
+
+async function batch(n) {
+  const size = Number(named.size ?? 40), jobs = Number(named.jobs ?? 8), maxWords = Number(named['max-words'] ?? 80)
+  const name = batchName(n), dir = join(RARE_WORK, name), logs = join(dir, 'logs')
+  mkdirSync(logs, {recursive: true})
+  const metaFile = join(dir, 'meta.json'), meta = readJson(metaFile) ?? {batch: n, started: new Date().toISOString(), run: `${new Date().toISOString().slice(0, 10)}-train-rare-${name}`}
+  writeJson(metaFile, meta)
+  const rows = select(n, size, maxWords)
+  log(`${name}: ${rows.length} candidates ${JSON.stringify(rows.reduce((o, r) => (o[r.type] = (o[r.type] ?? 0) + 1, o), {}))}; run ${meta.run}`)
+  if (!rows.length) { meta.empty = true; meta.finished = new Date().toISOString(); writeJson(metaFile, meta); writeJson(join(report, 'batches', name + '.json'), {...meta, rowsSelected: 0}); progress(); return meta }
+  const {qwen} = llm({maxUsd: 0})
+  // precheck
+  const preFile = join(dir, 'prechecks.jsonl')
+  if (!existsSync(preFile)) {
+    const t0 = Date.now(), out = []
+    await pool(rows, jobs, async r => {
+      const a = await qwen(precheckPrompt(r, r.type), 5)
+      out.push({context: r.context, input: r.input, type: r.type, answer: a, yes: /^\s*yes\b/iu.test(a ?? '')})
+    })
+    writeJsonl(preFile, out)
+    meta.precheck = {seconds: +((Date.now() - t0) / 1000).toFixed(1)}
+  }
+  const pre = new Map(jsonl(preFile).map(p => [textKey(p.context, p.input), p]))
+  const byType = {}
+  for (const r of rows) { const p = pre.get(textKey(r.context, r.input)); byType[r.type] ??= {candidates: 0, yes: 0}; byType[r.type].candidates++; if (p?.yes) byType[r.type].yes++ }
+  meta.precheck = {...meta.precheck, candidates: rows.length, yes: [...pre.values()].filter(p => p.yes).length, byType}
+  writeJson(metaFile, meta)
+  log(`${name} precheck: ${JSON.stringify(meta.precheck)}`)
+  // write (full goals of the turn), schema/form/completeness checks, one rewrite with the findings
+  const writtenFile = join(dir, 'written.jsonl')
+  if (!existsSync(writtenFile)) {
+    const t0 = Date.now(), out = []
+    const c = {rows: 0, noAnswer: 0, goals: 0, retried: 0, passed: 0, dropped: 0, findings: {}}
+    await pool(rows.filter(r => pre.get(textKey(r.context, r.input))?.yes), jobs, async r => {
+      c.rows++
+      let goals = parseGoals(await qwen(writePrompt(r, r.type), 4000))
+      if (!goals.length) { c.noAnswer++; return }
+      let bad = goals.map((sop, k) => ({k, sop, findings: allFindings(sop)})).filter(x => x.findings.length)
+      if (bad.length) {
+        c.retried++
+        const again = parseGoals(await qwen(writePrompt(r, r.type, bad), 4000))
+        if (again.length) goals = again
+      }
+      const seen = new Set(), ok = [], dropped = []
+      for (const sop of goals) {
+        c.goals++
+        const findings = allFindings(sop)
+        if (findings.length) { c.dropped++; dropped.push({sop, findings}); for (const f of findings) c.findings[f.code] = (c.findings[f.code] ?? 0) + 1; continue }
+        let core; try { core = goalCore(sop) } catch { c.dropped++; continue }
+        if (seen.has(core)) continue
+        seen.add(core); ok.push(sop); c.passed++
+      }
+      if (ok.length) out.push({context: r.context ?? '', input: r.input, goals: ok, type: r.type, written: goals.length, dropped})
+    })
+    writeJsonl(writtenFile, out)
+    meta.write = {...c, seconds: +((Date.now() - t0) / 1000).toFixed(1)}
+    writeJson(metaFile, meta)
+    log(`${name} write: ${JSON.stringify(meta.write)}`)
+  }
+  const written = jsonl(writtenFile)
+  // judge wire by wire (the judge rules at HEAD, completeness on)
+  if (written.length) {
+    const judgeIn = join(dir, 'judge-goals.jsonl'), t0 = Date.now()
+    writeJsonl(judgeIn, written.map(w => ({context: w.context, input: w.input, goals: w.goals})))
+    const o = await run([join(here, 'local-wire-judge.mjs'), 'wires', judgeIn, meta.run, '--completeness', 'on', '--source', `${WRITER} train-rare ${name}`, '--jobs', String(jobs)],
+      {logFile: join(logs, 'qwen-wires.log'), env: LLM_ENV})
+    meta.qwen = {wiresSeconds: +((Date.now() - t0) / 1000).toFixed(1), wires: /wires: .*/u.exec(o)?.[0] ?? null}
+    writeJson(metaFile, meta)
+    log(`${name} judge: ${JSON.stringify(meta.qwen)}`)
+  }
+  // store: a goal counts as written only when it passed the checks; complete=1 needs every written goal accepted
+  const byKey = new Map(rows.map(r => [textKey(r.context, r.input), r]))
+  // incomplete: a written goal failed the checks, so the stored goals are not the whole reading (complete=0)
+  const baseline = written.map(w => ({context: w.context, input: w.input, goals: w.goals, decisions: [], pieces: [], incomplete: w.written > w.goals.length}))
+  const stored = storeBatch(n, written.map(w => byKey.get(textKey(w.context, w.input))).filter(Boolean), baseline, meta,
+    {fixFile: join(dir, 'no-fixes.jsonl'), labels: JUDGE_LABELS, writtenBy: WRITER, metaFile, reportDir: report, onProgress: progress})
+  const rareAccepted = Object.fromEntries(RARE.map(t => [t, stored.store?.byType?.[t]?.accepted ?? 0]).filter(([, v]) => v))
+  meta.rare = {accepted: rareAccepted, total: Object.values(rareAccepted).reduce((s, v) => s + v, 0)}
+  writeJson(metaFile, meta)
+  writeJson(join(report, 'batches', name + '.json'), {...meta, rowsSelected: rows.length})
+  progress()
+  log(`${name} rare accepted: ${JSON.stringify(meta.rare)}`)
+  return meta
+}
+
+export function progress() {
+  const {counts: c, open, byType} = candidates({maxWords: Number(named['max-words'] ?? 80)})
+  const dir = join(report, 'batches')
+  const batches = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => readJson(join(dir, f))) : []
+  const left = Object.fromEntries(open.map(t => [t, byType[t].length]))
+  const p = {updated: new Date().toISOString(), target: TARGET.perType, byType: c.byType, typesUnderTarget: open, candidatesLeft: left,
+    batches: batches.length, rareAccepted: batches.reduce((s, b) => s + (b.rare?.total ?? 0), 0),
+    done: !open.length, candidatesUsedUp: open.every(t => !byType[t].length)}
+  writeJson(join(report, 'progress.json'), p)
+  writeJson(join(report, 'results.json'), {progress: p, batches: batches.map(b => ({batch: b.batch, run: b.run, started: b.started, finished: b.finished,
+    rowsSelected: b.rowsSelected, precheck: b.precheck, write: b.write, qwen: b.qwen, store: b.store, rare: b.rare}))})
+  return p
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const step = words[0]
+  if (step === 'batch') await batch(Number(words[1]))
+  else if (step === 'status') { const p = progress(); console.log(JSON.stringify(p)); process.exit(p.done || p.candidatesUsedUp ? 3 : 0) }
+  else { console.error('Usage: write-rare.mjs batch <N> [--size 40] [--jobs 8] [--max-words 80] | status'); process.exit(2) }
+}

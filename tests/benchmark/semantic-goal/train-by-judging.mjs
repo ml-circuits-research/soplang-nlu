@@ -77,6 +77,7 @@ import {REF_FIX_RULES, completeness} from './fix-rejected.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '../../..'), data = DATASET, sgRoot = SG_ROOT
 export const work = join(LOCAL_DATA, 'semantic-goal/train-by-judging'), report = join(RUNS, '2026-12-07-train-by-judging')
+export const RARE_WORK = join(LOCAL_DATA, 'semantic-goal/train-rare')   // write-rare.mjs
 export const RARE = ['correction', 'topic', 'declaration', 'suggestion', 'answer', 'commitment', 'acknowledgement', 'disagreement',
   'agreement', 'opinion', 'intention', 'preference', 'desire']
 export const TARGET = {perType: 200, refs: 5000}
@@ -97,7 +98,7 @@ const csvFiles = dir => !existsSync(dir) ? [] : readdirSync(dir).sort().flatMap(
 const csvRecords = file => { const [h, ...rows] = readCsv(readFileSync(file, 'utf8')); return rows.filter(r => r.length > 1).map(r => Object.fromEntries(h.map((c, i) => [c, r[i] ?? '']))) }
 
 // ---- cues: function words and discourse formulas only (never nouns or adjectives)
-const CUES = {
+export const CUES = {
   correction: /\b(?:actually|i meant|i mean|not what i (?:asked|meant|said|wanted)|that's not what i|that is not what i|i said|instead of|let me rephrase|to clarify|sorry,? i|no,? i)\b/iu,
   topic: /\b(?:by the way|btw|anyway|anyways|speaking of|on another note|on a different note|moving on|back to|let's talk about|let us talk about|let's discuss|another question|as for|regarding)\b/iu,
   declaration: /\bi (?:hereby |now |officially )?(?:accept|cancel|decline|confirm|approve|refuse|withdraw|choose|select|pick|agree to|give up|declare|resign|quit)\b/iu,
@@ -115,7 +116,7 @@ const PRONOUN = /\b(?:it|its|they|them|their|theirs|he|him|his|she|her|hers|this
 const wordsIn = t => (t.match(/[\p{L}\p{N}']+/gu) ?? []).length
 
 /** The cues of a row: [type]. answer: a short turn after an assistant reply that ends by asking something. */
-function cuesOf(input, reply) {
+export function cuesOf(input, reply) {
   const t = input.replace(/[’‘]/gu, "'")
   const out = RARE.filter(k => CUES[k]?.test(t))
   if (reply && wordsIn(input) <= 25 && /\?/u.test(reply.trim().split(/(?<=[.!?])\s+/u).slice(-2).join(' '))) out.push('answer')
@@ -231,6 +232,8 @@ export function select(n, size) {
   if (!pool.length) throw Error('no pool: run `pool` first')
   const taken = new Set()
   for (const d of readdirSync(work).filter(d => /^b\d{4}$/u.test(d) && d !== batchName(n))) for (const r of jsonl(join(work, d, 'rows.jsonl'))) taken.add(textKey(r.context, r.input))
+  // rows taken by write-rare.mjs (Qwen writes the goals of rare-type candidates) are not taken again here
+  if (existsSync(RARE_WORK)) for (const d of readdirSync(RARE_WORK).filter(d => /^b\d{4}$/u.test(d))) for (const r of jsonl(join(RARE_WORK, d, 'rows.jsonl'))) taken.add(textKey(r.context, r.input))
   const free = pool.filter(r => !taken.has(textKey(r.context, r.input))).sort((a, b) => sha('tbj\0' + a.source_id + a.input) < sha('tbj\0' + b.source_id + b.input) ? -1 : 1)
   const c = counts(), open = RARE.filter(t => c.byType[t] < TARGET.perType).sort((a, b) => c.byType[a] - c.byType[b])
   const refsOpen = c.refsJudged < TARGET.refs
@@ -377,11 +380,14 @@ async function batch(n) {
 
 // The store step of a batch (also used by train-flow.mjs): the newest verdicts of the store, the checked rewrites of
 // fixFile and the confirmed reference fixes become training rows; the batch report and progress are written.
-// labels: the names written in accepted_by (train-flow.mjs names its packed judge).
+// labels: the names written in accepted_by (train-flow.mjs names its packed judge). Options for other writers
+// (write-rare.mjs): writtenBy (the first part of written_by; default goal-rules-<commit of the reading>), metaFile
+// (default <work>/<batch>/meta.json), reportDir (default the report folder of this script), onProgress (default progress()).
 export const JUDGE_LABELS = {judge: 'qwen4-35b-a3b (local, wire by wire)', rewrite: engine => `qwen4-35b-a3b (local, wire by wire, rewrite by ${engine})`,
   refFix: 'qwen4-35b-a3b twice, two orders (reference fix)', refsOnly: 'qwen4-35b-a3b (local, references only)'}
-export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LABELS}) {
+export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LABELS, writtenBy = null, metaFile = null, reportDir = report, onProgress = progress}) {
   const name = batchName(n)
+  metaFile ??= join(work, name, 'meta.json')
   const finals = () => finalGoals(RULES)
   const coreKey = (b, sop) => { try { return JSON.stringify([b.context ?? '', b.input, goalCore(sop)]) } catch { return null } }
   const f = finals()
@@ -461,16 +467,16 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
     // a row with accepted reference decisions and no accepted goal still names its judge: an empty accepted_by would
     // mark it "not judged yet" (train-rows.mjs isPending), and hints-data.mjs would skip it
     if (!kept.length && !judges.size) judges.add(labels.refsOnly)
-    out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: kept.length === done.size && done.size > 0 ? '1' : '0',
-      written_by: [`goal-rules-${meta.read?.rulesCommit ?? ''}`, ...[...writers].sort()].join('+'), accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
+    out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: !b.incomplete && kept.length === done.size && done.size > 0 ? '1' : '0',
+      written_by: [writtenBy ?? `goal-rules-${meta.read?.rulesCommit ?? ''}`, ...[...writers].sort()].join('+'), accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
       refs: JSON.stringify(refCol), fixed: fixedCols.join(' ')})
   }
   stats.rowsWritten = appendRows(out)
   meta.store = stats
   meta.finished = new Date().toISOString()
   writeJson(metaFile, meta)
-  writeJson(join(report, 'batches', name + '.json'), {...meta, rowsSelected: rows.length})
-  progress()
+  writeJson(join(reportDir, 'batches', name + '.json'), {...meta, rowsSelected: rows.length})
+  onProgress()
   log(`${name} store: ${JSON.stringify(stats)}`)
   return meta
 }

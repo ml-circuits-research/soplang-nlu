@@ -284,7 +284,7 @@ async function fixRefs(dir, run, {maxUsd, jobs, cost, confirm = 'qwen'}) {
 }
 
 // ---- goals
-const TYPES = (() => {
+export const TYPES = (() => {
   const t = readFileSync(join(here, '../../../docs/semantic-goal/README.md'), 'utf8')
   const a = t.indexOf('| Type | What a later stage does |'), b = t.indexOf('\n\n', a)
   return t.slice(a, b).trim()
@@ -293,13 +293,16 @@ const shortText = sop => sop.replace(/text=("(?:[^"\\]|\\.)*")/gu, (all, raw) =>
   let t; try { t = JSON.parse(raw) } catch { return all }
   return t.length < 120 ? all : `text=«${t.slice(0, 50).replace(/\n/gu, ' ')}…${t.slice(-40).replace(/\n/gu, ' ')}» (${t.length} characters)`
 })
+// The owner's rules of complete wires and of inferred roles, as the rewrite prompt states them (also write-rare.mjs).
+export const COMPLETE_RULE = `COMPLETE AND INTELLIGIBLE (the owner's rule): every action or state wire has its doer (agent; for a state, the thing it is said of as theme) and the roles its verb needs (an object role such as theme filled when the verb takes an object); every thing wire has a concept or a name; no vague fragments. What the text does not say must be resolved from the context: the implied speaker (user) or addressee (assistant), an ellipsis completed from the previous turn, the thing talked about. Use an undecided reference (a query for the word, outside the text) or the atom asked only when the thing truly cannot be found in the session.`
+export const INFERRED_RULE = `INFERRED ROLES. You may also add a role that the user did not say but that the session makes clear and that a later stage needs: a time, place, beneficiary, purpose or condition carried over from an earlier sentence or message, the implied addressee (recipient=assistant or user), the object of a verb whose object was left out (ellipsis). Add it as an ordinary key (and a wire for its thing when needed) and mark it on the same wire with inferred=<that key>, written last (docs/semantic-goal/form.md, "Said or inferred"): e.g. @i2 semantic-goal.info concept="eat" agent=$q1 time="now" inferred=agent. Mark only what is inferred, never what the input says. Add nothing that is merely possible.`
 let fixHead
 export function goalHead() {
   if (fixHead) return fixHead
   const {rules, settled, keys, shots} = formParts()
   fixHead = `You correct goal circuits of the semantic-goal layer. A program wrote one circuit for each thing the user stated or asked; judges checked each circuit wire by wire and found some wires wrong. Your job: rewrite ONLY the wrong wires of each circuit so that it says what the user meant, under the RULES below. Keep every wire the judges did not find wrong exactly as it is (same id, type, keys and values), unless a fix forces a change (a reference to a wire you removed, a wire a fix needs). You may add a wire when a role needs a thing of its own, and remove a wire that is invented. Do not change what the goal is about.
-COMPLETE AND INTELLIGIBLE (the owner's rule): every action or state wire has its doer (agent; for a state, the thing it is said of as theme) and the roles its verb needs (an object role such as theme filled when the verb takes an object); every thing wire has a concept or a name; no vague fragments. What the text does not say must be resolved from the context: the implied speaker (user) or addressee (assistant), an ellipsis completed from the previous turn, the thing talked about. Use an undecided reference (a query for the word, outside the text) or the atom asked only when the thing truly cannot be found in the session.
-INFERRED ROLES. You may also add a role that the user did not say but that the session makes clear and that a later stage needs: a time, place, beneficiary, purpose or condition carried over from an earlier sentence or message, the implied addressee (recipient=assistant or user), the object of a verb whose object was left out (ellipsis). Add it as an ordinary key (and a wire for its thing when needed) and mark it on the same wire with inferred=<that key>, written last (docs/semantic-goal/form.md, "Said or inferred"): e.g. @i2 semantic-goal.info concept="eat" agent=$q1 time="now" inferred=agent. Mark only what is inferred, never what the input says. Add nothing that is merely possible.
+${COMPLETE_RULE}
+${INFERRED_RULE}
 Below: the RULES of the form, the SETTLED CASES, the 20 WIRE TYPES (the only types allowed: semantic-goal.<type>), the KEYS of the schema in their required order, EXAMPLES of correct circuits, then the session, the input and the circuits to correct.
 
 RULES:
