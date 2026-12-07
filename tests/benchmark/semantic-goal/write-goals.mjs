@@ -27,7 +27,8 @@ import {SG_EXAMPLES} from '../../../lib/dataset-paths.mjs'
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../..')
 const SEED_ROWS = [1, 3, 4, 5, 8, 9, 10, 11, 12, 13, 20, 22]   // rows of examples/0001.csv (0 = first after the header)
 
-export function head() {
+/** The parts of the fixed head, also used by fix-rejected.mjs: {rules, settled, keys, shots} (shots: [{context, input, goals}]). */
+export function formParts() {
   const rules = readFileSync(join(here, 'judge-rules.md'), 'utf8')
   const form = readFileSync(join(packageRoot, 'docs/semantic-goal/form.md'), 'utf8')
   const settled = form.slice(form.indexOf('## Settled cases'), form.indexOf('## Questions')).trim()
@@ -36,6 +37,11 @@ export function head() {
   const [h, ...seed] = readCsv(readFileSync(join(SG_EXAMPLES, '0001.csv'), 'utf8'))
   const seedShots = SEED_ROWS.map(i => seed[i]).filter(Boolean).map(r => ({context: r[0], input: r[1], goals: r.slice(2).filter(Boolean)}))
   const composed = readFileSync(join(here, 'writer-examples.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
+  return {rules, settled, keys, shots: [...seedShots, ...composed]}
+}
+
+export function head() {
+  const {rules, settled, keys, shots} = formParts()
   return `You write goal circuits of the semantic-goal layer: for the user's new text (input), read with the earlier messages of the session (context), one circuit for each thing the user stated or asked, in the form below. Below are the RULES of the form, the SETTLED CASES (one rule each), the KEYS of the schema in their required order, EXAMPLES, then ROWS as JSON lines {n, context, input} (some rows also give "syntax": an accepted syntax circuit of the input, to show how its words relate; write nothing of it into your answer).
 Answer with JSON lines only, one per row, nothing else (no prose, no code fences):
 {"n": <number>, "goals": ["<circuit 1: one wire per line, lines joined by \\n>", "<circuit 2>", …]}
@@ -49,7 +55,7 @@ ${settled}
 KEYS (in order): ${keys.join(' ')}
 
 EXAMPLES:
-${[...seedShots, ...composed].map(x => JSON.stringify(x)).join('\n')}
+${shots.map(x => JSON.stringify(x)).join('\n')}
 
 ROWS:
 `

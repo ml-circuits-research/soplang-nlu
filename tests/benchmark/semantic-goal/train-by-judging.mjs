@@ -5,7 +5,7 @@
 // Qwen judge (local-wire-judge.mjs wires and refs, through pworker at low priority), Qwen's rejected goals go once to
 // DeepSeek (capped per batch), and what is accepted becomes training rows.
 //   node tests/benchmark/semantic-goal/train-by-judging.mjs pool                 build the pool (kept; built once)
-//   node tests/benchmark/semantic-goal/train-by-judging.mjs batch <N> [--size 200] [--shards 6] [--max-usd 3] [--jobs 8]
+//   node tests/benchmark/semantic-goal/train-by-judging.mjs batch <N> [--size 200] [--shards 6] [--max-usd 3] [--jobs 8] [--fix-engine deepseek|qwen]
 //   node tests/benchmark/semantic-goal/train-by-judging.mjs status               counts against the targets (JSON);
 //                                                                                exit 0 while work is left, 3 when the
 //                                                                                targets are reached or the pool is used up
@@ -34,12 +34,23 @@
 // those types, the rarest first), 30% multi-sentence rows or rows with a context that hold third-person pronouns
 // (while the references are under their target); rows of earlier batches are never taken again. Steps:
 //   read   brainVSS (its own installed model) in --shards CPU processes, run-baseline.mjs read/goals, hints off
-//   judge  local-wire-judge.mjs wires and refs, SOP_LLM_URL=http://127.0.0.1:18080/u/qwen,
+//   judge  local-wire-judge.mjs wires (--completeness on from b0005: the rules of complete wires) and refs, SOP_LLM_URL=http://127.0.0.1:18080/u/qwen,
 //          SOP_LLM_PURPOSE=sop:semantic-train-judge, SOP_LLM_PRIORITY=low; then DeepSeek once for every goal Qwen did
 //          not accept (local-wire-judge.mjs --engine deepseek, cap --max-usd per batch; skipped without `vibe`)
-//   store  every row with an accepted goal or an accepted reference decision -> webmeet-dataset/semantic-goal/train/
-//          <source>/NNNN.csv through train-rows.mjs (written_by goal-rules-<commit>; format: the dataset README, "Rows
-//          made by judging"); the verdicts are only in
+//   fix    (owner 2026-12-07: keeping only what the rules already solve teaches the hint heads to imitate the rules)
+//          fix-rejected.mjs: a rejected pronoun or pointing-word decision gets a choice among numbered candidates (Qwen
+//          twice in two orders must agree); a rejected goal, or an accepted goal that fails the
+//          completeness check (an action without its doer, a verb without its object, a thing without a concept or
+//          name), is rewritten wire by wire (--fix-engine qwen, default, or deepseek), must pass the schema, form and
+//          completeness checks, and Qwen judges the rewrite wire by wire; a rewrite may add roles inferred from the
+//          session, marked on their wire with inferred=<key> (docs/semantic-goal/form.md, "Said or inferred"); --confirm qwen (default: Qwen twice
+//          in two orders) or deepseek for references; DeepSeek spend (none by default) counts against --max-usd
+//   store  every row with an accepted complete goal, an accepted rewrite, an accepted reference decision or a confirmed
+//          reference fix -> webmeet-dataset/semantic-goal/train/<source>/NNNN.csv through train-rows.mjs (written_by
+//          goal-rules-<commit>, plus +deepseek-fix / +qwen-fix when a goal is a rewrite and +qwen-ref-fix when a
+//          reference is a correction; column `fixed` names the goal columns that are rewrites; a corrected entry of
+//          `refs` has by="fix"; an accepted goal that fails the completeness check is left out unless its rewrite is
+//          accepted; format: the dataset README, "Rows made by judging"); the verdicts are only in
 //          the store webmeet-dataset/semantic-goal/verdicts/ (run <run>), run = <date>-train-by-judging-bNNNN
 //   report $SOP_NLU_RUNS/2026-12-07-train-by-judging/batches/bNNNN.json, progress.json and results.json (the light record,
 //          copied to docs/results/ by tools/results-record.mjs)
@@ -61,6 +72,7 @@ import {judgeRules, REF_RULES} from './judge-rules.mjs'
 import {DATASET, SG_COLAB, SG_EVAL, SG_ROOT} from '../../../lib/dataset-paths.mjs'
 import {isPending, storeTrainRows, trainRows} from './train-rows.mjs'
 import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
+import {REF_FIX_RULES, completeness} from './fix-rejected.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '../../..'), data = DATASET, sgRoot = SG_ROOT
@@ -68,7 +80,7 @@ const work = join(LOCAL_DATA, 'semantic-goal/train-by-judging'), report = join(R
 export const RARE = ['correction', 'topic', 'declaration', 'suggestion', 'answer', 'commitment', 'acknowledgement', 'disagreement',
   'agreement', 'opinion', 'intention', 'preference', 'desire']
 export const TARGET = {perType: 200, refs: 5000}
-const RULES = judgeRules().name
+const RULES = judgeRules(undefined, {complete: true}).name   // from b0005 on: the rules of complete wires (judge-rules.mjs COMPLETENESS)
 const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'sop:semantic-train-judge',
   SOP_LLM_PRIORITY: process.env.SOP_LLM_PRIORITY ?? 'low'}
 
@@ -206,7 +218,7 @@ function counts() {
       if (r.refs) { try { refsUsable += JSON.parse(r.refs).length } catch {} }
     }
   }
-  const refs = readJudged({kind: 'reference'}).filter(r => /train-by-judging/u.test(r.run) && r.verdict !== 'incomplete')
+  const refs = readJudged({kind: 'reference'}).filter(r => r.rules === REF_RULES && /train-by-judging/u.test(r.run) && r.verdict !== 'incomplete')
   return {byType, byTypeHere, refsJudged: refs.length, refsAccepted: refs.filter(r => r.verdict === 'accepted').length, refsUsable}
 }
 
@@ -266,6 +278,7 @@ function refClass(rec) {
 
 async function batch(n) {
   const size = Number(named.size ?? 200), shards = Number(named.shards ?? 6), maxUsd = Number(named['max-usd'] ?? 3), jobs = String(named.jobs ?? 8)
+  const fixEngine = named['fix-engine'] ?? 'qwen', confirm = named.confirm ?? 'qwen'   // owner 2026-12-07 night: local Qwen only
   const name = batchName(n), dir = join(work, name), logs = join(dir, 'logs')
   mkdirSync(logs, {recursive: true})
   const metaFile = join(dir, 'meta.json'), meta = readJson(metaFile) ?? {batch: n, started: new Date().toISOString(), run: `${new Date().toISOString().slice(0, 10)}-train-by-judging-${name}`}
@@ -293,7 +306,7 @@ async function batch(n) {
   const judgeIn = join(dir, 'judge-goals.jsonl')
   writeJsonl(judgeIn, baseline.filter(b => b.goals?.length).map(b => ({context: b.context, input: b.input, goals: b.goals})))
   const t1 = Date.now()
-  const wiresOut = await run([join(here, 'local-wire-judge.mjs'), 'wires', judgeIn, meta.run, '--source', source, '--jobs', jobs], {logFile: join(logs, 'qwen-wires.log'), env: LLM_ENV})
+  const wiresOut = await run([join(here, 'local-wire-judge.mjs'), 'wires', judgeIn, meta.run, '--completeness', 'on', '--source', source, '--jobs', jobs], {logFile: join(logs, 'qwen-wires.log'), env: LLM_ENV})
   const t2 = Date.now()
   const refsOut = await run([join(here, 'local-wire-judge.mjs'), 'refs', base, meta.run, '--source', source, '--jobs', jobs], {logFile: join(logs, 'qwen-refs.log'), env: LLM_ENV})
   const t3 = Date.now()
@@ -323,23 +336,61 @@ async function batch(n) {
     const ain = join(dir, 'appeal-goals.jsonl'), costFile = join(dir, 'deepseek-cost.json')
     writeJsonl(ain, [...toAppeal.values()])
     log(`${name}: ${appealGoals} goals not accepted by Qwen go to DeepSeek once (cap $${(maxUsd - spentBefore).toFixed(2)})`)
-    await run([join(here, 'local-wire-judge.mjs'), 'wires', ain, meta.run, '--engine', 'deepseek', '--max-usd', String(maxUsd - spentBefore), '--cost', costFile, '--source', source],
+    await run([join(here, 'local-wire-judge.mjs'), 'wires', ain, meta.run, '--completeness', 'on', '--engine', 'deepseek', '--max-usd', String(maxUsd - spentBefore), '--cost', costFile, '--source', source],
       {logFile: join(logs, 'deepseek-wires.log')})
     const c = readJson(costFile) ?? {}
     meta.deepseek = {status: 'done', goals: appealGoals, calls: c.calls ?? 0, usd: c.usd ?? 0, stoppedByCap: c.stoppedByCap ?? 0, failed: c.failed ?? 0, usdTotal: +(spentBefore + (c.usd ?? 0)).toFixed(4)}
   }
   writeJson(metaFile, meta)
   log(`${name} deepseek: ${JSON.stringify(meta.deepseek)}`)
+  // corrections (owner 2026-12-07): the rejected reference decisions and goals get an answer from the LLM, checked
+  // (fix-rejected.mjs); DeepSeek spend counts against the same cap per batch
+  meta.fixes ??= {refs: null, goals: null, usd: 0}
+  const addUsd = usd => { meta.fixes.usd = +(meta.fixes.usd + usd).toFixed(4); meta.deepseek = {...meta.deepseek, usdTotal: +((meta.deepseek?.usdTotal ?? 0) + usd).toFixed(4)} }
+  const left = () => Math.max(0, maxUsd - (meta.deepseek?.usdTotal ?? 0)).toFixed(4)
+  if ((fixEngine === 'deepseek' || confirm === 'deepseek') && !hasVibe()) meta.fixes.status = 'skipped: no `vibe` command (DeepSeek asked for)'
+  else {
+    const t4 = Date.now(), refsCost = join(dir, 'fix-refs-cost.json'), goalsCost = join(dir, 'fix-goals-cost.json'), fixFile = join(dir, `fix-goals.${fixEngine}.jsonl`)
+    await run([join(here, 'fix-rejected.mjs'), 'refs', dir, meta.run, '--confirm', confirm, '--max-usd', left(), '--cost', refsCost, '--jobs', jobs], {logFile: join(logs, 'fix-refs.log'), env: LLM_ENV})
+    const rc = readJson(refsCost) ?? {}
+    addUsd(rc.deepseek?.usd ?? 0)
+    meta.fixes.refs = {...rc, usd: +((meta.fixes.refs?.usd ?? 0) + (rc.deepseek?.usd ?? 0)).toFixed(4)}
+    writeJson(metaFile, meta)
+    log(`${name} fix refs: ${JSON.stringify(meta.fixes.refs)}`)
+    await run([join(here, 'fix-rejected.mjs'), 'goals', dir, meta.run, '--engine', fixEngine, '--max-usd', left(), '--cost', goalsCost, '--out', fixFile, '--jobs', jobs], {logFile: join(logs, 'fix-goals.log'), env: LLM_ENV})
+    const gc = readJson(goalsCost) ?? {}
+    addUsd(gc.deepseek?.usd ?? 0)
+    meta.fixes.goals = {...gc, usd: +((meta.fixes.goals?.usd ?? 0) + (gc.deepseek?.usd ?? 0)).toFixed(4)}
+    // Qwen judges every rewrite wire by wire (no appeal: a rewrite Qwen rejects is not stored)
+    if (jsonl(fixFile).length) {
+      const jo = await run([join(here, 'local-wire-judge.mjs'), 'wires', fixFile, meta.run, '--completeness', 'on', '--source', `${source} rewrite ${fixEngine}`, '--jobs', jobs], {logFile: join(logs, 'qwen-rewrites.log'), env: LLM_ENV})
+      meta.fixes.goals.judged = /wires: .*/u.exec(jo)?.[0] ?? null
+    }
+    meta.fixes.engine = fixEngine
+    meta.fixes.seconds = +((meta.fixes.seconds ?? 0) + (Date.now() - t4) / 1000).toFixed(1)
+    meta.fixes.status = 'done'
+    writeJson(metaFile, meta)
+    log(`${name} fix goals: ${JSON.stringify(meta.fixes.goals)}`)
+  }
   // store
   f = finals()
+  // accepted rewrites by the original goal: JSON [context, input, core of the original] -> [{rewrite, engine}]
+  const rewrites = new Map()
+  for (const r of jsonl(join(dir, `fix-goals.${fixEngine}.jsonl`))) for (const x of r.fixes ?? []) {
+    const k = coreKey(r, x.original), e = f.get(coreKey(r, x.rewrite))?.final
+    if (!k || e?.verdict !== 'accepted' || completeness(x.rewrite).length) continue
+    if (!rewrites.has(k)) rewrites.set(k, x)
+  }
+  const refFixes = new Map(readJudged({kind: 'reference'}).filter(r => r.rules === REF_FIX_RULES && r.verdict === 'accepted' && r.fix?.refers).map(r => [refKey(r), r]))
   const refs = new Map(readJudged({kind: 'reference'}).filter(r => r.rules === REF_RULES).map(r => [refKey(r), r]))
   const byKey = new Map(rows.map(r => [textKey(r.context, r.input), r]))
   const stats = {rows: baseline.length, rowsWithGoals: 0, goals: 0, judged: 0, accepted: 0, acceptedByQwen: 0, acceptedByDeepseek: 0, rejected: 0,
-    byType: {}, refDecisions: 0, refsJudged: 0, refsAccepted: 0, refsUsable: 0, refsUsableByClass: {}, rowsWritten: 0}
+    byType: {}, refDecisions: 0, refsJudged: 0, refsAccepted: 0, refsUsable: 0, refsUsableByClass: {}, rowsWritten: 0,
+    acceptedIncomplete: 0, goalsRewritten: 0, goalsRewrittenFromRejected: 0, goalsRewrittenFromIncomplete: 0, refsRejected: 0, refsFixed: 0, refsFixedByClass: {}, inferredRoles: 0}
   const out = []
   for (const b of baseline) {
     const row = byKey.get(textKey(b.context, b.input)); if (!row) continue
-    const kept = [], judges = new Set(), done = new Set()
+    const kept = [], judges = new Set(), done = new Set(), fixedCols = [], writers = new Set()
     if (b.goals?.length) stats.rowsWithGoals++
     for (const sop of b.goals ?? []) {
       const ck = coreKey(b, sop); if (!ck || done.has(ck)) continue
@@ -350,11 +401,24 @@ async function batch(n) {
       stats.byType[t].goals++
       if (!e || e.verdict === 'incomplete') continue
       stats.judged++; stats.byType[t].judged++
-      if (e.verdict !== 'accepted') { stats.rejected++; continue }
-      stats.accepted++; stats.byType[t].accepted++
-      if (e.appeal) stats.acceptedByDeepseek++; else stats.acceptedByQwen++
-      judges.add(e.appeal ? 'deepseek-v4-1-flash-1017 (appeal, wire by wire)' : 'qwen4-35b-a3b (local, wire by wire)')
-      kept.push(sop)
+      const gaps = e.verdict === 'accepted' ? completeness(sop) : []
+      if (e.verdict === 'accepted' && !gaps.length) {
+        stats.accepted++; stats.byType[t].accepted++
+        if (e.appeal) stats.acceptedByDeepseek++; else stats.acceptedByQwen++
+        judges.add(e.appeal ? 'deepseek-v4-1-flash-1017 (appeal, wire by wire)' : 'qwen4-35b-a3b (local, wire by wire)')
+        kept.push(sop)
+        continue
+      }
+      if (e.verdict === 'accepted') stats.acceptedIncomplete++; else stats.rejected++
+      // a rejected (or accepted but incomplete) goal: its checked rewrite, when there is one
+      const fix = rewrites.get(ck)
+      if (!fix) continue
+      stats.goalsRewritten++; if (e.verdict === 'accepted') stats.goalsRewrittenFromIncomplete++; else stats.goalsRewrittenFromRejected++
+      judges.add(`qwen4-35b-a3b (local, wire by wire, rewrite by ${fix.engine})`)
+      writers.add(`${fix.engine}-fix`)
+      kept.push(fix.rewrite)
+      fixedCols.push(`goal${kept.length}`)
+      stats.inferredRoles += fix.inferred?.length ?? 0
     }
     // the reference decisions, with the occurrence of the word in its piece
     const nth = new Map(), refCol = []
@@ -365,7 +429,17 @@ async function batch(n) {
       const v = refs.get(refKey({context: b.context, input: b.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_RULES}))
       if (!v || v.verdict === 'incomplete') continue
       stats.refsJudged++
-      if (v.verdict !== 'accepted') continue
+      if (v.verdict !== 'accepted') {
+        stats.refsRejected++
+        // the confirmed correction (fix-rejected.mjs refs: Qwen twice in two orders, DeepSeek agrees)
+        const x = refFixes.get(refKey({context: b.context, input: b.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_FIX_RULES}))
+        if (!x) continue
+        stats.refsFixed++; stats.refsFixedByClass[x.fix.refers] = (stats.refsFixedByClass[x.fix.refers] ?? 0) + 1
+        judges.add(x.judge.includes('deepseek') ? 'qwen4-35b-a3b twice + deepseek-v4-1-flash-1017 (reference fix)' : 'qwen4-35b-a3b twice, two orders (reference fix)')
+        writers.add('qwen-ref-fix')
+        refCol.push({piece: d.piece, kind: d.kind, word: d.word ?? null, n: nth.get(occ), refers: x.fix.refers, where: x.fix.where, antecedent: x.fix.antecedent, by: 'fix'})
+        continue
+      }
       stats.refsAccepted++
       const cls = refClass(v)
       if (!cls) continue
@@ -375,9 +449,10 @@ async function batch(n) {
     if (!kept.length && !refCol.length) continue
     // a row with accepted reference decisions and no accepted goal still names its judge: an empty accepted_by would
     // mark it "not judged yet" (train-rows.mjs isPending), and hints-data.mjs would skip it
-    if (!kept.length) judges.add('qwen4-35b-a3b (local, references only)')
+    if (!kept.length && !judges.size) judges.add('qwen4-35b-a3b (local, references only)')
     out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: kept.length === done.size && done.size > 0 ? '1' : '0',
-      written_by: `goal-rules-${meta.read?.rulesCommit ?? ''}`, accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id, refs: JSON.stringify(refCol)})
+      written_by: [`goal-rules-${meta.read?.rulesCommit ?? ''}`, ...[...writers].sort()].join('+'), accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
+      refs: JSON.stringify(refCol), fixed: fixedCols.join(' ')})
   }
   stats.rowsWritten = appendRows(out)
   meta.store = stats
@@ -407,7 +482,7 @@ function progress() {
   writeJson(join(report, 'progress.json'), p)
   // the light record (tools/results-record.mjs copies results.json to docs/results/): progress and one line per batch
   writeJson(join(report, 'results.json'), {progress: p, batches: batches.map(b => ({batch: b.batch, run: b.run, started: b.started, finished: b.finished,
-    rowsSelected: b.rowsSelected, read: b.read, qwen: b.qwen, deepseek: b.deepseek, store: b.store}))})
+    rowsSelected: b.rowsSelected, read: b.read, qwen: b.qwen, deepseek: b.deepseek, fixes: b.fixes ?? null, store: b.store}))})
   return p
 }
 
