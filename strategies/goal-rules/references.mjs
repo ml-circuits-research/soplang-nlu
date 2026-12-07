@@ -39,6 +39,8 @@ const describe = n => {
 const before = (m, ref) => m.part < ref.part || m.part === ref.part && m.position < ref.position
 
 const POINTING_ALONE = new Set(['this', 'that', 'these', 'those'])
+// Fix 5: "this"/"that" said alone may mean a whole earlier clause; the latest clause before it weighs CLAUSE.
+const CLAUSE = 100
 
 export function bindReferences(memory, text) {
   memory.currentText = text
@@ -83,6 +85,8 @@ function bindPronoun(memory, ref) {
     if (target?.node?.kind === 'ref' && !target.node.target) continue
     if (target?.node === ref) continue
     if (ref.refKind === 'pronoun' && m.subjectOf && m.subjectOf === ref.clause) continue
+    // Nor the subject its own clause takes from the clause above ("The principal wants to resolve this": not the principal).
+    if (ref.refKind === 'pronoun' && m.node && memory.events.get(ref.clause)?.slots.some(([k, v]) => k === 'agent' && v.node && (v.node === m.node || resolved(v)?.node === (target?.node ?? m.node)))) continue
     if (m.node && m.node.uid === ref.clause) continue   // the thing the pronoun itself hangs on ("40% of them")
     // A possessive never means the noun it stands on ("her condition": "her" is not the condition).
     if (ref.host && (m.node === ref.host || target?.node === ref.host)) continue
@@ -98,6 +102,15 @@ function bindPronoun(memory, ref) {
     if (theirs && ours && theirs !== ours && theirs.concept && theirs.concept === ours.concept && m.role === ref.role) weight += PARALLEL
     weight /= 2 ** (ref.part - m.part)
     candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m})
+  }
+  // Fix 5: the latest clause of the same turn before "this"/"that" said alone (not the clause it is in).
+  const text0 = memory.currentText
+  if (POINTING_ALONE.has(ref.word) && ref.number === 'singular' && text0 && ref.turn === text0.turn) {
+    const own = memory.events.get(ref.clause)
+    const clause = text0.units.filter(u => u.kind === 'clause' && u.node?.kind === 'event' && u.node !== own && u.node.uid !== ref.clause &&
+      (u.part.index < ref.part || u.part.index === ref.part && u.position < ref.position) && !holds(u.node, ref)).at(-1)
+    if (clause) candidates.push({label: 'clause:' + (clause.node.concept ?? '?'), weight: CLAUSE / 2 ** (ref.part - clause.part.index),
+      value: {node: clause.node, part: clause.part.index, turn: clause.part.turn, clause: true}})
   }
   // Session rule: after an unseen reply, "this", "that", "these", "those" said alone with nothing before them in the
   // same turn point at that reply (or what it said): outside the text, never a thing of an earlier turn (settled
@@ -115,6 +128,11 @@ function bindPronoun(memory, ref) {
   // for measurement only: the part where the chosen thing itself was said (a chain of references followed back)
   memory.decisions.at(-1).at = m.group ? m.part : resolved({node: m.node})?.node?.part ?? m.part
   ref.target = m.group ? {group: m.group} : (resolved({node: m.node}).group ? {group: resolved({node: m.node}).group} : {node: resolved({node: m.node}).node})
+}
+
+/** Whether a node holds the reference somewhere below it (the clause a pronoun stands in, through nested clauses). */
+function holds(root, ref) {
+  return nodesOf(root).includes(ref)
 }
 
 const descriptions = n => n.slots.filter(([k]) => DESCRIPTIVE.has(k)).map(([k, v]) => k + '=' + (v.word ?? ''))
