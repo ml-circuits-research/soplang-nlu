@@ -381,11 +381,12 @@ async function batch(n) {
 // The store step of a batch (also used by train-flow.mjs): the newest verdicts of the store, the checked rewrites of
 // fixFile and the confirmed reference fixes become training rows; the batch report and progress are written.
 // labels: the names written in accepted_by (train-flow.mjs names its packed judge). Options for other writers
-// (write-rare.mjs): writtenBy (the first part of written_by; default goal-rules-<commit of the reading>), metaFile
+// (write-rare.mjs): writtenBy (the first part of written_by, a string or a function of the candidate row; default
+// goal-rules-<commit of the reading>), extra (a function of the candidate row giving extra columns), metaFile
 // (default <work>/<batch>/meta.json), reportDir (default the report folder of this script), onProgress (default progress()).
 export const JUDGE_LABELS = {judge: 'qwen4-35b-a3b (local, wire by wire)', rewrite: engine => `qwen4-35b-a3b (local, wire by wire, rewrite by ${engine})`,
   refFix: 'qwen4-35b-a3b twice, two orders (reference fix)', refsOnly: 'qwen4-35b-a3b (local, references only)'}
-export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LABELS, writtenBy = null, metaFile = null, reportDir = report, onProgress = progress}) {
+export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LABELS, writtenBy = null, extra = () => ({}), metaFile = null, reportDir = report, onProgress = progress}) {
   const name = batchName(n)
   metaFile ??= join(work, name, 'meta.json')
   const finals = () => finalGoals(RULES)
@@ -468,8 +469,8 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
     // mark it "not judged yet" (train-rows.mjs isPending), and hints-data.mjs would skip it
     if (!kept.length && !judges.size) judges.add(labels.refsOnly)
     out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: !b.incomplete && kept.length === done.size && done.size > 0 ? '1' : '0',
-      written_by: [writtenBy ?? `goal-rules-${meta.read?.rulesCommit ?? ''}`, ...[...writers].sort()].join('+'), accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
-      refs: JSON.stringify(refCol), fixed: fixedCols.join(' ')})
+      written_by: [(typeof writtenBy === 'function' ? writtenBy(row) : writtenBy) ?? `goal-rules-${meta.read?.rulesCommit ?? ''}`, ...[...writers].sort()].join('+'), accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
+      refs: JSON.stringify(refCol), fixed: fixedCols.join(' '), ...extra(row)})
   }
   stats.rowsWritten = appendRows(out)
   meta.store = stats

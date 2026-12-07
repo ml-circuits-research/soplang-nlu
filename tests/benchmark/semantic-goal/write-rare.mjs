@@ -2,7 +2,8 @@
 // rules' output, train-by-judging.mjs, leaves them with a handful of examples each). Here the local Qwen writes the
 // goals itself, for real training turns mined by cue phrases, and the same checks and judge as the loop decide what is
 // kept. Local Qwen only, through pworker (SOP_LLM_URL, purpose sop:semantic-train-rare); no DeepSeek, no Codex.
-//   node tests/benchmark/semantic-goal/write-rare.mjs batch <N> [--size 40] [--jobs 8] [--max-words 80]
+//   node tests/benchmark/semantic-goal/write-rare.mjs batch <N> [--size 40] [--jobs 8] [--max-words 80] [--gen-share 0.5]
+//                                                               [--generate on|off]
 //   node tests/benchmark/semantic-goal/write-rare.mjs status    counts against the target (JSON); exit 0 while work is
 //                                                               left, 3 when every rare type has its target or the
 //                                                               candidates are used up
@@ -15,6 +16,13 @@
 //            EXTRA_CUES below) name a rare type still under its target; round robin over those types, the rarest first;
 //            at most --max-words words. Never taken again: a text of an earlier batch here or of train-by-judging.mjs,
 //            or a text already judged in semantic-goal/train/ (by text).
+//   generate (2026-12-08) synthetic candidates of generate-rare.mjs mixed in: the local Qwen writes a short dialogue
+//            ending with a user turn that expresses the type in one of its wanted ways. They fill the types that have
+//            ways (generate-rare.mjs WAYS) and whose mined candidates are used up or below need (left x YIELD < target -
+//            count): up to --gen-share of the batch (default 0.5), and every slot the mined candidates cannot fill.
+//            Near duplicates (of earlier generated turns and of train/ inputs) are dropped. They go through the same
+//            steps below and are stored in semantic-goal/train/synthetic-qwen/ (written_by qwen-gen+qwen-write, column
+//            generator: target type, way, seed and draws).
 //   precheck Qwen yes/no, one short call per candidate: "does this turn contain a <type>?" (a fixed prefix with the
 //            rare types, then the session and the input). Only YES rows go on.
 //   write    Qwen writes the FULL goal circuits of the turn from scratch (every goal, not only the rare one): the 20
@@ -32,13 +40,14 @@ import {spawn} from 'node:child_process'
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {basename, dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {goalCore, goalSchemaChecked} from '../../../lib/semantic-goal.mjs'
+import {goalCore, goalSchemaChecked, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
 import {RUNS} from '../../../lib/local-paths.mjs'
 import {COMPLETE_RULE, INFERRED_RULE, TYPES, allFindings, llm} from './fix-rejected.mjs'
 import {formParts} from './write-goals.mjs'
 import {isPending, trainRows} from './train-rows.mjs'
 import {CUES, JUDGE_LABELS, RARE, RARE_WORK, TARGET, batchName, counts, storeBatch, work as JUDGING_WORK} from './train-by-judging.mjs'
+import {GEN_WRITER, SOURCE as GEN_SOURCE, WAYS, dedupper, generate} from './generate-rare.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const report = join(RUNS, '2026-12-08-train-rare')
@@ -96,19 +105,38 @@ export function candidates({maxWords = 80} = {}) {
   }
   return {counts: c, open, byType}
 }
-export function select(n, size, maxWords) {
+// the share of mined candidates of a type that ends as an accepted goal of that type (batches b0001-b0005: 42 of 160)
+export const YIELD = 0.25
+/** The types to generate for: open, with ways, and whose mined candidates are used up or below need. */
+export function generationTypes({counts: c, open, byType}) {
+  return open.filter(t => WAYS[t] && byType[t].length * YIELD < TARGET.perType - c.byType[t])
+}
+export async function select(n, size, maxWords, {genShare = 0.5, generateOn = true, qwen, jobs = 8, meta = {}} = {}) {
   const file = join(RARE_WORK, batchName(n), 'rows.jsonl')
   if (existsSync(file)) return jsonl(file)
-  const {open, byType} = candidates({maxWords})
+  const cands = candidates({maxWords}), {open, byType} = cands
+  const genTypes = generateOn ? generationTypes(cands) : []
+  const minedFree = new Set(open.flatMap(t => byType[t].map(r => textKey(r.context, r.input)))).size
+  const genCount = genTypes.length ? Math.min(size, Math.max(Math.round(size * genShare), size - minedFree)) : 0
   const queues = open.map(t => byType[t].map(r => ({...r, type: t})))
   const picked = [], used = new Set()
-  for (let i = 0; picked.length < size && queues.some(q => q.length); i++) {
+  for (let i = 0; picked.length < size - genCount && queues.some(q => q.length); i++) {
     const q = queues[i % queues.length]
     while (q.length) { const r = q.shift(), k = textKey(r.context, r.input); if (used.has(k)) continue; used.add(k); picked.push(r); break }
+  }
+  if (genCount) {
+    // round robin over the generation types, the rarest first (open is sorted by count)
+    const quota = Object.fromEntries(genTypes.map(t => [t, 0]))
+    for (let i = 0; i < genCount; i++) quota[genTypes[i % genTypes.length]]++
+    const existing = [...trainRows().map(r => r.input ?? ''), ...earlierGenerated().map(r => r.input)]
+    const g = await generate(quota, {qwen, batch: batchName(n), jobs, pool, fresh: dedupper(existing)})
+    meta.generate = {types: genTypes, quota, got: g.rows.length, ...g.stats}
+    picked.push(...g.rows)
   }
   writeJsonl(file, picked)
   return picked
 }
+const earlierGenerated = () => !existsSync(RARE_WORK) ? [] : readdirSync(RARE_WORK).filter(d => /^b\d{4}$/u.test(d)).flatMap(d => jsonl(join(RARE_WORK, d, 'rows.jsonl')).filter(r => r.synthetic))
 
 // ---- prompts
 const RARE_TYPES = TYPES.split('\n').filter(l => RARE.some(t => l.startsWith(`| \`semantic-goal.${t}\``))).join('\n')
@@ -212,14 +240,17 @@ function run(argv, {logFile, env = {}} = {}) {
 
 async function batch(n) {
   const size = Number(named.size ?? 40), jobs = Number(named.jobs ?? 8), maxWords = Number(named['max-words'] ?? 80)
+  const genShare = Number(named['gen-share'] ?? 0.5), generateOn = (named.generate ?? 'on') !== 'off'
   const name = batchName(n), dir = join(RARE_WORK, name), logs = join(dir, 'logs')
   mkdirSync(logs, {recursive: true})
   const metaFile = join(dir, 'meta.json'), meta = readJson(metaFile) ?? {batch: n, started: new Date().toISOString(), run: `${new Date().toISOString().slice(0, 10)}-train-rare-${name}`}
   writeJson(metaFile, meta)
-  const rows = select(n, size, maxWords)
-  log(`${name}: ${rows.length} candidates ${JSON.stringify(rows.reduce((o, r) => (o[r.type] = (o[r.type] ?? 0) + 1, o), {}))}; run ${meta.run}`)
-  if (!rows.length) { meta.empty = true; meta.finished = new Date().toISOString(); writeJson(metaFile, meta); writeJson(join(report, 'batches', name + '.json'), {...meta, rowsSelected: 0}); progress(); return meta }
   const {qwen} = llm({maxUsd: 0})
+  const rows = await select(n, size, maxWords, {genShare, generateOn, qwen, jobs, meta})
+  writeJson(metaFile, meta)
+  const tally = list => list.reduce((o, r) => (o[r.type] = (o[r.type] ?? 0) + 1, o), {})
+  log(`${name}: ${rows.length} candidates, mined ${JSON.stringify(tally(rows.filter(r => !r.synthetic)))}, generated ${JSON.stringify(tally(rows.filter(r => r.synthetic)))}; run ${meta.run}`)
+  if (!rows.length) { meta.empty = true; meta.finished = new Date().toISOString(); writeJson(metaFile, meta); writeJson(join(report, 'batches', name + '.json'), {...meta, rowsSelected: 0}); progress(); return meta }
   // precheck
   const preFile = join(dir, 'prechecks.jsonl')
   if (!existsSync(preFile)) {
@@ -234,7 +265,9 @@ async function batch(n) {
   const pre = new Map(jsonl(preFile).map(p => [textKey(p.context, p.input), p]))
   const byType = {}
   for (const r of rows) { const p = pre.get(textKey(r.context, r.input)); byType[r.type] ??= {candidates: 0, yes: 0}; byType[r.type].candidates++; if (p?.yes) byType[r.type].yes++ }
-  meta.precheck = {...meta.precheck, candidates: rows.length, yes: [...pre.values()].filter(p => p.yes).length, byType}
+  const gen = rows.filter(r => r.synthetic)
+  meta.precheck = {...meta.precheck, candidates: rows.length, yes: [...pre.values()].filter(p => p.yes).length, byType,
+    generated: {candidates: gen.length, yes: gen.filter(r => pre.get(textKey(r.context, r.input))?.yes).length}}
   writeJson(metaFile, meta)
   log(`${name} precheck: ${JSON.stringify(meta.precheck)}`)
   // write (full goals of the turn), schema/form/completeness checks, one rewrite with the findings
@@ -283,10 +316,13 @@ async function batch(n) {
   const byKey = new Map(rows.map(r => [textKey(r.context, r.input), r]))
   // incomplete: a written goal failed the checks, so the stored goals are not the whole reading (complete=0)
   const baseline = written.map(w => ({context: w.context, input: w.input, goals: w.goals, decisions: [], pieces: [], incomplete: w.written > w.goals.length}))
+  // generated rows: written_by qwen-gen+qwen-write, and the generator's metadata in the column `generator`
   const stored = storeBatch(n, written.map(w => byKey.get(textKey(w.context, w.input))).filter(Boolean), baseline, meta,
-    {fixFile: join(dir, 'no-fixes.jsonl'), labels: JUDGE_LABELS, writtenBy: WRITER, metaFile, reportDir: report, onProgress: progress})
+    {fixFile: join(dir, 'no-fixes.jsonl'), labels: JUDGE_LABELS, writtenBy: row => row.synthetic ? `${GEN_WRITER}+${WRITER}` : WRITER,
+      extra: row => row.synthetic ? {generator: JSON.stringify(row.generator)} : {}, metaFile, reportDir: report, onProgress: progress})
   const rareAccepted = Object.fromEntries(RARE.map(t => [t, stored.store?.byType?.[t]?.accepted ?? 0]).filter(([, v]) => v))
   meta.rare = {accepted: rareAccepted, total: Object.values(rareAccepted).reduce((s, v) => s + v, 0)}
+  if (gen.length) meta.rare.generated = generatedAccepted(new Set(gen.map(r => r.source_id)), gen.length)
   writeJson(metaFile, meta)
   writeJson(join(report, 'batches', name + '.json'), {...meta, rowsSelected: rows.length})
   progress()
@@ -294,17 +330,33 @@ async function batch(n) {
   return meta
 }
 
+/** What the generated rows of a batch gave: rows stored, accepted goals by type, rows whose target type was accepted. */
+function generatedAccepted(ids, candidates) {
+  const head = sop => { try { return parseGoalCircuit(sop)[0]?.type.replace('semantic-goal.', '') ?? '?' } catch { return '?' } }
+  const rows = trainRows().filter(r => ids.has(r.source_id) && r.file.includes(`/${GEN_SOURCE}/`))
+  const goals = {}, rare = {}
+  let targetHit = 0
+  for (const r of rows) {
+    const types = r.goals.map(head), target = JSON.parse(r.generator || '{}').type
+    for (const t of types) { goals[t] = (goals[t] ?? 0) + 1; if (RARE.includes(t)) rare[t] = (rare[t] ?? 0) + 1 }
+    if (types.includes(target)) targetHit++
+  }
+  return {candidates, rowsStored: rows.length, rowsWithTarget: targetHit, rare, rareTotal: Object.values(rare).reduce((s, v) => s + v, 0), goals}
+}
+
 export function progress() {
   const {counts: c, open, byType} = candidates({maxWords: Number(named['max-words'] ?? 80)})
   const dir = join(report, 'batches')
   const batches = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => readJson(join(dir, f))) : []
   const left = Object.fromEntries(open.map(t => [t, byType[t].length]))
-  const p = {updated: new Date().toISOString(), target: TARGET.perType, byType: c.byType, typesUnderTarget: open, candidatesLeft: left,
+  const genTypes = (named.generate ?? 'on') !== 'off' ? generationTypes({counts: c, open, byType}) : []
+  const p = {updated: new Date().toISOString(), target: TARGET.perType, byType: c.byType, typesUnderTarget: open, candidatesLeft: left, generationTypes: genTypes,
     batches: batches.length, rareAccepted: batches.reduce((s, b) => s + (b.rare?.total ?? 0), 0),
-    done: !open.length, candidatesUsedUp: open.every(t => !byType[t].length)}
+    rareAcceptedGenerated: batches.reduce((s, b) => s + (b.rare?.generated?.rareTotal ?? 0), 0),
+    done: !open.length, candidatesUsedUp: open.every(t => !byType[t].length) && !genTypes.length}
   writeJson(join(report, 'progress.json'), p)
   writeJson(join(report, 'results.json'), {progress: p, batches: batches.map(b => ({batch: b.batch, run: b.run, started: b.started, finished: b.finished,
-    rowsSelected: b.rowsSelected, precheck: b.precheck, write: b.write, qwen: b.qwen, store: b.store, rare: b.rare}))})
+    rowsSelected: b.rowsSelected, generate: b.generate, precheck: b.precheck, write: b.write, qwen: b.qwen, store: b.store, rare: b.rare}))})
   return p
 }
 
@@ -312,5 +364,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const step = words[0]
   if (step === 'batch') await batch(Number(words[1]))
   else if (step === 'status') { const p = progress(); console.log(JSON.stringify(p)); process.exit(p.done || p.candidatesUsedUp ? 3 : 0) }
-  else { console.error('Usage: write-rare.mjs batch <N> [--size 40] [--jobs 8] [--max-words 80] | status'); process.exit(2) }
+  else { console.error('Usage: write-rare.mjs batch <N> [--size 40] [--jobs 8] [--max-words 80] [--gen-share 0.5] [--generate on|off] | status'); process.exit(2) }
 }
