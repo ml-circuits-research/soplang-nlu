@@ -22,7 +22,7 @@ Where data and run outputs are stored, file by file: [Where everything is stored
 | `run-scripts/` | the scripts of past runs that live workflows and the official benchmark still call (`run-scripts/<run>/`), kept in git; the rest of each run folder is outside the repository ([below](#outside-the-repository)) |
 | `experiments/` | measured prototypes: `syntax-learned/` (two learned methods, not adopted) and older ones |
 | `docs/` | this documentation ([below](#docs)); `docs/models/` says which models are installed and how to install them |
-| `.local-models/` | trained models, kept out of git, such as the DistilBERT checkpoints |
+| (outside the repo) `../local-data/soplang-nlu/models-archived/`, `frozen-runs/` | models of archived strategies (DistilBERT, native-verifier, sequence-graph) and the frozen-ownership evaluation snapshots (git worktrees), moved out on 2026-12-07 |
 
 In `lib/`:
 
