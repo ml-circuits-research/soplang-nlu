@@ -39,6 +39,7 @@ Reference pages hold exact facts to look up: names, options, file formats, rules
 - [Benchmark tools: agreement, conversion of old circuits, the library](analysis-tools.md): `agree.mjs`, `agreed.mjs`, `convert-nlu.mjs`, `drop-duplicates.mjs`, and the functions of `lib.mjs` and `strategies.mjs`.
 - [Conversion tools](conversion-tools.md): `round.mjs` and the check of written circuits.
 - [Batch and dataset tools](batch-tools.md): the batch scripts, `pool.mjs`, and the dataset's `layers.mjs`.
+- [pworker, the local work scheduler](../tools/pworker.md): how local-LLM and GPU work is submitted, prioritised (`workflows/priorities.md`), paused, waited for and watched; `SOP_LLM_URL`.
 - [Where everything is stored](storage.md): the syntactic files, the registry, run folders and conversion folders, with their formats.
 - [Folders and repositories](folders.md): this repository's folders, the status files, the sibling repositories.
 

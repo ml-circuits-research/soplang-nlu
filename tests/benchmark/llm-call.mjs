@@ -6,13 +6,14 @@
 // `kiro:<model>` (e.g. kiro:qwen3-coder-next) runs kiro-cli chat --no-interactive with no trusted tools in `dir`; the
 // prompt is one argument too (120 KB); kiro reports credits (cost.credits) and context use, not tokens.
 // `local:<name>` (e.g. local:qwen4-35b-a3b) posts to the local llama-server of tools/local-llm.sh (OpenAI-compatible
-// /v1/chat/completions at LOCAL_LLM_URL, default http://127.0.0.1:8090); effort becomes reasoning_effort (none/off =
+// /v1/chat/completions at SOP_LLM_URL, else LOCAL_LLM_URL, default http://127.0.0.1:8090); effort becomes reasoning_effort (none/off =
 // no thinking); temperature from LOCAL_LLM_TEMPERATURE (default 0.3; the server's own default, 1.0, is too random for
 // structured answers); max_tokens from LOCAL_LLM_MAX_TOKENS (unset: the server cap); tokens are in cost.usage (input_tokens, output_tokens), the server's timings in cost.timings.
 // Returns {status, stdout, stderr, answer}; the caller owns `dir` (an empty folder) and removes it.
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {join} from 'node:path'
+import {localLlmUrl, localLlmHeaders} from './local-llm-endpoint.mjs'
 
 export function llmCall(text, {model, effort, dir}) {
   const options = {encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000}
@@ -50,9 +51,9 @@ export function llmCall(text, {model, effort, dir}) {
     return {status: good ? 0 : run.status || 1, stderr: /quota|limit reached|insufficient credit/iu.test(stderr) ? stderr + ' usage limit' : stderr, answer: good ? final.finalText ?? '' : '', cost: {usage: null, credits, contextPercent: context}}
   }
   if (model.startsWith('local:')) {
-    const url = (process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
+    const url = localLlmUrl() + '/v1/chat/completions' // SOP_LLM_URL, else LOCAL_LLM_URL, else 8090
     writeFileSync(join(dir, 'request.json'), JSON.stringify({model: model.slice(6), messages: [{role: 'user', content: text}], temperature: +(process.env.LOCAL_LLM_TEMPERATURE ?? 0.3), ...(effort ? {reasoning_effort: effort} : {}), ...(process.env.LOCAL_LLM_MAX_TOKENS ? {max_tokens: +process.env.LOCAL_LLM_MAX_TOKENS} : {})}))
-    const run = spawnSync('curl', ['-sS', '--max-time', '1800', '-H', 'Content-Type: application/json', '--data-binary', '@' + join(dir, 'request.json'), url], {...options, input: ''})
+    const run = spawnSync('curl', ['-sS', '--max-time', '1800', ...Object.entries(localLlmHeaders()).flatMap(([k, v]) => ['-H', `${k}: ${v}`]), '--data-binary', '@' + join(dir, 'request.json'), url], {...options, input: ''})
     let e = null
     try { e = JSON.parse(run.stdout) } catch {}
     const answer = e?.choices?.[0]?.message?.content ?? ''

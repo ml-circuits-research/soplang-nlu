@@ -15,11 +15,12 @@
 //        message, outside the shown text, or no reference) and RIGHT (the rules' choice shown: is it the thing meant?).
 //        Record: kind "reference", `rules` = "reference-probe v1".
 // Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in .local-data/semantic-goal/local-judge
-// (a cache only: a question asked before is never asked again). The server URL: LOCAL_LLM_URL (default 127.0.0.1:8090).
+// (a cache only: a question asked before is never asked again). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
 import {createHash} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
 import {parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
 import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey} from './judged-store.mjs'
@@ -30,7 +31,7 @@ const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const [mode, inFile, run] = files
 const date = new Date().toISOString().slice(0, 10)
-const url = (process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
+const url = localLlmUrl() + '/v1/chat/completions' // SOP_LLM_URL, else LOCAL_LLM_URL, else 8090
 const cacheDir = resolve(here, '../../../.local-data/semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
 const jobs = Number(named.jobs ?? 4)
 
@@ -41,7 +42,7 @@ async function ask(prompt, maxTokens = 1200) {
     const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
     const started = Date.now()
     try {
-      const res = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+      const res = await fetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
       if (c?.finish_reason === 'stop') {
         writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000}))

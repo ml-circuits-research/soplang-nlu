@@ -19,6 +19,7 @@ import {createHash} from 'node:crypto'
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {dirname, join, relative, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
 import {readCsv} from '../syntax/lib.mjs'
 import {checkForm, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
@@ -132,7 +133,7 @@ function datasetRows() {
 }
 
 // ---- the judge (local Qwen, tools/local-llm.sh; answers cached by the prompt)
-const url = (process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
+const url = localLlmUrl() + '/v1/chat/completions' // SOP_LLM_URL, else LOCAL_LLM_URL, else 8090
 const cacheDir = resolve(here, '../../../.local-data/semantic-goal/local-judge'); mkdirSync(cacheDir, {recursive: true})
 async function ask(prompt, maxTokens = 120) {
   const file = join(cacheDir, createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
@@ -140,7 +141,7 @@ async function ask(prompt, maxTokens = 120) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
     try {
-      const res = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+      const res = await fetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
       if (c?.finish_reason === 'stop') { writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage})); return c.message.content }
     } catch (err) { process.stderr.write(`call error: ${err.message}\n`); await new Promise(r => setTimeout(r, 30000)) }

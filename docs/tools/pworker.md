@@ -1,0 +1,145 @@
+[Home](../README.md) › [Reference](../reference/README.md) › pworker, the local work scheduler
+
+# pworker, the local work scheduler
+
+This page: how local-LLM work (generation, judging) and GPU work (training, export) is started, prioritised, paused, stopped and watched on this machine. Kind: Reference.
+
+pworker is [Ploinky Workers](https://github.com/AssistOS-AI/Ploinky-Worker), kept in `external/Ploinky-Worker`
+and run with its home at `/home/salboaie/work/sopworlds/.pworker-home`, outside the git repositories. It is a proxy
+in front of the Qwen server, with a scheduler of its own. Clients and the coordinator do only two things:
+submit work and ask for its status. Nobody pauses processes with signals, and no bash script chains GPU phases.
+
+## What it never does
+
+- **It never starts or loads a model by itself** (`neverStartModels: true`). The Qwen server belongs to
+  `tools/local-llm.sh`, which holds the GPU lock through `tools/gpu-run.sh`; the memory watchdog depends on that
+  lock.
+- **It starts or stops Qwen only with `tools/local-llm.sh`**: inside a GPU window, or by an explicit safety rule
+  (health, memory), with `LOCAL_LLM_PARALLEL=16 LOCAL_LLM_CTX=262144`. It never sends a signal to llama-server.
+- **It does not use DeepSeek until the owner allows it.** The host operation `deepseek-judge` (Vibe,
+  `< /dev/null`) is configured with `enabled: false`.
+- **It keeps nothing durable in `/tmp`.** Jobs, decisions, events and logs are in `.pworker-home/control/` and
+  `.pworker-home/logs/`.
+
+## Start it and look at it
+
+```sh
+export PWORKER_HOME=/home/salboaie/work/sopworlds/.pworker-home
+alias pworker="node /home/salboaie/work/sopworlds/external/Ploinky-Worker/bin/pworker.mjs"
+pworker start            # the proxy on http://127.0.0.1:18080
+pworker status           # queues, Qwen slots and speed, jobs, GPU scheduler, decisions
+pworker events --since 2h
+```
+
+## Send a client through it
+
+The local-LLM clients read their base URL from `SOP_LLM_URL`. If that is unset, they use `LOCAL_LLM_URL`, then
+`http://127.0.0.1:8090`, so without the variable nothing changes. The shared helper is
+`tests/benchmark/local-llm-endpoint.mjs`. It is used by these clients:
+
+- `syntax/local-judge/judge.mjs`;
+- `llm-call.mjs` (the `local:` route);
+- `semantic-goal/convert-types.mjs`;
+- `semantic-goal/local-wire-judge.mjs`.
+
+| Variable | Meaning |
+| --- | --- |
+| `SOP_LLM_URL` | `http://127.0.0.1:18080/u/qwen` to go through pworker |
+| `SOP_LLM_PURPOSE` | What the work is for, e.g. `sop:syntax-judge`; its priority comes from the priorities file |
+| `SOP_LLM_PRIORITY` | 1-100 or a class; used only when the file names no priority for the purpose |
+| `SOP_LLM_JOB` | A pworker job id: a pause of the job holds these requests; its progress counts them |
+| `SOP_LLM_CACHE` | `use`, `strict`, `record` or `off`: pworker's response cache |
+
+Example: a judging run through pworker, counted on a job that can be paused.
+
+```sh
+id=$(pworker job register --purpose sop:syntax-judge --name judge-c25 --upstream qwen | jq -r .id)
+SOP_LLM_URL=http://127.0.0.1:18080/u/qwen SOP_LLM_PURPOSE=sop:syntax-judge SOP_LLM_JOB=$id \
+  node tests/benchmark/syntax/local-judge/judge.mjs in.jsonl --out out.jsonl
+pworker job pause $id     # new requests wait in pworker; requests already sent finish
+pworker job resume $id
+```
+
+The request body passes through unchanged. `logprobs` and `top_logprobs` come back as the server sends them,
+and a client's own prompt is never batched with another one.
+
+## Priorities
+
+[workflows/priorities.md](../../workflows/priorities.md) is the one place that says what goes first. Every piece
+of work has a priority from 1 to 100:
+
+| Class | Priority |
+| --- | --- |
+| background | 20 |
+| low | 40 |
+| normal | 60 |
+| high | 80 |
+| interactive | 100 |
+
+The file gives priorities per purpose (`sop:check*` interactive, judging 60, data generation background), per job
+kind (training 50) and per workflow, with optional deadlines. The rules (base, deadline, aging, order, Qwen slot
+caps, background, GPU window) are written in that file.
+
+To change a priority now: `pworker priority job-… 70` or `pworker priority gpu-… high`. The change is logged with
+who made it and when. Queued requests are re-ranked at once, and the next GPU decision uses the new value.
+
+## GPU jobs and workflows
+
+A job kind is a Markdown file in [workflows/jobs/](../../workflows/jobs/). It declares:
+
+- the command and its typed parameters;
+- the inputs;
+- the resources: exclusive, shared or CPU, the memory need, the progress pattern and the stall timeout;
+- the outputs and the end checks.
+
+To add a kind, add a file. A workflow chains steps of these kinds with decision steps. The first one is
+[workflows/evaluate-brainvss.md](../../workflows/evaluate-brainvss.md), which does what
+`eval-results/2026-12-07-c24/evaluate-c24.sh` did.
+
+| Kind | What it runs |
+| --- | --- |
+| `brainvss-train` | A brainVSS training script (`train-c24.sh` style); exclusive, in a GPU window |
+| `brainvss-export-slim` | `export-slim.py` (CPU) |
+| `selector-fit`, `chooser-fit` | The first-reading selector and the ensemble chooser (CPU) |
+| `segmenter-links-train` | `segmenter.py train-links` (GPU, exclusive) |
+| `official-v3-read` | The official v3 read, 12 CPU shards |
+| `syntax-hybrid-judge` | The owner's judging scheme (`hybrid-judge.sh`) through pworker |
+| `cpu-command` | Glue between steps |
+
+```sh
+cd soplang-nlu
+pworker gpu-job plan --workflow workflows/evaluate-brainvss.md --kinds workflows/jobs --name evaluate-c25 --param tag=c25 ...
+pworker gpu-job submit ...same...
+pworker wait gpu-…        # 0 done, 1 failed, 2 cancelled, 3 stalled, 4 timeout
+```
+
+`plan` is a dry run. For each step it prints the command, the memory need, the effective priority, and the rule
+that would decide it now.
+
+## The judging workflow
+
+[workflows/syntax-judge.md](../../workflows/syntax-judge.md) is the owner's judging scheme as one pworker task:
+
+1. A pair that equals a label or a variant, or that already has a verdict, needs no LLM.
+2. Every other pair goes to the local Qwen judge. When Qwen accepts, the acceptance stands.
+3. Only Qwen's rejections go once to DeepSeek; DeepSeek's acceptances become L10 variants.
+4. The verdicts go to the verdict store, `webmeet-dataset/annotations/syntax/v1/judged/`, through `verdicts.mjs`.
+   `--dry-run` writes nothing.
+
+## What the scheduler decides on its own
+
+Every 15 s it measures MemAvailable, disk free, GPU use, and Qwen's `/health`, `/slots` and `/metrics`. Each
+decision goes to `pworker gpu-job decisions`, with the rule that fired:
+
+| Rule | Decision |
+| --- | --- |
+| memory.ladder | Under memory pressure, one rung per tick: pause background LLM jobs, halve concurrency, stop the lowest GPU job, and finally stop Qwen. `memory-watchdog.sh` stays the last guard. |
+| qwen.health | Restart Qwen with `local-llm.sh` when its health has failed for a minute and no other GPU job holds the lock |
+| concurrency | Lower or raise how many requests pworker sends to Qwen at once (1 to 16) |
+| admit.* | Start a CPU or shared GPU step only when memory and disk leave the margin |
+| window.* | Stop Qwen for an exclusive step only when the step outranks the pending LLM work (direct clients count as 60), or the LLM work was idle 20 minutes |
+| step.stall | Stop a step with no progress within its stall timeout, and leave a notice |
+
+---
+
+Next: [Priorities of local-LLM and GPU work](../../workflows/priorities.md) · Up: [Reference](../reference/README.md)

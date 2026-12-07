@@ -17,6 +17,7 @@ import {readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync} from
 import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 import {renderCircuit} from './render.mjs'
+import {localLlmUrl, localLlmHeaders} from '../../local-llm-endpoint.mjs'
 import {verbCandidates, verbPrompt, readYes} from './verb-check.mjs'
 import {passRules, appealPrompt, readBreak} from './appeal.mjs'
 
@@ -29,7 +30,7 @@ const verbOn = (named.verb ?? 'on') === 'on', verbThreshold = +(named['verb-thre
 // a lost verb or a noun made a verb, the severe class, is never appealed); off (round 1)
 const appealMode = named.appeal ?? 'nonverb', appealOn = appealMode === 'on' || appealMode === 'nonverb', appealThreshold = +(named['appeal-threshold'] ?? 0.1)
 const rowsPer = +(named.rows ?? 8), width = +(named.width ?? 4), threshold = +(named.threshold ?? 0.8), vote = +(named.vote ?? 2)
-const url = (named.url ?? process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8090') + '/v1/chat/completions'
+const url = localLlmUrl(named.url ?? null) + '/v1/chat/completions' // --url, else SOP_LLM_URL, LOCAL_LLM_URL, 8090
 const cacheDir = resolve(named.cache ?? join(here, '../../../../.local-data/local-judge/cache')); mkdirSync(cacheDir, {recursive: true})
 const rulesKind = named.rules ?? 'digest-f'
 // --rules digest (round 1, the default), digest-f (round 2: more readings that pass, 2 more examples) or full (../rules.md)
@@ -61,7 +62,7 @@ async function callModel(prompt, attempts = 3, maxTokens = 3000) {
     const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens, logprobs: true, top_logprobs: 5}
     const started = Date.now()
     try {
-      const res = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+      const res = await fetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
       if (c?.finish_reason === 'stop' || (maxTokens < 10 && c?.finish_reason === 'length')) {
         const out = {content: c.message.content, tokens: (c.logprobs?.content ?? []).map(t => ({t: t.token, top: (t.top_logprobs ?? []).map(x => [x.token, x.logprob])})),
