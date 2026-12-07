@@ -80,7 +80,7 @@ pworker applies these rules in order. Each decision in its log names the rule th
   "backgroundBelow": 40,
   "slots": [
     {"min": 80, "share": 1},
-    {"min": 40, "share": 0.75},
+    {"min": 40, "share": 0.94},
     {"min": 1, "share": "free"}
   ],
   "urgentHours": 6
