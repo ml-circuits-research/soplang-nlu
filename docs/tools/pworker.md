@@ -145,3 +145,11 @@ decision goes to `pworker gpu-job decisions`, with the rule that fired:
 ---
 
 Next: [Priorities of local-LLM and GPU work](../../workflows/priorities.md) · Up: [Reference](../reference/README.md)
+
+## Background filler
+
+When nothing trains, the machine judges our own readings at background priority (owner 2026-12-07):
+`workflows/scripts/background-v4-loop.sh [passes] [shards]`, submitted as a `cpu-command` job with `--priority background`.
+Each pass is one official v4 run on a fresh 10% draw (6 CPU shards so the CPU stays shared; local Qwen through pworker at
+background priority; DeepSeek only for Qwen's rejections, at most $2), then its own paths are committed. Every pass adds
+judged circuits to the dataset, so later runs need fewer LLM calls. Higher-priority work takes the Qwen slots first.
