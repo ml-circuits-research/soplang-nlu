@@ -144,7 +144,7 @@ export function rowLabels({context = '', input, goals, refs = null}) {
       for (const v of wordsOfKey(k)) for (let i = 0; i < n; i++) if (person[i] < 0 && !pronounOf(P.words[i]) && matches(P.words[i], v)) person[i] = PERSONS.indexOf(isGroup(w) || nounBase(P.words[i]).plural && k.startsWith('c:') ? 'group' : 'third')
     }
     // ref: count the references to each entity in the goals of this piece against the words that say it
-    const refs = new Map(), info = new Map()
+    const counted = new Map(), info = new Map()
     for (const g of mine) {
       const byId = new Map(g.wires.map(w => [w.id, w]))
       for (const w of g.wires) for (const [key, raw] of w.slots) {
@@ -153,12 +153,12 @@ export function rowLabels({context = '', input, goals, refs = null}) {
         if (raw.startsWith('$') && byId.has(raw.slice(1))) { ent = byId.get(raw.slice(1)); k = keyOf(ent) }
         else if (raw.startsWith('"') && /^\p{Lu}/u.test(unq(raw)) && key !== 'property' && key !== 'manner') k = 'n:' + lower(unq(raw))
         if (!k) continue
-        refs.set(k, (refs.get(k) ?? 0) + 1)
+        counted.set(k, (counted.get(k) ?? 0) + 1)
         if (!info.has(k)) info.set(k, {name: k.startsWith('n:'), group: ent ? isGroup(ent) : false, assistant: ent ? ent.slots.some(([kk, r]) => kk === 'possessor' && r === 'assistant') : false})
       }
     }
     const said = k => P.words.filter(w => wordsOfKey(k).some(v => matches(w, v))).length
-    const extra = [...refs].filter(([k, c]) => c > said(k)).map(([k]) => k)
+    const extra = [...counted].filter(([k, c]) => c > said(k)).map(([k]) => k)
     const pron = []
     for (let i = 0; i < n; i++) {
       const pr = pronounOf(P.words[i]); if (!pr) continue
