@@ -79,8 +79,8 @@ frequencies only order the work. Not yet in the checker or the rules.
 | `semantic-goal.expressive` | Notes it: greeting, thanks, apology, goodbye, reaction (unchanged). |
 | `semantic-goal.attachment` | Works on it (unchanged). |
 
-Keys, not types, for what does not change the handling: who said it when it is reported speech (`source`, "she
-said that ..."), a supposed or conditional world (`mood=hypothetical` for "suppose", "imagine", "if"), and the
+Keys, not types, for what does not change the handling: who said it when it is reported speech (`speaker`, the existing key: "she
+said that ..." gives `speaker=$q1`; `source` stays the role "from where or whom"), a supposed or conditional world (`mood=hypothetical` for "suppose", "imagine", "if"), and the
 nuances already settled (`focus`, `certainty`, `emphasis`, `attitude`).
 
 **Indirect requests** (a request said as a statement of desire, "I want you to write a poem", "I need a summary",
