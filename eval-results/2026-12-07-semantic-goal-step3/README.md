@@ -219,7 +219,7 @@ The store's format is in its README. `loss-report.mjs` reads the verdicts there;
 | Step | Command |
 | --- | --- |
 | One fix | commit, then `tests/benchmark/semantic-goal/measure-step.sh eval-results/2026-12-07-semantic-goal-step3 <tag> s0,s1,…` |
-| Type accuracy | `node tests/benchmark/semantic-goal/type-accuracy.mjs <dir>/baseline.<tag>.jsonl ../webmeet-dataset/semantic-goal/benchmark-1/0001.csv` |
+| Type accuracy | `node tests/benchmark/semantic-goal/type-accuracy.mjs <dir>/baseline.<tag>.jsonl ../webmeet-dataset/semantic-goal/eval --origin benchmark-1` |
 | Session rules | `node --test tests/goal-session-rules.test.mjs` |
 | Mining | `mine-types.mjs find`, `run-baseline.mjs read` and `goals` (combVSS), `local-wire-judge.mjs wires … 2026-12-07-semantic-goal-mining`, `mine-types.mjs rows`, `append-train.mjs … --store 2026-12-07-semantic-goal-mining` |
 

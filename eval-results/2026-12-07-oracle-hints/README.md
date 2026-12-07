@@ -46,7 +46,7 @@ Reference (measurement record).
 
 | Head | Source |
 | --- | --- |
-| act, person | The code that builds the heads' training labels, `hints-data.mjs rowLabels`, run on the 100 rows of `webmeet-dataset/semantic-goal/benchmark-1/` (column `typed` first). A word gets the type of the label goal wire whose concept or name it is. |
+| act, person | The code that builds the heads' training labels, `hints-data.mjs rowLabels`, run on the 100 rows of `webmeet-dataset/semantic-goal/eval/` with origin `benchmark-1` (column `typed` first). A word gets the type of the label goal wire whose concept or name it is. |
 | ref | The judged reference decisions of benchmark 1 (`webmeet-dataset/semantic-goal/verdicts/`, pronouns). An accepted choice gives the target: its word when it is in the same piece (15), else `outside` (46). With no accepted choice, the judge's blind answer: `same` → the first content word of the judge's reason found in the piece (16), `sentence`/`message`/`outside` → `outside` (16). Pronouns with no judged record: `rowLabels`' counting label (6). |
 | Probability | 1 for every oracle hint; a word with no label gets no hint, so the rules decide alone there. |
 

@@ -2,7 +2,7 @@
 
 This folder: the first benchmark of the semantic-goal layer (draft 1, [specification](../../docs/semantic-goal/README.md)):
 100 real rows with goal circuits written and judged, and the measurement of the rules baseline `goal-rules` on them.
-The rows are in `webmeet-dataset/semantic-goal/benchmark-1/0001.csv` (held out: evaluation only). Kind: Reference.
+The rows were in `webmeet-dataset/semantic-goal/benchmark-1/0001.csv` (held out: evaluation only); since 2026-12-07 they are the rows of `webmeet-dataset/semantic-goal/eval/<source>/` with origin `benchmark-1`, and the commands below are as run then. Kind: Reference.
 
 **Read with care.** The circuits were written by Claude Opus (the coordinator and parallel helpers working from the
 same specification and notes), not by people. The judge is one language model (Codex `gpt-6.2-sol`, medium effort),
