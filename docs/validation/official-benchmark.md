@@ -29,34 +29,46 @@ every run, so a number cannot come from fitting one sample; if results swing bet
 | `qwen-accept` | otherwise the local Qwen judge (`tests/benchmark/syntax/local-judge/judge.mjs`, round 2 defaults since 2026-12-07, shuffled batches, one more client of the shared server on 127.0.0.1:8090) accepts: accepted |
 | `deepseek-accept`, `deepseek-reject` | only Qwen's rejections go to DeepSeek `deepseek-v4-1-flash-1017` through Vibe (effort low, rules `tests/benchmark/syntax/rules.md`, 50 rows per call, 3 calls at a time, stdin closed), once; its verdict is final |
 
-The verdict store: the one-judge verdict files of 2026-12-05/06 (`BASE_VERDICTS` in `run-v4.mjs`; with them the v3
-one-judge tables come out exactly) plus every earlier v4 run's `verdicts-new.jsonl` (each line carries its `route`).
-`judge` refuses when the DeepSeek estimate is above `--max-usd` (default 25). Before the label rule, DeepSeek had
+**Where verdicts live (since 2026-12-07).** Every verdict of every judge is one line in the dataset:
+`webmeet-dataset/annotations/syntax/v1/judged/` (the *verdict store*; one file per run, named by date and source; each
+line has text, circuit, core, accepted or rejected, grade, note, judge, run, source). A reading is looked up there by its
+text and normal-form core. `run-v4.mjs judge` writes the run's new verdicts there (`judged/<run>.jsonl`); nothing is kept
+in the run folder except the judges' raw answers (`packets/`), the inputs and the logs. The shared code is
+`tests/benchmark/syntax/verdict-store.mjs`, with the command line `tests/benchmark/syntax/verdicts.mjs`:
+`todo` (the pairs that still need a judge: no verdict in the store, no label or variant), `lookup` (the store's verdicts
+of a pairs file, for score-v3 `--verdicts` or the fitting scripts, e.g. `<(node verdicts.mjs lookup pairs.jsonl)`), and
+`add` (writes a judge's verdicts into the store and publishes the variants). `eval-results/2026-12-06-noise-revisit/`
+`hybrid-judge.sh` (the scheme above for any todo list) and `todo.mjs` use it too. The verdicts kept in side files of
+soplang-nlu from 2026-11-29 to 2026-12-07 (one-judge files, `verdicts-new.jsonl`, `scratch/verdicts-*.jsonl`,
+`.local-data/brainvss/reranker/*/seg-verdicts.jsonl`, ...) were moved into the store on 2026-12-07
+(`tests/benchmark/syntax/migrate-side-verdicts.mjs`; list of the files in `webmeet-dataset/annotations/syntax/v1/README.md`).
+Re-scoring the first v4 run from the store moved each column by at most 0.3 points (more L9 from the variants published
+in the move). `judge` refuses when the DeepSeek estimate is above `--max-usd` (default 25). Before the label rule, DeepSeek had
 rejected 2 of 1,142 circuits equal to their label (0.18%; [first run](../../eval-results/2026-12-06-official-4-s230325456/README.md#notes)).
 
-**Publish (owner decision c of 2026-12-06).** At the end of each run, every DeepSeek-accepted circuit of an NLU
-message (all accumulated verdicts; local-judge acceptances are not published) that is no variant yet is added as `sop2`/`sop3` (at most 3 variants; the Codex label stays
-primary; source `one-judge:<strategies>`, accepted_by `judge`). Real pieces are evaluation only: no eval-only file
-holds variants, so their accepted circuits stay in the verdict store. Check the dataset with
-`node tools/layers.mjs check` before committing it.
+**Publish (owner decision c of 2026-12-06).** At the end of each run, every judge-accepted circuit in the store of
+the NLU pool and of the run's texts (local-judge acceptances alone are not published) that is no variant yet is added
+as `sop2`/`sop3` of its row in `nlu/` or `syntactic/` (at most 3 variants; the label stays primary; source the
+strategies that wrote it, accepted_by `judge`). Real pieces are evaluation only: no eval-only file holds variants, so
+their verdicts stay in the store only. Check the dataset with `node tools/layers.mjs check` before committing it.
 
 ```sh
 S=tests/benchmark/syntax/official/run-v4.mjs
 node --max-old-space-size=8000 $S all                 # new random seed: prepare, read, judge, score, publish, report
 node --max-old-space-size=8000 $S judge --run eval-results/<date>-official-4-s<seed>   # or any single step
-(cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu && git commit)
+(cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu syntactic annotations/syntax/v1/judged && git commit)
 ```
 
 | Step | What it does |
 | --- | --- |
 | `prepare` | draws the sample; `nlu.csv`, `pieces.csv`, `read.csv` (distinct texts), `build.json` (counts, overlap with v3) |
 | `read` | each strategy in turn, in CPU shards (`read-v4.mjs`, library API `createReader` + `propose`, installed models) → `readers/<strategy>.<i>-of-<k>.jsonl` |
-| `judge` | label rule, reuse, local Qwen (`packets/qwen`), DeepSeek for Qwen's rejections (`packets/d1`) → `verdicts-new.jsonl` with routes, `cost.json` |
-| `score` | `score-v3.mjs --verdicts <store + label rule>` → `results.md`, `results.json`; the v3 sample with the same rule, for the comparison |
+| `judge` | label rule, reuse, local Qwen (`packets/qwen`), DeepSeek for Qwen's rejections (`packets/d1`) → the verdict store (`judged/<run>.jsonl`), `cost.json` with the routes |
+| `score` | `score-v3.mjs --verdicts <store + label rule, a temporary file>` → `results.md`, `results.json`; the v3 sample with the same rule, for the comparison |
 | `report` | the run's `README.md`: four columns, v3 comparison, routes, cost, publish; text after `<!-- notes -->` is kept |
-| `publish` | L10 into `webmeet-dataset/nlu` → `published.json` |
+| `publish` | L10 into `webmeet-dataset/nlu` and `syntactic/` → `published.json` |
 
-Derived files (verdict store copies, pairs, logs) go to `.local-data/official-v4/<run>/`.
+Derived files (pairs, logs) go to `.local-data/official-v4/<run>/`; no verdict file is kept there.
 
 | Run (one reading, one judge) | NLU: spaCy / rVSS / brainVSS / combVSS | Normal text: spaCy / rVSS / brainVSS / combVSS |
 | --- | --- | --- |
