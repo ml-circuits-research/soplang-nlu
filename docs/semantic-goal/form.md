@@ -103,6 +103,61 @@ The other keys of a wire:
 | `mood` | `hypothetical`: the wire holds in a supposed or imagined world, not the actual one ("suppose", "imagine", "what if"). |
 | `text` | Attachment only: the supplied text, unchanged. |
 | `given`, `depends` | Links to other goals. See [Links between goals](goals.md#links-between-goals). |
+| `inferred` | The keys of the wire whose values were inferred from the context, not said. See [Said or inferred](#said-or-inferred). |
+
+## Complete wires
+
+Owner's requirement (2026-12-07): every wire is complete, intelligible and follows the schema; no vague piece of a
+wire. The schema says it with the keys `content`, `head` and `argument` of the schema of schemas
+([Complete wires](../reference/namespaces.md#complete-wires)); the checker is `checkComplete` of
+`lib/semantic-goal.mjs`. A wire is incomplete when:
+
+| Gap | What is wrong | Example |
+| --- | --- | --- |
+| fragment | It holds none of `concept`, `name`, `text`, `either`, `topic`, `whole`: only modifiers, or nothing. | `@i3 semantic-goal.info quantity=some` |
+| no verb | A statement or question (it has `tense`, `aspect`, `modality` or `polarity=asked`) with no content word. | `@g1 semantic-goal.info tense=present agent=$q1 location=$i1` |
+| missing doer | Its head word is an action and no `agent` says who does it; or a state or passive with neither `agent` nor `theme`. | `@i2 … concept="eat" time="now"` in "He buys a sandwich to eat now" |
+| missing object | Its verb needs an object in every frame of `lexicon/en.valency` and no `theme` or `topic` holds it. | `@g1 semantic-goal.task concept="send" agent=assistant` |
+| dangling reference | A `$id` names no wire of the circuit. | `theme=$q9` with no `@q9` |
+| undecided reference | A pronoun or pointing word stays as the content word: right only when nothing in the text or the session is the thing meant (settled cases 10, 14, 17). | `@q1 semantic-goal.query concept="it"` |
+
+When a head word is an action: a verb of the valency table on a wire that holds `tense`, `aspect`, `modality`, `mood`
+or `agent`, or a word used mostly as a verb (the WordNet counts of `lexicon/en.valency/pos.sop`) with a role; a wire
+with a key only a thing holds (`quantity`, `possessor`, `property`, …) is a thing. A state: a describing word with a
+verbal key and no doer; it needs a `theme`. Needs nothing: a clause that describes a thing (under `property`: the
+thing fills its gap, settled case 2), and the dialogue acts and attachments (`expressive`, `acknowledgement`,
+`agreement`, `disagreement`, `answer`, `topic`, `attachment`). Two forms of the design stay as they are until the
+owner decides: the unseen reply `possessor=assistant` (settled case 24) and "be" with only a place, a time or what
+exists (reported as no verb).
+
+The rules (`strategies/goal-rules/fill.mjs`) fill a missing role from the context, nearest first: the clause (a clause
+with no finite verb takes the doer of the action above it), the turn, the session; a role nothing fits stays open and
+the checker reports it. The official benchmark's judge has the same rule (judge rules with `COMPLETENESS`, from
+2026-12-07): scores before and after it are not comparable.
+
+## Said or inferred
+
+Owner (2026-12-07): the layer fills roles from the context, the required ones and the optional ones that help a later
+stage (time, place, beneficiary, purpose, condition carried over from an earlier sentence, the implied addressee, the
+object of an elliptical verb). A later stage must tell what was said from what was inferred. One key says it, on any
+wire:
+
+| Key | Holds |
+| --- | --- |
+| `inferred` | The name of a key of the same wire whose values were inferred from the context, not said in the text. Repeated for several keys; written last. Every value of a key named here is inferred; a key not named is said. A key whose value is said is never named, so a said value and an inferred value of one key are never written together (the said one is kept). |
+
+```sop
+@g1 semantic-goal.info concept="buy" tense=present agent=$q1 theme=$i1
+@q1 semantic-goal.query concept="Wade"
+@i1 semantic-goal.info concept="sandwich" purpose=$i2
+@i2 semantic-goal.info concept="eat" agent=$q1 time="now" inferred=agent
+```
+
+"Wade buys a sandwich to eat now": nobody says who eats; the rules infer the buyer. Any key may be named: a role
+(`agent`, `theme`, `time`, `location`, `beneficiary`, `purpose`, `condition`, `recipient`, …), `rate`, or `concept` (a
+noun left out and taken from an earlier thing: "Clementine baked 72 cookies. Jake ate some." gives
+`concept="cookie" quantity=some inferred=concept`). The checker reports `inferred=` that names a key the wire does not
+hold, `inferred` itself, or a link (`inferred-key-absent`).
 
 ## New, known, or to be made
 

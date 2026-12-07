@@ -16,8 +16,8 @@ A schema is written in SOP Lang as a circuit of three wire types. Their own sche
 | Wire type | What it declares |
 | --- | --- |
 | `core.module` | The module: `name`, `version`, `exports` (the types it offers, without the prefix). One per schema. |
-| `core.type` | A kind of wire: `of` (its name), `extends` (types whose keys it also has), `closed` (only declared keys allowed; default true). |
-| `core.slot` | One key of a type: `of`, `key`, and either `kind` (string, integer, atom, ref) or `enum` values; `type` (for ref), `many`, `required`, `present`. |
+| `core.type` | A kind of wire: `of` (its name), `extends` (types whose keys it also has), `closed` (only declared keys allowed; default true), `content` (its content keys, see [Complete wires](#complete-wires)). |
+| `core.slot` | One key of a type: `of`, `key`, and either `kind` (string, integer, atom, ref) or `enum` values; `type` (for ref), `many`, `required`, `present`, `head`, `argument` (see [Complete wires](#complete-wires)). |
 
 Value kinds, as a circuit writes them:
 
@@ -31,6 +31,26 @@ Value kinds, as a circuit writes them:
 A slot with `enum=` values takes exactly one of them, written bare. `many=true`: the key may repeat on one wire.
 `present=true`: every wire of the type must hold the key (a wire without it is `missing-key`). `required=true` is
 the SOP Lang mark of a key a wire is expected to give (an open key when absent).
+
+## Complete wires
+
+A wire can pass every check above and still be a vague piece: a thing with only a quantity, an action with no doer.
+Three keys of the schema of schemas say what a complete wire holds (added 2026-12-07, owner's requirement that wires
+be complete, intelligible and schema-respecting):
+
+| Key | On | Meaning |
+| --- | --- | --- |
+| `content` | `core.type`, many | The keys that give a wire its content. A wire of the type that holds none of them is a fragment (`missing-content`). A type with no `content=` takes those of the types it extends. |
+| `head` | `core.slot` | The slot whose word is the wire's head word: the verb of an action, the describing word of a state. |
+| `argument` | `core.slot`, many | An argument of the head word that this slot fills (`subject`, `object`, `holder`, …). Several slots may fill one argument, and one slot several. |
+
+Which arguments a head word needs is lexicon data, not schema: the layer reads it from its valency table and hands it
+to the checker as `options.needs(wire, context)`. The goal layer reads `lexicon/en.valency` (WordNet 3.1 verb frames):
+every verb needs a subject, and a verb none of whose frames is intransitive, oblique or predicative needs an object
+([Complete wires](../semantic-goal/form.md#complete-wires)).
+
+`required=true` and `present=true` still say what they said: `present` is checked always, the three keys above only
+when the checker is asked for complete wires (`options.complete`), so every caller written before keeps its findings.
 
 ## The rules
 
@@ -53,17 +73,19 @@ from SOP Lang. The rule that a circuit uses only exported types is this project'
 
 | Function | What it does |
 | --- | --- |
-| `loadSchema(text)` | Reads a schema: `{module: {id, name, version, exports}, types: {name: {closed, extends, exported, slots, order}}, wires}`. A type's `slots` include those of the types it extends; each slot is `{key, kinds, options, targets, many, required, present}`. |
+| `loadSchema(text)` | Reads a schema: `{module: {id, name, version, exports}, types: {name: {closed, extends, exported, slots, order}}, wires}`. A type's `slots` include those of the types it extends; each slot is `{key, kinds, options, targets, many, required, present, head, arguments}`; a type has `content`, its content keys. |
 | `checkSchema(text)` | `[]` when the schema passes the schema of schemas and the rules above; otherwise findings. |
-| `checkCircuit(circuit, schema, options)` | Checks a circuit (text, or parsed wires) against a loaded schema; returns findings `[{code, wire, key, value}]`. |
+| `checkCircuit(circuit, schema, options)` | Checks a circuit (text, or parsed wires) against a loaded schema; returns findings `[{code, wire, key, value}]`. Options for complete wires: `complete` (true: report them), `needs(wire, {byId, seen, referrers, type, head})` (the arguments the head word needs). |
 
 `checkCircuit` codes: `not-a-circuit`, `empty-circuit`, `duplicate-id`, `wrong-namespace` (the type's prefix is not
 the module name), `unknown-type` (not an exported type), `unknown-key` (on a closed type), `repeated-key`,
 `key-order` (only with `options.order`), `unknown-value` (not an `enum` value, or not one of `options.atoms(key)`),
-`wrong-value-kind`, `missing-wire`, `refers-to-itself`, `wrong-wire-type`, `missing-key`.
+`wrong-value-kind`, `missing-wire`, `refers-to-itself`, `wrong-wire-type`, `missing-key`; with `options.complete`,
+also `missing-content` (a wire with none of its type's content keys) and `missing-argument` (`key`: an argument that
+`options.needs` says the head word needs and no slot of the wire fills).
 
 `checkSchema` adds: `module-count`, `module-id`, `bad-name`, `wrong-id`, `unknown-of`, `unknown-extends`,
-`unknown-target`, `unknown-export`, `duplicate-key`, `ref-without-type`, `type-without-ref`, `kind-and-enum`,
+`unknown-target`, `unknown-export`, `unknown-content` (a `content=` that is no key of the type), `duplicate-key`, `ref-without-type`, `type-without-ref`, `kind-and-enum`,
 `no-kind`.
 
 The layer checkers are built on `checkCircuit` and keep their own codes: `validateSyntax` adds the alignment of the

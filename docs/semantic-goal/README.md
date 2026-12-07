@@ -21,7 +21,7 @@ The layer does not see what earlier requests produced. It works from the texts o
 
 ## A wire
 
-A wire is one action, one state or one described thing. It has a content word and roles. A wire can lack the content word when only a role or a quantity is known: "how much" is `@t1 semantic-goal.task quantity=asked`.
+A wire is one action, one state or one described thing. It has a content word and roles. A wire must be complete (owner, 2026-12-07): a content word, a name, a text, alternatives, a topic or a whole, and the doer and object its verb needs; a role taken from the context, not said, is named in `inferred` ([Complete wires](form.md#complete-wires), [Said or inferred](form.md#said-or-inferred)). Before 2026-12-07 a wire could lack the content word when only a role or a quantity was known ("how much" was `@t1 semantic-goal.task quantity=asked`); the checker now reports such a wire as a fragment.
 
 ```sop
 @g1 semantic-goal.info concept="live" tense=present agent=$q1 location="Rome"

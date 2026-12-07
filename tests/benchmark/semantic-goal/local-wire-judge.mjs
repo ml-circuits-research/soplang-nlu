@@ -1,6 +1,8 @@
 // Judge semantic-goal circuits wire by wire with the local Qwen server (tools/local-llm.sh), and probe each reference
 // decision of the rules baseline. No paid model is called.
-//   node tests/benchmark/semantic-goal/local-wire-judge.mjs wires <baseline.jsonl> <run> [--jobs 4] [--per 6] [--rows a,b] [--rules f] [--source s]
+//   node tests/benchmark/semantic-goal/local-wire-judge.mjs wires <baseline.jsonl> <run> [--jobs 4] [--per 6] [--rows a,b] [--rules f] [--completeness on] [--source s]
+// --completeness on: the rules of complete wires are added (judge-rules.mjs COMPLETENESS) and each goal is shown with
+//        the completeness findings of the checker (lib/semantic-goal.mjs checkComplete) as "checker:" lines.
 //   node tests/benchmark/semantic-goal/local-wire-judge.mjs refs  <baseline.jsonl> <run> [--jobs 4] [--source s]
 // Every verdict goes to the dataset's store of judged circuits (judged-store.mjs:
 // webmeet-dataset/semantic-goal/verdicts/ (run <run>)); nothing is written beside the baseline. A goal (or a
@@ -26,7 +28,7 @@ import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:f
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
-import {parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
+import {checkComplete, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
 import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
@@ -109,7 +111,14 @@ const contextBlock = context => {
 }
 // The rules of the form, then the settled cases on references (judge-rules.mjs). --rules <file> judges under another
 // text of the rules (as the six-type rules of step 1, to compare runs judged before).
-const {text: RULES, name: RULES_NAME} = judgeRules(named.rules)
+// --completeness on adds the rule of complete wires and shows the checker's completeness findings under each goal.
+const COMPLETE = named.completeness === 'on'
+const {text: RULES, name: RULES_NAME} = judgeRules(named.rules, {complete: COMPLETE})
+const GAP_TEXT = {fragment: 'holds no content word (a fragment)', 'no-verb': 'a statement or question with no verb', 'no-content': 'holds no content word',
+  'missing-doer': 'its verb needs a doer and has none', 'missing-object': 'its verb needs an object and has none',
+  'dangling-reference': 'refers to no wire', 'undecided-reference': 'a pronoun or pointing word left as the content word'}
+/** The checker's completeness findings of a goal, as lines under it (only with --completeness on). */
+const checkerLines = (goal, ids) => COMPLETE ? [...new Map(checkComplete(goal).filter(f => ids.includes(f.wire)).map(f => [f.wire + f.gap, f])).values()].map(f => `checker: ${f.wire} ${GAP_TEXT[f.gap] ?? f.gap}`).join('\n') : ''
 
 /** The wires of the goal itself and its things, not the copies of the goals named in given/depends. */
 function ownIds(wires) {
@@ -154,7 +163,7 @@ INPUT (the user's new message):
 ${clip(row.input, 6000)}
 
 GOAL CIRCUITS:
-${batch.map((b, k) => `--- goal ${k + 1} (wires to judge: ${b.ids.join(' ')})\n${shortText(b.goal)}`).join('\n')}
+${batch.map((b, k) => `--- goal ${k + 1} (wires to judge: ${b.ids.join(' ')})\n${shortText(b.goal)}${checkerLines(b.goal, b.ids) ? '\n' + checkerLines(b.goal, b.ids) : ''}`).join('\n')}
 `
 }
 

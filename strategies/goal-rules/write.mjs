@@ -63,6 +63,8 @@ export function writeGoal(memory, goal) {
         slots.push([key, word ? JSON.stringify(word) : '$' + name(v.node)])
       }
     }
+    // Said or inferred: the keys whose values the rules inferred from the context (fill.mjs), written last.
+    const inferredKeys = [...(n.inferred ?? [])].filter(key => slots.some(([k]) => k === key))
     if (withLinks) {
       for (const g of goal.given) slots.push(['given', '$' + name(g.node)])
       for (const g of goal.depends) slots.push(['depends', '$' + name(g.node)])
@@ -74,7 +76,8 @@ export function writeGoal(memory, goal) {
       if (seen.has(key)) { count(memory, 'repeatedValuesDropped'); return false }
       seen.add(key); return true
     })
-    return kept.map((s, i) => [...s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).map(([k, v]) => [k, v])
+    return [...kept.map((s, i) => [...s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).map(([k, v]) => [k, v]),
+      ...inferredKeys.map(key => ['inferred', key])]
   }
   const lines = new Map()
   const emit = (n, withLinks, own = true) => {

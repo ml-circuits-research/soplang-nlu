@@ -21,6 +21,7 @@
 #     without the prefix. The exported types are the types a circuit may use as wire types; a type that is not
 #     exported (semantic-goal.wire) only gives its slots to the types that extend it.
 #   - kind=ref needs at least one type=, and type= is only written with kind=ref. A slot has kind= or enum=, not both.
+#   - content= of a type names keys the type has (its own or through extends).
 @core core.module name=core version=1 exports=module exports=type exports=slot
 
 # A module: its name, its version and the types it offers.
@@ -35,6 +36,10 @@
 @core.type.of core.slot of=core.type key=of kind=atom required=true present=true
 @core.type.extends core.slot of=core.type key=extends kind=atom many=true
 @core.type.closed core.slot of=core.type key=closed enum=true enum=false
+# content: the keys that give a wire its content (a content word, a name, a text). A wire of the type that holds none of
+# them is a fragment: the checkers report it (missing-content) when asked for complete wires. A type with no content=
+# takes those of the types it extends.
+@core.type.content core.slot of=core.type key=content kind=atom many=true
 
 # A slot: one key of a type, with what its values may be.
 # many: the key may be repeated on one wire. required: a wire is expected to give it (in SOP Lang an absent required
@@ -48,3 +53,10 @@
 @core.slot.many core.slot of=core.slot key=many enum=true enum=false
 @core.slot.required core.slot of=core.slot key=required enum=true enum=false
 @core.slot.present core.slot of=core.slot key=present enum=true enum=false
+# Complete wires (docs/reference/namespaces.md, "Complete wires"). head: the slot whose word is the wire's head word (the verb of an
+# action, the describing word of a state). argument: an argument of the head word this slot fills (subject, object,
+# holder, ...); several slots may fill one argument, and one slot several. Which arguments a head word needs is lexicon
+# data (a valency table), handed to the checker by the layer; asked for complete wires, the checkers report a needed
+# argument that no slot of the wire fills (missing-argument).
+@core.slot.head core.slot of=core.slot key=head enum=true enum=false
+@core.slot.argument core.slot of=core.slot key=argument kind=atom many=true

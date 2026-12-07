@@ -2,7 +2,8 @@
 // "Planned strategies"). It converts the syntax circuits of a session's texts into goal circuits, in three passes:
 //   pass 1 (clauses.mjs)    each clause by itself: grammar removed, roles, base forms, by the tables of lexicon/en.goal;
 //   pass 2 (references.mjs) references bound within the text and the session: pronouns, "the X", "one", names,
-//                           attachments, fragments;
+//                           attachments, fragments; then (fill.mjs) the doers and objects a verb needs, from the
+//                           context (SOP_GOAL_FILL=off leaves them out, for A/B measures);
 //   pass 3 (links.mjs)      the types of the wires and the links between goals: given, depends, standing constraints,
 //                           the topic of an expressive.
 // Every point where the tables leave more than one possibility is decided in one function, decide() of
@@ -14,6 +15,7 @@ import {bindReferences, nodesOf} from './references.mjs'
 import {typeAndLink} from './links.mjs'
 import {writeGoal} from './write.mjs'
 import {alignHints} from './hints.mjs'
+import {fillRoles, fillThings} from './fill.mjs'
 
 export {piecesOf}
 
@@ -46,6 +48,7 @@ export const goalRules = {
     }
     // Pass 2: references, in the order of the text.
     bindReferences(memory, text)
+    if (process.env.SOP_GOAL_FILL !== 'off') { fillThings(memory, text); fillRoles(memory, text) }
     // Pass 3: types and links.
     const goals = typeAndLink(memory, text)
     const written = goals.map(goal => {
