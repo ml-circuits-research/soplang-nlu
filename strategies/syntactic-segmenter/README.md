@@ -35,6 +35,7 @@ writing style is involved.
 | `train.sh` | The memory-capped launcher for training beside a running GPU job (cgroup cap 60 GB, watchdog, stop below 10 GB available) |
 | `cut.mjs` | The cut head in the tiny cutter's answer format; used by `strategies/cutter/e2e.mjs --segmenter=<dir>` and `cut-rows.mjs --segmenter=<dir>` |
 | `cut-compare.mjs` | The cut head against the tiny cutter on the same reference rows (`strategies/cutter/score.mjs` measures) |
+| `hints-data.mjs`, `hints.py`, `train-hints.sh` | The semantic-goal hint heads (act type, reference, person or group): labels by code from the judged goal circuits of `semantic-goal/train/`, held out by source id; trained on the CPU on the frozen trunk (pworker job kind `workflows/jobs/segmenter-hints-train.md`); `channel_and_hints` gives the brainVSS channel and the hints from one encoder pass; `measure`, `parity` ([results](../../eval-results/2026-12-07-segmenter-hints/README.md)) |
 | `encodability.mjs` | How much of a circuit the per-word labels encode: the circuit rebuilt from the gold labels, compared with the gold circuit |
 
 ## Using it in brainVSS

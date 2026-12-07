@@ -27,6 +27,13 @@ cutter, and how well it does. Kind: Explanation.
 | noun phrases | Outside / begins / inside a nominal | the c17ns diagnosis found nominals split or merged wrongly |
 | slot | How a nominal, clause or coordination is pointed to: subject, complement, end of a relation, conjunct, none | subject against complement; what a relation ends at |
 | tie | For a linking word ("with", "of", "and"), the two words that stand for the wires it ties | attachment, the error the diagnosis names after part of speech |
+| act (semantic-goal hint) | The wire type (one of the 20 semantic-goal types) of the goal wire the word stands for | the semantic-goal rules type each goal |
+| ref (semantic-goal hint) | At a pronoun or a "this" said alone: the antecedent word in the same piece, no referent, or outside the piece | the rules bind references |
+| person (semantic-goal hint) | Speaker, addressee, a single third person or thing, or a group | agreement when binding a reference |
+
+The three semantic-goal hint heads (owner decision 2026-12-06/07) sit on the frozen trunk: they read the encoder states of
+the same pass that gives brainVSS its channel and add one small layer of their own (0.76 MB, `hints.pt`), so the syntax
+reading is unchanged. Results: [segmenter hints](../../eval-results/2026-12-07-segmenter-hints/README.md).
 
 Together these labels hold most of a circuit: rebuilt by code from the gold labels alone, 93.8% of circuits come out
 identical (real segments 85.8%).
