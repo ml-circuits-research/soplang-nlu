@@ -11,9 +11,10 @@ To run a formalizer step by step: [Run a formalizer](../guides/run-a-formalizer.
 ## The package
 
 - Name `soplang-nlu`, version 0.1.0, ES modules, `"private": true` in package.json: it is not published. Run code from inside a checkout, where a module can import the package by its own name, or install the package from a local path.
-- Exports: `.` is `lib/index.mjs`; `./strategies/<name>` exists for spacy, rvss, brainvss, combvss, qa-formaliser, distilbert, prolog, z3, spacy-beam, spacy-direct, selector-distilbert, neuro-z3, neuro-selector, neuro-prolog and prolog-example-transfer.
+- Exports: `.` is `lib/index.mjs`; `./schema` is `lib/schema.mjs`; `./strategies/<name>` exists for spacy, rvss, brainvss, combvss, qa-formaliser, distilbert, prolog, z3, spacy-beam, spacy-direct, selector-distilbert, neuro-z3, neuro-selector, neuro-prolog and prolog-example-transfer.
 - The default, recommended syntax strategy is `brainvss` (owner decision 2026-12-07); `combvss`, `rvss` and `spacy` are the other supported ones ([status and open ideas](../brainvss/status-and-ideas.md)). `createReader` has no built-in default: the caller passes `strategy`.
 - There is no export for `strategies/neural-dependencies`.
+- Command: `bin/soplang-nlu` (package.json `bin`), below.
 - `npm test` runs `node --test tests/*.test.mjs`. The `nlu`-period benchmark `port-run.mjs` is archived in `tests/archived/nlu-analysis/` ([Benchmark tools](run-tools.md)).
 
 ## The reader
@@ -47,6 +48,7 @@ The error is the strategy's own error; else "The circuit failed the syntax check
 ## Exports of lib/index.mjs
 
 - `createReader`: the reader, above.
+- `loadSchema(text)`, `checkCircuit(circuit, schema, options)`, `checkSchema(text)`: schemas and the generic circuit checker, which `validateSyntax` and `checkForm` are built on ([Namespaces and the schema of schemas](namespaces.md)).
 - `validateSyntax`, `writeCircuit`, `wordsOf`, `coreOf`: the syntax contract, below.
 - `parseCircuit`: not documented elsewhere; see `lib/syntax.mjs` and the table below.
 - `syntaxSchema`: an alias of `schema` in `lib/syntax.mjs`; not documented elsewhere.
@@ -55,7 +57,7 @@ The error is the strategy's own error; else "The circuit failed the syntax check
 
 ## lib/syntax.mjs
 
-When the module loads, it reads `schemas/syntax/schema.sop` of the package with `node:fs`, and nothing else: no knowledge repository, no other schema.
+When the module loads, it reads `schemas/syntax/schema.sop` of the package with `node:fs`; `lib/schema.mjs`, whose `checkCircuit` checks types, keys, values and references, reads the schema of schemas `schemas/core/schema.sop`. No knowledge repository, no other schema.
 
 | Name | What it does |
 | --- | --- |
@@ -67,6 +69,7 @@ When the module loads, it reads `schemas/syntax/schema.sop` of the package with 
 | `parseCircuit` | `parseCircuit(sop)` gives `[{id, type, slots: [[key, raw]]}]`, one wire per line. It throws `SyntaxError` on a line that is no wire, or that holds text which is no `key=value` pair. |
 | `readSchema` | `readSchema(source)` gives `{type: {key: {kind, many, required, options, targets}}}` from the `core.slot` lines of a schema text; `kind` is `enum` when the slot lists `enum` values. Exported by `lib/syntax.mjs` only, not by the package root. |
 | `schema` | the syntax schema, read at load time with `readSchema`; the package root exports it as `syntaxSchema`. |
+| `schemaChecked` | the syntax schema as `loadSchema` reads it, for `checkCircuit`. |
 
 ### What validateSyntax reports
 
@@ -88,6 +91,14 @@ A circuit is valid when there is no finding. Each finding has a `code`:
 - `bad-quote`, `value-without-words`: a quoted value that is not valid JSON, or that holds no word.
 - `words-not-in-message`: a value whose words do not stand free in the message.
 - `uncovered-words`: words of the message that no value covers.
+
+### The semantic-goal checker
+
+`validateGoals`, `checkForm`, `goalCore`, `parseGoalCircuit` and `goalSchema` (`lib/semantic-goal.mjs`) check and compare goal circuits; `checkForm(sop)` is built on `checkCircuit` like `validateSyntax`, and its codes are listed in [The form of a goal circuit](../semantic-goal/form.md). `createGoalSession`, `messagesOf`, `goalsOf` and `goalRules` read a session ([The semantic-goal layer](../semantic-goal/README.md)).
+
+## The command line
+
+`bin/soplang-nlu check --schema SCHEMA.sop [FILE.sop ...]` checks a schema against the schema of schemas and each file as one circuit against the schema. SCHEMA may be a schema of the package by name (`syntax`, `semantic-goal`, `nlu`, `core`). Example and codes: [Namespaces and the schema of schemas](namespaces.md#the-command-line).
 
 ## How a formalizer uses the schema
 

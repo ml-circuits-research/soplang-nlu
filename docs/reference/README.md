@@ -17,6 +17,7 @@ Reference pages hold exact facts to look up: names, options, file formats, rules
 ## The schemas
 
 - [The schemas](schemas.md): every schema of the project (`syntax`, `semantic-goal`, the earlier `nlu`, the outside `w.request`), with one line per wire type.
+- [Namespaces and the schema of schemas](namespaces.md): how a schema is written, the naming and namespace rules, the checker `lib/schema.mjs` and `bin/soplang-nlu check`.
 
 ## The syntax schema
 

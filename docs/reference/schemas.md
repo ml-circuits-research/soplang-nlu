@@ -11,7 +11,8 @@ A **schema** says which wire types a circuit may hold, which keys each type has 
 | Schema | What it is for |
 | --- | --- |
 | `syntax` | **Current.** How one sentence is built. Every word kept, no reference decided. File `schemas/syntax/schema.sop`. |
-| `semantic-goal` | **Draft 1 of 2026-12-04, under discussion; 20 wire types since 2026-12-07.** What was understood, without grammar, one circuit per thing the user stated or asked. File `schemas/semantic-goal/schema.sop`. |
+| `semantic-goal` | **Current, the layer above syntax (since 2026-12-04; 20 wire types since 2026-12-07).** What was understood, without grammar, one circuit per thing the user stated or asked. File `schemas/semantic-goal/schema.sop`. |
+| `core` | **The schema of schemas.** The wire types `core.module`, `core.type`, `core.slot` that every schema is written in, and the naming rules. File `schemas/core/schema.sop`; page [Namespaces and the schema of schemas](namespaces.md). |
 | `nlu` | **Earlier, not used by the current readers.** A detailed schema that mixed structure with some meaning; used until 2026-11-27. File `schemas/nlu/schema.sop`. |
 | `w.request` | **Outside this repository.** What a request asks of the WebMeet application, in its own vocabulary. In `sop-knowledge-worlds`. |
 

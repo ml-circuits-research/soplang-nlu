@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// soplang-nlu command line (docs/reference/library.md, "The command line").
+//   soplang-nlu check --schema SCHEMA.sop [FILE.sop ...]
+// Checks the schema against the schema of schemas (schemas/core/schema.sop), then each circuit file against the
+// schema: types, keys, value kinds, enum values, references and namespaces (lib/schema.mjs). SCHEMA may also be the
+// name of a schema of this package (syntax, semantic-goal, nlu, core). Prints one line per finding; exit code 0
+// when everything is sound, 1 when there are findings, 2 on a usage error.
+import {existsSync, readFileSync} from 'node:fs'
+import {checkCircuit, checkSchema, loadSchema} from '../lib/schema.mjs'
+
+const USAGE = 'usage: soplang-nlu check --schema SCHEMA.sop [FILE.sop ...]'
+const [command, ...rest] = process.argv.slice(2)
+if (command !== 'check') { console.error(USAGE); process.exit(2) }
+const at = rest.indexOf('--schema')
+if (at < 0 || !rest[at + 1]) { console.error(USAGE); process.exit(2) }
+const schemaArg = rest[at + 1], files = rest.filter((_, i) => i !== at && i !== at + 1)
+const schemaPath = existsSync(schemaArg) ? schemaArg : new URL(`../schemas/${schemaArg}/schema.sop`, import.meta.url).pathname
+if (!existsSync(schemaPath)) { console.error(`No schema file or schema name: ${schemaArg}`); process.exit(2) }
+
+const show = finding => [finding.code, finding.wire && `@${finding.wire}`, finding.key, finding.value !== undefined && String(finding.value), finding.message].filter(Boolean).join(' ')
+let failed = false
+const schemaText = readFileSync(schemaPath, 'utf8')
+const schemaFindings = checkSchema(schemaText)
+for (const finding of schemaFindings) console.log(`${schemaArg}: schema: ${show(finding)}`)
+if (schemaFindings.length) failed = true
+else if (!files.length) console.log(`${schemaArg}: schema sound`)
+if (!schemaFindings.length) {
+  const schema = loadSchema(schemaText)
+  for (const file of files) {
+    const findings = checkCircuit(readFileSync(file, 'utf8'), schema)
+    for (const finding of findings) console.log(`${file}: ${show(finding)}`)
+    if (findings.length) failed = true
+    else console.log(`${file}: sound`)
+  }
+}
+process.exit(failed ? 1 : 0)

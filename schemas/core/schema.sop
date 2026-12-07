@@ -1,0 +1,50 @@
+# The schema of schemas. Every schema of this repository (schemas/<layer>/schema.sop) is a circuit of the three
+# types below, and lib/schema.mjs checks it against this file (checkSchema): the wires, their keys and value kinds
+# here, and the naming and namespace rules that follow. The words are those of SOP Lang (soplang-words-lib,
+# docs/language.md): a module declares types, a type is a kind of wire, a slot is one key of a type.
+#
+# Value kinds of a slot (kind=):
+#   string   a quoted value, "…"
+#   integer  a whole number, 12 or -3
+#   atom     a bare name, imperative or user
+#   ref      $id, a reference to another wire of the same circuit; type= lists the types it may point to
+# A slot with enum= values takes exactly one of them, written bare; it has no kind.
+#
+# Naming and namespaces (lib/schema.mjs, checkSchema):
+#   - A schema has exactly one core.module wire, and its id is the module name.
+#   - Module names and the last part of a type name are lowercase words joined by "-" or "_" ("semantic-goal").
+#   - Every type is named <module>.<name>: its namespace prefix is the module name. The wire that declares it has
+#     the type name as id and as `of`.
+#   - Every slot wire has the id <type>.<key>; keys are lowercase words joined by "_". A key is declared once per
+#     type, counting the keys a type gets through `extends`.
+#   - `extends`, `type=` and `of` of a slot name types declared in the same module; `exports` names its types
+#     without the prefix. The exported types are the types a circuit may use as wire types; a type that is not
+#     exported (semantic-goal.wire) only gives its slots to the types that extend it.
+#   - kind=ref needs at least one type=, and type= is only written with kind=ref. A slot has kind= or enum=, not both.
+@core core.module name=core version=1 exports=module exports=type exports=slot
+
+# A module: its name, its version and the types it offers.
+@core.module core.type of=core.module closed=true
+@core.module.name core.slot of=core.module key=name kind=atom required=true present=true
+@core.module.version core.slot of=core.module key=version kind=integer
+@core.module.exports core.slot of=core.module key=exports kind=atom many=true
+
+# A type: a kind of wire. closed: a wire of the type may hold only the declared keys. extends: the types whose keys
+# it also has.
+@core.type core.type of=core.type closed=true
+@core.type.of core.slot of=core.type key=of kind=atom required=true present=true
+@core.type.extends core.slot of=core.type key=extends kind=atom many=true
+@core.type.closed core.slot of=core.type key=closed enum=true enum=false
+
+# A slot: one key of a type, with what its values may be.
+# many: the key may be repeated on one wire. required: a wire is expected to give it (in SOP Lang an absent required
+# key is an open key). present: every wire of the type must hold it; the checkers report a wire without it.
+@core.slot core.type of=core.slot closed=true
+@core.slot.of core.slot of=core.slot key=of kind=atom required=true present=true
+@core.slot.key core.slot of=core.slot key=key kind=atom required=true present=true
+@core.slot.kind core.slot of=core.slot key=kind enum=string enum=integer enum=atom enum=ref many=true
+@core.slot.type core.slot of=core.slot key=type kind=atom many=true
+@core.slot.enum core.slot of=core.slot key=enum kind=atom kind=integer many=true
+@core.slot.many core.slot of=core.slot key=many enum=true enum=false
+@core.slot.required core.slot of=core.slot key=required enum=true enum=false
+@core.slot.present core.slot of=core.slot key=present enum=true enum=false

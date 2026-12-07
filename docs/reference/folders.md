@@ -10,8 +10,11 @@ Where data and run outputs are stored, file by file: [Where everything is stored
 
 | Folder | What it holds |
 | --- | --- |
-| `lib/` | the common reader and the checker of the syntax schema ([Library API](library.md)) |
+| `lib/` | the common reader, the generic schema checker `schema.mjs` and the checkers of the syntax and semantic-goal layers ([Library API](library.md)) |
+| `bin/` | `soplang-nlu`, the command line: `check --schema` ([Namespaces and the schema of schemas](namespaces.md)) |
+| `schemas/core/` | `schema.sop`: the schema of schemas ([Namespaces and the schema of schemas](namespaces.md)) |
 | `schemas/syntax/` | `schema.sop`: the syntax schema, version 3 |
+| `schemas/semantic-goal/` | `schema.sop`: the semantic-goal schema, 20 wire types |
 | `schemas/nlu/` | the earlier nlu schema, with more than 50 keys |
 | `strategies/` | one folder per formalizer ([below](#strategies)) |
 | `tests/` | the tests; `npm test` runs `tests/*.test.mjs` |

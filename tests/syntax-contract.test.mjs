@@ -102,9 +102,12 @@ test('the common reader checks a syntax strategy with no knowledge repository', 
 })
 
 test('the contract reads nothing outside this package', () => {
-  const source = readFileSync(new URL('../lib/syntax.mjs', import.meta.url), 'utf8')
-  assert.doesNotMatch(source, /knowledgeDir|sop-knowledge-worlds|sopworld|SOP_KNOWLEDGE_DIR/u)
-  assert.deepEqual([...source.matchAll(/^import .* from '([^']+)'/gmu)].map(match => match[1]), ['node:fs'])
+  // lib/syntax.mjs and the generic checker it is built on (lib/schema.mjs) read only node:fs and each other
+  for (const [file, imports] of [['syntax.mjs', ['node:fs', './schema.mjs']], ['schema.mjs', ['node:fs']]]) {
+    const source = readFileSync(new URL('../lib/' + file, import.meta.url), 'utf8')
+    assert.doesNotMatch(source, /knowledgeDir|sop-knowledge-worlds|sopworld|SOP_KNOWLEDGE_DIR/u)
+    assert.deepEqual([...source.matchAll(/^import .* from '([^']+)'/gmu)].map(match => match[1]), imports)
+  }
 })
 
 test('readerInput leaves abbreviation dots and spaced clock colons out of the gaps, never changes the words', async () => {
