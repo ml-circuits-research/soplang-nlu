@@ -21,6 +21,8 @@ import {indexGraph, representation} from './representations.mjs'
 import {repair} from './repair.mjs'
 import {report} from './report.mjs'
 
+// The two parts read: syntactic = the training messages (syntax/train), nlu = the held-out messages (syntax/eval/nlu).
+const folderOf = split => ({syntactic: 'syntax/train', nlu: 'syntax/eval/nlu'})[split]
 const [mode, data, output] = process.argv.slice(2)
 if (!['scan', 'plan', 'apply'].includes(mode) || !data || !output)
   throw Error('Usage: audit.mjs scan|plan|apply DATASET OUTPUT_DIRECTORY')
@@ -86,7 +88,7 @@ for (const split of splits) {
               return [entry.text, entry]
             })
         )
-  for (const file of csvFiles(join(data, split))) {
+  for (const file of csvFiles(join(data, folderOf(split)))) {
     const contents = readFileSync(file, 'utf8'),
       rows = rawRows(contents),
       header = readCsv(rows[0])[0]

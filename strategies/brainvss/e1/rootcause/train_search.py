@@ -2,7 +2,7 @@
 """Search the brainVSS training messages (distill21s) together with their labels.
 
 distill21s.jsonl holds the training messages as moves (no circuit text). `build` joins every message, by its text,
-with its row in webmeet-dataset/syntactic/ (the label as it stands there now) and writes one jsonl:
+with its row in webmeet-dataset/syntax/train/ (the label as it stands there now) and writes one jsonl:
 {text, file, words, gaps, sop, sop2, acc}. `q` counts the messages whose text matches a regex and, optionally,
 whose label matches (or does not match) another regex, and prints samples with the label in compact form.
 
@@ -18,7 +18,7 @@ import argparse, collections, csv, json, os, re, sys
 
 ROOT = '/home/salboaie/work/sopworlds/soplang-nlu'
 DIST = ROOT + '/.local-data/rvss/model/distill21s.jsonl'
-DATA = '/home/salboaie/work/sopworlds/webmeet-dataset/syntactic/'
+DATA = '/home/salboaie/work/sopworlds/webmeet-dataset/syntax/train/'
 OUT = ROOT + '/.local-data/brainvss/rootcause128/train-labels.jsonl'
 
 

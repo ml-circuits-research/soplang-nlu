@@ -1,52 +1,53 @@
-// The store of judged semantic-goal circuits: webmeet-dataset/annotations/semantic-goal/judged/ (its README gives the
-// format). Every goal circuit a judge read, accepted or rejected, and every reference decision a judge checked, is one
-// line there; nothing of the kind is kept in side files of soplang-nlu.
-//   records of kind "goal":      {kind, context, input, sop, core, verdict, grade, note, wires, goal_ok, goal_cause,
-//                                 judge, rules, date, run, source}
-//   records of kind "reference": {kind, context, input, piece, word, decision, chosen, chosen_at, where, means, verdict,
-//                                 note, judge, rules, date, run, source}
+// The verdict cache of the semantic-goal layer: webmeet-dataset/semantic-goal/verdicts/ (lib/verdict-cache.mjs gives the
+// format: 16 files chosen by a hash of the input, one line per (input, context) with every judgment of it, right and
+// wrong). Every goal circuit a judge read, accepted or rejected, and every reference decision a judge checked, is a
+// judgment there; nothing of the kind is kept in side files of soplang-nlu. Read back, a judgment is a record:
+//   kind "goal":      {kind, context, input, sop, core, verdict, grade, note, wires, goal_ok, goal_cause, judge, rules, date, run, source}
+//   kind "reference": {kind, context, input, piece, word, decision, chosen, chosen_at, where, means, verdict, note,
+//                      judge, rules, date, run, source}
+// (`core` is computed again with goalCore; `judge` and `run` are given back by their full names.)
 // A goal is the same when (context, input, sop, rules) are equal; a reference when (context, input, decision, word,
-// piece, chosen, rules) are. A line already in the store is never written again (appendJudged skips it).
+// piece, chosen, rules) are. A judgment already in the cache is never written again (appendJudged skips it).
 // Appeal (owner's judging scheme): a goal the local judge did not accept goes once to a second judge (DeepSeek); its
-// record has `appeal: true`, is kept beside the first verdict (its key differs by the flag) and is the final verdict.
-import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync} from 'node:fs'
-import {dirname, join, resolve} from 'node:path'
-import {fileURLToPath} from 'node:url'
+// judgment has `appeal: true`, comes after the first one, and counts: for a goal the newest judgment counts.
 import {goalCore} from '../../../lib/semantic-goal.mjs'
+import {SG_VERDICTS} from '../../../lib/dataset-paths.mjs'
+import {SHARDS, appendJudgments, readCache, judgeId, judgeName, splitRun, fullRun, newestIndex} from '../../../lib/verdict-cache.mjs'
 
-const here = dirname(fileURLToPath(import.meta.url))
-export const storeDir = process.env.SEMANTIC_GOAL_JUDGED ?? resolve(here, '../../../../webmeet-dataset/annotations/semantic-goal/judged')
+export const storeDir = process.env.SEMANTIC_GOAL_JUDGED ?? SG_VERDICTS
 export const LOCAL_JUDGE = 'qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)'
 
 export const goalKey = r => JSON.stringify([r.context ?? '', r.input, r.sop, r.rules, ...(r.appeal ? ['appeal'] : [])])
 export const refKey = r => JSON.stringify([r.context ?? '', r.input, r.decision, r.word ?? null, r.piece, r.chosen ?? null, r.rules])
 const keyOf = r => r.kind === 'reference' ? refKey(r) : goalKey(r)
 
-/** Every line of the store: [record], in the order of the file names. */
-export function readJudged({kind} = {}) {
-  if (!existsSync(storeDir)) return []
+/** A judgment of the cache as a record (the shape the tools read). */
+const recordOf = (line, j) => {
+  const {kind, sop, judge, run, ...rest} = j
+  return {kind, context: line.context ?? '', input: line.input, ...(kind === 'goal' ? {sop, core: safeCore(sop)} : {}), ...rest, judge: judgeName(judge), run: fullRun(j)}
+}
+/** Every judgment of the cache as a record: [record], file by file, each line's judgments in their order. */
+export function readJudged({kind, inputs = null} = {}) {
   const out = []
-  for (const f of readdirSync(storeDir).filter(f => f.endsWith('.jsonl')).sort())
-    for (const line of readFileSync(join(storeDir, f), 'utf8').split('\n')) if (line.trim()) {
-      const r = JSON.parse(line)
-      if (!kind || r.kind === kind) out.push(r)
-    }
+  readCache(storeDir, {shards: SHARDS['semantic-goal'], texts: inputs, visit: line => {
+    for (const j of line.judgments) if (!kind || j.kind === kind) out.push(recordOf(line, j))
+  }})
   return out
 }
 
-/** Append records to the file of their run (<run>.jsonl); a record the store already holds is skipped. -> written count */
+/** Adds records to the cache (run: the run's name; its date prefix goes to `date`); a record the cache already holds is skipped. -> written count */
 export function appendJudged(run, records, known = null) {
-  mkdirSync(storeDir, {recursive: true})
   const seen = known ?? new Set(readJudged().map(keyOf))
-  let written = 0
+  const entries = []
   for (const r of records) {
     const k = keyOf(r)
     if (seen.has(k)) continue
     seen.add(k)
-    appendFileSync(join(storeDir, run + '.jsonl'), JSON.stringify(r) + '\n')
-    written++
+    const {context, input, core, judge, run: _r, date, ...rest} = r
+    const {date: d, run: short} = splitRun(r.run ?? run, date)
+    entries.push([{input, context: context ?? ''}, {...rest, judge: judgeId(judge), run: short, date: date ?? d}])
   }
-  return written
+  return appendJudgments(storeDir, entries, {shards: SHARDS['semantic-goal']}).written
 }
 
 const safeCore = sop => { try { return goalCore(sop) } catch { return null } }
@@ -65,18 +66,20 @@ export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, ap
     wires: v.wires ?? [], goal_ok: v.goalOk ?? null, goal_cause: v.goalCause ?? null, judge, rules, date, run, source, ...(appeal ? {appeal: true} : {})}
 }
 
-/** The final verdict of each goal under `rules`, by context, input and core: the appeal when there is one, else the first
- * verdict. Map key = JSON [context, input, core] -> {first, appeal, final}. */
+/** The verdict that counts for each goal under `rules`, by context, input and core: the newest judgment (the latest
+ * date, then the later one; an appeal comes after the first verdict). Map key = JSON [context, input, core] ->
+ * {first, appeal, final}: `first` the first verdict that is no appeal, `appeal` the first appeal, `final` the newest. */
 export function finalGoals(rules, records = readJudged({kind: 'goal'})) {
   const m = new Map()
   for (const r of records) {
     if (r.rules !== rules || !r.core) continue
     const k = JSON.stringify([r.context ?? '', r.input, r.core])
-    const e = m.get(k) ?? {first: null, appeal: null}
+    const e = m.get(k) ?? {first: null, appeal: null, all: []}
     if (r.appeal) e.appeal ??= r; else e.first ??= r
-    e.final = e.appeal ?? e.first
+    e.all.push(r)
     m.set(k, e)
   }
+  for (const e of m.values()) { e.final = e.all[newestIndex(e.all)]; delete e.all }
   return m
 }
 

@@ -18,11 +18,11 @@
 //
 // The target of a message, in this order (the first that exists and that no judge rejected):
 //   1. its label when a judge accepted it or wrote it (accepted_by judge / written): origin judge / written
-//   2. a circuit the registry (annotations/syntax/v1/judged) holds as accepted for the message, also the circuits
+//   2. a circuit the registry (syntax/verdicts) holds as accepted for the message, also the circuits
 //      judges wrote for rejected ones (several: the one equal to spaCy's, else the newest): origin judge
 //   3. its agreement label: origin agreement
-//   4. a plausible label (syntactic/general/odd-sentences, real-word-variants): origin plausible
-//   5. spaCy's circuit (writer of the --spacy files): origin spacy (general for syntactic/general)
+//   4. a plausible label (syntax/train/general/odd-sentences, real-word-variants): origin plausible
+//   5. spaCy's circuit (writer of the --spacy files): origin spacy (general for syntax/train/general)
 //   A message whose only target is a circuit a judge rejected is left out (counted).
 // The split is the one the --sets lines give the same text (train, dev-B, dev-G): dev-B and dev-G stay the same texts,
 // less those no longer in the dataset (counted). A text new since (a spelling correction, a new folder) is train, unless
@@ -55,7 +55,7 @@ const linesOf = file => { const s = createReadStream(file); return createInterfa
 const inc = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n }
 
 // every message of the dataset now, with its label
-const messages = messagesOf(join(dataset, 'syntactic'), true).map(({file, row, text, cells}) => ({file, row, text, label: cells[1] || null, accepted_by: cells[3] || null}))
+const messages = messagesOf(join(dataset, 'syntax/train'), true).map(({file, row, text, cells}) => ({file, row, text, label: cells[1] || null, accepted_by: cells[3] || null}))
 const seen = new Set(); const all = []
 for (const m of messages) if (!seen.has(m.text)) { seen.add(m.text); all.push(m) }
 const spacy = new Map()
@@ -82,7 +82,7 @@ for (const f of ['2026-11-28-corrections.jsonl', '2026-11-28-real-word.jsonl']) 
 }
 const heldOld = text => { const s = oldSplit.get(text); return s === 'dev-B' || s === 'dev-G' || oldExcluded.has(text) || benchSet.has(squash(text)) }
 
-const registry = readRegistry(join(dataset, 'annotations/syntax/v1/judged'))
+const registry = readRegistry(join(dataset, 'syntax/verdicts'))
 const coreOf = (text, sop) => { if (!sop) return null; try { return normalForm(text, sop)?.core ?? null } catch { return null } }
 const verdict = (text, core) => core ? registry.byText.get(text)?.get(core)?.verdict ?? null : null
 

@@ -29,7 +29,7 @@ import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, copyFil
 import {basename, dirname, join, relative, resolve} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {coreOf} from '../../../lib/syntax.mjs'
-import {readArguments, readSample, readJson, writeJson, readJsonl, writeJsonl, messagesOfCsv, writeCsv, readCsv, readOutputs, readRegistry, addToRegistry, lookup,
+import {readArguments, readSample, readJson, writeJson, readJsonl, writeJsonl, messagesOfCsv, writeCsv, readCsv, readOutputs, readRegistry, addToRegistry, writeRegistryLines, lookup,
   readLabels, labelChanges, labelLine, SYNTACTIC_HEADER, SYNTACTIC_VARIANTS_HEADER, variantsOf, isVariant, collectItems, readItems, writeJudging, agreedCircuits, AGREEMENT_KEYS, chooseAudit, agreementFile, readAgreement, readRunVerdicts,
   keepLabelsBefore, readLabelsBefore, tableOf, renderTable, judgingDir, packageRoot, strategyName} from './lib.mjs'
 import {readWritten, rewritingPackets} from './rewrite-check.mjs'
@@ -164,8 +164,8 @@ export function syntacticHeader(rows, header = SYNTACTIC_HEADER) {
 // ---- the folders
 function places(named, recorded = {}) {
   const dataset = resolve(typeof named.dataset === 'string' ? named.dataset : recorded.dataset ?? join(packageRoot, '../webmeet-dataset'))
-  const registryDir = resolve(typeof named.registry === 'string' ? named.registry : join(dataset, 'annotations/syntax/v1/judged'))
-  return {dataset, semantic: join(dataset, 'legacy/semantic'), syntactic: join(dataset, 'syntactic'), registryDir}
+  const registryDir = resolve(typeof named.registry === 'string' ? named.registry : join(dataset, 'syntax/verdicts'))
+  return {dataset, semantic: join(dataset, 'legacy/semantic'), syntactic: join(dataset, 'syntax/train'), registryDir}
 }
 /** The source files of the dataset as they are on disk: [{file: "<tab>/<name>.csv", content}]. */
 function readSources(semantic) {
@@ -361,8 +361,7 @@ function rewritePrepare(roundDir, named) {
 function write(roundDir, named) {
   if (typeof named.tag !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(named.tag)) { console.error('Usage: node tests/benchmark/syntax/round.mjs write <round> --tag <name> [--judge <model>] [--allow-open]\nA tag is made of letters, digits, ".", "_" and "-".'); process.exit(2) }
   const round = readRound(roundDir, named), {where, registry, labels} = round
-  const registryFile = join(where.registryDir, named.tag + '.jsonl')
-  if (existsSync(registryFile)) { console.error(`The registry already holds ${registryFile}: choose another --tag.`); process.exit(1) }
+  const registryFile = where.registryDir
   const problems = [...round.run.problems, ...round.written.problems]
   for (const problem of problems) console.error(problem)
   if (problems.length) { console.error(`${problems.length} format problems in the files the judges wrote: nothing written. Correct the lines and call again.`); process.exit(1) }
@@ -425,9 +424,9 @@ function write(roundDir, named) {
   const unread = round.run.items.filter(item => round.run.verdicts.get(item.text)?.get(item.core)?.by !== 'judge' && fresh(item)).length
   if (unread) console.log(`${unread} circuits of the round still wait for a judge and are not published.`)
   keepLabelsBefore(roundDir, labels, round.texts)
-  if (rows.length) writeJsonl(registryFile, rows)
+  if (rows.length) writeRegistryLines(where.registryDir, rows, {all: true})
   const kinds = {judgeAccepted: rows.filter(row => row.verdict === 'accepted' && row.source !== 'judge').length, judgeRejected: rows.filter(row => row.verdict === 'rejected').length, agreement: agreed.length, written: written.length}
-  console.log(rows.length ? `Registry: ${rows.length} circuits published to ${registryFile}: ${kinds.judgeAccepted} accepted and ${kinds.judgeRejected} rejected by the judge (${judge}), ${kinds.written} written by the judge.` : 'Registry: no judge decided anything new, so nothing is published.')
+  console.log(rows.length ? `Registry: ${rows.length} circuits published to ${registryFile} (run ${named.tag}): ${kinds.judgeAccepted} accepted and ${kinds.judgeRejected} rejected by the judge (${judge}), ${kinds.written} written by the judge.` : 'Registry: no judge decided anything new, so nothing is published.')
   console.log(`Settled by agreement in this round, with no judge: ${kinds.agreement} circuits. They stand in the syntactic files only.`)
   console.log(`Labels: ${change.changes.size} messages get a circuit accepted in this round (${change.first} had no label, ${change.replaced} had another one).`)
   console.log('| Syntactic file | Messages | By agreement | By a judge | Written by a judge | Open | |\n| --- | ---: | ---: | ---: | ---: | ---: | --- |')

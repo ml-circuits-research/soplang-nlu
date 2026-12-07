@@ -5,7 +5,7 @@ import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {rowKey, ANSWERS_FILE} from './core.mjs'
-const base = join(import.meta.dirname, '../../../webmeet-dataset/syntactic')
+const base = join(import.meta.dirname, '../../../webmeet-dataset/syntax/train')
 const dirs = process.argv.slice(2).length ? process.argv.slice(2) : ['general/real-segments', 'general/real-text-qa', 'general/real-segments-pieces', 'general/long-texts', 'general/real-word-variants', 'general/real-turns-pending']
 const answers = new Map()
 for (const l of readFileSync(ANSWERS_FILE, 'utf8').split('\n')) if (l) { const a = JSON.parse(l); answers.set(a.key, a) }

@@ -18,6 +18,7 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {readCsv, defaultRegistryDir} from '../lib.mjs'
 import {validateSyntax} from '../../../../lib/syntax.mjs'
+import {readCache, fullRun} from '../../../../lib/verdict-cache.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../../..')
 const args = process.argv.slice(2), named = {}, files = []
@@ -39,12 +40,12 @@ function examples() {
   const constructions = [['a relation with a marker', /marker=/u], ['a nonfinite clause', /form=nonfinite/u], ['a question', /form=interrogative/u],
 ['a declarative clause', /form=declarative/u], ['a coordination', /syntax\.coordination/u],
     ['a fragment', /form=fragment/u], ['a discourse word', /discourse=/u], ['a negation', /negation=/u], ['a shared verb', /ellipsis=/u]]
-  const picked = new Map(), texts = new Set()
-  for (const name of ['2026-11-28-h2h-general.jsonl', '2026-11-28-fresh-f.jsonl', '2026-11-28-fresh-e.jsonl']) {
-    const file = join(named.registry ? resolve(named.registry) : defaultRegistryDir, name)
-    if (!existsSync(file)) continue
-    for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
-      const v = JSON.parse(line), n = v.text.split(/\s+/u).length
+  const picked = new Map(), texts = new Set(), runs = ['2026-11-28-h2h-general', '2026-11-28-fresh-f', '2026-11-28-fresh-e']
+  const byRun = new Map(runs.map(run => [run, []]))
+  readCache(named.registry ? resolve(named.registry) : defaultRegistryDir, {visit: line => { for (const j of line.judgments) byRun.get(fullRun(j))?.push({text: line.text, ...j}) }})
+  for (const run of runs) {
+    for (const v of byRun.get(run)) {
+      const n = v.text.split(/\s+/u).length
       if (v.verdict !== 'accepted' || !v.judge || n < 8 || n > 16 || texts.has(v.text) || !validateSyntax(v.text, v.sop).valid) continue
       for (const [label, rx] of constructions) if (!picked.has(label) && rx.test(v.sop)) { picked.set(label, {label, text: v.text, sop: v.sop}); texts.add(v.text); break }
     }

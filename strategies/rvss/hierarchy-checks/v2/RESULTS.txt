@@ -3,7 +3,7 @@ Checks behind the third revision of DESIGN.md (rvss), 2026-11-27, read-only on t
 SNAPSHOT
   webmeet-dataset commit 0a01d23 (2026-11-27 22:01:48), syntactic/ unchanged against the working tree at 22:28.
   snapshot-0a01d23.sha1: the 238 CSV files of syntactic/ with their sha1.
-  Extracted with `git archive 0a01d23 syntactic annotations/syntax/v1/judged` (read-only) into the scratch folder
+  Extracted with `git archive 0a01d23 syntactic syntax/verdicts` (read-only) into the scratch folder
   strict-vss/snapshot-0a01d23/ (regenerable); every script below reads it through SYNTACTIC_DIR / REGISTRY_DIR.
   Labels outside the benchmark (eval-results/2026-11-27-syntax-benchmark-random, lowercased, spaces collapsed): 88,106
   (agreement 83,921, judge 4,153, written 32). Holding trees exported: 88,105 (one holding cycle).
@@ -22,7 +22,7 @@ RUN ORDER (S = scratch folder strict-vss; python = /home/salboaie/nlp-venv/bin/p
   (cd $S/flat-0a01d23 && SYNTACTIC_DIR=... node ../../../m0/export.mjs && python .../m0/capacity.py trees.json 256,512,1024) > v2/flat-capacity.out
   node v2/oracle2.mjs > v2/oracle2.out                    base and late conventions, moves with arguments, replay
   node v2/oracle2-diff.mjs > v2/oracle2-diff.out          every failure of both, in v2/oracle2-failures.json
-  REGISTRY_DIR=$S/snapshot-0a01d23/annotations/syntax/v1/judged PAIRS_OUT=$S/h/pairs-0a01d23.json node export-pairs.mjs
+  REGISTRY_DIR=$S/snapshot-0a01d23/syntax/verdicts PAIRS_OUT=$S/h/pairs-0a01d23.json node export-pairs.mjs
   python v2/equiv2.py $S/h/pairs-0a01d23.json 1024 > v2/equiv2.out
 
 RESULTS (0a01d23)

@@ -12,6 +12,7 @@ import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {readCsv, writeCsv} from '../../tests/benchmark/syntax/lib.mjs'
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out eval-results folders
 
 const [out, ...inputs] = process.argv.slice(2)
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
@@ -22,11 +23,11 @@ const walk = dir => readdirSync(dir).sort().flatMap(f => { const p = join(dir, f
 
 // every text of the official benchmark folders and nlu/, as one normalised string (containment) and a set (whole)
 const textsOf = (v, acc) => { if (Array.isArray(v)) v.forEach(x => textsOf(x, acc)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (typeof x === 'string' && /text|message|segment|piece/u.test(k)) acc.push(x); else textsOf(x, acc) } return acc }
-let big = ''; const whole = new Set()
-for (const d of [...readdirSync(join(nlu, 'eval-results')).filter(d => /official/u.test(d)).map(d => join(nlu, 'eval-results', d)), join(data, 'nlu')]) for (const f of walk(d)) {
+const bigs = []; const whole = new Set()   // one normalised string per held-out file (one string for all would pass the length limit of a string)
+for (const d of heldOutPlaces().dirs) for (const f of walk(d)) {
   if (!/\.(json|jsonl|csv|gz|md|txt|tsv)$/u.test(f)) continue
   let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } }
-  const s = c.toString('utf8'); big += norm(s.replace(/\\"/gu, '"').replace(/""/gu, '"'))
+  const s = c.toString('utf8'); bigs.push(norm(s.replace(/\\"/gu, '"').replace(/""/gu, '"')))
   if (/\.jsonl(\.gz)?$/u.test(f)) for (const l of s.split('\n')) { try { for (const t of textsOf(JSON.parse(l), [])) whole.add(norm(t)) } catch {} }
   else if (/\.json(\.gz)?$/u.test(f)) { try { for (const t of textsOf(JSON.parse(s), [])) whole.add(norm(t)) } catch {} }
   else if (f.endsWith('.csv')) { try { const [h, ...rs] = readCsv(s); const at = h.findIndex(x => /text/u.test(x)); if (at >= 0) for (const r of rs) if (r[at]) whole.add(norm(r[at])) } catch {} }
@@ -37,16 +38,16 @@ const hash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) {
 const grams = n => { const w = n.trim().split(' '), out = []; for (let i = 0; i + 4 <= w.length; i++) out.push(hash(w.slice(i, i + 4).join(' '))); return out }
 const addGrams = str => { const w = str.split(' '); for (let i = 0; i + 4 <= w.length; i++) { const h = hash(w.slice(i, i + 4).join(' ')); bits[h >>> 5] |= 1 << (h & 31) } }
 const maybeInside = n => grams(n).every(h => bits[h >>> 5] & (1 << (h & 31)))
-for (let i = 0; i < big.length; i += 1 << 24) { const a = big.lastIndexOf(' ', i) + 1, b = big.indexOf(' ', Math.min(big.length, i + (1 << 24) + 200)); addGrams(big.slice(a, b < 0 ? big.length : b)) }
+for (const big of bigs) for (let i = 0; i < big.length; i += 1 << 24) { const a = big.lastIndexOf(' ', i) + 1, b = big.indexOf(' ', Math.min(big.length, i + (1 << 24) + 200)); addGrams(big.slice(a, b < 0 ? big.length : b)) }
 for (const t of held.joined.split('\u0001')) addGrams(norm(t).trim())
 const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
 function evaluation(t) {
   const s = squash(t), n = norm(t), long = wordsOf(t).length >= 5
   if (held.all.has(s) || whole.has(n) || e2e.includes(n)) return true
-  return long && (e2e.some(x => x.includes(n)) || (maybeInside(n) && (held.joined.includes(s) || big.includes(n))))
+  return long && (e2e.some(x => x.includes(n)) || (maybeInside(n) && (held.joined.includes(s) || bigs.some(big => big.includes(n)))))
 }
 const rowTexts = new Set()
-for (const f of walk(process.env.SEGMENTS ?? join(data, 'syntactic/general/real-segments')).filter(f => f.endsWith('.csv'))) for (const r of readCsv(readFileSync(f, 'utf8')).slice(1)) if (r[0]) rowTexts.add(squash(r[0]))
+for (const f of walk(process.env.SEGMENTS ?? join(data, 'syntax/train/general/real-segments')).filter(f => f.endsWith('.csv'))) for (const r of readCsv(readFileSync(f, 'utf8')).slice(1)) if (r[0]) rowTexts.add(squash(r[0]))
 
 const stats = {input: 0, kept: 0, dropped: {}, repeatsWithOtherCircuit: 0, bySource: {}, byAcceptedBy: {}, byKind: {}, words: {}}
 const drop = why => { stats.dropped[why] = (stats.dropped[why] ?? 0) + 1 }

@@ -1,5 +1,5 @@
 // Builds the text pool for the cutter's training data: long segments (21+ words, and a share of 11-20) of real user
-// turns from webmeet-dataset syntactic/general/real-segments (WildChat, oasst2, GSM8K training texts).
+// turns from webmeet-dataset syntax/train/general/real-segments (WildChat, oasst2, GSM8K training texts).
 // Excluded by text (normalised substring match): every text of the official benchmarks (eval-results/*official*),
 // webmeet-dataset nlu/, and the qa-formaliser end-to-end rows (eval-results/2026-12-05-qa-formaliser measure/dev).
 //   node strategies/cutter/pool.mjs <out.jsonl> [--long=2200] [--mid=500] [--seed=1] [--skip=<earlier pool.jsonl>] [--prefix=t]
@@ -9,6 +9,7 @@ import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out eval-results folders
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
 const args = process.argv.slice(2), opt = (n, d) => +(args.find(a => a.startsWith(`--${n}=`))?.split('=')[1] ?? d)
@@ -16,20 +17,20 @@ const out = args.find(a => !a.startsWith('--')), sopt = n => args.find(a => a.st
 const skip = new Set(sopt('skip') ? readFileSync(sopt('skip'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).text) : [])
 const norm = s => ' ' + s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '
 
-// ---- the excluded texts: one big normalised string ----
+// ---- the excluded texts: one normalised string per held-out file ----
 function files(dir) { const outF = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) outF.push(...files(p)); else outF.push(p) } return outF }
-const excludedDirs = [...readdirSync(join(nlu, 'eval-results')).filter(d => /official/u.test(d)).map(d => join(nlu, 'eval-results', d)), join(data, 'nlu')]
-let big = ''
+const excludedDirs = heldOutPlaces().dirs
+const bigs = []
 for (const d of excludedDirs) for (const f of files(d)) {
   if (!/\.(json|jsonl|csv|gz|md|txt|tsv)$/u.test(f)) continue
   let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } }
-  big += norm(c.toString('utf8').replace(/\\"/gu, '"').replace(/""/gu, '"'))
+  bigs.push(norm(c.toString('utf8').replace(/\\"/gu, '"').replace(/""/gu, '"')))
 }
 const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
-const excluded = t => { const n = norm(t); return big.includes(n) || e2e.some(x => x.includes(n) || n.includes(x)) }
+const excluded = t => { const n = norm(t); return bigs.some(big => big.includes(n)) || e2e.some(x => x.includes(n) || n.includes(x)) }
 
 // ---- the candidates ----
-const seg = join(data, 'syntactic/general/real-segments')
+const seg = join(data, 'syntax/train/general/real-segments')
 const src = new Map(readFileSync(join(seg, 'sources.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => { const o = JSON.parse(l); return [o.row, o] }))
 const cands = [], seen = new Set()
 for (const s of ['wildchat', 'oasst2', 'gsm8k']) for (const f of readdirSync(join(seg, s)).sort()) {

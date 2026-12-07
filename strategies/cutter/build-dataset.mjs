@@ -1,4 +1,4 @@
-// Builds webmeet-dataset/rephrasing/: one JSONL row per text with its words, the cut (pieces and joints), the
+// Builds webmeet-dataset/legacy/rephrasing/: one JSONL row per text with its words, the cut (pieces and joints), the
 // attachments, the standalone forms of the pieces and the writer, split train/dev/test by source turn id (80/10/10 by a
 // hash of the id, so no turn is in two splits). Only answers that pass the code check are kept (every word in exactly
 // one piece or joint, a valid joint and gap, each attach answer names a word of another piece).

@@ -60,21 +60,22 @@ export function drawSample(messages, {seed, share, excluded = new Set()}) {
 }
 
 /**
- * The message files among the files of a commit, as [path in the commit, name used in ids].
- * The messages are the CSV files under `syntactic/` (before 2026-11-28: under `semantic/`, plus `syntactic/general/`), and under `syntactic/general/` (area "general", no semantic file); an id names a file without the first folder. A commit
- * from before the dataset had the folder holds the message files at its root.
+ * The message files among the files of a commit, as [path in the commit, name used in ids]; an id names a file
+ * without its training folder. The eras of the dataset:
+ *   since 2026-12-07  syntax/train/<area>/<name>.csv and syntax/train/general/<name>/NNNN.csv (webmeet-dataset/README.md)
+ *   2026-11-28 to 12-07  the same files under syntactic/ (the commit holds legacy/semantic/)
+ *   before 2026-11-28  semantic/<area>/<name>.csv plus syntactic/general/<name>/NNNN.csv (area "general")
+ *   before the folders  the message files at the root
+ * Held-out messages (syntax/eval/, nlu/ before) are never read.
  */
 export function messageFiles(paths) {
   const csv = paths.filter(path => path.endsWith('.csv')).sort()
-  // since 2026-11-28 the messages are read from syntactic/ (the dataset proper; the semantic layer moved to legacy/semantic/):
-  // syntactic/<area>/<name>.csv and syntactic/general/<name>/NNNN.csv; a commit from before still holds semantic/
-  const semantic = csv.filter(path => path.startsWith('semantic/'))
-  // the general messages (since 2026-11-28) stand in the syntactic layer only: syntactic/general/<name>/NNNN.csv is the area "general"
-  const general = csv.filter(path => path.startsWith('syntactic/general/')).map(path => [path, path.slice('syntactic/'.length)])
-  if (semantic.length) return [...semantic.map(path => [path, path.slice('semantic/'.length)]), ...general]
-  // from 2026-11-28 (the commit holds legacy/semantic/): every message file of syntactic/
-  if (csv.some(path => path.startsWith('legacy/semantic/'))) return csv.filter(path => path.startsWith('syntactic/')).map(path => [path, path.slice('syntactic/'.length)])
-  return csv.filter(path => !/^(syntactic|annotations|tools|nlu)\//u.test(path)).map(path => [path, path])   // nlu/: held out, never read
+  const under = folder => csv.filter(path => path.startsWith(folder)).map(path => [path, path.slice(folder.length)])
+  if (csv.some(path => path.startsWith('syntax/train/'))) return under('syntax/train/')
+  const semantic = under('semantic/')
+  if (semantic.length) return [...semantic, ...under('syntactic/').filter(([, name]) => name.startsWith('general/'))]
+  if (csv.some(path => path.startsWith('legacy/semantic/'))) return under('syntactic/')
+  return csv.filter(path => !/^(syntactic|syntax|annotations|tools|nlu|legacy)\//u.test(path)).map(path => [path, path])
 }
 /** The message files of the dataset as committed at a revision: {commit, files: [{file, content}]}. */
 export function readDataset(dataset, revision = 'HEAD') {

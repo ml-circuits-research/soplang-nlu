@@ -2,32 +2,33 @@
 //   node tests/benchmark/semantic-goal/append-train.mjs <rows.jsonl> --written-by <writer> --accepted-by <judge>
 //        --verdicts <verdicts.jsonl> … [--dry-run]
 //   … --store <run> instead of --verdicts: the acceptances are those of the store of judged circuits
-//        (judged-store.mjs, webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl); `rules` is then the judge's
+//        (judged-store.mjs, webmeet-dataset/semantic-goal/verdicts/ (run <run>)); `rules` is then the judge's
 //        rules as the store names them ("judge-rules <hash>").
 // <rows.jsonl>: one row per line, {source, context, input, goals, syntax?} (for example complete-rows.jsonl of a run).
-// store-train.mjs writes train/ anew from the run folders and so undoes the in-place conversion of relations.mjs;
-// this script only adds rows: it fills the last file of a folder up to 100 rows, then continues the numbering
-// (NNNN.csv). A row with `syntax` goes to train/sentences/<source>/, the others to train/<source>/. Columns as stored:
+// The rows are stored through train-rows.mjs: a row that waits in train/ for its judgment (empty accepted_by) is filled
+// in place; any other row is added at the end of its folder (the last file filled up to 100 rows, then the numbering
+// continues). A row with `syntax` goes to train/sentences/<source>/, the others to train/<source>/. Columns as stored:
 // context, input, goal1 … goalN, written_by, accepted_by, rules, source_id, converted (empty: the rows are already in
 // the form without linking-word keys). A file is widened (empty goal cells) when a new row has more goals.
 //   - every goal must pass the current form check (checkForm of lib/semantic-goal.mjs: no linking-word key, schema
 //     keys, order, values); a failing row is reported and not stored;
 //   - `rules` is the commit stamped on the judge's accepting verdicts of the row's goals (judge.mjs, last verdict of a
 //     goal wins, files in the given order); a row with a goal not accepted there is reported and not stored;
-//   - rows already in train/ (same context and input) or repeated in the input are skipped;
-//   - a row whose input is an input of a benchmark-*/ folder or of real-pending-eval/ stops the script before anything
-//     is written (checked by text);
-//   - source_id: from real-pending/ for real sessions (by context and input), from
-//     syntactic/general/real-segments/sources.jsonl for sentence rows of real-segments (by the SHA-256 of the text);
+//   - rows already judged in train/ (same context and input) or repeated in the input are skipped;
+//   - a row whose input is an input of the eval pool semantic-goal/eval/ stops the script before anything is written
+//     (checked by text);
+//   - source_id: from the waiting row of train/ for real sessions (by context and input), from
+//     syntax/train/general/real-segments/sources.jsonl for sentence rows of real-segments (by the SHA-256 of the text);
 //     otherwise empty.
-import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {existsSync, readFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'
-import {readCsv} from '../syntax/lib.mjs'
-import {datasetRoot} from './sample.mjs'
+import {evalInputs} from './sample.mjs'
 import {readVerdicts, goalKey} from './judge.mjs'
 import {checkForm} from '../../../lib/semantic-goal.mjs'
 import {readJudged} from './judged-store.mjs'
+import {isPending, storeTrainRows, trainRows} from './train-rows.mjs'
+import {SYNTAX_TRAIN, SG_TRAIN} from '../../../lib/dataset-paths.mjs'
 
 const args = process.argv.slice(2)
 const option = name => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] }
@@ -41,18 +42,13 @@ if (!rowsFile || rowsFile.startsWith('--') || !WRITER || !JUDGE || !verdictFiles
 }
 const jsonl = f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const sha = t => createHash('sha256').update(t).digest('hex')
-const quote = v => /[",\n\r]/u.test(v) ? `"${v.replace(/"/gu, '""')}"` : v
 const textKey = (context, input) => JSON.stringify([context ?? '', input])
-const csvFiles = folder => !existsSync(folder) ? [] : readdirSync(folder, {withFileTypes: true})
-  .flatMap(e => e.isDirectory() ? csvFiles(join(folder, e.name)) : e.name.endsWith('.csv') ? [join(folder, e.name)] : [])
-const csvRecords = file => (([h, ...rows]) => rows.filter(r => r.length > 1).map(r => Object.fromEntries(h.map((c, i) => [c, r[i] ?? '']))))(readCsv(readFileSync(file, 'utf8')))
 
-const out = join(datasetRoot, 'train')
-const stored = new Set(csvFiles(out).flatMap(f => csvRecords(f).map(r => textKey(r.context, r.input))))
-const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$|^official-eval$/u.test(n))
-  .flatMap(n => csvFiles(join(datasetRoot, n))).flatMap(f => csvRecords(f).map(r => r.input.trim())))
-const sourceIds = new Map(csvFiles(join(datasetRoot, 'real-pending')).flatMap(f => csvRecords(f).map(r => [textKey(r.context, r.input), r.source_id])))
-const segments = join(datasetRoot, '../syntactic/general/real-segments/sources.jsonl')
+const train = trainRows()
+const stored = new Set(train.filter(r => !isPending(r)).map(r => textKey(r.context, r.input)))
+const held = evalInputs()
+const sourceIds = new Map(train.map(r => [textKey(r.context, r.input), r.source_id]))
+const segments = join(SYNTAX_TRAIN, 'general/real-segments/sources.jsonl')
 const segmentIds = new Map(existsSync(segments) ? jsonl(segments).map(s => [s.sha256, s.source_id]) : [])
 const verdicts = readVerdicts(...verdictFiles)
 if (STORE_RUN) for (const r of readJudged({kind: 'goal'}).filter(r => r.run === STORE_RUN && r.verdict === 'accepted'))
@@ -75,38 +71,14 @@ for (const r of rows) {
   kept.push({...r, context, sourceId, rules: [...new Set(judged.map(v => v.rules ?? '2bd2b84'))].sort().join(' ')})
 }
 
-const groups = new Map()
-for (const r of kept) {
-  const folder = r.syntax ? join('sentences', r.source) : r.source
-  if (!groups.has(folder)) groups.set(folder, [])
-  groups.get(folder).push(r)
-}
 // typed, typed_note: the type conversion of 2026-12-07 (convert-types.mjs); empty for new rows, which are written in the 20 types.
-const TAIL = ['written_by', 'accepted_by', 'rules', 'source_id', 'converted', 'typed', 'typed_note']
-const record = r => ({context: r.context, input: r.input, goals: r.goals, written_by: WRITER, accepted_by: JUDGE, rules: r.rules, source_id: r.sourceId, converted: ''})
-function writeFile(file, records) {
-  const width = Math.max(...records.map(r => r.goals.length))
-  const header = ['context', 'input', ...Array.from({length: width}, (_, k) => `goal${k + 1}`), ...TAIL]
-  const lines = records.map(r => [r.context, r.input, ...Array.from({length: width}, (_, k) => r.goals[k] ?? ''), ...TAIL.map(c => r[c] ?? '')].map(quote).join(','))
-  if (!dry) writeFileSync(file, [header.join(','), ...lines].join('\n') + '\n')
-}
-const report = []
-for (const [folder, list] of [...groups].sort()) {
-  list.sort((a, b) => sha(a.context + '\0' + a.input) < sha(b.context + '\0' + b.input) ? -1 : 1)
-  const dir = join(out, folder)
-  if (!dry) mkdirSync(dir, {recursive: true})
-  const files = existsSync(dir) ? readdirSync(dir).filter(n => /^\d{4}\.csv$/u.test(n)).sort() : []
-  let pending = list.map(record), number = files.length
-  if (files.length) {
-    const last = join(dir, files.at(-1))
-    const old = csvRecords(last).map(r => ({...r, goals: Object.keys(r).filter(c => /^goal\d+$/u.test(c)).map(c => r[c]).filter(Boolean)}))
-    const room = Math.max(0, 100 - old.length)
-    if (room) { writeFile(last, [...old, ...pending.slice(0, room)]); pending = pending.slice(room) }
-  }
-  for (; pending.length; pending = pending.slice(100)) writeFile(join(dir, `${String(++number).padStart(4, '0')}.csv`), pending.slice(0, 100))
-  report.push(`${folder} ${list.length}`)
-}
+const record = r => ({folder: r.syntax ? join('sentences', r.source) : r.source, context: r.context, input: r.input, goals: r.goals,
+  written_by: WRITER, accepted_by: JUDGE, rules: r.rules, source_id: r.sourceId, converted: '', typed: '', typed_note: ''})
+const result = storeTrainRows(kept.map(record), {dryRun: dry})
+const byFolder = {}
+for (const r of kept) { const f = record(r).folder; byFolder[f] = (byFolder[f] ?? 0) + 1 }
+const report = Object.entries(byFolder).sort().map(([f, n]) => `${f} ${n}`)
 const reasons = {}
 for (const s of skipped) { const k = s.reason.split(':')[0]; reasons[k] = (reasons[k] ?? 0) + 1 }
 for (const s of skipped) console.error(`skipped (${s.reason}): ${s.source} | ${s.input.slice(0, 100)}`)
-console.log(`${dry ? '[dry run] ' : ''}${kept.length} of ${rows.length} rows appended -> ${out}: ${report.join(', ')}; skipped ${skipped.length}: ${JSON.stringify(reasons)}`)
+console.log(`${dry ? '[dry run] ' : ''}${kept.length} of ${rows.length} rows stored -> ${SG_TRAIN} (${result.filled} waiting rows filled, ${result.added} added): ${report.join(', ')}; skipped ${skipped.length}: ${JSON.stringify(reasons)}`)

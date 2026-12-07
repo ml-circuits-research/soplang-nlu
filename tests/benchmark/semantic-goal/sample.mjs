@@ -2,17 +2,17 @@
 // drawn the same way without overlap.
 //   node tests/benchmark/semantic-goal/sample.mjs [--batch 1] [--long 40] [--very-long 15] [--medium 30] [--context 30] [--out <file>]
 // Sources, both held out (never used for training):
-//   - the 1,600 real turns of eval-results/2026-12-04-official-2/real/sample.jsonl (inputs without context), from the
+//   - the 1,600 real turns of webmeet-dataset/syntax/eval/real-turns/sample.jsonl (inputs without context), from the
 //     sources wildchat, mtbench, ifeval, ifeval-transfer, oasst2 and gsm8k. Left out: arc (its licence is share-alike;
 //     it waits for a decision) and fixtures;
-//   - the rows of webmeet-dataset/semantic-goal/real-pending-eval/oasst2 that have a context (earlier user turns).
+//   - the rows of webmeet-dataset/semantic-goal/eval/oasst2 that have a context (earlier user turns).
 // Kinds: long (100 words or more; --very-long of them with 300 or more), medium (20 to 99 words), context.
 // Order: every candidate is ranked by the SHA-256 of a fixed salt and its text; within a kind, the sources take turns
 // (round-robin), each giving its next ranked row. Context rows: at most one per conversation (rows with the same first
 // context message) in one batch.
 // Left out: a text that holds a credential or contact details (the patterns of webmeet-dataset/tools/real-turns/select.py),
-// any text that is also an input of webmeet-dataset/semantic-goal/real-pending (the training side; compared by text),
-// and every input already in a benchmark-*/ folder of webmeet-dataset/semantic-goal (so batch 2 never repeats batch 1).
+// any text that is also an input of webmeet-dataset/semantic-goal/train (the training side; compared by text),
+// and every input already in the eval pool webmeet-dataset/semantic-goal/eval (so batch 2 never repeats batch 1).
 // Output: JSON lines {key, kind, source, source_id, words, context, input}; key = the first 16 hex digits of the
 // SHA-256 of context + "\0" + input (rows are found by their text, never by file and row number).
 import {createHash} from 'node:crypto'
@@ -20,10 +20,11 @@ import {existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync} from 'n
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readCsv} from '../syntax/lib.mjs'
+import {REAL_TURNS, SG_EVAL, SG_ROOT, SG_TRAIN} from '../../../lib/dataset-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const packageRoot = join(here, '../../..')
-export const datasetRoot = join(packageRoot, '../webmeet-dataset/semantic-goal')
+export const datasetRoot = SG_ROOT
 const SALT = 'semantic-goal-benchmark-v1'
 const SOURCES = ['wildchat', 'mtbench', 'ifeval', 'ifeval-transfer', 'oasst2', 'gsm8k']
 
@@ -37,7 +38,7 @@ const CONTACT = /[\w.+-]+\s*(?:@|\[at\]|\(at\))\s*[\w-]+\.[\w.-]+|(?<!\w)\+?\d[\
 export const unsafe = text => SECRET.test(text) || CONTACT.test(text)
 
 /** Inputs of every CSV under a folder (recursively). */
-function inputsUnder(folder) {
+export function inputsUnder(folder) {
   const found = new Set()
   if (!existsSync(folder)) return found
   for (const entry of readdirSync(folder, {withFileTypes: true})) {
@@ -49,19 +50,16 @@ function inputsUnder(folder) {
   }
   return found
 }
-/** The rows of a folder of CSV files with the columns context, input, source_id. */
-function rowsUnder(folder) {
+/** The rows of a folder of CSV files with the columns context, input, source_id (and, in the eval pool, origin). */
+export function rowsUnder(folder) {
   return readdirSync(folder).filter(f => f.endsWith('.csv')).sort().flatMap(f => {
     const [header, ...rows] = readCsv(readFileSync(join(folder, f), 'utf8'))
     return rows.filter(r => r.length > 1).map(r => Object.fromEntries(header.map((h, i) => [h, r[i]])))
   })
 }
-// Benchmark inputs already drawn: every folder named benchmark-N.
-export function drawnInputs() {
-  const all = new Set()
-  for (const name of existsSync(datasetRoot) ? readdirSync(datasetRoot) : []) if (/^benchmark-\d+$/u.test(name)) for (const t of inputsUnder(join(datasetRoot, name))) all.add(t)
-  return all
-}
+/** Every input of the eval pool (semantic-goal/eval): held out from every training script, never drawn twice. */
+export const evalInputs = () => inputsUnder(SG_EVAL)
+export const drawnInputs = evalInputs
 
 const rank = (kind, text) => sha(SALT + '\0' + kind + '\0' + text)
 // Texts made from one template (the same first 80 characters, spaces normalised): a copy ranks after every text whose
@@ -90,11 +88,11 @@ function roundRobin(candidates, n, kind, templates) {
 }
 
 export function drawSample({long = 40, veryLong = 15, medium = 30, context = 30} = {}) {
-  const training = new Set([...inputsUnder(join(datasetRoot, 'real-pending'))])
+  const training = inputsUnder(SG_TRAIN)
   const drawn = drawnInputs()
   const allowed = text => !unsafe(text) && !training.has(text.trim()) && !drawn.has(text.trim())
   const seen = new Set()
-  const official = readFileSync(join(packageRoot, 'eval-results/2026-12-04-official-2/real/sample.jsonl'), 'utf8').split('\n').filter(Boolean)
+  const official = readFileSync(REAL_TURNS, 'utf8').split('\n').filter(Boolean)
     .map(line => JSON.parse(line)).filter(r => SOURCES.includes(r.source))
     .filter(r => { const t = r.text.trim(); if (seen.has(t)) return false; seen.add(t); return true })
     .map(r => ({source: r.source, source_id: String(r.source_id), context: '', input: r.text, words: wordCount(r.text)}))
@@ -106,7 +104,7 @@ export function drawSample({long = 40, veryLong = 15, medium = 30, context = 30}
   take(roundRobin(official.filter(r => r.words >= 100 && !used().has(r.input)), long - veryLong, 'long', templates), 'long')
   take(roundRobin(official.filter(r => r.words >= 20 && r.words < 100), medium, 'medium', templates), 'medium')
   // Context rows: held-out oasst2 sessions; one row per conversation.
-  const held = rowsUnder(join(datasetRoot, 'real-pending-eval/oasst2')).filter(r => r.context.trim() && allowed(r.input) && !unsafe(r.context) && !seen.has(r.input.trim()))
+  const held = rowsUnder(join(SG_EVAL, 'oasst2')).filter(r => r.origin === 'real-pending-eval' && r.context.trim() && allowed(r.input) && !unsafe(r.context) && !seen.has(r.input.trim()))
     .sort((a, b) => rank('context', a.context + '\0' + a.input) < rank('context', b.context + '\0' + b.input) ? -1 : 1)
   const threads = new Set()
   for (const r of held) {

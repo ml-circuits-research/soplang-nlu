@@ -1,7 +1,8 @@
 // The evaluation texts that cutter training data must never contain, matched by normalised text (letters and digits,
-// lower case). Sources: webmeet-dataset nlu/, every eval-results folder of an official benchmark (*official*), the
-// public prompts (MT-Bench, ARC-Challenge, IFEval: eval-results/*public-prompts*), every benchmark folder
-// (eval-results/*benchmark*), and the 140 end-to-end rows of eval-results/2026-12-05-qa-formaliser (measure, dev).
+// lower case). Sources: the held-out places of lib/dataset-paths.mjs (heldOutPlaces): every folder named eval of
+// webmeet-dataset (syntax/eval: nlu and the real turns; semantic-goal/eval), every eval-results folder of an official
+// benchmark (*official*), the public prompts (MT-Bench, ARC-Challenge, IFEval), every benchmark folder, the real-segment
+// dev set, and the 140 end-to-end rows of eval-results/2026-12-05-qa-formaliser (measure, dev).
 // From JSON/JSONL files every string value is taken, from CSV every cell; strings that are circuits (start with "@")
 // are skipped.
 //   const ev = loadEvalTexts(); ev.excluded(text) -> reason | null
@@ -13,17 +14,16 @@ import {join, dirname} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'
 
-const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
+const nlu = join(import.meta.dirname, '../..')
 export const norm = s => s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const K = 6
 const hash = s => { let h1 = 0x811c9dc5, h2 = 0x01000193; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519) } return (h1 >>> 0) * 2097152 + ((h2 >>> 0) & 2097151) }
 const shingles = n => { const w = n.split(' '), out = []; for (let i = 0; i + K <= w.length; i++) out.push(hash(w.slice(i, i + K).join(' '))); return out }
 
-export function evalDirs() {
-  const ev = join(nlu, 'eval-results')
-  return [join(data, 'nlu'), ...readdirSync(ev).filter(d => /official|public-prompts|benchmark/u.test(d)).map(d => join(ev, d))]
-}
+/** The held-out folders: every eval folder of the dataset and the held-out folders of eval-results (lib/dataset-paths.mjs). */
+export const evalDirs = () => heldOutPlaces().dirs
 function files(dir) { const o = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) o.push(...files(p)); else o.push(p) } return o }
 function stringsOf(x, out) {
   if (typeof x === 'string') { if (!x.startsWith('@') && /\p{L}/u.test(x)) out.push(x) }

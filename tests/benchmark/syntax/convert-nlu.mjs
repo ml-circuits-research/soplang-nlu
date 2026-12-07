@@ -246,10 +246,10 @@ export function placeValues(text, wires, placements, tokens) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const {named} = readArguments(process.argv.slice(2))
-  const annotations = join(packageRoot, '../webmeet-dataset/annotations')
-  const nluDir = resolve(named.nlu ?? join(annotations, 'nlu/v1/judged'))
+  const legacy = join(packageRoot, '../webmeet-dataset/legacy')
+  const nluDir = resolve(named.nlu ?? join(legacy, 'annotations-nlu-v1/judged'))
   const knowledgeDir = resolve(named.knowledge ?? join(packageRoot, '../sop-knowledge-worlds'))
-  const outFile = resolve(typeof named.out === 'string' ? named.out : join(annotations, 'syntax/v1/reference/reference-nlu-v1.jsonl'))
+  const outFile = resolve(typeof named.out === 'string' ? named.out : join(legacy, 'annotations-syntax-v1/reference/reference-nlu-v1.jsonl'))
   // the old checker, loaded here only: it reads the SOP parser of the knowledge repository
   const {createAnalysisValidator, sourceTokenMatches} = await import('../../../lib/check-analysis.mjs')
   const validate = await createAnalysisValidator({knowledgeDir})

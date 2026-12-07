@@ -32,7 +32,7 @@ const clusters = {},
 const files = Map.groupBy(rows, (row) => row.file)
 const sourceDifferences = []
 for (const [file, sample] of files) {
-  const records = readCsv(readFileSync(join(data, 'syntactic', file), 'utf8'))
+  const records = readCsv(readFileSync(join(data, 'syntax/train', file), 'utf8'))
   for (const {text, row, index, gold} of sample) {
     if (records[row]?.[0] !== text) throw Error('Training source mismatch in ' + file + ' at ' + row)
     if (normalForm(text, records[row][1])?.core !== normalForm(text, gold)?.core) sourceDifferences.push(index)

@@ -7,7 +7,7 @@
 // segmenter's training data (strategies/cutter/eval-texts.mjs: same text, holds or is held by a qa-formaliser
 // measure/dev text, or half of its 6-word runs in evaluation strings). The evaluation strings: every string of
 // eval-texts.mjs evalDirs() (webmeet-dataset nlu/, eval-results/*official*, *public-prompts*, *benchmark*), and also
-// eval-results/*real-segments-dev*, every real segment and real-segment piece of webmeet-dataset syntactic/general
+// eval-results/*real-segments-dev*, every real segment and real-segment piece of webmeet-dataset syntax/train/general
 // (the held-out measurement of the segmenter is a fold of these), the real-turn pool (real-turns-pending), the
 // normalised evaluation list of the real-turn import (.local-data/official/real-import/evaluation-normalized.txt);
 // and labels.mjs loadExcluded() (exact). An excluded segment is left out; when the whole text of a document is
@@ -47,7 +47,7 @@ function stringsOf(x, o) {
 
 /** the evaluation strings (normalised), written once as a loadEvalTexts cache */
 function buildCache() {
-  const ev = join(nlu, 'eval-results'), gen = join(data, 'syntactic/general')
+  const ev = join(nlu, 'eval-results'), gen = join(data, 'syntax/train/general')
   const dirs = [...evalDirs(), ...readdirSync(ev).filter(d => /real-segments-dev/u.test(d)).map(d => join(ev, d)),
     ...['real-segments', 'real-segments-pieces', 'real-turns-pending'].map(d => join(gen, d))]
   const set = new Set()

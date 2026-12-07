@@ -23,7 +23,7 @@ for (const {context, input} of seedRows()) for (const {text} of [...messagesOf(c
   for (const {start, end} of readerInput(text, {segments: true}).segments) parts.add(text.slice(start, end).trim())
 }
 const reader = await createReader({strategy: spacy, device: 'cpu', timeoutMs: 600000})
-const blocks = ['# The syntax circuit of every part of the seed rows of webmeet-dataset/semantic-goal/seed/0001.csv, as the spaCy',
+const blocks = ['# The syntax circuit of every part of the seed rows of webmeet-dataset/semantic-goal/examples/0001.csv, as the spaCy',
   '# reader (strategies/spacy, en_core_web_trf, CPU) wrote it. Written by read-seed-syntax.mjs; each block starts with "> "',
   '# and the part\'s text. A part the reader could not read has no wires.', '']
 try {

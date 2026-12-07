@@ -5,7 +5,7 @@ import {readFileSync, writeFileSync} from 'node:fs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
 const {readLabels, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const [mode, inFile, outFile] = process.argv.slice(2)
-const labels = mode === 'nlu' ? readLabels(root + '../webmeet-dataset/nlu') : readLabels()
+const labels = mode === 'nlu' ? readLabels(root + '../webmeet-dataset/syntax/eval/nlu') : readLabels()
 const out = []
 for (const line of readFileSync(inFile, 'utf8').split('\n')) {
   if (!line.trim()) continue

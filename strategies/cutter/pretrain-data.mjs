@@ -13,14 +13,15 @@ import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordsOf, validateSyntax, parseCircuit} from '../../lib/syntax.mjs'
 import {loadEvalTexts} from './eval-texts.mjs'
+import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out eval-results folders
 
-const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntactic')
+const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntax/train')
 const args = process.argv.slice(2), sopt = n => args.find(a => a.startsWith(`--${n}=`))?.split('=')[1]
 const out = args.find(a => !a.startsWith('--')), N = +(sopt('n') ?? 200000)
 const norm = s => ' ' + s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '
 function files(dir) { const o = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) o.push(...files(p)); else o.push(p) } return o }
 const excluded = new Set()
-for (const d of [...readdirSync(join(nlu, 'eval-results')).filter(x => /official/u.test(x)).map(x => join(nlu, 'eval-results', x)), join(data, 'nlu')])
+for (const d of heldOutPlaces().dirs)
   for (const f of files(d)) { if (!/\.(json|jsonl|csv|gz|tsv)$/u.test(f)) continue; let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } } const t = c.toString('utf8'); for (const m of t.matchAll(/"((?:[^"\\]|\\.)*)"/gu)) excluded.add(norm(m[1])); for (const line of t.split('\n')) excluded.add(norm(line)); for (const row of readCsv(t)) { excluded.add(norm(row[0] ?? '')); excluded.add(norm(row[1] ?? '')) } }
 for (const f of ['measure.jsonl', 'dev.jsonl']) for (const l of readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
 for (const f of (sopt('pools') ?? '').split(',').filter(Boolean)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))

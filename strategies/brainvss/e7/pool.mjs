@@ -20,7 +20,7 @@ const [mode, inFile, poolFile, circFile] = process.argv.slice(2)
 const FF = root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/', NL = root + 'eval-results/2026-11-29-nlu-benchmark/'
 const spacy = new Map(readJsonl(mode === 'nlu' ? NL + 'spacy.jsonl' : FF + 'spacy.jsonl').map(r => [r.text, r.sop]))
 const rvss = new Map(readJsonl(mode === 'nlu' ? NL + 'rvss.jsonl' : root + '.local-data/brainvss/b3/rvss-nf.jsonl').map(r => [r.text, r.sop]))
-const labels = mode === 'nlu' ? readLabels(root + '../webmeet-dataset/nlu') : readLabels()
+const labels = mode === 'nlu' ? readLabels(root + '../webmeet-dataset/syntax/eval/nlu') : readLabels()
 const registry = readRegistry()
 const pool = openSync(poolFile, 'w'), circ = openSync(circFile, 'w')
 const stats = {messages: 0, cands: 0, withAccepted: 0, labelled: {1: 0, 0: 0, '-1': 0}}

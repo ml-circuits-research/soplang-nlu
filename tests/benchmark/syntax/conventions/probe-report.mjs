@@ -22,7 +22,7 @@ const groups = Object.entries(json('clusters.json'))
   .filter(([, c]) => c.occurrences >= 15)
   .sort((a, b) => b[1].occurrences - a[1].occurrences || a[0].localeCompare(b[0]))
 const qualifying = new Set(groups.map(([k]) => k)),
-  split = (row) => row.file.split('/')[0],
+  split = (row) => (row.file.startsWith('syntax/eval/') ? 'nlu' : 'syntactic'),   // syntax/eval/nlu or syntax/train
   rowId = (row) => row.file + '#' + row.r
 const fmt = (n) => n.toLocaleString('en-US'),
   pct = (n, d) => ((100 * n) / d).toFixed(2) + '%',
@@ -260,7 +260,7 @@ add(
     fmt(counts.stats.census.files) +
     ' CSVs and all ' +
     fmt(counts.stats.census.rows) +
-    ' rows under syntactic/. Each populated primary circuit supplied observations. ' +
+    ' rows under syntax/train/. Each populated primary circuit supplied observations. ' +
     fmt(counts.stats.census.blank) +
     ' blank primary cells cast no vote. ' +
     counts.stats.census.invalid +

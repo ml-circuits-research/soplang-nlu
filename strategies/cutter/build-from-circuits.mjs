@@ -20,7 +20,7 @@ import {cutFromCircuit, roundTrip, rowOf} from './cut-from-circuit.mjs'
 import {loadEvalTexts, norm} from './eval-texts.mjs'
 import {splitOf} from './build-dataset.mjs'
 
-const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntactic')
+const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntax/train')
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const out = opt('out', join(nlu, '.local-data/cutter/from-circuits/data')), LONG = +opt('long', 140000), SHORT = +opt('short', 60000)
 let seed = +opt('seed', 7); const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648

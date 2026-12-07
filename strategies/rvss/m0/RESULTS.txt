@@ -1,5 +1,5 @@
 M0 measurements for strict-vss (2026-11-27). Scripts in this folder; data: the labels of
-webmeet-dataset/syntactic outside the benchmark (eval-results/2026-11-27-syntax-benchmark-random),
+webmeet-dataset/syntax/train outside the benchmark (eval-results/2026-11-27-syntax-benchmark-random),
 81,870 messages. Run order: node stats.mjs > stats.out; node export.mjs (writes trees.json, 81,714
 trees, kept in scratch, regenerable); python capacity.py trees.json 256,512,1024,2048;
 python soft.py trees.json 2048,4096; node rehead.mjs (needs trees.json); node roundtrip.mjs; node reg.mjs.
@@ -31,7 +31,7 @@ python soft.py trees.json 2048,4096; node rehead.mjs (needs trees.json); node ro
    81,870 labels; 156 cannot be encoded (two parents of one inner wire); writer errors 0;
    core equal 81,681 = 99.77%. This is the ceiling of any per-word readout through this convention.
 
-5. reg.mjs: registry of judged circuits (webmeet-dataset/annotations/syntax/v1/judged).
+5. reg.mjs: registry of judged circuits (webmeet-dataset/syntax/verdicts).
    inside the benchmark: 3,459 accepted, 2,743 rejected (1,645 messages): never used for training.
    outside: 5,110 accepted, 1,431 rejected (4,896 messages; 389 messages have both).
 

@@ -40,7 +40,7 @@ for await (const line of linesOf(rewritten)) {
   now.set(r.text, r); silver.push({text: r.text, file: r.file, row: r.row, sop: r.sop, error: r.error, ms: r.ms ?? null})
 }
 gz('spacy-silver.jsonl.gz', silver); silver.length = 0
-const registry = readRegistry(join(dataset, 'annotations/syntax/v1/judged'))
+const registry = readRegistry(join(dataset, 'syntax/verdicts'))
 const core = (text, sop) => { try { return normalForm(text, sop)?.core ?? null } catch { return null } }
 const bucket = n => n < 10 ? '<10' : n < 25 ? '10-24' : n < 40 ? '25-39' : '40+'
 const count = {lines: 0, dropped: 0, droppedExamples: [], written: {}, core: {}, total: {}, judged: {}}

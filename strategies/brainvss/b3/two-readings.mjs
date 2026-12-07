@@ -1,4 +1,4 @@
-// brainVSS: the two-reading rule on fresh f against the current labels (readLabels on webmeet-dataset/syntactic).
+// brainVSS: the two-reading rule on fresh f against the current labels (readLabels on webmeet-dataset/syntax/train).
 // One reading when spaCy's circuit (fresh-f spacy.jsonl) and the rVSS circuit have the same normal-form core, else both
 // (an invalid or missing circuit is no reading). Per area (general = id starting with "general/"): exact of the rVSS
 // circuit alone, exact of spaCy alone, the share of messages whose label is among the readings, the error rate of the

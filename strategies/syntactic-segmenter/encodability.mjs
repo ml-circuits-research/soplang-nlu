@@ -11,7 +11,7 @@ import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordLabels, rebuild, coreOf, stripFlag, files} from './labels.mjs'
 import {derivePiece, wiresOf, roundTrip} from '../cutter/cut-from-circuit.mjs'
 
-const nlu = join(import.meta.dirname, '../..'), syn = join(nlu, '../webmeet-dataset/syntactic')
+const nlu = join(import.meta.dirname, '../..'), syn = join(nlu, '../webmeet-dataset/syntax/train')
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const every = +opt('every', 40)
 const res = {}, examples = []

@@ -30,15 +30,15 @@ def packed(rows):
 def create_plan(inventory, dataset, queue, reserved_only, group_rows, source_file, exclude_source, raw, split_difficulty):
     manifest = json.loads((inventory / "manifest.json").read_text())
     revision = git(dataset, "rev-parse", "HEAD").strip()
-    native_paths = git(dataset, "ls-tree", "-r", "--name-only", revision, "--", "annotations/nlu/v1").splitlines()
+    native_paths = git(dataset, "ls-tree", "-r", "--name-only", revision, "--", "legacy/annotations-nlu-v1").splitlines()
     approved = set()
     for path in native_paths:
-        if not re.match(r"annotations/nlu/v1/(readings|batches/[^/]+)\.jsonl$", path):
+        if not re.match(r"legacy/annotations-nlu-v1/(readings|batches/[^/]+)\.jsonl$", path):
             continue
         approved.update(json.loads(line)["text"] for line in
                         git(dataset, "show", f"{revision}:{path}").split("\n") if line)
     for path in native_paths:
-        if not re.match(r"annotations/nlu/v1/(?:conversions|raw-conversions)/(?:vibe|sol)/[^/]+\.jsonl\.gz$", path):
+        if not re.match(r"legacy/annotations-nlu-v1/(?:conversions|raw-conversions)/(?:vibe|sol)/[^/]+\.jsonl\.gz$", path):
             continue
         blob = subprocess.check_output(["git", "-C", dataset, "show", f"{revision}:{path}"])
         for row in (json.loads(line) for line in gzip.decompress(blob).decode().split("\n") if line):
@@ -199,7 +199,7 @@ def main():
             if not converted and not a.raw:
                 raise ValueError(f"No eligible readings in {key}; inspect backend output before continuing")
             status = "raw" if a.raw else "static-pass"
-            output = Path("annotations/nlu/v1") / ("raw-conversions" if a.raw else "conversions") / a.backend / (key + ".jsonl.gz")
+            output = Path("legacy/annotations-nlu-v1") / ("raw-conversions" if a.raw else "conversions") / a.backend / (key + ".jsonl.gz")
             payload = packed({"id": r["id"], "text": r["text"], "status": status if r["readings"] else "rework",
                               "readings": [c["sop"] for c in r["readings"]], "problems": r.get("problems", []),
                               "sourceRevision": plan["sourceRevision"], "model": model,

@@ -2,7 +2,7 @@
 // meaning. It reads NO text with a syntax reader: every part comes from the syntax cache written by the draft-0 run
 // (<out>/syntax-cache.jsonl, spaCy en_core_web_trf on the CPU); a part that is not in the cache is counted as unread.
 //   node tests/benchmark/semantic-goal/real-sample.mjs [label] [--out .local-data/semantic-goal/real-sample-1]
-// Sample (<out>/sample.jsonl, written by the draft-0 run): 300 rows of webmeet-dataset/semantic-goal/real-pending,
+// Sample (<out>/sample.jsonl, written by the draft-0 run): 300 rows of webmeet-dataset/semantic-goal/train,
 // 100 GSM8K, 100 WildChat, 50 + 50 OpenAssistant (empty and non-empty context); real-pending-eval is never read.
 // Writes <out>/goals.<label>.jsonl, <out>/counts.<label>.json and <out>/reading.<label>.md (30 goals for reading).
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'

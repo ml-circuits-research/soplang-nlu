@@ -17,7 +17,7 @@ import {stripFlag} from '../cutter/cut-from-circuit.mjs'
 import {wordLabels, loadExcluded, norm, files} from './labels.mjs'
 import {rowKey, loadAnswers, ANSWERS_FILE, checkColumn} from '../links-column/core.mjs'
 
-const nlu = join(import.meta.dirname, '../..'), syn = join(nlu, '../webmeet-dataset/syntactic')
+const nlu = join(import.meta.dirname, '../..'), syn = join(nlu, '../webmeet-dataset/syntax/train')
 const out = process.argv[2]
 if (!out) { console.error('usage: links-data.mjs <out.jsonl>'); process.exit(1) }
 const answers = loadAnswers(readFileSync(ANSWERS_FILE, 'utf8').split('\n'))

@@ -8,13 +8,14 @@
 // each baseline come from the store of judged circuits (judged-store.mjs), the goals under the judge's rules given by
 // --rules (default: judge-rules.md, the twenty types).
 // Writes <out-dir>/report.json and prints it.
-import {existsSync, readFileSync, writeFileSync} from 'node:fs'
+import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {goalCore, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {readCsv} from '../syntax/lib.mjs'
 import {overlap} from './overlap.mjs'
 import {asRefVerdict, asWireVerdict, goalKey, readJudged, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
+import {SG_EVAL} from '../../../lib/dataset-paths.mjs'
 
 const argv = process.argv.slice(2), ri = argv.indexOf('--rules'), rulesFile = ri >= 0 ? argv.splice(ri, 2)[1] : undefined
 const [outArg, sampleFile, readersArg = 'spacy,brainvss,gold'] = argv
@@ -28,11 +29,13 @@ const sample = new Map(jsonl(resolve(sampleFile)).map(r => [(r.context ?? '') + 
 const gold = new Map(jsonl(join(out, 'syntax.gold.0.jsonl')).map(r => [r.text, !!r.sop]))
 // rows whose every piece (context and input) has a judged syntax label: from the gold baseline's lack of read errors
 const goldRows = new Set(jsonl(join(out, 'baseline.gold.jsonl')).filter(r => !r.error).map(r => r.context + '\0' + r.input))
-// the written (and judged) circuits of benchmark 1, by row
+// the written (and judged) circuits of the eval rows with origin benchmark-1, by row
 const written = new Map()
 {
-  const [h, ...body] = readCsv(readFileSync(resolve(new URL('../../../../webmeet-dataset/semantic-goal/benchmark-1/0001.csv', import.meta.url).pathname), 'utf8'))
-  for (const r of body.filter(r => r.length > 1)) written.set(r[h.indexOf('context')] + '\0' + r[h.indexOf('input')], r.filter((c, k) => h[k].startsWith('goal') && c.trim()))
+  for (const f of readdirSync(SG_EVAL, {recursive: true}).filter(f => f.endsWith('.csv')).map(f => join(SG_EVAL, f))) {
+  const [h, ...body] = readCsv(readFileSync(f, 'utf8'))
+  for (const r of body.filter(r => r.length > 1 && r[h.indexOf('origin')] === 'benchmark-1')) written.set(r[h.indexOf('context')] + '\0' + r[h.indexOf('input')], r.filter((c, k) => h[k].startsWith('goal') && c.trim()))
+  }
 }
 const lengthBand = w => w < 20 ? '1-19' : w < 100 ? '20-99' : w < 300 ? '100-299' : '300+'
 const pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null

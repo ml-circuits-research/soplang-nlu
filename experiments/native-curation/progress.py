@@ -11,7 +11,7 @@ p.add_argument('inventory',type=Path)
 args=p.parse_args()
 def git(*cmd):return subprocess.check_output(['git','-C',args.dataset,*cmd])
 revision=git('rev-parse','HEAD').decode().strip()
-files=git('ls-tree','-r','--name-only',revision,'--','annotations/nlu/v1/batches').decode().splitlines()
+files=git('ls-tree','-r','--name-only',revision,'--','legacy/annotations-nlu-v1/batches').decode().splitlines()
 counts=Counter()
 for path in files:
     if not path.endswith('.jsonl'):continue

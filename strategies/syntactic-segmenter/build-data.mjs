@@ -18,7 +18,7 @@ import {loadEvalTexts} from '../cutter/eval-texts.mjs'
 import {splitOf} from '../cutter/build-dataset.mjs'
 import {wordLabels, loadExcluded, norm, files} from './labels.mjs'
 
-const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntactic')
+const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntax/train')
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const out = args.find(a => !a.startsWith('--'))
 const all = files(syn).filter(f => f.endsWith('.csv') && !/\/(long-texts|real-turns-pending)\//u.test(f)).sort()

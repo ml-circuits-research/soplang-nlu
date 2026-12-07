@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {readCsv} from '../../benchmark/syntax/lib.mjs'
 export {messagesOf} from '../../../lib/goal-session.mjs'
 
-export const seedFile = new URL('../../../../webmeet-dataset/semantic-goal/seed/0001.csv', import.meta.url)
+export const seedFile = new URL('../../../../webmeet-dataset/semantic-goal/examples/0001.csv', import.meta.url)
 
 /** [{row, context, input, goals: [sop]}], row counted from 1. A goal converted to the 20 wire types and accepted by
  * the judge (column `typed`, tests/benchmark/semantic-goal/convert-types.mjs) is read in its converted form. */

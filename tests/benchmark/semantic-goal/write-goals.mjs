@@ -22,9 +22,10 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {readCsv} from '../syntax/lib.mjs'
 import {checkForm, validateGoals} from '../../../lib/semantic-goal.mjs'
+import {SG_EXAMPLES} from '../../../lib/dataset-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../..')
-const SEED_ROWS = [1, 3, 4, 5, 8, 9, 10, 11, 12, 13, 20, 22]   // rows of seed/0001.csv (0 = first after the header)
+const SEED_ROWS = [1, 3, 4, 5, 8, 9, 10, 11, 12, 13, 20, 22]   // rows of examples/0001.csv (0 = first after the header)
 
 export function head() {
   const rules = readFileSync(join(here, 'judge-rules.md'), 'utf8')
@@ -32,7 +33,7 @@ export function head() {
   const settled = form.slice(form.indexOf('## Settled cases'), form.indexOf('## Questions')).trim()
   const schema = readFileSync(join(packageRoot, 'schemas/semantic-goal/schema.sop'), 'utf8')
   const keys = [...schema.matchAll(/^@semantic-goal\.wire\.\S+ core\.slot of=semantic-goal\.wire key=(\S+)/gmu)].map(m => m[1])
-  const [h, ...seed] = readCsv(readFileSync(join(packageRoot, '../webmeet-dataset/semantic-goal/seed/0001.csv'), 'utf8'))
+  const [h, ...seed] = readCsv(readFileSync(join(SG_EXAMPLES, '0001.csv'), 'utf8'))
   const seedShots = SEED_ROWS.map(i => seed[i]).filter(Boolean).map(r => ({context: r[0], input: r[1], goals: r.slice(2).filter(Boolean)}))
   const composed = readFileSync(join(here, 'writer-examples.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
   return `You write goal circuits of the semantic-goal layer: for the user's new text (input), read with the earlier messages of the session (context), one circuit for each thing the user stated or asked, in the form below. Below are the RULES of the form, the SETTLED CASES (one rule each), the KEYS of the schema in their required order, EXAMPLES, then ROWS as JSON lines {n, context, input} (some rows also give "syntax": an accepted syntax circuit of the input, to show how its words relate; write nothing of it into your answer).

@@ -15,7 +15,7 @@ Left out by source id (whole conversation / tree / row):
     tools/real-turns/select.py: sha256('official-real-2\\0wildchat\\0<hash>')[:8] mod 10 == 0), on every shard;
   - oasst2 validation (the real-turn evaluation split), GSM8K test (its evaluation split);
   - every 32-hex id, UUID and GSM8K row id ('train/N') written anywhere in the evaluation and real-text folders
-    (webmeet-dataset nlu/, syntactic/general/real-*; soplang-nlu eval-results/*official*, *benchmark*,
+    (webmeet-dataset nlu/, syntax/train/general/real-*; soplang-nlu eval-results/*official*, *benchmark*,
     *public-prompts*, *real-segments-dev*, 2026-12-05-qa-formaliser): the measured real segments come from these turns.
 
   python -I pretrain-extract.py --out .local-data/segmenter-pretrain/docs
@@ -38,7 +38,9 @@ GSM = re.compile(r'(?<![\w/])(train|test)/(\d+)(?!\d)')
 
 def ref_dirs():
     ev = NLU / 'eval-results'
-    out = [DATA / 'nlu'] + sorted(p for p in (DATA / 'syntactic/general').iterdir() if p.name.startswith('real-'))
+    # every folder named eval of the dataset (the rule of lib/dataset-paths.mjs), the real-text sets, the held-out
+    # eval-results folders (HELD_OUT_OUTSIDE of lib/dataset-paths.mjs)
+    out = [DATA / 'syntax/eval', DATA / 'semantic-goal/eval'] + sorted(p for p in (DATA / 'syntax/train/general').iterdir() if p.name.startswith('real-'))
     out += sorted(p for p in ev.iterdir() if re.search(r'official|benchmark|public-prompts|real-segments-dev', p.name))
     out.append(ev / '2026-12-05-qa-formaliser')
     return out

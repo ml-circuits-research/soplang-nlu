@@ -6,15 +6,15 @@
 //     --per-area files each; general/: --general files); half = dev | test by a hash of the file
 //   node ... make-texts.mjs sample <out.jsonl> --run <run folder> [--seed s] [--min 40] [--max 60] [--sample <file>] [--labels <dir>] [--name <id prefix>]
 //     the run's fresh random sample (sample.json.gz, or --sample <file>), messages in a random order, 40 to 60 per text;
-//     labels found by text in the syntactic files (or in --labels <dir>, such as webmeet-dataset/nlu: only that folder is read)
+//     labels found by text in the syntactic files (or in --labels <dir>, such as webmeet-dataset/syntax/eval/nlu: only that folder is read)
 //   node ... make-texts.mjs rows <out.jsonl> --dir <folder> --prefix <id prefix>
 //     every row of every CSV file under <folder> as one text of one message, with its label (the official benchmark's
-//     100 held-out long texts: --dir webmeet-dataset/nlu/long-texts --prefix nlu/long-texts); id <prefix>/<file>#<row>
+//     100 held-out long texts: --dir webmeet-dataset/syntax/eval/nlu/long-texts --prefix nlu/long-texts); id <prefix>/<file>#<row>
 //   node ... make-texts.mjs units <out.jsonl> --rows <long/rows.json of an official run> [--kind document]
 //     every text (unit) of that kind as one text, its rows joined in order (the official benchmark's 5 held-out
 //     documents, read whole: the rows of documents.jsonl, paragraphs with row false left out); id = the unit
 //   node ... make-texts.mjs long <out.jsonl>
-//     the long texts of syntactic/general/long-texts/ (read only), one text per file, rows joined (no labels yet)
+//     the long texts of syntax/train/general/long-texts/ (read only), one text per file, rows joined (no labels yet)
 //
 // A message that does not end with a final mark gets "." before it is joined (a line break would be invisible to the
 // reader: gaps keep punctuation only); a mark is no word, so its label stays valid. Every line carries what the rvss

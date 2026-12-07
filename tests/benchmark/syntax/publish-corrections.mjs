@@ -2,19 +2,18 @@
 //   node tests/benchmark/syntax/publish-corrections.mjs <run-folder> --tag <name> --judge <model> [--dry]
 // Run it after judge-publish.mjs. <run-folder>/judging/corrections-<k>.jsonl holds {n, sop[, grade]} for row n of
 // packet-<k>.jsonl ({n, text, sop}). Every corrected circuit valid for its text goes into the registry as an accepted
-// line (source "judge") in a new file <tag>.jsonl, so training sees it. It is added to the variants of its message
+// judgment (source "judge", run <tag>) of the verdict cache, so training sees it. It is added to the variants of its message
 // (accepted_by "written", source "judge"; addVariant in lib.mjs; a message may have up to three acceptable circuits):
 // a message with no label gets it as its label; a primary label a judge accepted or wrote (accepted_by judge or
 // written) stays and the correction is appended as a variant while the message has fewer than three; a primary label
 // settled by agreement is replaced, and stays as a variant unless the registry holds it as rejected.
 import {existsSync, readdirSync} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {readArguments, readJsonl, writeJsonl, readLabels, writeLabels, addVariant, normalForm, readRegistry, lookup, defaultRegistryDir, defaultSyntacticDir} from './lib.mjs'
+import {readArguments, readJsonl, writeRegistryLines, readLabels, writeLabels, addVariant, normalForm, readRegistry, lookup, defaultRegistryDir, defaultSyntacticDir} from './lib.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
 if (!words[0] || typeof named.tag !== 'string' || typeof named.judge !== 'string') { console.error('Usage: publish-corrections.mjs <run-folder> --tag <name> --judge <model> [--dry]'); process.exit(2) }
-const judging = join(resolve(words[0]), 'judging'), file = join(defaultRegistryDir, named.tag + '.jsonl')
-if (existsSync(file)) { console.error(`${file} exists: choose another --tag.`); process.exit(1) }
+const judging = join(resolve(words[0]), 'judging')
 const labels = readLabels(defaultSyntacticDir), registry = readRegistry(defaultRegistryDir)
 const lines = [], changes = new Map(), seen = new Set()
 const stat = {corrections: 0, invalid: 0, gone: 0, inRegistry: 0, newLabels: 0, replacedAgreement: 0, addedAsVariant: 0, same: 0, full: 0}
@@ -36,6 +35,6 @@ for (const name of readdirSync(judging).filter(n => /^corrections-\d+\.jsonl$/u.
 }
 console.log(stat)
 if (named.dry) process.exit(0)
-writeJsonl(file, lines)
+writeRegistryLines(defaultRegistryDir, lines, {all: true})
 const w = writeLabels(labels, new Map([...changes].map(([text, line]) => [text, {...line, extra: line.extra ?? []}])))
-console.log(`registry ${lines.length} lines -> ${file}; label rows written ${w.rows} in ${w.files.length} files; missing ${w.missing.length}`)
+console.log(`registry ${lines.length} judgments (run ${named.tag}); label rows written ${w.rows} in ${w.files.length} files; missing ${w.missing.length}`)

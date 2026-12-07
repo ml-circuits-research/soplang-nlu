@@ -1,4 +1,4 @@
-// The parts of the official benchmark that need no process and no judge: the messages of webmeet-dataset/nlu/, the
+// The parts of the official benchmark that need no process and no judge: the messages of webmeet-dataset/syntax/eval/nlu/, the
 // seeded draw, the readings of a message (1-3 circuits), the circuit of one message inside a joined text, the
 // two-reading combination and the scores. run-official.mjs uses them; tests/official-benchmark.test.mjs tests them.
 import {createHash} from 'node:crypto'

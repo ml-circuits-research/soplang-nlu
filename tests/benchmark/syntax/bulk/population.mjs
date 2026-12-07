@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Bulk labelling of syntactic/general, step 0: the population and the order in which the readers run.
+// Bulk labelling of syntax/train/general, step 0: the population and the order in which the readers run.
 //   node tests/benchmark/syntax/bulk/population.mjs [--seed bulk-general-2026-11-29] [--first 1000] [--chunk 25000]
-// Population: every message of webmeet-dataset/syntactic/general/ without a label (empty sop cell). Messages are
+// Population: every message of webmeet-dataset/syntax/train/general/ without a label (empty sop cell). Messages are
 // found by text; nlu/ and legacy/ are never read. Every message gets a random rank (sha256 of seed and text). The
 // first --first messages of every corpus by rank form chunk 00 (the calibration candidates: a simple random sample of
 // every corpus), the rest follow by rank in chunks of --chunk. Both readers run in this order, so the calibration
@@ -24,7 +24,7 @@ export const out = packageRoot + '/.local-data/bulk-general'
 export const rankOf = (text, s = seed) => createHash('sha256').update(s + '\u0000' + text).digest('hex')
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  const dir = packageRoot + '/../webmeet-dataset/syntactic/general'
+  const dir = packageRoot + '/../webmeet-dataset/syntax/train/general'
   const seen = new Set(), messages = []
   for (const file of csvFilesOf(dir)) {
     const [header, ...records] = readCsv(readFileSync(join(dir, file), 'utf8'))

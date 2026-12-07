@@ -1,6 +1,6 @@
 // The official benchmark of the SOP Lang syntax readers (owner's definition of 2026-11-29; docs/validation/official-benchmark.md).
 // One run, one seed, one folder eval-results/<date>-official-<seed>/, three parts:
-//   sample  a fresh random 10% of webmeet-dataset/nlu/ (16,000 held-out messages, Codex labels, never trained on)
+//   sample  a fresh random 10% of webmeet-dataset/syntax/eval/nlu/ (16,000 held-out messages, Codex labels, never trained on)
 //   concat  10% of that sample joined into about 8 long texts of 15-25 messages, read by streaming with safe cuts
 //   long    the 100 fixed held-out long texts of nlu/long-texts/ (263 rows): the 95 paragraphs one row each; the 5
 //           documents (168 rows) read whole like a joined text (rows joined in order, mapped back to the rows, linked
@@ -60,7 +60,7 @@ import {addNluVariant, PARTS, nluMessages, longTexts, drawShare, sopsOfRow, read
 
 const here = dirname(fileURLToPath(import.meta.url))
 const syntaxDir = join(here, '..'), longtextDir = join(syntaxDir, 'longtext')
-const dataset = resolve(packageRoot, '../webmeet-dataset'), nluDir = join(dataset, 'nlu')
+const dataset = resolve(packageRoot, '../webmeet-dataset'), nluDir = join(dataset, 'syntax/eval/nlu')
 const PYTHON = process.env.OFFICIAL_PYTHON ?? '/home/salboaie/nlp-venv/bin/python'
 const SHARE = 0.1, CONCAT_SHARE = 0.1, CONCAT_MIN = 15, CONCAT_MAX = 25
 const JUDGE_MODEL = 'gpt-6.2-sol'
@@ -107,7 +107,7 @@ const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, {stdio: 'inherit', ...options, env: {...process.env, CUDA_VISIBLE_DEVICES: '', OMP_NUM_THREADS: '1', ...options.env}})
   if (result.status !== 0) throw new Error(`${command} ${args[0]} ended with ${result.status ?? result.signal}`)
 }
-const datasetCommit = () => spawnSync('git', ['-C', dataset, 'log', '-1', '--format=%H', '--', 'nlu'], {encoding: 'utf8'}).stdout.trim()
+const datasetCommit = () => spawnSync('git', ['-C', dataset, 'log', '-1', '--format=%H', '--', 'syntax/eval/nlu'], {encoding: 'utf8'}).stdout.trim()
 
 // ---------------------------------------------------------------- prepare
 function prepare() {
@@ -117,7 +117,7 @@ function prepare() {
     writeFileSync(files.sample, gzipSync(JSON.stringify(sample.map(({id, text}) => ({id, text})))))
     const bySource = {}
     for (const m of sample) bySource[m.source] = (bySource[m.source] ?? 0) + 1
-    writeJson(files.lock, {seed, share: SHARE, messages: sample.length, of: all.length, bySource, dataset: 'webmeet-dataset/nlu (every folder but long-texts)', commit: datasetCommit(),
+    writeJson(files.lock, {seed, share: SHARE, messages: sample.length, of: all.length, bySource, dataset: 'webmeet-dataset/syntax/eval/nlu (every folder but long-texts)', commit: datasetCommit(),
       drawn: today, how: `the first ${SHARE * 100}% of the messages ordered by sha256("official\\0<seed>\\0<text>"), kept in folder and file order`,
       sampleSha256: createHash('sha256').update(JSON.stringify(sample.map(m => m.id))).digest('hex'), tool: 'tests/benchmark/syntax/official/run-official.mjs'})
     log(`sample: ${sample.length} of ${all.length} messages`)
@@ -499,10 +499,10 @@ function publish() {
     added++
   }
   const written = changes.size ? writeLabels(labels, changes) : {rows: 0, files: [], missing: []}
-  const report = {published: today, added, full, unlabelled, rows: written.rows, files: written.files.map(f => 'nlu/' + f), missing: written.missing.length}
+  const report = {published: today, added, full, unlabelled, rows: written.rows, files: written.files.map(f => 'syntax/eval/nlu/' + f), missing: written.missing.length}
   writeJson(join(runDir, 'judging/published.json'), report)
   log(`publish: ${added} variants added in ${written.files.length} files of nlu/ (${full} messages already had three variants; ${unlabelled} accepted circuits of unlabelled messages kept in the run only).`)
-  if (written.files.length) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu && git commit)')
+  if (written.files.length) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add syntax/eval/nlu && git commit)')
 }
 
 // ---------------------------------------------------------------- report
@@ -614,10 +614,10 @@ function renderReadme(results) {
     '[docs/validation/official-benchmark.md](../../docs/validation/official-benchmark.md)). The target is GOAL 98% on NLU.', '',
     '## What was measured', '',
     '| Part | What |', '| --- | --- |',
-    `| Fresh 10% of NLU | ${lock.messages} of the ${lock.of} held-out messages of \`webmeet-dataset/nlu/\` (Codex labels, never trained on), drawn with the seed "${seed}" (dataset commit ${lock.commit.slice(0, 9)}; \`sample.lock.json\`) |`,
+    `| Fresh 10% of NLU | ${lock.messages} of the ${lock.of} held-out messages of \`webmeet-dataset/syntax/eval/nlu/\` (Codex labels, never trained on), drawn with the seed "${seed}" (dataset commit ${lock.commit.slice(0, 9)}; \`sample.lock.json\`) |`,
     `| Joined texts | ${concat.reduce((n, t) => n + t.messages.length, 0)} messages of the sample (10%, seeded) joined in a random order into ${concat.length} texts of ${CONCAT_MIN}-${CONCAT_MAX} messages (${concat.reduce((n, t) => n + t.words, 0)} words; \`concat/texts.json\`); rVSS reads them by streaming with safe cuts (\`${results.readers.includes('rvss') ? streamConfig : '—'}\`), spaCy reads each whole text; a message is scored on the part of the reading that covers it |`,
     `| The 100 held-out long texts | the ${readJson(files.longRows).rows.length} rows of \`nlu/long-texts/\` (95 paragraphs and 5 documents), one circuit per row; "whole texts accepted" counts the 100 texts (cases) whose every row is accepted |`,
-    ...existsSync(files.docs) ? [`| The 5 documents, read whole | a case is one text: each document's ${readJson(files.docs).reduce((n, t) => n + t.messages.length, 0)} rows joined in order (\`long/documents.json\`, ${readJson(files.docs).reduce((n, t) => n + t.words, 0).toLocaleString('en')} words; paragraphs of documents.jsonl that are no row left out) and read like a joined text: rVSS streams with its own safe cuts, spaCy reads each document whole; the reading is mapped back to the rows, rows tied across their boundaries form linked spans. The row boundaries are the source's own: the speaker turns of the AMI transcript and the paragraphs of the Gutenberg chapters and Wikipedia articles (\`webmeet-dataset/tools/long-texts/extract.py\`, \`syntactic/general/long-texts/README.md\`); nobody checked that no wire crosses them. The table "rows given separately" keeps every row read alone, for comparison |`] : [], '',
+    ...existsSync(files.docs) ? [`| The 5 documents, read whole | a case is one text: each document's ${readJson(files.docs).reduce((n, t) => n + t.messages.length, 0)} rows joined in order (\`long/documents.json\`, ${readJson(files.docs).reduce((n, t) => n + t.words, 0).toLocaleString('en')} words; paragraphs of documents.jsonl that are no row left out) and read like a joined text: rVSS streams with its own safe cuts, spaCy reads each document whole; the reading is mapped back to the rows, rows tied across their boundaries form linked spans. The row boundaries are the source's own: the speaker turns of the AMI transcript and the paragraphs of the Gutenberg chapters and Wikipedia articles (\`webmeet-dataset/tools/long-texts/extract.py\`, \`syntax/train/general/long-texts/README.md\`); nobody checked that no wire crosses them. The table "rows given separately" keeps every row read alone, for comparison |`] : [], '',
     '## Results', '',
     'GOAL is the share of messages (rows) with an acceptable reading. **L9**: the reading equals a variant of the label (`sop`, `sop2`, `sop3`), no judge needed. **L10**: a judge (Codex Sol, `gpt-6.2-sol`) accepted it in this run and it differs from every variant; published, it becomes a variant. **L8**: accepted earlier (an earlier run\'s verdict) or by a judge for a message with no label. Rejected: a judge graded every reading L1-L6. A message whose readings still wait for a judge counts as not accepted; the next column gives GOAL if every waiting reading were accepted.',
     'A reader may give 1-3 readings; a message counts when one of them is acceptable. A combination such as `spacy+rvss` is the two-reading rule: one reading when both readers write the same circuit, both otherwise.',

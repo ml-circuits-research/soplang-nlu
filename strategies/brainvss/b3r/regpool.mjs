@@ -1,5 +1,5 @@
 // brainVSS B3r: the reranker's training groups, from the registry of judged circuits
-// (webmeet-dataset/annotations/syntax/v1/judged/, the line that counts per message and circuit).
+// (webmeet-dataset/syntax/verdicts/, the line that counts per message and circuit).
 // Only the texts of B2's set A (sha1 split of strategies/brainvss/b2/export.mjs: A and A-dev), so that neither B2's
 // route book (rb-noA) nor the ModernBERT model trained for B3r (mb-noA, set B only) has seen them; fresh-f texts are
 // left out (by text, and equal up to case and spaces). A group is one message: its accepted circuits (label 1), its

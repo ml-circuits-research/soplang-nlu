@@ -32,7 +32,7 @@ for ((k = 0; k < maxBatches; k++)); do
   run=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$work/$name/meta.json','utf8')).run)")
   git add eval-results/2026-12-07-train-by-judging
   git commit -q -m "Semantic-goal training by judging, batch $name: counts and progress$trailer" -- eval-results/2026-12-07-train-by-judging || true
-  (cd ../webmeet-dataset && git add semantic-goal/train/by-judging "annotations/semantic-goal/judged/$run.jsonl" 2>/dev/null || true
-   git commit -q -m "Semantic-goal training rows by judging, batch $name: accepted goals and reference decisions (local Qwen, DeepSeek appeals); verdicts in the store$trailer" -- semantic-goal/train/by-judging "annotations/semantic-goal/judged/$run.jsonl" || true)
+  (cd ../webmeet-dataset && git add semantic-goal/train semantic-goal/verdicts 2>/dev/null || true
+   git commit -q -m "Semantic-goal training rows by judging, batch $name: accepted goals and reference decisions (local Qwen, DeepSeek appeals); verdicts in the store$trailer" -- semantic-goal/train semantic-goal/verdicts || true)
 done
 echo "done ($(date -Is))"

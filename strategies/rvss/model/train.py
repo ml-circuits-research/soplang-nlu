@@ -4,7 +4,7 @@
                   [--batch 96] [--max-words N] [--minutes M]
 Reads .local-data/rvss/model/<data>.{train,dev-B}.npz (prep.py; rollin.py gives a train part only). dev-B is the
 dev-B (or --dev-split) of --dev (default: the first set of --data; d15g holds the targets of the spaCy writer at 3f13f69 on
-webmeet and syntactic/general, view 2).
+webmeet and syntax/train/general, view 2).
 --init <dir>: start from that model (fine-tuning); parameters indexed by label are copied row by row by the label's
 name, the others where the shapes agree. The move-label list is computed, never stored apart: each prepared set's
 meta.json carries its own list ('labels', which its ex_label indexes); the run's list is the --init or --eval-only
@@ -22,7 +22,7 @@ from net import VSA, LogReg
 
 L = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/rvss/model/'
 TYPES = ['M', 'nominal', 'relation', 'clause', 'coordination']
-WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.0, 8: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntactic/general), plausible, codex, pick (d20: accepted_by), real-segment (d21r: judged real-segment rows and the pieces derived from them)
+WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.0, 8: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntax/train/general), plausible, codex, pick (d20: accepted_by), real-segment (d21r: judged real-segment rows and the pieces derived from them)
 ORIGINS = ['spacy', 'agreement', 'judge', 'written', 'general', 'plausible', 'codex', 'pick', 'real-segment']   # prep.py's origin codes
 
 

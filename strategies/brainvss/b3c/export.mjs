@@ -4,8 +4,8 @@
 //   node --max-old-space-size=12000 strategies/brainvss/b3c/export.mjs [out.jsonl]
 //        (default .local-data/brainvss/b3c/messages.jsonl)
 //
-// Accepted circuits of a message: its label (webmeet-dataset/syntactic, readLabels: accepted_by judge, written,
-// agreement or plausible) and every circuit of the judged registry (annotations/syntax/v1/judged/*.jsonl) whose
+// Accepted circuits of a message: its label (webmeet-dataset/syntax/train, readLabels: accepted_by judge, written,
+// agreement or plausible) and every circuit of the judged registry (syntax/verdicts/*.jsonl) whose
 // newest line (readRegistry: newest line per text and core) is accepted. Rejected circuits: registry circuits whose
 // newest line is rejected and whose core is no accepted circuit's core.
 // Held out: the texts of fresh sample f (eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz), by text and

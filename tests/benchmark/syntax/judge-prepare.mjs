@@ -1,7 +1,7 @@
 // Prepares the circuits of a run for a judge.
 //   node tests/benchmark/syntax/judge-prepare.mjs <run-folder> [--size 200] [--registry <folder>] [--syntactic <folder>]
-// The registry is webmeet-dataset/annotations/syntax/v1/judged/ and the labels are the circuits in
-// the syntactic files of that dataset, webmeet-dataset/syntactic/. A registry named for a trial with
+// The registry is webmeet-dataset/syntax/verdicts/ and the labels are the circuits in
+// the syntactic files of that dataset, webmeet-dataset/syntax/train/. A registry named for a trial with
 // --registry <folder> takes its labels from <folder>/../syntactic.
 // Every circuit of every strategy file is looked up by its message and its core. A circuit the
 // registry holds is settled, and so is a circuit equal to the label of its message, whether a judge

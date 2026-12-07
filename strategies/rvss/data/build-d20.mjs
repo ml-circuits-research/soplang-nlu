@@ -1,4 +1,4 @@
-// rvss data: the set d20 (2026-11-30): every labelled row of webmeet-dataset/syntactic/ with its own label as the
+// rvss data: the set d20 (2026-11-30): every labelled row of webmeet-dataset/syntax/train/ with its own label as the
 // target (the `sop` column), split into parts small enough for moves.mjs and prep.py to run under ~10 GB each.
 // Unlike d19s (build-labels.mjs --all --spacy-first: spaCy's circuit first, the label only where a judge accepted or
 // wrote it), the target here is always the row's label; `accepted_by` is kept as the line's origin, so the trainer
@@ -14,7 +14,7 @@
 //   - the texts E1's prep.py would take as its dev split if it were built from this set (sha1(text), first 8 hex
 //     digits, = 0 mod 100): written to part `e` (split train for E1's export, distill20.jsonl), never to an rVSS
 //     training part, so rVSS d20 does not train on brainVSS's future dev texts;
-//   - every text of webmeet-dataset/nlu/ (the official benchmark): the CSV rows, and the texts of the long-text
+//   - every text of webmeet-dataset/syntax/eval/nlu/ (the official benchmark): the CSV rows, and the texts of the long-text
 //     documents and cuts (*.jsonl, every string field `text`), whole and split into sentences (a safety check).
 // Rows without a label, and labels that fail validateSyntax (normalForm null), are left out (counted).
 // Parts (by a hash of the text, so stable across runs): a, b, c, ... = every row whose accepted_by is not `pick`;
@@ -48,11 +48,11 @@ const unit = text => parseInt(createHash('sha1').update('d20\0' + text).digest('
 // the texts left out
 const freshF = new Set(JSON.parse(gunzipSync(readFileSync(join(repo, 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')))).map(o => squash(o.text)))
 const e1dev = new Set(readFileSync(join(repo, '.local-data/brainvss/e1/dev.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => squash(JSON.parse(l).text)))
-const nluRows = new Set(messagesOf(join(dataset, 'nlu')).map(m => squash(m.text)))
+const nluRows = new Set(messagesOf(join(dataset, 'syntax/eval/nlu')).map(m => squash(m.text)))
 const nluLong = new Set()
 const walk = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p] })
 const texts = (o, acc) => { if (Array.isArray(o)) o.forEach(x => texts(x, acc)); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'text' && typeof v === 'string') acc.push(v); else texts(v, acc) } return acc }
-for (const f of walk(join(dataset, 'nlu')).filter(f => f.endsWith('.jsonl'))) {
+for (const f of walk(join(dataset, 'syntax/eval/nlu')).filter(f => f.endsWith('.jsonl'))) {
   for (const l of readFileSync(f, 'utf8').split('\n')) {
     if (!l) continue
     for (const t of texts(JSON.parse(l), [])) {
@@ -62,7 +62,7 @@ for (const f of walk(join(dataset, 'nlu')).filter(f => f.endsWith('.jsonl'))) {
   }
 }
 
-const rows = messagesOf(join(dataset, 'syntactic'), true)
+const rows = messagesOf(join(dataset, 'syntax/train'), true)
 const count = {rows: rows.length, kept: 0, left: {}, found: {freshF: 0, e1dev: 0, nluRows: 0, nluLongTexts: 0}, invalid: {}, byPart: {}, byAcceptedBy: {}, byCorpus: {}, picksNotTaken: 0}
 const parts = {}, excluded = []
 for (const m of rows) {
@@ -105,7 +105,7 @@ for (const [part, lines] of Object.entries(parts)) {
 }
 writeFileSync(join(out, 'excluded.jsonl.gz'), gz(excluded))
 const datasetCommit = execFileSync('git', ['-C', dataset, 'rev-parse', '--short', 'HEAD'], {encoding: 'utf8'}).trim()
-const dirty = execFileSync('git', ['-C', dataset, 'status', '--porcelain', '--', 'syntactic', 'nlu'], {encoding: 'utf8'}).split('\n').filter(Boolean).length
+const dirty = execFileSync('git', ['-C', dataset, 'status', '--porcelain', '--', 'syntax/train', 'syntax/eval/nlu'], {encoding: 'utf8'}).split('\n').filter(Boolean).length
 const result = {built: new Date().toISOString(), datasetCommit, datasetDirtyFiles: dirty, pickShare, parts: nParts,
   exclusionLists: {freshF: freshF.size, e1dev: e1dev.size, nluRows: nluRows.size, nluLongTexts: nluLong.size}, ...count}
 writeFileSync(join(out, 'build-d20.json'), JSON.stringify(result, null, 1) + '\n')

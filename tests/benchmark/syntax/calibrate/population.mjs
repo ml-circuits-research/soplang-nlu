@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Calibration step 1a: the population of webmeet messages whose label no judge has seen, with spaCy's circuit.
 //   node tests/benchmark/syntax/calibrate/population.mjs
-// Population: every message of webmeet-dataset/syntactic outside general/ whose label is missing or has
+// Population: every message of webmeet-dataset/syntax/train outside general/ whose label is missing or has
 // accepted_by "agreement". Messages are found by text only. spaCy's circuit is the newest spaCy writer output
 // (writer at commit 3f13f69 on the parses made at 0f20f16, plus the run of new messages at 3f13f69).
 // Writes .local-data/calibrate/population.jsonl ({text, file, state, label, spacy, spacyCore, labelCore, labelIsSpacy,
@@ -20,7 +20,7 @@ const lines = async function* (file) {
   for await (const line of createInterface({input: file.endsWith('.gz') ? stream.pipe(createGunzip()) : stream, crlfDelay: Infinity})) if (line.trim()) yield JSON.parse(line)
 }
 
-const labels = readLabels(packageRoot + '/../webmeet-dataset/syntactic')
+const labels = readLabels(packageRoot + '/../webmeet-dataset/syntax/train')
 const population = new Map()
 for (const [text, file] of labels.files) {
   if (file.startsWith('general/')) continue

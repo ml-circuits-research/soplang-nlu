@@ -1,4 +1,4 @@
-// Labels the held-out messages of webmeet-dataset/nlu/ with Codex only (no spaCy, no rVSS; nlu/ is never trained on):
+// Labels the held-out messages of webmeet-dataset/syntax/eval/nlu/ with Codex only (no spaCy, no rVSS; nlu/ is never trained on):
 //   node tests/benchmark/syntax/codex/nlu-label.mjs prepare <work-dir> [--per 500] [--dataset ../webmeet-dataset]
 //       nlu/<source>/*.csv -> <work-dir>/parts/<source>-NN.csv (n, text), the messages without a circuit yet
 //   (then write-batch.mjs on every part: <part>.circuits.jsonl)
@@ -20,7 +20,7 @@ const args = process.argv.slice(2), named = {}, words = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else words.push(args[i]) }
 const [command, workArg] = words
 if (!['prepare', 'judge-parts', 'publish'].includes(command) || !workArg) { console.error('Usage: nlu-label.mjs prepare|judge-parts|publish <work-dir> [--per 500] [--dataset dir]'); process.exit(2) }
-const work = resolve(workArg), parts = join(work, 'parts'), dataset = resolve(named.dataset ?? join(packageRoot, '../webmeet-dataset')), nlu = join(dataset, 'nlu')
+const work = resolve(workArg), parts = join(work, 'parts'), dataset = resolve(named.dataset ?? join(packageRoot, '../webmeet-dataset')), nlu = join(dataset, 'syntax/eval/nlu')
 const quote = cell => /[",\n\r]/u.test(cell ?? '') ? '"' + cell.replaceAll('"', '""') + '"' : (cell ?? '')
 const csv = rows => rows.map(r => r.map(quote).join(',')).join('\n') + '\n'
 const sources = () => readdirSync(nlu).filter(name => statSync(join(nlu, name)).isDirectory() && readdirSync(join(nlu, name)).some(f => /^\d{4}\.csv$/u.test(f))).sort()

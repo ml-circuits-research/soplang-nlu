@@ -19,6 +19,7 @@ import {createInterface} from 'node:readline'
 import {createHash} from 'node:crypto'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
+import {heldOutPlaces} from '../../../lib/dataset-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../../..'), data = join(nlu, '../webmeet-dataset')
 const M = join(nlu, '.local-data/rvss/model'), O = join(nlu, '.local-data/rvss/at-d21r')
@@ -32,8 +33,7 @@ const norm = s => ' ' + s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{
 const walk = dir => readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p] })
 const textsOf = (v, acc) => { if (Array.isArray(v)) v.forEach(x => textsOf(x, acc)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (typeof x === 'string' && /text|message|segment|piece/u.test(k)) acc.push(x); else textsOf(x, acc) } return acc }
 const bigParts = []; const whole = new Set()
-const officialDirs = readdirSync(join(nlu, 'eval-results')).filter(d => /official/u.test(d))
-for (const d of [...officialDirs.map(d => join(nlu, 'eval-results', d)), join(data, 'nlu')]) for (const f of walk(d)) {
+for (const d of heldOutPlaces().dirs) for (const f of walk(d)) {   // every eval folder of the dataset, the held-out eval-results folders
   if (!/\.(json|jsonl|csv|gz|md|txt|tsv)$/u.test(f)) continue
   let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } }
   const s = c.toString('utf8'); bigParts.push(norm(s.replace(/\\"/gu, '"').replace(/""/gu, '"')))
@@ -41,13 +41,12 @@ for (const d of [...officialDirs.map(d => join(nlu, 'eval-results', d)), join(da
   else if (/\.json(\.gz)?$/u.test(f)) { try { for (const t of textsOf(JSON.parse(s), [])) whole.add(norm(t)) } catch {} }
   else if (f.endsWith('.csv')) { try { const [h, ...rs] = readCsv(s); const at = h.findIndex(x => /text/u.test(x)); if (at >= 0) for (const r of rs) if (r[at]) whole.add(norm(r[at])) } catch {} }
 }
-const big = bigParts.join('')
 const bits = new Uint32Array(1 << 25)
 const hash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 2 }
 const grams = n => { const w = n.trim().split(' '), out = []; for (let i = 0; i + 4 <= w.length; i++) out.push(hash(w.slice(i, i + 4).join(' '))); return out }
 const addGrams = str => { const w = str.split(' '); for (let i = 0; i + 4 <= w.length; i++) { const h = hash(w.slice(i, i + 4).join(' ')); bits[h >>> 5] |= 1 << (h & 31) } }
 const maybeInside = n => grams(n).every(h => bits[h >>> 5] & (1 << (h & 31)))
-for (let i = 0; i < big.length; i += 1 << 24) { const a = big.lastIndexOf(' ', i) + 1, b = big.indexOf(' ', Math.min(big.length, i + (1 << 24) + 200)); addGrams(big.slice(a, b < 0 ? big.length : b)) }
+for (const big of bigParts) for (let i = 0; i < big.length; i += 1 << 24) { const a = big.lastIndexOf(' ', i) + 1, b = big.indexOf(' ', Math.min(big.length, i + (1 << 24) + 200)); addGrams(big.slice(a, b < 0 ? big.length : b)) }
 for (const t of held.joined.split('\u0001')) addGrams(norm(t).trim())
 const qa = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(nlu, 'eval-results/2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
 const qaSet = new Set(qa)
@@ -58,7 +57,7 @@ function evaluation(t) {
   if (qaSet.has(n)) return 'qa-formaliser measure/dev'
   if (wordsOf(t).length < 5) return null
   if (qa.some(x => x.includes(n))) return 'contained in qa-formaliser measure/dev'
-  if (maybeInside(n) && (held.joined.includes(s) || big.includes(n))) return 'contained in an evaluation text (5+ words)'
+  if (maybeInside(n) && (held.joined.includes(s) || bigParts.some(big => big.includes(n)))) return 'contained in an evaluation text (5+ words)'
   return null
 }
 

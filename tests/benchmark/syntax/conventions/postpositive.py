@@ -26,13 +26,14 @@ if nlp.meta["version"] != "3.8.0":
 
 
 def messages(split):
-    for path in sorted((dataset / split).rglob("*.csv")):
+    for path in sorted((dataset / FOLDERS[split]).rglob("*.csv")):
         with path.open(newline="") as source:
             for row in csv.DictReader(source):
                 if re.search(r"\bsomething\b", row["text"], re.I):
                     yield row["text"]
 
 
+FOLDERS = {"syntactic": "syntax/train", "nlu": "syntax/eval/nlu"}  # training messages, held-out messages
 for split in ["syntactic", "nlu"]:
     with (output / f"{split}-adjectives.jsonl").open("w") as dest:
         for doc in nlp.pipe(messages(split), batch_size=32):

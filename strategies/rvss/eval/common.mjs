@@ -32,8 +32,8 @@ export function datasetState() {
   const git = (...args) => execFileSync('git', ['-C', datasetRoot, ...args], {encoding: 'utf8'}).trim()
   try {
     const commit = git('rev-parse', '--short', 'HEAD')
-    const changed = git('status', '--porcelain', '--', 'syntactic', 'annotations/syntax').split('\n').filter(Boolean).length
-    return {commit, changedFiles: changed, text: changed ? `dataset ${commit} plus ${changed} changed or new files under syntactic/ and annotations/syntax/ (read as they are on disk)` : `dataset ${commit} (syntactic/ and annotations/syntax/ as committed)`}
+    const changed = git('status', '--porcelain', '--', 'syntax/train', 'syntax/verdicts').split('\n').filter(Boolean).length
+    return {commit, changedFiles: changed, text: changed ? `dataset ${commit} plus ${changed} changed or new files under syntax/train/ and syntax/verdicts/ (read as they are on disk)` : `dataset ${commit} (syntactic/ and annotations/syntax/ as committed)`}
   } catch (error) { return {commit: null, changedFiles: null, text: 'dataset commit unknown: ' + error.message} }
 }
 

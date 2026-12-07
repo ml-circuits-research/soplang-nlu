@@ -1,21 +1,22 @@
 // Prepare the Colab annotation run: 1,000 held-out real user turns and the writer prompt, written into
-// webmeet-dataset/colab/semantic-goal-annotate/ (rows.csv, prompt.txt, schema.json, build.json). The owner runs the notebook there
+// webmeet-dataset/semantic-goal/colab/ (rows.csv, prompt.txt, schema.json, build.json). The owner runs the notebook there
 // on Colab with the same local Qwen model; import-colab.mjs beside this file checks the CSV that comes back.
 //   node tests/benchmark/semantic-goal/colab-prepare.mjs [--seed colab-sg-2026-12-07] [--rows 1000] [--out <dir>]
 // The pool (evaluation only, never used for training), by (context, input), the first home kept:
-//   1. webmeet-dataset/semantic-goal/real-pending-eval/<source>/*.csv (held-out real sessions; oasst2 with context);
-//   2. the 1,600 eval-only real turns of the syntax official benchmark v4 (eval-results/2026-12-04-official-2/real/
+//   1. the rows of webmeet-dataset/semantic-goal/eval/<source>/*.csv with origin real-pending-eval (held-out real
+//      sessions; oasst2 with context);
+//   2. the 1,600 eval-only real turns of the syntax official benchmark v4 (webmeet-dataset/syntax/eval/real-turns/
 //      sample.jsonl, the pool of tests/benchmark/syntax/official/run-v4.mjs): wildchat, mtbench, ifeval,
 //      ifeval-transfer, oasst2, gsm8k (arc left out for its share-alike licence, fixtures left out); an MT-Bench second
 //      turn gets its first turn as context.
-// This is the pool of run-official.mjs without its part benchmark-1 (those 100 rows already have written labels).
+// This is the pool of run-official.mjs without the rows of origin benchmark-1 (those 100 rows already have written labels).
 // Left out: a text with a credential or contact details (sample.mjs `unsafe`); an input that is also an input of the
-// training side or the seed (semantic-goal/real-pending/, train/ with train/sentences/, seed/), compared by text; and
+// training side or the examples (semantic-goal/train/, semantic-goal/examples/), compared by text; and
 // a row too long for one request (context + 2 x input over MAX_CHARS characters: the answer copies pasted text).
 // Kinds: context (non-empty context), long (100 words or more), medium (20 to 99 words), short (under 20 words).
 // Draw: every row ranked by the SHA-256 of seed + "\0" + context + "\0" + input; quotas per kind (QUOTA), a kind short of
 // its quota gives the rest to the others in the order medium, short, long, context. Rows that are also in
-// semantic-goal/benchmark-1 (written and judged labels) are counted in build.json (inBenchmark1).
+// the eval pool with origin benchmark-1 (written and judged labels) are counted in build.json (inBenchmark1).
 // The prompt is the head of write-goals.mjs (judge-rules.md, the settled cases of docs/semantic-goal/form.md, the
 // schema keys, 12 seed rows, writer-examples.jsonl) with one row per request and an optional "notes" field.
 import {createHash} from 'node:crypto'
@@ -26,10 +27,11 @@ import {csvCell, readCsv} from '../syntax/lib.mjs'
 import {rowKey, unsafe, wordCount} from './sample.mjs'
 import {head} from './write-goals.mjs'
 import {goalSchema, isLinkingWord} from '../../../lib/semantic-goal.mjs'
+import {REAL_TURNS, SG_COLAB, SG_EVAL, SG_EXAMPLES, SG_ROOT, SG_TRAIN} from '../../../lib/dataset-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = resolve(here, '../../..')
-const sgRoot = resolve(packageRoot, '../webmeet-dataset/semantic-goal')
-const REAL_POOL = join(packageRoot, 'eval-results/2026-12-04-official-2/real/sample.jsonl')
+const sgRoot = SG_ROOT
+const REAL_POOL = REAL_TURNS
 const SOURCES = ['wildchat', 'mtbench', 'ifeval', 'ifeval-transfer', 'oasst2', 'gsm8k']
 const MAX_CHARS = 24000
 const QUOTA = {context: 200, long: 200, medium: 300, short: 300}
@@ -37,7 +39,7 @@ const QUOTA = {context: 200, long: 200, medium: 300, short: 300}
 const args = process.argv.slice(2), named = {}
 for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]
 const seed = named.seed ?? 'colab-sg-2026-12-07', total = Number(named.rows ?? 1000)
-const out = resolve(named.out ?? join(sgRoot, '../colab/semantic-goal-annotate'))
+const out = resolve(named.out ?? SG_COLAB)
 
 const sha = t => createHash('sha256').update(t, 'utf8').digest('hex')
 const csvFiles = dir => !existsSync(dir) ? [] : readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? csvFiles(p) : f.endsWith('.csv') ? [p] : [] })
@@ -68,7 +70,7 @@ export function colabPrompt() {
 }
 
 function pool() {
-  const training = new Set(['real-pending', 'train', 'seed'].flatMap(f => csvFiles(join(sgRoot, f))).flatMap(f => {
+  const training = new Set([SG_TRAIN, SG_EXAMPLES].flatMap(f => csvFiles(f)).flatMap(f => {
     const t = table(f), ii = t.header.indexOf('input'); return ii < 0 ? [] : t.rows.map(r => (r[ii] ?? '').trim())
   }))
   const rows = [], seen = new Set(), left = {unsafe: 0, training: 0, duplicate: 0, source: 0, tooLong: 0}
@@ -83,8 +85,8 @@ function pool() {
     rows.push({id: rowKey(r.context, r.input), text: r.input, context: r.context, source: r.source, source_id: String(r.source_id ?? ''), part: r.part,
       kind: r.context.trim() ? 'context' : words >= 100 ? 'long' : words >= 20 ? 'medium' : 'short', words})
   }
-  for (const f of csvFiles(join(sgRoot, 'real-pending-eval'))) { const t = table(f), at = n => t.header.indexOf(n)
-    for (const r of t.rows) add({context: r[at('context')] ?? '', input: r[at('input')], source: basename(dirname(f)), source_id: r[at('source_id')], part: 'real-pending-eval'}) }
+  for (const f of csvFiles(SG_EVAL)) { const t = table(f), at = n => t.header.indexOf(n)
+    for (const r of t.rows) if (r[at('origin')] === 'real-pending-eval') add({context: r[at('context')] ?? '', input: r[at('input')], source: basename(dirname(f)), source_id: r[at('source_id')], part: 'real-pending-eval'}) }
   const turns = readFileSync(REAL_POOL, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
   const first = new Map(turns.filter(t => t.turn === 1).map(t => [t.source + '\0' + t.source_id, t.text]))
   for (const t of turns) {
@@ -117,7 +119,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   writeFileSync(join(out, 'schema.json'), JSON.stringify({types: goalSchema.types, order: goalSchema.order, slots: goalSchema.slots,
     atoms: {role: ['user', 'assistant', 'asked'], quantity: ['all', 'some', 'none', 'several', 'more', 'less', 'asked'], speaker: ['assistant', 'system', 'user']},
     linkKeys: ['given', 'depends'], linkingWords: [...words].filter(w => !goalSchema.slots[w] && isLinkingWord(w)).sort()}, null, 1) + '\n')
-  const b1 = new Set(csvFiles(join(sgRoot, 'benchmark-1')).flatMap(f => { const t = table(f), ci = t.header.indexOf('context'), ii = t.header.indexOf('input'); return t.rows.map(r => JSON.stringify([r[ci] ?? '', r[ii]])) }))
+  const b1 = new Set(csvFiles(SG_EVAL).flatMap(f => { const t = table(f), ci = t.header.indexOf('context'), ii = t.header.indexOf('input'), oi = t.header.indexOf('origin'); return t.rows.filter(r => r[oi] === 'benchmark-1').map(r => JSON.stringify([r[ci] ?? '', r[ii]])) }))
   const build = {seed, rows: drawn.length, maxChars: MAX_CHARS, quota: QUOTA, pool: rows.length, poolByKind: count(rows, r => r.kind), poolByPart: count(rows, r => r.part),
     leftOut: left, drawnByKind: count(drawn, r => r.kind), drawnBySource: count(drawn, r => r.source), drawnByPart: count(drawn, r => r.part),
     inBenchmark1: drawn.filter(r => b1.has(JSON.stringify([r.context, r.text]))).length,

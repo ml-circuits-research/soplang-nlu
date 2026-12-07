@@ -51,7 +51,7 @@ export function readMessages(dataset) {
     }
   }
   // the messages of syntactic/, the dataset proper (webmeet and the general corpora)
-  visit(existsSync(join(dataset, 'syntactic')) ? join(dataset, 'syntactic') : dataset)
+  visit(existsSync(join(dataset, 'syntax/train')) ? join(dataset, 'syntax/train') : dataset)
   return [...texts]
 }
 

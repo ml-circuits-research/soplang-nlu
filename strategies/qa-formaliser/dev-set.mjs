@@ -1,5 +1,5 @@
 // Draws the development and measurement sets of the question-answer formaliser from the judged rows of
-// webmeet-dataset syntactic/general/real-segments/ (training texts of real user turns; never evaluation texts).
+// webmeet-dataset syntax/train/general/real-segments/ (training texts of real user turns; never evaluation texts).
 // Only rows a judge accepted (accepted_by judge, judge-codex-written, judge-deepseek-written) are drawn, so the label
 // was read by a judge; rows settled by reader agreement are left out (their label is spaCy's circuit).
 // The draw is fixed by a seed and stratified by length in words (wordsOf of lib/syntax.mjs): 1-10, 11-20, 21-40, 41+.
@@ -14,7 +14,7 @@ import {bucketOf, BUCKETS} from './lib.mjs'
 
 const [out, devPer = '10', measurePer = '25'] = process.argv.slice(2)
 if (!out) { console.error('usage: dev-set.mjs <out folder> [dev per bucket] [measure per bucket]'); process.exit(2) }
-const base = resolve(import.meta.dirname, '../../../webmeet-dataset/syntactic/general/real-segments')
+const base = resolve(import.meta.dirname, '../../../webmeet-dataset/syntax/train/general/real-segments')
 const judged = new Set(['judge', 'judge-codex-written', 'judge-deepseek-written'])
 const rows = []
 for (const origin of ['wildchat', 'oasst2', 'gsm8k']) for (const file of readdirSync(join(base, origin)).sort()) {

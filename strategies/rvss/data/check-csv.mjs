@@ -7,7 +7,7 @@ import {readCsv, csvFilesOf} from './run-spacy.mjs'
 const {readCsv: reference} = await import(new URL('../../../tests/benchmark/syntax/lib.mjs', import.meta.url).href)
 const dataset = resolve(process.argv[2] ?? new URL('../../../../webmeet-dataset', import.meta.url).pathname)
 let files = 0, records = 0, differ = 0
-for (const folder of ['legacy/semantic', 'syntactic']) for (const file of csvFilesOf(join(dataset, folder))) {
+for (const folder of ['legacy/semantic', 'syntax/train']) for (const file of csvFilesOf(join(dataset, folder))) {
   const content = readFileSync(join(dataset, folder, file), 'utf8')
   const a = readCsv(content), b = reference(content)
   files++; records += b.length

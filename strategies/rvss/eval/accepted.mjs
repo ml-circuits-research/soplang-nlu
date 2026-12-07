@@ -1,6 +1,6 @@
 // Judged acceptance of a run's circuits on held-out messages, from what the dataset holds now: a circuit is accepted
 // when its normal-form core equals the message's label (syntactic/**, any accepted_by) or a circuit the registry
-// (annotations/syntax/v1/judged) holds as accepted; rejected when the registry holds it as rejected; else unjudged.
+// (syntax/verdicts) holds as accepted; rejected when the registry holds it as rejected; else unjudged.
 // The share accepted is a lower bound (unjudged counts as not accepted).
 //
 //   node strategies/rvss/eval/accepted.mjs <outputs.jsonl>... [--texts <sample.json.gz or .jsonl with text>] [--json <file>]

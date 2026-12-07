@@ -16,7 +16,7 @@
 //   the levels of the benchmark run (with the functions of tests/benchmark/syntax/lib.mjs that table.mjs
 //   uses), the speed of each strategy (the milliseconds recorded for every message in the strategy
 //   files of the run; start-up from summary.json), the size of the model files, the labels of the
-//   dataset (webmeet-dataset/syntactic), the agreement between hmm-rules and spaCy, the audit of the batch
+//   dataset (webmeet-dataset/syntax/train), the agreement between hmm-rules and spaCy, the audit of the batch
 //   conversion, the journal (improvements-ideas.md) and the recent commits of both repositories.
 // A section that cannot be computed says so on the page, and the other sections are still written.
 import {readFileSync, writeFileSync, existsSync, readdirSync, lstatSync, statSync} from 'node:fs'
@@ -30,12 +30,13 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
 const docsDir = resolve(here, '..')
 const datasetRoot = resolve(root, '../webmeet-dataset')
-const syntacticDir = join(datasetRoot, 'syntactic')
+const syntacticDir = join(datasetRoot, 'syntax/train')
 const runName = '2026-11-27-syntax-benchmark-random'
 const runDir = join(root, 'eval-results', runName)
 const conversionDir = join(root, 'eval-results/conversion')
 const snapshotFile = join(here, 'last-build.json')
 const lib = await import(new URL('../../tests/benchmark/syntax/lib.mjs', import.meta.url).href)
+const {readCache, fullRun} = await import(new URL('../../lib/verdict-cache.mjs', import.meta.url).href)
 
 // ---- small helpers
 const esc = value => String(value ?? '').replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;').replace(/"/gu, '&quot;')
@@ -599,17 +600,14 @@ section('benchmark', 'The benchmark, live', () => {
   })
   const versionLine = (v, link) => `- **${v.name}**: file written ${v.saved}` + (v.commit ? `; committed ${v.commit.time.slice(11)} in ${link(v.commit.hash)}: "${v.subject}"` : '; not committed') + (v.changed ? ' (changed since that commit)' : '')
   const judgeList = Object.entries(judges).filter(([name]) => name !== 'agreement').sort((a, b) => b[1] - a[1]).map(([name, count]) => `${num(count)} read by ${name}`)
-  // the registry's lines with no judge: agreement circuits kept as accepted readings, by file
+  // the registry's judgments with no judge: agreement circuits kept as accepted readings, by run
   const agreementByFile = {}
   try {
-    for (const name of readdirSync(lib.defaultRegistryDir).filter(file => file.endsWith('.jsonl'))) {
-      const count = readJsonl(join(lib.defaultRegistryDir, name)).filter(row => row.judge === 'agreement').length
-      if (count) agreementByFile[name] = count
-    }
+    readCache(lib.defaultRegistryDir, {visit: line => { for (const j of line.judgments) if (j.judge === 'agreement') agreementByFile[fullRun(j)] = (agreementByFile[fullRun(j)] ?? 0) + 1 }})
   } catch { /* left out */ }
   const why = name => /replaced-agreement/u.test(name) ? 'agreement labels that the benchmark publication replaced, kept as accepted readings'
     : /round-/u.test(name) ? 'second agreed circuits of a conversion round, an open point of the journal' : null
-  const agreementText = Object.entries(agreementByFile).map(([name, count]) => `${num(count)} ${why(name) ?? 'circuits'}, in \`${name}\``).join('; ')
+  const agreementText = Object.entries(agreementByFile).map(([name, count]) => `${num(count)} ${why(name) ?? 'circuits'}, in run \`${name}\``).join('; ')
   const blocks = [
     `**GOAL** = messages whose circuit is accepted (levels L8 + L9 + L10) ÷ all ${num(messages)} messages of the benchmark. ` +
     `In the tables, the range after a GOAL is its [95% interval](#g-interval): with ${num(messages)} messages, a GOAL is known to about ±2 points.`,
@@ -799,10 +797,10 @@ section('dataset', 'The dataset', () => {
   const all = `${num(total.circuit)} of ${num(total.messages)} messages have a circuit (${pct(total.circuit, total.messages)}): ${num(total.agreement)} by agreement, ` +
     `${num(total.judge)} accepted by a judge, ${num(total.written)} written by a judge. ` + (distinct !== total.messages ? `The files hold ${num(distinct)} distinct texts.` : 'No message appears twice.')
   return {
-    blocks: [mdOnly(`Counted now from \`webmeet-dataset/syntactic/\` (commit ${dataset.head ?? '?'}): ` + all +
+    blocks: [mdOnly(`Counted now from \`webmeet-dataset/syntax/train/\` (commit ${dataset.head ?? '?'}): ` + all +
       ' What the three ways of acceptance mean: [The dataset](evaluation/dataset.md).')],
     more: [
-      `Counted now from the ${num(files)} files of \`webmeet-dataset/syntactic/\` (commit ${dataset.head ?? '?'}). Each row of a file is one message with its circuit ` +
+      `Counted now from the ${num(files)} files of \`webmeet-dataset/syntax/train/\` (commit ${dataset.head ?? '?'}). Each row of a file is one message with its circuit ` +
       '(the label) in the column `sop`, or an empty cell while no circuit is settled. The column `accepted_by` says how the circuit was accepted: ' +
       '**agreement** (strategies that read the message from different sources wrote the same circuit; no judge read it), **judge** (a judge read and accepted it), ' +
       '**written** (a judge wrote it because no strategy\'s circuit was acceptable). The area is the first folder of the file.',
@@ -1027,7 +1025,7 @@ section('glossary', 'Glossary', () => {
     ['g-families', 'Families of strategies', 'Strategies that read the same source, for example several variants built on the same spaCy parse, form one family. They agree with each other on 77–100% of messages and repeat the same faults, so agreement counts only between families.'],
     ['g-normal', 'Normal form (core)', 'A circuit rewritten so that the names of its wires and the order of its lines do not matter. Two circuits with the same normal form, called their core, are the same circuit.'],
     ['g-attachment', 'Up to attachment', 'Two circuits that are equal except for where a phrase with a linking word starts (the clause or a nominal of it); the journal calls it "up to the start of marked relations". The judges\' rules allow either place, so such circuits count as agreeing. `attachment=ambiguous` marks a phrase whose place the words do not settle.'],
-    ['g-registry', 'Registry', 'Every circuit a judge has read, accepted or rejected, with the reason (`webmeet-dataset/annotations/syntax/v1/judged`). A circuit is judged once. It also keeps a few agreement circuits with no judge, as accepted readings.'],
+    ['g-registry', 'Registry', 'Every circuit a judge has read, accepted or rejected, with the reason (`webmeet-dataset/syntax/verdicts`). A circuit is judged once. It also keeps a few agreement circuits with no judge, as accepted readings.'],
     ['g-round', 'Round (conversion round)', 'One pass over the next files of the dataset: the strategies write circuits, agreement settles what it can, a judge reads the rest, and the accepted circuits are written into the files.'],
     ['g-benchmark', 'Benchmark', `1% of the dataset's messages drawn at random (${runName}${messages ? `, ${num(messages)} messages` : ''}). Every circuit of every strategy on it is judged. Its messages are held out of training on labels; hmm-rules learns its stations from raw text that includes them, without labels. Some rules were found by reading its rejected circuits, so it is no longer an unseen sample; a fresh sample is planned.`],
     ['g-levels', 'Levels and GOAL', 'L0 no valid circuit; L1–L6 rejected, with the judge\'s grade; L7 unused; L8 accepted; L9 equal to the earlier label; L10 accepted and replacing the earlier label. GOAL is the share of messages at L8, L9 or L10.'],

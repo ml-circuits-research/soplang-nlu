@@ -2,7 +2,7 @@
 // docs/semantic-goal/form.md, settled case 23): every `for=`, `of=`, `until=`, … becomes a standard role, and order or
 // position becomes `relation=` on the thing's wire.
 //   node tests/benchmark/semantic-goal/relations.mjs collect <run folder>
-//       Reads webmeet-dataset/semantic-goal/{train,seed,benchmark-1}; writes <run>/occurrences.jsonl (every linking-word
+//       Reads webmeet-dataset/semantic-goal/{train,examples,eval}; writes <run>/occurrences.jsonl (every linking-word
 //       key, with its decision when the rule below decides it) and <run>/items.jsonl (the ones a classifier must decide).
 //   node tests/benchmark/semantic-goal/relations.mjs apply <run folder> <answers.jsonl> …
 //       Rewrites the CSV files in place with the decisions (rule, or the classifier's answer for an item) and adds the
@@ -39,7 +39,7 @@ import {datasetRoot} from './sample.mjs'
 import {checkForm, goalCore, goalSchema, isLinkingWord, parseGoalCircuit, reachable, valueKind} from '../../../lib/semantic-goal.mjs'
 import {isClass, numberOf, one, tables} from '../../../lib/goal-words.mjs'
 
-export const PARTS = ['train', 'seed', 'benchmark-1']
+export const PARTS = ['train', 'examples', 'eval']   // folders of webmeet-dataset/semantic-goal
 export const ROLES = ['agent', 'theme', 'recipient', 'possessor', 'whole', 'location', 'time', 'source', 'destination', 'beneficiary',
   'instrument', 'manner', 'cause', 'concession', 'purpose', 'condition', 'topic', 'duration', 'frequency', 'accompanier', 'standard',
   'exception', 'property', 'unit']

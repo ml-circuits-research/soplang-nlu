@@ -4,7 +4,7 @@
 //   node strategies/brainvss/e7/inputs.mjs groups <groups.jsonl,...> <out.jsonl> [--sets train,dev] [--rejected-only]
 //        [--other N] [--seed 3]     groups with a judged rejection, plus N others drawn at random (variants only)
 //   node strategies/brainvss/e7/inputs.mjs fresh-f <out.jsonl>      the 2,592 texts of fresh sample f
-//   node strategies/brainvss/e7/inputs.mjs nlu <out.jsonl>          the labelled texts of webmeet-dataset/nlu
+//   node strategies/brainvss/e7/inputs.mjs nlu <out.jsonl>          the labelled texts of webmeet-dataset/syntax/eval/nlu
 // line: {mid, text, set, area, words, gaps, moves?, gacc? (the accepted reading the moves are of), judged?}; mid = the line's number in the file
 import {readFileSync, openSync, writeSync, closeSync} from 'node:fs'
 import {join} from 'node:path'
@@ -55,7 +55,7 @@ if (mode === 'groups') {
   const [outFile] = rest
   let list
   if (mode === 'fresh-f') list = readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => ({text: r.text, area: r.id.startsWith('general/') ? 'general' : 'webmeet'}))
-  else { const nlu = readLabels(root + '../webmeet-dataset/nlu'); list = [...nlu.keys()].map(text => ({text, area: nlu.files.get(text).split('/')[0]})) }
+  else { const nlu = readLabels(root + '../webmeet-dataset/syntax/eval/nlu'); list = [...nlu.keys()].map(text => ({text, area: nlu.files.get(text).split('/')[0]})) }
   const out = openSync(outFile, 'w')
   list.forEach((r, mid) => { note(r.area); writeSync(out, JSON.stringify({mid, id: mid, text: r.text, set: mode, area: r.area, ...io(r.text)}) + '\n') })
   closeSync(out)

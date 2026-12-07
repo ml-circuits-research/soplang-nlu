@@ -2,8 +2,8 @@
 //   . ~/models/sop-nlu-trf/env.sh
 //   node tests/benchmark/syntax/fill-plausible.mjs <name> [--strategy spacy] [--jobs 2] [--dry]
 // Tolerant folders (owner, 2026-11-28) hold deliberately odd messages: no subject, no verb, broken-off sentences,
-// agreement mismatches, scrambled order, repeated or missing words, real-word slips (syntactic/general/odd-sentences/,
-// syntactic/general/real-word-variants/). Garbage in is garbage out, but people are flexible and later layers may use
+// agreement mismatches, scrambled order, repeated or missing words, real-word slips (syntax/train/general/odd-sentences/,
+// syntax/train/general/real-word-variants/). Garbage in is garbage out, but people are flexible and later layers may use
 // semi-garbage wires; at this level the only criterion is plausibility: every word of the message is placed on a
 // syntactic key of some wire, the circuit is valid (validateSyntax) and its wires follow the message. So the circuit the
 // strategy writes becomes the label when it is valid, with accepted_by "plausible"; a judge may still replace it. Rows

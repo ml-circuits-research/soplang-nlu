@@ -1,20 +1,21 @@
-// The verdict store of the syntax judging: webmeet-dataset/annotations/syntax/v1/judged/ (the registry of lib.mjs).
-// Every circuit a judge read, accepted or rejected, is one line there ({text, sop, core, verdict, grade, note, judge,
-// run, source}); an accepted circuit that differs from the variants of its row becomes a further variant (sop2, sop3;
-// L10) in the CSV of its message, found by text in nlu/ or syntactic/. Evaluation-only texts (real pieces of the
-// official benchmarks, the real-segment dev set) get no variant: their verdicts stay in the store only.
-// Since 2026-12-07 every judging tool reads its earlier verdicts from here and writes its new ones here; no verdict
-// is kept in a side file of soplang-nlu.
-//   readStore({texts})            the registry, only the lines of these texts (a Set) when given
-//   known(store, text, core)      {text, core, sop, grade, note, judge} of the line that counts, or undefined
-//   writeVerdicts(lines, {run})   appends a new file <run>.jsonl (or <run>.<k>.jsonl) with the lines the store lacks
+// The verdict cache of the syntax judging: webmeet-dataset/syntax/verdicts/ (lib/verdict-cache.mjs gives the format:
+// 256 files chosen by a hash of the text, one line per text with every judgment of it, right and wrong; the newest
+// judgment of a reading counts). An accepted circuit that differs from the variants of its row becomes a further
+// variant (sop2, sop3; L10) in the CSV of its message, found by text in syntax/eval/nlu/ or syntax/train/.
+// Evaluation-only texts (real pieces of the official benchmarks, the real-segment dev set) get no variant: their
+// judgments stay in the cache only. Every judging tool reads its earlier verdicts from here and writes its new ones here.
+//   readStore({texts})            the registry, only the judgments of these texts (a Set) when given; only their files are read
+//   known(store, text, core)      {text, core, sop, grade, note, judge} of the judgment that counts, or undefined
+//   writeVerdicts(lines, {run})   adds the judgments the cache lacks (the files of their texts are rewritten)
 //   publishVariants(lines)        adds the accepted circuits as variants of their rows
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {packageRoot, defaultRegistryDir, readRegistry, addToRegistry, lookup, normalForm, writeJsonl, readCsv, readLabels, writeLabels, labelLine, addVariant, isVariant, filesWithTexts} from './lib.mjs'
+import {packageRoot, defaultRegistryDir, readRegistry, addToRegistry, lookup, normalForm, readCsv, readLabels, writeLabels, labelLine, addVariant, isVariant, filesWithTexts, cacheJudgment} from './lib.mjs'
+import {DATASET, NLU_EVAL, SYNTAX_TRAIN, REAL_TURNS} from '../../../lib/dataset-paths.mjs'
+import {appendJudgments, shardsIn, SHARDS} from '../../../lib/verdict-cache.mjs'
 
 export const STORE_DIR = defaultRegistryDir
-export const DATASET_DIR = resolve(packageRoot, '../webmeet-dataset')
+export const DATASET_DIR = DATASET
 export const ACCEPTED_GRADES = new Set(['L8', 'L9', 'L10'])
 export const REJECTED_GRADES = new Set(['L1', 'L2', 'L3', 'L4', 'L5', 'L6'])
 // the judges of the owner's scheme (2026-12-06), by the names the work files used
@@ -60,42 +61,30 @@ export function known(store, text, core) {
   return line && {text, core, sop: line.sop, grade: line.grade, note: line.note ?? '', judge: line.judge}
 }
 /** Every line of (text, core), the counting one included. */
-const linesOf = (store, text, core) => store.history.get(text + '\0' + core) ?? [lookup(store, text, core)].filter(Boolean)
 
 /**
- * Appends the lines the store lacks as one new file of the store, named `<run>.jsonl` (or `<run>.<k>.jsonl` when that
- * name is taken: a file is never overwritten). A line whose (text, core) has a line with the same verdict is a
- * duplicate and is left out; one whose (text, core) has only the other verdict is a conflict: it is written, and
- * reported; `supersede(line, before)` may name the file of the line it replaces (a judgment made again under new rules).
- * `store` (from readStore, with these texts at least) is updated.
- * @returns {file, written, duplicates, conflicts: [{text, core, before, now}]}
+ * Adds the judgments the cache lacks: a line whose (text, core) has a judgment that counts with the same verdict is a
+ * duplicate and is left out; one whose judgment that counts has the other verdict is a conflict: it is written (it is
+ * newer, so it counts from now on) and reported. Only the files of these texts are rewritten. `store` (from readStore,
+ * with these texts at least) is updated.
+ * @returns {files, written, duplicates, conflicts: [{text, core, before, now}]}
  */
-export const MAX_FILE_BYTES = 25_000_000
-
-export function writeVerdicts(lines, {run, store = null, dir = STORE_DIR, dryRun = false, supersede = null}) {
+export function writeVerdicts(lines, {run, store = null, dir = STORE_DIR, dryRun = false}) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(run)) throw Error('A run name is made of letters, digits, ".", "_" and "-": ' + run)
-  store ??= readStore({texts: new Set(lines.map(line => line.text)), dir})
-  // A file of the store stays under MAX_FILE_BYTES (GitHub refuses files over 100 MB): a large run is written as several
-  // files, each with a free name.
-  const used = new Set(), freeName = () => { let n = run + '.jsonl'; for (let k = 2; existsSync(join(dir, n)) || used.has(n); k++) n = `${run}.${k}.jsonl`; used.add(n); return n }
-  let name = freeName(), bytes = 0
-  const out = [], conflicts = [], files = new Map()
+  store ??= readStore({texts: new Set(lines.map(line => line?.text).filter(Boolean)), dir})
+  const out = [], conflicts = []
   let duplicates = 0
   for (const line of lines) {
     if (!line) continue
-    const before = linesOf(store, line.text, line.core)
-    if (before.some(other => other.verdict === line.verdict)) { duplicates++; continue }
-    const replaces = before.length && supersede ? supersede(line, before) : null
-    if (before.length) conflicts.push({text: line.text, core: line.core, before: before.map(o => ({verdict: o.verdict, grade: o.grade, judge: o.judge, file: o.file})), now: {verdict: line.verdict, grade: line.grade, judge: line.judge, file: name, supersedes: replaces}})
-    const row = {...line, run: line.run ?? run, ...replaces ? {supersedes: replaces} : {}}
-    const size = Buffer.byteLength(JSON.stringify(row)) + 1
-    if (bytes && bytes + size > MAX_FILE_BYTES) { name = freeName(); bytes = 0 }
-    bytes += size
-    addToRegistry(store, row, name)
-    out.push(row); if (!files.has(name)) files.set(name, []); files.get(name).push(row)
+    const now = lookup(store, line.text, line.core)
+    if (now && now.verdict === line.verdict) { duplicates++; continue }
+    if (now) conflicts.push({text: line.text, core: line.core, before: {verdict: now.verdict, grade: now.grade, judge: now.judge, run: now.run}, now: {verdict: line.verdict, grade: line.grade, judge: line.judge, run: line.run ?? run}})
+    const row = {...line, run: line.run ?? run}
+    addToRegistry(store, row)
+    out.push(row)
   }
-  if (out.length && !dryRun) for (const [file, rows] of files) writeJsonl(join(dir, file), rows)
-  return {file: out.length ? [...files.keys()][0] : null, files: [...files.keys()], written: out.length, duplicates, conflicts}
+  const r = appendJudgments(dir, out.map(row => [{text: row.text}, cacheJudgment(row)]), {shards: shardsIn(dir, SHARDS.syntax), dryRun})
+  return {files: r.files, written: out.length, duplicates, conflicts}
 }
 
 // ---- evaluation-only texts: verdicts kept, never a variant in a CSV
@@ -103,7 +92,7 @@ const jl = file => existsSync(file) ? readFileSync(file, 'utf8').split('\n').fil
 const csvTexts = file => { if (!existsSync(file)) return []; const [header, ...rows] = readCsv(readFileSync(file, 'utf8')); const at = header.indexOf('text'); return rows.map(row => row[at]).filter(Boolean) }
 export function evaluationTexts() {
   const results = join(packageRoot, 'eval-results'), texts = new Set()
-  for (const r of jl(join(results, '2026-12-04-official-2/real/sample.jsonl'))) texts.add(r.text)
+  for (const r of jl(REAL_TURNS)) texts.add(r.text)
   for (const d of readdirSync(results).filter(d => /official-3$|-official-4-s\d+$/u.test(d))) for (const t of csvTexts(join(results, d, 'pieces.csv'))) texts.add(t)
   for (const t of csvTexts(join(results, '2026-12-04-real-segments-dev/segments.csv'))) texts.add(t)
   return texts
@@ -114,7 +103,7 @@ export function evaluationTexts() {
  * accepted it; a circuit equal to a variant changes nothing; a row with three variants keeps them ('full'). Only
  * judge acceptances count: those of the local Qwen judge alone are final verdicts but no variants (the owner's
  * scheme: Qwen's rejections go to DeepSeek once, and a DeepSeek acceptance becomes L10). Rows are found by text in
- * nlu/ (no long-texts) and syntactic/; evaluation-only texts and texts with no row are left (verdict only).
+ * syntax/eval/nlu/ (no long-texts) and syntax/train/; evaluation-only texts and texts with no row are left (verdict only).
  * `source` of a variant: the reader(s) that wrote it; accepted_by: judge.
  */
 export function publishVariants(lines, {dataset = DATASET_DIR, dryRun = false, evaluation = evaluationTexts()} = {}) {
@@ -129,8 +118,8 @@ export function publishVariants(lines, {dataset = DATASET_DIR, dryRun = false, e
     if (!list.some(other => other.core === line.core)) list.push(line)
   }
   if (!wanted.size) return counts
-  for (const part of ['nlu', 'syntactic']) {
-    const labels = readLabels(join(dataset, part), filesWithTexts(join(dataset, part), new Set(wanted.keys())))
+  for (const [part, dir] of [['nlu', join(dataset, 'syntax/eval/nlu')], ['train', join(dataset, 'syntax/train')]]) {
+    const labels = readLabels(dir, filesWithTexts(dir, new Set(wanted.keys())))
     const changes = new Map()
     for (const [text, list] of wanted) {
       if (!labels.files.has(text) || part === 'nlu' && labels.files.get(text).startsWith('long-texts/')) continue
@@ -181,11 +170,11 @@ export function readPairs(files) {
  * Splits pairs into those that need no judge, with their verdict ({text, core, form, sop, grade, note, judge}: `core`
  * as the pair gave it, else the normal-form core; `form` the normal-form core), and those left for a judge (`todo`,
  * the pairs as given). A pair needs no judge when the store holds a verdict for its (text, core), or, with `labels`,
- * when it equals the label or a variant of its row in nlu/ or syntactic/ (grade L9, judge "label").
+ * when it equals the label or a variant of its row in syntax/eval/nlu/ or syntax/train/ (grade L9, judge "label").
  */
 export function splitPairs(files, {labels = true, dataset = DATASET_DIR} = {}) {
   const pairs = readPairs(files), texts = new Set(pairs.map(p => p.text)), store = readStore({texts})
-  const parts = labels ? ['nlu', 'syntactic'].map(part => readLabels(join(dataset, part), filesWithTexts(join(dataset, part), texts))) : []
+  const parts = labels ? ['syntax/eval/nlu', 'syntax/train'].map(part => readLabels(join(dataset, part), filesWithTexts(join(dataset, part), texts))) : []
   const known_ = [], todo = [], counts = {pairs: pairs.length, known: 0, label: 0, todo: 0}
   for (const p of pairs) {
     const {normal, normalSop, ...given} = p

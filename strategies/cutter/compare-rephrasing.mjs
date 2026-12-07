@@ -1,4 +1,4 @@
-// How often the model-written cuts of webmeet-dataset/rephrasing/ (Qwen4, DeepSeek) agree with the circuit-derived
+// How often the model-written cuts of webmeet-dataset/legacy/rephrasing/ (Qwen4, DeepSeek) agree with the circuit-derived
 // cut of the same text. Texts are matched by exact text.
 //   node strategies/cutter/compare-rephrasing.mjs <circuit rows dir> [<rephrasing dir>]
 // Prints the measures of score.mjs per writer, with the circuit-derived cut as the reference; kinds are compared too
@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import {cutLines} from '../cut-then-read/core.mjs'
 import {score} from './score.mjs'
 
-const [dir, reph = join(import.meta.dirname, '../../../webmeet-dataset/rephrasing')] = process.argv.slice(2)
+const [dir, reph = join(import.meta.dirname, '../../../webmeet-dataset/legacy/rephrasing')] = process.argv.slice(2)
 const load = f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const circuit = new Map()
 for (const f of readdirSync(dir).filter(f => f.endsWith('.jsonl'))) for (const r of load(join(dir, f))) circuit.set(r.text, r)

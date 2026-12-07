@@ -26,6 +26,7 @@ import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readCsv} from '../lib.mjs'
 import {validateSyntax, wordsOf} from '../../../../lib/syntax.mjs'
+import {isEvalPath} from '../../../../lib/dataset-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../../..')
 const args = process.argv.slice(2), named = {}, words = []
@@ -126,8 +127,8 @@ if (command === 'prepare') {
   const judgeDir = join(work, 'judge'); mkdirSync(judgeDir, {recursive: true})
   const sample = Number(named.sample ?? 300)
   const rank = id => createHash('sha256').update('judge-sample\0' + id).digest('hex')
-  const sampleIds = new Set([...rows.values()].filter(r => !r.dir.startsWith('nlu/')).map(r => r.id).sort((a, b) => rank(a) < rank(b) ? -1 : 1).slice(0, sample))
-  const held = out.filter(o => o.dir.startsWith('nlu/')), train = out.filter(o => sampleIds.has(o.id))
+  const sampleIds = new Set([...rows.values()].filter(r => !isEvalPath(r.dir)).map(r => r.id).sort((a, b) => rank(a) < rank(b) ? -1 : 1).slice(0, sample))
+  const held = out.filter(o => isEvalPath(o.dir)), train = out.filter(o => sampleIds.has(o.id))
   const rowsPer = Number(named.per ?? 100)
   for (const [name, list] of [['heldout', held], ['training-sample', train]]) {
     const existing = readdirSync(judgeDir).filter(f => f.startsWith(name + '-') && f.endsWith('.csv') && !f.includes('.verdicts'))
@@ -164,7 +165,7 @@ if (command === 'prepare') {
         const o = label.get(r[h.indexOf('text')])
         const current = (r[h.indexOf('sop')] ?? '').trim()
         const replace = o?.corrected && current === o.written                     // published earlier, corrected by the judge since
-        if (!o || o.reject || (o.dir.startsWith('nlu/') && !o.judged) || (current && !replace)) return r   // held out: judged rows only
+        if (!o || o.reject || (isEvalPath(o.dir) && !o.judged) || (current && !replace)) return r   // held out: judged rows only
         if (replace) { summary.replaced = (summary.replaced ?? 0) + 1; uncut.add(o.text) }
         changed = true; summary.labelled++; summary.byDir[d] = (summary.byDir[d] ?? 0) + 1
         if (o.cuts) cutLines.push({text: o.text, cuts: o.cuts})

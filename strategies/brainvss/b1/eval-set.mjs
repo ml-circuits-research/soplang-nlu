@@ -1,5 +1,5 @@
 // brainVSS B1: the measurement set. The texts of the fresh sample f (eval-results/2026-11-28-syntax-benchmark-fresh-f/
-// sample.json.gz) with their current labels (the circuits the judges accepted, in webmeet-dataset/syntactic, read with
+// sample.json.gz) with their current labels (the circuits the judges accepted, in webmeet-dataset/syntax/train, read with
 // tests/benchmark/syntax/lib.mjs readLabels), turned into moves as the rVSS sets are (strategies/rvss/data/moves.mjs:
 // the label in the benchmark's normal form, oracle2.mjs derive(late), replayed to check).
 //

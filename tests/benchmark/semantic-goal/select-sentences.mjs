@@ -1,11 +1,11 @@
 // Select sentences with an ACCEPTED syntax circuit for training rows of the semantic-goal layer (the sentence stream):
 // rows with no context whose input holds a linking word whose role the rules cannot decide.
 //   node tests/benchmark/semantic-goal/select-sentences.mjs <out.jsonl> [--count 3000] [--skip <written.jsonl> …]
-// Source: webmeet-dataset/syntactic/general/<source>/*.csv (training labels), every folder except real-turns-pending;
+// Source: webmeet-dataset/syntax/train/general/<source>/*.csv (training labels), every folder except real-turns-pending;
 // a row counts when its `accepted_by` is agreement, judge or written (not pick, plausible or codex).
 // Linking words: the rows of worlds/en.goal/linking.sop that have `may=` (the role is chosen among candidates).
 // Kept: 5 to 25 words, no credential or contact details, each text once (compared case-insensitively).
-// Left out by text: every text found in webmeet-dataset/nlu/, in webmeet-dataset/semantic-goal/benchmark-*/ and
+// Left out by text: every text found in webmeet-dataset/syntax/eval/nlu/, in webmeet-dataset/semantic-goal/benchmark-*/ and
 // real-pending-eval/, and in the text files (csv, jsonl, json, tsv, txt) of soplang-nlu/eval-results/ except the run
 // folders of this training route (*semantic-goal-train*). The test is a fixed-string search of the sentence, also in
 // its JSON and CSV quoted forms, over those files (grep -F), so a sentence inside a longer held-out text is found too.
@@ -20,8 +20,9 @@ import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readCsv} from '../syntax/lib.mjs'
 import {rowKey, unsafe, wordCount} from './sample.mjs'
+import {DATASET, datasetEvalDirs} from '../../../lib/dataset-paths.mjs'
 
-const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../..'), dataset = join(packageRoot, '../webmeet-dataset')
+const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../..'), dataset = DATASET
 const SALT = 'semantic-goal-sentences-v1', ACCEPTED = new Set(['agreement', 'judge', 'written'])
 const sha = text => createHash('sha256').update(SALT + '\0' + text, 'utf8').digest('hex')
 const args = process.argv.slice(2), named = {skip: []}, files = []
@@ -35,7 +36,7 @@ const taken = new Set()
 for (const f of [...named.skip, out]) if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) taken.add(JSON.parse(l).input.toLowerCase())
 
 // ---- candidates
-const general = join(dataset, 'syntactic/general'), seen = new Set(), byWord = new Map(linking.map(w => [w, []]))
+const general = join(dataset, 'syntax/train/general'), seen = new Set(), byWord = new Map(linking.map(w => [w, []]))
 function walk(folder, source) {
   for (const entry of readdirSync(folder, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
     const path = join(folder, entry.name)
@@ -81,8 +82,7 @@ function roundRobin(limit, bad) {
   }
   return picked
 }
-const heldOutFolders = [join(dataset, 'nlu'), join(dataset, 'semantic-goal/real-pending-eval'),
-  ...readdirSync(join(dataset, 'semantic-goal')).filter(n => /^benchmark-|^official-eval$/u.test(n)).map(n => join(dataset, 'semantic-goal', n)), join(packageRoot, 'eval-results')]
+const heldOutFolders = [...datasetEvalDirs(), join(packageRoot, 'eval-results')]   // syntax/eval, semantic-goal/eval
 function heldOut(texts) {
   const dir = join(dirname(out), '.select'); mkdirSync(dir, {recursive: true})
   const patterns = join(dir, 'patterns.txt'), forms = new Map()

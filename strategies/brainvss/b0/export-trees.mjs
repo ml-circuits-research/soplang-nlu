@@ -5,7 +5,7 @@
 //   node strategies/brainvss/b0/export-trees.mjs [out.json]      (default .local-data/brainvss/b0/trees.json)
 //
 // Per message: {file, n, words (lowercased), top [wire ids], wires [{t: type/form, amb, a: anchor, w: [[pos, key]],
-// c: [[key, child]], p: [[key, target]]}]}. Labels: tests/benchmark/syntax/lib.mjs readLabels (webmeet-dataset/syntactic).
+// c: [[key, child]], p: [[key, target]]}]}. Labels: tests/benchmark/syntax/lib.mjs readLabels (webmeet-dataset/syntax/train).
 import {writeFileSync, mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'

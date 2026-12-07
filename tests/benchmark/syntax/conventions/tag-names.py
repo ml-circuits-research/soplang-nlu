@@ -16,12 +16,13 @@ pair = re.compile(r"\b[A-Z][^\W\d_]+\s+[A-Z][^\W\d_]+\b")
 labels = {"PERSON", "GPE", "LOC", "FAC", "ORG", "PRODUCT", "EVENT", "WORK_OF_ART"}
 
 def candidates(split):
-    for path in sorted((dataset / split).rglob("*.csv")):
+    for path in sorted((dataset / FOLDERS[split]).rglob("*.csv")):
         with path.open(newline="") as source:
             for row in csv.DictReader(source):
                 if pair.search(row["text"]):
                     yield row["text"]
 
+FOLDERS = {"syntactic": "syntax/train", "nlu": "syntax/eval/nlu"}  # training messages, held-out messages
 for split in ["syntactic", "nlu"]:
     with (output / (split + "-names.jsonl")).open("w") as out:
         for doc in nlp.pipe(candidates(split), batch_size=64):

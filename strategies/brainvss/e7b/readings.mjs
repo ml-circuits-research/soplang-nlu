@@ -9,8 +9,7 @@
 // unknown-out lines: {mid, text, core, sop, who: ["top1"] or ["readings"]} for a Codex sample (judge-sample in run.sh).
 import {readFileSync, writeFileSync} from 'node:fs'
 const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {emptyRegistry, addToRegistry, defaultRegistryDir, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const {readdirSync} = await import('node:fs')
+const {readRegistry, defaultRegistryDir, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {replay} = await import(root + 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs')
 const {validateSyntax} = await import(root + 'lib/syntax.mjs')
 const args = process.argv.slice(2), [mode, inFile, decFile, histFile, outFile] = args
@@ -28,12 +27,7 @@ for (const o of jl(opt('--labels', root + '.local-data/brainvss/e7/labels-' + (m
 const texts = new Set(inputs.map(o => o.text))
 let registry = null
 if (mode !== 'nlu') {
-  registry = emptyRegistry()
-  for (const name of readdirSync(defaultRegistryDir).filter(f => f.endsWith('.jsonl')).sort())
-    for (const line of readFileSync(defaultRegistryDir + '/' + name, 'utf8').split('\n')) {
-      if (!line.trim()) continue
-      const row = JSON.parse(line); if (texts.has(row.text)) addToRegistry(registry, row, name)
-    }
+  registry = readRegistry(defaultRegistryDir, {texts})
 }
 const verdict = new Map()     // mid \0 core -> 1 / 0
 for (const f of (opt('--judged', '') || '').split(',').filter(Boolean))

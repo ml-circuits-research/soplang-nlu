@@ -5,7 +5,7 @@
 //   node strategies/links-column/ask.mjs --answers=<answers.jsonl> [--dirs=general/real-segments,...] [--not=<dirs>]
 //        [--model=vibe:deepseek-v4-1-flash-1017|local:qwen4-35b-a3b] [--cache=<folder>] [--budget=30] [--size=10]
 //        [--width=4] [--limit=<rows>] [--sample=<rows> --seed=<n>] [--shard=<i>/<n>] [--chunk=<rows>] [--rows-out=<jsonl>]
-// --dirs: folders (or files) under webmeet-dataset/syntactic (default: all); --not: folders left out (same paths).
+// --dirs: folders (or files) under webmeet-dataset/syntax/train (default: all); --not: folders left out (same paths).
 // --shard=i/n: only rows whose key falls in shard i of n (disjoint shards for engines running in parallel);
 // --skip-shard=i/n: leave out the rows of shard i of n (the shard another engine takes).
 // --rows-out: also write the asked rows with text, links shown and answer (for a pilot).
@@ -18,7 +18,7 @@ import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {linksOf, prompt, readAnswer, rowKey, loadAnswers} from './core.mjs'
 
 const args = process.argv.slice(2), opt = name => args.find(a => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=')
-const W = opt('dataset') ?? join(import.meta.dirname, '../../../webmeet-dataset'), base = join(W, 'syntactic')
+const W = opt('dataset') ?? join(import.meta.dirname, '../../../webmeet-dataset'), base = join(W, 'syntax/train')
 const answersFile = opt('answers'); if (!answersFile) { console.error('--answers=<file> is needed'); process.exit(2) }
 const model = opt('model') ?? DEFAULT_MODEL, cacheDir = opt('cache') ?? join(import.meta.dirname, '../../.local-data/links-column/cache')
 const effort = opt('effort') ?? (model.startsWith('local:') || model.startsWith('kiro:') ? 'none' : 'low')   // none: no thinking (a thinking Qwen ran to the token cap)

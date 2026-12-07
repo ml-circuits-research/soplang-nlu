@@ -21,25 +21,26 @@
 //            (local-wire-judge.mjs --engine deepseek, through Vibe; hard cap --max-usd, default 5; skipped when the
 //            `vibe` command is missing). The reference decisions of the inputs (pronouns, "the X", "one", fragments)
 //            are probed by the local Qwen judge (local-wire-judge.mjs refs). Verdicts go only to the store
-//            (judged/<run>.jsonl); cost.json holds DeepSeek's cost.
+//            (semantic-goal/verdicts/, judged-store.mjs); cost.json holds DeepSeek's cost.
 //   score    wires plausible, goals accepted, goal type accuracy on the rows with written labels (benchmark-1,
 //            type-accuracy.mjs), references and pronouns right, ms per turn, the route of every goal, by kind of row
 //            (short, long, with context), the causes of the rejected wires -> results.json
 //   publish  every goal circuit of the drawn rows whose final verdict in the store is accepted and which is no label
 //            of its row yet is added to the column `accepted_goals` (JSON list of circuits) of its row in
-//            webmeet-dataset/semantic-goal: benchmark-1/, real-pending-eval/, or official-eval/<source>/ for a real
-//            turn of the syntax pool that has no row yet. All of these rows are evaluation only. -> published.json.
+//            webmeet-dataset/semantic-goal/eval/<source>/ (a real turn of the syntax pool that has no row yet gets a new
+//            row there, column origin = official-eval). All of these rows are evaluation only. -> published.json.
 //            Check and commit the dataset after it.
 //   report   README.md of the run; text after the line <!-- notes --> is kept when it is written again
 //   all      prepare, read, judge, score, publish, report
 // The pool (evaluation only, never used for training), by (context, input), the first home kept:
-//   1. webmeet-dataset/semantic-goal/benchmark-1/0001.csv (100 rows with written and judged labels);
-//   2. webmeet-dataset/semantic-goal/real-pending-eval/<source>/*.csv (held-out real sessions, oasst2 with context);
-//   3. the 1,600 eval-only real turns of the syntax official benchmark (eval-results/2026-12-04-official-2/real/
+//   1. the rows of webmeet-dataset/semantic-goal/eval/<source>/*.csv with origin benchmark-1 (100 rows with written
+//      and judged labels);
+//   2. the rows there with origin real-pending-eval (held-out real sessions, oasst2 with context);
+//   3. the 1,600 eval-only real turns of the syntax official benchmark (webmeet-dataset/syntax/eval/real-turns/
 //      sample.jsonl, the pool of run-v4.mjs): sources wildchat, mtbench, ifeval, ifeval-transfer, oasst2, gsm8k (arc
 //      left out for its share-alike licence, fixtures left out); an MT-Bench second turn gets its first turn as context.
 // Left out of every part: a text with a credential or contact details (sample.mjs `unsafe`), and an input that is also an
-// input of the training side (semantic-goal/real-pending/, semantic-goal/train/), compared by text.
+// input of the training side (semantic-goal/train/), compared by text.
 // Kinds of row: context (a non-empty context), long (no context, input of 100 words or more), short (the rest).
 import {spawn, spawnSync} from 'node:child_process'
 import {createHash, randomInt} from 'node:crypto'
@@ -52,11 +53,12 @@ import {goalCore, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {unsafe, wordCount, rowKey} from './sample.mjs'
 import {finalGoals, readJudged, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
+import {REAL_TURNS, SG_EVAL, SG_ROOT, SG_TRAIN} from '../../../lib/dataset-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '../../..'), results = join(packageRoot, 'eval-results')
-const sgRoot = resolve(packageRoot, '../webmeet-dataset/semantic-goal')
-const REAL_POOL = join(results, '2026-12-04-official-2/real/sample.jsonl')
+const sgRoot = SG_ROOT
+const REAL_POOL = REAL_TURNS
 const SOURCES = ['wildchat', 'mtbench', 'ifeval', 'ifeval-transfer', 'oasst2', 'gsm8k']
 const SHARE = Number(process.env.SOP_SG_SHARE ?? 0.1)
 const PARTS = 4
@@ -98,11 +100,10 @@ function readTable(file) {
   const text = readFileSync(file, 'utf8'), [header, ...rows] = readCsv(text)
   return {file, header, rows: rows.filter(r => r.length > 1), newline: text.includes('\r\n') ? '\r\n' : '\n'}
 }
-const EVAL_FOLDERS = ['benchmark-1', 'real-pending-eval', 'official-eval']
-/** Every row of the evaluation folders: Map textKey -> {table, row} */
+/** Every row of the eval pool (semantic-goal/eval/<source>/): Map textKey -> {table, row} */
 function homes() {
   const m = new Map()
-  for (const folder of EVAL_FOLDERS) for (const f of csvFiles(join(sgRoot, folder))) {
+  for (const f of csvFiles(SG_EVAL)) {
     const t = readTable(f), ci = t.header.indexOf('context'), ii = t.header.indexOf('input')
     for (const row of t.rows) { const k = textKey(row[ci], row[ii]); if (!m.has(k)) m.set(k, {table: t, row}) }
   }
@@ -121,7 +122,7 @@ function labelsOf(home) {
 
 // ---- prepare
 function poolRows() {
-  const training = new Set(['real-pending', 'train'].flatMap(f => csvFiles(join(sgRoot, f))).flatMap(f => {
+  const training = new Set(csvFiles(SG_TRAIN).flatMap(f => {
     const t = readTable(f), ii = t.header.indexOf('input'); return ii < 0 ? [] : t.rows.map(r => (r[ii] ?? '').trim())
   }))
   const pool = [], seen = new Set(), left = {unsafe: 0, training: 0, duplicate: 0, source: 0}
@@ -135,10 +136,11 @@ function poolRows() {
     pool.push({key: rowKey(r.context, r.input), part, kind: r.context.trim() ? 'context' : words >= 100 ? 'long' : 'short', home: r.home ?? null,
       source: r.source, source_id: String(r.source_id ?? ''), words, context: r.context, input: r.input})
   }
-  for (const f of csvFiles(join(sgRoot, 'benchmark-1'))) { const t = readTable(f), at = n => t.header.indexOf(n)
-    for (const r of t.rows) add({context: r[at('context')], input: r[at('input')], source: 'benchmark-1', home: relative(sgRoot, f)}, 'benchmark-1') }
-  for (const f of csvFiles(join(sgRoot, 'real-pending-eval'))) { const t = readTable(f), at = n => t.header.indexOf(n)
-    for (const r of t.rows) add({context: r[at('context')], input: r[at('input')], source: basename(dirname(f)), source_id: r[at('source_id')], home: relative(sgRoot, f)}, 'real-pending-eval') }
+  // the eval pool rows: those written as benchmark-1 first, then those taken from the real turns (column `origin`);
+  // rows with origin official-eval come again below, as real turns
+  const evalRows = csvFiles(SG_EVAL).flatMap(f => { const t = readTable(f), at = n => t.header.indexOf(n)
+    return t.rows.map(r => ({context: r[at('context')], input: r[at('input')], source: basename(dirname(f)), source_id: r[at('source_id')], origin: r[at('origin')], home: relative(sgRoot, f)})) })
+  for (const origin of ['benchmark-1', 'real-pending-eval']) for (const r of evalRows) if (r.origin === origin) add(r, origin)
   const turns = jsonl(REAL_POOL), first = new Map(turns.filter(t => t.turn === 1).map(t => [t.source + '\0' + t.source_id, t.text]))
   for (const t of turns) {
     if (!SOURCES.includes(t.source)) { left.source++; continue }
@@ -334,7 +336,7 @@ function score() {
   for (const o of [r.byKind, r.byDecision]) for (const k in o) o[k].rightPct = pct(o[k].right, o[k].n)
   r.rightPct = pct(r.right, r.judged); r.pronounsRightPct = pct(r.pronounsRight, r.pronounsJudged)
   // type accuracy on the rows with written labels (benchmark-1)
-  const ta = spawnSync(process.execPath, [join(B, 'type-accuracy.mjs'), join(runDir, 'baseline.jsonl'), join(sgRoot, 'benchmark-1/0001.csv')], {encoding: 'utf8', maxBuffer: 1 << 26})
+  const ta = spawnSync(process.execPath, [join(B, 'type-accuracy.mjs'), join(runDir, 'baseline.jsonl'), SG_EVAL, '--origin', 'benchmark-1'], {encoding: 'utf8', maxBuffer: 1 << 26})
   let types = null
   try { const j = JSON.parse(ta.stdout); types = {rows: j.rowsFound, written: j.written, paired: j.paired, agree: j.typeAgree, agreePct: j.typeAgreePct, confusion: Object.fromEntries(Object.entries(j.confusion).slice(0, 8))} } catch { types = {error: ta.stderr.slice(0, 300)} }
   const rows = baselineRows()
@@ -345,7 +347,7 @@ function score() {
 }
 
 // ---- publish
-const OFFICIAL_HEADER = ['context', 'input', 'source', 'source_id', 'accepted_goals']
+const EVAL_HEADER = ['context', 'input', 'source_id', 'origin', 'converted', 'typed', 'typed_note', 'accepted_goals']
 function publish() {
   const finals = finalGoals(RULES), draw = drawRows(), home = homes()
   const tables = new Map(), counts = {added: 0, rows: 0, newRows: 0, alreadyLabel: 0}
@@ -362,14 +364,14 @@ function publish() {
   for (const [k, list] of accepted) {
     const r = draw.get(k)
     let h = home.get(k)
-    if (!h) {   // a real turn of the syntax pool with no row yet: a new row of official-eval/<source>/
-      const dir = join(sgRoot, 'official-eval', r.source), files = csvFiles(dir)
+    if (!h) {   // a real turn of the syntax pool with no row yet: a new row of eval/<source>/ with origin official-eval
+      const dir = join(SG_EVAL, r.source), files = csvFiles(dir)
       let t = files.length ? tableOf(loaded.get(files.at(-1)) ?? readTable(files.at(-1))) : null
       if (!t || t.rows.length >= 100) {
         mkdirSync(dir, {recursive: true})
-        t = tableOf({file: join(dir, String(files.length + 1).padStart(4, '0') + '.csv'), header: OFFICIAL_HEADER, rows: [], newline: '\n'})
+        t = tableOf({file: join(dir, String(files.length + 1).padStart(4, '0') + '.csv'), header: EVAL_HEADER, rows: [], newline: '\n'})
       }
-      const row = [r.context, r.input, r.source, r.source_id, '']
+      const cells = {context: r.context, input: r.input, source_id: r.source_id, origin: 'official-eval'}, row = t.header.map(n => cells[n] ?? '')
       t.rows.push(row); h = {table: t, row}; home.set(k, h); counts.newRows++
     }
     const t = tableOf(h.table)
@@ -389,7 +391,7 @@ function publish() {
   const report = {published: new Date().toISOString(), ...counts, files: [...tables.keys()].map(f => relative(sgRoot, f)), addedKeys: [...new Set([...(earlier?.addedKeys ?? []), ...addedKeys])]}
   writeJson(join(runDir, 'published.json'), report)
   log('publish: ' + JSON.stringify(report))
-  if (counts.files) log('Check and commit the dataset: (cd ../webmeet-dataset && git add semantic-goal annotations/semantic-goal/judged && git commit)')
+  if (counts.files) log('Check and commit the dataset: (cd ../webmeet-dataset && git add semantic-goal && git commit)')
 }
 
 // ---- report
@@ -429,9 +431,9 @@ function report() {
     'Words of the input named by more than one rejection: ' + (Object.entries(res.wordsByCause).slice(0, 15).map(([k, v]) => `${k} ${v}`).join(', ') || 'none') + '.', '')
   L.push('## By goal type', '', ...head(['Type of the goal wire', 'Goals', 'Accepted', 'Wires plausible']))
   for (const [k, o] of Object.entries(res.byGoalType).sort((a, z) => z[1].goals - a[1].goals)) L.push(`| ${k} | ${o.goals} | ${f(o.acceptedPct)} | ${f(o.wiresOkPct)} |`)
-  if (pub) L.push('', '## Published', '', `${pub.added} accepted goal circuits added to the column \`accepted_goals\` of ${pub.rows} rows (${pub.newRows} new rows in \`official-eval/\`), in ${pub.files.length} files of webmeet-dataset/semantic-goal; ${pub.alreadyLabel} accepted circuits were labels already. Every row is evaluation only.`)
+  if (pub) L.push('', '## Published', '', `${pub.added} accepted goal circuits added to the column \`accepted_goals\` of ${pub.rows} rows (${pub.newRows} new rows in \`eval/<source>/\`, origin official-eval), in ${pub.files.length} files of webmeet-dataset/semantic-goal; ${pub.alreadyLabel} accepted circuits were labels already. Every row is evaluation only.`)
   L.push('', '## Files', '', '| File | What it holds |', '| --- | --- |', '| `draw.jsonl`, `build.json` | the draw and the pool counts |', '| `baseline.jsonl`, `read.json` | the goals of the rules and the reading counts and speed |',
-    `| webmeet-dataset \`annotations/semantic-goal/judged/${runName}.jsonl\` | this run's new verdicts (goals and references), in the store |`, '| `results.json` | every number of this page |', '| `cost.json`, `published.json` | cost and publish counts |', '',
+    `| webmeet-dataset \`semantic-goal/verdicts/\` (run ${runName}) | this run's new verdicts (goals and references), in the store |`, '| `results.json` | every number of this page |', '| `cost.json`, `published.json` | cost and publish counts |', '',
     'Made by `node tests/benchmark/semantic-goal/run-official.mjs all` (steps: prepare, read, judge, score, publish, report).', '')
   const file = join(runDir, 'README.md'), old = existsSync(file) ? readFileSync(file, 'utf8') : ''
   const notes = old.includes('<!-- notes -->') ? old.slice(old.indexOf('<!-- notes -->')) : '<!-- notes -->\n'

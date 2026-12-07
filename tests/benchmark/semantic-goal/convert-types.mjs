@@ -2,9 +2,9 @@
 // "The kinds"), by rule, and verify every changed wire with the local Qwen judge.
 //   node tests/benchmark/semantic-goal/convert-types.mjs propose <run-dir>          rules only: <run>/proposals.jsonl
 //   node tests/benchmark/semantic-goal/convert-types.mjs judge   <run-dir> [--jobs 4]  Qwen, wire by wire: the store of judged circuits
-//        (webmeet-dataset/annotations/semantic-goal/judged/<date>-convert-types.jsonl, judged-store.mjs)
+//        (webmeet-dataset/semantic-goal/verdicts/ (run <date>-convert-types), judged-store.mjs)
 //   node tests/benchmark/semantic-goal/convert-types.mjs write   <run-dir>          new columns in the dataset CSVs
-// Rows: webmeet-dataset/semantic-goal/seed, benchmark-1 and train (every CSV). A row is found by its text (context and
+// Rows: webmeet-dataset/semantic-goal/examples, eval and train (every CSV). A row is found by its text (context and
 // input), never by file and row number.
 // The rules read the label circuit and the input, with the cue words of worlds/en.goal/acts.sop (the same table the
 // rules baseline uses): the goal wire @g1 of a circuit gets a new type when its concept, its roles and the opening
@@ -26,10 +26,11 @@ import {messagesOf} from '../../../lib/goal-session.mjs'
 import {wordsOf} from '../../../lib/syntax.mjs'
 import {degreeOf, one, readTable, usageOf} from '../../../lib/goal-words.mjs'
 import {appendJudged, asConversion, conversionRecord, CONVERT_RULES, readJudged} from './judged-store.mjs'
+import {SG_ROOT} from '../../../lib/dataset-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const datasetRoot = resolve(here, '../../../../webmeet-dataset/semantic-goal')
-const PARTS = ['seed', 'benchmark-1', 'train']
+const datasetRoot = SG_ROOT
+const PARTS = ['examples', 'eval', 'train']   // folders of webmeet-dataset/semantic-goal
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const [command, runArg] = files

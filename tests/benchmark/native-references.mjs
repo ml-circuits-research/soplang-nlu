@@ -1,13 +1,13 @@
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 
-export const nativeReferencePath = 'annotations/nlu/v1/readings.jsonl'
+export const nativeReferencePath = 'legacy/annotations-nlu-v1/readings.jsonl'
 export const normalizeCircuit = sop => sop.replace(/\r\n?/gu,'\n').trim()
 
 // Only the evaluation parent reads this file. Worker messages contain id and text.
 export function readNativeReferences(dataset, revision, texts) {
   const git = (...args) => execFileSync('git',['-C',dataset,...args],{encoding:'utf8',maxBuffer:128*1024*1024})
-  const paths = git('ls-tree','-r','--name-only',revision,'--',nativeReferencePath,'annotations/nlu/v1/batches')
+  const paths = git('ls-tree','-r','--name-only',revision,'--',nativeReferencePath,'legacy/annotations-nlu-v1/batches')
     .trim().split('\n').filter(name => name === nativeReferencePath || /^annotations\/nlu\/v1\/batches\/[\w.-]+\.jsonl$/u.test(name))
   const selected = new Set(texts)
   const found = new Map()

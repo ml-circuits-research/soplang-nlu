@@ -1,4 +1,4 @@
-// The command line of the verdict store (verdict-store.mjs: webmeet-dataset/annotations/syntax/v1/judged/). Every
+// The command line of the verdict store (verdict-store.mjs: webmeet-dataset/syntax/verdicts/). Every
 // judging tool reads its earlier verdicts and writes its new ones through it; no verdict is kept in a side file.
 //   node verdicts.mjs todo <pairs.jsonl[,more]> <todo.jsonl>
 //       the owner's scheme, first step: a pair ({text, sop[, core, form]}) whose circuit equals the label or a variant

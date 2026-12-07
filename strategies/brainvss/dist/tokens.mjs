@@ -1,4 +1,4 @@
-// brainVSS dist (distributional word vectors): the words of every message of webmeet-dataset/syntactic, one message
+// brainVSS dist (distributional word vectors): the words of every message of webmeet-dataset/syntax/train, one message
 // per line, words joined by one space, cut by the project's cutter (wordsOf, lib/syntax.mjs), case as typed.
 // Only the `text` column is read (no label). Files are read one at a time and the lines are written through a stream.
 // Left out: the texts of E1's dev split (dev.jsonl) and of fresh f (fresh-f-inputs.jsonl), compared up to case and
@@ -9,7 +9,7 @@ import {once} from 'node:events'
 const root = new URL('../../../', import.meta.url).pathname
 const {wordsOf} = await import(root + 'lib/syntax.mjs')
 const {messagesOfCsv} = await import(root + 'tests/benchmark/syntax/lib.mjs')
-const src = root + '../webmeet-dataset/syntactic/', out = root + '.local-data/brainvss/dist/'
+const src = root + '../webmeet-dataset/syntax/train/', out = root + '.local-data/brainvss/dist/'
 mkdirSync(out, {recursive: true})
 const norm = t => t.toLowerCase().split(/\s+/u).filter(Boolean).join(' ')
 const held = new Set()

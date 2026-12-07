@@ -1,9 +1,10 @@
-// Order the unlabelled real rows of webmeet-dataset/semantic-goal/real-pending/ for the Codex writer (write-goals.mjs).
+// Order the unlabelled real rows of webmeet-dataset/semantic-goal/train/ (empty accepted_by: not judged yet) for the
+// Codex writer (write-goals.mjs).
 //   node tests/benchmark/semantic-goal/select-pending.mjs <out.jsonl> [--pilot 100] [--skip <rows.jsonl> …]
 // --pilot N: N rows spread over the sources (oasst2, wildchat, gsm8k) and the length bands (under 20 words, 20 to 99,
 // 100 to 299, 300 or more), taking turns over the source-and-band cells. Without --pilot: every row not in a --skip
 // file, short and medium rows first, rows over 300 words last.
-// Left out: a row whose input is an input of a benchmark-*/ folder or of real-pending-eval/ (compared by text), and a
+// Left out: a row whose input is an input of the eval pool semantic-goal/eval/ (compared by text), and a
 // row that holds a credential or contact details (the patterns of sample.mjs). Order inside a band: the SHA-256 of a
 // fixed salt and the row's text, so the draw is the same every time.
 // Output: JSON lines {key, source, source_id, words, context, input}; key = rowKey(context, input) of sample.mjs.
@@ -11,7 +12,8 @@ import {createHash} from 'node:crypto'
 import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {readCsv} from '../syntax/lib.mjs'
-import {datasetRoot, rowKey, unsafe, wordCount} from './sample.mjs'
+import {evalInputs, rowKey, unsafe, wordCount} from './sample.mjs'
+import {SG_TRAIN} from '../../../lib/dataset-paths.mjs'
 
 const args = process.argv.slice(2), named = {skip: []}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i] === '--skip') named.skip.push(resolve(args[++i])); else if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(resolve(args[i])) }
@@ -29,11 +31,11 @@ function csvRows(folder) {
     return rows.filter(r => r.length > 1).map(r => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])))
   })
 }
-const held = new Set([...readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$|^official-eval$/u.test(n)).flatMap(n => csvRows(join(datasetRoot, n)).map(r => r.input.trim()))])
+const held = evalInputs()
 const skip = new Set(named.skip.filter(existsSync).flatMap(f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).key)))
 const band = n => n < 20 ? 0 : n < 100 ? 1 : n < 300 ? 2 : 3
-const rows = csvRows(join(datasetRoot, 'real-pending'))
-  .filter(r => r.input.trim() && !held.has(r.input.trim()) && !unsafe(r.context + '\n' + r.input))
+const rows = csvRows(SG_TRAIN)
+  .filter(r => !r.accepted_by && r.input.trim() && !held.has(r.input.trim()) && !unsafe(r.context + '\n' + r.input))
   .map(r => ({key: rowKey(r.context, r.input), source: r.source, source_id: r.source_id, words: wordCount(r.input), context: r.context, input: r.input}))
   .filter(r => !skip.has(r.key))
   .sort((a, b) => band(a.words) - band(b.words) || (sha(a.context + '\0' + a.input) < sha(b.context + '\0' + b.input) ? -1 : 1))

@@ -1,5 +1,5 @@
 #!/bin/bash
-# rvss: free running on the held-out general files (dev-G: whole files of syntactic/general, data/add-general.mjs),
+# rvss: free running on the held-out general files (dev-G: whole files of syntax/train/general, data/add-general.mjs),
 # equality with spaCy by length and by corpus. CPU only.
 #   strategies/rvss/eval/measure-general.sh <model name under .local-data/rvss/model/> [workers, default 4] [run name]
 #   RVSS_DECODE_ARGS: more arguments for decode.py (e.g. "--beam 4"); without --beam the model's reading.json decides

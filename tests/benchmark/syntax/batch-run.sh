@@ -39,12 +39,12 @@ mode="${3:-new}"
 (cd "$dataset/legacy/semantic" && find . -name '*.csv' | sed 's#^\./##' | sort) | while read -r file; do
   case "$held" in *"\"$file\""*) continue ;; esac
   if [ "$mode" = "open" ]; then
-    [ -f "$dataset/syntactic/$file" ] || continue
+    [ -f "$dataset/syntax/train/$file" ] || continue
     # (the files of the batch conversion: they have a folder here; the files written in full by rounds do not)
     name="$(echo "${file%.csv}" | tr '/' '_' | sed 's/_/__/')"
     [ -f "$out/$name/sample.json" ] || continue
   else
-    [ -f "$dataset/syntactic/$file" ] && continue
+    [ -f "$dataset/syntax/train/$file" ] && continue
   fi
   echo "$file"
 done | xargs -P "$parallel" -I{} bash -c 'one "$@"' _ {} "$strategies" "$out"

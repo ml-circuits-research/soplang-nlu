@@ -14,14 +14,13 @@
 // say what would change.
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {readArguments, readRegistry, readLabels, writeLabels, defaultRegistryDir, syntacticDirOf, MAX_VARIANTS} from './lib.mjs'
+import {readArguments, readRegistry, readLabels, writeLabels, defaultRegistryDir, syntacticDirOf, MAX_VARIANTS, dateOfLine} from './lib.mjs'
 
 /**
  * The further variants to append to every labelled message, from the registry.
  * @returns {changes: Map text -> {text, label, source, accepted_by, extra}, counts}
  */
 export function backfill(labels, registry) {
-  const order = new Map(registry.files.map((name, at) => [name, at]))
   const counts = {labelled: labels.size, withRegistryCircuits: 0, withOtherAcceptedCores: 0, messagesChanged: 0, withOneMore: 0, withTwoMore: 0,
     variantsAdded: 0, byJudge: 0, written: 0, byAgreement: 0, alreadyFull: 0, leftOut: 0, registryMessagesWithoutLabel: 0}
   const changes = new Map()
@@ -35,7 +34,7 @@ export function backfill(labels, registry) {
     counts.withRegistryCircuits++
     const variants = labels.variants(text), cores = new Set(variants.map(line => line.core).filter(Boolean))
     const candidates = accepted.filter(line => !cores.has(line.core))
-      .sort((a, b) => Number(judged(b)) - Number(judged(a)) || strategiesOf(b) - strategiesOf(a) || (order.get(b.file) ?? -1) - (order.get(a.file) ?? -1))
+      .sort((a, b) => Number(judged(b)) - Number(judged(a)) || strategiesOf(b) - strategiesOf(a) || dateOfLine(b).localeCompare(dateOfLine(a)))
     if (!candidates.length) continue
     counts.withOtherAcceptedCores++
     const room = MAX_VARIANTS - variants.length

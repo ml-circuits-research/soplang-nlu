@@ -1,4 +1,4 @@
-// Check the CSV that the Colab notebook webmeet-dataset/colab/semantic-goal-annotate/annotate.ipynb returns: every goal
+// Check the CSV that the Colab notebook webmeet-dataset/semantic-goal/colab/annotate.ipynb returns: every goal
 // circuit with the semantic-goal checker (lib/semantic-goal.mjs), and report the parse rate. Judging comes later.
 //   node tests/benchmark/semantic-goal/import-colab.mjs <semantic-goal-colab.csv> [--rows <rows.csv>] [--out <checked.jsonl>] [--show 5]
 // <semantic-goal-colab.csv>: columns id, text, sop, goals_json, notes, n_goals, status, attempts, form_findings,
@@ -17,12 +17,13 @@ import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readCsv} from '../syntax/lib.mjs'
 import {checkForm, validateGoals} from '../../../lib/semantic-goal.mjs'
+import {SG_COLAB} from '../../../lib/dataset-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(resolve(args[i])) }
 if (!files[0]) { console.error('Usage: node import-colab.mjs <semantic-goal-colab.csv> [--rows rows.csv] [--out checked.jsonl] [--show 5]'); process.exit(2) }
-const rowsFile = resolve(named.rows ?? join(here, '../../../../webmeet-dataset/colab/semantic-goal-annotate/rows.csv'))
+const rowsFile = resolve(named.rows ?? join(SG_COLAB, 'rows.csv'))
 
 const records = file => { const [header, ...rows] = readCsv(readFileSync(file, 'utf8')); return rows.filter(r => r.length > 1).map(r => Object.fromEntries(header.map((h, i) => [h, r[i] ?? '']))) }
 const input = existsSync(rowsFile) ? new Map(records(rowsFile).map(r => [r.id, r])) : new Map()

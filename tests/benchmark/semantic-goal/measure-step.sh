@@ -5,7 +5,7 @@
 # the goals under the current rules, the reference probe and the wire judge (local Qwen; a goal or a reference
 # decision already in the store of judged circuits is not judged again), then the totals of every tag measured so far.
 #   tests/benchmark/semantic-goal/measure-step.sh <out-dir> <tag> [tags for the report, comma-separated]
-# The verdicts go to webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl, run = RUN (default: the name of
+# The verdicts go to webmeet-dataset/semantic-goal/verdicts/ (run <run>), run = RUN (default: the name of
 # <out-dir>); the out-dir keeps the goals (baseline.<tag>.jsonl) and report.json only.
 # SKIP_GOALS=1 judges a baseline.<tag>.jsonl written before (the rules of that moment).
 # JUDGE_RULES=<file> judges the wires under another text of the judge's rules (local-wire-judge.mjs --rules).

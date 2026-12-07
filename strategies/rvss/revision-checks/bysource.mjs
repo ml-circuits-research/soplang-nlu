@@ -11,7 +11,7 @@ const cutoff = new Date('2026-11-27T22:02:00').getTime()
 for (const [text, row] of labels) {
   if (bench.has(norm(text))) continue
   const file = labels.files.get(text)
-  const recent = statSync(root + '../webmeet-dataset/syntactic/' + file).mtimeMs > cutoff ? 'file changed after 22:02' : 'file older'
+  const recent = statSync(root + '../webmeet-dataset/syntax/train/' + file).mtimeMs > cutoff ? 'file changed after 22:02' : 'file older'
   const src = (row.source || '?').split(/[ ,;:]/)[0], acc = (row.accepted_by || '?').split(/[ ,;:]/)[0]
   let ok = 1, err = ''
   try { derive(text, row.label) } catch (e) { ok = 0; err = e.message }

@@ -8,6 +8,8 @@ import {placeNames, specificNames as N} from './probe-specific.mjs'
 import {csvFiles} from './csv-files.mjs'
 import {choose, sites, revise, named, quoted} from './probe-repair.mjs'
 
+// The two parts read: syntactic = the training messages (syntax/train), nlu = the held-out messages (syntax/eval/nlu).
+const folderOf = split => ({syntactic: 'syntax/train', nlu: 'syntax/eval/nlu'})[split]
 const [mode, data, out, output = out] = process.argv.slice(2)
 if (!['count', 'plan'].includes(mode)) throw Error('Use count or plan')
 const read = (name) => JSON.parse(readFileSync(join(out, name), 'utf8'))
@@ -20,7 +22,7 @@ const digest = (s) => createHash('sha256').update(s).digest('hex')
 const places = new RegExp('(?:' + [...placeNames].map((k) => k.replace(' ', '\\s+')).join('|') + ')', 'iu')
 for (const split of mode === 'count' ? ['syntactic'] : ['syntactic', 'nlu']) {
   const names = loadNames(out, split)
-  for (const file of csvFiles(join(data, split))) {
+  for (const file of csvFiles(join(data, folderOf(split)))) {
     const [header, ...rows] = readCsv(readFileSync(file, 'utf8'))
     const columns = header.flatMap((k, i) => (/^sop[23]?$/u.test(k) ? [i] : []))
     for (const [r, cells] of rows.entries()) {

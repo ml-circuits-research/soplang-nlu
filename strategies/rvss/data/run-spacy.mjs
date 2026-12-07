@@ -1,10 +1,10 @@
 // rvss data, step 1: the spaCy strategy over every message of the dataset, in parallel worker processes.
 //
 //   node strategies/rvss/data/run-spacy.mjs [--code <tree>] [--out <folder>] [--workers 10] [--dataset <webmeet-dataset>]
-//        [--stride n] [--limit n] [--dir syntactic] [--prefix ''] [--messages <file.jsonl>]
+//        [--stride n] [--limit n] [--dir syntax/train] [--prefix ''] [--messages <file.jsonl>]
 //
-// --dir is the dataset folder whose CSV files are read (default syntactic, which also holds syntactic/general; syntactic/general for the general corpora,
-// which have no semantic file); `file` in the output is --prefix + the path inside --dir (e.g. general/sgd/0013.csv).
+// --dir is the dataset folder whose CSV files are read (default syntax/train, which also holds syntax/train/general, the
+// general corpora); a folder named eval is refused (training data only); `file` in the output is --prefix + the path inside --dir (e.g. general/sgd/0013.csv).
 // --messages reads the messages from a file of lines {file, row, text} instead (build-labels.mjs --missing writes one).
 // --code is a copy of the soplang-nlu code that holds lib/ and strategies/{spacy,spacy-beam,spacy-direct,
 // neural-dependencies}/ (made with `git archive <commit> ... | tar -x`), so the run reads one commit's code even
@@ -20,6 +20,7 @@
 import {fork} from 'node:child_process'
 import {appendFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, statSync, ftruncateSync, closeSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
+import {trainingOnly} from '../../../lib/dataset-paths.mjs'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {createInterface} from 'node:readline'
 import {createReadStream} from 'node:fs'
@@ -33,7 +34,8 @@ const out = resolve(opt('out', join(repo, '.local-data/rvss/spacy-run')))
 const workers = Number(opt('workers', 10))
 const dataset = resolve(opt('dataset', join(repo, '../webmeet-dataset')))
 const limit = Number(opt('limit', Infinity))
-const dir = opt('dir', 'syntactic'), prefix = opt('prefix', '')
+const dir = opt('dir', 'syntax/train'), prefix = opt('prefix', '')
+trainingOnly(join(dataset, dir))
 const stride = Number(opt('stride', 1))     // every stride-th message only: a sample to check a rewrite against the live strategy
 
 // ---- CSV: the same records as tests/benchmark/syntax/lib.mjs readCsv (checked on every file of the dataset by

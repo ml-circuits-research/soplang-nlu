@@ -7,9 +7,10 @@ import {join, dirname, basename} from 'node:path'
 import {homedir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {packageRoot,readJsonl,readJson} from '../lib.mjs'
+import {REAL_TURNS} from '../../../../lib/dataset-paths.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
-const reference=join(packageRoot,'eval-results/2026-12-04-official-2/real')
+const reference=dirname(REAL_TURNS)   // the real turns, now in webmeet-dataset/syntax/eval/real-turns
 const protocolRevision='c1ca223'
 function snapshot(local,revision) {
   const root=join(local,'frozen-'+revision)
@@ -58,7 +59,7 @@ export async function runV2({step,named,runDir,local,state,prepare,writeState,ru
     writeState({version:2,streamConfig:undefined,joinedReading:'whole input through the installed public API',judgeRubricSha256:hash(join(env.OFFICIAL_PROTOCOL_ROOT,'tests/benchmark/syntax/rules.md')),readerRevision:revision,realSeed:'official-real-2',realSampleSha256:hash(file),
       selectorSha256:hash(join(env.SOP_NLU_BRAINVSS_MODEL,'first-reading.json')),
       models,
-      headline:'default single reading',secondary:'up to three',device:'cpu',realSources:readJson(join(dataset,'syntactic/general/real-turns-pending/audit.json')).real})
+      headline:'default single reading',secondary:'up to three',device:'cpu',realSources:readJson(join(dataset,'syntax/train/general/real-turns-pending/audit.json')).real})
   }
   if (step==='read'||step==='all') {
     for (const name of readers) for (const part of ['sample','real','concat','long','docs']) {

@@ -1,7 +1,7 @@
 // Syntax files of the judged syntax labels for a semantic-goal run (run-baseline.mjs reads syntax.<reader>.*.jsonl).
 //   node tests/benchmark/semantic-goal/gold-syntax.mjs <out-dir> [--fill brainvss]   (brainvss: the default syntax reader; any reader read in <out-dir>)
 // For every piece already read by another reader in <out-dir> (syntax.*.jsonl), the label of the same text in
-// webmeet-dataset/syntactic/**.csv (the `sop` cell, any `accepted_by`; text compared with runs of white space made one
+// webmeet-dataset/syntax/train/**.csv (the `sop` cell, any `accepted_by`; text compared with runs of white space made one
 // space) is written to <out-dir>/syntax.gold.0.jsonl {text, sop, error, by}; a piece with no label gets sop null and
 // error "no gold". With --fill <reader>, a second file syntax.gold<reader>.0.jsonl takes that reader's circuit for the
 // pieces with no label (the gold-where-it-exists reading).
@@ -12,7 +12,7 @@ import {readCsv} from '../syntax/lib.mjs'
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const out = resolve(files[0])
-const root = resolve(new URL('../../../../webmeet-dataset/syntactic', import.meta.url).pathname)
+const root = resolve(new URL('../../../../webmeet-dataset/syntax/train', import.meta.url).pathname)
 const norm = t => t.replace(/\s+/gu, ' ').trim()
 const gold = new Map()
 ;(function walk(d) {

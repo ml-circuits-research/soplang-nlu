@@ -2,7 +2,7 @@
 // Bulk labelling: a fresh check of the auto-labelling rule on messages it has labelled (the rule and its estimator were
 // chosen on the calibration sample, so the estimate may be optimistic).
 //   node tests/benchmark/syntax/bulk/fresh-check.mjs draw [--size 400] [--seed bulk-fresh-check-2026-11-29]
-//        a random sample of the messages in webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general-NN.jsonl,
+//        a random sample of the messages in webmeet-dataset/legacy/annotations-syntax-v1/verified/2026-11-29-bulk-general-NN.jsonl,
 //        stratified by corpus in proportion to the labelled messages, none from the calibration sample ->
 //        eval-results/2026-11-29-bulk-general/fresh-check/sample.jsonl and packet-NN.csv (n, text, sop) for judge-batch
 //   node tests/benchmark/syntax/bulk/fresh-check.mjs report
@@ -15,7 +15,7 @@ import {jeffreys} from './stats.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
 const out = packageRoot + '/eval-results/2026-11-29-bulk-general/fresh-check'
-const verifiedDir = packageRoot + '/../webmeet-dataset/annotations/syntax/v1/verified'
+const verifiedDir = packageRoot + '/../webmeet-dataset/legacy/annotations-syntax-v1/verified'
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 
 

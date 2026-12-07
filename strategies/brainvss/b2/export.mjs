@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// brainVSS B2: the judged circuits of the registry (webmeet-dataset/annotations/syntax/v1/judged/, the line that counts
+// brainVSS B2: the judged circuits of the registry (webmeet-dataset/syntax/verdicts/, the line that counts
 // per message and circuit: accepted 1, rejected 0) and one-edit corrupted copies of accepted circuits (label 0), as the
 // ModernBERT verifier's export-data.mjs makes them (its corruption code is copied below unchanged), with the circuit
 // kept (normal form) so the route book can replay it. The texts of fresh sample f are left out (by text).

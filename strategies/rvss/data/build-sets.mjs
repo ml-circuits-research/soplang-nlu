@@ -44,14 +44,14 @@ mkdirSync(out, {recursive: true})
 const t0 = performance.now()
 const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...a], {encoding: 'utf8'}).trim()
 const datasetCommit = git(dataset, 'rev-parse', '--short', 'HEAD')
-const datasetDirty = git(dataset, 'status', '--porcelain', '--', 'legacy/semantic', 'syntactic', 'annotations/syntax').length > 0
+const datasetDirty = git(dataset, 'status', '--porcelain', '--', 'legacy/semantic', 'syntax/train', 'syntax/verdicts').length > 0
 const codeCommit = git(repo, 'rev-parse', '--short', 'HEAD')
 const gz = (file, lines) => writeFileSync(join(out, file), gzipSync(lines.map(line => JSON.stringify(line)).join('\n') + (lines.length ? '\n' : '')))
 
 // ---- the messages and their labels
 // the webmeet messages, read from syntactic/ outside general/ (the general corpora are added by add-general.mjs)
-const messages = messagesOf(join(dataset, 'syntactic')).filter(m => !m.file.startsWith('general/'))
-const syntactic = messagesOf(join(dataset, 'syntactic'), true).filter(m => !m.file.startsWith('general/'))
+const messages = messagesOf(join(dataset, 'syntax/train')).filter(m => !m.file.startsWith('general/'))
+const syntactic = messagesOf(join(dataset, 'syntax/train'), true).filter(m => !m.file.startsWith('general/'))
 if (syntactic.length !== messages.length) throw Error('semantic and syntactic differ in their number of rows')
 const key = m => m.file + '#' + m.row
 const labelOf = new Map()
@@ -137,14 +137,14 @@ for (const e of excludedLines) whyCount[e.why] = (whyCount[e.why] ?? 0) + 1
 console.error('excluded', JSON.stringify(whyCount), JSON.stringify(benchFound), ((performance.now() - t0) / 1000).toFixed(0) + ' s')
 
 // ---- the split by file
-const files = csvFilesOf(join(dataset, 'syntactic')).filter(file => !file.startsWith('general/'))
+const files = csvFilesOf(join(dataset, 'syntax/train')).filter(file => !file.startsWith('general/'))
 const hashOf = file => createHash('sha1').update(file).digest('hex')
 const devFiles = [...files].sort((a, b) => hashOf(a) < hashOf(b) ? -1 : 1).slice(0, Math.round(files.length / 10)).sort()
 const devSet = new Set(devFiles)
 const splitOf = file => devSet.has(file) ? 'dev-B' : 'train'
 
 // ---- the registry: the decision on spaCy's own circuit, where a judge or an agreement run decided it
-const registry = readRegistry(join(dataset, 'annotations/syntax/v1/judged'))
+const registry = readRegistry(join(dataset, 'syntax/verdicts'))
 console.error('registry', registry.files.length, 'files', registry.rows, 'lines', ((performance.now() - t0) / 1000).toFixed(0) + ' s')
 
 // ---- the sets

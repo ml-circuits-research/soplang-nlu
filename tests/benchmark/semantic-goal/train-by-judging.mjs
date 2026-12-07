@@ -18,13 +18,13 @@
 //           tools/semantic-goal/sessions.mjs: a tree whose SHA-256 read as a 32-bit number falls in the lowest 10% is
 //           held out); its context: at most the last two earlier user turns of the thread, then the assistant reply
 //           just before it as a `response:` message (its last 600 characters, cut at a sentence; "[…] " marks a cut);
-//   wildchat the training turns of webmeet-dataset/syntactic/general/real-turns-pending/wildchat (first turns, no
+//   wildchat the training turns of webmeet-dataset/syntax/train/general/real-turns-pending/wildchat (first turns, no
 //           context; WildChat-1M, ODC-BY 1.0).
 // Left out (by text, normalised as eval-texts.mjs): every evaluation text (strategies/cutter/eval-texts.mjs: nlu/, the
 // official benchmarks of syntax and semantic goal, public prompts with ARC, every benchmark folder, the qa-formaliser
-// rows), the semantic-goal evaluation rows (benchmark-1/, real-pending-eval/, official-eval/, the sample of
-// eval-results/2026-12-04-semantic-goal-1), the real-segment dev set, the Colab rows (colab/semantic-goal-annotate),
-// and for oasst2 every tree that holds any of these texts. Also left out: a row already in semantic-goal/train/, a text
+// rows), the semantic-goal eval pool (semantic-goal/eval/, every origin), the sample of
+// eval-results/2026-12-04-semantic-goal-1), the real-segment dev set, the Colab rows (semantic-goal/colab),
+// and for oasst2 every tree that holds any of these texts. Also left out: a row already judged in semantic-goal/train/, a text
 // with a credential or contact details (sample.mjs unsafe), an oasst2 message with a spam, PII, toxicity, hate,
 // sexual or violence label, a turn with a fenced code block, under 2 or over 250 words.
 // Each row is tagged by cue phrases (function words and discourse formulas only, never nouns or adjectives) with the
@@ -38,8 +38,9 @@
 //          SOP_LLM_PURPOSE=sop:semantic-train-judge, SOP_LLM_PRIORITY=low; then DeepSeek once for every goal Qwen did
 //          not accept (local-wire-judge.mjs --engine deepseek, cap --max-usd per batch; skipped without `vibe`)
 //   store  every row with an accepted goal or an accepted reference decision -> webmeet-dataset/semantic-goal/train/
-//          by-judging/<source>/NNNN.csv (format: the dataset README, "Rows made by judging"); the verdicts are only in
-//          the store webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl, run = <date>-train-by-judging-bNNNN
+//          <source>/NNNN.csv through train-rows.mjs (written_by goal-rules-<commit>; format: the dataset README, "Rows
+//          made by judging"); the verdicts are only in
+//          the store webmeet-dataset/semantic-goal/verdicts/ (run <run>), run = <date>-train-by-judging-bNNNN
 //   report eval-results/2026-12-07-train-by-judging/batches/bNNNN.json and progress.json
 // Local working files: .local-data/semantic-goal/train-by-judging/ (pool, batch rows, syntax readings).
 import {spawn, spawnSync} from 'node:child_process'
@@ -56,11 +57,12 @@ import {loadEvalTexts, norm} from '../../../strategies/cutter/eval-texts.mjs'
 import {unsafe, wordCount} from './sample.mjs'
 import {finalGoals, readJudged, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
+import {DATASET, SG_COLAB, SG_EVAL, SG_ROOT} from '../../../lib/dataset-paths.mjs'
+import {isPending, storeTrainRows, trainRows} from './train-rows.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const packageRoot = resolve(here, '../../..'), data = resolve(packageRoot, '../webmeet-dataset'), sgRoot = join(data, 'semantic-goal')
+const packageRoot = resolve(here, '../../..'), data = DATASET, sgRoot = SG_ROOT
 const work = join(packageRoot, '.local-data/semantic-goal/train-by-judging'), report = join(packageRoot, 'eval-results/2026-12-07-train-by-judging')
-const outRoot = join(sgRoot, 'train/by-judging')
 export const RARE = ['correction', 'topic', 'declaration', 'suggestion', 'answer', 'commitment', 'acknowledgement', 'disagreement',
   'agreement', 'opinion', 'intention', 'preference', 'desire']
 export const TARGET = {perType: 200, refs: 5000}
@@ -118,14 +120,14 @@ function buildPool() {
   if (existsSync(file)) { log(`pool: ${relative(packageRoot, file)} exists, kept`); return }
   const ev = loadEvalTexts(), held = new Set()
   const hold = t => { if (!t?.trim()) return; held.add(norm(t)); for (const p of piecesOf(t)) held.add(norm(p.text)) }
-  for (const f of ['benchmark-1', 'real-pending-eval', 'official-eval'].flatMap(d => csvFiles(join(sgRoot, d))))
+  for (const f of csvFiles(SG_EVAL))
     for (const r of csvRecords(f)) { hold(r.input); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
   for (const r of jsonl(join(packageRoot, 'eval-results/2026-12-04-semantic-goal-1/sample.jsonl'))) { hold(r.input); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
   const segDev = join(packageRoot, 'eval-results/2026-12-04-real-segments-dev/segments.csv')
   if (existsSync(segDev)) for (const r of csvRecords(segDev)) hold(r.text)
-  for (const r of csvRecords(join(data, 'colab/semantic-goal-annotate/rows.csv'))) { hold(r.text); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
+  for (const r of csvRecords(join(SG_COLAB, 'rows.csv'))) { hold(r.text); for (const m of messagesOf(r.context ?? '')) hold(m.text) }
   const isHeld = t => held.has(norm(t)) || !!ev.excluded(t)
-  const trained = new Set(csvFiles(join(sgRoot, 'train')).flatMap(f => csvRecords(f).map(r => (r.input ?? '').trim())))
+  const trained = new Set(trainRows().filter(r => !isPending(r)).map(r => (r.input ?? '').trim()))
   const left = {heldOut: 0, evalTree: 0, trained: 0, unsafe: 0, length: 0, code: 0, labels: 0, duplicate: 0}
   const pool = [], seen = new Set()
   const add = r => {
@@ -164,7 +166,7 @@ function buildPool() {
     add({source: 'oasst2', source_id: m.id, context, input: m.text.trim(), reply: reply?.text ?? null})
   }
   // wildchat (training turns of the screened pool)
-  const wc = join(data, 'syntactic/general/real-turns-pending/wildchat')
+  const wc = join(data, 'syntax/train/general/real-turns-pending/wildchat')
   for (const f of readdirSync(wc).filter(f => f.endsWith('.csv.pending')).sort()) {
     const [h, ...rows] = readCsv(readFileSync(join(wc, f), 'utf8'))
     for (const r of rows) {
@@ -190,9 +192,9 @@ const headType = sop => { try { return parseGoalCircuit(sop)[0]?.type.replace('s
 function counts() {
   const byType = Object.fromEntries(RARE.map(t => [t, 0])), byTypeHere = Object.fromEntries(RARE.map(t => [t, 0]))
   let refsUsable = 0
-  for (const f of csvFiles(join(sgRoot, 'train'))) {
-    const mine = f.startsWith(outRoot)
-    for (const r of csvRecords(f)) {
+  for (const r of trainRows()) {
+    const mine = (r.written_by ?? '').startsWith('goal-rules-')
+    {
       let typed = {}
       try { typed = r.typed ? JSON.parse(r.typed) : {} } catch {}
       for (const [k, v] of Object.entries(r)) if (/^goal\d+$/u.test(k) && v.trim()) {
@@ -382,33 +384,10 @@ async function batch(n) {
   return meta
 }
 
-// The training rows: train/by-judging/<source>/NNNN.csv, at most 100 rows a file; a row already in train/ is skipped.
-const TAIL = ['written_by', 'accepted_by', 'rules', 'source_id', 'converted', 'typed', 'typed_note', 'complete', 'refs']
-const quote = v => /[",\n\r]/u.test(v) ? `"${v.replace(/"/gu, '""')}"` : v
-function writeFile(file, records) {
-  const width = Math.max(1, ...records.map(r => r.goals.length))
-  const header = ['context', 'input', ...Array.from({length: width}, (_, k) => `goal${k + 1}`), ...TAIL]
-  writeFileSync(file, [header.join(','), ...records.map(r => [r.context, r.input, ...Array.from({length: width}, (_, k) => r.goals[k] ?? ''), ...TAIL.map(c => r[c] ?? '')].map(quote).join(','))].join('\n') + '\n')
-}
+// The training rows: train/<source>/NNNN.csv (train-rows.mjs); a row already judged in train/ is skipped.
 function appendRows(rows) {
-  const stored = new Set(csvFiles(join(sgRoot, 'train')).flatMap(f => csvRecords(f).map(r => textKey(r.context, r.input))))
-  const fresh = rows.filter(r => !stored.has(textKey(r.context, r.input)))
-  const groups = new Map()
-  for (const r of fresh) { if (!groups.has(r.source)) groups.set(r.source, []); groups.get(r.source).push(r) }
-  for (const [src, list] of groups) {
-    const dir = join(outRoot, src)
-    mkdirSync(dir, {recursive: true})
-    const files = readdirSync(dir).filter(n => /^\d{4}\.csv$/u.test(n)).sort()
-    let pending = list, number = files.length
-    if (files.length) {
-      const last = join(dir, files.at(-1))
-      const old = csvRecords(last).map(r => ({...r, goals: Object.keys(r).filter(c => /^goal\d+$/u.test(c)).map(c => r[c]).filter(Boolean)}))
-      const room = Math.max(0, 100 - old.length)
-      if (room) { writeFile(last, [...old, ...pending.slice(0, room)]); pending = pending.slice(room) }
-    }
-    for (; pending.length; pending = pending.slice(100)) writeFile(join(dir, `${String(++number).padStart(4, '0')}.csv`), pending.slice(0, 100))
-  }
-  return fresh.length
+  const r = storeTrainRows(rows.map(({source, ...x}) => ({folder: source, ...x})))
+  return r.filled + r.added
 }
 
 function progress() {

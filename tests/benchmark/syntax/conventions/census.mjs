@@ -1,4 +1,4 @@
-// Primary labels under syntactic/ vote. Count both occurrences and distinct rows.
+// Primary labels under syntax/train/ vote. Count both occurrences and distinct rows.
 // Use the same normalized graph and the same feature extractor as the sample.
 import {readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -12,7 +12,7 @@ const names = loadNames(out, 'syntactic')
 const groups = {},
   stats = {files: 0, rows: 0, blank: 0, invalid: 0}
 let fileNumber = 0
-for (const file of csvFiles(join(data, 'syntactic'))) {
+for (const file of csvFiles(join(data, 'syntax/train'))) {
   if (fileNumber++ % Number(shards) !== Number(shard)) continue
   const [header, ...rows] = readCsv(readFileSync(file, 'utf8'))
   if (header[0] !== 'text' || header[1] !== 'sop') throw Error(file)

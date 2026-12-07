@@ -7,8 +7,11 @@
 //   <run>/judging/verdicts-<k>.jsonl       n is the number of the item in that run
 //   <pool>/verdicts-<k>.jsonl              a pool of pool.mjs (it has key.jsonl): n is the pooled number, and the key
 //                                          names the round and the number of the item there
-//   .../annotations/syntax/v1/judged/<name>.jsonl   n is the line in that registry file, from 1
-//   .../syntactic/<tab>/<file>.csv         the label of the message in that file; n is its record number
+//   .../syntax/verdicts/<xx>.jsonl         a file of the verdict cache: the message is found by its text (n is not
+//                                          used); the judgment that counts for the entry's circuit (`sop`, when given)
+//                                          or else for the message is taken
+//   <folder>/<name>.jsonl                  a file of judgments, one per line (a trial registry): n is the line, from 1
+//   .../syntax/train/<tab>/<file>.csv        the label of the message in that file; n is its record number
 // Without --from, the entries whose verdict stands in <run-folder>, directly or through a pool, are taken. With
 // --from, the entries whose `file` is one of the paths named or lies inside one of them are taken, wherever their
 // verdict stands: <run-folder> is then a folder of its own for circuits that have no run folder (the fixed sample,
@@ -17,8 +20,8 @@
 // (in its normal form) and the strategies that wrote it, and a field `rejudge` that marks it as judged again:
 //   from      the list entry, "<file>:<n>"
 //   of        the number of the earlier item of the same circuit in this folder, when it has one
-//   against   the registry file that holds the decision on the circuit now, or null: judge-publish.mjs writes the new
-//             verdict as a line that supersedes that one
+//   against   the run of the judgment that counts for the circuit now, or null: judge-publish.mjs adds the new verdict,
+//             which is newer and counts, while that judgment still counts
 //   before    the decision now: {verdict, grade, note, by}
 //   case, why, expected   from the list: the settled case of the rules, the reason, the grade the rules now give
 //   rules     the first 12 hexadecimal digits of the sha256 of rules.md: a circuit already sent again under the same
@@ -32,6 +35,7 @@ import {createHash} from 'node:crypto'
 import {existsSync, readFileSync} from 'node:fs'
 import {dirname, join, relative, resolve, sep} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
+import {fullRun, judgeName, newestIndex} from '../../../lib/verdict-cache.mjs'
 import {readArguments, readJson, readJsonl, readCsv, readItems, readRegistry, readVerdictFiles, readAgreement, runVerdicts, lookup, normalForm, writeJudging,
   judgingDir, readLabels, keepLabelsBefore, labelsBeforeFile, defaultRegistryDir, syntacticDirOf, packageRoot} from './lib.mjs'
 
@@ -85,7 +89,12 @@ export function makeLocator(root = listRoot) {
       return {...where, text: line.text, sop: line.sop, sources: [], before: verdict ? {verdict: verdictOf(verdict.grade), grade: verdict.grade, note: verdict.note ?? '', by: 'judge'} : null}
     }
     if (file.endsWith('.jsonl')) {
-      const line = linesOf(file)[entry.n - 1]
+      // a file of the verdict cache: its line of the message (found by text); of its judgments, those of the entry's
+      // circuit (`sop`) when it names one, and of them the one that counts
+      const lines = linesOf(file), cached = lines.some(one => one?.judgments)
+      const raw = cached ? lines.find(one => one?.text === entry.text) : lines[entry.n - 1]
+      const own = raw?.judgments && entry.sop ? raw.judgments.filter(j => normalForm(entry.text, j.sop)?.core === normalForm(entry.text, entry.sop)?.core) : raw?.judgments
+      const line = raw?.judgments ? (own.length ? {text: raw.text, ...own[newestIndex(own)], judge: judgeName(own[newestIndex(own)].judge), run: fullRun(own[newestIndex(own)])} : null) : raw
       if (line?.text !== entry.text) return {problem: `line ${entry.n} of ${entry.file} is another message`}
       return {kind: 'registry', file, n: entry.n, text: line.text, sop: line.sop, sources: sourcesOf(line.source),
         before: {verdict: line.verdict, grade: line.grade, note: line.note ?? '', by: line.judge === 'agreement' ? 'agreement' : line.source === 'judge' ? 'written' : 'judge'}}
@@ -127,7 +136,7 @@ export function rejudgeItems(items, located, registry, {runDir = null, take = ()
     added.push({n: next++, text: where.text, sop: normal.sop, core: normal.core, sources, rejudge: {
       from: entry.file + (entry.n === undefined || entry.n === null ? '' : ':' + entry.n),
       ...where.of !== undefined && where.run === runDir ? {of: where.of} : {},
-      against: typeof known?.file === 'string' ? known.file : null,
+      against: typeof known?.run === 'string' ? known.run : null,
       before: known ? {verdict: known.verdict, grade: known.grade, note: known.note ?? '', by: known.judge === 'agreement' ? 'agreement' : known.source === 'judge' ? 'written' : 'judge'} : where.before,
       ...entry.settled_case ? {case: entry.settled_case} : {}, ...entry.why ? {why: entry.why} : {}, ...entry.grade_by_rules ? {expected: entry.grade_by_rules} : {},
       rules}})

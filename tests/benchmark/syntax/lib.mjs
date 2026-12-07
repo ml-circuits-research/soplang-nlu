@@ -9,21 +9,22 @@ import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {validateSyntax, parseCircuit, writeCircuit, coreOf, schema, wordsOf} from '../../../lib/syntax.mjs'
 import {checkPacket, packetNumbers} from './check.mjs'
+import {SYNTAX_TRAIN, SYNTAX_VERDICTS} from '../../../lib/dataset-paths.mjs'
+import {SHARDS, isCache, shardsIn, readCache, appendJudgments, judgeId, judgeName, splitRun, fullRun} from '../../../lib/verdict-cache.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const packageRoot = resolve(here, '../../..')
 export const sampleFile = join(packageRoot, 'eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz')
-export const defaultRegistryDir = resolve(packageRoot, '../webmeet-dataset/annotations/syntax/v1/judged')
-export const defaultSyntacticDir = resolve(packageRoot, '../webmeet-dataset/syntactic')
+export const defaultRegistryDir = SYNTAX_VERDICTS
+export const defaultSyntacticDir = SYNTAX_TRAIN
 /**
- * The folder of syntactic files that goes with a registry: the one of the dataset the registry
- * stands in (<dataset>/annotations/syntax/v1/judged and <dataset>/syntactic). A registry named for a
- * trial, anywhere else, brings its own folder `syntactic` beside it, so a trial never reads or writes
- * the labels of the dataset.
+ * The folder of labelled messages that goes with a registry: the dataset's syntax/train for its verdict cache
+ * (<dataset>/syntax/verdicts). A registry of a trial, anywhere else, brings its own folder `train` beside it, so a trial
+ * never reads or writes the labels of the dataset.
  */
 export function syntacticDirOf(registryDir = defaultRegistryDir, named) {
   if (typeof named === 'string') return resolve(named)
-  return /[\\/]annotations[\\/]syntax[\\/]v1[\\/]judged[\\/]?$/u.test(registryDir) ? resolve(registryDir, '../../../../syntactic') : resolve(registryDir, '../syntactic')
+  return resolve(registryDir, '../train')
 }
 export const LEVELS = Array.from({length: 11}, (_, level) => 'L' + level)
 export const GRADES = ['L8', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6']
@@ -227,17 +228,17 @@ export function withCores(rows) {
   return rows.map(row => { const normal = row.sop ? normalForm(row.text, row.sop) : null; return {...row, normal: normal?.sop ?? null, core: normal?.core ?? null} })
 }
 
-// ---- the registry of judged circuits
-// One line per decision of a judge in this schema: {text, sop, core, verdict, grade, note, judge, run, source}. A line
-// that publishes a circuit judged again after the rules changed (rejudge.mjs, judge-publish.mjs) also has
-// `supersedes`: the name of the registry file whose line for the same message and core it replaces.
-// For every message and core one line counts, the newest (newestLine); lookup returns it.
-// `rows` counts the lines read, `older` the lines that do not count because another line of their circuit does.
+// ---- the registry of judged circuits: the verdict cache of the dataset (syntax/verdicts, lib/verdict-cache.mjs)
+// One judgment per decision of a judge in this schema: {text, sop, verdict, grade, note, judge, run, source, date}.
+// For every message and core one judgment counts, the newest (newestLine): the latest date, and of the same date the
+// one read last; lookup returns it. A trial registry (a folder of the old per-run files, as tests and trials make)
+// is read the same way: each line is a judgment, dated by its `date`, else by the date its run name starts with.
+// `rows` counts the judgments read, `older` those that do not count because a newer one of their circuit does.
 export function emptyRegistry() { return {files: [], rows: 0, ignored: 0, older: 0, byText: new Map(), history: new Map()} }
+export const dateOfLine = line => line.date ?? /^\d{4}-\d\d-\d\d/u.exec(line.run ?? '')?.[0] ?? /^\d{4}-\d\d-\d\d/u.exec(line.file ?? '')?.[0] ?? ''
 /**
- * Adds one line. `file` is the name of the registry file it stands in, or will stand in: a line of another file
- * can name it in `supersedes`. The entry keeps it as `file`, a property that is not enumerable, so it is never
- * written out with the line.
+ * Adds one judgment. `file` is the name of the file it stands in (kept as `file`, a property that is not enumerable,
+ * so it is never written out with the line).
  */
 export function addToRegistry(registry, line, file = null) {
   // a line written before a strategy was renamed names it by its old name: the registry holds the name now
@@ -249,7 +250,7 @@ export function addToRegistry(registry, line, file = null) {
   const circuits = registry.byText.get(row.text) ?? registry.byText.set(row.text, new Map()).get(row.text)
   const current = circuits.get(normal.core)
   if (!current) { circuits.set(normal.core, entry); return true }
-  // a second line for the circuit: every line of it is kept, in the order read, and the newest counts
+  // a second judgment of the circuit: every one is kept, in the order read, and the newest counts
   const key = row.text + '\0' + normal.core
   const lines = registry.history.get(key) ?? registry.history.set(key, [current]).get(key)
   lines.push(entry)
@@ -257,48 +258,62 @@ export function addToRegistry(registry, line, file = null) {
   circuits.set(normal.core, newestLine(lines))
   return true
 }
-/**
- * Of the lines of one message and one core, in the order they were read, the one that counts:
- *   1. a line is replaced when another line of the same message and core names its file in `supersedes`;
- *   2. of the lines that are not replaced, the one with the longest chain of `supersedes` behind it counts: a
- *      judgment made again counts before the first one, a third judgment before the second;
- *   3. of lines still equal, the first read counts. readRegistry reads the files in the order of their names,
- *      compared by code point (Array.prototype.sort), not in the order the file system lists them, and the lines
- *      of a file in their order.
- * Rules 1 and 2 do not depend on the names of the files: a line that supersedes another counts also when its file
- * is read first. A registry with no `supersedes` is read by rule 3 alone, as before judgments were made again.
- */
+/** Of the judgments of one message and one core, in the order they were read, the one that counts: the latest date
+ * (`date`, else the date its run or file name starts with), and of the same date the one read last. */
 export function newestLine(lines) {
-  const named = line => typeof line.supersedes === 'string' ? line.supersedes : null
-  const replaced = line => typeof line.file === 'string' && lines.some(other => other !== line && named(other) === line.file)
-  const chain = (line, seen = new Set([line])) => {
-    if (!named(line)) return 0
-    const before = lines.find(other => !seen.has(other) && other.file === named(line))
-    return 1 + (before ? chain(before, seen.add(before)) : 0)
-  }
-  const standing = lines.filter(line => !replaced(line))
-  // lines that replace each other in a circle are all replaced: then rules 2 and 3 choose among them all
-  return (standing.length ? standing : lines).reduce((best, line) => chain(line) > chain(best) ? line : best)
+  return lines.reduce((best, line) => dateOfLine(line) >= dateOfLine(best) ? line : best)
 }
 /**
- * Reads every *.jsonl of the folder, in the order of their names. The core is computed again from the circuit.
- * @param texts when given (a Set of messages), only the lines of these messages are kept: the registry of a whole
- *   dataset (about 1M lines) then never stands in memory at once, since each file is read, filtered and dropped in turn.
- *   `rows`, `older` and `ignored` count the lines kept only.
+ * Reads the verdict cache in `dir` (or a trial folder of per-run *.jsonl files). The core is computed again from the
+ * circuit. Judge and run are given back by their full names (lib/verdict-cache.mjs: short ids in the files).
+ * @param texts when given (a Set of messages), only the judgments of these messages are kept, and of a cache only the
+ *   files of these messages are read.
  */
 export function readRegistry(dir = defaultRegistryDir, {texts = null} = {}) {
   const registry = emptyRegistry()
   if (!existsSync(dir)) return registry
+  if (isCache(dir)) {
+    readCache(dir, {shards: shardsIn(dir, SHARDS.syntax), texts, visit: (line, name) => {
+      if (!registry.files.includes(name)) registry.files.push(name)
+      for (const j of line.judgments) addToRegistry(registry, {text: line.text, ...j, judge: judgeName(j.judge), run: fullRun(j)}, name)
+    }})
+    return registry
+  }
   for (const name of readdirSync(dir).filter(file => file.endsWith('.jsonl')).sort()) {
     registry.files.push(name)
-    if (!texts) { for (const row of readJsonl(join(dir, name))) addToRegistry(registry, row, name); continue }
     for (const line of readFileSync(join(dir, name), 'utf8').split('\n')) {
       if (!line.trim()) continue
       const row = JSON.parse(line)
-      if (texts.has(row.text)) addToRegistry(registry, row, name)
+      if (!texts || texts.has(row.text)) addToRegistry(registry, row, name)
     }
   }
   return registry
+}
+/** The judgment of the cache for a registry line: short judge and run ids, the date, no core. */
+export function cacheJudgment(line, date = null) {
+  const {date: d, run} = splitRun(line.run ?? '', date ?? undefined)
+  const j = {sop: line.sop, verdict: line.verdict, grade: line.grade, note: line.note ?? '', judge: judgeId(line.judge), run, source: line.source ?? 'unrecorded', date: line.date ?? d}
+  return j
+}
+/**
+ * Writes judgments (registry lines {text, sop, verdict, grade, note, judge, run, source[, date]}) into the cache in
+ * `dir`: one per (text, normal-form core) unless the judgment that counts now for that circuit has the same verdict
+ * (with `all`, every line is written: the caller has chosen them).
+ * Only the files of these texts are rewritten. -> {written, skipped, files}
+ */
+export function writeRegistryLines(dir, lines, {dryRun = false, all = false} = {}) {
+  const registry = readRegistry(dir, {texts: new Set(lines.map(line => line.text))})
+  const entries = []
+  let skipped = 0
+  for (const line of lines) {
+    const core = normalForm(line.text, line.sop)?.core
+    const now = core && lookup(registry, line.text, core)
+    if (!all && now && now.verdict === line.verdict) { skipped++; continue }
+    if (core) addToRegistry(registry, line)
+    entries.push([{text: line.text}, cacheJudgment(line)])
+  }
+  const r = appendJudgments(dir, entries, {shards: shardsIn(dir, SHARDS.syntax), dryRun})
+  return {written: r.written, skipped, files: r.files}
 }
 /** The decision that counts for a circuit of a message: the newest line (newestLine), or undefined. */
 export const lookup = (registry, text, core) => core ? registry.byText.get(text)?.get(core) : undefined
@@ -589,8 +604,9 @@ export function acceptedCircuitsOf(text, verdicts, registry) {
  *   - An item that is not a judgment made again: published when the registry holds nothing of its circuit, else
  *     left as it is (a circuit is decided once, unless it is judged again).
  *   - An item judged again (`rejudge` set by rejudge.mjs): published when the registry holds nothing of its circuit,
- *     and with `supersedes` when the registry's decision is the line it was judged again against
- *     (`rejudge.against`). When the registry holds another, later decision (published since), it is left as it is.
+ *     or when the registry's decision is still the judgment of the run it was judged again against (`rejudge.against`):
+ *     the new judgment is newer and counts. When the registry holds another, later decision (published since), it is
+ *     left as it is.
  *   - The newest item of a circuit with no verdict yet waits: an earlier verdict on its circuit is not published
  *     meanwhile, so that it never needs to be replaced.
  * @param verdicts the verdicts of the run (runVerdicts)
@@ -619,8 +635,7 @@ export function publication(items, verdicts, registry, {tag, judge = 'unknown', 
       continue
     }
     if (known) {
-      if (typeof known.file !== 'string' || known.file !== item.rejudge.against) { counts.newer++; continue }
-      line.supersedes = known.file
+      if (typeof known.run !== 'string' || known.run !== item.rejudge.against) { counts.newer++; continue }
       counts.superseding++
     }
     rows.push(line)

@@ -3,7 +3,7 @@
 // Codex verdict has reached gets a provisional label right away, so the dataset is fully labelled even if Codex stops.
 // Pick rule: the readers agree -> the agreed circuit; they differ -> the circuit with the higher ModernBERT score
 // (spaCy's on a tie or a missing score); only one valid circuit -> that one. Written with accepted_by "pick" (source
-// spacy+rvss, spacy or rvss) and a provenance line in webmeet-dataset/annotations/syntax/v1/provisional/
+// spacy+rvss, spacy or rvss) and a provenance line in webmeet-dataset/syntax/verdicts-provisional/
 // 2026-11-30-bulk-general-pick-NN.jsonl (parts of at most ~35 MB): {text, sop, pick: agree|spacy|rvss, rule, spacy,
 // rvss, spacyScore, rvssScore}. A pick counts as no label for the Codex queue; a Codex verdict replaces it (addVariant:
 // a pick has acceptance 0).
@@ -18,7 +18,7 @@ import {jeffreys} from './stats.mjs'
 
 const {words, named} = readArguments(process.argv.slice(2))
 const dir = packageRoot + '/.local-data/bulk-general', check = packageRoot + '/eval-results/2026-11-29-bulk-general/pick-check'
-const provisional = packageRoot + '/../webmeet-dataset/annotations/syntax/v1/provisional'
+const provisional = packageRoot + '/../webmeet-dataset/syntax/verdicts-provisional'
 export const RULE = 'pick (owner 2026-11-30): agreed circuit; else the higher ModernBERT score (spaCy on a tie or a missing score); else the only valid circuit'
 const read = file => readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 export function pickOf(m) {

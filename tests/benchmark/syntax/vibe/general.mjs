@@ -1,7 +1,7 @@
-// Judging material for the general messages of the syntactic layer (syntactic/general/<name>/NNNN.csv, no semantic file).
+// Judging material for the general messages of the syntactic layer (syntax/train/general/<name>/NNNN.csv, no semantic file).
 //   . ~/models/sop-nlu-trf/env.sh
 //   node tests/benchmark/syntax/vibe/general.mjs [<name> …] [--date 2026-11-28] [--jobs 4] [--limit n] [--out <folder>] [--dataset <folder>]
-// For each folder (all of syntactic/general/ when none is named) it takes the messages without a label (empty `sop`, not
+// For each folder (all of syntax/train/general/ when none is named) it takes the messages without a label (empty `sop`, not
 // accepted by a judge), runs the strategies spacy and rvss on them (CPU only: CUDA_VISIBLE_DEVICES is emptied; at most
 // 4 processes: the messages go to --jobs/2 shards, each shard runs the two strategies side by side with run.mjs), and writes
 // into eval-results/<date>-general-batches/<name>/:
@@ -11,7 +11,7 @@
 //   RULES.md, index.json, summary.md, runs/ (the raw strategy output, reusable)
 // A part holds at most 150 rows; n counts the part. Nothing is judged and the dataset is not written. The verdicts are
 // judged with vibe/run.mjs (the names -simple.pNN.csv / -advanced.pNN.csv are the ones it knows) and published, matched by
-// text (unique in the dataset), through the label tools (readLabels/writeLabels find the files under syntactic/general/).
+// text (unique in the dataset), through the label tools (readLabels/writeLabels find the files under syntax/train/general/).
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, existsSync, rmSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import {join, resolve, dirname} from 'node:path'
@@ -22,7 +22,7 @@ const args = process.argv.slice(2), named = {}, names = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else names.push(args[i]) }
 const date = named.date ?? new Date().toISOString().slice(0, 10)
 const jobs = Math.min(4, Math.max(2, Number(named.jobs ?? 4))), shards = Math.floor(jobs / 2), PART = 150, limit = Number(named.limit ?? Infinity)
-const syntactic = named.dataset ? resolve(named.dataset, 'syntactic') : defaultSyntacticDir
+const syntactic = named.dataset ? resolve(named.dataset, 'syntax/train') : defaultSyntacticDir
 const generalDir = join(syntactic, 'general')
 const outRoot = resolve(packageRoot, named.out ?? `eval-results/${date}-general-batches`)
 const scratch = join(packageRoot, '.local-data/general-runs')

@@ -48,7 +48,7 @@ if (args[0] === 'prepare') {
 } else if (args[0] === 'unjudged') {
   const targets = new Map()
   for await (const l of linesOf(resolve(args[2]))) { if (!l) continue; const o = JSON.parse(l); targets.set(o.text, o) }
-  const registry = readRegistry(join(repo, '../webmeet-dataset/annotations/syntax/v1/judged'))
+  const registry = readRegistry(join(repo, '../webmeet-dataset/syntax/verdicts'))
   const seen = new Set(), list = [], count = {outputs: 0, valid: 0, equalSpacy: 0, decided: {}, unjudged: 0}
   for await (const l of linesOf(resolve(args[1]))) {
     if (!l) continue

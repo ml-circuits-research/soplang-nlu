@@ -6,7 +6,7 @@
 //   node strategies/distilbert/retrain.mjs --tune [--out <folder>]
 //
 // The data are the labels of the dataset: the circuits in its syntactic files
-// (../webmeet-dataset/syntactic, or the folder --syntactic names), as they are when the tool runs.
+// (../webmeet-dataset/syntax/train, or the folder --syntactic names), as they are when the tool runs.
 //   gold     the rows whose accepted_by is "judge" or "written": a judge accepted or wrote the
 //            circuit. About one message in ten (chosen by a hash of the seed and the text) is
 //            kept out of training: the development messages.
@@ -47,7 +47,7 @@ for (let at = 0; at < args.length; at++) {
   else named[name] = args[++at]
 }
 if (named.gold) throw Error('The gold data are read from the syntactic files of the dataset; name another folder with --syntactic.')
-const syntacticDir = resolve(named.syntactic ?? here('../../../webmeet-dataset/syntactic'))
+const syntacticDir = resolve(named.syntactic ?? here('../../../webmeet-dataset/syntax/train'))
 const silverWeight = .3
 const out = resolve(named.out ?? here('../../.local-models/distilbert/syntax-v1'))
 const seed = Number(named.seed ?? 20261127), epochs = Number(named.epochs ?? 20)

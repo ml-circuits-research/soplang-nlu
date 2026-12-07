@@ -22,7 +22,7 @@ const auditSha256=sha(readFileSync(decisionsFile))
 const revision=datasetRevision(dataset,sourceRevision)
 const current=datasetRevision(dataset)
 const git=(...args)=>execFileSync('git',['-C',dataset,...args],{encoding:'utf8'})
-if(git('status','--porcelain','--','annotations/nlu/v1').trim())throw Error('Pending native annotation changes; finish their commit before publishing.')
+if(git('status','--porcelain','--','legacy/annotations-nlu-v1').trim())throw Error('Pending native annotation changes; finish their commit before publishing.')
 const texts=new Set(entries.map(r=>r.text))
 const original=new Map()
 for await(const row of readCommittedRows(dataset,revision))if(texts.has(row.text))original.set(row.id,row.text)
@@ -45,7 +45,7 @@ for(const {id,text,sop} of entries){
   }
   grouped.set(text,record)
 }
-const directory=join(dataset,'annotations/nlu/v1/batches')
+const directory=join(dataset,'legacy/annotations-nlu-v1/batches')
 mkdirSync(directory,{recursive:true})
 if(grouped.size){
   const content=[...grouped.values()].sort((a,b)=>a.text<b.text?-1:a.text>b.text?1:0)

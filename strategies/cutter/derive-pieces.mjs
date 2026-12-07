@@ -36,7 +36,7 @@ import {readCsv, writeCsv} from '../../tests/benchmark/syntax/lib.mjs'
 const args = process.argv.slice(2), opt = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=') ?? d
 const [work] = args.filter(a => !a.startsWith('--'))
 const nlu = joinPath(import.meta.dirname, '../..'), data = joinPath(nlu, '../webmeet-dataset'), py = joinPath(homedir(), 'nlp-venv/bin/python')
-const seg = joinPath(data, 'syntactic/general/real-segments'), max = +opt('max', 0)
+const seg = joinPath(data, 'syntax/train/general/real-segments'), max = +opt('max', 0)
 mkdirSync(work, {recursive: true})
 const walk = dir => readdirSync(dir).sort().flatMap(f => { const p = joinPath(dir, f); return statSync(p).isDirectory() ? walk(p) : [p] })
 const stripFlag = sop => sop.replace(/"(?:[^"\\]|\\.)*"|[ \t]+attachment=ambiguous(?=\s|$)/gu, t => t.startsWith('"') ? t : '')

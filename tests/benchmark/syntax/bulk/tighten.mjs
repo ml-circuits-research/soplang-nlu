@@ -10,7 +10,7 @@ import {packageRoot, readArguments, readLabels, writeLabels, labelLine, normalFo
 
 const {named} = readArguments(process.argv.slice(2))
 const rule = JSON.parse(readFileSync(packageRoot + '/eval-results/2026-11-29-bulk-general/rule.json', 'utf8'))
-const verified = packageRoot + '/../webmeet-dataset/annotations/syntax/v1/verified'
+const verified = packageRoot + '/../webmeet-dataset/legacy/annotations-syntax-v1/verified'
 const corpus = new Map(readFileSync(packageRoot + '/.local-data/bulk-general/population.jsonl', 'utf8').split('\n').filter(Boolean).map(l => { const m = JSON.parse(l); return [m.text, m.corpus] }))
 const labels = readLabels(defaultSyntacticDir), changes = new Map(), stat = {lines: 0, kept: 0, takenBack: 0, labelChangedSince: 0}
 const parts = readdirSync(verified).filter(f => /^2026-11-29-bulk-general-\d+\.jsonl$/u.test(f)).sort(), keep = new Map()

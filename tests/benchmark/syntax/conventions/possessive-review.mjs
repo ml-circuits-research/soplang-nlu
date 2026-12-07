@@ -19,7 +19,7 @@ function layout(t, s) {
     [a, m, b].map((v) => v.wire.type.slice(7) + '.' + v.key).join(' + ')
   )
 }
-for (const f of csvFiles(join(data, 'syntactic'))) {
+for (const f of csvFiles(join(data, 'syntax/train'))) {
   for (const [t, s] of readCsv(readFileSync(f, 'utf8')).slice(1)) {
     if (s && re.test(t)) {
       const v = layout(t, s)

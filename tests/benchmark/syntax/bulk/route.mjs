@@ -4,7 +4,7 @@
 //                                                       (chunks routed already are skipped)
 //   node tests/benchmark/syntax/bulk/route.mjs apply [--dry]   writes the labels of every auto row whose message has no
 //        label yet (accepted_by "agreement", source "spacy+rvss") and appends it to the provenance file
-//        webmeet-dataset/annotations/syntax/v1/verified/2026-11-29-bulk-general-NN.jsonl (parts of <= ~35 MB) {text, sop, score, rule, calibration}
+//        webmeet-dataset/legacy/annotations-syntax-v1/verified/2026-11-29-bulk-general-NN.jsonl (parts of <= ~35 MB) {text, sop, score, rule, calibration}
 //        (calibration: the rule's estimated share right and its one-sided 95% lower bound, rule.json)
 // The rule is eval-results/2026-11-29-bulk-general/rule.json {name, thresholds: {corpus: minimum score}}: spaCy and rVSS
 // write the same core and the verifier's score of that circuit reaches the corpus's threshold (a corpus without a
@@ -16,7 +16,7 @@ import {packageRoot, readArguments, readLabels, writeLabels, labelLine, defaultS
 
 const dir = packageRoot + '/.local-data/bulk-general', routed = dir + '/routed'
 const ruleFile = packageRoot + '/eval-results/2026-11-29-bulk-general/rule.json'
-const verifiedDir = packageRoot + '/../webmeet-dataset/annotations/syntax/v1/verified'
+const verifiedDir = packageRoot + '/../webmeet-dataset/legacy/annotations-syntax-v1/verified'
 // the provenance file is written in parts of at most ~35 MB: 2026-11-29-bulk-general-01.jsonl, -02, ...
 const provenancePart = extra => {
   const parts = readdirSync(verifiedDir).filter(f => /^2026-11-29-bulk-general-\d+\.jsonl$/u.test(f)).sort()

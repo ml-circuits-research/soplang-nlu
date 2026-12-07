@@ -2,8 +2,8 @@
 // read the same draw, one judge, L10 published at the end.
 //   node --max-old-space-size=8000 tests/benchmark/syntax/official/run-v4.mjs <step> [--seed S] [--date D] [--run dir]
 // Steps (each can be run again; it keeps what exists):
-//   prepare  draw 10% (SOP_V4_SHARE, default 0.1) of the NLU messages (webmeet-dataset/nlu, long texts left out) and the same share of the held-out real turns
-//            (the eval-only pool of v2: eval-results/2026-12-04-official-2/real/sample.jsonl), with a new seed (random
+//   prepare  draw 10% (SOP_V4_SHARE, default 0.1) of the NLU messages (webmeet-dataset/syntax/eval/nlu, long texts left out) and the same share of the held-out real turns
+//            (the eval-only pool of v2: webmeet-dataset/syntax/eval/real-turns/sample.jsonl), with a new seed (random
 //            when --seed is not given); cut the turns into pieces as v3 (readerInput segments, literal blocks left out,
 //            at most 12 pieces per turn, a seeded choice when more). Writes nlu.csv, pieces.csv, read.csv, build.json.
 //   read     the four strategies (spacy, rvss, brainvss, combvss) read every distinct text of read.csv, one strategy at a
@@ -13,16 +13,16 @@
 //            3 calls at a time, < /dev/null): first pass packets/p1; a new verdict that flips the expected acceptance is
 //            judged twice more (packets/r2, r3; majority kept). Refuses when the estimate is above --max-usd (25).
 //            Writes the run's new verdicts into the verdict store of the dataset (verdict-store.mjs:
-//            webmeet-dataset/annotations/syntax/v1/judged/<run>.jsonl) and cost.json.
+//            webmeet-dataset/syntax/verdicts/ (run <run>)) and cost.json.
 //   score    score-v3.mjs with --verdicts <the store's verdicts of the run's readings + the label rule> -> results.md, results.json
 //   publish  every judge-accepted circuit of the run's texts in the store (local Qwen or DeepSeek) that is no
-//            variant yet becomes a variant (sop2, sop3; the label stays primary) of its row in webmeet-dataset/nlu or
-//            syntactic/; published.json. Real pieces are evaluation only: their verdicts stay in the store. Check and commit the dataset after it
+//            variant yet becomes a variant (sop2, sop3; the label stays primary) of its row in webmeet-dataset/syntax/eval/nlu or
+//            syntax/train/; published.json. Real pieces are evaluation only: their verdicts stay in the store. Check and commit the dataset after it
 //            (cd ../webmeet-dataset && node tools/layers.mjs check).
 //   report   README.md of the run: the four columns, the frozen v3 one-judge numbers beside them, speed, cost, publish;
 //            text after the line <!-- notes --> is kept when it is written again
 //   all      prepare, read, judge, score, publish, report
-// The verdict store: webmeet-dataset/annotations/syntax/v1/judged/ (verdict-store.mjs), looked up by text and the
+// The verdict store: webmeet-dataset/syntax/verdicts/ (verdict-store.mjs), looked up by text and the
 // normal-form core of each reading; since 2026-12-07 no verdict is kept in the run folder.
 // Expected acceptance, for the 3 votes: an NLU circuit is expected accepted when it is a variant of the NLU label; a real
 // piece circuit is expected to have the acceptance of the same strategy's official v3 reading of the text (REFERENCE);
@@ -36,12 +36,13 @@ import {nluMessages, drawShare} from './official-lib.mjs'
 import {packageRoot, readCsv, readJsonl, readLabels, writeCsv, isVariant, normalForm} from '../lib.mjs'
 import {readStore, known, storeLine, writeVerdicts, publishVariants} from '../verdict-store.mjs'
 import {tmpdir} from 'node:os'
+import {DATASET, NLU_EVAL, REAL_TURNS} from '../../../../lib/dataset-paths.mjs'
 
 export const STRATEGIES = ['spacy', 'rvss', 'brainvss', 'combvss']
 const SHARE = Number(process.env.SOP_V4_SHARE ?? 0.1), CAP = 12
 const SHARDS = {spacy: 8, rvss: 12, brainvss: 12, combvss: 12}
-const results = join(packageRoot, 'eval-results'), dataset = resolve(packageRoot, '../webmeet-dataset'), nluDir = join(dataset, 'nlu')
-const REAL_POOL = join(results, '2026-12-04-official-2/real/sample.jsonl')
+const results = join(packageRoot, 'eval-results'), dataset = DATASET, nluDir = NLU_EVAL
+const REAL_POOL = REAL_TURNS
 const V3 = join(results, '2026-12-04-official-3')
 // the v3 reading of the same strategy, for the expected acceptance of a real piece
 const REFERENCE = {spacy: 'spacy-lab', rvss: 'rvss-d22seg', brainvss: 'brainvss-c22-cut', combvss: 'brainvss-c22-ens-paren-line'}
@@ -313,7 +314,7 @@ function publish() {
   const report = {published: new Date().toISOString(), ...counts, messages: counts.rows, acceptedNotNluKeptInStore: counts.evaluation + counts.noRow}
   writeJson(join(runDir, 'published.json'), report)
   log('publish: ' + JSON.stringify(report))
-  if (counts.files) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu syntactic annotations/syntax/v1/judged && git commit)')
+  if (counts.files) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add syntax && git commit)')
 }
 
 // the frozen official v3 numbers of the same strategies, one judge (eval-results/2026-12-04-official-3 with the
@@ -367,7 +368,7 @@ function report() {
       ...Object.entries(r).map(([k, n]) => `| ${k} | ${n.toLocaleString('en')} |`), '', `DeepSeek: ${calls} calls in this run, $${c.usd} (${c.prices}).`, '') }
   if (pub) lines.push(`Published to webmeet-dataset (all judge-accepted circuits of the store for these texts): ${pub.added.toLocaleString("en")} variants (L10) on ${pub.messages.toLocaleString("en")} rows in ${pub.files} files; ${pub.same} accepted circuits were already variants, ${pub.full} accepted circuits not added because their row already had 3 variants; ${pub.acceptedNotNluKeptInStore.toLocaleString('en')} accepted circuits of other texts (real pieces, texts with no row) stay in the verdict store only.`, '')
   lines.push('## Files', '', '| File | What it holds |', '| --- | --- |', '| `nlu.csv`, `pieces.csv`, `read.csv`, `build.json` | the draw |', '| `readers/` | the four strategies\' readings |',
-    '| `packets/` | the judges\' raw answers (index and answers; CSVs local only) |', '| webmeet-dataset `annotations/syntax/v1/judged/${runName}.jsonl` | this run\'s new verdicts, in the verdict store |',
+    '| `packets/` | the judges\' raw answers (index and answers; CSVs local only) |', `| webmeet-dataset \`syntax/verdicts/\` (run ${runName}) | this run's new verdicts, in the verdict store |`,
     '| `results.md`, `results.json` | full score-v3 tables |', '| `estimate.json`, `cost.json`, `published.json` | budget, cost, publish counts |', '',
     `Made by \`node tests/benchmark/syntax/official/run-v4.mjs all\` (steps: prepare, read, judge, score, publish, report).`, '')
   const file = join(runDir, 'README.md'), old = existsSync(file) ? readFileSync(file, 'utf8') : ''

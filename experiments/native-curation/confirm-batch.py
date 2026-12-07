@@ -71,7 +71,7 @@ with (work/'confirmation.lock').open('a') as lock:
         fcntl.flock(publish_lock,fcntl.LOCK_EX)
         commit(root,[archive.relative_to(root)],'Archive Sol native syntax review for batch '+number)
         shard='2026-11-26-sol-'+number
-        path=Path('annotations/nlu/v1/batches')/(shard+'.jsonl')
+        path=Path('legacy/annotations-nlu-v1/batches')/(shard+'.jsonl')
         if not (dataset/path).exists():
             run(['node',root/'experiments/native-curation/publish-reviewed.mjs',dataset,archive,
                 archive/'accepted.jsonl.gz',archive/'candidate-decisions.jsonl.gz',shard,

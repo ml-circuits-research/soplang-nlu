@@ -1,5 +1,5 @@
 // The cut of a text computed from its SOP Lang syntax circuit: no model, no style. The same row format as
-// webmeet-dataset/rephrasing (pieces, joints, attachments), so the tiny cutter can learn it.
+// webmeet-dataset/legacy/rephrasing (pieces, joints, attachments), so the tiny cutter can learn it.
 //
 // Definition (strategies/cutter/README.md has the long form):
 // - A piece is one clause wire of the circuit (`syntax.clause`, any form: with a verb, nonfinite, or a fragment with
@@ -335,7 +335,7 @@ export function roundTrip(text, sop, cut) {
   return {exact, valid: true, why: exact ? null : 'core differs', sop: r.sop}
 }
 
-/** A dataset row in the format of webmeet-dataset/rephrasing (writer "circuit"). */
+/** A dataset row in the format of webmeet-dataset/legacy/rephrasing (writer "circuit"). */
 export function rowOf(r, cut) {
   const w = wordsOf(r.text)
   return {

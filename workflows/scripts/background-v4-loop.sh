@@ -16,6 +16,6 @@ for ((i = 1; i <= passes; i++)); do
   run=$(ls -d eval-results/*-official-4-s"$seed" | head -1)
   (cd ../webmeet-dataset && node tools/layers.mjs check | tail -1)
   git add "$run" && git commit -q -m "Official v4 seed $seed (background pass): results$trailer" -- "$run" || true
-  (cd ../webmeet-dataset && git add nlu syntactic annotations/syntax/v1/judged && git commit -q -m "Official v4 seed $seed (background pass): verdicts in the store, accepted circuits as L10 variants$trailer" || true)
+  (cd ../webmeet-dataset && git add syntax && git commit -q -m "Official v4 seed $seed (background pass): verdicts in the store, accepted circuits as L10 variants$trailer" || true)
 done
 echo "done ($(date -Is))"

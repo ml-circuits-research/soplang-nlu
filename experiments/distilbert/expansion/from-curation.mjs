@@ -45,7 +45,7 @@ function confirm(text,{sop,review}){
 }
 const observed=new Set(),calibration=[],alternatives=[]
 const stats={dataset:pinned,base:byText.size,protected:0,unanchorable:0,overlapping:0,added:0,calibration:0,shards:0}
-const shardDir='annotations/nlu/v1/batches'
+const shardDir='legacy/annotations-nlu-v1/batches'
 for(const path of git(dataset,'ls-tree','-r','--name-only',pinned,'--',shardDir).toString().trim().split('\n').filter(p=>p.endsWith('.jsonl'))){
   stats.shards++
   for(const {text,readings} of lines(git(dataset,'show',pinned+':'+path))){

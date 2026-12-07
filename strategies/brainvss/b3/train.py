@@ -26,7 +26,7 @@ B1 = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(B1)
 
 L = '/home/salboaie/work/sopworlds/soplang-nlu/.local-data/brainvss/b3/'
 TYPES = ['M', 'nominal', 'relation', 'clause', 'coordination']
-WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntactic/general), plausible
+WEIGHT = {0: 1.0, 1: 1.0, 2: 3.0, 3: 3.0, 4: 1.0, 5: 1.0}      # spacy, agreement, judge, written (DESIGN 9.3), general (spaCy on syntax/train/general), plausible
 
 
 def load(name, split, maxw):

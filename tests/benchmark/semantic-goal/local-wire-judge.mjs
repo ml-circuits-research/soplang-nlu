@@ -3,7 +3,7 @@
 //   node tests/benchmark/semantic-goal/local-wire-judge.mjs wires <baseline.jsonl> <run> [--jobs 4] [--per 6] [--rows a,b] [--rules f] [--source s]
 //   node tests/benchmark/semantic-goal/local-wire-judge.mjs refs  <baseline.jsonl> <run> [--jobs 4] [--source s]
 // Every verdict goes to the dataset's store of judged circuits (judged-store.mjs:
-// webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl); nothing is written beside the baseline. A goal (or a
+// webmeet-dataset/semantic-goal/verdicts/ (run <run>)); nothing is written beside the baseline. A goal (or a
 // reference decision) the store already holds under the same rules is not judged again.
 // wires: one call per row holds up to --per 6 goal circuits not judged yet (the rules of judge-rules.md and the settled
 //        reference cases first, the same in every call so the server can reuse the prefix; then context, input,
@@ -179,7 +179,7 @@ function readWires(answer, batch) {
 const rows = readFileSync(resolve(inFile), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const only = named.rows ? new Set(named.rows.split(',').map(Number)) : null
 const source = named.source ?? 'goal-rules ' + (inFile.match(/baseline\.([^/]+)\.jsonl$/u)?.[1] ?? '')
-if (!run) throw new Error('Give the run: the name of the store file (webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl).')
+if (!run) throw new Error('Give the run: the name of the store file (webmeet-dataset/semantic-goal/verdicts/ (run <run>)).')
 
 if (mode === 'wires') {
   // A goal judged once under the same rules (same context, input and circuit) is not judged again, whatever wrote it.

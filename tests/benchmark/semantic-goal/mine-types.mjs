@@ -5,7 +5,7 @@
 //   answer       a turn right after an assistant reply that ends by asking the user something (a "?" in its last two
 //                sentences), of at most 25 words.
 // Only the training split is searched: a session (message tree) whose SHA-256 falls in the lowest 10% is held out
-// (the rule of webmeet-dataset/tools/semantic-goal/sessions.mjs), and no input of real-pending-eval/ or benchmark-*/ is
+// (the rule of webmeet-dataset/tools/semantic-goal/sessions.mjs), and no input of the eval pool semantic-goal/eval/ is
 // taken. English turns only.
 // A row's context: the earlier user turns of the thread, oldest first, then the assistant reply just before the turn as
 // a `response:` message (its blank lines made single line breaks, so it stays one message).
@@ -20,7 +20,7 @@ import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../syntax/lib.mjs'
-import {datasetRoot} from './sample.mjs'
+import {datasetRoot, evalInputs} from './sample.mjs'
 
 import {readJudged, goalKey} from './judged-store.mjs'
 import {judgeRules} from './judge-rules.mjs'
@@ -55,8 +55,7 @@ const sha = t => createHash('sha256').update(t, 'utf8').digest()
 const heldOut = id => sha(id).readUInt32BE(0) < 0.1 * 2 ** 32
 const csvFiles = folder => !existsSync(folder) ? [] : readdirSync(folder, {withFileTypes: true})
   .flatMap(e => e.isDirectory() ? csvFiles(join(folder, e.name)) : e.name.endsWith('.csv') ? [join(folder, e.name)] : [])
-const held = new Set(readdirSync(datasetRoot).filter(n => /^benchmark-|^real-pending-eval$|^official-eval$/u.test(n)).flatMap(n => csvFiles(join(datasetRoot, n)))
-  .flatMap(f => { const [h, ...rows] = readCsv(readFileSync(f, 'utf8')); return rows.map(r => (r[h.indexOf('input')] ?? '').trim()) }))
+const held = evalInputs()
 
 const messages = new Map()
 for (const line of gunzipSync(readFileSync(join(datasetRoot, '../imported/_downloads/oasst2/2023-11-05_oasst2_ready.messages.jsonl.gz'))).toString().split('\n')) {

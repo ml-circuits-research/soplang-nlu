@@ -1,8 +1,11 @@
 // Evaluation only: compare the circuits of a run file with the accepted circuits of the
-// dataset (webmeet-dataset/annotations/syntax/v1/judged and .../reference). No strategy reads them.
+// dataset (webmeet-dataset/syntax/verdicts and .../reference). No strategy reads them.
 // Usage: node strategies/z3/tools/compare-references.mjs <run.jsonl> [--show N] [--skip N] [--grep text] [--kind exact|relaxed] [--against other.jsonl]
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {parseCircuit, validateSyntax, wordsOf} from '../../../lib/syntax.mjs'
+import {join} from 'node:path'
+import {readCache} from '../../../lib/verdict-cache.mjs'
+import {SYNTAX_VERDICTS, dataset} from '../../../lib/dataset-paths.mjs'
 
 const [file, ...rest] = process.argv.slice(2)
 const option = (name, fallback) => rest.includes('--' + name) ? rest[rest.indexOf('--' + name) + 1] : fallback
@@ -45,18 +48,16 @@ function statements(text, sop, loose) {
 const same = (a, b) => a.size === b.size && [...a].every((line) => b.has(line))
 
 // accepted circuits: what judges accepted, and the references rewritten from accepted `nlu` circuits
-const base = new URL('../../../../webmeet-dataset/annotations/syntax/v1/', import.meta.url).pathname
+// the verdict cache (webmeet-dataset/syntax/verdicts) and the references kept in legacy/annotations-syntax-v1/reference
 const accepted = new Map()
-for (const folder of ['judged', 'reference']) {
-  if (!existsSync(base + folder)) continue
-  for (const name of readdirSync(base + folder).filter((item) => item.endsWith('.jsonl'))) {
-    for (const row of readJsonl(base + folder + '/' + name)) {
-      if (row.verdict !== 'accepted' || !validateSyntax(row.text, row.sop).valid) continue
-      if (!accepted.has(row.text)) accepted.set(row.text, [])
-      accepted.get(row.text).push(row.sop)
-    }
-  }
+const keep = (row) => {
+  if (row.verdict !== 'accepted' || !validateSyntax(row.text, row.sop).valid) return
+  if (!accepted.has(row.text)) accepted.set(row.text, [])
+  accepted.get(row.text).push(row.sop)
 }
+readCache(SYNTAX_VERDICTS, {visit: (line) => { for (const j of line.judgments) keep({text: line.text, ...j}) }})
+const reference = dataset('legacy/annotations-syntax-v1/reference')
+if (existsSync(reference)) for (const name of readdirSync(reference).filter((item) => item.endsWith('.jsonl'))) for (const row of readJsonl(join(reference, name))) keep(row)
 const rows = readJsonl(file)
 const others = against ? readJsonl(against) : null
 let withReference = 0, exact = 0, loose = 0, shown = 0, seen = 0, lost = 0, won = 0

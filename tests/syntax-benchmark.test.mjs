@@ -17,10 +17,10 @@ import {normalForm, withCores, emptyRegistry, addToRegistry, lookup, collectItem
   readJsonl, readJson, LEVELS, defaultSyntacticDir, defaultRegistryDir, syntacticDirOf, readCsv, writeCsv, csvCell, rawRows, agreedCircuits, chooseAudit, packageRoot,
   relaxedCore, agreementKey, agreementKeysOf, writtenAlike, AGREEMENT_KEYS, newestLine, readRegistry, rejudgedLabelChanges, acceptedCircuitsOf, publication,
   readOutputs, readItems, readAgreement, strategyAliases, strategyName, sourceNow, outputFile,
-  SYNTACTIC_VARIANTS_HEADER, VARIANT_COLUMNS, MAX_VARIANTS, variantsOf, isVariant, addVariant} from './benchmark/syntax/lib.mjs'
+  SYNTACTIC_VARIANTS_HEADER, VARIANT_COLUMNS, MAX_VARIANTS, variantsOf, isVariant, addVariant, writeRegistryLines} from './benchmark/syntax/lib.mjs'
 import {backfill} from './benchmark/syntax/backfill-variants.mjs'
 import {rejudgeItems, rulesVersion} from './benchmark/syntax/rejudge.mjs'
-import {checkLabelsFile, checkRegistryLines} from './benchmark/syntax/drop-duplicates.mjs'
+import {readCache, fullRun, judgeName, fileOf, SHARDS} from '../lib/verdict-cache.mjs'
 import {messagesOfCsv, distinctMessages, drawSample, messageFiles} from './benchmark/syntax/sample.mjs'
 import {pickFiles, planRounds, messagesOfFile, roundState, chooseCircuit, syntacticRows, syntacticHeader, SYNTACTIC_HEADER} from './benchmark/syntax/round.mjs'
 import {checkWritten, describeFinding} from './benchmark/syntax/rewrite-check.mjs'
@@ -47,6 +47,9 @@ const nounReading = verbReading.replace('from=$c1 to=$n2', 'from=$n1 to=$n2')
 const openReading = verbReading.replace('marker="next to"', 'marker="next to" attachment=ambiguous')
 const broken = verbReading.replace(' dependent="red"', '')
 const row = (id, message, sop, error = null) => ({id, text: message, sop, error, ms: 1})
+/** The judgments of one run in a verdict cache, as lines {text, sop, verdict, grade, note, judge, run, source, date}. */
+const judgmentsOfRun = (dir, run) => !existsSync(dir) ? [] : readCache(dir).flatMap(line => line.judgments.filter(j => j.run === run || fullRun(j) === run)
+  .map(j => ({text: line.text, ...j, judge: judgeName(j.judge)})))
 const judged = (message, sop, verdict, more = {}) => ({text: message, sop, core: coreOf(message, sop), verdict, grade: verdict === 'accepted' ? 'L8' : 'L3', note: '', judge: 'test', run: 'earlier', source: 'hmm-rules', ...more})
 // the syntactic files of the dataset itself: no test may change them
 const datasetFiles = () => existsSync(defaultSyntacticDir) ? readdirSync(defaultSyntacticDir, {recursive: true}).sort().map(name => { const stat = statSync(join(defaultSyntacticDir, name)); return name + ' ' + stat.size + ' ' + stat.mtimeMs }).join('\n') : null
@@ -100,11 +103,14 @@ test('the registry holds only what a judge decided: a line without a verdict is 
   // a reference circuit rewritten from the nlu schema has no verdict in this schema
   assert.equal(addToRegistry(registry, {text, sop: verbReading, core: coreOf(text, verbReading), source: 'reference', nlu: {judge: 'x', run: 'y', writtenBy: 'hmm-rules'}}), false)
   assert.equal(lookup(registry, text, normalForm(text, verbReading).core), undefined)
-  // the first line read for a circuit counts
+  // the newest judgment of a circuit counts: the later date, and on the same date the one read last
   addToRegistry(registry, judged(text, verbReading, 'rejected', {grade: 'L3'}))
   addToRegistry(registry, judged(text, sameByAnotherHand, 'accepted'))
-  assert.equal(lookup(registry, text, normalForm(text, verbReading).core).verdict, 'rejected')
-  assert.deepEqual([registry.rows, registry.ignored], [2, 1])
+  assert.equal(lookup(registry, text, normalForm(text, verbReading).core).verdict, 'accepted')
+  addToRegistry(registry, judged(text, verbReading, 'accepted', {date: '2026-03-01'}))
+  addToRegistry(registry, judged(text, verbReading, 'rejected', {grade: 'L3', date: '2026-01-01'}))
+  assert.equal(lookup(registry, text, normalForm(text, verbReading).core).verdict, 'accepted', 'an older judgment read later does not count')
+  assert.deepEqual([registry.rows, registry.ignored], [4, 1])
 })
 
 test('packets hold each unjudged circuit once and hide who wrote it', () => {
@@ -149,7 +155,7 @@ test('the labels are the circuits in the syntactic files, and a run writes them 
 
   // a dataset of two syntactic files: one with CRLF line ends, a message cell written in quotes
   // though it needs none, a message with a comma and quotes, a last row with no line end
-  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-benchmark-')), 'syntactic')
+  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-benchmark-')), 'train')
   mkdirSync(join(dir, 'things'), {recursive: true})
   const one = 'text,sop,source,accepted_by\r\n"move it",' + csvCell(circuit('move')) + ',alpha+beta,agreement\r\ndrop it,,,\r\n"say ""hi"", then stop",,,\r\nlift it,' + csvCell(circuit('lift')) + ',alpha,judge\r\n'
   const two = 'text,sop,source,accepted_by\nturn it,,,\nbend it,not a circuit,alpha,agreement\nfold it,,,'
@@ -227,8 +233,8 @@ test('the labels are the circuits in the syntactic files, and a run writes them 
   // the syntactic files that go with a registry: those of its dataset; a registry named for a trial brings its own
   assert.equal(syntacticDirOf(), defaultSyntacticDir)
   assert.equal(syntacticDirOf(defaultRegistryDir), defaultSyntacticDir)
-  assert.equal(syntacticDirOf('/tmp/trial/annotations/syntax/v1/judged'), '/tmp/trial/syntactic')
-  assert.equal(syntacticDirOf('/tmp/trial/registry'), '/tmp/trial/syntactic')
+  assert.equal(syntacticDirOf('/tmp/trial/syntax/verdicts'), '/tmp/trial/syntax/train')
+  assert.equal(syntacticDirOf('/tmp/trial/registry'), '/tmp/trial/train')
   assert.equal(syntacticDirOf('/tmp/trial/registry', '/tmp/elsewhere'), '/tmp/elsewhere')
 })
 
@@ -243,7 +249,7 @@ test('several acceptable circuits per message: the variants sop, sop2, sop3 are 
   assert.deepEqual([MAX_VARIANTS, VARIANT_COLUMNS.length], [3, 2])
 
   // a file with the columns of the further variants, and one without: every reader finds the variants by the header
-  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-variants-')), 'syntactic')
+  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-variants-')), 'train')
   mkdirSync(join(dir, 'things'), {recursive: true})
   const wide = writeCsv(SYNTACTIC_VARIANTS_HEADER, [['move it', full('move'), 'alpha', 'judge', flat('move'), 'beta', 'judge', '', '', ''],
     ['lift it', full('lift'), 'alpha', 'judge', '', '', '', '', '', ''], ['turn it', full('turn'), 'alpha', 'judge', flat('turn'), 'beta', 'judge', bare('turn'), 'gamma', 'written'],
@@ -341,7 +347,7 @@ test('several acceptable circuits per message: the variants sop, sop2, sop3 are 
     {n: 2, text: 'turn it', sop: bare('turn'), core: core('turn it', bare('turn')), sources: ['gamma'], grade: 'L1'}])
   assert.deepEqual([rejudged.replaced, rejudged.dropped, rejudged.changes.get('turn it').label, rejudged.changes.get('turn it').extra], [1, 1, flat('turn'), []])
 
-  // the backfill from the registry: judged circuits first, then most strategies, then the newest file; the label never changes
+  // the backfill from the registry: judged circuits first, then most strategies, then the newest judgment; the label never changes
   const reg = emptyRegistry()
   reg.files.push('2026-11-27-a.jsonl', '2026-11-28-b.jsonl')
   addToRegistry(reg, judged('bend it', full('bend'), 'accepted'), '2026-11-27-a.jsonl')
@@ -608,7 +614,7 @@ test('one run from start to table, with stub strategies and a registry of its ow
   const folder = mkdtempSync(join(tmpdir(), 'syntax-benchmark-'))
   // the labels of the trial: the syntactic files beside its registry. No message has a circuit yet;
   // "rest here" is a message of the dataset that is no part of the run.
-  const syntactic = join(folder, 'syntactic'), fileA = join(syntactic, 'things/a.csv'), fileB = join(syntactic, 'things/b.csv')
+  const syntactic = join(folder, 'train'), fileA = join(syntactic, 'things/a.csv'), fileB = join(syntactic, 'things/b.csv')
   mkdirSync(join(syntactic, 'things'), {recursive: true})
   writeFileSync(fileA, 'text,sop,source,accepted_by\nmove it,,,\nforget it,,,\nrest here,,,\nthrow it,,,\n')
   writeFileSync(fileB, 'text,sop,source,accepted_by\r\ncrash it,,,\r\nskip it,,,\r\ndrop it,,,\r\n')
@@ -684,11 +690,11 @@ export const closed = {name: 'closed', schema: 'syntax', async open() { throw ne
   writeFileSync(join(judging, 'verdicts-2.jsonl'), verdict(3) + '\n')
   const published = node('judge-publish.mjs', run, '--tag', 'round-1', '--judge', 'test-judge', '--registry', registry)
   assert.equal(published.status, 0, published.stderr)
-  const stored = readJsonl(join(registry, 'round-1.jsonl'))
-  assert.deepEqual(stored.map(line => Object.keys(line)), Array(3).fill(['text', 'sop', 'core', 'verdict', 'grade', 'note', 'judge', 'run', 'source']))
+  const stored = judgmentsOfRun(registry, 'round-1')
+  assert.deepEqual(stored.map(line => Object.keys(line)), Array(3).fill(['text', 'sop', 'verdict', 'grade', 'note', 'judge', 'run', 'source', 'date']))
   assert.deepEqual(stored.map(line => [line.text, line.verdict, line.grade, line.judge, line.run, line.source]).sort(), [
     ['drop it', 'accepted', 'L8', 'test-judge', 'round-1', 'careful'], ['drop it', 'rejected', 'L3', 'test-judge', 'round-1', 'hasty'], ['move it', 'accepted', 'L8', 'test-judge', 'round-1', 'careful+hasty']])
-  for (const line of stored) assert.equal(line.core, coreOf(line.text, line.sop))
+  for (const line of stored) assert.equal(normalForm(line.text, line.sop).core, coreOf(line.text, line.sop), 'the core is computed from the circuit when read')
   assert.equal(node('judge-publish.mjs', run, '--tag', 'round-1', '--registry', registry).status, 1, 'a tag is never overwritten')
   assert.equal(fullNumber !== flatNumber, true)
   // every accepted circuit is now the label of its message: the cell of its row in the syntactic files.
@@ -813,6 +819,9 @@ test('a round takes the next source files that have no syntactic file', () => {
   assert.deepEqual(messageFiles(['legacy/semantic/drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'syntactic/general/sgd/0001.csv', 'legacy/semantic/LEGEND.md']),
     [['syntactic/drawing/style-01.csv', 'drawing/style-01.csv'], ['syntactic/general/sgd/0001.csv', 'general/sgd/0001.csv']])
   assert.deepEqual(messageFiles(['drawing/style-01.csv', 'syntactic/drawing/style-01.csv', 'tools/fixture.csv', 'README.md']), [['drawing/style-01.csv', 'drawing/style-01.csv']])
+  // since 2026-12-07 the messages are read from syntax/train/
+  assert.deepEqual(messageFiles(['legacy/semantic/drawing/style-01.csv', 'syntax/train/drawing/style-01.csv', 'syntax/eval/nlu/x/0001.csv', 'syntax/train/general/sgd/0001.csv']),
+    [['syntax/train/drawing/style-01.csv', 'drawing/style-01.csv'], ['syntax/train/general/sgd/0001.csv', 'general/sgd/0001.csv']])
 })
 
 test('a circuit written alike by strategies of two families is settled by agreement', () => {
@@ -1091,17 +1100,17 @@ test('a conversion round from the source files to the syntactic files, with a da
   const datasetBefore = datasetFiles()
   const folder = mkdtempSync(join(tmpdir(), 'syntax-round-'))
   const dataset = join(folder, 'dataset'), rounds = join(folder, 'rounds'), strategies = join(folder, 'strategies.mjs')
-  const registry = join(dataset, 'annotations/syntax/v1/judged'), syntactic = join(dataset, 'syntactic')
+  const registry = join(dataset, 'syntax/verdicts'), syntactic = join(dataset, 'syntax/train')
   const full = verb => `@c1 syntax.clause form=imperative verb="${verb}" complement=$n1\n@n1 syntax.nominal head="it"`
   const source = (name, texts, newline = '\n') => { mkdirSync(join(dataset, 'legacy/semantic/things'), {recursive: true}); writeFileSync(join(dataset, 'legacy/semantic/things', name), ['text,sop', ...texts.map(message => `${csvCell(message)},"@r1 w.request.request act=make\n@r2 w.request.target request=$r1"`)].join(newline) + newline) }
   source('tiny.csv', ['push it'])
   source('small.csv', ['move it', 'drop it', 'lift it', 'show it', 'hide it, please', 'turn it', 'move it'], '\r\n')
   source('other.csv', ['bend it', 'fold it', 'tear it', 'wrap it', 'tilt it', 'spin it', 'flip it', 'lock it'])
-  mkdirSync(join(dataset, 'syntactic'), {recursive: true})
+  mkdirSync(join(dataset, 'syntax/train'), {recursive: true})
   // a judge accepted a circuit of "show it" in an earlier run; its file is not written yet, so it has no label
   mkdirSync(registry, {recursive: true})
   const earlierLine = {text: 'show it', sop: full('show'), core: coreOf('show it', full('show')), verdict: 'accepted', grade: 'L8', note: '', judge: 'earlier-judge', run: 'earlier', source: 'old'}
-  writeFileSync(join(registry, 'earlier.jsonl'), JSON.stringify(earlierLine) + '\n')
+  writeRegistryLines(registry, [earlierLine], {all: true})
   writeFileSync(join(folder, 'stub.mjs'), `
 const full = (verb, thing) => '@c1 syntax.clause form=imperative verb="' + verb + '" complement=$n1\\n@n1 syntax.nominal head="' + thing + '"'
 const flat = (verb, thing) => '@a syntax.clause form=imperative verb="' + verb + '" modifier="' + thing + '"'
@@ -1193,7 +1202,7 @@ export const gamma = reader('gamma', ['drop', 'push'], ['lift', 'show'])
   const refused = round('write', first, '--tag', 'round-1')
   assert.equal(refused.status, 1)
   assert.match(refused.stderr, /things\/small\.csv: 2 messages have no circuit:\n  "lift it"\n  "hide it, please"\nNothing was written/u)
-  assert.deepEqual([existsSync(join(registry, 'round-1.jsonl')), existsSync(join(dataset, 'syntactic/things'))], [false, false])
+  assert.deepEqual([judgmentsOfRun(registry, 'round-1').length, existsSync(join(dataset, 'syntax/train/things'))], [0, false])
 
   // the judge writes the two circuits; the checker says what is wrong with the first try
   const check = k => spawnSync(process.execPath, [join(rewriting, 'check.mjs'), String(k)], {encoding: 'utf8'})
@@ -1209,7 +1218,7 @@ export const gamma = reader('gamma', ['drop', 'push'], ['lift', 'show'])
   // write: the registry holds what the judge decided, and the syntactic files hold the labels
   const written = round('write', first, '--tag', 'round-1', '--judge', 'test-judge')
   assert.equal(written.status, 0, written.stderr)
-  const stored = readJsonl(join(registry, 'round-1.jsonl'))
+  const stored = judgmentsOfRun(registry, 'round-1')
   const kinds = line => line.source === 'judge' ? 'written' : line.verdict
   // the agreed circuit that the judge read for the audit is a verdict of the judge; the two others stand in no registry line
   const sources = {'push it': 'alpha+beta', 'move it': 'alpha+beta+gamma', 'turn it': 'alpha+beta+gamma'}
@@ -1217,15 +1226,14 @@ export const gamma = reader('gamma', ['drop', 'push'], ['lift', 'show'])
     ['drop it', 'accepted', 'alpha'], ['drop it', 'rejected', 'beta+gamma'], ['hide it, please', 'written', 'judge'], ['lift it', 'rejected', 'alpha'], ['lift it', 'written', 'judge'],
     [audited, 'accepted', sources[audited]], ['push it', 'rejected', 'gamma'], ['show it', 'rejected', 'alpha']].sort())
   for (const line of stored) {
-    assert.deepEqual(Object.keys(line), ['text', 'sop', 'core', 'verdict', 'grade', 'note', 'judge', 'run', 'source'])
-    assert.equal(line.core, coreOf(line.text, line.sop))
+    assert.deepEqual(Object.keys(line), ['text', 'sop', 'verdict', 'grade', 'note', 'judge', 'run', 'source', 'date'], 'no core: it is computed when read')
     assert.equal(line.judge, 'test-judge', 'the registry keeps only what a judge decided')
     assert.equal(line.run, 'round-1')
   }
   assert.match(written.stdout, /Registry: 8 circuits published[^\n]*: 2 accepted and 4 rejected by the judge \(test-judge\), 2 written by the judge\.\nSettled by agreement in this round, with no judge: 2 circuits\. They stand in the syntactic files only\.\nLabels: 6 messages get a circuit accepted in this round \(6 had no label, 0 had another one\)/u)
   assert.deepEqual(readJson(join(first, 'written.json')).published, {circuits: 8, judgeAccepted: 2, judgeRejected: 4, written: 2})
   const by = message => message === audited ? 'judge' : 'agreement'
-  const small = readFileSync(join(dataset, 'syntactic/things/small.csv'), 'utf8')
+  const small = readFileSync(join(dataset, 'syntax/train/things/small.csv'), 'utf8')
   assert.equal(small.startsWith('text,sop,source,accepted_by\r\n'), true, 'the line ends of the source file')
   assert.deepEqual(readCsv(small).slice(1).map(([message, sop, wrote, accepted]) => [message, sop.split('\n').length, wrote, accepted]), [
     ['move it', 2, 'alpha+beta+gamma', by('move it')], ['drop it', 2, 'alpha', 'judge'], ['lift it', 2, 'judge', 'written'], ['show it', 2, 'old', 'judge'],
@@ -1235,8 +1243,8 @@ export const gamma = reader('gamma', ['drop', 'push'], ['lift', 'show'])
   const labels = readLabels(syntactic)
   assert.deepEqual([...labels.values()].map(line => [line.text, line.source, line.accepted_by]).sort(), [['drop it', 'alpha', 'judge'], ['hide it, please', 'judge', 'written'], ['lift it', 'judge', 'written'],
     ['move it', 'alpha+beta+gamma', by('move it')], ['push it', 'alpha+beta', by('push it')], ['show it', 'old', 'judge'], ['turn it', 'alpha+beta+gamma', by('turn it')]])
-  assert.deepEqual(readdirSync(join(dataset, 'annotations/syntax/v1')), ['judged'], 'no labels file beside the registry')
-  assert.deepEqual(readCsv(readFileSync(join(dataset, 'syntactic/things/tiny.csv'), 'utf8')), [SYNTACTIC_HEADER, ['push it', full('push'), 'alpha+beta', by('push it')]])
+  assert.deepEqual(readdirSync(join(dataset, 'syntax')), ['train', 'verdicts'], 'no labels file beside the registry')
+  assert.deepEqual(readCsv(readFileSync(join(dataset, 'syntax/train/things/tiny.csv'), 'utf8')), [SYNTACTIC_HEADER, ['push it', full('push'), 'alpha+beta', by('push it')]])
   assert.deepEqual(readJson(join(first, 'written.json')).files.map(file => [file.file, file.status, file.messages, file.open]), [['things/tiny.csv', 'written', 1, 0], ['things/small.csv', 'written', 6, 0]])
 
   // the report: how the messages were settled, how often agreement was right, the levels
@@ -1253,8 +1261,8 @@ export const gamma = reader('gamma', ['drop', 'push'], ['lift', 'show'])
   const again = round('write', first, '--tag', 'round-1b')
   assert.equal(again.status, 0, again.stderr)
   assert.match(again.stdout, /Registry: no judge decided anything new, so nothing is published[\s\S]*things\/small\.csv \| 6 .* exists already: no empty cell to fill/u)
-  assert.equal(readFileSync(join(dataset, 'syntactic/things/small.csv'), 'utf8'), small)
-  assert.equal(existsSync(join(registry, 'round-1b.jsonl')), false)
+  assert.equal(readFileSync(join(dataset, 'syntax/train/things/small.csv'), 'utf8'), small)
+  assert.equal(judgmentsOfRun(registry, 'round-1b').length, 0)
   const next = round('plan', '--rounds', '2', '--min-messages', '5', '--rounds-dir', join(folder, 'no-rounds'))
   assert.match(next.stdout, /3 source files[^\n]*: 2 have a syntactic file, 0 belong to a round in progress\.\n[^\n]*\n[^\n]*\n\| 1 \| things\/other\.csv \| 8 \| 8 \|\n$/u)
 
@@ -1264,12 +1272,12 @@ export const gamma = reader('gamma', ['drop', 'push'], ['lift', 'show'])
   assert.equal(round('write', second, '--tag', 'round-2').status, 1)
   const open = round('write', second, '--tag', 'round-2', '--allow-open')
   assert.equal(open.status, 0, open.stderr)
-  assert.deepEqual(readCsv(readFileSync(join(dataset, 'syntactic/things/other.csv'), 'utf8')).slice(1, 3), [['bend it', '', '', ''], ['fold it', '', '', '']])
-  assert.equal(existsSync(join(registry, 'round-2.jsonl')), false, 'nothing was judged, so nothing is published')
+  assert.deepEqual(readCsv(readFileSync(join(dataset, 'syntax/train/things/other.csv'), 'utf8')).slice(1, 3), [['bend it', '', '', ''], ['fold it', '', '', '']])
+  assert.equal(judgmentsOfRun(registry, 'round-2').length, 0, 'nothing was judged, so nothing is published')
 
   // The two agreed circuits that no judge read stand in no registry line; the syntactic file says they
   // are accepted. A later settlement of the round knows it: nothing is sent to a judge again.
-  assert.equal(readdirSync(registry).flatMap(name => readJsonl(join(registry, name))).some(line => line.judge === 'agreement'), false)
+  assert.equal(readCache(registry).some(line => line.judgments.some(j => j.judge === 'agreement')), false)
   const resettled = round('settle', first, '--audit', '0.34', '--families', '2', '--strategies', strategies, '--judge', 'needed')
   assert.equal(resettled.status, 0, resettled.stderr)
   assert.match(resettled.stdout, /Already settled: 7 messages have a label in the syntactic files[\s\S]*For a judge: 6 circuits \(6 prepared before, 0 new\)[\s\S]*No new packet/u)
@@ -1290,73 +1298,12 @@ export const gamma = reader('gamma', ['drop', 'push'], ['lift', 'show'])
   assert.equal(datasetFiles(), datasetBefore)
 })
 
-test('what the syntactic files hold is not kept a second time', () => {
-  const full = verb => `@c1 syntax.clause form=imperative verb="${verb}" complement=$n1\n@n1 syntax.nominal head="it"`
-  const flat = verb => `@c1 syntax.clause form=imperative verb="${verb}" modifier="it"`
-  const other = verb => `@x syntax.clause form=imperative verb="${verb}" complement=$y\n@y syntax.nominal head="it"`      // full, by another hand
-  const folder = mkdtempSync(join(tmpdir(), 'syntax-duplicates-'))
-  const dataset = join(folder, 'dataset'), v1 = join(dataset, 'annotations/syntax/v1'), registry = join(v1, 'judged'), labelsFile = join(v1, 'labels.jsonl')
-  mkdirSync(join(dataset, 'syntactic/things'), {recursive: true})
-  mkdirSync(registry, {recursive: true})
-  const cells = [['move it', full('move'), 'alpha+beta', 'agreement'], ['drop it', full('drop'), 'alpha', 'judge'], ['lift it', flat('lift'), 'alpha+beta', 'agreement'],
-    ['turn it', full('turn'), 'judge', 'written'], ['hide it', '', '', ''], ['show it', full('show'), 'alpha+beta', 'agreement']]
-  const syntacticFile = join(dataset, 'syntactic/things/all.csv')
-  writeFileSync(syntacticFile, writeCsv(['text', 'sop', 'source', 'accepted_by'], cells))
-  const labels = readLabels(join(dataset, 'syntactic'))
-
-  // the labels file: every line must be the circuit of its message in the syntactic files
-  const label = (message, sop, source = 'hmm-rules') => ({text: message, label: sop, core: coreOf(message, sop), run: 'earlier', source, previous: null})
-  const same = [label('move it', other('move')), label('drop it', full('drop')), label('turn it', full('turn'))]
-  assert.deepEqual(checkLabelsFile(same, labels), {lines: 3, same: 3, differ: []}, 'the same circuit by another hand, and another source, are no difference')
-  const differing = checkLabelsFile([...same, label('lift it', full('lift')), label('hide it', full('hide')), label('gone', '@c1 syntax.clause form=fragment discourse="gone"')], labels)
-  assert.deepEqual([differing.same, differing.differ.map(line => [line.text, line.why])], [3, [['lift it', 'the cell holds another circuit'], ['hide it', 'the cell of the message is empty'], ['gone', 'the message has no row in the syntactic files']]])
-
-  // the registry: an agreement line goes when the cell says the same, or when a judge decided the message later
-  const agreed = (message, sop) => judged(message, sop, 'accepted', {judge: 'agreement', source: 'alpha+beta', note: 'written alike'})
-  const lines = [agreed('move it', full('move')), judged('move it', flat('move'), 'rejected'), agreed('drop it', flat('drop')), agreed('turn it', flat('turn')),
-    agreed('lift it', full('lift')), agreed('hide it', full('hide')), judged('show it', full('show'), 'accepted'), agreed('gone', '@c1 syntax.clause form=fragment discourse="gone"')]
-  const checked = checkRegistryLines(lines, labels)
-  assert.deepEqual([checked.removed, checked.judged, checked.kept.map(line => [line.text, line.judge])], [3, 2, [['move it', 'test'], ['lift it', 'agreement'], ['hide it', 'agreement'], ['show it', 'test'], ['gone', 'agreement']]])
-  assert.deepEqual(checked.stay.map(line => [line.text, line.why]), [['lift it', 'the cell holds another circuit settled by agreement'], ['hide it', 'the cell of the message is empty'], ['gone', 'the message has no row in the syntactic files']])
-
-  // the tool: it reports first, and removes only what is said twice
-  writeFileSync(labelsFile, [...same, label('lift it', full('lift'))].map(line => JSON.stringify(line)).join('\n') + '\n')
-  writeFileSync(join(registry, 'mixed.jsonl'), lines.map(line => JSON.stringify(line)).join('\n') + '\n')
-  writeFileSync(join(registry, 'only-agreement.jsonl'), [agreed('show it', full('show')), agreed('move it', other('move'))].map(line => JSON.stringify(line)).join('\n') + '\n')
-  writeFileSync(join(registry, 'only-judge.jsonl'), JSON.stringify(judged('drop it', full('drop'), 'accepted')) + '\n')
-  const tool = (...args) => spawnSync(process.execPath, [join(tools, 'drop-duplicates.mjs'), '--dataset', dataset, ...args], {encoding: 'utf8'})
-  const before = [labelsFile, join(registry, 'mixed.jsonl'), join(registry, 'only-agreement.jsonl'), join(registry, 'only-judge.jsonl'), syntacticFile].map(file => readFileSync(file, 'utf8'))
-  const dry = tool()
-  assert.equal(dry.status, 0, dry.stderr)
-  assert.match(dry.stdout, /labels\.jsonl: 4 lines[^\n]*\. 3 are the circuit of their message in the syntactic files; 1 differ\.\n  "lift it": the cell holds another circuit\n  The file stays/u)
-  assert.match(dry.stdout, /Registry: 3 files, 11 lines[^\n]*: 3 lines of a judge, 8 with judge "agreement"\.\n  5 agreement lines repeat the syntactic files and can be removed: 1 files rewritten, 1 files left with no line and removed\./u)
-  assert.match(dry.stdout, /3 agreement lines stay[^\n]*\n    mixed\.jsonl: "lift it": the cell holds another circuit settled by agreement/u)
-  assert.deepEqual([labelsFile, join(registry, 'mixed.jsonl'), join(registry, 'only-agreement.jsonl'), join(registry, 'only-judge.jsonl'), syntacticFile].map(file => readFileSync(file, 'utf8')), before, 'a check changes nothing')
-  // a labels file with a line that differs stays, also with --apply; the registry is cleaned
-  assert.equal(tool('--apply').status, 0)
-  assert.equal(readFileSync(labelsFile, 'utf8'), before[0])
-  assert.deepEqual(readdirSync(registry).sort(), ['mixed.jsonl', 'only-judge.jsonl'])
-  assert.deepEqual(readJsonl(join(registry, 'mixed.jsonl')), checked.kept)
-  assert.equal(readFileSync(join(registry, 'only-judge.jsonl'), 'utf8'), before[3])
-  // once every line of the labels file is in the syntactic files, the file goes
-  writeFileSync(labelsFile, same.map(line => JSON.stringify(line)).join('\n') + '\n')
-  const applied = tool('--apply')
-  assert.match(applied.stdout, /labels\.jsonl: 3 lines[^\n]*; 0 differ\.\n  Removed\.[\s\S]*0 agreement lines repeat the syntactic files[\s\S]*3 agreement lines stay/u)
-  assert.equal(existsSync(labelsFile), false)
-  assert.match(tool('--apply').stdout, /labels\.jsonl: there is no such file/u)
-  assert.equal(readFileSync(syntacticFile, 'utf8'), before[4], 'no syntactic file is changed')
-  // the agreement lines that stay still say that their circuit is accepted
-  const kept = emptyRegistry()
-  for (const line of readJsonl(join(registry, 'mixed.jsonl'))) addToRegistry(kept, line)
-  assert.equal(lookup(kept, 'lift it', normalForm('lift it', full('lift')).core).verdict, 'accepted')
-})
-
 test('a circuit judged again: the newest verdict of the run counts', () => {
   const full = verb => `@c1 syntax.clause form=imperative verb="${verb}" complement=$n1\n@n1 syntax.nominal head="it"`
   const flat = verb => `@c1 syntax.clause form=imperative verb="${verb}" modifier="it"`
   const item = (n, message, sop, sources, more = {}) => ({n, text: message, sop: normalForm(message, sop).sop, core: normalForm(message, sop).core, sources, ...more})
   const items = [item(1, 'move it', full('move'), ['alpha']), item(2, 'move it', flat('move'), ['beta']), item(3, 'drop it', full('drop'), ['alpha']),
-    item(4, 'move it', full('move'), ['alpha'], {rejudge: {of: 1, against: 'round-1.jsonl', rules: 'x'}})]
+    item(4, 'move it', full('move'), ['alpha'], {rejudge: {of: 1, against: 'round-1', rules: 'x'}})]
   const first = [{n: 1, grade: 'L8', note: '', packet: 1}, {n: 2, grade: 'L3', note: "'it'", packet: 1}, {n: 3, grade: 'L8', note: '', packet: 2}]
   // until the judge has written the new verdict, the earlier one counts
   assert.deepEqual([runVerdicts(items, first).get('move it').get(items[0].core)].map(verdict => [verdict.grade, verdict.n, verdict.rejudge]), [['L8', 1, undefined]])
@@ -1383,40 +1330,41 @@ test('a circuit judged again: the newest verdict of the run counts', () => {
   const waiting = publication(items, runVerdicts(items, first), registry, {tag: 'round-2', judge: 'test'})
   assert.deepEqual([waiting.rows.map(line => [line.text, line.verdict]), waiting.counts.waitingAgain, waiting.counts.judged], [[['move it', 'rejected'], ['drop it', 'accepted']], 1, 2])
   const done = publication(items, verdicts, registry, {tag: 'round-2', judge: 'test'})
-  assert.deepEqual(done.rows.map(line => [line.text, line.verdict, line.grade, line.supersedes]), [['move it', 'rejected', 'L3', undefined], ['drop it', 'accepted', 'L8', undefined], ['move it', 'rejected', 'L1', 'round-1.jsonl']])
+  assert.deepEqual(done.rows.map(line => [line.text, line.verdict, line.grade]), [['move it', 'rejected', 'L3'], ['drop it', 'accepted', 'L8'], ['move it', 'rejected', 'L1']])
   assert.deepEqual([done.accepted.map(one => one.n), done.rejudged.map(one => [one.n, one.grade]), done.counts.superseding], [[3], [[4, 'L1']], 1])
-  assert.deepEqual(publication(items, verdicts, registry, {tag: 'round-2', rejudgedOnly: true}).rows.map(line => line.supersedes), ['round-1.jsonl'])
+  assert.deepEqual(publication(items, verdicts, registry, {tag: 'round-2', rejudgedOnly: true}).rows.map(line => [line.text, line.grade]), [['move it', 'L1']])
   // a later decision in the registry than the one the circuit was judged again against is left as it is
-  addToRegistry(registry, judged('move it', full('move'), 'accepted', {run: 'other', supersedes: 'round-1.jsonl'}), 'other.jsonl')
+  addToRegistry(registry, judged('move it', full('move'), 'accepted', {run: 'other'}), 'other.jsonl')
   assert.deepEqual([publication(items, verdicts, registry, {tag: 'round-3', rejudgedOnly: true}).rows.length, publication(items, verdicts, registry, {tag: 'round-3', rejudgedOnly: true}).counts.newer], [0, 1])
 })
 
-test('the registry: a line that supersedes another counts, whatever the order of the files', () => {
+test('the registry: the newest judgment counts, whatever the order read', () => {
   const full = verb => `@c1 syntax.clause form=imperative verb="${verb}" complement=$n1\n@n1 syntax.nominal head="it"`
   const core = normalForm('move it', full('move')).core
-  const first = judged('move it', full('move'), 'accepted', {run: 'fixed'}), again = judged('move it', full('move'), 'rejected', {run: 'again', grade: 'L1', supersedes: 'fixed.jsonl'})
-  const third = judged('move it', full('move'), 'accepted', {run: 'third', supersedes: 'again.jsonl'}), plain = judged('move it', full('move'), 'rejected', {run: 'later'})
-  const read = lines => { const registry = emptyRegistry(); for (const [line, file] of lines) addToRegistry(registry, line, file); return registry }
-  for (const order of [[[first, 'fixed.jsonl'], [again, 'again.jsonl']], [[again, 'again.jsonl'], [first, 'fixed.jsonl']]]) {
+  const first = judged('move it', full('move'), 'accepted', {run: '2026-11-01-fixed'}), again = judged('move it', full('move'), 'rejected', {run: 'again', grade: 'L1', date: '2026-11-02'})
+  const read = lines => { const registry = emptyRegistry(); for (const line of lines) addToRegistry(registry, line); return registry }
+  for (const order of [[first, again], [again, first]]) {
     const registry = read(order)
-    assert.deepEqual([lookup(registry, 'move it', core).run, lookup(registry, 'move it', core).file, registry.rows, registry.older], ['again', 'again.jsonl', 2, 1])
+    assert.deepEqual([lookup(registry, 'move it', core).run, registry.rows, registry.older], ['again', 2, 1])
   }
-  // a third judgment counts before the second; a line that supersedes nothing never replaces another (the first read counts)
-  assert.equal(lookup(read([[third, 'third.jsonl'], [first, 'fixed.jsonl'], [again, 'again.jsonl']]), 'move it', core).run, 'third')
-  assert.equal(lookup(read([[first, 'fixed.jsonl'], [plain, 'later.jsonl']]), 'move it', core).run, 'fixed')
-  assert.equal(lookup(read([[first, 'fixed.jsonl'], [again, 'again.jsonl'], [plain, 'later.jsonl']]), 'move it', core).run, 'again')
-  // lines that supersede each other in a circle: the longest chain, then the first read
-  assert.equal(newestLine([Object.defineProperty({run: 'a', supersedes: 'b.jsonl'}, 'file', {value: 'a.jsonl'}), Object.defineProperty({run: 'b', supersedes: 'a.jsonl'}, 'file', {value: 'b.jsonl'})]).run, 'a')
-  // read from a folder: the file that supersedes is read first by its name, and still counts
-  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-registry-')), 'judged')
-  mkdirSync(dir, {recursive: true})
-  writeFileSync(join(dir, 'fixed.jsonl'), JSON.stringify(first) + '\n' + JSON.stringify(judged('drop it', full('drop'), 'accepted', {run: 'fixed'})) + '\n')
-  writeFileSync(join(dir, 'again.jsonl'), JSON.stringify(again) + '\n')
+  // of the same date, the one read last
+  const sameDay = judged('move it', full('move'), 'accepted', {run: 'third', date: '2026-11-02'})
+  assert.equal(lookup(read([first, again, sameDay]), 'move it', core).run, 'third')
+  assert.equal(lookup(read([first, sameDay, again]), 'move it', core).run, 'again')
+  assert.equal(newestLine([{run: '2026-11-03-a'}, {run: 'b', date: '2026-11-02'}]).run, '2026-11-03-a', 'the date a run name starts with counts')
+
+  // a verdict cache: one line per text in a hashed file, judgments with short judge and run ids, no core
+  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-registry-')), 'verdicts')
+  writeRegistryLines(dir, [first, judged('drop it', full('drop'), 'accepted', {run: '2026-11-01-fixed'})], {all: true})
+  writeRegistryLines(dir, [again], {all: true})
   const registry = readRegistry(dir)
-  assert.deepEqual(registry.files, ['again.jsonl', 'fixed.jsonl'])
   assert.deepEqual([lookup(registry, 'move it', core).verdict, lookup(registry, 'move it', core).grade, lookup(registry, 'drop it', normalForm('drop it', full('drop')).core).verdict], ['rejected', 'L1', 'accepted'])
-  assert.deepEqual(registry.history.get('move it\0' + core).map(line => line.file), ['again.jsonl', 'fixed.jsonl'], 'every line is kept')
-  assert.doesNotMatch(JSON.stringify(lookup(registry, 'move it', core)), /"file"/u, 'the file of a line is never written out with it')
+  assert.deepEqual(registry.history.get('move it\0' + core).map(line => line.run), ['2026-11-01-fixed', '2026-11-02-again'], 'every judgment is kept')
+  const [line] = readCache(dir).filter(one => one.text === 'move it')
+  assert.deepEqual([Object.keys(line), line.judgments.map(j => [j.run, j.date])], [['text', 'judgments'], [['fixed', '2026-11-01'], ['again', '2026-11-02']]])
+  assert.equal(JSON.stringify(line).includes('"core"'), false, 'the core is computed when read')
+  // an equal verdict that counts already is not written again
+  assert.deepEqual(writeRegistryLines(dir, [again]).written, 0)
   // only the lines of some messages: the others are never kept
   const some = readRegistry(dir, {texts: new Set(['drop it'])})
   assert.deepEqual([some.rows, lookup(some, 'move it', core), lookup(some, 'drop it', normalForm('drop it', full('drop')).core).verdict], [1, undefined, 'accepted'])
@@ -1462,7 +1410,7 @@ test('a label the judge now rejects is replaced by another accepted circuit, or 
     'a circuit the registry holds as rejected is left out, also when the run accepted it')
 
   // an emptied label is written as empty cells: the message has no label again
-  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-rejudge-labels-')), 'syntactic')
+  const dir = join(mkdtempSync(join(tmpdir(), 'syntax-rejudge-labels-')), 'train')
   mkdirSync(join(dir, 'things'), {recursive: true})
   writeFileSync(join(dir, 'things/a.csv'), writeCsv(SYNTACTIC_HEADER, [['lift it', full('lift'), 'hmm-rules', 'judge'], ['rest here', '', '', '']]))
   const read = readLabels(dir)
@@ -1471,21 +1419,22 @@ test('a label the judge now rejects is replaced by another accepted circuit, or 
   assert.equal(readLabels(dir).has('lift it'), false)
 })
 
-test('judging again from start to publication: packets after the old ones, the registry superseded, the labels changed where they must', () => {
+test('judging again from start to publication: packets after the old ones, newer judgments in the registry, the labels changed where they must', () => {
   const datasetBefore = datasetFiles()
   const full = verb => `@c1 syntax.clause form=imperative verb="${verb}" complement=$n1\n@n1 syntax.nominal head="it"`
   const flat = verb => `@c1 syntax.clause form=imperative verb="${verb}" modifier="it"`
   const normal = (message, sop) => normalForm(message, sop).sop
   const folder = mkdtempSync(join(tmpdir(), 'syntax-rejudge-'))
-  const registry = join(folder, 'registry'), syntactic = join(folder, 'syntactic'), labelsFile = join(syntactic, 'things/a.csv')
+  const registry = join(folder, 'registry'), syntactic = join(folder, 'train'), labelsFile = join(syntactic, 'things/a.csv')
   mkdirSync(join(syntactic, 'things'), {recursive: true})
   mkdirSync(registry, {recursive: true})
   writeFileSync(labelsFile, writeCsv(SYNTACTIC_HEADER, [['move it', '', '', ''], ['drop it', '', '', ''], ['bend it', normal('bend it', full('bend')), 'hmm-rules', 'judge'],
     ['fold it', normal('fold it', full('fold')), 'hmm-rules', 'judge'], ['turn it', normal('turn it', flat('turn')), 'alpha+beta+gamma', 'agreement'], ['hide it', '', '', ''], ['rest here', '', '', '']]))
-  // a sample known from the registry only: its judgments stand in fixed-sample.jsonl
-  writeFileSync(join(registry, 'fixed-sample.jsonl'), [judged('bend it', normal('bend it', full('bend')), 'accepted', {run: 'fixed-sample'}),
+  // a sample known from the registry only: its judgments are those of the run fixed-sample in the verdict cache
+  const today = new Date().toISOString().slice(0, 10), cacheFile = message => join(registry, fileOf(message, SHARDS.syntax))
+  writeRegistryLines(registry, [judged('bend it', normal('bend it', full('bend')), 'accepted', {run: 'fixed-sample'}),
     judged('bend it', normal('bend it', flat('bend')), 'accepted', {run: 'fixed-sample', source: 'hmm-rules+spacy'}), judged('fold it', normal('fold it', full('fold')), 'accepted', {run: 'fixed-sample'}),
-    judged('hide it', normal('hide it', flat('hide')), 'rejected', {run: 'fixed-sample', note: "'it' is no modifier"})].map(line => JSON.stringify(line)).join('\n') + '\n')
+    judged('hide it', normal('hide it', flat('hide')), 'rejected', {run: 'fixed-sample', note: "'it' is no modifier"})], {all: true})
   const node = (tool, ...args) => spawnSync(process.execPath, [join(tools, tool), ...args], {encoding: 'utf8', env: {...process.env, SOP_KNOWLEDGE_DIR: '/nowhere'}})
 
   // a run, judged and published
@@ -1511,8 +1460,8 @@ test('judging again from start to publication: packets after the old ones, the r
   writeFileSync(list, JSON.stringify([
     {settled_case: 'a new case', file: join(judging, 'verdicts-1.jsonl'), n: numberOf('move it', full('move')), text: 'move it', why: "'it'", grade_by_rules: 'L3'},
     {settled_case: 'a new case', file: join(judging, 'verdicts-2.jsonl'), n: numberOf('drop it', full('drop')), text: 'drop it', grade_by_rules: 'L8'},
-    {file: join(registry, 'fixed-sample.jsonl'), n: 1, text: 'bend it', grade_by_rules: 'L3'}, {file: join(registry, 'fixed-sample.jsonl'), n: 3, text: 'fold it'},
-    {file: join(registry, 'fixed-sample.jsonl'), n: 4, text: 'hide it', grade_by_rules: 'L8'}, {file: labelsFile, n: 5, text: 'turn it'}]))
+    {file: cacheFile('bend it'), text: 'bend it', sop: normal('bend it', full('bend')), grade_by_rules: 'L3'}, {file: cacheFile('fold it'), text: 'fold it', sop: normal('fold it', full('fold'))},
+    {file: cacheFile('hide it'), text: 'hide it', sop: normal('hide it', flat('hide')), grade_by_rules: 'L8'}, {file: labelsFile, n: 5, text: 'turn it'}]))
   writeFileSync(join(judging, 'RULES.md'), 'the rules as they were\n')
   const history = ['verdicts-1.jsonl', 'verdicts-2.jsonl', 'packet-1.jsonl', 'packet-2.jsonl'].map(name => readFileSync(join(judging, name), 'utf8'))
   const prepared = node('rejudge.mjs', 'prepare', run, list, '--registry', registry)
@@ -1525,14 +1474,14 @@ test('judging again from start to publication: packets after the old ones, the r
   assert.deepEqual(again.map(line => [line.n, line.text, Object.keys(line).join()]), [[4, 'move it', 'n,text,sop'], [5, 'drop it', 'n,text,sop']])
   const items = readJsonl(join(run, 'key/items.jsonl'))
   assert.deepEqual(items.slice(3).map(one => [one.n, one.core === items.find(other => other.n === one.rejudge.of).core, one.rejudge.of, one.rejudge.against, one.rejudge.before.verdict, one.rejudge.expected, one.rejudge.rules]),
-    [[4, true, numberOf('move it', full('move')), 'round-1.jsonl', 'accepted', 'L3', rulesVersion()], [5, true, numberOf('drop it', full('drop')), 'round-1.jsonl', 'accepted', 'L8', rulesVersion()]])
+    [[4, true, numberOf('move it', full('move')), today + '-round-1', 'accepted', 'L3', rulesVersion()], [5, true, numberOf('drop it', full('drop')), today + '-round-1', 'accepted', 'L8', rulesVersion()]])
   assert.match(node('rejudge.mjs', 'prepare', run, list, '--registry', registry).stdout, /2 were sent again already under these rules[\s\S]*No new packet/u, 'a circuit is sent again once under the same rules')
   // until the judge has written the new verdicts, the table and the registry stay as they were
   assert.equal(node('table.mjs', run, '--registry', registry).status, 0)
   assert.equal(readFileSync(join(run, 'table.md'), 'utf8'), tableBefore)
   const early = node('judge-publish.mjs', run, '--tag', 'round-2', '--registry', registry)
   assert.match(early.stdout, /2 of them judged again, whose new verdict is not written yet[\s\S]*Nothing new to publish/u)
-  assert.equal(existsSync(join(registry, 'round-2.jsonl')), false)
+  assert.equal(judgmentsOfRun(registry, 'round-2').length, 0)
 
   // the judge rejects the label of "move it" and accepts the circuit of "drop it" again
   writeFileSync(join(judging, 'verdicts-3.jsonl'), JSON.stringify({n: 4, grade: 'L3', note: "'it' is no complement"}) + '\n' + JSON.stringify({n: 5, grade: 'L8', note: ''}) + '\n')
@@ -1541,9 +1490,9 @@ test('judging again from start to publication: packets after the old ones, the r
   assert.deepEqual(readJson(join(run, 'table.json')).strategies.map(line => [line.strategy, line.levels.L3, line.levels.L8]), [['alpha', 1, 1], ['beta', 0, 2]])
   const published = node('judge-publish.mjs', run, '--tag', 'round-2', '--judge', 'test-judge', '--rejudged-only', '--registry', registry)
   assert.equal(published.status, 0, published.stderr)
-  assert.match(published.stdout, /Of them, 2 were judged again: 1 accepted, 1 rejected; 2 lines supersede/u)
+  assert.match(published.stdout, /Of them, 2 were judged again: 1 accepted, 1 rejected; 2 replace the registry's earlier decision/u)
   assert.match(published.stdout, /Labels after judging again: 1 labels the judge now rejects were replaced by another accepted circuit, 0 were emptied/u)
-  assert.deepEqual(readJsonl(join(registry, 'round-2.jsonl')).map(line => [line.text, line.verdict, line.supersedes, line.run]), [['move it', 'rejected', 'round-1.jsonl', 'round-2'], ['drop it', 'accepted', 'round-1.jsonl', 'round-2']])
+  assert.deepEqual(judgmentsOfRun(registry, 'round-2').map(line => [line.text, line.verdict, line.run]).sort(), [['drop it', 'accepted', 'round-2'], ['move it', 'rejected', 'round-2']])
   const now = readRegistry(registry)
   assert.equal(lookup(now, 'move it', normalForm('move it', full('move')).core).grade, 'L3', 'the registry returns the newest decision')
   assert.deepEqual([labelOf('move it').core, labelOf('move it').accepted_by], [normalForm('move it', flat('move')).core, 'judge'], 'the other circuit the judge accepted in the run is the label now')
@@ -1553,21 +1502,21 @@ test('judging again from start to publication: packets after the old ones, the r
 
   // a folder of its own for circuits known from the registry or the labels only
   const own = join(folder, 'rejudge-fixed-sample')
-  const made = node('rejudge.mjs', 'prepare', own, list, '--from', join(registry, 'fixed-sample.jsonl'), syntactic, '--registry', registry)
+  const made = node('rejudge.mjs', 'prepare', own, list, '--from', registry, syntactic, '--registry', registry)
   assert.equal(made.status, 0, made.stderr)
   assert.match(made.stdout, /4 for \S*rejudge-fixed-sample\. 4 circuits are sent to a judge again\.\nTheir decision now: 3 accepted, 1 rejected; 3 have a registry line[\s\S]*packet-1\.jsonl \(4\)/u)
   assert.deepEqual(readJsonl(join(own, 'key/items.jsonl')).map(one => [one.n, one.text, one.sources.join('+'), one.rejudge.against, one.rejudge.before.by, 'of' in one.rejudge]),
-    [[1, 'bend it', 'hmm-rules', 'fixed-sample.jsonl', 'judge', false], [2, 'fold it', 'hmm-rules', 'fixed-sample.jsonl', 'judge', false], [3, 'hide it', 'hmm-rules', 'fixed-sample.jsonl', 'judge', false],
+    [[1, 'bend it', 'hmm-rules', today + '-fixed-sample', 'judge', false], [2, 'fold it', 'hmm-rules', today + '-fixed-sample', 'judge', false], [3, 'hide it', 'hmm-rules', today + '-fixed-sample', 'judge', false],
       [4, 'turn it', 'alpha+beta+gamma', null, 'agreement', false]])
   assert.deepEqual(readJsonl(join(own, 'key/labels-before.jsonl')).map(line => [line.text, line.accepted_by]), [['bend it', 'judge'], ['fold it', 'judge'], ['turn it', 'agreement']])
   assert.deepEqual(readdirSync(join(own, 'judging')).sort(), ['RULES.md', 'check.mjs', 'packet-1.jsonl'])
   writeFileSync(join(own, 'judging/verdicts-1.jsonl'), [{n: 1, grade: 'L3', note: "'it'"}, {n: 2, grade: 'L1', note: "'fold'"}, {n: 3, grade: 'L8', note: ''}, {n: 4, grade: 'L8', note: ''}].map(line => JSON.stringify(line)).join('\n') + '\n')
-  // "again-fixed.jsonl" is read before "fixed-sample.jsonl", and its lines count all the same
+  // the judgments of again-fixed are newer than those of fixed-sample, so they count
   const fixed = node('judge-publish.mjs', own, '--tag', 'again-fixed', '--judge', 'test-judge', '--registry', registry)
   assert.equal(fixed.status, 0, fixed.stderr)
   assert.match(fixed.stdout, /Labels after judging again: 1 labels the judge now rejects were replaced by another accepted circuit, 1 were emptied \(no accepted circuit is left, so the message is open again\), 1 labels settled by agreement were accepted by the judge, 1 messages with no label got the circuit the judge now accepts, 0 circuits the judge now accepts were appended as further variants, 0 further variants the judge now rejects were dropped\./u)
-  assert.deepEqual(readJsonl(join(registry, 'again-fixed.jsonl')).map(line => [line.text, line.verdict, line.supersedes ?? null]),
-    [['bend it', 'rejected', 'fixed-sample.jsonl'], ['fold it', 'rejected', 'fixed-sample.jsonl'], ['hide it', 'accepted', 'fixed-sample.jsonl'], ['turn it', 'accepted', null]])
+  assert.deepEqual(judgmentsOfRun(registry, 'again-fixed').map(line => [line.text, line.verdict]).sort(),
+    [['bend it', 'rejected'], ['fold it', 'rejected'], ['hide it', 'accepted'], ['turn it', 'accepted']])
   const after = readRegistry(registry)
   assert.equal(lookup(after, 'hide it', normalForm('hide it', flat('hide')).core).verdict, 'accepted')
   assert.equal(lookup(after, 'bend it', normalForm('bend it', full('bend')).core).verdict, 'rejected')

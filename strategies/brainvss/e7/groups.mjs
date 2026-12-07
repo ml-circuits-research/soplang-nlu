@@ -1,5 +1,5 @@
 // brainVSS E7: the training and dev groups. One group per message: its accepted readings (the label and its variants
-// sop2/sop3 from webmeet-dataset/syntactic, and every circuit the registry holds as accepted, newest line per text and
+// sop2/sop3 from webmeet-dataset/syntax/train, and every circuit the registry holds as accepted, newest line per text and
 // core) and its near misses: the registry's rejected circuits (judged rejections; a judge's correction stands beside
 // the rejected original it replaced, so originals of corrections are among them) and one-edit variants of the accepted
 // readings (b3r/variants.mjs) whose core no judge has seen. Every circuit is turned into its holding tree (tree.mjs),
@@ -28,7 +28,7 @@ const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed /
 const squash = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
 const held = new Set()
 for (const r of readSample(root + 'eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')) held.add(squash(r.text))
-const nlu = readLabels(root + '../webmeet-dataset/nlu')
+const nlu = readLabels(root + '../webmeet-dataset/syntax/eval/nlu')
 for (const t of nlu.keys()) held.add(squash(t))
 for (const t of nlu.files.keys()) held.add(squash(t))
 const sha = text => createHash('sha1').update(text).digest()
