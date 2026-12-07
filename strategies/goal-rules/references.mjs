@@ -48,6 +48,7 @@ const describe = n => {
 const before = (m, ref) => m.part < ref.part || m.part === ref.part && m.position < ref.position
 
 const POINTING_ALONE = new Set(['this', 'that', 'these', 'those'])
+const TIME_KEYS = new Set(['time', 'duration', 'frequency'])
 // Fix 5: "this"/"that" said alone may mean a whole earlier clause; the latest clause before it weighs CLAUSE.
 const CLAUSE = 100
 // Fix 6: a singular name may be "they" (an organisation, a system, a person of unstated gender): weighs this less.
@@ -138,6 +139,12 @@ function bindName(memory, n) {
 
 function bindPronoun(memory, ref) {
   const candidates = []
+  // The things said as a time of an action, with the things they hold ("at 10:30 in the morning"); a clause said as a
+  // time ("when the change aligns …") is not one: its things stay candidates.
+  const timeNodes = new Set()
+  const addTime = n => { if (n?.kind !== 'thing' || timeNodes.has(n)) return; timeNodes.add(n); for (const [, v] of n.slots) addTime(v.node) }
+  for (const e of memory.events.values()) for (const [k, v] of e.slots) if (TIME_KEYS.has(k)) addTime(v.node)
+  for (const m of memory.mentions) if (m.node?.kind === 'thing' && !m.node.names.length && /^\d/u.test(m.node.concept ?? '')) addTime(m.node)
   for (const m of memory.mentions) {
     if (m.node === ref || !before(m, ref)) continue
     // A reference marked outside the text may be taken up again ("I tried this and it didn't help"): the same outside thing.
@@ -152,6 +159,20 @@ function bindPronoun(memory, ref) {
     // A possessive never means the noun it stands on ("her condition": "her" is not the condition).
     if (ref.host && (m.node === ref.host || target?.node === ref.host)) continue
     if (ref.refKind === 'reflexive' && m.subjectOf !== ref.clause) continue
+    // Round 2, fix 2 (binding principle B, Chomsky 1981): a personal pronoun that is no possessive and no reflexive
+    // never means a thing of its own clause ("In which field is it used?": not the field; "Put the box on it": not
+    // the box). A possessive may ("Jake trips over his dog").
+    if (ref.refKind === 'pronoun' && ref.clause && m.clause === ref.clause && m.node?.kind === 'thing') continue
+    // Round 2, fix 3: a time is no antecedent of a pronoun: a clock time, a date or a number written as a thing ("at
+    // 10:45", "17:30", "the 7th of this month"), or a thing said as the time, duration or frequency of an action
+    // ("until the 11th of March"), with the things they hold.
+    if (m.node?.kind === 'thing' && timeNodes.has(m.node)) continue
+    // Round 2, fix 4 (principle B with the gap of a relative clause): a personal pronoun never means the thing its own
+    // clause hangs on: the head of a relative clause, which fills a role of that clause ("all the litter they
+    // collected": "they" is not the litter), or the noun whose content the clause tells ("the chance it will be a
+    // peanut cluster": "it" is not the chance). A deeper clause may ("a puppy that must eat this food until it is
+    // one year old": "it" is the puppy).
+    if (ref.refKind === 'pronoun' && ref.clause && m.node?.kind === 'thing' && m.node.slots.some(([, v]) => v.node?.kind === 'event' && v.node.uid === ref.clause)) continue
     const number = m.group ? 'plural' : m.node?.kind === 'ref' ? (m.node.target?.group ? 'plural' : m.number) : m.number
     const singularThey = ref.number === 'plural' && !ref.referent && number === 'singular' && nameOf(target?.node ?? m.node)
     if (ref.number && number && ref.number !== number && !singularThey) continue
@@ -179,13 +200,16 @@ function bindPronoun(memory, ref) {
     if (clause) candidates.push({label: 'clause:' + (clause.node.concept ?? '?'), weight: CLAUSE / 2 ** (ref.part - clause.part.index),
       value: {node: clause.node, part: clause.part.index, turn: clause.part.turn, clause: true}})
   }
-  // Registry: "they" with no plural person said before may mean the two persons said last, in the same or the
-  // previous sentence ("Celestine explains …, they hit it off"): one group candidate, weighed as a subject.
+  // Registry: "they" with no plural person said before may mean the two persons said last, in the same sentence or
+  // the two before it ("Celestine explains …, they hit it off"): one group candidate, weighed as a subject. Round 2,
+  // fix 5: two sentences back, was one ("Sean played … Indira also played … Together they played"). (Role parallelism
+  // of Lappin and Leass, +35 for a subject taking a subject, was tried on the training sample and dropped: it bound
+  // "it" and "they" to names.)
   if (ref.number === 'plural' && !ref.referent && ref.refKind !== 'reflexive' && !candidates.some(c => c.person && (c.value.group || c.value.number === 'plural'))) {
     const persons = [], seen = new Set()
     for (const c of [...candidates].reverse()) {
       const t = c.value.group ? null : resolved({node: c.value.node})?.node
-      if (!t || !c.person || c.value.number !== 'singular' || seen.has(t) || ref.part - c.value.part > 1) continue
+      if (!t || !c.person || c.value.number !== 'singular' || seen.has(t) || ref.part - c.value.part > 2) continue
       seen.add(t); persons.push({node: t})
       if (persons.length === 2) break
     }

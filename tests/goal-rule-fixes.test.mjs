@@ -25,7 +25,7 @@ test('fix 1: a connective ("however") and "for instance" become nothing; "rarely
 
 test('fix 2: "for" + a clause is a purpose, "on" + a clause a topic, "some of X" the whole, "with" on a thing a property', async () => {
   const [ideas, some, report] = await goalsOf('linking')
-  assert.match(ideas, /concept="idea" quantity=several purpose=\$t2/u)
+  assert.match(ideas, /concept="idea" quantity=several purpose=\$[it]\d/u)
   assert.match(some, /@t1 semantic-goal\.task quantity=some whole=\$q1/u)
   assert.match(report, /concept="report" topic=\$\w+/u)
   assert.match(report, /concept="person" property=\$\w+/u)

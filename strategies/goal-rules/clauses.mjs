@@ -277,7 +277,10 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
   const questionWords = subtree.filter(w => isClass(w, 'question'))
   const verbRow = lemma => tables.verbs.get(lemma) ?? {attrs: {}}
   const toClauses = relations.filter(r => lower(vals(r, 'marker').join(' ')) === 'to' && ctx.byId.get(refs(r, 'to')[0])?.type === 'syntax.clause')
-  const wish = one(verbRow(mainVerb(verbWord).lemma), 'wish') === 'yes'
+  // Round 2, fix 7: a verb of wish=conditional ("like") is a wish only with the conditional ("I would like a tea"),
+  // not in "I like the idea" (a preference, by acts.sop).
+  const wishRow = one(verbRow(mainVerb(verbWord).lemma), 'wish')
+  const wish = wishRow === 'yes' || wishRow === 'conditional' && auxRows.some(r => one(r, 'conditional') === 'yes')
   const facts = {
     negation: negations.length > 0 || modifiers.some(m => lower(m.text) === 'never'),
     limit: sequencesIn(subtree).some(s => one(s.row, 'mark') === 'limit'),

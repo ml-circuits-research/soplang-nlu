@@ -67,7 +67,8 @@ function exclamation(unit) {
   n.slots = n.slots.filter(([k]) => k !== 'agent'); n.tense = null; n.modality = null
   return true
 }
-const keepsTense = mood => tables.moods.some(r => one(r, 'mood') === mood && one(r, 'tense') === 'yes')
+const DELIVERED = new Set(['theme', 'either'])
+const keepsTense = mood =>tables.moods.some(r => one(r, 'mood') === mood && one(r, 'tense') === 'yes')
 
 function typeNodes(goal) {
   const {node: root, kind} = goal
@@ -78,13 +79,18 @@ function typeNodes(goal) {
       const c = x.node
       if (!c || c.home) continue
       c.home = goal
+      // Round 2, fix 1: in a task, only what the work must deliver is task: the theme of a task action, and the
+      // alternatives of a delivered thing (either). Every other part (a thing in another role, a thing that describes
+      // the delivered one, an action of manner, instrument or purpose) is told: info, or query when known.
+      const delivered = ownerKind !== 'task' || DELIVERED.has(key) && (n.kind === 'event' || key === 'either')
+      const partKind = delivered ? ownerKind : 'info'
       if (c.kind === 'attachment') c.type = 'attachment'
       else if (c.kind === 'ref') c.type = 'query'   // an undecided reference: find it
       else if (c.kind === 'event') {
-        c.type ??= key === 'condition' ? 'query' : kind === 'expressive' || STATEMENT_KINDS.has(kind) ? 'info' : statedInside(c, kind) ?? kind
+        c.type ??= key === 'condition' ? 'query' : kind === 'expressive' || STATEMENT_KINDS.has(kind) ? 'info' : statedInside(c, kind) ?? (kind === 'task' ? partKind : kind)
         // A finite clause inside a request keeps its tense: it states or asks a fact ("tell me how the room felt").
         if (key === 'condition' || !inheritedTense && !c.finite) c.tense = null
-      } else c.type ??= thingType(c, ownerKind)
+      } else c.type ??= thingType(c, c.sign === 'bare' ? ownerKind : partKind)   // a bare noun in a request stays a thing to find
       // The things of an action take their type from that action's wire (a thing of a stated fact inside a request is
       // told, not made); the things of a thing from the action above it; the things of a condition are supposed, as
       // in a statement ("if he got it all in 20 dollar bills").
