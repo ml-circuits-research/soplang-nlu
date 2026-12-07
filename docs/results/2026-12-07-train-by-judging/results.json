@@ -1,6 +1,6 @@
 {
  "progress": {
-  "updated": "2026-12-07T21:59:00.142Z",
+  "updated": "2026-12-07T23:48:18.850Z",
   "target": {
    "perType": 200,
    "refs": 5000
@@ -21,41 +21,41 @@
    "desire"
   ],
   "byType": {
-   "correction": 6,
-   "topic": 5,
+   "correction": 7,
+   "topic": 6,
    "declaration": 2,
-   "suggestion": 10,
-   "answer": 42,
-   "commitment": 13,
-   "acknowledgement": 31,
-   "disagreement": 28,
-   "agreement": 44,
-   "opinion": 82,
-   "intention": 82,
-   "preference": 53,
-   "desire": 87
+   "suggestion": 12,
+   "answer": 49,
+   "commitment": 19,
+   "acknowledgement": 37,
+   "disagreement": 39,
+   "agreement": 56,
+   "opinion": 99,
+   "intention": 96,
+   "preference": 59,
+   "desire": 99
   },
   "byTypeHere": {
    "correction": 5,
    "topic": 5,
    "declaration": 2,
-   "suggestion": 7,
-   "answer": 42,
-   "commitment": 3,
-   "acknowledgement": 16,
-   "disagreement": 19,
-   "agreement": 15,
-   "opinion": 56,
-   "intention": 52,
-   "preference": 17,
-   "desire": 40
+   "suggestion": 8,
+   "answer": 48,
+   "commitment": 5,
+   "acknowledgement": 18,
+   "disagreement": 22,
+   "agreement": 17,
+   "opinion": 63,
+   "intention": 55,
+   "preference": 19,
+   "desire": 47
   },
-  "refsJudged": 1327,
-  "refsAccepted": 594,
-  "refsUsable": 575,
-  "batches": 6,
+  "refsJudged": 1567,
+  "refsAccepted": 691,
+  "refsUsable": 724,
+  "batches": 7,
   "poolRows": 25275,
-  "poolRowsTaken": 1030,
+  "poolRowsTaken": 1230,
   "deepseekUsd": 3.9732,
   "done": false,
   "poolUsedUp": false
@@ -1031,6 +1031,218 @@
      "none": 1
     },
     "inferredRoles": 16
+   }
+  },
+  {
+   "batch": 7,
+   "run": "2026-12-07-train-by-judging-b0007",
+   "started": "2026-12-07T21:59:01.567Z",
+   "finished": "2026-12-07T23:48:18.102Z",
+   "rowsSelected": 200,
+   "read": {
+    "model": "v24-ka-c24-slim",
+    "shards": 6,
+    "piecesRead": 1043,
+    "readSeconds": 349.5,
+    "rules": "479 turns in 384 ms",
+    "rulesCommit": "3e0531f",
+    "rulesDirty": false
+   },
+   "qwen": {
+    "wiresSeconds": 1200.392,
+    "refsSeconds": 674.451,
+    "wires": "wires: 2 goals judged in 1 calls; 626 already in the store",
+    "refs": "refs: 0 decisions judged of 0 to do (258 in all)"
+   },
+   "deepseek": {
+    "status": "cap of $0 reached in this batch",
+    "usdTotal": 0
+   },
+   "fixes": {
+    "refs": {
+     "rejected": 122,
+     "asked": 0,
+     "qwenAnswered": 0,
+     "qwenAgree": 0,
+     "sameAsRules": 0,
+     "deepseekAsked": 0,
+     "deepseekAgree": 0,
+     "confirmed": 0,
+     "byClass": {},
+     "alreadyStored": 116,
+     "written": 0,
+     "deepseek": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "usd": 0,
+      "stoppedByCap": 0,
+      "failed": 0
+     },
+     "usd": 0
+    },
+    "goals": {
+     "engine": "qwen",
+     "rejected": 349,
+     "goalLevel": 63,
+     "incompleteAccepted": 14,
+     "toRewrite": 300,
+     "rows": 148,
+     "answered": 299,
+     "formOk": 213,
+     "formRetried": 106,
+     "formBad": 67,
+     "incomplete": 8,
+     "typeChanged": 6,
+     "withInferred": 22,
+     "inferredRoles": 38,
+     "unchanged": 5,
+     "noAnswer": 1,
+     "deepseek": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "usd": 0,
+      "stoppedByCap": 0,
+      "failed": 0
+     },
+     "usd": 0,
+     "judged": "wires: 1 goals judged in 1 calls; 212 already in the store"
+    },
+    "usd": 0,
+    "engine": "qwen",
+    "seconds": 4305.7,
+    "status": "done"
+   },
+   "store": {
+    "rows": 200,
+    "rowsWithGoals": 197,
+    "goals": 628,
+    "judged": 603,
+    "accepted": 240,
+    "acceptedByQwen": 240,
+    "acceptedByDeepseek": 0,
+    "rejected": 349,
+    "byType": {
+     "info": {
+      "goals": 174,
+      "judged": 166,
+      "accepted": 64
+     },
+     "task": {
+      "goals": 134,
+      "judged": 130,
+      "accepted": 48
+     },
+     "expressive": {
+      "goals": 23,
+      "judged": 22,
+      "accepted": 10
+     },
+     "opinion": {
+      "goals": 24,
+      "judged": 24,
+      "accepted": 5
+     },
+     "intention": {
+      "goals": 12,
+      "judged": 11,
+      "accepted": 5
+     },
+     "query": {
+      "goals": 130,
+      "judged": 127,
+      "accepted": 52
+     },
+     "attachment": {
+      "goals": 23,
+      "judged": 22,
+      "accepted": 19
+     },
+     "preference": {
+      "goals": 5,
+      "judged": 5,
+      "accepted": 4
+     },
+     "desire": {
+      "goals": 11,
+      "judged": 11,
+      "accepted": 3
+     },
+     "acknowledgement": {
+      "goals": 5,
+      "judged": 5,
+      "accepted": 1
+     },
+     "constraint": {
+      "goals": 30,
+      "judged": 28,
+      "accepted": 12
+     },
+     "answer": {
+      "goals": 15,
+      "judged": 15,
+      "accepted": 6
+     },
+     "profile": {
+      "goals": 26,
+      "judged": 23,
+      "accepted": 6
+     },
+     "commitment": {
+      "goals": 4,
+      "judged": 4,
+      "accepted": 3
+     },
+     "disagreement": {
+      "goals": 2,
+      "judged": 2,
+      "accepted": 0
+     },
+     "topic": {
+      "goals": 1,
+      "judged": 1,
+      "accepted": 0
+     },
+     "agreement": {
+      "goals": 3,
+      "judged": 3,
+      "accepted": 1
+     },
+     "suggestion": {
+      "goals": 4,
+      "judged": 2,
+      "accepted": 1
+     },
+     "correction": {
+      "goals": 2,
+      "judged": 2,
+      "accepted": 0
+     }
+    },
+    "refDecisions": 258,
+    "refsJudged": 258,
+    "refsAccepted": 108,
+    "refsUsable": 71,
+    "refsUsableByClass": {
+     "same": 22,
+     "outside": 49
+    },
+    "rowsWritten": 0,
+    "acceptedIncomplete": 14,
+    "goalsRewritten": 122,
+    "goalsRewrittenFromRejected": 117,
+    "goalsRewrittenFromIncomplete": 5,
+    "refsRejected": 150,
+    "refsFixed": 78,
+    "refsFixedByClass": {
+     "same": 34,
+     "outside": 43,
+     "none": 1
+    },
+    "inferredRoles": 20
    }
   }
  ]
