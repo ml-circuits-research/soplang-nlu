@@ -59,6 +59,23 @@ Checks before training (CPU):
 - **Parity** (`parity-c23.sh`): c22's model with the three flags on and their tables drawn non-zero, dev200 records,
   channel through the copy in the model: 0 differences in context fields, scores (largest 0.0018 on ALTOPEN, tolerance 0.05) and legality; 200 of 200 labels replayed by the reader's loop, 14,807 records matched, loop score difference 0 (`.local-data/brainvss/e1/parity/c23/dev200-parity.json`).
 
+### c23 result (official v3, 2026-12-07; installed 03:20)
+
+`evaluate-c23.sh`: c23 exported slim, its own selector and ensemble chooser (rVSS d22seg), official v3 read live twice;
+new (text, circuit) pairs judged by the owner's scheme (`hybrid-judge.sh`). Full table: `results-c23.md`; piece by
+piece: `compare-c23-alone.txt`, `compare-c23-ens.txt`.
+
+| Measure (official v3) | c22 alone | c23 alone | c22 combVSS | c23 combVSS | spaCy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| NLU (1,600) | 96.1% | 96.6% | 97.0% | 97.2% | 92.1% |
+| normal text (4,991 pieces) | 84.8% | 86.8% | 87.4% | 89.1% | 86.9% |
+| all real pieces (5,250) | 84.0% | 86.4% | 86.6% | 88.6% | 85.7% |
+| 21-40 words (705) | 63.3% | 75.2% | 69.5% | 78.9% | 71.3% |
+
+Fixed / broken against c22: alone NLU 21 / 14, normal text 233 / 130; combVSS NLU 9 / 6, normal text 168 / 83.
+Clearly better on every part and NLU not lower, so `current` now points to `v20-ka-c23-slim` (rollback:
+`v20-ka-c22-slim`, rVSS unchanged).
+
 ## 2. Read-time items, part by part (CPU)
 
 Both measured on top of the installed combVSS reading (`brainvss-c22-ens-paren-line`: NLU 97.0%, normal text 87.4%),

@@ -12,7 +12,7 @@ combVSS is one of the four supported strategies (owner decision 2026-12-06): rVS
 | --- | --- |
 | brainVSS pool | the installed brainVSS model (`.local-data/brainvss/model/current`, `SOP_NLU_BRAINVSS_MODEL`) decodes greedy + beam 8; its first-reading selector scores the candidates |
 | rVSS readings | an rVSS worker (installed model `.local-data/rvss/model/current`, `SOP_NLU_RVSS_MODEL`; Python `SOP_NLU_RVSS_PYTHON`) reads the same text with its beam of 4 |
-| Chooser | `<brainVSS model>/first-reading-ens.json` (fitted on dev texts only, [ensemble chooser for c22](../../eval-results/2026-12-06-ensemble-c22/README.md)) picks one reading among all candidates |
+| Chooser | `<brainVSS model>/first-reading-ens.json` (fitted on dev texts only, [ensemble chooser for c22](../../eval-results/2026-12-06-ensemble-c22/README.md); since 2026-12-07 c23's own chooser, [noise revisit](../../eval-results/2026-12-06-noise-revisit/README.md)) picks one reading among all candidates |
 | Cuts | as brainVSS: pieces of 21+ words cut at quotes, brackets, colons and lines; short pieces at bracketed passages and bracketed lines |
 
 ## Use
