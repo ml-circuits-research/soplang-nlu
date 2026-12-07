@@ -2,7 +2,7 @@
 
 # Research this follows, and what the layer leaves open
 
-This page: the established research each part of the semantic-goal layer follows, and what the layer does not resolve. Part of [the semantic-goal layer, draft 1](README.md). Kind: Explanation.
+This page: the established research each part of the semantic-goal layer follows, and what the layer does not resolve. Part of [the semantic-goal layer](README.md). Kind: Explanation.
 
 ## Research this follows
 

@@ -2,7 +2,7 @@
 
 # Checks and planned strategies
 
-This page: what a program can check in a goal circuit without a language model, and the strategies planned to write goal circuits. Part of [the semantic-goal layer, draft 1](README.md). Kind: Explanation.
+This page: what a program can check in a goal circuit without a language model, and the strategies planned to write goal circuits. Part of [the semantic-goal layer](README.md). Kind: Explanation.
 
 ## What a program can check
 

@@ -1,14 +1,14 @@
-# Semantic-goal layer: measurements of the rules baseline (draft 1)
+# Semantic-goal layer: measurements of the rules baseline
 
 This page: how the rules baseline `goal-rules` (`strategies/goal-rules`) does on the 26 seed rows of
 `webmeet-dataset/semantic-goal/seed/0001.csv` and on 300 real rows, and the exact list of what the rules cannot
 decide. Kind: Reference. The form is described in [docs/semantic-goal](../../../docs/semantic-goal/README.md).
 
-**Read with care.** The seed rows were written by hand for the draft, and the rules were written while looking at
+**Read with care.** The seed rows were written by hand, and the rules were written while looking at
 them: a high score on the seed shows that general rules reach the examples, not quality. No judge has read the goals
 written on real rows; the real-row counts below need no judgment of meaning.
 
-Draft 0 (syntax wires kept inside goals) was measured here on 14 seed rows and on the same 300 real rows; those
+An earlier form (syntax wires kept inside goals, since rejected by the owner) was measured here on 14 seed rows and on the same 300 real rows; those
 numbers describe a form that no longer exists and are in the history of this file (commit `34d9487`).
 
 ## Benchmark 1: written and judged circuits on held-out rows
@@ -61,18 +61,18 @@ No difference comes from a reference, a type, a tense, a base form or a link: th
 ## Real rows: real-sample-1 (300 rows)
 
 Run: `node tests/benchmark/semantic-goal/real-sample.mjs [label]`. It reads nothing with a syntax reader: every part
-comes from the syntax cache of the draft-0 run (`.local-data/semantic-goal/real-sample-1/syntax-cache.jsonl`, spaCy on
+comes from the syntax cache of the earlier-form run (`.local-data/semantic-goal/real-sample-1/syntax-cache.jsonl`, spaCy on
 the CPU). Outputs (not in git): `goals.<label>.jsonl`, `counts.<label>.json`, `reading.<label>.md`.
 
 Sample: 100 GSM8K word problems, 100 WildChat first turns, 50 OpenAssistant first turns, 50 OpenAssistant later turns
 (the earlier user turns are the context), drawn from `webmeet-dataset/semantic-goal/real-pending` by a fixed SHA-256
 rank. The held-out `real-pending-eval` was not read.
 
-### What was written (label `draft1`, 2026-12-04)
+### What was written (2026-12-04; data label `draft1`)
 
 | Measure | Count |
 | --- | --- |
-| Rows with a part missing from the cache (the new cut makes pieces draft 0 never read; not read now) | 23 rows, 65 parts |
+| Rows with a part missing from the cache (the new cut makes pieces the earlier run never read; not read now) | 23 rows, 65 parts |
 | Rows where the strategy failed | 0 |
 | Goals written | 1,024 (1 goal: 96 rows, 2: 62, 3: 47, 4: 27, 5: 29, 6 or more: 39) |
 | Goal types | info 536, task 234, query 114, attachment 104, expressive 27, constraint 9 |
@@ -176,6 +176,6 @@ Other things the rules do not decide, counted but not chosen among candidates (`
 
 | Change | Why |
 | --- | --- |
-| Draft-1 checker, session and baseline replace draft 0 | The owner's draft 1: no syntax wire in the goal, references decided, grammar removed. |
+| Checker, session and baseline rewritten to the current form | The owner's form: no syntax wire in the goal, references decided, grammar removed. |
 | Word and decision tables moved to `worlds/en.goal/*.sop` | Owner's direction: a decision table read by a small engine, not rules spread through the code. |
 | Three named passes, one `decide()` with a log | The logged decision points are what a trained scorer replaces. |

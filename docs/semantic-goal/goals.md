@@ -2,7 +2,7 @@
 
 # Goals, examples, attachments and the session
 
-This page: how goals link to each other, what one goal circuit holds, more examples, attachments, the session API and the dataset format. Part of [the semantic-goal layer, draft 1](README.md). Kind: Reference.
+This page: how goals link to each other, what one goal circuit holds, more examples, attachments, the session API and the dataset format. Part of [the semantic-goal layer](README.md). Kind: Reference.
 
 ## Links between goals
 

@@ -2,7 +2,7 @@
 
 # Values, roles and what grammar becomes
 
-This page: the values a key may hold, what each part of English grammar becomes in a goal circuit, the standard roles and the other keys, new and known things, the settled cases, and questions. Part of [the semantic-goal layer, draft 1](README.md). Kind: Reference.
+This page: the values a key may hold, what each part of English grammar becomes in a goal circuit, the standard roles and the other keys, new and known things, the settled cases, and questions. Part of [the semantic-goal layer](README.md). Kind: Reference.
 
 ## Values
 
