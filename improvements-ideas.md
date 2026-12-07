@@ -161,6 +161,18 @@ messages, where it does worse.
 
 ## In progress
 
+- **Complete wires and said-or-inferred (owner, 2026-12-07 evening).** Completeness is now in the schema (core keys
+  `content`, `head`, `argument`; needs from `lexicon/en.valency`), checked by `checkComplete` and measured by
+  `tests/benchmark/semantic-goal/completeness.mjs`; about 7-8% of the wires of the official runs and of the dataset's
+  accepted goals were incomplete, and the old judge accepted them as often as complete ones. Key `inferred` marks values
+  taken from the context. Goal rules `fill.mjs` fill doers, objects, distributive "each", left-out nouns, carried time
+  and place, and the implied addressee. The official judge has the rule (judge-rules COMPLETENESS; not comparable with
+  earlier scores). Next: an implicit-argument head of syntacticSegmenter once the training rows carry `inferred`
+  (labels = the inferred keys of accepted circuits: where the filler is, word index / context / speaker / addressee /
+  none; today 0 rows carry the key and only ~260 complete training actions take a doer or object from the context, too
+  few to train); the owner's open choices: "be" with only a place (no verb), the unseen reply `possessor=assistant`,
+  "how much" as `quantity=asked` alone.
+
 - **brainVSS is the default syntax strategy; syntax parked (owner, 2026-12-07).** After official v4 seed 53835861
   (brainVSS c24 normal text 87.9% vs combVSS 87.1%, NLU 97.4 vs 97.9, 21-40 words 78.6 vs 77.1, 41+ 63.6 vs 36.4,
   654 vs 614 ms median) brainVSS is the default, recommended strategy; combVSS stays supported and measured. Syntax work

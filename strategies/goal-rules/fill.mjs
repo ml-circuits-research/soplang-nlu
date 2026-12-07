@@ -18,7 +18,8 @@
 //   6. the implied addressee: a request whose verb can take a receiver (a double-object frame of lexicon/en.valency:
 //      "write me", "tell me") and names none is for the user.
 // A role nothing fits stays open: the checker reports it, a later stage asks (no guess).
-// SOP_GOAL_FILL_STEPS (a list of step numbers, default all) leaves the other steps out, for A/B measures.
+// Steps 5 and 6 are off by default (dev A/B 2026-12-07: step 5 negative, step 6 not measured yet).
+// SOP_GOAL_FILL_STEPS (a list of step numbers, default 1,3,4) leaves the other steps out, for A/B measures.
 // No word is named here; what a verb needs is lexicon data.
 import {argumentsNeeded} from '../../lib/semantic-goal.mjs'
 import {framesOf} from '../../lib/goal-words.mjs'
@@ -29,7 +30,7 @@ import {count, has, put} from './decisions.mjs'
 const infer = (n, key, value) => { put(n, key, value); (n.inferred ??= new Set()).add(key) }
 
 const LINKS = new Set(['given', 'depends'])
-const STEPS = new Set((process.env.SOP_GOAL_FILL_STEPS ?? '1,3,4,5,6').split(',').map(Number))
+const STEPS = new Set((process.env.SOP_GOAL_FILL_STEPS ?? '1,3,4').split(',').map(Number))
 const before = (a, b) => a.part < b.part || a.part === b.part && a.position < b.position
 /** A thing with no content word whose only keys are quantities (and describing words). */
 const contentless = n => n.kind === 'thing' && !n.concept && !n.names.length && !n.undecided && n.slots.length > 0 &&
@@ -177,6 +178,9 @@ function nearestDoer(n, parents, guard = new Set()) {
     if (p.kind === 'event') {
       const doer = p.slots.filter(([k]) => DOER.has(k)).map(([, v]) => v)
       if (doer.length) return doer
+      // A state said of a thing ("it is old enough to eat"): the thing in the state does it.
+      const holder = p.slots.filter(([k]) => k === 'theme').map(([, v]) => v)
+      if (p.tense && holder.length === 1 && holder[0].node !== n) return holder
     }
     const up = nearestDoer(p, parents, guard)
     if (up) return up
