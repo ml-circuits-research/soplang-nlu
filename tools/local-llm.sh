@@ -4,8 +4,9 @@
 # training data (route `local:<name>` of tests/benchmark/llm-call.mjs).
 #
 # Memory: the server is a fixed load. The context (64k tokens), the slots (4) and the weights are allocated once
-# at start; the host prompt cache is off (--cache-ram 0) and context checkpoints of the recurrent layers are capped at 8
-# (--ctx-checkpoints 8), so nothing grows without bound with requests. The 20B per-layer n-gram
+# at start; the host prompt cache is capped (--cache-ram LOCAL_LLM_CACHE_RAM MiB, default 32768: owner 2026-12-07, the
+# server only runs when no training holds the GPU, and judging resends long shared instruction prefixes) and context
+# checkpoints of the recurrent layers are capped at 8 (--ctx-checkpoints 8), so nothing grows without bound. The 20B per-layer n-gram
 # table stays on disk and is read on demand (llama.cpp --lazy-mode auto), so it shows as reclaimable page cache.
 # Measured on 2026-12-05: see $SOP_NLU_RUNS/2026-12-05-local-qwen4/README.md.
 #
@@ -18,7 +19,8 @@
 #         tools/local-llm.sh status           running or not, PID, health, memory
 # Files: weights, llama.cpp and the server log live outside the repos in ../local-llm/ (see its README.md).
 # Settings: LOCAL_LLM_DIR (../local-llm), LOCAL_LLM_PORT (8090), LOCAL_LLM_PARALLEL (4 slots, requests served at once),
-#           LOCAL_LLM_CTX (65536 in all, shared by the slots: 16k tokens each with 4), LOCAL_LLM_MTP (1 = MTP speculative decoding head on)
+#           LOCAL_LLM_CTX (65536 in all, shared by the slots: 16k tokens each with 4), LOCAL_LLM_MTP (1 = MTP speculative decoding head on),
+#           LOCAL_LLM_CACHE_RAM (32768 MiB host prompt cache; 0 = off)
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/local-paths.sh"   # SOP_NLU_LOCAL_DATA, SOP_NLU_RUNS
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,7 +47,7 @@ start() {
     return 1
   fi
   local args=(-m "$model" --host 127.0.0.1 --port "$port" --ctx-size "$ctx" --parallel "$parallel" --n-gpu-layers 999
-    --flash-attn on --cache-ram 0 --ctx-checkpoints 8 --metrics --no-webui --alias qwen4-35b-a3b --jinja)
+    --flash-attn on --cache-ram "${LOCAL_LLM_CACHE_RAM:-32768}" --ctx-checkpoints 8 --metrics --no-webui --alias qwen4-35b-a3b --jinja)
   [[ "${LOCAL_LLM_MTP:-1}" == 1 && -f "$mtp" ]] && args+=(--model-draft "$mtp" --spec-type draft-mtp --spec-draft-n-max 3)
   echo "$(date +%FT%T) start: $bin ${args[*]}" >> "$log"
   setsid nohup "$root/tools/gpu-run.sh" "$bin" "${args[@]}" >> "$log" 2>&1 < /dev/null &
