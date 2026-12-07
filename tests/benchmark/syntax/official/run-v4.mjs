@@ -2,7 +2,7 @@
 // read the same draw, one judge, L10 published at the end.
 //   node --max-old-space-size=8000 tests/benchmark/syntax/official/run-v4.mjs <step> [--seed S] [--date D] [--run dir]
 // Steps (each can be run again; it keeps what exists):
-//   prepare  draw 30% of the NLU messages (webmeet-dataset/nlu, long texts left out) and 30% of the held-out real turns
+//   prepare  draw 10% (SOP_V4_SHARE, default 0.1) of the NLU messages (webmeet-dataset/nlu, long texts left out) and the same share of the held-out real turns
 //            (the eval-only pool of v2: eval-results/2026-12-04-official-2/real/sample.jsonl), with a new seed (random
 //            when --seed is not given); cut the turns into pieces as v3 (readerInput segments, literal blocks left out,
 //            at most 12 pieces per turn, a seeded choice when more). Writes nlu.csv, pieces.csv, read.csv, build.json.
@@ -34,7 +34,7 @@ import {nluMessages, drawShare, addNluVariant} from './official-lib.mjs'
 import {packageRoot, readCsv, readJsonl, readLabels, writeLabels, writeCsv, isVariant, labelLine} from '../lib.mjs'
 
 export const STRATEGIES = ['spacy', 'rvss', 'brainvss', 'combvss']
-const SHARE = 0.3, CAP = 12
+const SHARE = Number(process.env.SOP_V4_SHARE ?? 0.1), CAP = 12
 const SHARDS = {spacy: 8, rvss: 12, brainvss: 12, combvss: 12}
 const results = join(packageRoot, 'eval-results'), dataset = resolve(packageRoot, '../webmeet-dataset'), nluDir = join(dataset, 'nlu')
 const REAL_POOL = join(results, '2026-12-04-official-2/real/sample.jsonl')
@@ -342,7 +342,7 @@ function report() {
   const t = R[names[0]]
   lines.push(`[Home](../../README.md) › [Validating circuits](../../docs/validation/README.md) › [Official benchmark](../../docs/validation/official-benchmark.md) › v4, seed ${b.seed}`, '',
     `# Official benchmark v4, seed ${b.seed} (${runName.slice(0, 10)})`, '',
-    `This page: one run of official v4 (fresh random 30% draw, four strategies on the same draw, one judge). Kind: Reference (measurement record).`, '',
+    `This page: one run of official v4 (fresh random ${Math.round(SHARE * 100)}% draw, four strategies on the same draw, one judge). Kind: Reference (measurement record).`, '',
     `Draw: ${b.nlu.toLocaleString('en')} of ${b.nluPool.toLocaleString('en')} NLU messages; ${b.turns} of the ${b.realPool.toLocaleString('en')} held-out real turns (the eval-only pool), cut into ${b.kept.toLocaleString('en')} pieces (${b.distinctKept.toLocaleString('en')} distinct; ${b.cappedTurns} turns capped at 12 pieces); ${b.distinctRead.toLocaleString('en')} distinct texts read. Shared with the frozen v3 sample: ${b.overlapV3.nlu} NLU messages, ${b.overlapV3.turns} turns.`, '',
     '## Results (default single reading, one judge)', '', ...head(['Measure', ...names.map(n => NAMES[n])]))
   const row = (label, get) => lines.push(`| ${label} | ` + names.map(n => cellOf(get(R[n]))).join(' | ') + ' |')

@@ -13,12 +13,12 @@ every run, so a number cannot come from fitting one sample; if results swing bet
 | Part | What it holds |
 | --- | --- |
 | Strategies | Exactly the four supported ones, read on the same draw and compared within the run: rVSS (fastest), brainVSS (explainable), combVSS (brainVSS + rVSS with the ensemble chooser, most accurate), spaCy (reference). DistilBERT, Prolog, Z3 and the others are archived. |
-| NLU | A fresh random 30% of the 16,000 NLU messages (4,800; long texts left out), new seed every run. |
-| Real pieces | A fresh random 30% of the eval-only real pool (480 of the 1,600 held-out real turns of v2, the only eval-only real pool: [sampling and splits](../../eval-results/2026-12-04-official-2/real/README.md)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
+| NLU | A fresh random 10% of the 16,000 NLU messages (1,600; long texts left out), new seed every run. |
+| Real pieces | A fresh random 10% of the eval-only real pool (160 of the 1,600 held-out real turns of v2, the only eval-only real pool: [sampling and splits](../../eval-results/2026-12-04-official-2/real/README.md)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
 | Normal text, non-prose, lengths, sources, turns | As v3 (`score-v3.mjs`, `prose-filter.mjs`). |
 
 **Draw.** `drawShare` (official-lib.mjs): the items ordered by SHA-256 of `official-4 / part / seed / text`, the first
-30% kept. Without `--seed`, `prepare` draws a random seed. Two draws overlap by chance (about 30%), which is expected.
+10% kept (owner, 2026-12-07: the 30% run agreed with v3 within about 1 point, so 10% is enough; `SOP_V4_SHARE=0.3` gives the larger draw). Without `--seed`, `prepare` draws a random seed. Two draws overlap by chance (about 10%), which is expected.
 
 **Judging (owner decisions of 2026-12-06 evening).** Each distinct (text, circuit core) pair, in this order:
 
