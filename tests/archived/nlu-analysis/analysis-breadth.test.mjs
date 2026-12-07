@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {join, resolve} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
-import {matchExpectedAnalysis} from './benchmark/analysis-breadth.mjs'
-import {fixtures} from './benchmark/analysis-fixtures.mjs'
+import {matchExpectedAnalysis} from './analysis-breadth.mjs'
+import {fixtures} from '../../benchmark/analysis-fixtures.mjs'
 
-const knowledge = resolve(process.env.SOP_KNOWLEDGE_DIR ?? fileURLToPath(new URL('../../sop-knowledge-worlds', import.meta.url)))
+const knowledge = resolve(process.env.SOP_KNOWLEDGE_DIR ?? fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url)))
 const {parse} = await import(pathToFileURL(join(knowledge, 'tools/sopworld/sopworld.mjs')))
 const fixture = id => fixtures.find(example => example.id === id)
 

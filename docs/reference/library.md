@@ -14,7 +14,7 @@ To run a formalizer step by step: [Run a formalizer](../guides/run-a-formalizer.
 - Exports: `.` is `lib/index.mjs`; `./strategies/<name>` exists for spacy, rvss, brainvss, combvss, qa-formaliser, distilbert, prolog, z3, spacy-beam, spacy-direct, selector-distilbert, neuro-z3, neuro-selector, neuro-prolog and prolog-example-transfer.
 - The default, recommended syntax strategy is `brainvss` (owner decision 2026-12-07); `combvss`, `rvss` and `spacy` are the other supported ones ([status and open ideas](../brainvss/status-and-ideas.md)). `createReader` has no built-in default: the caller passes `strategy`.
 - There is no export for `strategies/neural-dependencies`.
-- `npm test` runs `node --test tests/*.test.mjs`. `npm run benchmark` runs `tests/benchmark/port-run.mjs`, not the syntax benchmark ([Benchmark tools](run-tools.md)).
+- `npm test` runs `node --test tests/*.test.mjs`. The `nlu`-period benchmark `port-run.mjs` is archived in `tests/archived/nlu-analysis/` ([Benchmark tools](run-tools.md)).
 
 ## The reader
 
@@ -51,7 +51,7 @@ The error is the strategy's own error; else "The circuit failed the syntax check
 - `parseCircuit`: not documented elsewhere; see `lib/syntax.mjs` and the table below.
 - `syntaxSchema`: an alias of `schema` in `lib/syntax.mjs`; not documented elsewhere.
 - `compareAlternatives(references, proposals)`: from the nlu period ("exact serialisation coverage under WebMeet legend v1.2"). It counts the distinct reference circuits that the proposals hold exactly: `{references, proposals, matched, missing, unlisted}`.
-- `createAnalysisValidator({knowledgeDir, schemaPaths})`: the old checker of the nlu schema. It loads the SOP parser of the knowledge repository and `schemas/nlu/schema.sop`, and returns `checkAnalysis(text, sop)`. Among the syntax tools, only `convert-nlu.mjs` uses it; older tests, experiments and the legacy path of the reader use it too.
+- `createAnalysisValidator({knowledgeDir, schemaPaths})`: the old checker of the nlu schema. It loads the SOP parser of the knowledge repository and `schemas/nlu/schema.sop`, and returns `checkAnalysis(text, sop)`. No live tool uses it: only the archived tools (`tests/archived/nlu-analysis/`, including `convert-nlu-run.mjs`), the archived strategies, experiments and the legacy path of the reader (when a caller passes `knowledgeDir`). soplang-nlu names no path to the knowledge repository; the caller gives it.
 
 ## lib/syntax.mjs
 

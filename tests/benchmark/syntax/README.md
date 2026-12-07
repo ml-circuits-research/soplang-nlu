@@ -9,7 +9,7 @@ A circuit is acceptable when a judge, a language model that follows `rules.md`, 
 
 A circuit that the registry already holds needs no judge again. Neither does a circuit that is a variant of its message, also when formalizers agreed on it and no registry line records it. When the judges' rules change, circuits whose verdict the new rules contradict are judged again, and the newest verdict counts: see "Judging again when the rules change".
 
-All commands are run from the folder `soplang-nlu`. No tool here reads the knowledge repository or the `nlu` schema, except `convert-nlu.mjs`.
+All commands are run from the folder `soplang-nlu`. No tool here reads the knowledge repository; `convert-nlu.mjs` keeps only the rules that rewrite `nlu` circuits (its command, which needed the old checker, is archived in `tests/archived/nlu-analysis/convert-nlu-run.mjs`).
 
 **The official benchmark** (held-out `webmeet-dataset/syntax/eval/nlu/`: a fresh 10% per seed, joined texts, the 100 long texts) has its own script, `official/run-official.mjs`, built on the tools below; how to run it is in `docs/validation/official-benchmark.md`.
 
@@ -329,7 +329,7 @@ For a trial, `--registry <folder>` makes `judge-prepare.mjs`, `judge-publish.mjs
 
 ## Reference circuits from the `nlu` schema
 
-Before this schema, judges accepted and rejected circuits written in the `nlu` schema. `convert-nlu.mjs` rewrites the accepted ones into `syntax` circuits, by the table "How it relates to the `nlu` schema" of `docs/syntax-schema.md`, into `webmeet-dataset/legacy/annotations-syntax-v1/reference/reference-nlu-v1.jsonl`. It rewrites a circuit only when the rules settle every word, and reports the others with the reason. It is the one tool that uses the old checker and the knowledge repository, to find the position of each quoted value. No strategy may depend on it.
+Before this schema, judges accepted and rejected circuits written in the `nlu` schema. `convert-nlu.mjs` holds the rules that rewrite the accepted ones into `syntax` circuits; its command (archived 2026-12-07: `tests/archived/nlu-analysis/convert-nlu-run.mjs`) wrote them by the table "How it relates to the `nlu` schema" of `docs/syntax-schema.md`, into `webmeet-dataset/legacy/annotations-syntax-v1/reference/reference-nlu-v1.jsonl`. It rewrites a circuit only when the rules settle every word, and reports the others with the reason. The archived command is the one that used the old checker and the knowledge repository, to find the position of each quoted value. No strategy may depend on it.
 
 No judge has read these circuits in the `syntax` schema. They are not in the registry, they are no labels, and no level counts them. The file is kept for comparison.
 

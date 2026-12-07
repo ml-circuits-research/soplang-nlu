@@ -2,10 +2,10 @@ import {writeFile} from 'node:fs/promises'
 import {resolve, join} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
-import {createReader} from '../../lib/index.mjs'
-import {fixtureVersion, fixtures} from './analysis-fixtures.mjs'
+import {createReader} from '../../../lib/index.mjs'
+import {fixtureVersion, fixtures} from '../../benchmark/analysis-fixtures.mjs'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
+const root = fileURLToPath(new URL('../../../', import.meta.url))
 const decode = value => value.startsWith('"') ? JSON.parse(value) : value
 const reference = value => typeof value === 'string' && value.startsWith('$')
 
@@ -74,9 +74,9 @@ export function matchExpectedAnalysis(wires, expected) {
 }
 
 const entries = {
-  z3: ['../../strategies/z3/index.mjs', 'z3'],
-  prolog: ['../../strategies/prolog/index.mjs', 'prolog'],
-  'prolog-example-transfer': ['../../strategies/prolog-example-transfer/index.mjs', 'prologExampleTransfer']
+  z3: ['../../../strategies/z3/index.mjs', 'z3'],
+  prolog: ['../../../strategies/prolog/index.mjs', 'prolog'],
+  'prolog-example-transfer': ['../../../strategies/prolog-example-transfer/index.mjs', 'prologExampleTransfer']
 }
 
 async function runStrategy(name, settings, cases, parse) {
@@ -147,7 +147,7 @@ async function main() {
     }
   })
   if (values.help) {
-    console.log('Usage: node tests/benchmark/analysis-breadth.mjs [--strategies z3,prolog] [--case ID ...] [--output FILE]')
+    console.log('Usage: node tests/archived/nlu-analysis/analysis-breadth.mjs [--strategies z3,prolog] [--case ID ...] [--output FILE]')
     console.log('Options: --knowledge DIR --z3-module FILE --swipl FILE --top-k N --model-path FILE')
     return
   }

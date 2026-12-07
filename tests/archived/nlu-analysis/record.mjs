@@ -1,6 +1,6 @@
 import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {alignCircuit} from './legacy-evidence.mjs'
+import {alignCircuit} from '../../benchmark/legacy-evidence.mjs'
 
 // WebMeet CSV reference cells contain w.request circuits. Store the native NLU
 // circuits and their checks alongside the predictions used by that comparator.

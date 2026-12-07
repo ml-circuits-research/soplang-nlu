@@ -5,17 +5,17 @@ import {arch, cpus, platform, tmpdir} from 'node:os'
 import {dirname, isAbsolute, join, relative, resolve, sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {gunzipSync, gzipSync} from 'node:zlib'
-import {compareAlternatives} from '../../lib/compare-alternatives.mjs'
-import {readNativeReferences,nativeReferenceDigest} from './native-references.mjs'
-import {datasetRevision, readCommittedRows, splitTrainingRows} from './train-split.mjs'
+import {compareAlternatives} from '../../../lib/compare-alternatives.mjs'
+import {readNativeReferences,nativeReferenceDigest} from '../../benchmark/native-references.mjs'
+import {datasetRevision, readCommittedRows, splitTrainingRows} from '../../benchmark/train-split.mjs'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
+const root = fileURLToPath(new URL('../../../', import.meta.url))
 const workspace = resolve(process.env.SOP_WORKSPACE ?? join(root, '..'))
 const dataset = join(workspace, 'webmeet-dataset')
 const exampleTransfer = 'prolog-example-transfer'
 const [sourceArg, destinationArg, ...extraArgs] = process.argv.slice(2)
 if (extraArgs.length || sourceArg === '--help') {
-  console.log('Usage: node tests/benchmark/port-run.mjs [prior-run-directory|-] [new-output-directory]')
+  console.log('Usage: node tests/archived/nlu-analysis/port-run.mjs [prior-run-directory|-] [new-output-directory]')
   console.log('Defaults to a fresh 1% sample at dataset HEAD and eight workers per strategy.')
   console.log('Environment: SOP_WORKSPACE, KNOWLEDGE_DIR, DATASET_REVISION, WORKERS, PROGRESS_EVERY, SAMPLE_PERCENT, SAMPLE_SEED, Z3_MODULE, SWIPL')
   console.log('Select strategy names with STRATEGIES=z3,prolog,prolog-example-transfer,spacy-direct,spacy-beam,neuro-z3,neuro-prolog,neuro-selector,distilbert.')
@@ -58,7 +58,7 @@ async function trainModel(revision, evaluationRows, options, save) {
   const {training, metadata} = await splitTrainingRows(readCommittedRows(dataset, pinnedRevision), evaluationRows)
   const splitMs = performance.now() - splitStart
   console.log(`${exampleTransfer} training on ${metadata.trainingRows} rows and ${metadata.trainingCircuits} circuits after excluding ${metadata.excludedRows} rows`)
-  const {trainExampleTransfer} = await import('../../strategies/prolog-example-transfer/index.mjs')
+  const {trainExampleTransfer} = await import('../../../strategies/prolog-example-transfer/index.mjs')
   const trainStart = performance.now()
   const model = await trainExampleTransfer(training, {knowledgeDir: options.knowledgeDir})
   const trainingMs = performance.now() - trainStart

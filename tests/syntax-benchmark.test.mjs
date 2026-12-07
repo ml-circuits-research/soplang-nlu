@@ -530,8 +530,8 @@ test('the list of strategies: those of the earlier benchmark, each in one family
   assert.equal(familyOf('a-new-strategy'), 'a-new-strategy')
 })
 
-test('only the converter of nlu references may read the old checker or the knowledge repository', () => {
-  for (const name of readdirSync(tools).filter(file => file.endsWith('.mjs') && file !== 'convert-nlu.mjs')) {
+test('no tool of the syntax benchmark reads the old checker or the knowledge repository', () => {
+  for (const name of readdirSync(tools).filter(file => file.endsWith('.mjs'))) {
     const source = readFileSync(join(tools, name), 'utf8')
     assert.doesNotMatch(source, /check-analysis|sop-knowledge-worlds|sopworld|schemas\/nlu|annotations\/nlu/u, name)
     // the runner names the knowledge directory only to keep it away from the strategies

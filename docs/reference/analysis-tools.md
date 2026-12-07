@@ -48,10 +48,12 @@ node tests/benchmark/syntax/agreed.mjs <out.jsonl> \
 
 ### convert-nlu.mjs
 
-Rewrites the circuits of the older nlu schema that judges accepted into syntax circuits, for comparison only.
+Rewrites the circuits of the older nlu schema that judges accepted into syntax circuits, for comparison only. The rules
+stay in `tests/benchmark/syntax/convert-nlu.mjs` (tested); the command that ran them needs the old checker and the
+sop-knowledge-worlds checkout and is archived (2026-12-07):
 
 ```sh
-node tests/benchmark/syntax/convert-nlu.mjs [options]
+node tests/archived/nlu-analysis/convert-nlu-run.mjs [options]
 ```
 
 | Option | Meaning |

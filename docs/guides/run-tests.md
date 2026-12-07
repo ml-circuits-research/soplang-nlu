@@ -70,7 +70,7 @@ A line `not ok` names each failed test, with the expected and the actual value u
 
 ## Pitfalls
 
-- **`npm run benchmark` is not the benchmark.** It runs `tests/benchmark/port-run.mjs` of the `nlu` period. The current benchmark is in [Run the benchmark](run-benchmark.md).
+- **The `nlu`-period benchmark is archived.** `port-run.mjs` and its tools are in `tests/archived/nlu-analysis/` (they need the sop-knowledge-worlds checkout); there is no `npm run benchmark` any more. The current benchmark is in [Run the benchmark](run-benchmark.md).
 - **Outside runtimes.** Tests of formalizers that need Python or SWI-Prolog run their full form only where those are installed and named (see [Run a formalizer](run-a-formalizer.md)).
 - **Test counts change** with every rule and repair, so this page states none. The output of `node --test` ends with the counts of the run.
 

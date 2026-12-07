@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {isEvalPath} from '../../lib/dataset-paths.mjs'
+import {notForTraining} from '../../lib/dataset-paths.mjs'
 
 export const splitVersion = 'exact-original-text-v1'
 
@@ -19,8 +19,9 @@ export async function* readCommittedRows(dataset, revision) {
   const {readRecords} = await import('data:text/javascript;base64,' + Buffer.from(parser).toString('base64'))
   for (const file of git(dataset, 'ls-tree', '-r', '--name-only', revision).split('\n')) {
     if (!/\.csv$/.test(file)) continue
-    // a folder named eval (syntax/eval, semantic-goal/eval; nlu/ before 2026-12-07) is held out: never read as training rows
-    if (/^nlu\//.test(file) || isEvalPath(file)) continue
+    // a folder named eval (syntax/eval, semantic-goal/eval; nlu/ before 2026-12-07) is held out, and legacy/ is history:
+    // never read as training rows
+    if (/^nlu\//.test(file) || notForTraining(file)) continue
     const parsed = readRecords(git(dataset, 'show', revision + ':' + file))
     if (!parsed.ok) throw Error(file + ': ' + parsed.why)
     for (const row of parsed.records) {

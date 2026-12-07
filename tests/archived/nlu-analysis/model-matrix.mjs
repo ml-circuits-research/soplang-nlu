@@ -5,9 +5,9 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {fileURLToPath} from 'node:url'
-import {openDependencies} from '../../strategies/neural-dependencies/index.mjs'
-import {createReader} from '../../lib/reader.mjs'
-import {strategyModules} from './strategies.mjs'
+import {openDependencies} from '../../../strategies/neural-dependencies/index.mjs'
+import {createReader} from '../../../lib/reader.mjs'
+import {strategyModules} from '../../benchmark/strategies.mjs'
 import {createRecordWriter} from './record.mjs'
 
 const [sampleDir, outputDir, model, selection = 'spacy-direct,neuro-prolog,neuro-z3'] = process.argv.slice(2)
@@ -15,7 +15,7 @@ if (!sampleDir || !outputDir || !model) throw Error('Expected prior inference di
 const names = selection.split(',')
 if (new Set(names).size !== names.length || names.some(n => !['spacy-direct','neuro-prolog','neuro-z3'].includes(n))) throw Error('Invalid strategy selection')
 const knowledgeDir = resolve(process.env.SOP_KNOWLEDGE_DIR ?? '../sop-knowledge-worlds')
-const root = fileURLToPath(new URL('../../',import.meta.url))
+const root = fileURLToPath(new URL('../../../',import.meta.url))
 const bytes = readFileSync(join(sampleDir,'sample.json.gz'))
 const rows = JSON.parse(gunzipSync(bytes))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')

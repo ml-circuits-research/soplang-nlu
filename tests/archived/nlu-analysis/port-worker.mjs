@@ -1,8 +1,8 @@
-import {strategyModules as strategies} from './strategies.mjs'
+import {strategyModules as strategies} from '../../benchmark/strategies.mjs'
 import {createRecordWriter} from './record.mjs'
 import {parentPort, workerData} from 'node:worker_threads'
-import {createReader} from '../../lib/reader.mjs'
-import {measureStrategy} from '../../lib/measure-strategy.mjs'
+import {createReader} from '../../../lib/reader.mjs'
+import {measureStrategy} from '../../../lib/measure-strategy.mjs'
 
 const {name, options, rows, progressEvery} = workerData
 

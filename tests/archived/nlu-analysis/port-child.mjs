@@ -1,6 +1,6 @@
-import {strategyModules as strategies} from './strategies.mjs'
+import {strategyModules as strategies} from '../../benchmark/strategies.mjs'
 import {createRecordWriter} from './record.mjs'
-import {createReader} from '../../lib/reader.mjs'
+import {createReader} from '../../../lib/reader.mjs'
 
 
 let reader, recordResult

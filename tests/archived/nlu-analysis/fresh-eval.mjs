@@ -1,12 +1,13 @@
 import {spawnSync} from 'node:child_process'
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {strategyModules} from './strategies.mjs'
+import {strategyModules} from '../../benchmark/strategies.mjs'
 import {resolve, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
-const benchmark = fileURLToPath(new URL('./',import.meta.url))
-const root = fileURLToPath(new URL('../../',import.meta.url))
+const here = fileURLToPath(new URL('./',import.meta.url))
+const benchmark = fileURLToPath(new URL('../../benchmark/',import.meta.url))
+const root = fileURLToPath(new URL('../../../',import.meta.url))
 const reviewTools = join(benchmark,'meaning-review')
 const args=process.argv.slice(2)
 const prospective=args[0]==='--prospective'
@@ -19,7 +20,7 @@ const knowledge = resolve(process.env.KNOWLEDGE_DIR ?? process.env.SOP_KNOWLEDGE
   join(workspace,'sop-knowledge-worlds'))
 
 function usage() {
-  console.log('Usage: node tests/benchmark/fresh-eval.mjs [--prospective] STAGE [ARGS]')
+  console.log('Usage: node tests/archived/nlu-analysis/fresh-eval.mjs [--prospective] STAGE [ARGS]')
   console.log('  diagnose [breadth flags]    Run the existing small development fixtures')
   console.log('  infer RUN_DIR               Draw the sealed fresh 1% and run all strategies')
   console.log('  prepare RUN_DIR REVIEW_DIR  Validate static eligibility and make blind candidate packets')
@@ -51,7 +52,7 @@ switch (stage) {
     usage()
     break
   case 'diagnose':
-    node(join(benchmark,'analysis-breadth.mjs'),args.slice(1))
+    node(join(here,'analysis-breadth.mjs'),args.slice(1))
     break
   case 'infer': {
     if(prospective) {
@@ -64,13 +65,13 @@ switch (stage) {
         const {population}=JSON.parse(sample.stdout)
         writeFileSync(join(scratch,'environment.json'),JSON.stringify({population,revision:protocol.datasetRevision,
           seed:protocol.seed,percent:protocol.percent}))
-        node(join(benchmark,'port-run.mjs'),[scratch,destination],{...process.env,APPEND:'0',EVAL_SCHEMA:'nlu',
+        node(join(here,'port-run.mjs'),[scratch,destination],{...process.env,APPEND:'0',EVAL_SCHEMA:'nlu',
           NATIVE_REFERENCE_REVISION:protocol.nativeReferenceRevision,SCORE_READER_ERRORS:'1',
           STRATEGIES:Object.keys(strategyModules).join(',')})
       }finally{rmSync(scratch,{recursive:true,force:true})}
       break
     }
-    node(join(benchmark,'port-run.mjs'),['-',need(first,'RUN_DIR')],{
+    node(join(here,'port-run.mjs'),['-',need(first,'RUN_DIR')],{
       ...process.env, APPEND:'0', EVAL_SCHEMA:'nlu', SAMPLE_SEED:protocol.seed,
       SAMPLE_PERCENT:String(protocol.percent), DATASET_REVISION:protocol.datasetRevision,
       NATIVE_REFERENCE_REVISION:protocol.nativeReferenceRevision, STRATEGIES:protocol.strategyNames.join(',')

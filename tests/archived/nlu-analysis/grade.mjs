@@ -4,10 +4,10 @@ import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {resolve, join} from 'node:path'
 import {gunzipSync, gzipSync} from 'node:zlib'
 import {fileURLToPath} from 'node:url'
-import {compareProposals} from './webmeet/compare.mjs'
-import {createVerifier} from '../../strategies/z3/src/verify/check.mjs'
+import {compareProposals} from '../../benchmark/webmeet/compare.mjs'
+import {createVerifier} from '../../../strategies/z3/src/verify/check.mjs'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
+const root = fileURLToPath(new URL('../../../', import.meta.url))
 const workspace = resolve(process.env.SOP_WORKSPACE ?? join(root, '..'))
 const dir = resolve(process.argv[2])
 if (JSON.parse(readFileSync(join(dir,'environment.json'),'utf8')).evaluatedSchema === 'nlu') {
