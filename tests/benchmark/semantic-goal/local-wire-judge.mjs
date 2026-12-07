@@ -23,6 +23,7 @@
 //        stdin closed, at most --jobs 3 calls at a time) and writes records with `appeal: true` (the final verdict of
 //        the goal; a goal that already has an appeal under the same rules is not sent again). No call starts once the
 //        measured cost reaches --max-usd; --cost writes {calls, input, cached, output, usd, stoppedByCap}.
+import {httpFetch} from '../../../../external/Ploinky-Worker/lib/http-fetch.mjs' // no fixed 300 s header timeout (Node's fetch drops calls queued behind other work)
 import {createHash} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
@@ -86,7 +87,7 @@ async function ask(prompt, maxTokens = 1200) {
     const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
     const started = Date.now()
     try {
-      const res = await fetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+      const res = await httpFetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
       if (c?.finish_reason === 'stop') {
         writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000}))

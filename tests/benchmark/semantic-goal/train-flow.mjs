@@ -117,7 +117,7 @@ function startBatch(n) {
     meta.read = {model: brainvssModel(), shards: opt.shards, chunks: chunks.length, chunkRows: opt.chunk, piecesRead: syntax.size, readSeconds: +readSeconds.toFixed(1), rulesCommit, rulesDirty}
     meta.qwen = {engine: 'pworker workflows', judge: PACKED_JUDGE, requestsPerCall: opt.batch ?? 'calibrated by pworker', priority: opt.priority,
       secondsFromStart: +llmSeconds.toFixed(1), counts: {rows: flow.counts.rows, goals: flow.counts.goals, decisions: flow.counts.decisions, judged: flow.counts.judged,
-        failedTasks: flow.counts.failed, failures: flow.counts.failures, resumed: flow.counts.resumed}, pworker: flow.stats()}
+        failedTasks: flow.counts.failed, failures: flow.counts.failures, retries: flow.counts.retries, retriedFor: flow.counts.retried, recovered: flow.counts.recovered, resumed: flow.counts.resumed}, pworker: flow.stats()}
     meta.deepseek = {status: 'not used (train-flow: local Qwen only)', usdTotal: 0}
     meta.fixes = {refs: flow.counts.fixes.refs, goals: flow.counts.fixes.goals, engine: 'qwen', usd: 0, status: 'done'}
     writeJson(metaFile, meta)

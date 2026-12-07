@@ -33,6 +33,7 @@
 // reached; --cost writes {calls, input, cached, output, usd, stoppedByCap, failed} plus the counts of the step.
 // Every LLM answer is cached by the SHA-256 of its prompt in $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge (the cache
 // of local-wire-judge.mjs): a batch run again asks nothing twice and pays nothing twice.
+import {httpFetch} from '../../../../external/Ploinky-Worker/lib/http-fetch.mjs' // no fixed 300 s header timeout (Node's fetch drops calls queued behind other work)
 import {createHash} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
@@ -68,7 +69,7 @@ export function llm({maxUsd = 1} = {}) {
       const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: 0, reasoning_effort: 'none', max_tokens: maxTokens}
       const started = Date.now()
       try {
-        const res = await fetch(localLlmUrl() + '/v1/chat/completions', {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+        const res = await httpFetch(localLlmUrl() + '/v1/chat/completions', {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
         const e = await res.json(), c = e?.choices?.[0]
         if (c?.finish_reason === 'stop') {
           writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000}))

@@ -15,6 +15,7 @@
 // UNSURE. NEW: the converted circuit is written; OLD or UNSURE: the old type stays and a note says why.
 // Columns added to each CSV (empty where nothing changed): `typed` (JSON: {"goalN": converted circuit} for the goals
 // whose new type the judge accepted) and `typed_note` (JSON: {"goalN": "old->new: judge answer"} for the others).
+import {httpFetch} from '../../../../external/Ploinky-Worker/lib/http-fetch.mjs' // no fixed 300 s header timeout (Node's fetch drops calls queued behind other work)
 import {createHash} from 'node:crypto'
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {dirname, join, relative, resolve} from 'node:path'
@@ -144,7 +145,7 @@ async function ask(prompt, maxTokens = 120) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
     try {
-      const res = await fetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+      const res = await httpFetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
       if (c?.finish_reason === 'stop') { writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage})); return c.message.content }
     } catch (err) { process.stderr.write(`call error: ${err.message}\n`); await new Promise(r => setTimeout(r, 30000)) }

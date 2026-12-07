@@ -45,17 +45,19 @@ export class Flow {
     Object.assign(this, {run, source, dir, dryRun})
     this.client = flowClient({priority}); this.priority = priority
     this.items = new Map()
+    this.phaseOf = new Map() // task id -> the phase it is in (a failed task is asked again from there)
     this.pending = []
     this.known = {goal: new Set(), ref: new Set()}
     this.answers = []
-    this.counts = {rows: 0, goals: 0, decisions: 0, failed: 0, failures: {}, resumed: {rows: 0, refs: 0},
+    this.counts = {rows: 0, goals: 0, decisions: 0, failed: 0, failures: {}, retries: 0, retried: {}, recovered: 0, resumed: {rows: 0, refs: 0},
       judged: {accepted: 0, rejected: 0, unjudged: 0, stored: 0},
       fixes: {refs: {rejected: 0, asked: 0, qwenAnswered: 0, qwenAgree: 0, sameAsRules: 0, confirmed: 0, byClass: {}, alreadyStored: 0},
         goals: {toRewrite: 0, incompleteAccepted: 0, goalLevel: 0, answered: 0, formRetried: 0, formBad: 0, incomplete: 0, unchanged: 0, typeChanged: 0, formOk: 0, withInferred: 0, inferredRoles: 0, noAnswer: 0, judged: 0, accepted: 0}}}
     writePrompts(PROMPTS)
     this.ready = (async () => {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
-      this.worker = new Pworker({client: this.client, config: batchingConfig(size), hostOps: {run: (op, args) => this.op(op, args)}})
+      this.worker = new Pworker({client: this.client, config: batchingConfig(size), hostOps: {run: (op, args) => this.op(op, args)},
+        onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) }})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
       // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen) under the same rules: the known answers of the calibration
       this.strong = new Map()
@@ -124,13 +126,42 @@ export class Flow {
         } else ids.push(this.worker.enqueue(this.tasks.ref, state, {id, ...opts, ...tags('ref')}))
       }
     }
-    const results = (await this.worker.flush()).filter(r => ids.includes(r.id))
+    const results = await this.retried((await this.worker.flush()).filter(r => ids.includes(r.id)), opts, tags)
     for (const r of results) {
       const it = this.items.get(r.id)
       it.result = r
       if (!r.ok) { this.counts.failed++; const why = String(r.error).slice(0, 60); this.counts.failures[why] = (this.counts.failures[why] ?? 0) + 1 }
     }
     return results
+  }
+
+  /** A task that failed (Qwen unreachable, a transport error, an answer still invalid when asked alone) is asked again from the
+   * phase where it failed, with the state it had there: phases already done (and verdicts already recorded) are not repeated.
+   * Up to `tries` more attempts, a pause between rounds; every retry is counted (counts.retries, by reason in counts.retried) and a
+   * task that still fails stays in counts.failed with its reason. */
+  async retried(results, opts, tags, tries = 3) {
+    const byId = new Map(results.map(r => [r.id, r]))
+    for (let round = 1; round <= tries; round++) {
+      const failed = [...byId.values()].filter(r => !r.ok && this.phaseOf.has(r.id) && r.state)
+      if (!failed.length) break
+      await new Promise(res => setTimeout(res, 5000 * round))
+      const again = new Map()
+      for (const r of failed) {
+        const base = r.id.replace(/~\d+$/u, ''), id = `${base}~${round}`, kind = this.items.get(base)?.kind === 'ref' ? 'ref' : 'goal'
+        const why = String(r.error).slice(0, 60)
+        this.counts.retries++; this.counts.retried[why] = (this.counts.retried[why] ?? 0) + 1
+        const state = {...r.state}; delete state.currentWorkingDirectory
+        this.worker.enqueue(this.tasks[kind], {}, {id, ...opts, ...tags(kind), checkpoint: {phase: this.phaseOf.get(r.id), state, steps: r.steps ?? 0}})
+        again.set(id, base)
+      }
+      for (const r of (await this.worker.flush()).filter(x => again.has(x.id))) {
+        const base = again.get(r.id)
+        if (r.ok) this.counts.recovered++
+        else if (this.phaseOf.has(r.id)) this.phaseOf.set(base, this.phaseOf.get(r.id)) // the next round starts where this one failed
+        byId.set(base, {...r, id: base, retryId: r.id})
+      }
+    }
+    return [...byId.values()]
   }
 
   /** The known answer of a judge request (pworker's calibration scores accuracy with it): when every goal asked has a verdict of a
