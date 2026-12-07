@@ -8,12 +8,12 @@ The archive includes the source arrays and exact input hashes used by the collec
 nlu=/path/to/soplang-nlu
 workspace=/path/to/sopworlds
 base=/path/to/new-output-directory
-exp="$nlu/experiments/proposal-selection"
-archive="$nlu/eval-results/2026-11-26-neuro-selector-proposal-pools"
+exp="$syntax/eval/nlu/experiments/proposal-selection"
+archive="$syntax/eval/nlu/eval-results/2026-11-26-neuro-selector-proposal-pools"
 node "$exp/select-sources.mjs" \
   "$workspace/webmeet-dataset" \
-  "$nlu/eval-results/2026-11-26-native-nlu-paired/sample.json.gz" \
-  "$nlu/eval-results/2026-11-26-spacy-compact-adaptation-pilot/training/training-sources.json.gz" \
+  "$syntax/eval/nlu/eval-results/2026-11-26-native-nlu-paired/sample.json.gz" \
+  "$syntax/eval/nlu/eval-results/2026-11-26-spacy-compact-adaptation-pilot/training/training-sources.json.gz" \
   "$archive/diagnostic-selection.json" "$base"
 for cohort in train diagnostic; do
   gzip -dc "$base/$cohort/sources.jsonl.gz" | jq -cs . | gzip -nc >"$base/$cohort/sample.json.gz"

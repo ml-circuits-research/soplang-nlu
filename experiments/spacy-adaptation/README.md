@@ -8,8 +8,8 @@ Use Node 22, Python 3.12, spaCy 3.8.16 and compatible English compact and transf
 nlu=/path/to/soplang-nlu
 workspace=/path/to/sopworlds
 artifacts=/path/to/new-artifact-directory
-exp="$nlu/experiments/spacy-adaptation"
-historical="$nlu/eval-results/2026-11-26-native-nlu-paired/sample.json.gz"
+exp="$syntax/eval/nlu/experiments/spacy-adaptation"
+historical="$syntax/eval/nlu/eval-results/2026-11-26-native-nlu-paired/sample.json.gz"
 compact=/path/to/en_core_web_sm-3.8.0
 transformer=/path/to/en_core_web_trf-3.8.0
 compact_python=/path/to/spacy-compatible-python
@@ -29,8 +29,8 @@ For a paired downstream run, check out the projector at `24f248b`. Use the SHA25
 
 ```sh
 projector=/path/to/isolated-24f248b-checkout
-archive="$nlu/eval-results/2026-11-26-spacy-compact-adaptation-pilot"
-historical_run="$nlu/eval-results/2026-11-26-spacy-direct-historical-refresh-one-percent/compact"
+archive="$syntax/eval/nlu/eval-results/2026-11-26-spacy-compact-adaptation-pilot"
+historical_run="$syntax/eval/nlu/eval-results/2026-11-26-spacy-direct-historical-refresh-one-percent/compact"
 node "$exp/diagnostic-sample.mjs" "$archive/diagnostic-selection.json" "$historical_run/inference" "$artifacts/diagnostic"
 mkdir -p "$artifacts/baseline" "$artifacts/adapted"
 export SOP_NLU_SYNTAX_PYTHON="$compact_python"
@@ -60,9 +60,9 @@ This trains the tagger and parser through their original listeners, using cached
 Reuse the downstream commands above with both model invocations using the transformer-compatible Python, the pretrained transformer path for baseline, and the new checkpoint for adapted. For baseline evidence, use the `transformer` model directory of the historical refresh with `verify-baseline.py` and `diagnostic-sample.mjs`. To match the follow-up's exact vote reuse, put the three absolute archive paths below in `$artifacts/exact-prior-directories.txt`, one path per line. Historical direct decisions are included by the review script after these archives.
 
 ```text
-$nlu/eval-results/2026-11-26-spacy-compact-adaptation-pilot/adapted/review
-$nlu/eval-results/2026-11-26-neuro-prolog-historical-diagnostic-250/review
-$nlu/eval-results/2026-11-26-spacy-beam-refresh-diagnostic-250/review
+$syntax/eval/nlu/eval-results/2026-11-26-spacy-compact-adaptation-pilot/adapted/review
+$syntax/eval/nlu/eval-results/2026-11-26-neuro-prolog-historical-diagnostic-250/review
+$syntax/eval/nlu/eval-results/2026-11-26-spacy-beam-refresh-diagnostic-250/review
 ```
 
 After scoring, `compare-unions.py` takes the follow-up artifact directory and the `eval-results` directory and verifies all compared source IDs and texts before measuring accepted-circuit availability.
