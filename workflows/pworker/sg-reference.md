@@ -2,8 +2,11 @@
 
 One reference decision of the rules (a pronoun, "the X", "one", a fragment) in a training row, from its judgment to a
 training entry of the column `refs` (`tests/benchmark/semantic-goal/train-flow.mjs` runs it, one task per decision).
-The model phases are pworker batched phases with compact answers (`calibrate` format `lines`: one word per request);
-each `validate` block checks one answer against a closed set. Instructions are included from `<prompts>/<kind>.txt`
+The model phases are pworker batched phases with compact answers (`calibrate` format `lines`: one line per request,
+`sentence | the first month`, `no | the library`, `3`: the place or verdict first, then the words meant, as the
+earlier judge answered);
+pworker chooses the number of requests per call of each phase (its batch-size calibration); each `validate` block
+checks one answer against a closed set. Purpose of the requests: `sop:semantic-train-ref`. Instructions are included from `<prompts>/<kind>.txt`
 (`flow/packs.mjs`). Input state: `item`, `whereItem`, `rightItem`.
 
 1. **where**: blind, the rules' choice is not shown: where is the thing the word means (same, sentence, message,
@@ -27,13 +30,13 @@ each `validate` block checks one answer against a closed set. Instructions are i
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 600}
+{"temperature": 0, "maxTokens": 400, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines"}
 ```
 
 ### template
@@ -45,8 +48,8 @@ ${{where.txt}}${whereItem}
 ### validate
 
 ```javascript
-const s = String(result).trim().split('\n').filter((l) => l.trim()).pop().trim().toLowerCase().replace(/[.;]$/, '').replace(/^\d+\s+/, '');
-return ['same', 'sentence', 'message', 'outside', 'none'].includes(s) || 'not one of same, sentence, message, outside, none';
+const m = /^(?:\d+\s+)?(?:WHERE\s+)?([a-z]+)\b\s*(?:\|.*)?$/i.exec(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim());
+return (!!m && ['same', 'sentence', 'message', 'outside', 'none'].includes(m[1].toLowerCase())) || 'expected <place> | <the words it means>';
 ```
 
 ### code
@@ -65,13 +68,13 @@ this.next('right');
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 600}
+{"temperature": 0, "maxTokens": 400, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines"}
 ```
 
 ### template
@@ -83,8 +86,7 @@ ${{right.txt}}${rightItem}
 ### validate
 
 ```javascript
-const s = String(result).trim().split('\n').filter((l) => l.trim()).pop().trim().toLowerCase().replace(/[.;]$/, '').replace(/^\d+\s+(?=yes|no)/, '');
-return s === 'yes' || s === 'no' || 'not yes or no';
+return /^(?:\d+\s+)?(?:RIGHT\s+)?(yes|no)\b\s*(?:\|.*)?$/i.test(String(result).trim().split('\n').filter((l) => l.trim()).pop().trim()) || 'expected yes, or no | <what it means>';
 ```
 
 ### code
@@ -120,13 +122,13 @@ else { this.forwardItem = result.forwardItem; this.reverseItem = result.reverseI
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 600}
+{"temperature": 0, "maxTokens": 400, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines"}
 ```
 
 ### template
@@ -159,13 +161,13 @@ this.next('chooseReverse');
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 600}
+{"temperature": 0, "maxTokens": 400, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines"}
 ```
 
 ### template

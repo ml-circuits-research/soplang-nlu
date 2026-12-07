@@ -4,15 +4,19 @@ The goal circuits that the rules (strategies/goal-rules) wrote for one training 
 training goals (`tests/benchmark/semantic-goal/train-flow.mjs` runs it, one task per row; owner 2026-12-07).
 
 The model phases are pworker batched phases with compact answers (`calibrate` format `lines`): many rows go in one
-call, and the model answers one line per row (`3 ok | wrong q1:reference | ok`). Each phase's `validate` block checks
-one answer on its own against a closed set of values; an invalid answer is asked again in a smaller group, then alone.
+call, and the model answers one line per row (`3 g1:ok q1:reference GOAL:ok | g1:ok GOAL:none`: every wire named,
+as the earlier judge answered one line per wire). pworker chooses the number of
+requests per call of each phase itself (its batch-size calibration; `expected: gold` is the line a strong judge's
+verdicts make, set by the driver when every goal of the row has one under the same rules). Each phase's `validate`
+block checks one answer on its own against a closed set of values; an invalid answer is asked again in a smaller
+group, then alone. Purpose of the requests: `sop:semantic-train-goal` (pworker's fair share is per purpose).
 The instructions are included from `<prompts>/<kind>.txt` (written by `flow/packs.mjs`, the task's working directory).
 The `sg.*` host operations are the driver's own (a client-side runner, not the pworker configuration): they read the
 answers, write every verdict to the verdict store (`webmeet-dataset/semantic-goal/verdicts/`, rules of complete wires)
 and run our checkers. Input state: `item` (the row's id in the driver), `judgeItem` (the text of the request), `ids`
 (the wires to judge of each goal).
 
-1. **judge**: one verdict per goal: `ok`, or the wrong wires with their causes and `GOAL:merged|split|none`.
+1. **judge**: one verdict per goal: every wire `ok` or its cause, then `GOAL:ok|merged|split|none`.
 2. **recordJudge** (`sg.record-judge`): verdicts to the store. Per goal: accepted and complete, kept; rejected as a
    whole (`GOAL:…`, or no wrong wire), left out; rejected on some wires, or accepted but incomplete (completeness
    check), rewritten. No valid answer, even alone: the task fails and the goals stay unjudged.
@@ -32,13 +36,13 @@ and run our checkers. Input state: `item` (the row's id in the driver), `judgeIt
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 3000}
+{"temperature": 0, "maxTokens": 1500, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines", "expected": "gold"}
 ```
 
 ### template
@@ -51,18 +55,18 @@ ${{judge.txt}}${judgeItem}
 
 ```javascript
 const text = (typeof result === 'string' ? result : JSON.stringify(result)).trim().split('\n').filter((l) => l.trim()).pop() || '';
-const parts = text.trim().replace(/^\d+\s+(?=ok\b|wrong\b)/i, '').split('|').map((s) => s.trim().replace(/[.;]$/, ''));
+const parts = text.trim().replace(/^\d+\s+(?=\S+:)/, '').split('|').map((s) => s.trim().replace(/[.;]$/, ''));
 if (parts.length !== this.ids.length) return 'expected ' + this.ids.length + ' verdicts, found ' + parts.length;
 const causes = ['type', 'role', 'reference', 'missing', 'invented', 'grammar', 'form', 'link'];
 for (let k = 0; k < parts.length; k++) {
-  if (/^ok$/i.test(parts[k])) continue;
-  const m = /^wrong((?:\s+[A-Za-z][\w-]*:[a-z]+)+)$/i.exec(parts[k]);
-  if (!m) return 'goal ' + (k + 1) + ': neither ok nor wrong <wire>:<cause>';
-  for (const p of m[1].trim().split(/\s+/)) {
-    const [w, c] = p.split(':');
-    const bad = /^goal$/i.test(w) ? !['merged', 'split', 'none'].includes(c.toLowerCase()) : !this.ids[k].includes(w) || !causes.includes(c.toLowerCase());
-    if (bad) return 'goal ' + (k + 1) + ': ' + p;
+  const ids = this.ids[k], toks = parts[k].split(/\s+/);
+  if (toks.length !== ids.length + 1) return 'goal ' + (k + 1) + ': expected ' + (ids.length + 1) + ' entries (every wire, then GOAL)';
+  for (let i = 0; i < ids.length; i++) {
+    const [w, c] = toks[i].split(':'), v = String(c || '').toLowerCase();
+    if (w !== ids[i] || !(v === 'ok' || causes.includes(v))) return 'goal ' + (k + 1) + ': ' + toks[i] + ' (expected ' + ids[i] + ':ok or ' + ids[i] + ':<cause>)';
   }
+  const [g, gc] = toks[ids.length].split(':'), gv = String(gc || '').toLowerCase();
+  if (!/^goal$/i.test(g) || !['ok', 'merged', 'split', 'none'].includes(gv)) return 'goal ' + (k + 1) + ': ' + toks[ids.length] + ' (expected GOAL:ok|merged|split|none)';
 }
 return true;
 ```
@@ -102,13 +106,13 @@ else this.end({outcome: result.verdicts});
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 12000}
+{"temperature": 0, "maxTokens": 5000, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines"}
 ```
 
 ### template
@@ -161,13 +165,13 @@ else this.end({outcome: this.verdicts, rewrites: 'none passed the checks'});
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 12000}
+{"temperature": 0, "maxTokens": 5000, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines"}
 ```
 
 ### template
@@ -219,13 +223,13 @@ else this.end({outcome: this.verdicts, rewrites: 'none passed the checks'});
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 3000}
+{"temperature": 0, "maxTokens": 1500, "retryCut": false}
 ```
 
 ### calibrate
 
 ```json
-{"format": "lines", "relative": true}
+{"format": "lines"}
 ```
 
 ### template
@@ -238,18 +242,18 @@ ${{judge.txt}}${rewriteJudgeItem}
 
 ```javascript
 const text = (typeof result === 'string' ? result : JSON.stringify(result)).trim().split('\n').filter((l) => l.trim()).pop() || '';
-const parts = text.trim().replace(/^\d+\s+(?=ok\b|wrong\b)/i, '').split('|').map((s) => s.trim().replace(/[.;]$/, ''));
+const parts = text.trim().replace(/^\d+\s+(?=\S+:)/, '').split('|').map((s) => s.trim().replace(/[.;]$/, ''));
 if (parts.length !== this.rewriteIds.length) return 'expected ' + this.rewriteIds.length + ' verdicts, found ' + parts.length;
 const causes = ['type', 'role', 'reference', 'missing', 'invented', 'grammar', 'form', 'link'];
 for (let k = 0; k < parts.length; k++) {
-  if (/^ok$/i.test(parts[k])) continue;
-  const m = /^wrong((?:\s+[A-Za-z][\w-]*:[a-z]+)+)$/i.exec(parts[k]);
-  if (!m) return 'goal ' + (k + 1) + ': neither ok nor wrong <wire>:<cause>';
-  for (const p of m[1].trim().split(/\s+/)) {
-    const [w, c] = p.split(':');
-    const bad = /^goal$/i.test(w) ? !['merged', 'split', 'none'].includes(c.toLowerCase()) : !this.rewriteIds[k].includes(w) || !causes.includes(c.toLowerCase());
-    if (bad) return 'goal ' + (k + 1) + ': ' + p;
+  const ids = this.rewriteIds[k], toks = parts[k].split(/\s+/);
+  if (toks.length !== ids.length + 1) return 'goal ' + (k + 1) + ': expected ' + (ids.length + 1) + ' entries (every wire, then GOAL)';
+  for (let i = 0; i < ids.length; i++) {
+    const [w, c] = toks[i].split(':'), v = String(c || '').toLowerCase();
+    if (w !== ids[i] || !(v === 'ok' || causes.includes(v))) return 'goal ' + (k + 1) + ': ' + toks[i] + ' (expected ' + ids[i] + ':ok or ' + ids[i] + ':<cause>)';
   }
+  const [g, gc] = toks[ids.length].split(':'), gv = String(gc || '').toLowerCase();
+  if (!/^goal$/i.test(g) || !['ok', 'merged', 'split', 'none'].includes(gv)) return 'goal ' + (k + 1) + ': ' + toks[ids.length] + ' (expected GOAL:ok|merged|split|none)';
 }
 return true;
 ```

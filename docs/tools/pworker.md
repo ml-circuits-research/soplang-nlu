@@ -153,3 +153,25 @@ When nothing trains, the machine judges our own readings at background priority 
 Each pass is one official v4 run on a fresh 10% draw (6 CPU shards so the CPU stays shared; local Qwen through pworker at
 background priority; DeepSeek only for Qwen's rejections, at most $2), then its own paths are committed. Every pass adds
 judged circuits to the dataset, so later runs need fewer LLM calls. Higher-priority work takes the Qwen slots first.
+
+## Semantic-goal training workflows
+
+The training rows of the semantic-goal heads (judging our own outputs, owner 2026-12-07) are made by
+`tests/benchmark/semantic-goal/train-flow.mjs`, run by `workflows/scripts/semantic-train-loop.sh`. Its LLM part is two
+pworker workflows, run in the pworker library inside the driver:
+
+| Workflow | One task per | Phases |
+| --- | --- | --- |
+| [sg-goal.md](../../workflows/pworker/sg-goal.md) | row (its goal circuits) | judge, record, rewrite, check, rewrite again, check, judge the rewrite, record |
+| [sg-reference.md](../../workflows/pworker/sg-reference.md) | reference decision | where, right, record, choose forward, choose reversed, agree |
+
+- Model phases are batched phases with compact line answers (`calibrate` format `lines`): many requests in one call,
+  one line each (`ok | wrong q1:reference`, `outside`, `yes`, `3`). pworker chooses the size of each phase itself.
+- Each model phase has a `validate` block: a closed set of answers; an invalid answer is asked again, then alone.
+- Host phases (`sg.*`) are the driver's own runner (flow/engine.mjs): verdicts to the store, our checkers.
+- The instructions are included from `$SOP_NLU_LOCAL_DATA/semantic-goal/train-flow/prompts/<kind>.txt`, written by
+  `flow/packs.mjs` from the judge rules and the form, so the workflows always use the current rules.
+- Purposes `sop:semantic-train-goal` and `sop:semantic-train-ref` (fair share is per purpose), priority low.
+- The brainVSS reading runs in chunks of 10 rows on 6 CPU processes; each chunk goes to the workflows when it is
+  read, and the next batch is read while this one is judged.
+- `flow/compare-flow.mjs` compares the flow with the earlier pipeline on rows it already judged (nothing written).

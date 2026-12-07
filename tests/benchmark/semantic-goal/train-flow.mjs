@@ -7,14 +7,14 @@
 // again in a smaller group, then alone (pworker). Nothing waits for a whole step: the brainVSS reading runs in chunks
 // of --chunk rows on --shards CPU processes, each chunk goes to the workflows as soon as it is read, the reading of
 // the next batch starts when the reading of this one ends, so the CPU and Qwen overlap.
-//   node tests/benchmark/semantic-goal/train-flow.mjs run [--batches 200] [--size 200] [--shards 6] [--chunk 10] [--batch 20 | --calibrate] [--commit]
+//   node tests/benchmark/semantic-goal/train-flow.mjs run [--batches 200] [--size 200] [--shards 6] [--chunk 10] [--batch N] [--commit]
 //   node tests/benchmark/semantic-goal/train-flow.mjs batch <N> [same options]      one batch (resumable)
 // run: batches from the first one without a report until --batches are done, the targets are reached, the pool is used
 // up, or the file STOP is in $SOP_NLU_LOCAL_DATA/semantic-goal/train-by-judging/ (checked before each batch starts).
-// --batch 20: requests per call, fixed (pworker's calibration off); --calibrate: pworker chooses the size (the phases'
-// `calibrate` blocks). --commit: after each batch, commit its own paths (docs/results/ of soplang-nlu; semantic-goal/
+// pworker chooses the number of requests per call of each phase (its batch-size calibration, the phases' `calibrate`
+// blocks); --batch N fixes it (calibration off; tests only). --commit: after each batch, commit its own paths (docs/results/ of soplang-nlu; semantic-goal/
 // train and verdicts of webmeet-dataset), no push.
-// Local Qwen only, through pworker (purpose sop:semantic-train-judge, priority SOP_LLM_PRIORITY, default low); no DeepSeek.
+// Local Qwen only, through pworker (purposes sop:semantic-train-goal and sop:semantic-train-ref, priority SOP_LLM_PRIORITY, default low); no DeepSeek.
 // Rows: training side only (the pool of train-by-judging.mjs). A batch stopped half way continues where it stopped:
 // chunks already read are kept, verdicts in the store are never asked again, checked rewrites are in
 // fix-goals.qwen.jsonl of the batch folder.
@@ -28,8 +28,8 @@ import {JUDGE_LABELS, batchName, brainvssModel, buildPool, isPronounRow, progres
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = resolve(here, '../../..'), dataRoot = resolve(packageRoot, '../webmeet-dataset')
 const args = process.argv.slice(2), named = {}, words = []
-for (let i = 0; i < args.length; i++) { if (!args[i].startsWith('--')) { words.push(args[i]); continue } const k = args[i].slice(2); if (['calibrate', 'commit'].includes(k)) named[k] = true; else named[k] = args[++i] }
-const opt = {size: Number(named.size ?? 200), shards: Number(named.shards ?? 6), chunk: Number(named.chunk ?? 10), batch: named.calibrate ? null : Number(named.batch ?? 20),
+for (let i = 0; i < args.length; i++) { if (!args[i].startsWith('--')) { words.push(args[i]); continue } const k = args[i].slice(2); if (['commit'].includes(k)) named[k] = true; else named[k] = args[++i] }
+const opt = {size: Number(named.size ?? 200), shards: Number(named.shards ?? 6), chunk: Number(named.chunk ?? 10), batch: named.batch ? Number(named.batch) : null,
   priority: process.env.SOP_LLM_PRIORITY ?? 'low', commit: !!named.commit}
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a)
 const jsonl = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
@@ -163,5 +163,5 @@ async function runLoop(maxBatches) {
 const step = words[0]
 if (step === 'run') await runLoop(Number(named.batches ?? 200))
 else if (step === 'batch') { buildPool(); await startBatch(Number(words[1])).done }
-else { console.error('Usage: train-flow.mjs run [--batches 200] [--size 200] [--shards 6] [--chunk 10] [--batch 20 | --calibrate] [--commit] | batch <N> [...]'); process.exit(2) }
+else { console.error('Usage: train-flow.mjs run [--batches 200] [--size 200] [--shards 6] [--chunk 10] [--batch N] [--commit] | batch <N> [...]'); process.exit(2) }
 process.exit(0)

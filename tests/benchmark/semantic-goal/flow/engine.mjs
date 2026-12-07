@@ -24,24 +24,26 @@ export const PACKED_FIX_JUDGE = `${QWEN_FIX_JUDGE}, batched`
 const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 
 /** A Pworker client through the pworker proxy with thinking off (a phase's `request` cannot carry reasoning_effort). */
-export function flowClient({purpose = 'sop:semantic-train-judge', priority = 'low'} = {}) {
-  const base = createPworkerClient({purpose, priority, client: 'train-flow'})
+export function flowClient({purpose = PURPOSE.goal, priority = 'low'} = {}) {
   const add = o => ({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}})
-  return {...base, chat: o => base.chat(add(o)), json: o => base.json(add(o))}
+  const wrap = c => ({...c, chat: o => c.chat(add(o)), json: o => c.json(add(o)), with: t => wrap(c.with(t))})
+  return wrap(createPworkerClient({purpose, priority, client: 'train-flow'}))
 }
+/** One purpose per workflow type: pworker's fair share is per purpose (owner 2026-12-07). */
+export const PURPOSE = {goal: 'sop:semantic-train-goal', ref: 'sop:semantic-train-ref'}
 
 /** The batching of the three tiers of the workflows (judge: small, rewrite: medium, reference questions: tiny); maxInputChars keeps a call
- * inside the 16384-token context of a Qwen slot with its instructions (judge 3.1k tokens, rewrite 10k, references 0.2k). size: a fixed
- * number of requests per call (pworker's calibration is off); null: pworker calibrates (the phases' `calibrate` blocks). */
+ * inside the 16384-token context of a Qwen slot with its instructions (judge 3.1k tokens, rewrite 10k, references 0.2k). size null (the
+ * default): pworker calibrates the size of each phase (its `calibrate` block); a number: that many requests per call, calibration off. */
 export function batchingConfig(size) {
   const tier = (maxInputChars) => ({enabled: true, ...(size ? {maxItems: size} : {}), maxInputChars, windowMs: 300, maxWaitMs: 3000})
   return {batching: {small: tier(34000), medium: tier(12000), tiny: tier(40000)}}
 }
 
 export class Flow {
-  constructor({run, source, dir = null, dryRun = false, size = 20, priority = 'low', purpose, flushMs = 30000} = {}) {
+  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000} = {}) {
     Object.assign(this, {run, source, dir, dryRun})
-    this.client = flowClient({purpose, priority})
+    this.client = flowClient({priority}); this.priority = priority
     this.items = new Map()
     this.pending = []
     this.known = {goal: new Set(), ref: new Set()}
@@ -55,6 +57,10 @@ export class Flow {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
       this.worker = new Pworker({client: this.client, config: batchingConfig(size), hostOps: {run: (op, args) => this.op(op, args)}})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
+      // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen) under the same rules: the known answers of the calibration
+      this.strong = new Map()
+      for (const r of readJudged({kind: 'goal'})) if (r.rules === JUDGE_RULES_NAME && r.core && !/qwen/iu.test(r.judge ?? '') && ['accepted', 'rejected'].includes(r.verdict))
+        this.strong.set(JSON.stringify([r.context ?? '', r.input, r.core]), r)
       const refs = readJudged({kind: 'reference'})
       this.storedRefs = new Map(refs.filter(r => r.rules === REF_RULES).map(r => [refKey(r), r]))
       this.storedFixes = new Map(refs.filter(r => r.rules === REF_FIX_RULES).map(r => [refKey(r), r]))
@@ -88,7 +94,7 @@ export class Flow {
   async runRows(rows, syntax) {
     await this.ready
     const ids = []
-    const opts = {currentWorkingDirectory: PROMPTS}
+    const opts = {currentWorkingDirectory: PROMPTS}, tags = kind => ({tags: {purpose: PURPOSE[kind], priority: this.priority}})
     for (const row of rows) {
       // goals of the row: one task
       const seen = new Set(), goals = []
@@ -102,9 +108,9 @@ export class Flow {
         const it = {kind: 'row', row, goals, ask}
         this.items.set(id, it)
         this.counts.rows++; this.counts.goals += goals.length
-        const state = {item: id, judgeItem: judgeItem(row, ask.map(g => ({goal: g.sop, ids: g.ids}))), ids: ask.map(g => g.ids)}
-        if (!ask.length) { this.counts.resumed.rows++; ids.push(this.worker.enqueue(this.tasks.goal, {}, {id, ...opts, checkpoint: {phase: 'recordJudge', state: {...state, judgeAnswer: ''}, steps: 0}})) }
-        else ids.push(this.worker.enqueue(this.tasks.goal, state, {id, ...opts}))
+        const state = {item: id, judgeItem: judgeItem(row, ask.map(g => ({goal: g.sop, ids: g.ids}))), ids: ask.map(g => g.ids), ...this.gold(row, ask)}
+        if (!ask.length) { this.counts.resumed.rows++; ids.push(this.worker.enqueue(this.tasks.goal, {}, {id, ...opts, ...tags('goal'), checkpoint: {phase: 'recordJudge', state: {...state, judgeAnswer: ''}, steps: 0}})) }
+        else ids.push(this.worker.enqueue(this.tasks.goal, state, {id, ...opts, ...tags('goal')}))
       }
       for (const d of row.decisions ?? []) {
         if (!['reference', 'definite', 'one-anaphora', 'fragment'].includes(d.kind) || (d.kind === 'fragment' && !d.count) || !d.piece || !row.pieces?.includes(d.piece)) continue
@@ -114,8 +120,8 @@ export class Flow {
         const state = {item: id, whereItem: whereItem(row, d), rightItem: rightItem(row, d)}
         if (!this.dryRun && this.storedRefs.has(this.refKeyOf(row, d, REF_RULES))) {
           this.counts.resumed.refs++
-          ids.push(this.worker.enqueue(this.tasks.ref, {}, {id, ...opts, checkpoint: {phase: 'record', state: {...state, whereAnswer: '', rightAnswer: ''}, steps: 0}}))
-        } else ids.push(this.worker.enqueue(this.tasks.ref, state, {id, ...opts}))
+          ids.push(this.worker.enqueue(this.tasks.ref, {}, {id, ...opts, ...tags('ref'), checkpoint: {phase: 'record', state: {...state, whereAnswer: '', rightAnswer: ''}, steps: 0}}))
+        } else ids.push(this.worker.enqueue(this.tasks.ref, state, {id, ...opts, ...tags('ref')}))
       }
     }
     const results = (await this.worker.flush()).filter(r => ids.includes(r.id))
@@ -125,6 +131,21 @@ export class Flow {
       if (!r.ok) { this.counts.failed++; const why = String(r.error).slice(0, 60); this.counts.failures[why] = (this.counts.failures[why] ?? 0) + 1 }
     }
     return results
+  }
+
+  /** The known answer of a judge request (pworker's calibration scores accuracy with it): when every goal asked has a verdict of a
+   * strong judge (not the local Qwen) under the same rules, the line that judge's verdicts make ({gold}); else {}. */
+  gold(row, ask) {
+    const parts = []
+    for (const g of ask) {
+      const s = this.strong.get(JSON.stringify([row.context ?? '', row.input, g.core]))
+      if (!s) return {}
+      const wrong = (s.wires ?? []).filter(w => w.ok === false && g.ids.includes(w.id)).map(w => `${w.id}:${w.cause ?? 'other'}`)
+      if (s.verdict === 'accepted') parts.push('ok')
+      else if (wrong.length || s.goal_ok === false) parts.push(`wrong ${[...wrong, ...(s.goal_ok === false ? [`GOAL:${s.goal_cause ?? 'none'}`] : [])].join(' ')}`)
+      else return {}
+    }
+    return {gold: parts.join(' | ')}
   }
 
   // ---- host operations of the workflows
@@ -242,10 +263,10 @@ export class Flow {
     const {row, d} = it
     let rec = this.dryRun ? null : this.storedRefs.get(this.refKeyOf(row, d, REF_RULES))
     if (!rec) {
-      const where = parseWhere(whereAnswer), right = parseRight(rightAnswer)
-      if (where === null || right === null) return {verdict: 'incomplete', fixable: false}
+      const w = parseWhere(whereAnswer), r = parseRight(rightAnswer)
+      if (w === null || r === null) return {verdict: 'incomplete', fixable: false}
       rec = refRecord({context: row.context, input: row.input, kind: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen, at: d.at,
-        count: d.count, where, means: null, right, why: null}, this.meta({rules: REF_RULES}))
+        count: d.count, where: w.where, means: w.means, right: r.right, why: r.why}, this.meta({rules: REF_RULES}))
       this.write([rec])
     }
     it.verdict = rec; it.where = rec.where

@@ -66,11 +66,9 @@ export const PREFIX = {
 RULES:
 ${RULES.text}
 HOW TO CHECK. Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or "the X". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on its goal wire whether its given/depends links are right (cause link). Goals are judged each by itself. Then judge each goal as a whole: it is one goal of the input, not several merged (merged), not a piece of one (split), and the input states or asks such a thing (none).
-HOW TO ANSWER. One line with the verdict of each goal, goal 1 first, separated by " | ", and nothing else (no headings, no explanations, no copies of wires). The verdict of a goal is:
-ok    when every wire listed for the goal is right and the goal as a whole is right;
-wrong <wire>:<cause> <wire>:<cause> …    naming every wrong wire (only the wires listed for that goal), and GOAL:merged, GOAL:split or GOAL:none when the goal as a whole is wrong.
+HOW TO ANSWER. One line and nothing else (no headings, no explanations, no copies of wires): the verdicts of goal 1, goal 2, … in order, separated by " | ". The verdict of a goal names EVERY wire listed for it, in the listed order, each as <wire>:ok or <wire>:<cause> when it is wrong, then GOAL:ok, or GOAL:merged, GOAL:split or GOAL:none when the goal as a whole is wrong.
 cause is one of: ${CAUSES.join(', ')}.
-Examples, for three goals: "ok | wrong q1:reference | ok"; for one goal: "wrong g1:type i2:missing"; for two: "wrong GOAL:none | ok".
+Examples, for one goal with wires g1 q1 q2: "g1:ok q1:reference q2:ok GOAL:ok"; for two goals with wires g1 i1 and g1: "g1:type i1:ok GOAL:ok | g1:ok GOAL:none".
 
 SESSION, INPUT AND GOAL CIRCUITS:
 `,
@@ -88,13 +86,15 @@ sentence  the thing is named in another sentence of the input
 message   the thing is named in an earlier message
 outside   the thing is not in the shown text: an earlier reply of the assistant that is not shown, the situation, the world
 none      it is no reference: "it" in "it rains", a generic "you" or "they", or a new thing
-HOW TO ANSWER. Exactly one word, the place, and nothing else: same, sentence, message, outside or none.
+HOW TO ANSWER. Exactly one line and nothing else: <place> | <the words it means, copied from the text, or a short description>
+Examples: "sentence | the first month", "outside | the assistant's earlier answer", "none | it rains".
 
 SESSION, INPUT AND QUESTION:
 `,
   right: `You read a user's message in a chat session and check what a program decided one word refers to.
 A thing that is not in the shown text (an earlier reply not shown, the situation) should be left undecided, never bound to another thing by guess. A word that is no reference ("it" in "it rains", a generic "you") is right when left undecided.
-HOW TO ANSWER. Exactly one word and nothing else: yes (the program's decision is right) or no (it is wrong).
+HOW TO ANSWER. Exactly one line and nothing else: yes (the program's decision is right), or no | <at most 12 words: what it really means> (it is wrong).
+Examples: "yes", "no | the library the user is building".
 
 SESSION, INPUT AND QUESTION:
 `,
@@ -177,26 +177,24 @@ ${order.map((c, i) => `${i + 1}. ${c.label}`).join('\n')}
 `
 
 // ---- answers (host side; the same closed sets as the `### validate` blocks of the workflows)
-/** -> [{wires: [{id, ok, cause, words, why}], goalOk, goalCause}] (one per goal) or null */
+/** -> [{wires: [{id, ok, cause, words, why}], goalOk, goalCause}] (one per goal) or null. A goal's verdict names every listed wire in
+ * order (<wire>:ok or <wire>:<cause>), then GOAL:ok|merged|split|none. */
 export function parseJudge(answer, idsList) {
-  const parts = answerLine(answer).replace(/^\d+\s+(?=ok\b|wrong\b)/iu, '').split('|').map(s => s.trim())
+  const parts = answerLine(answer).replace(/^\d+\s+(?=\S+:)/u, '').split('|').map(s => s.trim())
   if (parts.length !== idsList.length) return null
   const out = []
   for (const [k, s] of parts.entries()) {
-    const ids = idsList[k]
-    if (/^ok$/iu.test(s)) { out.push({wires: ids.map(id => ({id, ok: true, cause: null, words: null, why: null})), goalOk: true, goalCause: null}); continue }
-    const m = /^wrong((?:\s+[A-Za-z][\w-]*:[a-z]+)+)$/iu.exec(s)
-    if (!m) return null
-    const wrong = new Map()
-    let goalCause = null
-    for (const p of m[1].trim().split(/\s+/u)) {
-      const [w, c] = p.split(':'), cause = c.toLowerCase()
-      if (/^goal$/iu.test(w)) { if (!GOAL_CAUSES.includes(cause)) return null; goalCause ??= cause; continue }
-      if (!ids.includes(w) || !CAUSES.includes(cause)) return null
-      if (!wrong.has(w)) wrong.set(w, cause)
+    const ids = idsList[k], toks = s.split(/\s+/u)
+    if (toks.length !== ids.length + 1) return null
+    const wires = []
+    for (const [i, id] of ids.entries()) {
+      const [w, c] = toks[i].split(':'), v = (c ?? '').toLowerCase()
+      if (w !== id || !(v === 'ok' || CAUSES.includes(v))) return null
+      wires.push(v === 'ok' ? {id, ok: true, cause: null, words: null, why: null} : {id, ok: false, cause: v, words: null, why: null})
     }
-    out.push({wires: ids.map(id => wrong.has(id) ? {id, ok: false, cause: wrong.get(id), words: null, why: null} : {id, ok: true, cause: null, words: null, why: null}),
-      goalOk: !goalCause, goalCause})
+    const [g, gc] = toks.at(-1).split(':'), gv = (gc ?? '').toLowerCase()
+    if (!/^goal$/iu.test(g) || !(gv === 'ok' || GOAL_CAUSES.includes(gv))) return null
+    out.push({wires, goalOk: gv === 'ok', goalCause: gv === 'ok' ? null : gv})
   }
   return out
 }
@@ -216,8 +214,16 @@ export function parseRewrite(answer, n) {
   }
   return got
 }
-export const parseWhere = a => { const s = answerLine(a).toLowerCase().replace(/^\d+\s+/u, ''); return PLACES.includes(s) ? s : null }
-export const parseRight = a => { const s = answerLine(a).toLowerCase().replace(/^\d+\s+(?=yes|no)/u, ''); return s === 'yes' ? true : s === 'no' ? false : null }
+/** -> {where, means} or null ("<place> | <words>") */
+export const parseWhere = a => {
+  const m = /^(?:\d+\s+)?(?:WHERE\s+)?([a-z]+)\b\s*(?:\|\s*(.*))?$/iu.exec(answerLine(a))
+  return m && PLACES.includes(m[1].toLowerCase()) ? {where: m[1].toLowerCase(), means: m[2]?.trim() || null} : null
+}
+/** -> {right, why} or null ("yes" or "no | <what it means>") */
+export const parseRight = a => {
+  const m = /^(?:\d+\s+)?(?:RIGHT\s+)?(yes|no)\b\s*(?:\|\s*(.*))?$/iu.exec(answerLine(a))
+  return m ? {right: m[1].toLowerCase() === 'yes', why: m[2]?.trim() || null} : null
+}
 /** -> candidate id (index in the forward list), 'NONE', 'OUTSIDE' or null */
 export function parseChoose(a, order) {
   const s = answerLine(a).toUpperCase().replace(/^ANSWER\s+/u, '')
