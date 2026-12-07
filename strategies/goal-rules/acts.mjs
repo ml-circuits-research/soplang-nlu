@@ -83,6 +83,12 @@ export function actOf(memory, text, unit, kind, firstOfTurn) {
     if (opens && one(opens.row, 'type') && ['acknowledgement', 'agreement', 'disagreement'].includes(one(opens.row, 'type'))) out.kind = one(opens.row, 'type')
     return finish(memory, text, unit, out, reply, previous)
   }
+  // An answer said as a statement (step 3): the first statement of a turn right after a response that asked the user
+  // something ("Which toppings do you like?" … "I typically enjoy mushrooms") answers that question.
+  if (firstOfTurn && asked && !text.afterUnseenReply && unit.mood === 'statement' && kind === 'info' && unit.kind === 'clause' && !opens) {
+    out.kind = 'answer'
+    return finish(memory, text, unit, out, reply, previous)
+  }
   if (opens && one(opens.row, 'type')) {
     const type = one(opens.row, 'type')
     if (type === 'topic') { out.topicWire = true; dropCueWords(n, opens.words) }
