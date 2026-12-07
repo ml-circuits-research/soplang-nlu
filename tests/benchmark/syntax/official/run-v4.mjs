@@ -12,26 +12,30 @@
 //            deepseek-v4-1-flash-1017 through Vibe (effort low, rules tests/benchmark/syntax/rules.md, 50 rows per call,
 //            3 calls at a time, < /dev/null): first pass packets/p1; a new verdict that flips the expected acceptance is
 //            judged twice more (packets/r2, r3; majority kept). Refuses when the estimate is above --max-usd (25).
-//            Writes verdicts-new.jsonl (the run's new verdicts, in git) and cost.json.
-//   score    score-v3.mjs with --verdicts <store + this run's new verdicts> -> results.md, results.json
-//   publish  every one-judge accepted circuit of an NLU message (all runs' verdicts) that is no variant yet becomes a
-//            variant (sop2, sop3; the label stays primary) in webmeet-dataset/nlu; published.json. Real pieces are
-//            evaluation only: their accepted circuits stay in the verdict store. Check and commit the dataset after it
+//            Writes the run's new verdicts into the verdict store of the dataset (verdict-store.mjs:
+//            webmeet-dataset/annotations/syntax/v1/judged/<run>.jsonl) and cost.json.
+//   score    score-v3.mjs with --verdicts <the store's verdicts of the run's readings + the label rule> -> results.md, results.json
+//   publish  every judge-accepted circuit of the run's texts in the store (not the local Qwen judge's alone) that is no
+//            variant yet becomes a variant (sop2, sop3; the label stays primary) of its row in webmeet-dataset/nlu or
+//            syntactic/; published.json. Real pieces are evaluation only: their verdicts stay in the store. Check and commit the dataset after it
 //            (cd ../webmeet-dataset && node tools/layers.mjs check).
 //   report   README.md of the run: the four columns, the frozen v3 one-judge numbers beside them, speed, cost, publish;
 //            text after the line <!-- notes --> is kept when it is written again
 //   all      prepare, read, judge, score, publish, report
-// The verdict store (one judge, last file wins; v4 runs only fill pairs it lacks): see BASE_VERDICTS below.
+// The verdict store: webmeet-dataset/annotations/syntax/v1/judged/ (verdict-store.mjs), looked up by text and the
+// normal-form core of each reading; since 2026-12-07 no verdict is kept in the run folder.
 // Expected acceptance, for the 3 votes: an NLU circuit is expected accepted when it is a variant of the NLU label; a real
 // piece circuit is expected to have the acceptance of the same strategy's official v3 reading of the text (REFERENCE);
 // a pair with no expectation keeps its single verdict.
 import {spawn, spawnSync} from 'node:child_process'
 import {randomInt} from 'node:crypto'
-import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync} from 'node:fs'
+import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {basename, join, resolve} from 'node:path'
 import {coreOf, readerInput, wordsOf} from '../../../../lib/syntax.mjs'
-import {nluMessages, drawShare, addNluVariant} from './official-lib.mjs'
-import {packageRoot, readCsv, readJsonl, readLabels, writeLabels, writeCsv, isVariant, labelLine} from '../lib.mjs'
+import {nluMessages, drawShare} from './official-lib.mjs'
+import {packageRoot, readCsv, readJsonl, readLabels, writeCsv, isVariant, normalForm} from '../lib.mjs'
+import {readStore, known, storeLine, writeVerdicts, publishVariants} from '../verdict-store.mjs'
+import {tmpdir} from 'node:os'
 
 export const STRATEGIES = ['spacy', 'rvss', 'brainvss', 'combvss']
 const SHARE = Number(process.env.SOP_V4_SHARE ?? 0.1), CAP = 12
@@ -41,11 +45,6 @@ const REAL_POOL = join(results, '2026-12-04-official-2/real/sample.jsonl')
 const V3 = join(results, '2026-12-04-official-3')
 // the v3 reading of the same strategy, for the expected acceptance of a real piece
 const REFERENCE = {spacy: 'spacy-lab', rvss: 'rvss-d22seg', brainvss: 'brainvss-c22-cut', combvss: 'brainvss-c22-ens-paren-line'}
-// one-judge verdict files in git, in order (a later file wins), then the latest local union if present
-const BASE_VERDICTS = ['2026-12-06-short-cuts-abbr/verdicts-abbr.jsonl', '2026-12-05-one-judge/verdicts.jsonl', '2026-12-06-c20-c21/verdicts-scored.jsonl',
-  '2026-12-06-rvss-segmenter/verdicts-scored.jsonl', '2026-12-06-long-piece-cuts/verdicts-new.jsonl', '2026-12-06-c22-pretrained-seg/verdicts-cut.jsonl',
-  '2026-12-06-short-cuts-abbr/verdicts-short.jsonl', '2026-12-06-ensemble-chooser/verdicts-new.jsonl', '2026-12-06-ensemble-c22/verdicts-new.jsonl',
-  '2026-12-06-small-fixes-stack/verdicts-new.jsonl', '2026-12-06-small-fixes-stack/scratch/verdicts-scored.jsonl']
 const JUDGE = {model: 'deepseek-v4-1-flash-1017', effort: 'low', rows: 50, parallel: 3}
 const JUDGE_LABEL = 'deepseek-v4-1-flash-1017 low (vibe), rules.md'
 // $ per circuit judgement, measured on the one-judge runs (eval-results/2026-12-05-one-judge: $9.5 for about 15,700)
@@ -142,15 +141,21 @@ async function read() {
 }
 
 // ---- verdicts
-function store({withRuns = true, exclude = null} = {}) {
-  const m = new Map(), sources = {}
-  for (const f of BASE_VERDICTS) for (const v of jl(join(results, f))) { m.set(key(v.text, v.core), v); sources[f] = (sources[f] ?? 0) + 1 }
-  if (withRuns) for (const d of readdirSync(results).filter(d => /-official-4-s\d+$/u.test(d) && d !== exclude).sort()) {
-    for (const v of jl(join(results, d, 'verdicts-new.jsonl'))) if (!m.has(key(v.text, v.core))) { m.set(key(v.text, v.core), v); sources[d] = (sources[d] ?? 0) + 1 }
+// The store's verdicts of the readings of a run folder (this run and the frozen v3 sample), keyed as score-v3.mjs keys
+// them (text and coreOf of the reading); a reading is looked up in the store by its normal-form core.
+function store(dirs = [runDir]) {
+  const m = new Map(), sources = {store: 0}, rows = []
+  for (const dir of dirs) for (const f of readerFiles(dir, dir === V3 ? Object.values(REFERENCE) : readers)) for (const r of readJsonl(join(dir, 'readers', f))) if (r.sop && typeof r.text === 'string') rows.push(r)
+  const reg = readStore({texts: new Set(rows.map(r => r.text))})
+  for (const r of rows) {
+    const core = coreOf(r.text, r.sop); if (!core || m.has(key(r.text, core))) continue
+    const normal = normalForm(r.text, r.sop)?.core, v = normal && known(reg, r.text, normal)
+    if (v) { m.set(key(r.text, core), {...v, core, form: normal}); sources.store++ }
   }
   return {map: m, sources}
 }
-const writeStore = (file, map) => writeFileSync(file, [...map.values()].map(v => JSON.stringify(v)).join('\n') + '\n')
+// score-v3 reads its verdicts from a file: a temporary one, removed after the call (no verdict file stays in the run)
+const tempStore = map => { const file = join(tmpdir(), `run-v4-verdicts-${process.pid}-${Date.now()}.jsonl`); writeFileSync(file, [...map.values()].map(v => JSON.stringify(v)).join('\n') + '\n'); return file }
 const score3 = (extra) => {
   const r = spawnSync(process.execPath, ['--max-old-space-size=8000', join(import.meta.dirname, 'score-v3.mjs'), runDir, '--readers', readers.join(','), ...extra], {encoding: 'utf8', maxBuffer: 1 << 28})
   if (r.status !== 0) throw Error('score-v3 failed: ' + r.stderr)
@@ -227,13 +232,13 @@ const readerFiles = (dir, names) => readdirSync(join(dir, 'readers')).filter(f =
 // alone before the scheme). No repeated votes.
 const QWEN = {script: join(packageRoot, 'tests/benchmark/syntax/local-judge/judge.mjs'), width: 4, rows: 8, vote: 2}
 async function judge() {
-  const {map, sources} = store({exclude: runName})
+  const {map, sources} = store()
   const labels = readLabels(nluDir)
   const labelPairs = labelL9(map, runDir, readerFiles(runDir, readers), join(runDir, 'nlu.csv'), labels)
-  const base = join(local, 'verdicts-base.jsonl'); writeStore(base, map)
+  const base = tempStore(map)
   log('judge: verdict store ' + map.size + ' pairs (' + labelPairs + ' NLU label/variant matches as L9) ' + JSON.stringify(sources))
   const pairsFile = join(local, 'pairs.jsonl')
-  score3(['--verdicts', base, '--pairs', pairsFile, '--out', '../../.local-data/official-v4/' + runName + '/before'])
+  try { score3(['--verdicts', base, '--pairs', pairsFile, '--out', '../../.local-data/official-v4/' + runName + '/before']) } finally { rmSync(base, {force: true}) }
   const pairs = jl(pairsFile), fresh = pairs.filter(p => !p.grade)
   const p1 = join(runDir, 'packets/p1'), earlier = pass(p1)
   const toQwen = fresh.filter(p => !earlier.has(key(p.text, p.core)))
@@ -275,7 +280,8 @@ async function judge() {
     routes[v.route]++
     out.push({text: p.text, core: p.core, sop: p.sop, ...v, readers: p.readers, batch: runName})
   }
-  writeFileSync(join(runDir, 'verdicts-new.jsonl'), out.map(v => JSON.stringify(v)).join('\n') + (out.length ? '\n' : ''))
+  const written = writeVerdicts(out.map(v => storeLine(v, {run: runName})).filter(Boolean), {run: runName})
+  log('judge: verdict store: ' + JSON.stringify({written: written.written, duplicates: written.duplicates, conflicts: written.conflicts.length, file: written.file}))
   const c = cost()
   writeJson(join(runDir, 'cost.json'), {...c, routes})
   log('judge: routes ' + JSON.stringify(routes) + `; DeepSeek cost $${c.usd}`)
@@ -283,40 +289,31 @@ async function judge() {
 }
 
 function score() {
-  const {map} = store({exclude: runName})
-  for (const v of jl(join(runDir, 'verdicts-new.jsonl'))) if (!map.has(key(v.text, v.core))) map.set(key(v.text, v.core), v)
+  const {map} = store([runDir, V3])
   const labels = readLabels(nluDir)
   // the frozen v3 sample scored with the same rule, for the comparison of the report (same store, same labels)
   const v3map = new Map(map)
   labelL9(v3map, V3, readerFiles(V3, Object.values(REFERENCE)), join(V3, 'nlu.csv'), labels)
-  const v3file = join(local, 'verdicts-v3.jsonl'); writeStore(v3file, v3map)
+  const v3file = tempStore(v3map)
   const r = spawnSync(process.execPath, ['--max-old-space-size=8000', join(import.meta.dirname, 'score-v3.mjs'), V3, '--readers', Object.values(REFERENCE).join(','), '--verdicts', v3file, '--out', '../../.local-data/official-v4/' + runName + '/v3-same-rule'], {encoding: 'utf8', maxBuffer: 1 << 28})
+  rmSync(v3file, {force: true})
   if (r.status !== 0) throw Error('score-v3 on v3 failed: ' + r.stderr)
   labelL9(map, runDir, readerFiles(runDir, readers), join(runDir, 'nlu.csv'), labels)
-  const file = join(local, 'verdicts-scored.jsonl'); writeStore(file, map)
-  log(score3(['--verdicts', file, '--out', 'results']))
+  const file = tempStore(map)
+  try { log(score3(['--verdicts', file, '--out', 'results'])) } finally { rmSync(file, {force: true}) }
 }
 
 function publish() {
-  const {map} = store()
-  const labels = readLabels(nluDir), nluTexts = new Set(nluMessages(nluDir).map(m => m.text))
-  const changes = new Map(), counts = {acceptedNlu: 0, added: 0, same: 0, full: 0, unlabelled: 0, other: 0, acceptedNotNluKeptInStore: 0}
-  for (const v of [...map.values()].sort((a, b) => a.text < b.text ? -1 : a.text > b.text ? 1 : a.core < b.core ? -1 : 1)) {
-    if (!acc(v.grade) || !v.sop || v.route === 'qwen-accept' || v.judge === 'label') continue   // DeepSeek acceptances only
-    if (!nluTexts.has(v.text)) { counts.acceptedNotNluKeptInStore++; continue }   // real pieces, dev texts: evaluation only, never published
-    counts.acceptedNlu++
-    const now = changes.has(v.text) ? labelLine(changes.get(v.text)) : labels.get(v.text)
-    const source = 'one-judge' + (Array.isArray(v.readers) && v.readers.length ? ':' + v.readers.join('+') : '')
-    const {change, how} = addNluVariant(v.text, now, {label: v.sop, source, accepted_by: 'judge'})
-    if (how === 'same') counts.same++; else if (how === 'full') counts.full++; else if (how === 'unlabelled') counts.unlabelled++; else if (!change) counts.other++
-    if (!change) continue
-    changes.set(v.text, change); counts.added++
-  }
-  const written = changes.size ? writeLabels(labels, changes) : {rows: 0, files: [], missing: []}
-  const report = {published: new Date().toISOString(), ...counts, messages: changes.size, rows: written.rows, files: written.files.length, missing: written.missing.length}
+  // every accepted circuit in the store of the texts of this run and of the NLU pool (local Qwen acceptances alone and
+  // evaluation-only texts are left out by publishVariants)
+  const reg = readStore({texts: new Set([...nluMessages(nluDir).map(m => m.text), ...table(join(runDir, 'read.csv')).map(r => r.text)])})
+  const lines = []
+  for (const [text, cores] of reg.byText) for (const core of cores.keys()) { const line = reg.byText.get(text).get(core); if (line.verdict === 'accepted') lines.push(line) }
+  const counts = publishVariants(lines)
+  const report = {published: new Date().toISOString(), ...counts, messages: counts.rows, acceptedNotNluKeptInStore: counts.evaluation + counts.noRow}
   writeJson(join(runDir, 'published.json'), report)
   log('publish: ' + JSON.stringify(report))
-  if (written.files.length) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu && git commit)')
+  if (counts.files) log('Check and commit the dataset: (cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu syntactic annotations/syntax/v1/judged && git commit)')
 }
 
 // the frozen official v3 numbers of the same strategies, one judge (eval-results/2026-12-04-official-3 with the
@@ -368,9 +365,9 @@ function report() {
   if (c) { const r = c.routes ?? {}, calls = Object.values(c.by).reduce((a, x) => a + x.calls, 0)
     lines.push('Route of each distinct (text, circuit) pair (judging scheme of 2026-12-06 evening: label, reuse, local Qwen, DeepSeek only for Qwen\'s rejections):', '', '| Route | Pairs |', '| --- | ---: |',
       ...Object.entries(r).map(([k, n]) => `| ${k} | ${n.toLocaleString('en')} |`), '', `DeepSeek: ${calls} calls in this run, $${c.usd} (${c.prices}).`, '') }
-  if (pub) lines.push(`Published to webmeet-dataset/nlu (all accumulated one-judge verdicts): ${pub.added.toLocaleString("en")} variants (L10) on ${pub.messages.toLocaleString("en")} messages in ${pub.files} files; ${pub.same} accepted circuits were already variants, ${pub.full} accepted circuits not added because their message already had 3 variants; ${pub.acceptedNotNluKeptInStore.toLocaleString('en')} accepted circuits of other texts (real pieces, dev texts) stay in the verdict store (evaluation only).`, '')
+  if (pub) lines.push(`Published to webmeet-dataset (all judge-accepted circuits of the store for these texts): ${pub.added.toLocaleString("en")} variants (L10) on ${pub.messages.toLocaleString("en")} rows in ${pub.files} files; ${pub.same} accepted circuits were already variants, ${pub.full} accepted circuits not added because their row already had 3 variants; ${pub.acceptedNotNluKeptInStore.toLocaleString('en')} accepted circuits of other texts (real pieces, texts with no row) stay in the verdict store only.`, '')
   lines.push('## Files', '', '| File | What it holds |', '| --- | --- |', '| `nlu.csv`, `pieces.csv`, `read.csv`, `build.json` | the draw |', '| `readers/` | the four strategies\' readings |',
-    '| `packets/` | judge packets (index and verdicts; CSVs local only) |', '| `verdicts-new.jsonl` | this run\'s new verdicts (part of the verdict store of later runs) |',
+    '| `packets/` | the judges\' raw answers (index and answers; CSVs local only) |', '| webmeet-dataset `annotations/syntax/v1/judged/${runName}.jsonl` | this run\'s new verdicts, in the verdict store |',
     '| `results.md`, `results.json` | full score-v3 tables |', '| `estimate.json`, `cost.json`, `published.json` | budget, cost, publish counts |', '',
     `Made by \`node tests/benchmark/syntax/official/run-v4.mjs all\` (steps: prepare, read, judge, score, publish, report).`, '')
   const file = join(runDir, 'README.md'), old = existsSync(file) ? readFileSync(file, 'utf8') : ''

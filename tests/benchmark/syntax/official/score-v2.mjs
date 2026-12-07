@@ -113,6 +113,8 @@ function unpack(name,part) {
 const data = {}
 for (const n of names) data[n] = Object.fromEntries(Object.keys(inputs).map(p=>[p,unpack(n,p)]))
 const pending = [...circuits.values()].filter(c=>!c.grade)
+// DUMP_CIRCUITS=<file>: writes every distinct circuit {id, kind, text, sop, grade?} and stops (the verdict migration maps the v2 verdict ids with it)
+if (process.env.DUMP_CIRCUITS) { writeFileSync(process.env.DUMP_CIRCUITS, [...circuits.values()].map(c=>JSON.stringify(c)).join("\n")+"\n"); process.exit(0) }
 const sorted = values => values.sort((a,b)=>a.id.localeCompare(b.id))
 if (action==='pack') writeJsonl(join(judging,'pending.jsonl'),sorted(pending))
 console.log(JSON.stringify({missing,pending:pending.length,known:circuits.size-pending.length}))
