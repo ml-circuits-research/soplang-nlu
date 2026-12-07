@@ -8,7 +8,7 @@ first) were judged by Codex gpt-6.2-sol with `tests/benchmark/syntax/codex/judge
 (100,936 of 101,118 judged). Published to the dataset with `vibe/publish-opus.mjs --keep-judged` under the tags
 2026-11-29-codex-remaining and 2026-11-29-codex-remaining-2. Work copies (half parts, publish folders, logs) are not kept.
 
-`not-imported-verdicts.jsonl` (2026-12-07): when the judgments moved into the verdict cache
+`not-imported-verdicts.jsonl` (2026-12-07; now `webmeet-dataset/legacy/overruled-verdicts/2026-11-29-codex-sol.jsonl`, kept out of the cache: Opus is the stronger judge): when the judgments moved into the verdict cache
 (`webmeet-dataset/syntax/verdicts/`), the local work copies `publish/` and `publish2/` still held 108 Codex verdicts
 that no other file kept; they were added to the cache. 44 more (85 lines; `publish2/` repeats `publish/`) disagree with
 the Claude Opus verdict that counts for the same reading (runs `fresh-a`, `fresh-c`, `fresh-d`, `fresh-e`,
