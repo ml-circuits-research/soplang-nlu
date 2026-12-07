@@ -99,7 +99,8 @@ The other keys of a wire:
 | `emphasis` | `strong`: insistence ("make sure", "really", "do not forget to"). |
 | `attitude` | The speaker's feeling about it: `positive` ("luckily"), `negative` ("unfortunately"), `hope` ("hopefully", "I hope"). |
 | `degree` | How far a property holds: `high` ("very", "extremely"), `low` ("slightly", "a bit"), `excess` ("too"), `enough` ("enough"). |
-| `speaker` | Who said it, when the user did not: `assistant` for a statement or rule from a `response` text of the session, `system` for one from a `system` text. It is written on the wire of the statement or rule only; the things inside it carry none. |
+| `speaker` | Who said it, when the user did not: `assistant` for a statement or rule from a `response` text of the session, `system` for one from a `system` text, or the wire of the person a reported statement is attributed to ("she said that the train was late": `speaker=$q1`; "you said": `speaker=assistant`). It is written on the wire of the statement or rule only; the things inside it carry none. |
+| `mood` | `hypothetical`: the wire holds in a supposed or imagined world, not the actual one ("suppose", "imagine", "what if"). |
 | `text` | Attachment only: the supplied text, unchanged. |
 | `given`, `depends` | Links to other goals. See [Links between goals](goals.md#links-between-goals). |
 
@@ -154,6 +155,40 @@ Each row settles one case met in [benchmark 1](../../eval-results/2026-12-04-sem
 | 21. Nuances of the speaker (owner, 2026-12-04) | Words that add, limit, hedge, insist or feel become standard values on the wire they bear on, never the words: `focus`, `certainty`, `emphasis`, `attitude`. "Also send it to Ana": `focus=addition`. "I think the meeting is at 5": `certainty=uncertain` on the statement. "Make sure you save it": `emphasis=strong` on the request. "Unfortunately the train is late": `attitude=negative`. Politeness ("please", "could you") and fillers ("so", "well", "just" as a filler) carry nothing and are dropped. This replaces the dropping of stance adverbs in case 7 and of wrappers that insist ("make sure"). |
 | 22. "just", "too", degrees (2026-12-04) | "just" before the verb of a request means only: "just tell me the address" is `focus=only`; elsewhere "just" is a filler or a time word ("just now": `time`). "too" before a describing word is a degree, not an addition. A property with a degree gets its own wire: "too expensive" is `property=$p1`, `@p1 semantic-goal.info concept="expensive" degree=excess`; "very small" is `degree=high`. "I hope" is `attitude=hope`, like "hopefully". A nuance goes on the wire it is meant for, also when the syntax ties the word elsewhere ("vegetarian food only": `focus=only` on the food). |
 | 23. Linking words and relations (owner, 2026-12-04 21:45) | No linking word is a key: every link is a standard role, chosen by meaning ("of", "in", "for", "with", "on", "by", "as", "like", "at", "to", "about", "over", "through"). Order and position become a fixed `relation` value on the thing's wire; the role stays standard. "Keep it until Friday": `@g1 semantic-goal.task concept="keep" agent=assistant theme=$q1 time=$i1`, `@i1 semantic-goal.info concept="friday" relation=until`. "between the station and the park": `location=$i2`, `@i2 semantic-goal.info relation=between theme=$q1 theme=$q2`. "on Friday", "at the station" need no relation: `time="friday"`, `location="station"`. Before, after, until, since and during are `time`; a position word is `location`, or `time` when it says a time ("within 2 days"); "the difference between A and B" is `theme`, still with `relation=between`. "without" and "unless" give `polarity=negative` to the thing or the condition ("coffee without sugar": `accompanier=$i1`, `@i1 … concept="sugar" polarity=negative`). Roles added for this: `whole` ("one of the actors"), `unit` ("8 ounces of milk": `concept="milk" quantity=8 unit="ounce"`), `rate` (was `per`), `standard` (was `than`), `concession` ("although", "despite"), `exception` ("except"). |
+| 24. The unseen reply (owner, 2026-12-07) | When a request follows another request with no `response` text between them, the assistant's reply is in no text of the session. A "this", "that", "these", "those" with nothing before it in the turn points at that reply: an undecided reference (`@q1 semantic-goal.query concept="this"`), never a thing of the earlier turn; "it" may take it up again. A reaction is about the reply, written as the reply to be found: `topic=$q1`, `@q1 semantic-goal.query possessor=assistant`. A thing taken up from an earlier turn is `query` in the new goal, and the earlier request is not copied in or linked. |
+| 25. Pasted material (2026-12-07) | Material the user hands over (an essay, a story, a script, a table) is one attachment, not the user's statements (settled case 8). It is found by layout and function words: a lead that points forward ("the following", "below", a colon after "this", "these", "here", a separator line), a message laid out as a script, a long quotation inside a sentence. Headings and labels with no verb ("Task:", "[Slide 3]") are no goals (case 7). |
+| 26. The 20 wire types (owner, 2026-12-07) | How the rules recognise each type: the table below. A type stays even if today's data rarely shows it. |
+
+### How each type is recognised
+
+The rules (`strategies/goal-rules/acts.mjs`, cue table `worlds/en.goal/acts.sop`) look at cue words (discourse words,
+function words, common verbs; never a noun or a describing word of a particular thing), at the opening words of a
+piece, at the start of a turn, and at the texts before it in the session. The first six types come from the mood of
+the clause (`worlds/en.goal/decisions.sop`).
+
+| Type | Recognised by |
+| --- | --- |
+| `info` | A statement that no rule below claims. |
+| `profile` | A statement in the present, with no aspect and no modality, whose subject is the user ("I'm vegetarian", "I live in Rome") or a thing of the user ("my boss is Ana"). |
+| `preference` | The user's verb "prefer"; "like", "love", "enjoy", "hate", "dislike" in a plain statement ("I hate long emails"). |
+| `constraint` | A negated or limited request, a scope ("from now on"), a role given to the addressee ("You are a …"), "make sure"/"ensure" around a clause about the result. |
+| `desire` | The user's "want", "need", "wish" when the wanted action is the user's own ("I want to learn Spanish"). |
+| `intention` | The user's "plan", "intend", "aim"; the user's future ("I'll …", "I'm going to …") with no condition and nobody it is for. |
+| `opinion` | The user's "think", "believe", "feel", "find" said as a statement; a description said of a pointing word, a reply or an attachment ("this is great"); a hedged description ("I think it's too formal"). |
+| `query`, `task` | A question or a request (cases 18 and 1); a request said as a wish ("I want you to write a poem", "I need a summary") is the request, with the wish as a `desire` wire linked by `given` (its `theme` is the request). |
+| `suggestion` | A request or question that opens with "maybe", "perhaps", "how about", "what about", "why not", "you could", "you might"; the user's "suggest", "recommend" in a statement. |
+| `commitment` | The user's "promise", "swear", "guarantee", "offer"; the user's future for the addressee ("I'll send you the file"); "let me check", "let me see". |
+| `declaration` | The user's "accept", "cancel", "decline", "confirm", "approve", "refuse", "withdraw", "quit", "declare", "forgive", "resign" in the plain present, not negated. |
+| `answer` | After a response that asked something, or after an unseen reply: "yes", "no" or a short thing said alone at the start of the turn. Points back: `topic` is that question (or the reply to be found). |
+| `correction` | A turn after another that opens with "actually", "instead", "I meant", "no, I meant"; the user's "meant". Points back: `topic` is the reply, or the user's latest earlier request. |
+| `agreement` | "yes", "yeah", "sure", "exactly", "correct" said alone; "sounds good", "that works", "go ahead"; the user's "agree"; "that's correct", "that's right". Points back. |
+| `disagreement` | "no", "nope" said alone; "not that …"; the user's "disagree" or a negated "agree"; "that's wrong". Points back. |
+| `acknowledgement` | "ok", "okay", "alright", "understood", "noted" said alone; "got it", "I see", "makes sense". Points back. |
+| `topic` | A piece that opens with "by the way", "btw", "anyway", "back to", "speaking of", "moving on", "on another note": a wire of its own before the goal, `topic` naming that goal. |
+| `expressive` | A greeting, thanks, apology or other reaction word ("thanks", "great"); after an unseen reply its `topic` is the reply. |
+| `attachment` | Material handed over (case 25). |
+| Key `mood=hypothetical` | A clause in a piece that opens with "suppose", "imagine", "what if", "pretend", "assume". |
+| Key `speaker` | A statement whose verb is one of saying ("say", "tell", "claim", "state", "mention", "report", "write") and whose subject is not the user: the reported clause is the goal, with `speaker` = the one who said it (`speaker=$q1`, or `speaker=assistant` for "you said"). |
 
 ## Questions
 
