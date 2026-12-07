@@ -10,7 +10,7 @@
 // trained scorer that will replace those choices. The word lists are function words and common verbs only.
 import {piecesOf} from './pieces.mjs'
 import {convertPiece} from './clauses.mjs'
-import {bindReferences} from './references.mjs'
+import {bindReferences, nodesOf} from './references.mjs'
 import {typeAndLink} from './links.mjs'
 import {writeGoal} from './write.mjs'
 
@@ -36,15 +36,26 @@ export const goalRules = {
       memory.parts.push(part)
       text.units.push(...convertPiece(memory, part, piece))
     }
+    // Session rule (step 3): in a response the speaker is the assistant and the one addressed is the user, so the
+    // tables' "I" (the speaker) and "you" (the addressee), and the doer of a request, change places.
+    if (role === 'response') for (const unit of text.units) for (const n of nodesOf(unit.node)) for (const slot of n.slots) {
+      const v = slot[1]
+      if (v.atom === 'user' || v.atom === 'assistant') slot[1] = {...v, atom: v.atom === 'user' ? 'assistant' : 'user'}
+    }
     // Pass 2: references, in the order of the text.
     bindReferences(memory, text)
     // Pass 3: types and links.
     const goals = typeAndLink(memory, text)
-    return goals.map(goal => {
+    const written = goals.map(goal => {
       try { return {kind: goal.kind, sop: writeGoal(memory, goal)} } catch (error) {
         memory.stats.writeErrors = (memory.stats.writeErrors ?? 0) + 1
         return {kind: goal.kind, sop: `@g1 semantic-goal.${goal.kind}`, error: error.message}
       }
     })
+    // What the session rules change in earlier goals (a corrected value, a filled question) takes effect once this
+    // text's goals are written, so they show the earlier goal as it was said (session-rules.mjs).
+    for (const update of memory.updates ?? []) update()
+    memory.updates = []
+    return written
   }
 }

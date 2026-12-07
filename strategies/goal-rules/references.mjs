@@ -257,7 +257,8 @@ function bindOne(memory, n) {
   const source = choice.value
   n.concept = source.concept
   n.copiedFrom = source
-  n.slots = [...source.slots.filter(([k]) => k !== 'quantity'), ...n.slots]
+  // A describing word said with "one" replaces the copied one ("the blue car" … "a red one": a red car, not blue).
+  n.slots = [...source.slots.filter(([k]) => k !== 'quantity' && !(DESCRIPTIVE.has(k) && n.slots.some(([own]) => own === k))), ...n.slots]
 }
 
 function continueFragment(memory, unit) {

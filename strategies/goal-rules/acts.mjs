@@ -19,6 +19,7 @@ import {readFileSync} from 'node:fs'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {isClass, one, readTable, tables, usageOf, degreeOf} from '../../lib/goal-words.mjs'
 import {count, drop, has, node, put, resolved} from './decisions.mjs'
+import {CONTINUING} from './session-rules.mjs'
 
 const rows = readTable(readFileSync(new URL('../../worlds/en.goal/acts.sop', import.meta.url), 'utf8'))
 const byWord = new Map(rows.filter(r => one(r, 'word')).map(r => [one(r, 'word'), r]))
@@ -136,7 +137,7 @@ export function actOf(memory, text, unit, kind, firstOfTurn) {
   }
   // An answer: a short thing said alone, not asked, at the start of a turn that follows a question of the assistant
   // (a response that asked, or an unseen reply).
-  if (firstOfTurn && unit.kind === 'thing' && !unit.question && (asked || text.afterUnseenReply) && lowerWords(unit.part.text).length <= 4) {
+  if (firstOfTurn && unit.kind === 'thing' && !unit.question && (asked || text.afterUnseenReply) && lowerWords(unit.part.text).length <= 4 && !CONTINUING.has(lowerWords(unit.part.text)[0])) {
     out.kind = 'answer'
     return finish(memory, text, unit, out, reply, previous)
   }
@@ -172,12 +173,17 @@ function wish(memory, unit, n, kind, out) {
   count(memory, 'indirectRequests')
 }
 
+const asking = g => g.mood === 'question' || g.kind === 'query' && g.node.slots.some(([, v]) => v.atom === 'asked')
 /** The earlier turn a backward type completes, as `topic`. */
 function finish(memory, text, unit, out, reply, previous) {
   if (!BACKWARD.has(out.kind) && !(out.kind === 'opinion' && out.back)) return out
   if (out.back === 'theme') return out   // the reply is already its theme (an outside reference)
   if (text.afterUnseenReply) out.back = 'unseen'
-  else if (reply?.length) out.back = reply.at(-1)
+  // An answer completes the latest question of the response; an agreement or a disagreement its last proposal (a
+  // question, a suggestion, an offer); the others its latest goal (session rules, step 3).
+  else if (reply?.length) out.back = out.kind === 'answer' ? reply.filter(asking).at(-1) ?? reply.at(-1)
+    : out.kind === 'agreement' || out.kind === 'disagreement' ? reply.filter(g => asking(g) || g.kind === 'suggestion' || g.kind === 'commitment').at(-1) ?? reply.at(-1)
+    : reply.at(-1)
   else if (out.kind === 'correction') out.back = memory.goals.filter(g => g.role === 'request' && g.turn < text.turn && g.kind !== 'expressive' && g.kind !== 'attachment').at(-1) ?? null
   return out
 }

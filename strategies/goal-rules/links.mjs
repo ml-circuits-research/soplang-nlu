@@ -11,6 +11,7 @@ import {one, tables} from '../../lib/goal-words.mjs'
 import {count, decide, node, put, resolved} from './decisions.mjs'
 import {nodesOf} from './references.mjs'
 import {actOf, STATEMENT_KINDS} from './acts.mjs'
+import {applySessionRules} from './session-rules.mjs'
 
 // What a request takes into account by `given` besides rules and attachments: what the user stated, about the world or
 // about themselves (schemas/semantic-goal/schema.sop, key given).
@@ -106,6 +107,8 @@ export function typeAndLink(memory, text) {
       index: memory.goals.length, given: [], depends: [], unit, desire: act.desire, back: act.back}
     root.isGoal = goal
     if (root !== unit.node) root.type = kind
+    // Session rules: an answer fills the open question, a correction replaces a value (session-rules.mjs).
+    applySessionRules(memory, text, goal)
     if (text.role !== 'request') root.speaker = text.role === 'response' ? 'assistant' : 'system'
     if (act.desire) { act.desire.home = goal; act.desire.isDesire = true }
     typeNodes(goal)

@@ -1,0 +1,167 @@
+# The syntax circuit of every part of the invented sessions of sessions.mjs, as the spaCy
+# reader (strategies/spacy, en_core_web_trf, CPU) wrote it. Written by read-session-syntax.mjs; each block starts with "> "
+# and the part's text. A part the reader could not read has no wires.
+
+> Find me a flight to Rome.
+@c1 syntax.clause form=imperative verb="Find" complement=$n1 complement=$n2
+@n1 syntax.nominal head="me"
+@n2 syntax.nominal dependent="a" head="flight"
+@r1 syntax.relation marker="to" from=$n2 to=$n3
+@n3 syntax.nominal head="Rome"
+
+> Which day do you want to fly?
+@n1 syntax.nominal dependent="Which" head="day"
+@c1 syntax.clause form=interrogative auxiliary="do" verb="want" complement=$n1 subject=$n2
+@n2 syntax.nominal head="you"
+@r1 syntax.relation marker="to" from=$c1 to=$c2
+@c2 syntax.clause form=nonfinite verb="fly"
+
+> Tuesday.
+@n1 syntax.nominal head="Tuesday"
+@c1 syntax.clause form=fragment complement=$n1
+
+> Book the hotel near the station.
+@c1 syntax.clause form=imperative verb="Book" complement=$n1
+@n1 syntax.nominal dependent="the" head="hotel"
+@r1 syntax.relation marker="near" from=$n1 to=$n2
+@n2 syntax.nominal dependent="the" head="station"
+
+> Do you want breakfast?
+@c1 syntax.clause form=interrogative auxiliary="Do" verb="want" subject=$n1 complement=$n2
+@n1 syntax.nominal head="you"
+@n2 syntax.nominal head="breakfast"
+
+> No.
+@c1 syntax.clause form=fragment discourse="No"
+
+> Book a table for two on Monday.
+@c1 syntax.clause form=imperative verb="Book" complement=$n1
+@n1 syntax.nominal dependent="a" head="table"
+@r1 syntax.relation marker="for" from=$n1 to=$n2
+@n2 syntax.nominal head="two"
+@r2 syntax.relation attachment=ambiguous marker="on" from=$c1 to=$n3
+@n3 syntax.nominal head="Monday"
+
+> No, I meant Tuesday.
+@c1 syntax.clause form=declarative discourse="No" verb="meant" subject=$n1 complement=$n2
+@n1 syntax.nominal head="I"
+@n2 syntax.nominal head="Tuesday"
+
+> Plan a trip to Rome.
+@c1 syntax.clause form=imperative verb="Plan" complement=$n1
+@n1 syntax.nominal dependent="a" head="trip"
+@r1 syntax.relation marker="to" from=$n1 to=$n2
+@n2 syntax.nominal head="Rome"
+
+> Rome is lovely in spring.
+@n1 syntax.nominal head="Rome"
+@c1 syntax.clause form=declarative verb="is" modifier="lovely" subject=$n1
+@r1 syntax.relation marker="in" from=$c1 to=$n2
+@n2 syntax.nominal head="spring"
+
+> Should I look for flights in May?
+@c1 syntax.clause form=interrogative auxiliary="Should" verb="look" subject=$n1
+@n1 syntax.nominal head="I"
+@r1 syntax.relation marker="for" from=$c1 to=$n2
+@n2 syntax.nominal head="flights"
+@r2 syntax.relation attachment=ambiguous marker="in" from=$c1 to=$n3
+@n3 syntax.nominal head="May"
+
+> Sounds good.
+@c1 syntax.clause form=declarative verb="Sounds" modifier="good"
+
+> What is the weather in Paris today?
+@n1 syntax.nominal head="What"
+@c1 syntax.clause form=interrogative verb="is" modifier="today" complement=$n1 subject=$n2
+@n2 syntax.nominal dependent="the" head="weather"
+@r1 syntax.relation marker="in" from=$n2 to=$n3
+@n3 syntax.nominal head="Paris"
+
+> And for tomorrow?
+@c1 syntax.clause form=fragment discourse="And"
+@r1 syntax.relation marker="for" from=$c1 to=$n1
+@n1 syntax.nominal head="tomorrow"
+
+> Draw a blue car.
+@c1 syntax.clause form=imperative verb="Draw" complement=$n1
+@n1 syntax.nominal dependent="a" dependent="blue" head="car"
+
+> And a red one.
+@c1 syntax.clause form=fragment discourse="And" complement=$n1
+@n1 syntax.nominal dependent="a" dependent="red" head="one"
+
+> I am vegetarian.
+@n1 syntax.nominal head="I"
+@c1 syntax.clause form=declarative verb="am" modifier="vegetarian" subject=$n1
+
+> I prefer quiet places.
+@n1 syntax.nominal head="I"
+@c1 syntax.clause form=declarative verb="prefer" subject=$n1 complement=$n2
+@n2 syntax.nominal dependent="quiet" head="places"
+
+> Suggest a restaurant in Rome.
+@c1 syntax.clause form=imperative verb="Suggest" complement=$n1
+@n1 syntax.nominal dependent="a" head="restaurant"
+@r1 syntax.relation marker="in" from=$n1 to=$n2
+@n2 syntax.nominal head="Rome"
+
+> My sister Anna lives in Rome.
+@n1 syntax.nominal dependent="My" head="sister"
+@n2 syntax.nominal head="Anna"
+@c1 syntax.clause form=declarative verb="lives" subject=$n1
+@r2 syntax.relation marker="in" from=$c1 to=$n3
+@n3 syntax.nominal head="Rome"
+@r1 syntax.relation from=$n1 to=$n2
+
+> She said that the villain was angry.
+@n1 syntax.nominal head="She"
+@c1 syntax.clause form=declarative verb="said" subject=$n1
+@r1 syntax.relation marker="that" from=$c1 to=$c2
+@n2 syntax.nominal dependent="the" head="villain"
+@c2 syntax.clause form=declarative verb="was" modifier="angry" subject=$n2
+
+> What does she do there?
+@n1 syntax.nominal head="What"
+@c1 syntax.clause form=interrogative auxiliary="does" verb="do" modifier="there" complement=$n1 subject=$n2
+@n2 syntax.nominal head="she"
+
+> Write a short poem about the sea.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal dependent="a" dependent="short" head="poem"
+@r1 syntax.relation marker="about" from=$n1 to=$n2
+@n2 syntax.nominal dependent="the" head="sea"
+
+> I love it.
+@n1 syntax.nominal head="I"
+@c1 syntax.clause form=declarative verb="love" subject=$n1 complement=$n2
+@n2 syntax.nominal head="it"
+
+> Make it longer.
+@c1 syntax.clause form=imperative verb="Make" modifier="longer" complement=$n1
+@n1 syntax.nominal head="it"
+
+> Explain how vaccines work.
+@c1 syntax.clause form=imperative verb="Explain"
+@c2 syntax.clause form=declarative modifier="how" verb="work" subject=$n1
+@n1 syntax.nominal head="vaccines"
+@r1 syntax.relation from=$c1 to=$c2
+
+> Ok, how long does immunity last?
+@c1 syntax.clause form=interrogative discourse="Ok" modifier="how" modifier="long" auxiliary="does" verb="last" subject=$n1
+@n1 syntax.nominal head="immunity"
+
+> Write three slogans for a bakery.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal dependent="three" head="slogans"
+@r1 syntax.relation marker="for" from=$n1 to=$n2
+@n2 syntax.nominal dependent="a" head="bakery"
+
+> Do not use the word bread.
+@c1 syntax.clause form=imperative auxiliary="Do" negation="not" verb="use" complement=$n1
+@n1 syntax.nominal dependent="the" dependent="word" head="bread"
+
+> Write each slogan in one line.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1
+@n1 syntax.nominal dependent="each" head="slogan"
+@r1 syntax.relation attachment=ambiguous marker="in" from=$c1 to=$n2
+@n2 syntax.nominal dependent="one" head="line"
