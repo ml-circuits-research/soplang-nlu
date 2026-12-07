@@ -8,7 +8,7 @@
 //   A constraint stays in force until a constraint with the same concept, polarity and role keys replaces it.
 //   An expressive is about the latest goal of an earlier request (decision "expressive-topic").
 import {actHint} from './hints.mjs'
-import {one, tables} from '../../lib/goal-words.mjs'
+import {one, tables, usageOf} from '../../lib/goal-words.mjs'
 import {count, decide, node, put, resolved} from './decisions.mjs'
 import {nodesOf} from './references.mjs'
 import {actOf, STATEMENT_KINDS} from './acts.mjs'
@@ -48,6 +48,22 @@ function kindOf(unit, sameTextStatements) {
   const facts = {...unit.flags, same_text_statements: sameTextStatements}
   const row = tables.kinds.find(r => one(r, 'mood') === unit.mood && (r.attrs.when ?? []).every(c => facts[c]))
   return row ? one(row, 'kind') : 'info'
+}
+/**
+ * A short exclamation ("Oo!", "Wow!", "Interesting!"): a piece of at most three words that ends with "!", whose word is
+ * no verb by its usage, is a reaction (expressive), not a request to do it (official run 2026-12-07: "Oo!" read as a
+ * task). An imperative of a verb ("Stop!", "Help me!") stays a request. The doer the imperative gave is removed.
+ */
+function exclamation(unit) {
+  if (unit.kind === 'attachment' || !unit.node || !/!\s*$/u.test(unit.part.text)) return false
+  const words = unit.part.text.match(/[\p{L}\p{N}']+/gu) ?? []
+  if (!words.length || words.length > 3) return false
+  const n = unit.node, concept = (n.concept ?? '').toLowerCase()
+  if (!concept || n.slots.some(([k, v]) => k !== 'agent' && (v.node || v.word))) return false
+  const use = usageOf(concept)
+  if ((use.verb ?? 0) > Math.max(use.noun ?? 0, use.adjective ?? 0, use.adverb ?? 0)) return false
+  n.slots = n.slots.filter(([k]) => k !== 'agent'); n.tense = null; n.modality = null
+  return true
 }
 const keepsTense = mood => tables.moods.some(r => one(r, 'mood') === mood && one(r, 'tense') === 'yes')
 
@@ -105,7 +121,7 @@ export function typeAndLink(memory, text) {
     // A heading or label with no verb ("Task:", "[Slide 3]") is no goal (settled case 7).
     if (unit.part.heading && (unit.kind === 'thing' || unit.kind === 'fragment' || unit.kind === 'expressive')) { count(memory, 'headingsDropped'); continue }
     const sameText = goals.some(g => STATED.has(g.kind))
-    let kind = kindOf(unit, sameText)
+    let kind = exclamation(unit) ? 'expressive' : kindOf(unit, sameText)
     // The types beyond the first six, by cue words and position (acts.mjs).
     const firstInPiece = !goals.some(g => g.unit.part === unit.part && g.unit.kind !== 'expressive')
     const firstOfTurn = !goals.some(g => g.kind !== 'expressive' && g.kind !== 'acknowledgement' && g.kind !== 'agreement')

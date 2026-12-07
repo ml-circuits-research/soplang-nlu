@@ -47,3 +47,13 @@ test('fix 4: a list label opening a sentence is cut off as a heading; what follo
   const ie = piecesOf('Italicize at least 2 sections, i.e. *italic text section*. Do not use commas.')
   assert.deepEqual(ie.map(p => p.attachment ? 'attachment' : p.text), ['Italicize at least 2 sections, i.e.', 'attachment', 'Do not use commas.'])
 })
+
+test('fix 5: a short exclamation whose word is no verb ("Wow!") is a reaction, not a task; "Stop!" stays a request', async () => {
+  // The readings brainVSS gives these pieces (an imperative clause of one word).
+  const syntax = new Map([['Wow!', '@x0 syntax.clause form=imperative verb="Wow"'], ['Stop!', '@x0 syntax.clause form=imperative verb="Stop"']])
+  const session = await createGoalSession({strategy: goalRules, reader: stubReader(syntax)})
+  const {goals} = await session.send({role: 'request', text: 'Wow! Stop!'})
+  assert.match(goals[0].sop, /^@g1 semantic-goal\.expressive concept="wow"/iu)
+  assert.doesNotMatch(goals[0].sop, /agent=/u)
+  assert.match(goals[1].sop, /^@g1 semantic-goal\.task concept="stop" agent=assistant/u)
+})
