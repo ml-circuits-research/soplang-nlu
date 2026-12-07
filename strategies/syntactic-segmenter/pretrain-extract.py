@@ -1,11 +1,12 @@
 """Step 1 of the pretraining corpus of syntacticSegmenter (plan step 9): plain documents from permissive sources already
 on disk, with every source id that an evaluation or a real-text set uses left out. Run with python -I and PyArrow
-(the sop-to-action knowledge-venv has it). The documents are then cut, tokenised and filtered by evaluation text by
+(the project's Python, ~/nlp-venv, has it). The documents are then cut, tokenised and filtered by evaluation text by
 pretrain-corpus.mjs.
 
 Sources (all read locally from Parquet; nothing is downloaded and no dataset script is run):
   wildchat  WildChat-1M (allenai, revision 7d6490e, ODC-BY 1.0), all 14 shards: every English user and assistant turn of
-            a conversation that is English, not toxic, not redacted. Checksums against the Hugging Face tree.
+            a conversation that is English, not toxic, not redacted. Checksums against the Hugging Face tree. Read from
+            .local-data/sources/wildchat/ (the shards and tree.json; .local-data/sources/README.md), or SOP_NLU_WILDCHAT.
   oasst2    OpenAssistant oasst2 (Apache-2.0), train split only: every English message not deleted, of a tree with no
             message held by an evaluation or real-text set.
   gsm8k     GSM8K main (MIT), train split only: question and answer (calculator annotations <<...>> removed).
@@ -18,7 +19,7 @@ Left out by source id (whole conversation / tree / row):
     (webmeet-dataset nlu/, syntax/train/general/real-*; soplang-nlu eval-results/*official*, *benchmark*,
     *public-prompts*, *real-segments-dev*, 2026-12-05-qa-formaliser): the measured real segments come from these turns.
 
-  python -I pretrain-extract.py --out .local-data/segmenter-pretrain/docs
+  ~/nlp-venv/bin/python -I strategies/syntactic-segmenter/pretrain-extract.py --out .local-data/segmenter-pretrain/docs
 Output: <out>/<source>.jsonl rows {src, group, id, role, text}; <out>/extract-stats.json.
 """
 import argparse, hashlib, json, os, re, sys, time
@@ -28,7 +29,7 @@ import pyarrow.parquet as pq
 HERE = Path(__file__).resolve().parent
 NLU = HERE.parents[1]
 DATA = NLU.parent / 'webmeet-dataset'
-WILDCHAT = NLU.parent / 'sop-to-action/.cache/wildchat-source'
+WILDCHAT = Path(os.environ.get('SOP_NLU_WILDCHAT') or NLU / '.local-data/sources/wildchat')
 REAL = NLU / '.local-data/official/real-import'
 
 HEX = re.compile(r'(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])')

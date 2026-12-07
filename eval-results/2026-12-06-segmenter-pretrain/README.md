@@ -187,7 +187,7 @@ To rebuild the corpus (about 8 min, CPU):
 
 ```sh
 O=.local-data/segmenter-pretrain
-/home/salboaie/work/sopworlds/sop-to-action/.cache/knowledge-venv/bin/python -I strategies/syntactic-segmenter/pretrain-extract.py --out $O/docs
+~/nlp-venv/bin/python -I strategies/syntactic-segmenter/pretrain-extract.py --out $O/docs   # WildChat from .local-data/sources/wildchat
 node strategies/syntactic-segmenter/pretrain-corpus.mjs --docs=$O/docs --out=$O/corpus --shards=8
 rm $O/docs/*.jsonl       # the extracted documents are only an intermediate step
 ```
