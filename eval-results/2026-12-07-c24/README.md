@@ -103,3 +103,12 @@ Not run for c24. `tests/benchmark/syntax/official/read-v4.mjs` deletes `SOP_NLU_
 | `results-c24.md`, `results-c24.json` | official v3 table: c23 and c24, alone and combVSS, spaCy |
 | `compare-c24-alone.txt`, `compare-c24-ens.txt` | fixed and broken counts, c23 → c24 |
 | `compare-cats.mjs`, `compare-cats-alone.md`, `compare-cats-ens.md` | per targeted category |
+
+
+## Coordinator's install decision (2026-12-07 14:10)
+
+The strategies are measured and installed separately (owner decision 2026-12-06), so the bar is applied per strategy:
+brainVSS alone with c24 is clearly better on normal text (+1.1 points, 204 fixed / 149 broken; 21-40 words +5.5,
+41+ words +10.7) with NLU equal within noise (16 / 17), so `current` → `v24-ka-c24-slim`. combVSS with c24 ties on
+normal text and loses 10 NLU messages, so combVSS keeps c23 through its own link `combvss-current`
+(`strategies/combvss/index.mjs`). Why the chooser loses NLU with c24 is an open question for the next round.

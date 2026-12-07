@@ -44,3 +44,9 @@ spaCy 92.1% / 86.9%). Fresh-draw results: [official benchmark](../../docs/valida
 CPU workers and is the slowest of the four (about 1 s median per text on one thread).
 
 Test: `tests/combvss.test.mjs` (the switch logic with a fake worker, and a smoke read with the installed models).
+
+**Its own model link (2026-12-07).** Each strategy installs the brainVSS model that is best for it. combVSS reads
+`SOP_NLU_COMBVSS_MODEL`, else `SOP_NLU_BRAINVSS_MODEL` (evaluation runs), else `.local-data/brainvss/model/combvss-current`,
+else brainVSS's `current`. Now `combvss-current` → `v20-ka-c23-slim` (official v3: NLU 97.2%, normal text 89.1%), while
+brainVSS alone uses c24. c24 inside combVSS tied on normal text (112 fixed / 112 broken) and lost NLU (2 / 12):
+`eval-results/2026-12-07-c24/README.md`.
