@@ -41,8 +41,9 @@ export function alignHints(text, records) {
     })
     r.words.forEach((w, k) => {
       const i = map[k]; if (i < 0) return
-      const [t, p] = r.ref[k]
-      out[i] = {act: r.act[k], person: r.person[k], ref: [typeof t === 'number' ? map[t] ?? -1 : t, p]}
+      // a record may leave a word without a hint (null), e.g. the oracle hints of an evaluation
+      const [t, p] = r.ref[k] ?? []
+      out[i] = {act: r.act[k] ?? null, person: r.person[k] ?? null, ref: r.ref[k] ? [typeof t === 'number' ? map[t] ?? -1 : t, p] : null}
     })
   }
   return out

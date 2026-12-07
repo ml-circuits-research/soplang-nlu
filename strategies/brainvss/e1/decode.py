@@ -155,6 +155,12 @@ class Reader:
             crole = torch.as_tensor(ch.astype(np.float32))
         elif m.ctx_roles:
             crole = torch.as_tensor(self.CT.channel(*self.ctagger, [(list(words), [gap_atom(gaps[q]) for q in range(n + 1)])])[0].astype(np.float32))
+        # evaluation only: a channel given from outside for this message (worker.py SOP_NLU_BRAINVSS_CHANNELS, e.g. one
+        # computed from a gold circuit for a ceiling measurement), else the segmenter's
+        if crole is not None and getattr(self, 'channel_override', None) is not None:
+            ch = self.channel_override(list(words))
+            if ch is not None and ch.shape == tuple(crole.shape):
+                crole = torch.as_tensor(ch)
         self.crole = crole
         gv = {'': 0}; gb, ga = [], []
         for q in range(n + 1):

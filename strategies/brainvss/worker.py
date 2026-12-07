@@ -51,6 +51,27 @@ def main():
     if os.environ.get('SOP_NLU_BRAINVSS_BRANCH_ATOMS', '0') == '1': R.branch_atoms = True
     if valid: set_valid(valid)                                                             # decode.py --valid-rules
     if R.parity2: R.end_open = True
+    # evaluation only (eval-results/2026-12-07-oracle-hints): SOP_NLU_BRAINVSS_CHANNELS=<jsonl of {words, channel}> replaces
+    # the segmenter's word-role channel of a message whose words are those of a line, or a contiguous run of them (a part
+    # of a long piece read in parts gets the rows of its words); every other message keeps the segmenter's channel
+    gold = os.environ.get('SOP_NLU_BRAINVSS_CHANNELS')
+    if gold:
+        import numpy as np
+        table = [json.loads(l) for l in open(gold) if l.strip()]
+        log = os.environ.get('SOP_NLU_BRAINVSS_CHANNELS_LOG')     # one line per message: replaced or not, and its words
+        def override(words):
+            n = len(words); hit = None
+            for r in table:
+                W = r['words']
+                for s in range(len(W) - n + 1):
+                    if W[s:s + n] == words:
+                        hit = np.zeros((n + 1, len(r['channel'][0])), np.float32); hit[:n] = np.asarray(r['channel'][s:s + n], np.float32)
+                        break
+                if hit is not None: break
+            if log:
+                with open(log, 'a') as f: f.write(json.dumps({'replaced': hit is not None, 'words': n, 'text': ' '.join(words)[:80]}) + '\n')
+            return hit
+        R.channel_override = override
 
     def read(words, gaps, post, beam, reuse=True):
         """R.read; a reading that reaches a dead end ('no finished reading': a wire left with two stars at a single-valued
