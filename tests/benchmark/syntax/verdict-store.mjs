@@ -70,12 +70,16 @@ const linesOf = (store, text, core) => store.history.get(text + '\0' + core) ?? 
  * `store` (from readStore, with these texts at least) is updated.
  * @returns {file, written, duplicates, conflicts: [{text, core, before, now}]}
  */
+export const MAX_FILE_BYTES = 25_000_000
+
 export function writeVerdicts(lines, {run, store = null, dir = STORE_DIR, dryRun = false, supersede = null}) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(run)) throw Error('A run name is made of letters, digits, ".", "_" and "-": ' + run)
   store ??= readStore({texts: new Set(lines.map(line => line.text)), dir})
-  let name = run + '.jsonl'
-  for (let k = 2; existsSync(join(dir, name)); k++) name = `${run}.${k}.jsonl`
-  const out = [], conflicts = []
+  // A file of the store stays under MAX_FILE_BYTES (GitHub refuses files over 100 MB): a large run is written as several
+  // files, each with a free name.
+  const used = new Set(), freeName = () => { let n = run + '.jsonl'; for (let k = 2; existsSync(join(dir, n)) || used.has(n); k++) n = `${run}.${k}.jsonl`; used.add(n); return n }
+  let name = freeName(), bytes = 0
+  const out = [], conflicts = [], files = new Map()
   let duplicates = 0
   for (const line of lines) {
     if (!line) continue
@@ -84,11 +88,14 @@ export function writeVerdicts(lines, {run, store = null, dir = STORE_DIR, dryRun
     const replaces = before.length && supersede ? supersede(line, before) : null
     if (before.length) conflicts.push({text: line.text, core: line.core, before: before.map(o => ({verdict: o.verdict, grade: o.grade, judge: o.judge, file: o.file})), now: {verdict: line.verdict, grade: line.grade, judge: line.judge, file: name, supersedes: replaces}})
     const row = {...line, run: line.run ?? run, ...replaces ? {supersedes: replaces} : {}}
+    const size = Buffer.byteLength(JSON.stringify(row)) + 1
+    if (bytes && bytes + size > MAX_FILE_BYTES) { name = freeName(); bytes = 0 }
+    bytes += size
     addToRegistry(store, row, name)
-    out.push(row)
+    out.push(row); if (!files.has(name)) files.set(name, []); files.get(name).push(row)
   }
-  if (out.length && !dryRun) writeJsonl(join(dir, name), out)
-  return {file: out.length ? name : null, written: out.length, duplicates, conflicts}
+  if (out.length && !dryRun) for (const [file, rows] of files) writeJsonl(join(dir, file), rows)
+  return {file: out.length ? [...files.keys()][0] : null, files: [...files.keys()], written: out.length, duplicates, conflicts}
 }
 
 // ---- evaluation-only texts: verdicts kept, never a variant in a CSV
