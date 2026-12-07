@@ -6,7 +6,8 @@
 #               passive; person = the thing is the user, the assistant or a person pronoun; clause = the thing is
 #               a clause; name = the thing is a proper name (a person or a place: not decided, the first may= is
 #               taken and the decision logged); clause_theme = a clause and the verb has no other theme; after_verb = the clause comes after the verb; event = the word joins a thing to an action ("remind me of X"); time_word = the thing is a deictic time adverb (words.sop); time_value = the thing says a time by the tables (a deictic time adverb, a date written with an ordinal) or is a number with a unit ("within 2 days"); plain = the thing has no
-#               number word; quantity = the thing has a number word);
+#               number word; quantity = the thing has a number word; thing_host = the word joins a thing to a described
+#               thing, not to an action; partitive = that described thing is only an amount, "some of the X");
 #   polarity=V  the thing or the clause it opens gets this polarity: asked ("check if…"), negative ("without sugar",
 #               "unless it rains");
 #   may=R       a role the word can have when it is not decided: the candidates of the decision point "role of a
@@ -45,16 +46,20 @@
 @en.goal.link.to.person en.goal.linking word="to" when=person role=recipient
 @en.goal.link.to.name en.goal.linking word="to" when=name may=destination may=recipient
 @en.goal.link.to en.goal.linking word="to" sure=destination
+@en.goal.link.of.partitive en.goal.linking word="of" when=partitive role=whole
 @en.goal.link.of.clause en.goal.linking word="of" when=clause role=topic
 @en.goal.link.of.event en.goal.linking word="of" when=event role=topic
 @en.goal.link.of.plain en.goal.linking word="of" when=plain role=possessor
 @en.goal.link.of en.goal.linking word="of" may=possessor may=theme may=whole
+@en.goal.link.for.clause en.goal.linking word="for" when=clause role=purpose
 @en.goal.link.for.time en.goal.linking word="for" when=time_value role=duration
 @en.goal.link.for en.goal.linking word="for" may=beneficiary may=purpose may=duration may=cause may=time
 @en.goal.link.in en.goal.linking word="in" may=location may=time may=manner may=destination may=duration
+@en.goal.link.on.clause en.goal.linking word="on" when=clause role=topic
 @en.goal.link.on en.goal.linking word="on" may=location may=time may=topic
 @en.goal.link.upon en.goal.linking word="upon" may=location may=time may=topic
 @en.goal.link.at en.goal.linking word="at" may=location may=time
+@en.goal.link.with.thing en.goal.linking word="with" when=thing_host role=property
 @en.goal.link.with en.goal.linking word="with" may=instrument may=accompanier may=manner
 @en.goal.link.without en.goal.linking word="without" may=accompanier may=instrument may=manner polarity=negative
 @en.goal.link.after en.goal.linking word="after" sure=time relation=after

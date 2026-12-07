@@ -1073,7 +1073,7 @@ function nominal(ctx, wire, role, owner, info) {
       if (!inner?.node) continue
       if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
       else {
-        const out = {}, role = linkRole(ctx, marker, {clause: true, clause_theme: false}, out)
+        const out = {}, role = linkRole(ctx, marker, {clause: true, clause_theme: false, thing_host: true}, out)
         if (role) for (const v of decorate([{node: inner.node}], out)) put(n, role, v)
       }
       continue
@@ -1089,7 +1089,7 @@ function nominal(ctx, wire, role, owner, info) {
       continue
     }
     const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
-      time_word: values.some(v => v.word && isClass(v.word, 'time_adverb'))}
+      time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')), thing_host: !n.names.length, partitive: !n.concept && !n.names.length && has(n, 'quantity')}
     facts.time_value = facts.time_word || timeWords(target) || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
     // "one of the cookies": the whole the one is taken from (partitive).
     const out = {}
