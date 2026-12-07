@@ -187,6 +187,9 @@ function bindPronoun(memory, ref) {
     // The entity registry: gender agreement ("he" … "she" never the same entity) and person evidence.
     const entity = memory.registry.entityOf(m.group ? m.group : target?.node ?? m.node)
     if (entity?.gender && (ref.gender && ref.gender !== entity.gender || ref.referent === 'thing')) continue
+    // Round 3, fix 1d: the other way round, an entity taken up by "it" is a thing: "he" and "she" do not take it, and a
+    // person pronoun that nothing else fits is outside the text.
+    if (entity?.thingBy && !entity.person && ref.referent === 'person') continue
     let weight = ROLE[m.role] ?? ROLE.other
     if (singularThey) weight -= SINGULAR_THEY
     const person = m.personLike || m.personHint || (m.group && m.group.every(personValue)) || !!entity?.person || !!(target?.node ?? m.node)?.personEvidence
@@ -198,10 +201,20 @@ function bindPronoun(memory, ref) {
     if (theirs && ours && theirs !== ours && theirs.concept && theirs.concept === ours.concept && m.role === ref.role) weight += PARALLEL
     // Round 2, fix 8: a chain of the same pronoun ("it … it", "she … her") stays on one thing (centering, Grosz, Joshi
     // and Weinstein 1995): an earlier pronoun of the same kind weighs CHAIN more.
-    if (m.node?.kind === 'ref' && sameKind(m.node, ref)) weight += CHAIN
+    // Round 3, fix 1a: a chain does not start from a weak binding: a person pronoun that took a thing with no sign of a
+    // person because no person was there to take ("Her big sister" bound to "the tower") passes nothing on.
+    const chain = m.node?.kind === 'ref' && sameKind(m.node, ref) && !m.node.weakBinding ? CHAIN / 2 ** (ref.part - m.part) : 0
     weight /= 2 ** (ref.part - m.part)
-    candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m, person: !!person})
+    weight += chain
+    candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m, person: !!person, chain})
   }
+  // Round 3, fix 1b: a chain from an earlier sentence does not override a fitting thing of the pronoun's own sentence
+  // ("I would walk the bike and not ride it": the bike, not the tyre the earlier "it" meant). Only for "it" and "they"
+  // said of things; fitting: a thing (no pronoun, no name, no sign of a person) of the same number that is the subject
+  // or the object of a clause of the same sentence.
+  if (ref.referent === 'thing' && candidates.some(c => c.value.part === ref.part && !c.value.group && c.value.node?.kind === 'thing' &&
+    !c.person && c.value.number === ref.number && !c.value.node.names.length && (c.value.role === 'subject' || c.value.role === 'complement')))
+    for (const c of candidates) if (c.chain && c.value.part < ref.part) { c.weight -= c.chain; c.chain = 0 }
   // Fix 5: the latest clause of the same turn before "this"/"that" said alone (not the clause it is in).
   const text0 = memory.currentText
   if (POINTING_ALONE.has(ref.word) && ref.number === 'singular' && text0 && ref.turn === text0.turn) {
@@ -233,6 +246,15 @@ function bindPronoun(memory, ref) {
   if (ref.referent === 'person' && ref.refKind !== 'reflexive') {
     const persons = candidates.filter(c => c.person)
     if (persons.length) candidates.splice(0, candidates.length, ...persons)
+    // Round 3, fix 1e: with no person, only a doer may be the person meant: a subject ("the villain laughed ... he"),
+    // the agent of an action, or a thing a clause describes ("a young man chatting with his hamster", "a lady who
+    // wants ..."). A thing in another role is no person; with no doer the person is outside the text.
+    else {
+      const doers = new Set()
+      for (const e of memory.events.values()) for (const [k, v] of e.slots) if (k === 'agent' && v.node) { doers.add(v.node); const t = resolved(v)?.node; if (t) doers.add(t) }
+      const actor = n => !!n && (doers.has(n) || n.kind === 'thing' && n.slots.some(([k, v]) => k === 'property' && v.node?.kind === 'event'))
+      candidates.splice(0, candidates.length, ...candidates.filter(c => c.value.role === 'subject' || actor(c.value.node) || actor(resolved({node: c.value.node})?.node)))
+    }
   }
   // The segmenter's reference hint (hints.mjs; SOP_GOAL_HINTS): weights, or the decision when the hints decide alone.
   const hinted = refHint(memory, ref, candidates)
@@ -266,11 +288,15 @@ function bindPronoun(memory, ref) {
   // Nothing fits: the reference is outside the text (settled cases 10, 14, 17), and a later pronoun may take it up.
   if (!choice) { ref.undecided = true; ref.outside = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
   const m = choice.value
+  // Round 3, fix 1a: a person pronoun that took a candidate with no sign of a person is a weak binding: it teaches the
+  // registry nothing and starts no chain.
+  if (ref.referent === 'person' && !choice.person && !m.group) ref.weakBinding = true
   // What the binding teaches the registry: "he"/"she" make the entity a person of that gender; "they" a group.
-  {
+  if (!ref.weakBinding) {
     const t = m.group ? m.group : resolved({node: m.node})?.group ?? resolved({node: m.node})?.node
     const e = t && (memory.registry.entityOf(t) ?? (m.group ? memory.registry.add(m.group, {kind: 'group', number: 'plural', person: m.group.every(personValue) ? 'group' : null,
       turn: m.turn, sentence: m.part}) : null))
+    if (e && ref.referent === 'thing' && ref.number === 'singular' && !e.person && !choice.person) e.thingBy ??= ref.word
     if (e && ref.gender) memory.registry.learn(e, {person: 'person', gender: ref.gender, evidence: ref.word})
     else if (e && ref.referent === 'person') memory.registry.learn(e, {person: 'person', evidence: ref.word})
   }

@@ -570,6 +570,9 @@ function timeWords(wire) {
   if ([...deps, ...head].some(w => isClass(w, 'time_adverb'))) return true
   // Round 2, fix 9: a year, a number of four digits from 1000 to 2099 said alone ("in 1978", "since 2020"), is a time.
   if (!deps.length && head.length === 1 && /^(?:1\d|20)\d\d$/u.test(head[0])) return true
+  // Round 3, fix 3a: a clock time ("10:30", "10:30 am", "5 pm") or a decade ("the 90s", "1990s") is a time point.
+  if ([...deps, ...head].some(w => /^\d{1,2}:\d\d(?:[ap]\.?m\.?)?$|^\d{1,2}(?:[:.]\d\d)?[ap]\.?m\.?$|^['’]?(?:1\d|20)?\d0['’]?s$/u.test(w) ||
+    /^[ap]\.?m\.?$/u.test(w) && [...deps, ...head].some(x => /^\d{1,2}(?:[:.]\d\d)?$/u.test(x)))) return true
   return numberOf(head.at(-1) ?? '')?.kind === 'ordinal' && !deps.some(d => isClass(d, 'article'))
 }
 const nominalHas = (n, key) => n.slots.some(([, v]) => v.node && v.node.slots.some(([k, x]) => k === key && x.atom === 'asked'))
@@ -578,6 +581,8 @@ const drop = (n, key) => { n.slots = n.slots.filter(([k]) => k !== key) }
 // The keys of the speaker's nuance (docs/semantic-goal/form.md, settled case 21): a word or run of words.sop or
 // sequences.sop with one of these keys puts the standard value on the wire it bears on.
 const NUANCE = ['focus', 'certainty', 'emphasis', 'attitude']
+/** The degree a degree word gives (words.sop, degree=V: "very" high, "slightly" low, "too" excess), or null. */
+const degreeValue = w => wordRows(w).map(r => one(r, 'degree')).find(Boolean) ?? null
 const nuanceRow = w => wordRows(w).find(r => NUANCE.some(k => one(r, k)))
 function putNuance(n, row) {
   for (const k of NUANCE) if (one(row, k) && !has(n, k)) put(n, k, {atom: one(row, k)})
@@ -605,6 +610,13 @@ function modifiersOf(info, n) {
       continue
     }
     if (isClass(w, 'negation')) continue
+    // Round 3, fix 3b (settled case 22): a degree word right before the describing word the wire says ("is very
+    // stressful", "is too technical") is the wire's degree.
+    const deg = degreeValue(w), nextMod = mods[i + 1]
+    if (deg && nextMod && nextMod.first === m.first + 1 && n.concept && describingWord(nextMod.text) && [lower(nextMod.text), degreeOf(lower(nextMod.text))?.lemma].includes(n.concept)) {
+      if (!has(n, 'degree')) put(n, 'degree', {atom: deg})
+      continue
+    }
     const nuance = nuanceRow(w)
     if (nuance) {
       // An adding word right before a describing word is a degree ("too big"): nothing.
@@ -833,7 +845,10 @@ function copula(info) {
     const degree = degreeOf(describing[0].text)
     e.concept = degree ? degree.lemma : lower(describing[0].text)
     if (degree) put(e, degree.degree, {word: degree.lemma})
-    info.modifiers = info.modifiers.filter(m => m !== describing[0])
+    // Round 3, fix 3b (settled case 22): a degree word right before it ("is very stressful", "is too technical").
+    const before = info.modifiers.find(m => m.first === describing[0].first - 1 && degreeValue(lower(m.text)))
+    if (before) put(e, 'degree', {atom: degreeValue(lower(before.text))})
+    info.modifiers = info.modifiers.filter(m => m !== describing[0] && m !== before)
   } else if (timeWords(comps[0])) {
     // "where I was yesterday night": the complement says when.
     for (const v of convertArg(ctx, comps[0].id, 'complement', null, info)) put(e, 'time', v)
@@ -1057,6 +1072,15 @@ function nominal(ctx, wire, role, owner, info) {
     if (w === '\'s' || w === '’s') { n.possessed = true; continue }
     const degreeWord = degreeOf(w)
     if (degreeWord) { put(n, degreeWord.degree, {word: degreeWord.lemma}); continue }
+    // Round 3, fix 3b (settled case 22): a degree word before a describing word gives that property its own wire with
+    // the degree ("a very short poem": property=$p1, @p1 concept="short" degree=high); before "much" or "many" it is
+    // the degree of the thing counted ("too much fat").
+    const deg = degreeValue(w), nextDep = deps[i + 1]
+    if (deg && nextDep && nextDep.text !== head && rowOf(lower(nextDep.text), 'quantity')) { if (!has(n, 'degree')) put(n, 'degree', {atom: deg}); continue }
+    if (deg && nextDep && describingWord(nextDep.text)) {
+      const p = node('thing', {concept: lower(nextDep.text), sign: 'new', part: part.index, position: nextDep.first})
+      put(p, 'degree', {atom: deg}); put(n, 'property', {node: p}); i++; continue
+    }
     const nuance = nuanceRow(w)
     if (nuance && !(one(nuance, 'focus') === 'addition' && deps[i + 1] && describingWord(deps[i + 1].text))) { putNuance(n, nuance); continue }
     if (isClass(w, 'adverb', 'silent', 'yes') || isClass(w, 'conjunction') || isClass(w, 'auxiliary') || isClass(w, 'relative') || tables.linking.has(w)) { count(memory, 'grammarWordsInNominalDropped'); continue }
@@ -1117,7 +1141,11 @@ function nominal(ctx, wire, role, owner, info) {
   const personLike = n.names.length > 0
   n.personLike = personLike
   const personHint = !personLike && n.slots.some(([k, v]) => k === 'possessor' && v.atom)
-  mention(n, {number: n.plural || (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular', personLike, personHint})
+  // Round 3, fix 1c: a name with no common noun is one thing when its number stands before other words ("Two-year-old
+  // Carisha" ... "her": the number counts the years, not Carisha).
+  // Only when the number does not stand right before the name ("310 MB" stays a count).
+  const counted = !(n.names.length && !n.concept && deps.length && !numberOf(deps.at(-1).text))
+  mention(n, {number: n.plural || counted && (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular', personLike, personHint})
   // A deictic time word stays a word.
   if (!n.names.length && n.concept && isClass(n.concept, 'time_adverb') && !n.slots.length) return [{word: n.concept, node: n, timeWord: true}].map(v => ({word: v.word}))
   return [{node: n}]

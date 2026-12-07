@@ -207,7 +207,8 @@ export function typeAndLink(memory, text) {
 // the earlier request; after a response text, it is about the latest goal of that response; in the first text, none.
 function topicOf(memory, goal, text) {
   const reply = memory.goals.filter(g => g.turn === goal.turn - 1 && g.role === 'response' && g.kind !== 'expressive')
-  if (text.afterUnseenReply) {
+  // Round 3, fix 2a: after a reply the session holds, the reaction is about that reply as a whole, too.
+  if (text.afterUnseenReply || reply.length && reply.at(-1).kind !== 'attachment') {
     decide(memory, 'expressive-topic', [{label: 'unseen reply', value: null}], {rule: 'first', part: goal.unit.part})
     put(goal.node, 'topic', {node: unseenReply(goal)})
     return

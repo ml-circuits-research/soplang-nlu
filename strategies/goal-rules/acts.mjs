@@ -192,9 +192,13 @@ function finish(memory, text, unit, out, reply, previous) {
   if (text.afterUnseenReply) out.back = 'unseen'
   // An answer completes the latest question of the response; an agreement or a disagreement its last proposal (a
   // question, a suggestion, an offer); the others its latest goal (session rules, step 3).
+  // Round 3, fix 2a: with no question or proposal in the reply, the reaction is about the reply as a whole, written as
+  // the thing the assistant said (as after an unseen reply), never a copy of the reply's last goal ("Thanks, that
+  // worked", "Ok, this explains ..." are about the reply, not its last sentence). A reply that is pasted text (an
+  // attachment) stays the topic itself.
   else if (reply?.length) out.back = out.kind === 'answer' ? reply.filter(asking).at(-1) ?? reply.at(-1)
-    : out.kind === 'agreement' || out.kind === 'disagreement' ? reply.filter(g => asking(g) || g.kind === 'suggestion' || g.kind === 'commitment').at(-1) ?? reply.at(-1)
-    : reply.at(-1)
+    : out.kind === 'agreement' || out.kind === 'disagreement' ? reply.filter(g => asking(g) || g.kind === 'suggestion' || g.kind === 'commitment').at(-1) ?? (reply.at(-1).kind !== 'attachment' ? 'unseen' : reply.at(-1))
+    : out.kind !== 'correction' && out.kind !== 'opinion' && reply.at(-1).kind !== 'attachment' ? 'unseen' : reply.at(-1)
   else if (out.kind === 'correction') out.back = memory.goals.filter(g => g.role === 'request' && g.turn < text.turn && g.kind !== 'expressive' && g.kind !== 'attachment').at(-1) ?? null
   return out
 }
