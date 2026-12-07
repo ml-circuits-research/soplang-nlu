@@ -143,6 +143,7 @@ moments of the night, so the load differed; the speed set's combVSS row was slow
 | --- | --- |
 | brainVSS, circuits of 1,120 texts (120 speed + 500 NLU-like + 500 real pieces) | 1,120 of 1,120 the same |
 | combVSS, circuits of the same 1,120 texts | 1,120 of 1,120 the same |
+| Spot-check on c23 (installed 2026-12-07, `v20-ka-c23-slim`): combVSS, 240 NLU-like dev texts, old and new code at the same moment (`runs/c23-*`) | 240 of 240 the same |
 | Worker answers (moves, log probabilities, selector scores) for 400 + 400 recorded requests | 400 of 400 and 400 of 400 equal bit for bit |
 
 ## Why 4x was not reached, and what would
