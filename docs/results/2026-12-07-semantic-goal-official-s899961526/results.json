@@ -1,0 +1,516 @@
+{
+ "run": "2026-12-07-semantic-goal-official-s899961526",
+ "rules": "judge-rules 42a873d10aca",
+ "completeness": {
+  "goals": 552,
+  "wires": 3063,
+  "incompleteWires": 195,
+  "byGap": {
+   "missing-doer": 57,
+   "undecided-reference": 16,
+   "fragment": 17,
+   "no-verb": 66,
+   "no-content": 26,
+   "missing-object": 21
+  },
+  "incompletePct": 6.4
+ },
+ "referenceRules": "reference-probe v1",
+ "rows": 178,
+ "rowsWithGoals": 177,
+ "strategyFailures": 0,
+ "all": {
+  "goals": 552,
+  "accepted": 281,
+  "judgedGoals": 550,
+  "wires": 2014,
+  "wiresOk": 1569,
+  "acceptedPct": 51.1,
+  "wiresOkPct": 77.9
+ },
+ "byKind": {
+  "short": {
+   "goals": 428,
+   "accepted": 224,
+   "judgedGoals": 426,
+   "wires": 1647,
+   "wiresOk": 1295,
+   "acceptedPct": 52.6,
+   "wiresOkPct": 78.6
+  },
+  "long": {
+   "goals": 88,
+   "accepted": 39,
+   "judgedGoals": 88,
+   "wires": 239,
+   "wiresOk": 177,
+   "acceptedPct": 44.3,
+   "wiresOkPct": 74.1
+  },
+  "context": {
+   "goals": 36,
+   "accepted": 18,
+   "judgedGoals": 36,
+   "wires": 128,
+   "wiresOk": 97,
+   "acceptedPct": 50,
+   "wiresOkPct": 75.8
+  }
+ },
+ "routes": {
+  "qwen": 472,
+  "label": 61,
+  "reuse": 16,
+  "open": 2,
+  "form": 1
+ },
+ "routesByKind": {
+  "short": {
+   "qwen": 358,
+   "label": 55,
+   "reuse": 12,
+   "open": 2,
+   "form": 1
+  },
+  "long": {
+   "qwen": 88
+  },
+  "context": {
+   "label": 6,
+   "qwen": 26,
+   "reuse": 4
+  }
+ },
+ "causes": {
+  "type": 148,
+  "missing": 80,
+  "form": 79,
+  "role": 72,
+  "reference": 60,
+  "grammar": 4,
+  "link": 1,
+  "other": 1
+ },
+ "causeByType": {
+  "type on a info wire": 71,
+  "missing on a info wire": 51,
+  "reference on a query wire": 46,
+  "form on a info wire": 32,
+  "role on a info wire": 32,
+  "type on a task wire": 29,
+  "type on a query wire": 28,
+  "form on a query wire": 27,
+  "role on a query wire": 23,
+  "missing on a query wire": 17,
+  "form on a task wire": 14,
+  "type on a constraint wire": 10,
+  "role on a task wire": 9,
+  "reference on a info wire": 9,
+  "missing on a task wire": 7,
+  "type on a opinion wire": 5,
+  "missing on a constraint wire": 5,
+  "form on a constraint wire": 5,
+  "role on a constraint wire": 5,
+  "reference on a attachment wire": 3,
+  "type on a profile wire": 3,
+  "grammar on a query wire": 2,
+  "reference on a constraint wire": 1,
+  "role on a intention wire": 1,
+  "role on a desire wire": 1,
+  "link on a task wire": 1,
+  "grammar on a opinion wire": 1,
+  "reference on a opinion wire": 1,
+  "type on a attachment wire": 1,
+  "other on a expressive wire": 1,
+  "type on a suggestion wire": 1,
+  "form on a profile wire": 1,
+  "grammar on a info wire": 1,
+  "role on a opinion wire": 1
+ },
+ "wordsByCause": {
+  "missing «each»": 4,
+  "reference «her»": 4,
+  "form «make sure»": 3,
+  "reference «another reason»": 2,
+  "reference «his»": 2,
+  "role «let you know»": 2,
+  "reference «that»": 2,
+  "form «better»": 2,
+  "form «extra data structure»": 2,
+  "type «i.e»": 2,
+  "reference «it»": 2,
+  "role «possessor=\"india\"»": 2,
+  "missing «having dyed hair»": 2,
+  "type «calculate the probability»": 2,
+  "type «it's night»": 2,
+  "type «his snoring squadmate»": 2,
+  "form «quantim physics»": 2,
+  "missing «already at play»": 2,
+  "role «for it»": 2,
+  "form «compiling c++ code»": 2,
+  "reference «they were returned»": 2
+ },
+ "goalCauses": {
+  "split": 39,
+  "none": 12,
+  "merged": 7
+ },
+ "byGoalType": {
+  "task": {
+   "goals": 163,
+   "accepted": 77,
+   "judgedGoals": 163,
+   "wires": 743,
+   "wiresOk": 579,
+   "acceptedPct": 47.2,
+   "wiresOkPct": 77.9
+  },
+  "constraint": {
+   "goals": 99,
+   "accepted": 70,
+   "judgedGoals": 98,
+   "wires": 359,
+   "wiresOk": 321,
+   "acceptedPct": 71.4,
+   "wiresOkPct": 89.4
+  },
+  "info": {
+   "goals": 148,
+   "accepted": 64,
+   "judgedGoals": 148,
+   "wires": 563,
+   "wiresOk": 412,
+   "acceptedPct": 43.2,
+   "wiresOkPct": 73.2
+  },
+  "query": {
+   "goals": 67,
+   "accepted": 25,
+   "judgedGoals": 66,
+   "wires": 207,
+   "wiresOk": 154,
+   "acceptedPct": 37.9,
+   "wiresOkPct": 74.4
+  },
+  "attachment": {
+   "goals": 44,
+   "accepted": 32,
+   "judgedGoals": 44,
+   "wires": 43,
+   "wiresOk": 39,
+   "acceptedPct": 72.7,
+   "wiresOkPct": 90.7
+  },
+  "opinion": {
+   "goals": 10,
+   "accepted": 2,
+   "judgedGoals": 10,
+   "wires": 41,
+   "wiresOk": 23,
+   "acceptedPct": 20,
+   "wiresOkPct": 56.1
+  },
+  "intention": {
+   "goals": 2,
+   "accepted": 1,
+   "judgedGoals": 2,
+   "wires": 8,
+   "wiresOk": 6,
+   "acceptedPct": 50,
+   "wiresOkPct": 75
+  },
+  "desire": {
+   "goals": 6,
+   "accepted": 3,
+   "judgedGoals": 6,
+   "wires": 24,
+   "wiresOk": 17,
+   "acceptedPct": 50,
+   "wiresOkPct": 70.8
+  },
+  "expressive": {
+   "goals": 3,
+   "accepted": 2,
+   "judgedGoals": 3,
+   "wires": 4,
+   "wiresOk": 3,
+   "acceptedPct": 66.7,
+   "wiresOkPct": 75
+  },
+  "profile": {
+   "goals": 7,
+   "accepted": 3,
+   "judgedGoals": 7,
+   "wires": 18,
+   "wiresOk": 12,
+   "acceptedPct": 42.9,
+   "wiresOkPct": 66.7
+  },
+  "suggestion": {
+   "goals": 2,
+   "accepted": 1,
+   "judgedGoals": 2,
+   "wires": 3,
+   "wiresOk": 2,
+   "acceptedPct": 50,
+   "wiresOkPct": 66.7
+  },
+  "acknowledgement": {
+   "goals": 1,
+   "accepted": 1,
+   "judgedGoals": 1,
+   "wires": 1,
+   "wiresOk": 1,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  }
+ },
+ "causeExamples": {
+  "type on a info wire": [
+   {
+    "words": "Here are 10 more question",
+    "why": "\"here\" is a pointing word, not a content word; this is an attachment or topic wire",
+    "input": "Here are 10 more question:\nWhat kind of neural network architecture was used to create you?\nHow were the hyperparameters"
+   },
+   {
+    "words": "more details would be appreciated",
+    "why": "This is a request for details, not a statement of appreciation",
+    "input": "go ahead please, more details would be appreciated."
+   },
+   {
+    "words": "here is example",
+    "why": "pointing word, not a fact to keep",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   }
+  ],
+  "missing on a info wire": [
+   {
+    "words": "each",
+    "why": "no content word; fragment wire",
+    "input": "Benjamin went to a bookstore and purchased a variety of books. He bought 5 copies of a sci-fi novel, each priced at $20,"
+   },
+   {
+    "words": "each",
+    "why": "no content word; fragment wire",
+    "input": "Benjamin went to a bookstore and purchased a variety of books. He bought 5 copies of a sci-fi novel, each priced at $20,"
+   },
+   {
+    "words": "nothing scary",
+    "why": "fragment: no content word; should be concept=\"scary\" polarity=negative",
+    "input": "Please tell me a bedtime story about a princess and her pet dog. Make it suitable for a child. A little tension and dram"
+   }
+  ],
+  "reference on a query wire": [
+   {
+    "words": "her",
+    "why": "\"her\" refers to the princess; should be query concept=\"princess\"",
+    "input": "Please tell me a bedtime story about a princess and her pet dog. Make it suitable for a child. A little tension and dram"
+   },
+   {
+    "words": "her",
+    "why": "\"her\" refers to the princess; should be query concept=\"princess\"",
+    "input": "Please tell me a bedtime story about a princess and her pet dog. Make it suitable for a child. A little tension and dram"
+   },
+   {
+    "words": "her",
+    "why": "\"her\" refers to the princess; should be query concept=\"princess\"",
+    "input": "Please tell me a bedtime story about a princess and her pet dog. Make it suitable for a child. A little tension and dram"
+   }
+  ],
+  "form on a info wire": [
+   {
+    "words": "30",
+    "why": "a number is quantity, not a concept word",
+    "input": "Benjamin went to a bookstore and purchased a variety of books. He bought 5 copies of a sci-fi novel, each priced at $20,"
+   },
+   {
+    "words": "20",
+    "why": "a number is quantity, not a concept word",
+    "input": "Benjamin went to a bookstore and purchased a variety of books. He bought 5 copies of a sci-fi novel, each priced at $20,"
+   },
+   {
+    "words": "confident",
+    "why": "is an adjective, not a base-form verb",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   }
+  ],
+  "role on a info wire": [
+   {
+    "words": "humans have primal instincts",
+    "why": "\"have\" is a possession state, not an action with recipient/time/destination",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   },
+   {
+    "words": "fighting for survival",
+    "why": "\"for\" indicates purpose, not beneficiary",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   },
+   {
+    "words": "fight off a wild animal or an invading tribe",
+    "why": "\"off\" is not a role; theme should be the fight, not the protect action",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   }
+  ],
+  "type on a task wire": [
+   {
+    "words": "Multiply it by 2 and add 10",
+    "why": "these are given steps, not a request to perform",
+    "input": "I am thinking of a number. Multiply it by 2 and add 10. The result is 40. What is the original number?"
+   },
+   {
+    "words": "go ahead please",
+    "why": "\"go ahead\" is an agreement/acknowledgement, not a task",
+    "input": "go ahead please, more details would be appreciated."
+   },
+   {
+    "words": "make sure that the visuals of the video are engaging",
+    "why": "job description, not a request",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   }
+  ],
+  "type on a query wire": [
+   {
+    "words": "Slide Best Practices for MVP Development",
+    "why": "this is a slide heading, not a user query",
+    "input": "\nWrite a similar script as bellow for the keyword : MEAN stacks VS MERN Stacks “ \n[SLIDE 1] Do you want to know about th"
+   },
+   {
+    "words": "in the form of a medieval style poem",
+    "why": "this is a manner constraint, not a query",
+    "input": "Could you tell me what kind of balls are used in tennis? I would like the answer in the form of a medieval style poem wi"
+   },
+   {
+    "words": "at the end",
+    "why": "this is a location constraint, not a query",
+    "input": "Could you tell me what kind of balls are used in tennis? I would like the answer in the form of a medieval style poem wi"
+   }
+  ],
+  "form on a query wire": [
+   {
+    "words": "behind",
+    "why": "relation is for spatial/temporal order, not abstract \"behind\"",
+    "input": "Explain the logic behind the Pythagorean theorem."
+   },
+   {
+    "words": "tell me a bit more about Tom Kenny",
+    "why": "manner=\"more\" is not a valid role for \"more\"; should be a different key or structure",
+    "input": "That was just what I was looking for, but could you tell me a bit more about Tom Kenny?"
+   },
+   {
+    "words": "better",
+    "why": "\"better\" is not a standard value; should be more=\"good\"",
+    "input": "Does there exist an implementation with better time complexity?"
+   }
+  ],
+  "role on a query wire": [
+   {
+    "words": "Have you ever found yourself daydreaming",
+    "why": "agent should be user, not assistant",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   },
+   {
+    "words": "getting into a fight",
+    "why": "agent should be user, not assistant",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   },
+   {
+    "words": "getting into a fight",
+    "why": "agent should be user, not assistant",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   }
+  ],
+  "missing on a query wire": [
+   {
+    "words": "a fight",
+    "why": "concept=\"word\" is a fragment; should be \"fight\"",
+    "input": "As a video script visualiser, your job is to make sure that the visuals of the video are engaging and captivating. You c"
+   },
+   {
+    "words": "how",
+    "why": "q3 has no concept, name, text, or topic",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "central",
+    "why": "\"central\" is an adjective; needs a noun concept (e.g. \"system\")",
+    "input": "Select the correct response\nGroup of answer choices\n\nA The nervous system is comprised of the central and the peripheral"
+   }
+  ]
+ },
+ "references": {
+  "decisions": 164,
+  "judged": 164,
+  "right": 99,
+  "pronouns": 112,
+  "pronounsJudged": 112,
+  "pronounsRight": 63,
+  "byKind": {
+   "short": {
+    "n": 135,
+    "right": 87,
+    "rightPct": 64.4
+   },
+   "context": {
+    "n": 16,
+    "right": 8,
+    "rightPct": 50
+   },
+   "long": {
+    "n": 13,
+    "right": 4,
+    "rightPct": 30.8
+   }
+  },
+  "byDecision": {
+   "reference": {
+    "n": 112,
+    "right": 63,
+    "rightPct": 56.3
+   },
+   "definite": {
+    "n": 48,
+    "right": 35,
+    "rightPct": 72.9
+   },
+   "one-anaphora": {
+    "n": 4,
+    "right": 1,
+    "rightPct": 25
+   }
+  },
+  "thisRun": 116,
+  "rightPct": 60.4,
+  "pronounsRightPct": 56.3
+ },
+ "typeAccuracy": {
+  "rows": 12,
+  "written": 49,
+  "paired": 22,
+  "agree": 15,
+  "agreePct": 68.2,
+  "confusion": {
+   "constraint written, info by the rules": 2,
+   "constraint written, task by the rules": 2,
+   "info written, task by the rules": 1,
+   "info written, constraint by the rules": 1,
+   "profile written, opinion by the rules": 1
+  }
+ },
+ "read": {
+  "syntax": "brainvss",
+  "model": "v24-ka-c24-slim",
+  "cache": "../local-data/soplang-nlu/semantic-goal/official/syntax/v24-ka-c24-slim",
+  "pieces": 439,
+  "piecesReadNow": 259,
+  "piecesFromCache": 180,
+  "readSeconds": 164,
+  "readProcesses": 4,
+  "msPerPieceRead": 2533,
+  "turns": 201,
+  "rulesMs": 300,
+  "rulesMsPerTurn": 1.49,
+  "piecesNotRead": 0,
+  "strategyFailures": 0,
+  "hints": "off"
+ }
+}

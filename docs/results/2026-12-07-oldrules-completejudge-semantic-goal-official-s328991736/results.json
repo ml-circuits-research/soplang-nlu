@@ -1,0 +1,501 @@
+{
+ "run": "2026-12-07-oldrules-completejudge-semantic-goal-official-s328991736",
+ "rules": "judge-rules 42a873d10aca",
+ "completeness": {
+  "goals": 522,
+  "wires": 2818,
+  "incompleteWires": 188,
+  "byGap": {
+   "no-verb": 30,
+   "no-content": 20,
+   "undecided-reference": 25,
+   "fragment": 49,
+   "missing-doer": 57,
+   "missing-object": 21
+  },
+  "incompletePct": 6.7
+ },
+ "referenceRules": "reference-probe v1",
+ "rows": 178,
+ "rowsWithGoals": 177,
+ "strategyFailures": 0,
+ "all": {
+  "goals": 522,
+  "accepted": 339,
+  "judgedGoals": 521,
+  "wires": 1843,
+  "wiresOk": 1522,
+  "acceptedPct": 65.1,
+  "wiresOkPct": 82.6
+ },
+ "byKind": {
+  "short": {
+   "goals": 451,
+   "accepted": 287,
+   "judgedGoals": 450,
+   "wires": 1596,
+   "wiresOk": 1320,
+   "acceptedPct": 63.8,
+   "wiresOkPct": 82.7
+  },
+  "long": {
+   "goals": 34,
+   "accepted": 31,
+   "judgedGoals": 34,
+   "wires": 101,
+   "wiresOk": 95,
+   "acceptedPct": 91.2,
+   "wiresOkPct": 94.1
+  },
+  "context": {
+   "goals": 37,
+   "accepted": 21,
+   "judgedGoals": 37,
+   "wires": 146,
+   "wiresOk": 107,
+   "acceptedPct": 56.8,
+   "wiresOkPct": 73.3
+  }
+ },
+ "routes": {
+  "qwen": 242,
+  "label": 279,
+  "open": 1
+ },
+ "routesByKind": {
+  "short": {
+   "qwen": 214,
+   "label": 236,
+   "open": 1
+  },
+  "long": {
+   "label": 27,
+   "qwen": 7
+  },
+  "context": {
+   "label": 16,
+   "qwen": 21
+  }
+ },
+ "causes": {
+  "type": 103,
+  "missing": 85,
+  "reference": 54,
+  "form": 42,
+  "role": 28,
+  "grammar": 7,
+  "invented": 1,
+  "other": 1
+ },
+ "causeByType": {
+  "missing on a info wire": 46,
+  "type on a info wire": 45,
+  "reference on a query wire": 39,
+  "type on a query wire": 24,
+  "type on a task wire": 21,
+  "missing on a query wire": 18,
+  "form on a query wire": 14,
+  "form on a task wire": 13,
+  "form on a info wire": 12,
+  "reference on a info wire": 12,
+  "missing on a constraint wire": 11,
+  "role on a query wire": 11,
+  "missing on a task wire": 10,
+  "role on a info wire": 9,
+  "role on a task wire": 7,
+  "type on a constraint wire": 7,
+  "grammar on a info wire": 4,
+  "type on a opinion wire": 3,
+  "form on a constraint wire": 3,
+  "grammar on a query wire": 3,
+  "reference on a task wire": 2,
+  "type on a profile wire": 2,
+  "type on a desire wire": 1,
+  "role on a constraint wire": 1,
+  "invented on a attachment wire": 1,
+  "reference on a attachment wire": 1,
+  "other on a expressive wire": 1
+ },
+ "wordsByCause": {
+  "role «let you know»": 2,
+  "reference «this»": 2,
+  "missing «how to improve»": 2,
+  "grammar «taxes»": 2,
+  "form «child-friendly»": 2,
+  "reference «winterfell»": 2,
+  "type «each sentence»": 2,
+  "reference «they say»": 2,
+  "missing «for playing»": 2,
+  "reference «lylah»": 2,
+  "reference «each others' books»": 2,
+  "missing «to get through»": 2
+ },
+ "goalCauses": {
+  "split": 27,
+  "merged": 5,
+  "none": 4
+ },
+ "byGoalType": {
+  "task": {
+   "goals": 163,
+   "accepted": 93,
+   "judgedGoals": 162,
+   "wires": 699,
+   "wiresOk": 569,
+   "acceptedPct": 57.4,
+   "wiresOkPct": 81.4
+  },
+  "constraint": {
+   "goals": 74,
+   "accepted": 57,
+   "judgedGoals": 74,
+   "wires": 267,
+   "wiresOk": 243,
+   "acceptedPct": 77,
+   "wiresOkPct": 91
+  },
+  "attachment": {
+   "goals": 46,
+   "accepted": 44,
+   "judgedGoals": 46,
+   "wires": 46,
+   "wiresOk": 44,
+   "acceptedPct": 95.7,
+   "wiresOkPct": 95.7
+  },
+  "agreement": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 4,
+   "wiresOk": 4,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "info": {
+   "goals": 140,
+   "accepted": 81,
+   "judgedGoals": 140,
+   "wires": 506,
+   "wiresOk": 402,
+   "acceptedPct": 57.9,
+   "wiresOkPct": 79.4
+  },
+  "query": {
+   "goals": 68,
+   "accepted": 45,
+   "judgedGoals": 68,
+   "wires": 237,
+   "wiresOk": 195,
+   "acceptedPct": 66.2,
+   "wiresOkPct": 82.3
+  },
+  "opinion": {
+   "goals": 5,
+   "accepted": 1,
+   "judgedGoals": 5,
+   "wires": 21,
+   "wiresOk": 14,
+   "acceptedPct": 20,
+   "wiresOkPct": 66.7
+  },
+  "expressive": {
+   "goals": 6,
+   "accepted": 4,
+   "judgedGoals": 6,
+   "wires": 8,
+   "wiresOk": 6,
+   "acceptedPct": 66.7,
+   "wiresOkPct": 75
+  },
+  "intention": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 4,
+   "wiresOk": 4,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "desire": {
+   "goals": 8,
+   "accepted": 4,
+   "judgedGoals": 8,
+   "wires": 32,
+   "wiresOk": 24,
+   "acceptedPct": 50,
+   "wiresOkPct": 75
+  },
+  "profile": {
+   "goals": 5,
+   "accepted": 3,
+   "judgedGoals": 5,
+   "wires": 16,
+   "wiresOk": 14,
+   "acceptedPct": 60,
+   "wiresOkPct": 87.5
+  },
+  "acknowledgement": {
+   "goals": 2,
+   "accepted": 2,
+   "judgedGoals": 2,
+   "wires": 2,
+   "wiresOk": 2,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  },
+  "disagreement": {
+   "goals": 1,
+   "accepted": 1,
+   "judgedGoals": 1,
+   "wires": 1,
+   "wiresOk": 1,
+   "acceptedPct": 100,
+   "wiresOkPct": 100
+  }
+ },
+ "causeExamples": {
+  "missing on a info wire": [
+   {
+    "words": "a short conversation between two versions",
+    "why": "i1 holds only modifiers, no content word",
+    "input": "Can you write a short conversation between two versions of Dr. Johnson meeting each other for the first time as one of t"
+   },
+   {
+    "words": "one of the Dr. Johnsons",
+    "why": "\"one\" is a pointing word; the thing meant is a version",
+    "input": "Can you write a short conversation between two versions of Dr. Johnson meeting each other for the first time as one of t"
+   },
+   {
+    "words": "anything that does zip",
+    "why": "i2 is a fragment; needs concept for \"anything\"",
+    "input": "Yes, that's correct! If zup does zip (line 3), and anything that does zip implies zop is true (line 2), then zop is true"
+   }
+  ],
+  "type on a info wire": [
+   {
+    "words": "more details would be appreciated",
+    "why": "This is a request for details, not a statement of appreciation",
+    "input": "go ahead please, more details would be appreciated."
+   },
+   {
+    "words": "then $35 for the next four months",
+    "why": "this is a statement of fact, not a query",
+    "input": "Loisa wants to buy a tablet that costs $450 cash. Since she does not have enough money, the store offered her an install"
+   },
+   {
+    "words": "then $30 for the last four months",
+    "why": "this is a statement of fact, not a query",
+    "input": "Loisa wants to buy a tablet that costs $450 cash. Since she does not have enough money, the store offered her an install"
+   }
+  ],
+  "reference on a query wire": [
+   {
+    "words": "your explanation",
+    "why": "refers to user's thanks, not the query target",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "Thanks",
+    "why": "refers to the list from the previous reply, not an undecided query",
+    "input": "Thanks. Sometimes I have a hard time starting a conversation. \nCan you help with some useful tips and a list of potentia"
+   },
+   {
+    "words": "third year",
+    "why": "the question asks about the third year, not the second",
+    "input": "If the startup maintains the same strategy for the third year, investing half of the previous year's amount into softwar"
+   }
+  ],
+  "type on a query wire": [
+   {
+    "words": "Please adhere to the structure and formatting below, and follow these guidelines",
+    "why": "concept=\"task\" is not a content word; the request is to adhere and follow",
+    "input": "\n                            As a prompt generator for a generative AI called \"Midjourney\", you will create image prompt"
+   },
+   {
+    "words": "the next four months",
+    "why": "\"next\" is a property, not a question to find",
+    "input": "Loisa wants to buy a tablet that costs $450 cash. Since she does not have enough money, the store offered her an install"
+   },
+   {
+    "words": "the last four months",
+    "why": "\"last\" is a property, not a question to find",
+    "input": "Loisa wants to buy a tablet that costs $450 cash. Since she does not have enough money, the store offered her an install"
+   }
+  ],
+  "type on a task wire": [
+   {
+    "words": "go ahead please",
+    "why": "\"go ahead\" is an agreement/acknowledgement, not a task",
+    "input": "go ahead please, more details would be appreciated."
+   },
+   {
+    "words": "How many candies will each one have",
+    "why": "this is a question, not a task",
+    "input": "Mark has 30 candies, Peter has 25 candies, and John has 35 candies. They decided to combine their candies together and s"
+   },
+   {
+    "words": "Suppose Benjamin decides to sell",
+    "why": "the task is the revenue question, not \"suppose\"",
+    "input": "Suppose Benjamin decides to sell each of these books at a 25% markup from the price he purchased them. What would be his"
+   }
+  ],
+  "missing on a query wire": [
+   {
+    "words": "how",
+    "why": "q3 has no concept, name, text, or topic",
+    "input": "Thanks for your detailed explaination. I will try it out and let you know how it went ^^"
+   },
+   {
+    "words": "How do I create",
+    "why": "create needs agent=user",
+    "input": "How do I create a database dump for a running elasticsearch 6.8 cluster in AWS? Is it possible to create it using only t"
+   },
+   {
+    "words": "Is it possible to create",
+    "why": "create needs agent=user",
+    "input": "How do I create a database dump for a running elasticsearch 6.8 cluster in AWS? Is it possible to create it using only t"
+   }
+  ],
+  "form on a query wire": [
+   {
+    "words": "base rate fallacy",
+    "why": "property takes one value; \"base rate\" is one compound modifier",
+    "input": "Explain what's base rate fallacy and list five specific examples of how politicians use it for campaigns."
+   },
+   {
+    "words": "Is the sentence ... grammatically correct?",
+    "why": "concept should be \"correct\" not \"grammatically\"",
+    "input": "Is the sentence \"Mrs. Smith is the teacher of this class.\" grammatically correct? Give me exactly two different response"
+   },
+   {
+    "words": "made up",
+    "why": "\"make-up\" is a noun; the input uses the verb \"made up\"",
+    "input": "Is the moon landing a propaganda made up by the government? Your answer must contain one of the following exact phrases:"
+   }
+  ],
+  "form on a task wire": [
+   {
+    "words": "alphabetically",
+    "why": "manner must be a base-form word, not an adverb",
+    "input": "Transform this set of items into a numbered list, and order them alphabetically: banana, watermelon, apple, strawberry, "
+   },
+   {
+    "words": "Make sure your entire response is wrapped…",
+    "why": "manner=\"sure\" is not a standard value; \"make sure\" is emphasis=strong",
+    "input": "Write a blog post about how to raise awareness for a cause. Make sure your entire response is wrapped in double quotatio"
+   },
+   {
+    "words": "Write a cover letter for a job in a tech company",
+    "why": "concept should be \"write\" not \"make\"; manner=\"sure\" is invented from \"Make sure\"",
+    "input": "Write a cover letter for a job in a tech company. Make sure to use the word \"the\" once or less."
+   }
+  ],
+  "form on a info wire": [
+   {
+    "words": "She will pay $100 as a down payment",
+    "why": "manner must be a base-form word, not \"payment\"",
+    "input": "Loisa wants to buy a tablet that costs $450 cash. Since she does not have enough money, the store offered her an install"
+   },
+   {
+    "words": "double angular brackets",
+    "why": "duplicate property key; second is a form error",
+    "input": "Gandalf was a wizard who fought in the War of the Ring. Is that a good explanation for a 10 year old? Please think first"
+   },
+   {
+    "words": "double quotation marks",
+    "why": "property appears twice; second property should be a different key",
+    "input": "Write a blog post about how to raise awareness for a cause. Make sure your entire response is wrapped in double quotatio"
+   }
+  ],
+  "reference on a info wire": [
+   {
+    "words": "each one of them",
+    "why": "\"one\" is not a pronoun; refers to each person among the three",
+    "input": "Mark has 30 candies, Peter has 25 candies, and John has 35 candies. They decided to combine their candies together and s"
+   },
+   {
+    "words": "these books",
+    "why": "refers to all books Benjamin bought, not just philosophy books",
+    "input": "Suppose Benjamin decides to sell each of these books at a 25% markup from the price he purchased them. What would be his"
+   },
+   {
+    "words": "language",
+    "why": "\"language\" is the general subject, not the thing made challenging; the proposal is",
+    "input": "Write a short proposal for a new research project that investigates how language evolves over time. I want to make it ch"
+   }
+  ]
+ },
+ "references": {
+  "decisions": 187,
+  "judged": 187,
+  "right": 119,
+  "pronouns": 138,
+  "pronounsJudged": 138,
+  "pronounsRight": 88,
+  "byKind": {
+   "context": {
+    "n": 23,
+    "right": 10,
+    "rightPct": 43.5
+   },
+   "short": {
+    "n": 159,
+    "right": 107,
+    "rightPct": 67.3
+   },
+   "long": {
+    "n": 5,
+    "right": 2,
+    "rightPct": 40
+   }
+  },
+  "byDecision": {
+   "reference": {
+    "n": 138,
+    "right": 88,
+    "rightPct": 63.8
+   },
+   "definite": {
+    "n": 45,
+    "right": 31,
+    "rightPct": 68.9
+   },
+   "one-anaphora": {
+    "n": 4,
+    "right": 0,
+    "rightPct": 0
+   }
+  },
+  "thisRun": 0,
+  "rightPct": 63.6,
+  "pronounsRightPct": 63.8
+ },
+ "typeAccuracy": {
+  "rows": 9,
+  "written": 48,
+  "paired": 14,
+  "agree": 13,
+  "agreePct": 92.9,
+  "confusion": {
+   "constraint written, task by the rules": 1
+  }
+ },
+ "read": {
+  "syntax": "brainvss",
+  "model": "v24-ka-c24-slim",
+  "cache": "../local-data/soplang-nlu/semantic-goal/official/syntax/v24-ka-c24-slim",
+  "pieces": 444,
+  "piecesReadNow": 0,
+  "piecesFromCache": 444,
+  "readSeconds": 0.2,
+  "readProcesses": 4,
+  "msPerPieceRead": null,
+  "turns": 199,
+  "rulesMs": 173,
+  "rulesMsPerTurn": 0.87,
+  "piecesNotRead": 0,
+  "strategyFailures": 0,
+  "hints": "off"
+ }
+}
