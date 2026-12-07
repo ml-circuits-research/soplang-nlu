@@ -12,6 +12,9 @@ long pieces, and the open ideas with cost and expected gain.
 
 **[Map of the dataset](../webmeet-dataset/README.md)**: what is where in `webmeet-dataset` (training and evaluation data, verdicts, legacy), and the one rule that keeps evaluation data out of training.
 
+soplang-nlu **depends only on webmeet-dataset** (the data, beside this checkout); no other repository is read
+(`tests/no-external-repos.test.mjs`, [Folders and repositories](docs/reference/folders.md#sibling-repositories)).
+
 ## Supported strategies (2026-12-07)
 
 Each is measured on its own and has its own use. Numbers: the latest run of the
@@ -72,7 +75,8 @@ Details: [Run a formalizer](docs/guides/run-a-formalizer.md) and [Library API](d
 
 The trained readers load their model from a folder outside git, under `.local-data/` of this checkout; another
 checkout or a copy of the package must point to it with an environment variable. Models are not in git yet
-(the best one will be committed when the work settles).
+(the best one will be committed when the work settles). The scripts under `.local-data/` are historical experiment
+files, not maintained, and may use old dataset paths; the live tools are in the repository.
 
 | Reader | Default model folder | Environment variable | What it is |
 | --- | --- | --- | --- |
@@ -96,8 +100,8 @@ await reader.close()
 
 - `npm test`: the library tests (`node --test tests/*.test.mjs`).
 - The syntax benchmark and the conversion tools are in `tests/benchmark/syntax/`:
-  [Run the benchmark](docs/guides/run-benchmark.md). (`npm run benchmark` runs the older
-  `tests/benchmark/port-run.mjs`, not the syntax benchmark.)
+  [Run the benchmark](docs/guides/run-benchmark.md). The tools of the older `nlu` analysis period (`port-run.mjs`,
+  `fresh-eval.mjs`, `grade.mjs`, ...) are archived in `tests/archived/nlu-analysis/`.
 - `node docs/status/build.mjs` rebuilds the status page; `node docs/tools/check-docs.mjs` checks the
   documentation.
 

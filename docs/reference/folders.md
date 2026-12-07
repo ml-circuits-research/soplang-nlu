@@ -20,6 +20,7 @@ Where data and run outputs are stored, file by file: [Where everything is stored
 | `docs/` | this documentation ([below](#docs)) |
 | `worlds/` | `en.valency/`: English verb frames imported from WordNet 3.1 |
 | `.local-models/` | trained models, kept out of git, such as the DistilBERT checkpoints |
+| `.local-data/` | local only (git-ignored, a few READMEs tracked): the trained models of brainVSS and rVSS, run work files, the source corpora (`sources/`, see its README). The scripts under `.local-data/` are historical experiment files, not maintained, and may use old dataset paths; the live tools are in the repository (`lib/`, `strategies/`, `tests/`, `tools/`) |
 
 In `lib/`:
 
@@ -31,7 +32,7 @@ In `lib/`:
 - `directed-graph.mjs`: a comparison of circuits of the nlu schema, imported by older tools and experiments.
 - `verb-frames.mjs`: reads the verb frames of `worlds/en.valency`; the prolog and z3 strategies import it.
 
-In `tests/`: `tests/benchmark/syntax/` holds the evaluation and labelling tools ([Benchmark tools](run-tools.md), [Conversion tools](conversion-tools.md)). The other files of `tests/benchmark/` are older evaluation tools; `npm run benchmark` runs one of them, `port-run.mjs`.
+In `tests/`: `tests/benchmark/syntax/` holds the evaluation and labelling tools ([Benchmark tools](run-tools.md), [Conversion tools](conversion-tools.md)). The other files of `tests/benchmark/` are older evaluation tools; those that need the sop-knowledge-worlds checkout (`port-run.mjs`, `fresh-eval.mjs`, `grade.mjs`, `model-matrix.mjs`, `analysis-breadth.mjs` and their tests) are archived in `tests/archived/nlu-analysis/`.
 
 In `experiments/`: `syntax-learned/` with its README, and the older prototypes `distilbert/`, `native-curation/`, `native-teacher/`, `proposal-selection/`, `sequence-graph/` and `spacy-adaptation/`.
 
@@ -94,9 +95,16 @@ The generator changes nothing else. What STATUS.md records about itself:
 
 They stand beside this one, in the same parent folder; the tools find `../webmeet-dataset` from the `soplang-nlu` folder, not from the working directory.
 
-- `webmeet-dataset/`: the data: the messages, the semantic and syntactic layers, the registry, `tools/layers.mjs`.
-- `soplang-words-lib/`: SOP Lang's definition (`docs/language.md`) and the sopworld library that runs worlds.
-- `sop-knowledge-worlds/`: worlds of knowledge in SOP Lang; the formalizers do not read it.
+**soplang-nlu depends only on `webmeet-dataset`** (owner decision 2026-12-07). `tests/no-external-repos.test.mjs` fails
+when live code (`lib/`, the strategies that are not archived, `tests/` outside `tests/archived/`, `tools/`, `bin/`,
+`workflows/`) names a path into another sibling folder. Runtime tools are not code dependencies: the local language
+model in `../local-llm/` is reached only through `tools/local-llm.sh`, and pworker through its URL (an environment
+variable of `tests/benchmark/local-llm-endpoint.mjs`). Data once read from other repositories is copied here
+(`worlds/`; the WildChat shards in `.local-data/sources/wildchat/`). Archived code may still name the old paths.
+
+- `webmeet-dataset/`: the data: the messages, the syntax and semantic-goal layers, the verdict caches, `tools/layers.mjs`. The only dependency.
+- `soplang-words-lib/`: SOP Lang's definition (`docs/language.md`) and the sopworld library that runs worlds; not read by soplang-nlu.
+- `sop-knowledge-worlds/`: worlds of knowledge in SOP Lang; only archived code reads it (`tests/archived/nlu-analysis/`, the archived Z3 strategy).
 - `vsa-semantic-space/`: the earlier vector-symbolic reader whose name VSS kept until it was renamed hmm-rules ([History in brief](../project/history.md)).
 
 Next: [Project](../project/README.md) · Up: [Reference](README.md)
