@@ -49,7 +49,7 @@ import {basename, dirname, join, relative, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readCsv, writeCsv} from '../syntax/lib.mjs'
 import {drawShare} from '../syntax/official/official-lib.mjs'
-import {goalCore, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
+import {checkComplete, goalCore, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {unsafe, wordCount, rowKey} from './sample.mjs'
 import {finalGoals, readJudged, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
@@ -64,7 +64,10 @@ const SOURCES = ['wildchat', 'mtbench', 'ifeval', 'ifeval-transfer', 'oasst2', '
 const SHARE = Number(process.env.SOP_SG_SHARE ?? 0.1)
 const PARTS = 4
 const B = here
-const RULES = judgeRules().name
+// The judge's rules include complete wires since 2026-12-07 (judge-rules.mjs COMPLETENESS): scores of runs judged before
+// (judge-rules c0e2561f51ee) and after are not comparable.
+const RULES = judgeRules(undefined, {complete: true}).name
+const COMPLETE_ARGS = ['--completeness', 'on']
 const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'semantic-goal-judge',
   SOP_LLM_PRIORITY: process.env.SOP_LLM_PRIORITY ?? 'normal'}
 
@@ -232,7 +235,8 @@ function goalsNow() {
       if (!core) { out.push({...g, route: 'form', verdict: 'rejected', wires: []}); continue }
       const e = finals.get(JSON.stringify([b.context ?? '', b.input, core]))
       // a verdict of this run means the goal was no label when judged (its publish may have made it one since)
-      if (labels.has(core) && e?.final.run !== runName && !addedHere.has(shortKey(b.context, b.input, core))) { out.push({...g, route: 'label', verdict: 'accepted', wires: ownWires(sop).map(w => ({id: w.id, ok: true}))}); continue }
+      // a label that is not complete goes to the judge (complete wires, 2026-12-07)
+      if (labels.has(core) && !checkComplete(sop).length && e?.final.run !== runName && !addedHere.has(shortKey(b.context, b.input, core))) { out.push({...g, route: 'label', verdict: 'accepted', wires: ownWires(sop).map(w => ({id: w.id, ok: true}))}); continue }
       if (!e) { out.push({...g, route: 'open', verdict: null, wires: []}); continue }
       const f = e.final, route = f.run !== runName ? 'reuse' : f.appeal ? 'deepseek' : 'qwen'
       out.push({...g, route, verdict: f.verdict, wires: f.wires ?? [], record: f, first: e.first})
@@ -257,7 +261,7 @@ async function judge() {
   const routesBefore = before.reduce((o, g) => (o[g.route] = (o[g.route] ?? 0) + 1, o), {})
   log(`judge: ${before.length} distinct goals; before judging: ${JSON.stringify(routesBefore)}; to the local Qwen judge: ${toQwen.length}`)
   const qin = join(local, 'qwen-goals.jsonl')
-  if (writeTodo(qin, toQwen)) await run([join(B, 'local-wire-judge.mjs'), 'wires', qin, runName, '--source', source], {logFile: join(local, 'logs', 'qwen-wires.log'), env: LLM_ENV})
+  if (writeTodo(qin, toQwen)) await run([join(B, 'local-wire-judge.mjs'), 'wires', qin, runName, '--source', source, ...COMPLETE_ARGS], {logFile: join(local, 'logs', 'qwen-wires.log'), env: LLM_ENV})
   // the reference decisions of the inputs (the probe skips those already in the store)
   await run([join(B, 'local-wire-judge.mjs'), 'refs', join(runDir, 'baseline.jsonl'), runName, '--source', source], {logFile: join(local, 'logs', 'qwen-refs.log'), env: LLM_ENV})
   // (4) DeepSeek once for every goal Qwen did not accept (no appeal yet)
@@ -265,13 +269,14 @@ async function judge() {
   const maxUsd = Number(named['max-usd'] ?? 5), costFile = join(local, 'deepseek-cost.json')
   let deepseek
   if (!toAppeal.length) deepseek = {status: 'nothing to appeal', calls: 0, usd: 0}
+  else if (maxUsd <= 0) deepseek = {status: 'skipped: Qwen only (--max-usd 0)', goals: toAppeal.length, calls: 0, usd: 0}
   else if (!hasVibe()) deepseek = {status: 'skipped: no `vibe` command, so no DeepSeek route is configured', goals: toAppeal.length, calls: 0, usd: 0}
   else {
     const ain = join(local, 'appeal-goals.jsonl')
     writeTodo(ain, toAppeal)
     log(`judge: ${toAppeal.length} goals not accepted by Qwen go to DeepSeek once (cap $${maxUsd})`)
     rmSync(costFile, {force: true})
-    await run([join(B, 'local-wire-judge.mjs'), 'wires', ain, runName, '--engine', 'deepseek', '--max-usd', String(maxUsd), '--cost', costFile, '--source', source],
+    await run([join(B, 'local-wire-judge.mjs'), 'wires', ain, runName, '--engine', 'deepseek', '--max-usd', String(maxUsd), '--cost', costFile, '--source', source, ...COMPLETE_ARGS],
       {logFile: join(local, 'logs', 'deepseek-wires.log')})
     deepseek = {status: 'done', goals: toAppeal.length, ...(readJson(costFile) ?? {})}
   }
@@ -341,7 +346,18 @@ function score() {
   let types = null
   try { const j = JSON.parse(ta.stdout); types = {rows: j.rowsFound, written: j.written, paired: j.paired, agree: j.typeAgree, agreePct: j.typeAgreePct, confusion: Object.fromEntries(Object.entries(j.confusion).slice(0, 8))} } catch { types = {error: ta.stderr.slice(0, 300)} }
   const rows = baselineRows()
-  const res = {run: runName, rules: RULES, referenceRules: REF_RULES, rows: rows.length, rowsWithGoals: rows.filter(b => b.goals.length).length,
+  // Complete wires (checker, no LLM): the share of the goals' wires with a gap, by kind of gap.
+  const completeness = {goals: 0, wires: 0, incompleteWires: 0, byGap: {}}
+  for (const g of goals) {
+    let ws
+    try { ws = parseGoalCircuit(g.sop) } catch { continue }
+    const found = checkComplete(g.sop)
+    completeness.goals++; completeness.wires += ws.length
+    completeness.incompleteWires += new Set(found.map(x => x.wire)).size
+    for (const x of new Map(found.map(x => [x.wire + x.gap, x])).values()) completeness.byGap[x.gap] = (completeness.byGap[x.gap] ?? 0) + 1
+  }
+  completeness.incompletePct = completeness.wires ? +(100 * completeness.incompleteWires / completeness.wires).toFixed(1) : null
+  const res = {run: runName, rules: RULES, completeness, referenceRules: REF_RULES, rows: rows.length, rowsWithGoals: rows.filter(b => b.goals.length).length,
     strategyFailures: rows.filter(b => b.error?.startsWith('strategy failed')).length, ...t, references: r, typeAccuracy: types, read: readJson(join(runDir, 'read.json'))}
   writeJson(join(runDir, 'results.json'), res)
   log(`score: wires plausible ${t.all.wiresOkPct}% (${t.all.wiresOk}/${t.all.wires}), goals accepted ${t.all.acceptedPct}% (${t.all.accepted}/${t.all.judgedGoals}), routes ${JSON.stringify(t.routes)}, references right ${r.rightPct}%, pronouns ${r.pronounsRightPct}%, types ${types?.agreePct}%`)
@@ -415,8 +431,11 @@ function report() {
   L.push(`| Pronouns right | ${f(R.pronounsRightPct)} (${R.pronounsRight} of ${R.pronounsJudged}) | | | |`)
   const T = res.typeAccuracy
   L.push(`| Goal type accuracy (benchmark-1 rows of the draw, ${T?.rows ?? 0} rows; query = task) | ${f(T?.agreePct)} (${T?.agree ?? 0} of ${T?.paired ?? 0} paired goals) | | | |`)
+  const C = res.completeness
+  if (C) L.push(`| Incomplete wires (checker, no LLM; all wires of the goals, copies included) | ${f(C.incompletePct)} (${n(C.incompleteWires)} of ${n(C.wires)}; ${Object.entries(C.byGap).map(([k, v]) => `${k} ${v}`).join(', ')}) | | | |`)
   L.push(`| Rules ms per turn (syntax read from the cache) | ${rd.rulesMsPerTurn ?? '-'} | | | |`)
   L.push(`| brainVSS ms per piece (CPU, one thread per process; wall time of the read step x processes / pieces, model loading included) | ${rd.msPerPieceRead ?? '-'} (${n(rd.piecesReadNow)} pieces read now, ${n(rd.piecesFromCache)} from the cache; model ${rd.model}) | | | |`)
+  L.push('', `Judge rules: \`${res.rules}\`${res.completeness ? ' (with the rule of complete wires, 2026-12-07: not comparable with runs judged under judge-rules c0e2561f51ee)' : ''}. DeepSeek route: ${c?.deepseek?.status ?? '-'}.`)
   L.push('', 'Wires plausible counts the wires of each goal itself (copies of linked goals not counted). A goal whose circuit equals a label of its row counts every wire as plausible. Goals still open (no verdict) are left out of the percentages.', '')
   L.push('## Route of each goal', '', 'Each distinct goal circuit of a row, by how its verdict was reached (owner\'s judging scheme):', '', ...head(['Route', 'All', 'Short', 'Long', 'With context']))
   const RK = res.routesByKind

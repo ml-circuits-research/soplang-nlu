@@ -37,6 +37,10 @@ wire is not plausible.
   or the session fills it (a general statement: "the cost of shipping").
 - A pronoun or pointing word left as the content word ("it", "they", "that") is right only when nothing in the shown
   text or the session is the thing meant; otherwise it is wrong (cause reference).
+- Said or inferred (owner, 2026-12-07): a key named in \`inferred\` on a wire holds values inferred from the context,
+  not said in the text ("He buys a sandwich to eat": eat has agent=$he inferred=agent). Such a value is right when the
+  text or the session supports it, and is never wrong only because the words do not say it; a value inferred against
+  the text is wrong (cause role, or reference). A value that IS said and is marked inferred is wrong (cause form).
 - A goal shown with "checker:" lines lists the wires a program found incomplete. Check each one; it is a hint, not a
   verdict (the program may miss a role filled another way).
 `

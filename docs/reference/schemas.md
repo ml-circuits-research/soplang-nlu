@@ -29,7 +29,7 @@ Detail: [The syntax schema](../schema/README.md).
 
 ## semantic-goal
 
-Detail: [The semantic-goal layer](../semantic-goal/README.md). Every type has the same keys: `concept` (the content word in base form) plus standard roles such as `agent`, `theme`, `location`. The type says what a later stage must do with the wire.
+Detail: [The semantic-goal layer](../semantic-goal/README.md). Every type has the same keys: `concept` (the content word in base form) plus standard roles such as `agent`, `theme`, `location`. The type says what a later stage must do with the wire. A wire must be complete (content keys `concept`, `name`, `text`, `either`, `topic`, `whole`; the doer and object its verb needs) and names in `inferred` the keys whose values were inferred from the context, not said: [Complete wires](../semantic-goal/form.md#complete-wires), [Said or inferred](../semantic-goal/form.md#said-or-inferred).
 
 | Wire type | Means |
 | --- | --- |

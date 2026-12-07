@@ -15,7 +15,7 @@ import {bindReferences, nodesOf} from './references.mjs'
 import {typeAndLink} from './links.mjs'
 import {writeGoal} from './write.mjs'
 import {alignHints} from './hints.mjs'
-import {fillRoles, fillThings} from './fill.mjs'
+import {fillOptional, fillRoles, fillThings} from './fill.mjs'
 
 export {piecesOf}
 
@@ -48,7 +48,7 @@ export const goalRules = {
     }
     // Pass 2: references, in the order of the text.
     bindReferences(memory, text)
-    if (process.env.SOP_GOAL_FILL !== 'off') { fillThings(memory, text); fillRoles(memory, text) }
+    if (process.env.SOP_GOAL_FILL !== 'off') { fillThings(memory, text); fillRoles(memory, text); fillOptional(memory, text) }
     // Pass 3: types and links.
     const goals = typeAndLink(memory, text)
     const written = goals.map(goal => {

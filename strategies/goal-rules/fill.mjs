@@ -3,7 +3,7 @@
 // definition the checker uses) and has none gets it from the context, nearest first:
 //   1. the clause: a clause with no finite verb ("to eat", "collecting marbles") takes the doer of the action it hangs
 //      on, through the things between them ("He buys a sandwich to eat": he eats; "The class plans to take a trip":
-//      the class takes it). A clause that hangs on a thing and whose verb needs an object takes that thing ("a book to
+//      the class takes it); never through `topic` (what a request is about is not done by its doer). A clause that hangs on a thing and whose verb needs an object takes that thing ("a book to
 //      read": read the book).
 //   2. the turn: a request with no doer is done by the one addressed (already pass 1).
 // Things with no content word (fragments):
@@ -12,17 +12,24 @@
 //   4. a number or quantity with no noun ("Jake baked twice as many", "she ate 4"): the noun left out is the one of the
 //      latest earlier counted thing of the same turn (noun ellipsis); "each" alone takes a plural of its own sentence,
 //      its subject first ("12 macaroons, each weighing 5 ounces").
+// Optional roles that help a later stage (owner, 2026-12-07), marked inferred like the others:
+//   5. the time and the place of a statement carry over to the next statement of the same turn by the same doer that
+//      says none ("Yesterday I went to the market. I bought fish.": bought yesterday, at the market);
+//   6. the implied addressee: a request whose verb can take a receiver (a double-object frame of lexicon/en.valency:
+//      "write me", "tell me") and names none is for the user.
 // A role nothing fits stays open: the checker reports it, a later stage asks (no guess).
 // SOP_GOAL_FILL_STEPS (a list of step numbers, default all) leaves the other steps out, for A/B measures.
 // No word is named here; what a verb needs is lexicon data.
 import {argumentsNeeded} from '../../lib/semantic-goal.mjs'
+import {framesOf} from '../../lib/goal-words.mjs'
+import {resolved} from './decisions.mjs'
 import {count, has, put} from './decisions.mjs'
 
 /** Put a value the rules inferred from the context (not said): the key is named in the wire's `inferred`. */
 const infer = (n, key, value) => { put(n, key, value); (n.inferred ??= new Set()).add(key) }
 
 const LINKS = new Set(['given', 'depends'])
-const STEPS = new Set((process.env.SOP_GOAL_FILL_STEPS ?? '1,3,4').split(',').map(Number))
+const STEPS = new Set((process.env.SOP_GOAL_FILL_STEPS ?? '1,3,4,5,6').split(',').map(Number))
 const before = (a, b) => a.part < b.part || a.part === b.part && a.position < b.position
 /** A thing with no content word whose only keys are quantities (and describing words). */
 const contentless = n => n.kind === 'thing' && !n.concept && !n.names.length && !n.undecided && n.slots.length > 0 &&
@@ -91,6 +98,32 @@ export function fillRoles(memory, text) {
   }
 }
 
+/** Steps 5 and 6: optional roles from the context. */
+export function fillOptional(memory, text) {
+  const clauses = text.units.filter(u => u.kind === 'clause' && u.node?.kind === 'event' && u.node.concept)
+  const doerOf = n => n.slots.filter(([k]) => k === 'agent').map(([, v]) => { const r = resolved(v); return r?.atom ?? r?.node ?? r?.word ?? null })
+  if (STEPS.has(5)) for (let i = 1; i < clauses.length; i++) {
+    const prev = clauses[i - 1], unit = clauses[i], n = unit.node
+    if (prev.mood !== 'statement' || unit.mood !== 'statement' || prev.part === unit.part) continue
+    const a = doerOf(prev.node), b = doerOf(n)
+    if (!a.length || a.length !== b.length || !a.every(x => x !== null && b.includes(x))) continue
+    if ((prev.node.tense ?? null) !== (n.tense ?? null)) continue
+    for (const key of ['time', 'location']) {
+      if (has(n, key) || !has(prev.node, key)) continue
+      for (const [, v] of prev.node.slots.filter(([k]) => k === key)) infer(n, key, v)
+      count(memory, 'filled: ' + key + ' carried over')
+    }
+  }
+  if (STEPS.has(6)) for (const unit of text.units) {
+    const n = unit.node
+    if (unit.mood !== 'request' || n?.kind !== 'event' || !n.concept || has(n, 'recipient') || has(n, 'beneficiary')) continue
+    if (!n.slots.some(([k, v]) => k === 'agent' && v.atom === 'assistant') || !has(n, 'theme')) continue
+    if (!framesOf(n.concept).has('double_object')) continue
+    infer(n, 'recipient', {atom: 'user'})
+    count(memory, 'filled: the implied addressee')
+  }
+}
+
 /** Steps 3 and 4: things with no content word. */
 export function fillThings(memory, text) {
   const all = []
@@ -137,8 +170,9 @@ export function fillThings(memory, text) {
 
 /** The doer values of the nearest action above a node (through things), or null. */
 function nearestDoer(n, parents, guard = new Set()) {
-  for (const [p] of parents.get(n) ?? []) {
-    if (guard.has(p)) continue
+  for (const [p, key] of parents.get(n) ?? []) {
+    // What a thing or an action is about ("tell me about changing the code") is no doing of its doer.
+    if (guard.has(p) || key === 'topic') continue
     guard.add(p)
     if (p.kind === 'event') {
       const doer = p.slots.filter(([k]) => DOER.has(k)).map(([, v]) => v)
