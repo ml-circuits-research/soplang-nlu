@@ -33,7 +33,7 @@ node strategies/distilbert/retrain.mjs \
   --out .local-models/distilbert/<name>
 ```
 
-- The data are the labels of the dataset, read from its syntactic files (`../webmeet-dataset/syntactic`, or the folder `--syntactic` names) as they are when the tool runs.
+- The data are the labels of the dataset, read from its syntactic files (`../webmeet-dataset/syntax/train`, or the folder `--syntactic` names) as they are when the tool runs.
 - Gold: the rows whose `accepted_by` is "judge" or "written". About one gold message in ten is kept out of training as a development message, chosen by a hash of the seed and the text, so a message stays on its side when the labels grow.
 - Silver: the rows whose `accepted_by` is "agreement", trained with the weight 0.3. `--no-agreement` leaves them out.
 - The tool refuses `--gold`: there is no labels file any more.

@@ -114,7 +114,7 @@ DeepSeek: 1 calls in this run, $0.03 ($0.30 / $0.03 cached / $1.20 per million t
 | `nlu.csv`, `pieces.csv`, `read.csv`, `build.json` | the draw |
 | `readers/` | the four strategies' readings |
 | `packets/` | the judges' raw answers (index and answers; CSVs local only) |
-| webmeet-dataset `annotations/syntax/v1/judged/${runName}.jsonl` | this run's new verdicts, in the verdict store |
+| webmeet-dataset `syntax/verdicts/` (run 2026-12-07-official-4-s53835861) | this run's new verdicts, in the verdict store |
 | `results.md`, `results.json` | full score-v3 tables |
 | `estimate.json`, `cost.json`, `published.json` | budget, cost, publish counts |
 

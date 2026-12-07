@@ -45,7 +45,7 @@ with repeated words.
 | --- | --- | ---: | ---: |
 | file-consecutive (`make-texts.mjs files`) | 10 to 60 consecutive messages of one dataset file, every one with a valid label; 15 files each of calendar, diagram, document, drawing, 22 of general (the general files with a run of 10 labelled messages: clinc150, generated-glm, odd-sentences, real-word-variants, sgd); dev / test half by a hash of the file | 82 (39 dev, 43 test) | 33,098 |
 | fresh f (`make-texts.mjs sample`) | the 2,592 messages of the run `2026-11-28-syntax-benchmark-fresh-f` in a random order, 40 to 60 per text; labels found by text (all 2,592 have one) | 51 | 27,462 |
-| long texts (`make-texts.mjs long`) | `webmeet-dataset/syntactic/general/long-texts/` as imported by 19:00 (65 files, no labels yet), rows joined; every third file read | 22 | 122,716 |
+| long texts (`make-texts.mjs long`) | `webmeet-dataset/syntax/train/general/long-texts/` as imported by 19:00 (65 files, no labels yet), rows joined; every third file read | 22 | 122,716 |
 
 The gold circuit of a joined text is the messages' labels concatenated, so every junction is safe by construction.
 A message with no final mark gets "." before it is joined (a line break would be invisible to the pilot: its gaps
@@ -169,7 +169,7 @@ are the primary ones, variants not counted).
 
 ### Real long texts (no labels yet)
 
-Every third file of `webmeet-dataset/syntactic/general/long-texts/` as imported by 19:00 (22 texts, 1,408 to 12,127
+Every third file of `webmeet-dataset/syntax/train/general/long-texts/` as imported by 19:00 (22 texts, 1,408 to 12,127
 words, 122,716 words: AMI meeting transcripts, DOCCI image descriptions, Dolly and OASST2 answers, Gutenberg, Simple
 Wikipedia, Wikipedia, Wikinews), rows joined; no labels yet, so only the paragraph junctions (each row will get its own
 circuit, so they are safe by construction) and the reader's own structure can be measured: [long-texts.md](long-texts.md).

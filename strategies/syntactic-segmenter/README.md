@@ -13,7 +13,7 @@ Docs page: [docs/brainvss/syntactic-segmenter.md](../../docs/brainvss/syntactic-
 
 ## Heads
 
-Every label is computed by code from the gold circuits of webmeet-dataset `syntactic/` (`labels.mjs`). No model and no
+Every label is computed by code from the gold circuits of webmeet-dataset `syntax/train/` (`labels.mjs`). No model and no
 writing style is involved.
 
 | Head | Per word | Replaces |
@@ -29,7 +29,7 @@ writing style is involved.
 | File | What it does |
 | --- | --- |
 | `labels.mjs` | The labels from a gold circuit (`wordLabels`); the exclusion set shared with ctxrole (`loadExcluded`); the reverse, a circuit rebuilt from per-word labels (`pieceCircuit`, `rebuild`) |
-| `build-data.mjs` | The training data (all of `syntactic/` with a valid circuit, evaluation texts excluded): `.local-data/syntactic-segmenter/data.jsonl` (not in git, recomputed by code) |
+| `build-data.mjs` | The training data (all of `syntax/train/` with a valid circuit, evaluation texts excluded): `.local-data/syntactic-segmenter/data.jsonl` (not in git, recomputed by code) |
 | `segmenter.py` | The model: `train` (`--fold 0/1` by text hash, or `--split train` for the comparison model; `--pretrain <corpus>` first pretrains the encoder by masked-word prediction on plain prose, `--init-pretrained` starts from such an encoder), `measure`, `predict-cut`, `size` |
 | `pretrain-extract.py`, `pretrain-corpus.mjs` | The plain-prose pretraining corpus (plan step 9): documents of WildChat-1M, oasst2 and GSM8K with every evaluation and real-text source id left out, cut and tokenised as the reader reads them, evaluation texts excluded ([results](../../eval-results/2026-12-06-segmenter-pretrain/README.md)) |
 | `train.sh` | The memory-capped launcher for training beside a running GPU job (cgroup cap 60 GB, watchdog, stop below 10 GB available) |

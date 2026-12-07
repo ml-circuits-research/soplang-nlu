@@ -6,7 +6,7 @@ This page: how to run the batch scripts over many files, or again over the files
 
 ## When to use it
 
-The dataset has two mirrored layers: `semantic/` holds the messages and everything the dataset held before the split, and `syntactic/` holds the same messages, in the same files and order, with one circuit per message in the `sop` cell, or an empty cell ([The dataset](../evaluation/dataset.md)). Every semantic file now has its syntactic file, so `round.mjs plan` reports "No source file is left for a round." Filling the empty cells of those files is done in batch: the formalizers run again over the files, the circuits that formalizers of different [families](../evaluation/agreement.md) wrote alike are settled by agreement, a judge reads a random share of them (the [audit](../evaluation/audit.md)), and the settled circuits are written into the empty cells. Why this works and what it rests on: [Converting the dataset](../evaluation/conversion.md).
+The dataset has two mirrored layers: `semantic/` holds the messages and everything the dataset held before the split, and `syntax/train/` holds the same messages, in the same files and order, with one circuit per message in the `sop` cell, or an empty cell ([The dataset](../evaluation/dataset.md)). Every semantic file now has its syntactic file, so `round.mjs plan` reports "No source file is left for a round." Filling the empty cells of those files is done in batch: the formalizers run again over the files, the circuits that formalizers of different [families](../evaluation/agreement.md) wrote alike are settled by agreement, a judge reads a random share of them (the [audit](../evaluation/audit.md)), and the settled circuits are written into the empty cells. Why this works and what it rests on: [Converting the dataset](../evaluation/conversion.md).
 
 Each file gets its own folder, `eval-results/conversion/<tab>__<name>/`: the file path with `/` replaced by `__`, so `calendar/meetings-01.01.csv` becomes `calendar__meetings-01.01`. The arguments of every script are in [Conversion tools](../reference/conversion-tools.md).
 
@@ -68,15 +68,7 @@ node tools/layers.mjs check
 
 It checks that every syntactic file mirrors its semantic file: same path, same messages, same order. It compares messages only, never circuits, so a wrong or empty `sop` cell passes.
 
-## Step 6: look for duplicated data (report only)
-
-```sh
-node tests/benchmark/syntax/drop-duplicates.mjs
-```
-
-It reports registry lines that repeat what the syntactic files hold, and changes nothing without `--apply`. **Do not run it with `--apply`:** its rule removes every agreement line whose message now has a label accepted or written by a judge, whatever that label is. So it would delete the file `2026-11-27-benchmark-random-replaced-agreement.jsonl`, which keeps the agreement labels that the benchmark publication replaced as accepted readings.
-
-## Step 7: the messages left open, and commits
+## Step 6: the messages left open, and commits
 
 Messages that no agreement settled stay empty. They are filled through the same folders, with the steps of [Run a conversion round](conversion-round.md): settle again (with `--judge needed`, a judge reads only the one circuit each open message needs), have the packets judged, let a fixer write the circuits of the messages whose circuits were all rejected (`rewrite-prepare --now`), then `write` with a new tag, which completes the file. The owner's rule for this is one judge and one fixer per message ([decision D9](../project/decisions.md#d9)).
 

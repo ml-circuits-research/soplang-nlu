@@ -86,7 +86,7 @@ Words of the input named by more than one rejection: reference «it» 3, grammar
 | --- | --- |
 | `draw.jsonl`, `build.json` | the draw and the pool counts |
 | `baseline.jsonl`, `read.json` | the goals of the rules and the reading counts and speed |
-| webmeet-dataset `annotations/semantic-goal/judged/2026-12-07-rules2-semantic-goal-official-s544599748.jsonl` | this run's new verdicts (goals and references), in the store |
+| webmeet-dataset `semantic-goal/verdicts/` (run 2026-12-07-rules2-semantic-goal-official-s544599748) | this run's new verdicts (goals and references), in the store |
 | `results.json` | every number of this page |
 | `cost.json`, `published.json` | cost and publish counts |
 

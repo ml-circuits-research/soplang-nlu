@@ -46,14 +46,14 @@ messages, where it does worse.
 
 #### Dataset
 
-- webmeet-dataset/semantic/ and webmeet-dataset/syntactic/ mirror each other (238 files, at most 1,000
+- webmeet-dataset/semantic/ and webmeet-dataset/syntax/train/ mirror each other (238 files, at most 1,000
   messages each; `tools/layers.mjs check`).
 - 83,619 of 183,497 messages have a syntactic circuit (45.6%; 33.8% before the refilled conversion): 78,063 by
   agreement of VSS and spaCy, 5,524 accepted by a judge, 32 written by a judge. The others have an empty cell.
   By area: calendar 77.0%, document 53.8%, drawing 47.3%, diagram 40.3%.
 - A judge read a random 2% of the agreement circuits: first conversion 10 of 1,154 rejected (0.87%, key up to
   the start of marked relations); refilled conversion with the wider key 2 of 433 rejected (0.46%).
-- The syntactic files are the only store of labels; the registry (annotations/syntax/v1/judged/) keeps only
+- The syntactic files are the only store of labels; the registry (syntax/verdicts/) keeps only
   what a judge read or wrote, with the reasons.
 
 #### Rules added to VSS today (all checked on 8,000 accepted circuits and on the judged benchmark)

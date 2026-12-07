@@ -19,7 +19,7 @@ A real message of the benchmark, typed to the diagram area of WebMeet (message i
 
 Three formalizers, prolog, spacy and z3, wrote this circuit alike, and a judge accepted it. It is copied
 from the registry of judged circuits (the dataset's record of every circuit a judge has read, with the
-verdict), `webmeet-dataset/annotations/syntax/v1/judged/`, file `2026-11-27-benchmark-random.jsonl`,
+verdict), `webmeet-dataset/syntax/verdicts/`, file `2026-11-27-benchmark-random.jsonl`,
 line 1:
 
 ```sop
@@ -93,7 +93,7 @@ What happened next, in the benchmark run `2026-11-27-syntax-benchmark-random`:
 - prolog, spacy and z3 wrote the circuit of step 2. A judge accepted it; since the message had another
   label, this is level L10 for them.
 - When the run's verdicts were published, the judged circuit replaced the label: a judge's word counts
-  before agreement. That run recorded it (`syntactic/diagram/charts-01.01.csv`, accepted by `judge`).
+  before agreement. That run recorded it (`syntax/train/diagram/charts-01.01.csv`, accepted by `judge`).
 - The replaced circuit was not lost. It is kept as an accepted reading in the registry file
   `2026-11-27-benchmark-random-replaced-agreement.jsonl`.
 

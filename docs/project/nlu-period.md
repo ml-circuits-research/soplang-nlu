@@ -35,7 +35,7 @@ A strategy then had to implement a contract with a knowledge installation: `open
 - **w.request legends.** Older runs compared readings in the semantic schema `w.request` with the WebMeet v1.2 legend: L0 no usable reading, L1 wrong meaning, L2 incomplete meaning, L3 a reasonable exact match, L4 a reasonable alternative. L3 and L4 counted as success.
 - **Grading the whole set of readings.** Later runs graded all readings of a message together. L0 to L6 meant no acceptable reading, L7 mixed, L8 every reading acceptable, L9 every reading acceptable and the set equal to the frozen reference set, and L10 acceptable readings plus an independently confirmed defect in the references. The main measure counted L7 to L10.
 - **The paired benchmark** `tests/benchmark/port-run.mjs`, run with `SOP_WORKSPACE` pointing at the folder that holds the dataset and knowledge checkouts. On the shared machine each background command ran on two CPUs at low priority (`taskset -c 0,1 nice -n 15 ionice -c 3`).
-- **Native reference annotations** in `annotations/nlu/v1/readings.jsonl` of the dataset, frozen with their digest before a run.
+- **Native reference annotations** in `legacy/annotations-nlu-v1/readings.jsonl` of the dataset, frozen with their digest before a run.
 - **Detached expressions**: in "Move it, thanks" the thanks could stand in a clause of its own.
 
 The levels of today keep the names L0 to L10 but mean other things ([Levels L0–L10 and GOAL](../evaluation/levels.md)).

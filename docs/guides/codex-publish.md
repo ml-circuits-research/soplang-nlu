@@ -26,7 +26,7 @@ What it writes:
 
 | Where | What |
 | --- | --- |
-| Registry | One new file `<tag>.jsonl`: a line per judged circuit, and each correction as an accepted line. |
+| Registry | Judgments added to the verdict cache under run `<tag>`: one per judged circuit, and each correction as an accepted one. |
 | Labels | Every accepted circuit (the packet's, or the correction) added to its message's variants. |
 
 **Always pass `--keep-judged` for Codex.** With it, a label a judge already accepted or wrote is never dropped or
@@ -68,7 +68,7 @@ node --max-old-space-size=24000 \
   tests/benchmark/syntax/bulk/publish-written.mjs <step folder> --dry
 ```
 
-Each valid circuit becomes the label of a message that has none; `source` and `accepted_by` are `codex`. For `nlu/`
+Each valid circuit becomes the label of a message that has none; `source` and `accepted_by` are `codex`. For `syntax/eval/nlu/`
 use `codex/nlu-label.mjs publish <work-dir>`.
 
 ## Keep files under about 40 MB

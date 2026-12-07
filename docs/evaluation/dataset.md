@@ -60,7 +60,7 @@ README lists them by source (as they stood on 2026-11-23); the main kinds:
 | Folder | What it holds |
 | --- | --- |
 | `semantic/` | the messages with their semantic [circuits](../reference/glossary.md#project-terms): what was asked |
-| `syntactic/` | the same messages with their syntactic circuits: how each sentence is built |
+| `syntax/train/` | the same messages with their syntactic circuits: how each sentence is built |
 
 The two folders are mirrors: same paths, same messages, same order (owner's decision
 [D7](../project/decisions.md#d7)). No file
@@ -88,7 +88,7 @@ other file repeats them. A row holds only the present label. What it held before
 history of webmeet-dataset, and, for the messages of a run, in that run's frozen labels
 ([Levels](levels.md#the-labels-before-the-run)).
 
-What judges decided is kept apart, in the *registry* `webmeet-dataset/annotations/syntax/v1/judged/`:
+What judges decided is kept apart, in the *registry* `webmeet-dataset/syntax/verdicts/`:
 every circuit a judge read, with its verdict and reason, and every circuit a judge wrote. A circuit
 settled by agreement gets no registry line: while it is the label, its row is its only record. When
 a benchmark publication replaces it, the registry keeps it as an accepted reading

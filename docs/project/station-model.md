@@ -24,7 +24,7 @@ The shared door is `lib/stations.mjs`. A model is a folder of `models/stations/`
 | Name | What it is |
 | --- | --- |
 | `webmeet-2026-11-27` | The default. Learned from the WebMeet messages only; every installed reader was trained with it. |
-| `general-2026-11-30` | Learned from all of `webmeet-dataset/syntactic/`: the WebMeet tabs and the 18 general corpora. No reader is trained with it yet. |
+| `general-2026-11-30` | Learned from all of `webmeet-dataset/syntax/train/`: the WebMeet tabs and the 18 general corpora. No reader is trained with it yet. |
 
 | Measure | webmeet-2026-11-27 |
 | --- | --- |
@@ -36,9 +36,9 @@ The shared door is `lib/stations.mjs`. A model is a folder of `models/stations/`
 | Training text | 1,125,892 messages, 13.4 M tokens |
 | Vocabulary | 32,011 symbols, 9.95 MB |
 | Training | 18 min, 6.0 GB, one CPU process |
-| nlu overlap | 0 messages of `nlu/`; 2 short document paragraphs ("Yes I do.") |
+| nlu overlap | 0 messages of `syntax/eval/nlu/`; 2 short document paragraphs ("Yes I do.") |
 
-The same options for both: 25 rounds, words seen at least 3 times. `nlu/`, the official benchmark's pool, was never read; the check is by exact text ([overlap.json](../../eval-results/2026-11-30-station-model-general/overlap.json)).
+The same options for both: 25 rounds, words seen at least 3 times. `syntax/eval/nlu/`, the official benchmark's pool, was never read; the check is by exact text ([overlap.json](../../eval-results/2026-11-30-station-model-general/overlap.json)).
 
 Words each model does not know (punctuation, numbers, dates and codes not counted):
 

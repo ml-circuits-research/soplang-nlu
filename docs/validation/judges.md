@@ -66,7 +66,7 @@ corrections were invalid and were not published (commit `a69fc2d`). Every correc
 
 ## Codex Astra
 
-- **Independent check of Sol's labels.** The 15,983 labels of the held-out `nlu/` set were written and self-checked
+- **Independent check of Sol's labels.** The 15,983 labels of the held-out `syntax/eval/nlu/` set were written and self-checked
   by Sol, which is not an independent measure (the self-check accepted 98.6%). Astra judged 300 random ones in two
   calls of 150 rows: **300 accepted** (`eval-results/2026-11-29-nlu-codex/astra-check.*`, commit `29f8060`).
 - **Advice and review.** Astra advised on the brainVSS E1 reader
@@ -82,7 +82,7 @@ corrections were invalid and were not published (commit `a69fc2d`). Every correc
 | Rule B check | 300 random rule-B messages, 295 accepted. |
 | Unverified webmeet | 100,936 of 101,118 judged. |
 | Four-readers run | 795 new circuits: 383 accepted, 412 corrected. |
-| nlu/ labels | 15,987 written, 15,983 self-checked. |
+| syntax/eval/nlu/ labels | 15,987 written, 15,983 self-checked. |
 | General calibration | 1,587 spaCy and 475 rVSS circuits. |
 
 Sources: dataset commits `18eb032f`, `7c2317f3`, `f3c300cb`, `f46b44f5`, `bcc92175`, `d2d22c32`, `dd9a6ca5`;

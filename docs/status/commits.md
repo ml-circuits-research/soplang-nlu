@@ -57,7 +57,7 @@ Generated 2026-11-27 22:55 (UTC+01:00) by `node docs/status/build.mjs` · soplan
 - 2026-11-27 14:39 [`0124ab9`](https://github.com/ml-circuits-research/webmeet-dataset/commit/0124ab9) Syntactic layer: the first 17 files (575 messages) from conversion round 1
 - 2026-11-27 14:34 [`aff01cb`](https://github.com/ml-circuits-research/webmeet-dataset/commit/aff01cb) Semantic layer: partial work of an earlier session, kept for the record
 - 2026-11-27 14:07 [`66e68b2`](https://github.com/ml-circuits-research/webmeet-dataset/commit/66e68b2) Syntax annotations: how agreement and written circuits are recorded
-- 2026-11-27 13:47 [`9d87f2b`](https://github.com/ml-circuits-research/webmeet-dataset/commit/9d87f2b) Split the dataset into semantic/ and syntactic/
+- 2026-11-27 13:47 [`9d87f2b`](https://github.com/ml-circuits-research/webmeet-dataset/commit/9d87f2b) Split the dataset into semantic/ and syntax/train/
 - 2026-11-27 13:46 [`b85fe78`](https://github.com/ml-circuits-research/webmeet-dataset/commit/b85fe78) Judged nlu readings: the last 59 verdicts of 2026-11-27 (kept for the record; the nlu schema is no longer used)
 - 2026-11-27 13:45 [`e0a20ad`](https://github.com/ml-circuits-research/webmeet-dataset/commit/e0a20ad) Syntax labels: 1,160 circuits accepted by judges on the fixed sample become labels; 671 rejected circuits recorded
 - 2026-11-27 13:33 [`5c45966`](https://github.com/ml-circuits-research/webmeet-dataset/commit/5c45966) Syntax registry: reference circuits rewritten from nlu are kept apart and no longer count as accepted

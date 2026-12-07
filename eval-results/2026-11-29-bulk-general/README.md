@@ -1,6 +1,6 @@
-# Bulk labelling of syntactic/general (2026-11-29)
+# Bulk labelling of syntax/train/general (2026-11-29)
 
-The owner decided on 2026-11-29 to keep all the new messages imported into `webmeet-dataset/syntactic/general/` and
+The owner decided on 2026-11-29 to keep all the new messages imported into `webmeet-dataset/syntax/train/general/` and
 label them. Most labels come from the current readers. Where the readers are doubtful, Codex labels instead.
 `nlu/` (held out) and `legacy/` are never read. Messages are found by text.
 
@@ -8,7 +8,7 @@ label them. Most labels come from the current readers. Where the readers are dou
 
 | Question | Answer |
 | --- | --- |
-| Population | 937,166 messages of `syntactic/general/` without a label: the ~872k imported today (taskmaster 307,010, sgd 147,972, topv2 134,829, treedst 93,430, smcalflow 81,555, multiwoz 56,960, presto 47,729, mistral 18,331, magicbrush 7,147, nlupp 2,602, fb 1,657, ...) and ~65k older unlabelled general rows (clinc150, sgd, snips, glm rests) |
+| Population | 937,166 messages of `syntax/train/general/` without a label: the ~872k imported today (taskmaster 307,010, sgd 147,972, topv2 134,829, treedst 93,430, smcalflow 81,555, multiwoz 56,960, presto 47,729, mistral 18,331, magicbrush 7,147, nlupp 2,602, fb 1,657, ...) and ~65k older unlabelled general rows (clinc150, sgd, snips, glm rests) |
 | Readers | spaCy (writer at `3f13f69`, unchanged since; CPU, 2 workers, ~11 msg/s) and rVSS a19b (beam 4, CPU, 2 workers, ~13-15 msg/s, station posteriors per chunk) |
 | Verifier | ModernBERT `.local-data/verifier/models/final` on the GPU (`tools/gpu-run.sh`), ~550 circuits/s |
 | Agreement | spaCy and rVSS write the same core for 49.6% of the messages (webmeet: 64.5%) |

@@ -151,7 +151,7 @@ The same holds for an agreement ("Sounds good, now …") and for a reaction that
 
 ## Real examples
 
-The real pending sessions (`webmeet-dataset/semantic-goal/real-pending/`, 2,705 rows) hold almost no cue for these
+The real pending sessions (`webmeet-dataset/semantic-goal/train/`, 2,705 rows) hold almost no cue for these
 types: no "by the way" turn that starts a new topic, no declaration, and no assistant reply to see whether a short turn
 answers a question. So `mine-types.mjs` searched the full oasst2 sessions (the source of those rows, Apache-2.0), on the
 training split only (a session whose SHA-256 falls in the lowest 10% is held out, as for `real-pending-eval/`, and no
@@ -196,7 +196,7 @@ end of step 2. The registry and the session rules cost nothing measurable.
 
 | What | Where |
 | --- | --- |
-| Every verdict of steps 1 and 2, the judge's goal caches and the type conversion (moved from `soplang-nlu`, de-duplicated by text and circuit) | `webmeet-dataset/annotations/semantic-goal/judged/`: step 1 1,038 lines, step 2 724, judge cache 4, type conversion 484 |
+| Every verdict of steps 1 and 2, the judge's goal caches and the type conversion (moved from `soplang-nlu`, de-duplicated by text and circuit) | `webmeet-dataset/semantic-goal/verdicts/`: step 1 1,038 lines, step 2 724, judge cache 4, type conversion 484 |
 | The verdicts of this step | `…/judged/2026-12-07-semantic-goal-step3.jsonl` (103 goals and 9 reference decisions that were new; the rest was already judged) |
 | The verdicts of the mined rows | `…/judged/2026-12-07-semantic-goal-mining.jsonl` (258 goals, 129 accepted) |
 | New labelled rows | 5 rows appended to `webmeet-dataset/semantic-goal/train/oasst2/0009.csv` (1 topic, 1 declaration, 3 answers); described in `webmeet-dataset/semantic-goal/README.md` |

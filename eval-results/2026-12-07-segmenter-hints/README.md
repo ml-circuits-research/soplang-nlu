@@ -85,7 +85,7 @@ Note: the readings of today differ from the step-3 files on 52 of the 311 pieces
 ## Benchmark 1: rules alone, rules + hints, hints alone
 
 Readings: combVSS with hints (`syntax.combvss.*.jsonl`); goals `baseline.<tag>.jsonl`; verdicts in
-`webmeet-dataset/annotations/semantic-goal/judged/2026-12-07-segmenter-hints.jsonl` (335 new; the rest reused).
+`webmeet-dataset/semantic-goal/verdicts/` (run 2026-12-07-segmenter-hints) (335 new; the rest reused).
 
 | Mode | Wires plausible | Wrong wires | References right (pronouns) | Type accuracy (paired goals) | Rules ms per turn |
 | --- | --- | --- | --- | --- | --- |

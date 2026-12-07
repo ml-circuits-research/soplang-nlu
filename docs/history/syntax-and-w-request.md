@@ -102,7 +102,7 @@ not say which face is meant:
 
 ## The two layers in the dataset
 
-The dataset keeps the layers in two mirrored folders, `semantic/` and `syntactic/`: the same files, the
+The dataset keeps the layers in two mirrored folders, `semantic/` and `syntax/train/`: the same files, the
 same messages in the same order, only the circuits differ. See
 [The WebMeet dataset and its labels](../evaluation/dataset.md).
 

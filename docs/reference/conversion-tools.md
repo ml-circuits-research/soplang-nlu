@@ -19,7 +19,7 @@ node tests/benchmark/syntax/round.mjs <command> <round> [options]
 | Option | Meaning |
 | --- | --- |
 | `--dataset` | the dataset; default the one in the round's `files.json`, else `../webmeet-dataset` beside the package |
-| `--registry` | another registry; default `<dataset>/annotations/syntax/v1/judged` |
+| `--registry` | another registry; default `<dataset>/syntax/verdicts` |
 
 Source files are read as they are on disk, not from git.
 
@@ -89,7 +89,7 @@ Publishes what a judge decided, then writes the syntactic files.
 
 | Option | Meaning |
 | --- | --- |
-| `--tag` | required; letters, digits, `.`, `_` and `-`; names the registry file `<tag>.jsonl` |
+| `--tag` | required; letters, digits, `.`, `_` and `-`; names the run of the judgments in the verdict cache |
 | `--judge` | the model; default `unknown`, with no warning |
 | `--allow-open` | write empty cells for messages that have no circuit |
 

@@ -1,6 +1,6 @@
 # rVSS on d20: the large labelled dataset (prepared, not trained)
 
-d20 is the training set of rVSS (the trained vector-symbolic reader, `strategies/rvss`) built from every labelled row of `webmeet-dataset/syntactic/` at dataset commit `a951fc30d`. The target is always the row's own label (its `sop` column), and `accepted_by` is kept per message.
+d20 is the training set of rVSS (the trained vector-symbolic reader, `strategies/rvss`) built from every labelled row of `webmeet-dataset/syntax/train/` at dataset commit `a951fc30d`. The target is always the row's own label (its `sop` column), and `accepted_by` is kept per message.
 
 The CPU work is done. The GPU trainings are written in `train-d20.sh` and have not been run.
 
@@ -79,7 +79,7 @@ The other 75% of the picks are moved and exported (part `q`), so they can be pre
 
 `.local-data/rvss/model/distill20.jsonl` has 1,115,769 lines and is 1.4 GB. It holds parts a, b, c, p, e and q, all with split `train`, and includes every pick.
 
-- **Format:** the keys of `distill19s.jsonl` (`text, file, row, split, origin, words, gaps, moves`), plus `accepted_by` and `area: "general"` on syntactic/general rows. E1's `prep.py` reads `o.area` for its corpus flag; d19s marked those rows with `origin: general` instead.
+- **Format:** the keys of `distill19s.jsonl` (`text, file, row, split, origin, words, gaps, moves`), plus `accepted_by` and `area: "general"` on syntax/train/general rows. E1's `prep.py` reads `o.area` for its corpus flag; d19s marked those rows with `origin: general` instead.
 - **Origins:** `origin` equals `accepted_by`. E1 gives weight 3 to `judge` and `written`, as before.
 - **Fresh-f:** the texts are not in this file.
 

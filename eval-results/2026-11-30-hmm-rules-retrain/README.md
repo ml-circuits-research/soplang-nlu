@@ -60,7 +60,7 @@ visualize, x-axis, pm, music (`unknown-words-as-is.json`).
 
 `train.mjs` reads four fixed folders of a dataset and pools their distinct texts, so it can be pointed at other
 text with `--dataset` and no code change. `make-corpus.mjs` wrote the `text` column of
-`webmeet-dataset/syntactic/` (the four WebMeet tabs and `general/`; `nlu/` is never read) into such a folder:
+`webmeet-dataset/syntax/train/` (the four WebMeet tabs and `general/`; `nlu/` is never read) into such a folder:
 1,125,891 distinct texts (`corpus.json`). No text of the sample is among them.
 
 | Item | Value |

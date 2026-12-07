@@ -33,7 +33,7 @@ redesigned. Kind: Reference.
 | Context row | A benchmark row from a chat (oasst2) whose earlier user turns are given; the assistant's replies are not in the row. |
 | combVSS | The most accurate syntax reader (brainVSS plus rVSS with a chooser), installed model c23 (`v20-ka-c23-slim`). |
 | spaCy | The spaCy syntax reader (`en_core_web_trf`), the reference reader. |
-| Gold syntax | The syntax labels of the same pieces in `webmeet-dataset/syntactic/`. Only 93 of the 411 pieces have one, so the gold comparison covers the 27 rows whose every piece has one (26 context rows, 1 medium row). Of the 93 labels, 21 were judged, 38 are agreement labels and 34 are unjudged written labels. |
+| Gold syntax | The syntax labels of the same pieces in `webmeet-dataset/syntax/train/`. Only 93 of the 411 pieces have one, so the gold comparison covers the 27 rows whose every piece has one (26 context rows, 1 medium row). Of the 93 labels, 21 were judged, 38 are agreement labels and 34 are unjudged written labels. |
 | Gold+combVSS | Gold syntax where it exists, combVSS for the other pieces. |
 | Local judge | The local Qwen4-35B-A3B server (`tools/local-llm.sh`), thinking off, temperature 0. |
 | Wire plausible | The local judge says the wire is a plausible part of what the user meant (type, concept, roles, references), under the rules of the form (`tests/benchmark/semantic-goal/judge-rules.md` and the settled reference cases). |
@@ -297,7 +297,7 @@ largest single gain in long texts.
 | --- | --- |
 | `syntax.combvss.*.jsonl`, `syntax.spacy.0.jsonl`, `syntax.gold.0.jsonl`, `syntax.goldcombvss.0.jsonl` | The syntax circuit of every piece, per reader (gold: null where no label exists) |
 | `baseline.<reader>.jsonl` | The goals per row, the decision log of the input (with where the chosen thing was said) and the pieces of the input |
-| Verdicts | Moved on 2026-12-07 to `webmeet-dataset/annotations/semantic-goal/judged/2026-12-07-semantic-goal-step1.jsonl`: the wire verdicts per goal and the reference probes, de-duplicated by text and circuit |
+| Verdicts | Moved on 2026-12-07 to `webmeet-dataset/semantic-goal/verdicts/` (run 2026-12-07-semantic-goal-step1): the wire verdicts per goal and the reference probes, de-duplicated by text and circuit |
 | `report.json` | All totals of this page |
 
 Scripts in `tests/benchmark/semantic-goal/`: `gold-syntax.mjs`, `local-wire-judge.mjs`, `loss-report.mjs` (new);

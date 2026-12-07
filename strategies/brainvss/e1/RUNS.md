@@ -226,7 +226,7 @@ from scratch on the new optimiser setup, where the model is not stuck.
 ## Records v8 (E1 editor, 2026-12-01)
 
 v8 = v7's flags plus `prep.py --held-conjuncts`, on `distill21s.jsonl` = `distill20s.jsonl` + 2,829 derived rows of
-`webmeet-dataset/syntactic/general/nvbench-train/` (2,991 Codex-labelled nvBench chart requests, dataset ffffc3420;
+`webmeet-dataset/syntax/train/general/nvbench-train/` (2,991 Codex-labelled nvBench chart requests, dataset ffffc3420;
 162 have no oracle derivation: "wire not placed" 150, pointer to a later wire 10, other 2), origin = accepted_by =
 codex, area general. Made by `.local-data/rvss/model/make-distill21s.sh` (stations of the new texts:
 `stations-d21.jsonl`). Snapshot a055119, `.local-data/brainvss/e1/v8/make.sh` and `commands.log`; the train build
@@ -633,7 +633,7 @@ on “High St. Kensington”. The library matched the c9 decoder inputs on all 1
 Median CPU time was 286 ms per message with four workers. All 11 syntax-contract tests passed.
 
 On the full sample, the installed default returned the first published reading on 1,599
-of 1,600 messages. On `nlu/mtop/0011.csv#68`, its end-gather retry recovered a greedy
+of 1,600 messages. On `syntax/eval/nlu/mtop/0011.csv#68`, its end-gather retry recovered a greedy
 circuit where the official decoder fell back to beam. The scores above use the official
 chain25 reading policy throughout.
 

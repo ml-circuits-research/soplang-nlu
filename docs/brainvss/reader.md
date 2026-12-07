@@ -126,7 +126,7 @@ the same words and gaps as the reader and gives each word:
 
 A word is represented by its lower-case form, its letter-case shape and hashed letter groups (3-5 letters, prefixes,
 suffixes), so rare and misspelt words still get a representation. It is trained only on this project's circuits:
-1,123,154 messages of `webmeet-dataset/syntactic/` with every evaluation text left out.
+1,123,154 messages of `webmeet-dataset/syntax/train/` with every evaluation text left out.
 
 **How it joins.** The 15 numbers per word are added, through learned maps that start at zero, to the word's kind
 scores and to the word-key scores of the word and the next word. The per-word tables stay. The tagger is saved inside

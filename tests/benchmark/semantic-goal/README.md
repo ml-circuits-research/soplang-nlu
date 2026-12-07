@@ -1,7 +1,7 @@
 # Semantic-goal layer: measurements of the rules baseline
 
 This page: how the rules baseline `goal-rules` (`strategies/goal-rules`) does on the 26 seed rows of
-`webmeet-dataset/semantic-goal/seed/0001.csv` and on 300 real rows, and the exact list of what the rules cannot
+`webmeet-dataset/semantic-goal/examples/0001.csv` and on 300 real rows, and the exact list of what the rules cannot
 decide. Kind: Reference. The form is described in [docs/semantic-goal](../../../docs/semantic-goal/README.md).
 
 **Read with care.** The seed rows were written by hand, and the rules were written while looking at
@@ -13,7 +13,7 @@ numbers describe a form that no longer exists and are in the history of this fil
 
 ## Benchmark 1: written and judged circuits on held-out rows
 
-100 held-out real rows with written and judged circuits (`webmeet-dataset/semantic-goal/benchmark-1/`), the judge, the
+100 held-out real rows with written and judged circuits (`webmeet-dataset/semantic-goal/eval/`, origin `benchmark-1`), the judge, the
 Smatch-style overlap score and the measurement of this baseline with spaCy and brainVSS syntax:
 [eval-results/2026-12-04-semantic-goal-1](../../../eval-results/2026-12-04-semantic-goal-1/README.md). Scripts here:
 `sample.mjs` (draws the rows), `write-rows.mjs` (written wires to dataset rows, checked), `judge.mjs` with
@@ -42,10 +42,10 @@ of decision, the candidates and the choice. Those logs are the input for the tra
 ## The judged circuits and the measuring tools
 
 Every goal circuit the local judge reads and every reference decision it checks is one line of the dataset's store
-`webmeet-dataset/annotations/semantic-goal/judged/<run>.jsonl` (format in its README), written through
+`webmeet-dataset/semantic-goal/verdicts/` (run <run>) (format in its README), written through
 `judged-store.mjs`; nothing of the kind is kept in soplang-nlu. `local-wire-judge.mjs` (wires and references) and
 `convert-types.mjs judge` write there; `loss-report.mjs` reads the verdicts of a baseline there (by text and circuit,
-under the judge's rules named by `judge-rules.mjs`); `measure-step.sh` runs one step; `migrate-judged.mjs` moved the
+under the judge's rules named by `judge-rules.mjs`); `measure-step.sh` runs one step; a one-off tool (in git history) moved the
 verdicts of 2026-12-07 there; `mine-types.mjs` finds real turns for the types with no label yet; `append-train.mjs
 --store <run>` adds rows whose every goal the store accepts.
 
@@ -56,7 +56,7 @@ column `accepted_goals` of their rows); how it works: [docs/semantic-goal](../..
 
 **Colab annotation (2026-12-07).** `colab-prepare.mjs` draws 1,000 rows of the same held-out pool (seed
 `colab-sg-2026-12-07`) and writes them with the writer prompt of `write-goals.mjs` (`head()`, one row per request, a
-form checklist) into `webmeet-dataset/colab/semantic-goal-annotate/`, where a notebook runs the local Qwen model on a
+form checklist) into `webmeet-dataset/semantic-goal/colab/`, where a notebook runs the local Qwen model on a
 Colab GPU (how to run it: the README there). `import-colab.mjs <semantic-goal-colab.csv> [--out checked.jsonl]` checks
 the CSV the owner sends back with `checkForm` and `validateGoals` and reports the parse rate; judging comes after.
 
@@ -88,8 +88,8 @@ comes from the syntax cache of the earlier-form run (`.local-data/semantic-goal/
 the CPU). Outputs (not in git): `goals.<label>.jsonl`, `counts.<label>.json`, `reading.<label>.md`.
 
 Sample: 100 GSM8K word problems, 100 WildChat first turns, 50 OpenAssistant first turns, 50 OpenAssistant later turns
-(the earlier user turns are the context), drawn from `webmeet-dataset/semantic-goal/real-pending` by a fixed SHA-256
-rank. The held-out `real-pending-eval` was not read.
+(the earlier user turns are the context), drawn from `webmeet-dataset/semantic-goal/train` by a fixed SHA-256
+rank. The held-out rows (`semantic-goal/eval/`) were not read.
 
 ### What was written (2026-12-04; data label `draft1`)
 

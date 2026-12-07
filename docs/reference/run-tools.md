@@ -29,7 +29,7 @@ node tests/benchmark/syntax/sample.mjs <out-file> [options]
 | `--dataset` | the dataset; default `../webmeet-dataset` beside the package |
 | `--revision` | the dataset commit to read; default `HEAD` |
 
-- It reads the `text` column of every CSV file under `semantic/`, as committed at the revision (through git), and never `syntactic/`.
+- It reads the `text` column of every CSV file under `semantic/`, as committed at the revision (through git), and never `syntax/train/`.
 - It keeps each distinct text once, under the id `<tab>/<file>#<record>` of its first record.
 - It orders the texts by `sha256(seed + "\0" + text)` and takes the first `round(share × distinct texts)` that stand in no excluded sample.
 - Beside the sample it writes `<name>.lock.json`: the seed, the share, the count, the dataset commit and its counts, the exclusions, the hash of the sample and the method.
@@ -102,7 +102,7 @@ node tests/benchmark/syntax/judge-publish.mjs <run> --tag <name>
 
 | Option | Meaning |
 | --- | --- |
-| `--tag` | required; letters, digits, `.`, `_` and `-`; names the new registry file `<tag>.jsonl` |
+| `--tag` | required; letters, digits, `.`, `_` and `-`; names the run of the judgments in the verdict cache; a tag is published once |
 | `--judge` | the model that judged; default `unknown`, with a printed note |
 | `--registry` | another registry, for a trial |
 | `--syntactic` | another folder of syntactic files, for a trial |
@@ -141,8 +141,8 @@ node tests/benchmark/syntax/table.mjs <run-folder> [options]
 | agree | `--registry` only |
 | round.mjs | `--registry`, `--dataset` |
 
-- `--registry <folder>` makes a tool use another registry instead of `webmeet-dataset/annotations/syntax/v1/judged/`.
-- The labels then come from the folder `syntactic` beside that registry, unless `--syntactic` names another folder. A registry at `<dataset>/annotations/syntax/v1/judged` goes with `<dataset>/syntactic` (`syntacticDirOf` in `lib.mjs`).
+- `--registry <folder>` makes a tool use another registry instead of `webmeet-dataset/syntax/verdicts/`.
+- The labels then come from the folder `syntactic` beside that registry, unless `--syntactic` names another folder. A registry at `<dataset>/syntax/verdicts` goes with `<dataset>/syntactic` (`syntacticDirOf` in `lib.mjs`).
 - So a trial never reads or writes the labels of the dataset. Round options: [Conversion tools](conversion-tools.md).
 
 Next: [Benchmark tools: agreement, conversion of old circuits, the library](analysis-tools.md) · Up: [Reference](README.md)

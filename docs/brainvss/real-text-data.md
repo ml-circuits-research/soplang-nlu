@@ -25,7 +25,7 @@ rejections on real text were ordinary sentences read wrongly, so the next record
 
 ## The data changes, in order
 
-All labels live in `webmeet-dataset/syntactic/general/real-segments/` (and `real-segments-pieces/` for pieces).
+All labels live in `webmeet-dataset/syntax/train/general/real-segments/` (and `real-segments-pieces/` for pieces).
 Every text is checked against all evaluation texts (whole and sentence by sentence) before training.
 
 | Records | What was added, and the effect |

@@ -10,8 +10,8 @@ the writer's reasoning), plus the form checker of `lib/semantic-goal.mjs`. The a
 
 | Stream | Where the rows come from |
 | --- | --- |
-| Real sessions | `webmeet-dataset/semantic-goal/real-pending/` (oasst2, WildChat, GSM8K), ordered by `select-pending.mjs`: `pilot-pending.jsonl` (100), `pending-rest.jsonl` (2,594: every other row; 11 left out for credentials or contact details or a held-out input). |
-| Sentences | `select-sentences.mjs`: sentences of `webmeet-dataset/syntactic/general/` with an accepted syntax circuit (agreement, judge, written), 5 to 25 words, holding a linking word whose role the rules cannot decide, the linking words taking turns, real-segments first. `sentences-1.jsonl` (3,000; 53 left out because their text occurs in held-out files); the accepted syntax circuit is shown to the writer. |
+| Real sessions | `webmeet-dataset/semantic-goal/train/` (oasst2, WildChat, GSM8K), ordered by `select-pending.mjs`: `pilot-pending.jsonl` (100), `pending-rest.jsonl` (2,594: every other row; 11 left out for credentials or contact details or a held-out input). |
+| Sentences | `select-sentences.mjs`: sentences of `webmeet-dataset/syntax/train/general/` with an accepted syntax circuit (agreement, judge, written), 5 to 25 words, holding a linking word whose role the rules cannot decide, the linking words taking turns, real-segments first. `sentences-1.jsonl` (3,000; 53 left out because their text occurs in held-out files); the accepted syntax circuit is shown to the writer. |
 
 ## Results
 

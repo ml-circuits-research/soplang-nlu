@@ -47,7 +47,7 @@ Reference (measurement record).
 | Head | Source |
 | --- | --- |
 | act, person | The code that builds the heads' training labels, `hints-data.mjs rowLabels`, run on the 100 rows of `webmeet-dataset/semantic-goal/benchmark-1/` (column `typed` first). A word gets the type of the label goal wire whose concept or name it is. |
-| ref | The judged reference decisions of benchmark 1 (`webmeet-dataset/annotations/semantic-goal/judged/`, pronouns). An accepted choice gives the target: its word when it is in the same piece (15), else `outside` (46). With no accepted choice, the judge's blind answer: `same` → the first content word of the judge's reason found in the piece (16), `sentence`/`message`/`outside` → `outside` (16). Pronouns with no judged record: `rowLabels`' counting label (6). |
+| ref | The judged reference decisions of benchmark 1 (`webmeet-dataset/semantic-goal/verdicts/`, pronouns). An accepted choice gives the target: its word when it is in the same piece (15), else `outside` (46). With no accepted choice, the judge's blind answer: `same` → the first content word of the judge's reason found in the piece (16), `sentence`/`message`/`outside` → `outside` (16). Pronouns with no judged record: `rowLabels`' counting label (6). |
 | Probability | 1 for every oracle hint; a word with no label gets no hint, so the rules decide alone there. |
 
 Coverage: 217 pieces with a label, 724 words with an act label, 806 with person, 99 pronoun targets. 91 of the 93
@@ -61,7 +61,7 @@ the model's hints replaced (`syntax.combvss.*.jsonl` here). One code change: `al
 ## Semantic goals: rules alone against oracle hints (benchmark 1)
 
 Verdicts: 115 new goal verdicts and 18 new reference verdicts in
-`webmeet-dataset/annotations/semantic-goal/judged/2026-12-07-oracle-hints.jsonl`; the rest reused from the store.
+`webmeet-dataset/semantic-goal/verdicts/` (run 2026-12-07-oracle-hints); the rest reused from the store.
 
 | Mode | Wires plausible | Wrong wires | Wrong for type | Pronouns right | References right (all kinds) | Type agreement |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ cases are the hinted word not being a candidate at all).
 
 From [brainVSS long-piece errors](../2026-12-07-brainvss-long-errors/README.md): the c24 failures on real pieces of 21+
 words (175 failures, 157 texts). 144 texts have an accepted circuit in the syntax verdict store
-(`webmeet-dataset/annotations/syntax/v1/judged`); from it, the gold channel: per word a one-hot role
+(`webmeet-dataset/syntax/verdicts`); from it, the gold channel: per word a one-hot role
 (`labels.mjs roleTags`, the labels the segmenter's role and start heads learn) and the start flag. brainVSS read each
 text twice through the library, exactly as official v4 reads (`read-v4.mjs brainvss`: beam, first-reading selector,
 long pieces cut in parts), once with its own channel and once with the gold one (`SOP_NLU_BRAINVSS_CHANNELS`, a new

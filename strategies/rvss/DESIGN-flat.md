@@ -359,7 +359,7 @@ for the longest (67 words). The gold-state check read 4,438 messages in 3.7 s on
 
 ## 5. Learning
 
-**Data.** `webmeet-dataset/syntactic/**/*.csv`, read with `readLabels`. 83,619 of 183,497 messages
+**Data.** `webmeet-dataset/syntax/train/**/*.csv`, read with `readLabels`. 83,619 of 183,497 messages
 have a circuit. Every benchmark text (`eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz`,
 compared lowercased with spaces collapsed) is removed: 1,749 labels. Left: 81,870 (77,796
 agreement, 4,042 judge, 32 written); trees that round-trip: 81,811. The registry lines of the
@@ -483,7 +483,7 @@ trees that round-trip, on dev-A and dev-B.
 `strict-vss/review/` and recounts every strategy in the same run, with the number of verdict files
 and the latest one's time recorded. For every strategy:
 - **known accepted**: the core equals a circuit judged L8 in the run (`judging/packet-k` +
-  `verdicts-k`), an accepted registry line (`webmeet-dataset/annotations/syntax/v1/judged/*.jsonl`),
+  `verdicts-k`), an accepted registry line (`webmeet-dataset/syntax/verdicts/*.jsonl`),
   or the label before the run (`key/labels-before.jsonl`); split by source (judged in the run /
   registry / label);
 - **known rejected**: the core equals a judged rejected circuit;

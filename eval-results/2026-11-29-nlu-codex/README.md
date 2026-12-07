@@ -1,6 +1,6 @@
 # Codex labels for the held-out nlu/ messages (2026-11-29)
 
-This page: how the 16,000 held-out messages of `webmeet-dataset/nlu/` got their circuits, and the counts. Kind: Reference.
+This page: how the 16,000 held-out messages of `webmeet-dataset/syntax/eval/nlu/` got their circuits, and the counts. Kind: Reference.
 
 The messages of `nlu/` are never trained on. Their circuits are written by Codex only: no spaCy, no rVSS.
 

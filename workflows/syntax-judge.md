@@ -25,7 +25,7 @@ Each pair `{text, sop[, core, form]}` goes through these phases:
      DeepSeek's grade.
 5. **merge.** The verdicts are joined, one line per circuit.
 6. **store** (`verdicts.mjs add`, host operation `verdicts-add`).
-   - The verdicts go into the dataset's verdict store, `webmeet-dataset/annotations/syntax/v1/judged/<run>.jsonl`.
+   - The verdicts go into the dataset's verdict store, `webmeet-dataset/syntax/verdicts/` (run <run>).
    - DeepSeek's acceptances that differ from the label become variants (L10) of their rows.
    - No verdict file stays in the work folder.
    - With `mode: "--dry-run"`, the store reports what it would write and writes nothing.

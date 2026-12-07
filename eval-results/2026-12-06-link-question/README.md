@@ -1,6 +1,6 @@
 # The link question for cut texts: pilot (2026-12-06)
 
-Why: in `syntactic/general/real-text-qa/` (webmeet-dataset), a text over 20 words is cut into pieces, each piece is
+Why: in `syntax/train/general/real-text-qa/` (webmeet-dataset), a text over 20 words is cut into pieces, each piece is
 formalised alone by the qa-formaliser, and code joins the pieces. The pieces were mostly right, but the links between
 them were often wrong. Examples: in "If A, B and C, how many ...?" the "If" tied only one or two conditions to the
 question; a coordination across pieces missed a conjunct ("a top and a bottom"); an elliptical piece was left untied.

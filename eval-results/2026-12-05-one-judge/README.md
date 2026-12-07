@@ -71,7 +71,7 @@ verdict disagrees with the old one; the other circuits keep a single verdict.
 
 ## The conventions added to the rubric
 
-Counted over every valid label of `webmeet-dataset/syntactic/**/*.csv` (1,234,976 distinct text and circuit rows) by
+Counted over every valid label of `webmeet-dataset/syntax/train/**/*.csv` (1,234,976 distinct text and circuit rows) by
 `count-conventions.mjs` (`conventions.json` holds the counts and examples). Each rule states the majority form; the
 minority form also passes where grammar allows it, except where it loses a tie.
 

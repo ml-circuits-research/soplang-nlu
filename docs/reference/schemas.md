@@ -55,7 +55,7 @@ Detail: [The semantic-goal layer](../semantic-goal/README.md). Every type has th
 
 ## nlu (earlier)
 
-The readers wrote this schema until 2026-11-27; then the smaller `syntax` schema replaced it. The library still exports its checker, `createAnalysisValidator`, for old tools and tests ([Library API](library.md)). Do not confuse it with the dataset folder `nlu/`, which holds held-out messages labelled in the `syntax` schema.
+The readers wrote this schema until 2026-11-27; then the smaller `syntax` schema replaced it. The library still exports its checker, `createAnalysisValidator`, for old tools and tests ([Library API](library.md)). Do not confuse it with the dataset folder `syntax/eval/nlu/`, which holds held-out messages labelled in the `syntax` schema.
 
 | Wire type | Means |
 | --- | --- |

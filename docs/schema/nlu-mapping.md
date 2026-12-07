@@ -39,7 +39,7 @@ Each line: the `nlu` wire or key → the `syntax` wire or key.
 
 ## Reference circuits
 
-`tests/benchmark/syntax/convert-nlu.mjs` rewrites the `nlu` circuits that judges had accepted into `syntax` circuits, by the table above, into `webmeet-dataset/annotations/syntax/v1/reference/reference-nlu-v1.jsonl`. It rewrites a circuit only when the rules settle every word, and reports the others with the reason. It is the one tool that uses the old checker and the knowledge repository, to find the position of each quoted value. No strategy may depend on it.
+`tests/benchmark/syntax/convert-nlu.mjs` rewrites the `nlu` circuits that judges had accepted into `syntax` circuits, by the table above, into `webmeet-dataset/legacy/annotations-syntax-v1/reference/reference-nlu-v1.jsonl`. It rewrites a circuit only when the rules settle every word, and reports the others with the reason. It is the one tool that uses the old checker and the knowledge repository, to find the position of each quoted value. No strategy may depend on it.
 
 No judge has read these circuits in the `syntax` schema. They are not in the registry, they are no labels, and no level counts them. The file is kept for comparison. (Source: `tests/benchmark/syntax/README.md`; commands in [Benchmark tools: agreement, conversion of old circuits](../reference/analysis-tools.md).)
 

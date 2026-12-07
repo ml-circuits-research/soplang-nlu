@@ -4,7 +4,7 @@ The night of 2026-12-06 trained three models, one after the other on the GPU:
 
 | Model | What it is | One difference against |
 | --- | --- | --- |
-| **c20** (`v20-ka-c20`) | The c19 recipe (one epoch from c14, `--ctx-role` with the c19 word-role tagger) on the v20 records: the c19 records plus webmeet-dataset `syntactic/general/real-text-qa` at commit 9c1daaf41 (real, hard text formalised step by step; `../2026-12-06-real-text-qa/`) | c19: the added rows |
+| **c20** (`v20-ka-c20`) | The c19 recipe (one epoch from c14, `--ctx-role` with the c19 word-role tagger) on the v20 records: the c19 records plus webmeet-dataset `syntax/train/general/real-text-qa` at commit 9c1daaf41 (real, hard text formalised step by step; `../2026-12-06-real-text-qa/`) | c19: the added rows |
 | **c21** (`v20-ka-c21`) | The c20 recipe with the syntacticSegmenter (`../2026-12-06-syntactic-segmenter/`) as the word-role channel in place of the c19 tagger | c20: the channel model |
 | **rVSS d21ft** (`vsa2k2hmm-d21ft-e1`) | The installed rVSS d20 plus one epoch on set d21r (d20's data plus the real-segment and piece rows; `../2026-12-05-rvss-new-data/`) | d20: one more epoch with the new data |
 

@@ -67,7 +67,7 @@ The model names the wires, the key of every word and the ties. The output stage 
 
 | Option | Meaning |
 | --- | --- |
-| `--syntactic` | The folder of the dataset's syntactic files. Default `../webmeet-dataset/syntactic`. |
+| `--syntactic` | The folder of the dataset's syntactic files. Default `../webmeet-dataset/syntax/train`. |
 | `--no-agreement` | Leave out the agreement labels. |
 | `--silver` | `<file>[=<weight>]`: a further file of `{text, sop}` lines. Default weight 0.3. Can be repeated. A message that is also gold is left out of it. |
 | `--exclude` | A JSON array or JSON Lines file of `{text}`: these messages are left out altogether (used to hold out the benchmark). |

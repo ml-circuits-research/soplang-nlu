@@ -2,27 +2,27 @@
 
 # The datasets: syntactic, legacy and nlu
 
-This page: the three folders of `webmeet-dataset` as of 2026-11-29 (the training layer `syntactic/` with webmeet
-and the general corpora, `legacy/semantic/`, the held-out `nlu/`), the corpora imported on 2026-11-29, where each
+This page: the three folders of `webmeet-dataset` as of 2026-11-29 (the training layer `syntax/train/` with webmeet
+and the general corpora, `legacy/semantic/`, the held-out `syntax/eval/nlu/`), the corpora imported on 2026-11-29, where each
 label comes from, and how long texts are kept and split. Kind: Explanation.
 
 The webmeet messages themselves, their areas and the mirrored layers are on
 [The WebMeet dataset and its labels](dataset.md). Full rules: `webmeet-dataset/README.md`,
-`webmeet-dataset/syntactic/README.md`, `webmeet-dataset/nlu/README.md`.
+`webmeet-dataset/syntax/train/README.md`, `webmeet-dataset/syntax/eval/nlu/README.md`.
 
 ## Three folders
 
 | Folder | Role |
 | --- | --- |
-| `syntactic/` | The dataset proper: syntactic circuits, for training. Webmeet areas plus `general/`. |
+| `syntax/train/` | The dataset proper: syntactic circuits, for training. Webmeet areas plus `general/`. |
 | `legacy/semantic/` | The older semantic circuits, moved here on 2026-11-28; kept for webmeet's future. |
-| `nlu/` | Held out since 2026-11-29: never trained on, labelled by Codex only. |
+| `syntax/eval/nlu/` | Held out since 2026-11-29: never trained on, labelled by Codex only. |
 
 Every message text is unique across the training layers, and tools find a message by its text, never by file and
-row. No file holds more than 100 messages. Training tools read `syntactic/` (and `legacy/`) by name, never the root
-of the dataset, so they cannot read `nlu/`.
+row. No file holds more than 100 messages. Training tools read `syntax/train/` (and `legacy/`) by name, never the root
+of the dataset, so they cannot read `syntax/eval/nlu/`.
 
-## syntactic/: webmeet
+## syntax/train/: webmeet
 
 The four webmeet areas (drawing, diagram, document, calendar). On 2026-11-28 calibration counted 152,503 webmeet
 messages without a judged label (72,491 unlabelled, 80,012 settled by agreement). Over the two days they were
@@ -37,11 +37,11 @@ settled this way:
 
 How rule B was chosen: [Calibration](../validation/calibration.md).
 
-## syntactic/general/: the general corpora
+## syntax/train/general/: the general corpora
 
 Since 2026-11-28 the syntactic layer is meant to be general, not only webmeet's. Before 2026-11-29 it held 65,494
 messages (CLINC150, SGD, SNIPS, generated). On 2026-11-29 the owner added more varied corpora with permissive
-licences, and the parts of the earlier ones left out, in full (deduplicated against `nlu/`, `syntactic/` and
+licences, and the parts of the earlier ones left out, in full (deduplicated against `syntax/eval/nlu/`, `syntax/train/` and
 `legacy/`, spell-filtered; dataset commit `8f1c6e1b`):
 
 | Corpus | Messages added |
@@ -75,11 +75,11 @@ The `accepted_by` column (and `accepted_by2`, `accepted_by3` for further variant
 | `written` | A judge wrote it as a correction, because the circuit it read was wrong. |
 | `agreement` | Readers of different families wrote it alike; no judge read it. |
 | `plausible` | One reader wrote it and nobody checked it yet. |
-| `codex` | Codex wrote it (nlu/, and Codex write steps of the bulk labelling). |
+| `codex` | Codex wrote it (syntax/eval/nlu/, and Codex write steps of the bulk labelling). |
 
 Labels written by a calibrated rule carry a provenance record in the dataset (for the bulk general labels:
 `verified/2026-11-29-bulk-general-NN.jsonl`, with the rule's estimate). The judge decisions themselves stay in the
-registry, `annotations/syntax/v1/judged/` (72,378 judged messages on 2026-11-29). A message may have up to three
+registry, `syntax/verdicts/` (72,378 judged messages on 2026-11-29). A message may have up to three
 acceptable circuits, its **variants** (`sop`, `sop2`, `sop3`; decision [D15](../project/decisions.md#d15);
 [How a circuit is judged](../validation/judging-a-circuit.md#variants-several-acceptable-circuits)).
 
@@ -90,9 +90,9 @@ syntactic dataset is as correct as possible.
 ## legacy/semantic/
 
 Everything the dataset held before 2026-11-27: the messages with their semantic circuits (`w.request` and related
-worlds) on the extended schema, with `LEGEND.md` and `NAMES.md`. It mirrors the webmeet part of `syntactic/` file by
+worlds) on the extended schema, with `LEGEND.md` and `NAMES.md`. It mirrors the webmeet part of `syntax/train/` file by
 file. The semantic layer stays specific to webmeet and is kept for webmeet's later work; the formalizers of this
-repository read `syntactic/`.
+repository read `syntax/train/`.
 
 ## nlu/: the held-out set
 
@@ -119,14 +119,14 @@ dev splits first, spread over domains, messages that stand alone, no duplicates)
 Labels: 15,987 circuits written that pass the checker; 15,767 accepted by the self-check, 216 replaced by the
 judge's correction; 15,983 labels published. Because the self-check is the same model, Codex Astra judged 300 random
 labels independently: 300 accepted ([2026-11-29-nlu-codex](../../eval-results/2026-11-29-nlu-codex/README.md)).
-`nlu/` is the [official benchmark](../validation/official-benchmark.md).
+`syntax/eval/nlu/` is the [official benchmark](../validation/official-benchmark.md).
 
 ## Long texts
 
 | Folder | What |
 | --- | --- |
-| held out | `nlu/long-texts/`: exactly 100 held-out long texts: 95 paragraphs of 40-400 words and 5 documents of 1,000-3,000 words. |
-| training | `syntactic/general/long-texts/`: The other long texts of the same import, for training (being added on 2026-11-29). |
+| held out | `syntax/eval/nlu/long-texts/`: exactly 100 held-out long texts: 95 paragraphs of 40-400 words and 5 documents of 1,000-3,000 words. |
+| training | `syntax/train/general/long-texts/`: The other long texts of the same import, for training (being added on 2026-11-29). |
 
 Long texts are formalized in parts cut only where no wire crosses, joined in text order
 ([Splitting long texts](../validation/official-benchmark.md#splitting-long-texts-in-v1)).

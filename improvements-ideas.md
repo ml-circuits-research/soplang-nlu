@@ -40,14 +40,14 @@ messages, where it does worse.
 
 ### Dataset
 
-- webmeet-dataset/semantic/ and webmeet-dataset/syntactic/ mirror each other (238 files, at most 1,000
+- webmeet-dataset/semantic/ and webmeet-dataset/syntax/train/ mirror each other (238 files, at most 1,000
   messages each; `tools/layers.mjs check`).
 - 83,619 of 183,497 messages have a syntactic circuit (45.6%; 33.8% before the refilled conversion): 78,063 by
   agreement of VSS and spaCy, 5,524 accepted by a judge, 32 written by a judge. The others have an empty cell.
   By area: calendar 77.0%, document 53.8%, drawing 47.3%, diagram 40.3%.
 - A judge read a random 2% of the agreement circuits: first conversion 10 of 1,154 rejected (0.87%, key up to
   the start of marked relations); refilled conversion with the wider key 2 of 433 rejected (0.46%).
-- The syntactic files are the only store of labels; the registry (annotations/syntax/v1/judged/) keeps only
+- The syntactic files are the only store of labels; the registry (syntax/verdicts/) keeps only
   what a judge read or wrote, with the reasons.
 
 ### Rules added to VSS today (all checked on 8,000 accepted circuits and on the judged benchmark)
@@ -194,7 +194,7 @@ messages, where it does worse.
   where the readers differ, Codex judges spaCy's circuit, then rVSS's; Opus at low effort writes only the segments
   where neither is accepted (about 14% of the pool), then Codex judges those. The 677 sampled segments become a fixed
   dev set on real segments (`eval-results/2026-12-04-real-segments-dev/`), kept out of training, for a quick measure
-  of each new brainVSS checkpoint. Labels go to `webmeet-dataset/syntactic/general/real-segments/`.
+  of each new brainVSS checkpoint. Labels go to `webmeet-dataset/syntax/train/general/real-segments/`.
 - **v12 records and the next run (2026-12-04).** More epochs and a wider model no longer help on the v11 data:
   internal dev "messages with every move right" is 67.12% for c9, 66.96% after one more epoch (c10), 67.18% and 67.44%
   after one and two epochs with wider kind attention (8 heads, key size 32, `runs/v11-wide-a8k32-e2`). The next run
@@ -236,7 +236,7 @@ messages, where it does worse.
   or a reference to a wire (never a wire per word, never several words in one value); a reference is decided, so
   the referring word disappears (speaker words become `user` / `assistant`); a linking word becomes a key of the
   wire it qualifies; a described thing that must be looked up is itself a `query`. Unlabelled real sessions for the
-  layer: 2,996 rows in `webmeet-dataset/semantic-goal/real-pending*` (291 held out); on 300 of them the draft-0
+  layer: 2,996 rows in `webmeet-dataset/semantic-goal/train*` (291 held out); on 300 of them the draft-0
   rules baseline wrote 1,239 goals, and pasted code, lists and stories read as many goals were its largest failure
   (`tests/benchmark/semantic-goal/README.md`).
 - **Semantic-goal draft 1 (2026-12-04, 14:15).** The owner confirmed the direction: real semantics, nothing of the
@@ -337,7 +337,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   (finished, committed, strategies/brainvss/dist/README.md).
 - The station model is a separate
   shared component (lib/stations.mjs, models/stations/<name>/; default webmeet-2026-11-27 = the old file, identical
-  output on 3,000 texts); retrain the station model on all syntactic/ text, then the readers, THEN the benchmark;
+  output on 3,000 texts); retrain the station model on all syntax/train/ text, then the readers, THEN the benchmark;
   measure brainVSS without stations; contractions become full words (branch contractions-expand, apply after the
   Codex labelling steps; watch per-zone scores); punctuation is weak evidence (measure readers without commas).
 - Key evidence: the word-vector probe (PPMI + SVD vectors from 1.12M messages, 64 dims, 4.4 MB) cuts key errors 60%
@@ -407,7 +407,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   is weak evidence: measure each reader with commas removed.
 - hmm-rules on the official sample (14:10): GOAL 56.3% (L9 524); spacy+hmm-rules 89.8%, rvss+hmm-rules 78.4%; 15
   messages right for hmm-rules alone. The installed station HMM (learned on WebMeet text only) does not know 10.5% of
-  the sample's words; retrained on all of syntactic/ text (16 min CPU, .local-data/hmm-rules/model-syntactic-full/):
+  the sample's words; retrained on all of syntax/train/ text (16 min CPU, .local-data/hmm-rules/model-syntactic-full/):
   1.1% unknown, L9 599. THIS MATTERS FOR rVSS AND brainVSS: their station inputs come from the same WebMeet-only HMM.
   To do with the next regeneration of training records (together with the contraction change, branch
   contractions-expand, owner accepted the defaults): stations from the retrained HMM, as a separate, paired step.
@@ -430,7 +430,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 **Running on 2026-11-29 night (pick up here, newest):**
 - Running agents (commit only; the coordinator pushes both repos after each report): (1) bulk general labelling (rule b
   auto-labels + one Codex pass in 50k steps; ModernBERT scoring the new circuits on the GPU; fresh 400 check pending);
-  (2) long texts import (100 diverse held out in nlu/long-texts/, rest to syntactic/general/long-texts/; Codex labels);
+  (2) long texts import (100 diverse held out in syntax/eval/nlu/long-texts/, rest to syntax/train/general/long-texts/; Codex labels);
   (3) streaming long-text reading with safe cuts + the concatenation benchmark on the fresh-f sample; (4) brainVSS E7,
   THE PRIORITY (owner's direction: the text's star by soft reading, trained on the star; gap test done: circuit stars
   separate near misses, median gap 0.51; soft reader coded; data and candidate pools being prepared; training waits for
@@ -517,13 +517,13 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
 **Running on 2026-11-29 evening (pick up here, after compaction):**
 - Background agents (each commits only; subagents may not push, the coordinator pushes both repos periodically with
   `git push origin main`; replace agents with fresh ones when a task ends instead of resuming them, owner's wish):
-  1. Bulk general labelling (~937k messages of syntactic/general/): rule (b) per-corpus cells auto-label (~98% est.,
-     provenance `annotations/syntax/v1/verified/2026-11-29-bulk-general-NN.jsonl`); Codex one pass in 50k steps (judge
+  1. Bulk general labelling (~937k messages of syntax/train/general/): rule (b) per-corpus cells auto-label (~98% est.,
+     provenance `legacy/annotations-syntax-v1/verified/2026-11-29-bulk-general-NN.jsonl`); Codex one pass in 50k steps (judge
      full mode where spaCy's circuit exists, write-batch where readers have not run); spaCy/rVSS reading on CPU (~20 h);
      a fresh 400-message check once ~30k are auto-labelled; registry files split under ~35 MB. Records:
      eval-results/2026-11-29-bulk-general/, .local-data/bulk-general/.
   2. Long texts import: ~4,000 texts of 40-400 words + ~50 documents (oasst, dolly, AMI, wiki, docci...), exactly 100
-     very diverse ones held out in nlu/long-texts/, the rest in syntactic/general/long-texts/; Codex labels; split only
+     very diverse ones held out in syntax/eval/nlu/long-texts/, the rest in syntax/train/general/long-texts/; Codex labels; split only
      where no wire crosses.
   3. NLU benchmark (eval-results/2026-11-29-nlu-benchmark/): spaCy, rVSS a19b, brainVSS r0b (chunked, ≤10 GB per
      process) on all 16,000 nlu messages; Codex Sol judges differing circuits, Astra re-judges 300; two-reading rule.
@@ -594,10 +594,10 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   receiver): after a leak fix, seed 1 is level with its control; stop rule fails so far. Beacon as a confidence signal:
   no gain (AUC 0.778 -> 0.781).
 - Owner decisions 2026-11-29 (midday): Codex limit reset by the owner; use Codex confidently and as much as useful (it
-  resets every 3 days). (1) A held-out `nlu/` folder in webmeet-dataset beside `syntactic/` and `legacy/`: permissive
+  resets every 3 days). (1) A held-out `syntax/eval/nlu/` folder in webmeet-dataset beside `syntax/train/` and `legacy/`: permissive
   public NLU messages formalized by Codex only (no spaCy, no rVSS), never trained on (candidates being researched:
   `webmeet-dataset/tools/nlu-candidates.md`). (2) More varied training data: everything else permissive goes to
-  `syntactic/general/`, labelled fast (spaCy and rVSS, then judges). (3) Codex resumed now on the remaining 59,621.
+  `syntax/train/general/`, labelled fast (spaCy and rVSS, then judges). (3) Codex resumed now on the remaining 59,621.
   (4) Re-judge the old agreement labels so the syntactic dataset is as correct as possible; 2-3 acceptable readings per
   message are allowed (already decided). L0-L10 tables for spaCy, a19b, held-out rVSS and brainVSS r0 on fresh f being
   made (`eval-results/2026-11-29-fresh-f-four-readers/`). Registry today: 72,378 judged messages, accepted cores per
@@ -613,7 +613,7 @@ texts are lower bounds until judged. Next: judge it when the Codex budget allows
   CSV standard may carry one or more SOP columns (acceptable variants); today one `sop` column plus accepted
   alternatives in the registry; extra columns (sop2, sop3) need every tool that rewrites CSVs to keep them: planned.
   nlu/: 15,983 Codex labels; an independent gpt-6.2-astra check of 300 random ones accepted all 300.
-- Done 2026-11-30 (bulk labelling of syntactic/general, eval-results/2026-11-29-bulk-general/): all 937,166 unlabelled
+- Done 2026-11-30 (bulk labelling of syntax/train/general, eval-results/2026-11-29-bulk-general/): all 937,166 unlabelled
   general messages read by spaCy and rVSS a19b and scored by ModernBERT. Calibration on these corpora (1,587 Codex
   verdicts) shows agreement is weaker than on webmeet (49.6% agree; agree 91.6%, differ 67.0% acceptable). Rule b (the
   agreeing cells per corpus, sgd raised to 0.995 after a fresh check of 400: 95.8%) labelled 87,422 messages. Codex
@@ -687,7 +687,7 @@ Goal: see how spaCy and rvss handle simple texts of thousands of words, not only
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1. Sources | A `vibe` scout (Mistral Large, web search) finds simple English long texts with a licence that allows reuse: Simple English Wikipedia articles (CC-BY-SA), public-domain children's stories and instructions (Project Gutenberg), other CC0/CC-BY corpora; licence and attribution recorded per text. Plus about 10 texts generated by `vibe` in our domains (a how-to, meeting notes, a short report, a story, a scene description), spelled correctly. | 20–30 texts of 1,000–3,000 words, in `webmeet-dataset/syntactic/general/long-texts/` with `SOURCE.md` |
+| 1. Sources | A `vibe` scout (Mistral Large, web search) finds simple English long texts with a licence that allows reuse: Simple English Wikipedia articles (CC-BY-SA), public-domain children's stories and instructions (Project Gutenberg), other CC0/CC-BY corpora; licence and attribution recorded per text. Plus about 10 texts generated by `vibe` in our domains (a how-to, meeting notes, a short report, a story, a scene description), spelled correctly. | 20–30 texts of 1,000–3,000 words, in `webmeet-dataset/syntax/train/general/long-texts/` with `SOURCE.md` |
 | 2. Unit of analysis | Run each text two ways: whole text as one input (stresses where wires open and close, and ties across sentences and paragraphs), and paragraph by paragraph (the baseline). | both runs written, with timings |
 | 3. Run | spaCy and rvss on both units, CPU only, one process per text; measure validity, time and memory per text, and how the circuit grows with length. | a table per text and strategy |
 | 4. Judge | Opus judges in windows of a few sentences with the surrounding paragraph as context (a 3,000-word circuit cannot be judged in one read); the L6 rule applies across sentences: parts the local meaning relates must be tied. | judged windows, levels table |
@@ -697,8 +697,8 @@ Goal: see how spaCy and rvss handle simple texts of thousands of words, not only
 Constraints: spelling is a separate step (texts spelled correctly); messages found by text; every GPU job through `tools/gpu-run.sh`.
 
 Status (2026-11-30): step 1 done at a larger scale (owner, 2026-11-29: a few thousand longer texts). 6,101 training rows in
-`webmeet-dataset/syntactic/general/long-texts/` (3,705 paragraphs of 40-400 words, 41 documents of 1,000-3,000 words)
-and exactly 100 held-out texts in `nlu/long-texts/` (95 paragraphs, 5 documents; fixed benchmark part, chosen by a
+`webmeet-dataset/syntax/train/general/long-texts/` (3,705 paragraphs of 40-400 words, 41 documents of 1,000-3,000 words)
+and exactly 100 held-out texts in `syntax/eval/nlu/long-texts/` (95 paragraphs, 5 documents; fixed benchmark part, chosen by a
 diversity criterion stated in advance), from oasst2, Dolly, AMI, DOCCI, Wikipedia, Simple Wikipedia, Wikinews,
 Wikibooks and Gutenberg. Codex circuits for 99.4% (texts over 250 words cut where no wire crosses: `long-cuts.py`,
 `long-label.mjs`); judged: held out 230/258 accepted, training sample 246/289. Validity hardly falls with length; the
@@ -710,11 +710,11 @@ agreed by the whole beam, and a lookahead that sees no reopen/point/gather acros
 as read-only context; cross-cut references as optional ties) is being built around rVSS
 (`tests/benchmark/syntax/longtext/`); brainVSS needs reopen, point and the atlas first.
 
-Official benchmark (owner decision, 2026-11-29): NLU (`webmeet-dataset/nlu/`, never trained on) becomes the official
+Official benchmark (owner decision, 2026-11-29): NLU (`webmeet-dataset/syntax/eval/nlu/`, never trained on) becomes the official
 benchmark for every formalization strategy, and the 98% target moves to it (no longer webmeet). Each run: a fresh random
 10% of nlu's messages (new seed) for short messages; 10% of those joined into long texts (about 8 texts of 20 messages)
-for the cutting/stability test; and a fixed set of 100 very diverse real long texts held out in nlu/long-texts/ (the
-other long texts go to syntactic/ for training). Scored by GOAL (judge-accepted; a plausible different circuit is L10 and
+for the cutting/stability test; and a fixed set of 100 very diverse real long texts held out in syntax/eval/nlu/long-texts/ (the
+other long texts go to syntax/train/ for training). Scored by GOAL (judge-accepted; a plausible different circuit is L10 and
 is added as a variant), since nlu's labels are Codex's alone. Webmeet coverage is not required as long as nlu is diverse
 (it already has calendar, drawing/image editing and chart requests; document editing is the gap).
 

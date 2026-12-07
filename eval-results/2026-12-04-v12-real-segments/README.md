@@ -13,7 +13,7 @@ epochs and a wider model no longer did? One run, one difference from c9: the add
 | Item | Value |
 | --- | --- |
 | Records | v12 = v11's 805,173 training messages unchanged + 14,412 real-segment labels repeated K = 5 times (72,060 messages, 8.27% of the fitted messages) |
-| Labels | `webmeet-dataset/syntactic/general/real-segments` at commit `eb738d38c`: gsm8k 6,670, wildchat 5,293, oasst2 2,449; 14,021 are circuits on which spaCy and rVSS agreed, 391 judged circuits |
+| Labels | `webmeet-dataset/syntax/train/general/real-segments` at commit `eb738d38c`: gsm8k 6,670, wildchat 5,293, oasst2 2,449; 14,021 are circuits on which spaCy and rVSS agreed, 391 judged circuits |
 | Dropped rows | 181 of 14,593: 151 would fall in the internal dev split (kept out so it stays v11's), 11 are segments of 5+ words inside an evaluation text, 6 already in v11, 10 repeated, 3 without oracle moves |
 | Run | `v12-ka-c11`: the exact c9 command (`runs/v11-ka-c9/manifest.json`), only `--train v12/train`, `--init runs/v11-ka-c9`, `--out runs/v12-ka-c11` changed; 1 epoch, 6,809 steps, 6,132 s |
 | Reader | `.local-data/brainvss/model/v12-ka-c11-slim` (25.9 MB; not installed, `current` still points to c9) |

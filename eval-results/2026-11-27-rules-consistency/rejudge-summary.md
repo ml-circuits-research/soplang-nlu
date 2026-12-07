@@ -21,7 +21,7 @@ Columns of rejudge.tsv: settled_case, file, n (the `n` of the packet line for a 
 - rejected, note changes: 15
 - rejected->L8: 39
 
-Labels (accepted by agreement, no judge) that the new case on "Have the legend switched on." contradicts: webmeet-dataset/syntactic/drawing/scenes-13.05.csv "Have the grid switched on." and drawing/scenes-03.02.csv "have the man sat down on the bench" (both interrogative with "Have" as auxiliary).
+Labels (accepted by agreement, no judge) that the new case on "Have the legend switched on." contradicts: webmeet-dataset/syntax/train/drawing/scenes-13.05.csv "Have the grid switched on." and drawing/scenes-03.02.csv "have the man sat down on the bench" (both interrogative with "Have" as auxiliary).
 
 ## Contradiction groups found (unique verdicts over all judging folders and the registry; 14,581 unique of 25,126 lines)
 

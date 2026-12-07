@@ -64,8 +64,8 @@ node tests/benchmark/syntax/judge-publish.mjs $E/<run> \
   --tag <tag> --judge <model>
 ```
 
-- It writes one new file `<tag>.jsonl` into the registry, `webmeet-dataset/annotations/syntax/v1/judged/`. An existing file is never overwritten.
-- Every circuit accepted in the run becomes the label of its message, whatever the message held before, also a label settled by agreement. A replaced agreement label that the registry does not hold is kept in `<tag>-replaced-agreement.jsonl`.
+- It adds the run's judgments to the verdict cache `webmeet-dataset/syntax/verdicts/` under run `<tag>`. A tag is published once.
+- Every circuit accepted in the run becomes the label of its message, whatever the message held before, also a label settled by agreement. A replaced agreement label that the registry does not hold is kept in the cache as an accepted reading (judge `agreement`, run `<tag>`).
 - It publishes nothing while any verdict file of the run has a format problem.
 - It commits nothing.
 

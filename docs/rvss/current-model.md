@@ -29,7 +29,7 @@ Work since then went to [brainVSS](../brainvss/README.md).
 
 | Change | What, and the effect |
 | --- | --- |
-| d20 installed (2026-12-01) | `.local-data/rvss/model/current` → `vsa2k2hmm-d20-e8`: a19b's recipe, 8 epochs on d20, the large set of every labelled row of `webmeet-dataset/syntactic/` ([d20](../../eval-results/2026-11-30-rvss-d20/README.md)). Official v1 GOAL 88.7% against 73.8% for a19b. Back: `ln -sfn vsa2k2hmm-a19b current`. |
+| d20 installed (2026-12-01) | `.local-data/rvss/model/current` → `vsa2k2hmm-d20-e8`: a19b's recipe, 8 epochs on d20, the large set of every labelled row of `webmeet-dataset/syntax/train/` ([d20](../../eval-results/2026-11-30-rvss-d20/README.md)). Official v1 GOAL 88.7% against 73.8% for a19b. Back: `ln -sfn vsa2k2hmm-a19b current`. |
 | Reader input (2026-12-02) | Words and gaps now come from `readerInput` of `lib/syntax.mjs`, shared with brainVSS and the training export: the dot of an abbreviation and the colon of a spaced clock time are no longer gaps. |
 | Station model (2026-12-03) | Read from the shared, versioned component `models/stations/webmeet-2026-11-27` instead of the retired hmm-rules folder ([Station model](../project/station-model.md)). The same numbers. |
 | Part-by-part reading (2026-12-03) | The library reads a turn sentence by sentence for every reader, rVSS included. |

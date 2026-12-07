@@ -87,7 +87,7 @@ Grades: L3 104, L1 92, L5 7, L6 4, L2 4.
 
 ## The development set
 
-2,000 messages of `webmeet-dataset/syntactic/general/`, 250 from each of eight corpora like NLU's: presto,
+2,000 messages of `webmeet-dataset/syntax/train/general/`, 250 from each of eight corpora like NLU's: presto,
 smcalflow, taskmaster, sgd, clinc150 (banking-like), topv2 (mtop-like), snips-nlu-benchmark (massive-like),
 magicbrush. Only rows whose label was accepted by a judge, written, or written by Codex (`accepted_by` judge, written,
 codex); no text that is in `nlu/`. Drawn with a fixed seed (`devset.mjs`). Nvbench has no messages outside `nlu/`, so

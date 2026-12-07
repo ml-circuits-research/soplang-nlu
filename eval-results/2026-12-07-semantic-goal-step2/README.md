@@ -218,14 +218,14 @@ on average. The rules are not the slow part; the syntax reader is.
 | Type accuracy | `type-accuracy.mjs <baseline.jsonl> <labels.csv> --out type-accuracy.b1.json` |
 
 The judge caches each answer by its prompt, and each judged goal per version of the judge's rules
-(since 2026-12-07 the verdicts are in the dataset: `webmeet-dataset/annotations/semantic-goal/judged/2026-12-07-semantic-goal-step2.jsonl`).
+(since 2026-12-07 the verdicts are in the dataset: `webmeet-dataset/semantic-goal/verdicts/` (run 2026-12-07-semantic-goal-step2)).
 
 ## Files
 
 | File | What it holds |
 | --- | --- |
 | `baseline.<tag>.jsonl` | The goals per row under the rules of that tag, with the decision log |
-| Verdicts | Moved on 2026-12-07 to `webmeet-dataset/annotations/semantic-goal/judged/2026-12-07-semantic-goal-step2.jsonl` (one line per goal and per reference decision, de-duplicated by text and circuit); `loss-report.mjs` reads them there |
+| Verdicts | Moved on 2026-12-07 to `webmeet-dataset/semantic-goal/verdicts/` (run 2026-12-07-semantic-goal-step2) (one line per goal and per reference decision, de-duplicated by text and circuit); `loss-report.mjs` reads them there |
 | `report.json` | The totals of every tag (`loss-report.mjs`) |
 | `baseline.b1.jsonl`, `type-accuracy.b1.json` | The final rules on the benchmark 1 CSV and their type accuracy |
 | `final.*` | The final rules judged by the six-type judge (not comparable for the new types; kept for the record) |

@@ -17,7 +17,7 @@ absolute numbers (few such words in dev), and most of it comes from the neighbou
 
 | File | What |
 | --- | --- |
-| `tokens.mjs` | the words of every message of `webmeet-dataset/syntactic` (`text` column only), cut by `wordsOf` (lib/syntax.mjs); dev-split and fresh-f texts left out |
+| `tokens.mjs` | the words of every message of `webmeet-dataset/syntax/train` (`text` column only), cut by `wordsOf` (lib/syntax.mjs); dev-split and fresh-f texts left out |
 | `vectors.py` | the vectors: position-aware co-occurrence counts, PPMI, truncated SVD (randomized, torch on CPU), 64 and 128 dimensions |
 | `backoff.py` | a vector for a word without one, from its letter trigrams (used by feature set `Vt`) |
 | `probe_data.py` | per word of the labelled messages: gold key, wire type, first / last word of its wire, the oracle's opens and closes before it |
@@ -42,8 +42,8 @@ per probe.
 
 ## Step 1: the vectors
 
-**Corpus.** Every message of `webmeet-dataset/syntactic/` (11,365 files, 1,125,892 messages), `text` column only;
-`nlu/` is never read. Left out: 5,056 messages whose text equals (up to case and spaces) a text of E1's dev split or of
+**Corpus.** Every message of `webmeet-dataset/syntax/train/` (11,365 files, 1,125,892 messages), `text` column only;
+`syntax/eval/nlu/` is never read. Left out: 5,056 messages whose text equals (up to case and spaces) a text of E1's dev split or of
 fresh f (the held-out set), so no vector is learned from a test message. Kept: 1,120,836 messages, 12.13 M words, case
 as typed. Messages without labels are used too (most of `general/`): only the text is read.
 

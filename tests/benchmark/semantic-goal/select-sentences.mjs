@@ -5,8 +5,8 @@
 // a row counts when its `accepted_by` is agreement, judge or written (not pick, plausible or codex).
 // Linking words: the rows of worlds/en.goal/linking.sop that have `may=` (the role is chosen among candidates).
 // Kept: 5 to 25 words, no credential or contact details, each text once (compared case-insensitively).
-// Left out by text: every text found in webmeet-dataset/syntax/eval/nlu/, in webmeet-dataset/semantic-goal/benchmark-*/ and
-// real-pending-eval/, and in the text files (csv, jsonl, json, tsv, txt) of soplang-nlu/eval-results/ except the run
+// Left out by text: every text found in any eval folder of webmeet-dataset (syntax/eval/, semantic-goal/eval/;
+// lib/dataset-paths.mjs), and in the text files (csv, jsonl, json, tsv, txt) of soplang-nlu/eval-results/ except the run
 // folders of this training route (*semantic-goal-train*). The test is a fixed-string search of the sentence, also in
 // its JSON and CSV quoted forms, over those files (grep -F), so a sentence inside a longer held-out text is found too.
 // Order: the linking words take turns (round-robin), so rare words are not drowned by "in" and "for"; each word gives its

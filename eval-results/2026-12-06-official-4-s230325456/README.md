@@ -107,7 +107,7 @@ Route of each distinct (text, circuit) pair (judging scheme of 2026-12-06 evenin
 
 DeepSeek: 199 calls in this run, $4.8 ($0.30 / $0.03 cached / $1.20 per million tokens).
 
-Published to webmeet-dataset/nlu (all accumulated one-judge verdicts): 4,147 variants (L10) on 3,056 messages in 160 files; 1161 accepted circuits were already variants, 627 accepted circuits not added because their message already had 3 variants; 10,171 accepted circuits of other texts (real pieces, dev texts) stay in the verdict store (evaluation only).
+Published to webmeet-dataset/syntax/eval/nlu (all accumulated one-judge verdicts): 4,147 variants (L10) on 3,056 messages in 160 files; 1161 accepted circuits were already variants, 627 accepted circuits not added because their message already had 3 variants; 10,171 accepted circuits of other texts (real pieces, dev texts) stay in the verdict store (evaluation only).
 
 ## Files
 

@@ -4,14 +4,14 @@ A formalization strategy reads one English message and writes one circuit in the
 
 A circuit is acceptable when a judge, a language model that follows `rules.md`, says so. A judge is slow and costs money, so every decision is kept in the dataset, each in one place:
 
-- the **registry** `webmeet-dataset/annotations/syntax/v1/judged/` holds what a judge decided: every circuit a judge read, accepted or rejected, and every circuit a judge wrote;
-- the **labels** are the circuits in the syntactic files `webmeet-dataset/syntactic/**/*.csv`: the row of a message holds its circuit (`sop`), who wrote it (`source`) and how it was accepted (`accepted_by`: `judge`, `written`, `agreement` or `plausible`). A message may have up to three acceptable circuits, its **variants**: the primary label in `sop` and up to two more in `sop2`, `sop3` (see "The labels"). No other file holds labels.
+- the **registry** `webmeet-dataset/syntax/verdicts/` holds what a judge decided: every circuit a judge read, accepted or rejected, and every circuit a judge wrote;
+- the **labels** are the circuits in the syntactic files `webmeet-dataset/syntax/train/**/*.csv`: the row of a message holds its circuit (`sop`), who wrote it (`source`) and how it was accepted (`accepted_by`: `judge`, `written`, `agreement` or `plausible`). A message may have up to three acceptable circuits, its **variants**: the primary label in `sop` and up to two more in `sop2`, `sop3` (see "The labels"). No other file holds labels.
 
 A circuit that the registry already holds needs no judge again. Neither does a circuit that is a variant of its message, also when formalizers agreed on it and no registry line records it. When the judges' rules change, circuits whose verdict the new rules contradict are judged again, and the newest verdict counts: see "Judging again when the rules change".
 
 All commands are run from the folder `soplang-nlu`. No tool here reads the knowledge repository or the `nlu` schema, except `convert-nlu.mjs`.
 
-**The official benchmark** (held-out `webmeet-dataset/nlu/`: a fresh 10% per seed, joined texts, the 100 long texts) has its own script, `official/run-official.mjs`, built on the tools below; how to run it is in `docs/validation/official-benchmark.md`.
+**The official benchmark** (held-out `webmeet-dataset/syntax/eval/nlu/`: a fresh 10% per seed, joined texts, the 100 long texts) has its own script, `official/run-official.mjs`, built on the tools below; how to run it is in `docs/validation/official-benchmark.md`.
 
 ## The sample
 
@@ -29,7 +29,7 @@ node tests/benchmark/syntax/sample.mjs eval-results/<folder>/sample.json.gz --sh
   --exclude eval-results/2026-11-26-fresh-locked-one-percent/sample.json.gz eval-results/2026-11-27-syntax-benchmark-random/sample.json.gz
 ```
 
-It reads the `text` column of every CSV file under `semantic/` of the dataset as committed, keeps each distinct text once, puts the texts in a random order fixed by the seed, and takes the first share of them that stand in no excluded sample. The files under `syntactic/` hold the same messages and are never read as a source. Beside the sample it writes a `.lock.json` with the seed, the share, the dataset commit and the count. The same seed, share, commit and exclusions give the same sample. An existing sample file is never replaced by another one.
+It reads the `text` column of every CSV file under `syntax/train/` of the dataset as committed (before 2026-12-07: `semantic/`), keeps each distinct text once, puts the texts in a random order fixed by the seed, and takes the first share of them that stand in no excluded sample. Beside the sample it writes a `.lock.json` with the seed, the share, the dataset commit and the count. The same seed, share, commit and exclusions give the same sample. An existing sample file is never replaced by another one.
 
 ## One benchmark, from start to table
 
@@ -77,7 +77,7 @@ It reports format problems and how many lines are judged. A line with a format p
 node tests/benchmark/syntax/judge-publish.mjs eval-results/2026-11-27-syntax-benchmark-a --tag 2026-11-27-syntax-benchmark-a --judge <model>
 ```
 
-This writes one new file `<tag>.jsonl` into the registry; an existing file is never overwritten. When a circuit was judged again in the run, only its newest verdict is published, once it is written (see "Judging again when the rules change"). It also sets the labels, in the syntactic files: every circuit accepted in this run is added to the variants of its message, with `accepted_by` "judge" (the rules are in "The labels"). A message with no label gets it as its label; a label a judge accepted or wrote stays, and a different accepted circuit is appended as a further variant (`sop2`, then `sop3`) while the message has fewer than three; a label settled by agreement is replaced, and stays as a further variant unless this run's judge rejected it. Only the files that change are written, and in them only the rows of these messages, so `node tools/layers.mjs check` in the dataset still passes. Nothing is committed: committing the dataset is a separate decision.
+This adds the run's judgments to the verdict cache (`webmeet-dataset/syntax/verdicts/`, run `<tag>`); a tag is published once. When a circuit was judged again in the run, only its newest verdict is published, once it is written (see "Judging again when the rules change"). It also sets the labels, in the syntactic files: every circuit accepted in this run is added to the variants of its message, with `accepted_by` "judge" (the rules are in "The labels"). A message with no label gets it as its label; a label a judge accepted or wrote stays, and a different accepted circuit is appended as a further variant (`sop2`, then `sop3`) while the message has fewer than three; a label settled by agreement is replaced, and stays as a further variant unless this run's judge rejected it. Only the files that change are written, and in them only the rows of these messages, so `node tools/layers.mjs check` in the dataset still passes. Nothing is committed: committing the dataset is a separate decision.
 
 **5. Print the table.**
 
@@ -90,7 +90,7 @@ node tests/benchmark/syntax/agree.mjs eval-results/2026-11-27-syntax-benchmark-a
 
 ## A conversion round
 
-The dataset keeps its messages in `webmeet-dataset/semantic/<tab>/<file>.csv`. A conversion round gives one or more of these files their counterpart in `webmeet-dataset/syntactic/`, with the syntax circuit of every message. The round is also a test of the formalizers: its report has the same table of levels. Testing and converting are one activity.
+The dataset keeps its messages in `webmeet-dataset/legacy/semantic/<tab>/<file>.csv`. A conversion round gives one or more of these files their counterpart in `webmeet-dataset/syntax/train/`, with the syntax circuit of every message. The round is also a test of the formalizers: its report has the same table of levels. Testing and converting are one activity.
 
 `round.mjs` has one sub-command for each step. `<round>` is a new folder under `eval-results/`.
 
@@ -146,7 +146,7 @@ A message whose circuits were all rejected, or for which no formalizer wrote a v
 node tests/benchmark/syntax/round.mjs write <round> --tag <name> --judge <model>
 ```
 
-It publishes into the registry file `<tag>.jsonl` what the judge decided, and nothing else:
+It publishes into the verdict cache (run `<tag>`) what the judge decided, and nothing else:
 
 | What | `verdict` | `judge` | `source` |
 | --- | --- | --- | --- |
@@ -192,13 +192,9 @@ node tests/benchmark/syntax/judge-publish.mjs <folder> --tag <name> --judge <mod
 
 **The newest verdict in a run.** When a circuit has several verdicts in a run, the verdict of the latest packet counts (`runVerdicts` in `lib.mjs`: the highest packet number, then the highest item number). Packets are numbered in the order they are written, so a judgment made again always stands after the one it repeats, and until its verdict is written the earlier verdict counts: in `table.mjs`, `agree.mjs`, `round.mjs settle` and `report`. `judge-publish.mjs` publishes neither verdict of a circuit whose newest item still waits, so that a published line never needs replacing because a newer verdict was on its way. In the table, a circuit judged again counts by its newest verdict, also when it is equal to the label the message had before the run (it is then L9 only if accepted again). `round.mjs settle`, `rewrite-prepare` and `write` take the registry's word before the run's, as before: a judgment made again counts there once it is published.
 
-**The newest decision in the registry.** The new verdict goes into a new registry file, `<tag>.jsonl`. When the registry holds the decision the circuit was judged again against, the new line names that line's file in `supersedes` (for example `"supersedes": "2026-11-27-benchmark-random.jsonl"`). `readRegistry` keeps every line (`registry.history` for a circuit with several), and `lookup` gives, for a message and a core, the line that counts (`newestLine`):
+**The newest decision in the registry.** The new verdict is added to the verdict cache (`webmeet-dataset/syntax/verdicts/`, its README) as one more judgment of the message. `readRegistry` keeps every judgment (`registry.history` for a circuit with several), and `lookup` gives, for a message and a core, the one that counts (`newestLine`): the latest date (`date`, else the date its run name starts with), and of the same date the one read last (later in the message's list). A judgment made again is newer, so it counts; no line names another. When the registry holds a later decision than the one the circuit was judged again against (`rejudge.against`, the run of the judgment that counted; published since by another run), the new verdict is not published, and the command says so.
 
-1. never a line whose file another line of the same message and core names in `supersedes`;
-2. of the others, the line with the longest chain of `supersedes` behind it: a judgment made again before the first one, a third before the second;
-3. of lines still equal, the first read: the files in the order of their names compared by code point (as `Array.prototype.sort` compares them, never in the order the file system lists them), the lines in their order in the file.
-
-Rules 1 and 2 depend on no file name: a file that supersedes another counts also when its name sorts first. A registry without `supersedes` is read by rule 3 alone, which is how it was read before any judgment was made again. When the registry holds a later decision than the one the circuit was judged again against (published since by another run), the new verdict is not published, and the command says so.
+Until 2026-12-07 the registry was one file per run, a judgment made again named the file it replaced in `supersedes`, and otherwise the first file by name counted; the conversion into the cache kept every judgment and ordered them so that the same judgment counts, except for 25 readings where a later DeepSeek judgment now counts (`webmeet-dataset/syntax/verdicts/README.md`, "History").
 
 **The labels.** A judgment made again changes a label only where it must:
 
@@ -212,7 +208,7 @@ This keeps to the rules of the labels above. A judge's word counts before agreem
 
 ## The labels
 
-A label is an accepted circuit of a message. The labels are the syntactic files of the dataset, and only they: `webmeet-dataset/syntactic/<tab>/<file>.csv` has one row per message with the columns `text`, `sop`, `source` and `accepted_by`. A message whose `sop` cell is empty has no label.
+A label is an accepted circuit of a message. The labels are the syntactic files of the dataset, and only they: `webmeet-dataset/syntax/train/<tab>/<file>.csv` has one row per message with the columns `text`, `sop`, `source` and `accepted_by`. A message whose `sop` cell is empty has no label.
 
 **Variants.** A message may have several acceptable syntactic circuits (owner's decision of 2026-11-29). A row holds up to three, its variants: the primary label in `sop`, `source`, `accepted_by`, and up to two further variants in the optional columns `sop2`, `source2`, `accepted_by2`, `sop3`, `source3`, `accepted_by3`. The full header is then `text,sop,source,accepted_by,sop2,source2,accepted_by2,sop3,source3,accepted_by3`. A file has these six columns only when one of its rows holds a further variant; a file with none keeps its four columns. A row never has a further variant without a primary label, and two variants of a row never have the same core. A reader is right on a message when its circuit is equal to any variant (L9), so that later layers can learn to choose among options of which at least one is right.
 
@@ -235,7 +231,7 @@ A further variant that the publishing judge rejects is dropped when it was accep
 
 `judge-publish.mjs` writes the labels of a benchmark run and `round.mjs write` those of a conversion round; circuits judged again change labels as "Judging again when the rules change" says. Every circuit a judge accepted stays accepted in the registry, also when the message has three variants already.
 
-Nothing repeats the labels. Until 2026-11-27 a file `labels.jsonl` did, and so did registry lines with the judge "agreement". `drop-duplicates.mjs` removed them, after checking each against the syntactic files; it reports before it changes anything, and changes nothing without `--apply`.
+Nothing repeats the labels. Until 2026-11-27 a file `labels.jsonl` did, and so did registry lines with the judge "agreement"; a one-off tool removed them after checking each against the syntactic files (in git history).
 
 ## The table
 
@@ -329,11 +325,11 @@ A conversion round adds:
 
 `judge-prepare.mjs` can be called again after more strategies were run into the same folder: the numbers already given stay, and new circuits go into new packets.
 
-For a trial, `--registry <folder>` makes `judge-prepare.mjs`, `judge-publish.mjs`, `table.mjs` and `agree.mjs` use another registry. The labels are then the syntactic files in the folder `syntactic` beside it (or the folder `--syntactic` names), so a trial never reads or writes the labels of the dataset. A registry at `<dataset>/annotations/syntax/v1/judged` goes with `<dataset>/syntactic`.
+For a trial, `--registry <folder>` makes `judge-prepare.mjs`, `judge-publish.mjs`, `table.mjs` and `agree.mjs` use another registry. The labels are then the syntactic files in the folder `syntactic` beside it (or the folder `--syntactic` names), so a trial never reads or writes the labels of the dataset. A registry at `<dataset>/syntax/verdicts` goes with `<dataset>/syntactic`.
 
 ## Reference circuits from the `nlu` schema
 
-Before this schema, judges accepted and rejected circuits written in the `nlu` schema. `convert-nlu.mjs` rewrites the accepted ones into `syntax` circuits, by the table "How it relates to the `nlu` schema" of `docs/syntax-schema.md`, into `webmeet-dataset/annotations/syntax/v1/reference/reference-nlu-v1.jsonl`. It rewrites a circuit only when the rules settle every word, and reports the others with the reason. It is the one tool that uses the old checker and the knowledge repository, to find the position of each quoted value. No strategy may depend on it.
+Before this schema, judges accepted and rejected circuits written in the `nlu` schema. `convert-nlu.mjs` rewrites the accepted ones into `syntax` circuits, by the table "How it relates to the `nlu` schema" of `docs/syntax-schema.md`, into `webmeet-dataset/legacy/annotations-syntax-v1/reference/reference-nlu-v1.jsonl`. It rewrites a circuit only when the rules settle every word, and reports the others with the reason. It is the one tool that uses the old checker and the knowledge repository, to find the position of each quoted value. No strategy may depend on it.
 
 No judge has read these circuits in the `syntax` schema. They are not in the registry, they are no labels, and no level counts them. The file is kept for comparison.
 

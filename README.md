@@ -10,6 +10,8 @@ dataset. Four strategies are supported (owner decision 2026-12-06): rVSS, brainV
 **[Syntax status and open ideas](docs/brainvss/status-and-ideas.md)**: where the readers stand, why brainVSS fails on
 long pieces, and the open ideas with cost and expected gain.
 
+**[Map of the dataset](../webmeet-dataset/README.md)**: what is where in `webmeet-dataset` (training and evaluation data, verdicts, legacy), and the one rule that keeps evaluation data out of training.
+
 ## Supported strategies (2026-12-07)
 
 Each is measured on its own and has its own use. Numbers: the latest run of the

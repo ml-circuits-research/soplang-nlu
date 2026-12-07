@@ -100,7 +100,7 @@ Both lists are counted over the text of the dataset's messages only: no label, n
 
 | List | Fact |
 | --- | --- |
-| Openers | `learn-openers.mjs` writes `command-openers.mjs`. A word opens commands when, of at least 5 sentences it opens, a determiner or object pronoun follows it in at least half. First learned at `730c906` from 183,497 messages of the drawing and chart sets, where "play", "mute", "pause", "resume" never open a sentence. Learned again at `29e1301` from the raw text of all 1,125,892 syntactic messages, the general corpora included (`nlu/` is never read); the learners now read the files one at a time (`raw-messages.mjs`), to stay within memory. |
+| Openers | `learn-openers.mjs` writes `command-openers.mjs`. A word opens commands when, of at least 5 sentences it opens, a determiner or object pronoun follows it in at least half. First learned at `730c906` from 183,497 messages of the drawing and chart sets, where "play", "mute", "pause", "resume" never open a sentence. Learned again at `29e1301` from the raw text of all 1,125,892 syntactic messages, the general corpora included (`syntax/eval/nlu/` is never read); the learners now read the files one at a time (`raw-messages.mjs`), to stay within memory. |
 | Describing | `learn-describing.mjs` writes `describing-words.mjs` (`fa4452c`; learning it again from all messages was tried on 2026-11-30 and not kept: 8 fixed, 14 broken on the development set). A word is an adjective when it stands before the noun in at least 9 of 10 uses after a determiner (of at least 5 such uses), has a plural in at most 1 of 20 uses, and stands alone after "it", "them" or "be" at least 3 times. |
 | Rerun | `node strategies/spacy-direct/learn-describing.mjs`, and the same for `learn-openers.mjs`, each with an optional folder of syntactic files. |
 
@@ -158,7 +158,7 @@ Each round was checked by rewriting circuits from cached parses, then judged on 
 
 ### 2026-11-30 and 2026-12-01: repairs from the errors of the official benchmark
 
-The rounds above were followed by eleven more (fifth to fifteenth, up to `3f13f69`), which added rules 21 to 85. The repairs below come from an analysis of the 211 circuits the judge rejected in the official benchmark of 2026-11-30 ([the analysis](../../eval-results/2026-11-30-spacy-errors/README.md)). Each was measured by writing circuits again from recorded parses: on a development set of 2,000 messages outside `nlu/`, and on the 1,600 messages of the official sample against the label variants and every circuit a judge accepted or wrote.
+The rounds above were followed by eleven more (fifth to fifteenth, up to `3f13f69`), which added rules 21 to 85. The repairs below come from an analysis of the 211 circuits the judge rejected in the official benchmark of 2026-11-30 ([the analysis](../../eval-results/2026-11-30-spacy-errors/README.md)). Each was measured by writing circuits again from recorded parses: on a development set of 2,000 messages outside `syntax/eval/nlu/`, and on the 1,600 messages of the official sample against the label variants and every circuit a judge accepted or wrote.
 
 | Commit | Repair | Sample: fixed / broken | Dev: fixed / broken |
 | --- | --- | --- | --- |

@@ -49,7 +49,7 @@ stands alone with the attachment "none".
 | `cut-from-circuit.test.mjs` | Unit tests on invented sentences: `node strategies/cutter/cut-from-circuit.test.mjs` |
 | `build-from-circuits.mjs` | Builds the circuit-derived training data under `.local-data/cutter/from-circuits/data/` (not in git: it is recomputed from the `sop` columns) |
 | `eval-texts.mjs` | The evaluation texts that training data must not contain (matched by normalised text) |
-| `compare-rephrasing.mjs` | Agreement of the Qwen4/DeepSeek cuts of `webmeet-dataset/rephrasing/` with the circuit-derived cut |
+| `compare-rephrasing.mjs` | Agreement of the Qwen4/DeepSeek cuts of `webmeet-dataset/legacy/rephrasing/` with the circuit-derived cut |
 | `model.py` | The model: pretrain, train, predict |
 | `train.sh` | The memory-capped launcher (owner exception for this tiny job) |
 | `score.mjs` | Measures: exact cut, boundary F1, piece F1, attach |

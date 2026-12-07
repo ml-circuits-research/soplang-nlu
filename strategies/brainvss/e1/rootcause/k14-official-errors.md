@@ -79,7 +79,7 @@ Type C splits into: a verb missed (read as a noun or a dependent; mostly command
 | taskmaster-1 (dialogue turns) | 54 | 10 | 18.5% | 11 |
 
 nvbench is 5.6% of the sample but 19% of the rejections; 35 of its 55 are type C (commands after a comma, "group by",
-"bin", "'s"). No message of the training data's syntactic folders (`webmeet-dataset/syntactic/`) contains "group by
+"bin", "'s"). No message of the training data's syntactic folders (`webmeet-dataset/syntax/train/`) contains "group by
 attribute": the reader has never seen this style. banking77 is the other weak corpus (17 of its 46 are type A: "has not
 arrived", "am still waiting", "is X showing"); its style is close to clinc150, which is in the training data, so the
 cause there is the reader, not missing data.

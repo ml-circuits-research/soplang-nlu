@@ -31,7 +31,7 @@ where, and that the sister is someone to look up (`query`), the user's own (`pos
 ```
 
 `$n1` is a reference to the wire named `@n1`. Both circuits are taken from the project's examples
-(`tests/fixtures/semantic-goal/seed-syntax.sop`, `webmeet-dataset/semantic-goal/seed/0001.csv`).
+(`tests/fixtures/semantic-goal/seed-syntax.sop`, `webmeet-dataset/semantic-goal/examples/0001.csv`).
 
 ## The two layers
 

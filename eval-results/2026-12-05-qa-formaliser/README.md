@@ -16,7 +16,7 @@ Engines: DeepSeek Flash through Vibe (`vibe:deepseek-v4-1-flash-1017`), Gemini 4
 
 ## Data
 
-`dev-set.mjs` draws the rows from webmeet-dataset `syntactic/general/real-segments/`. These are training texts: pieces
+`dev-set.mjs` draws the rows from webmeet-dataset `syntax/train/general/real-segments/`. These are training texts: pieces
 of real WildChat, oasst2 and GSM8K turns. No evaluation text is used. The draw takes only rows whose label a judge
 accepted (`judge`, `judge-codex-written`, `judge-deepseek-written`); rows settled by agreement are left out. It is
 fixed by a seed and stratified by length in words.

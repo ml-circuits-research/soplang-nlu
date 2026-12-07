@@ -49,7 +49,7 @@ counts a different part.
 
 | Total | What it counts |
 | --- | --- |
-| 1,154 read | 10 rejected. The first batch conversion, as the commit message of dataset `0b58c84`, the journal and the README of `webmeet-dataset/syntactic/` give it. |
+| 1,154 read | 10 rejected. The first batch conversion, as the commit message of dataset `0b58c84`, the journal and the README of `webmeet-dataset/syntax/train/` give it. |
 | 1,163 read | 10 rejected. The same first batch, recounted in the evaluation report: the 1,154 leaves out 9 audit lines of `calendar/meetings-01.01`, which were counted with the 564 hmm-rules circuits a judge read in that folder. |
 | The status page | Every audit recorded in the conversion folders now: the first batch and the later refills of the conversion, recomputed at every build ([Agreement and audit in detail](../status/agreement.md)). |
 

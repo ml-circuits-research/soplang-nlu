@@ -162,7 +162,7 @@ Time per message in one process, from the benchmark run, fastest first by mean t
 
 ## The dataset
 
-Counted now from `webmeet-dataset/syntactic/` (commit c6b11f6): 89,863 of 183,497 messages have a circuit (49.0%): 84,186 by agreement, 5,645 accepted by a judge, 32 written by a judge. No message appears twice. What the three ways of acceptance mean: [The dataset](evaluation/dataset.md).
+Counted now from `webmeet-dataset/syntax/train/` (commit c6b11f6): 89,863 of 183,497 messages have a circuit (49.0%): 84,186 by agreement, 5,645 accepted by a judge, 32 written by a judge. No message appears twice. What the three ways of acceptance mean: [The dataset](evaluation/dataset.md).
 
 **More:** [Dataset labels by area](status/dataset.md): how many messages of each area of the dataset have a circuit, and how each circuit was accepted.
 

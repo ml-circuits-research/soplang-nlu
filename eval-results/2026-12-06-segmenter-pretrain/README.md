@@ -86,7 +86,7 @@ Sources considered and **not used**:
 The folders scanned for ids:
 
 - webmeet-dataset `nlu/`
-- webmeet-dataset `syntactic/general/real-*`: real segments, real-segment pieces, real-turns-pending, real-text-qa
+- webmeet-dataset `syntax/train/general/real-*`: real segments, real-segment pieces, real-turns-pending, real-text-qa
 - eval-results `*official*`, `*benchmark*`, `*public-prompts*` (MT-Bench, ARC, IFEval), `*real-segments-dev*`, and `2026-12-05-qa-formaliser`
 
 In total 5,146 files: 15,025 hex ids, 7,658 UUIDs and 6,552 GSM8K row ids. The held-out real segments that f0 is

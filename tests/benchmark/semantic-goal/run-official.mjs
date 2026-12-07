@@ -14,8 +14,8 @@
 //            -> baseline.jsonl (goals, decisions), read.json (counts, speed)
 //   judge    each distinct goal circuit of a row, in this order: (1) label: its goalCore equals a label of the row in the
 //            dataset (goal1 … goalN, their `typed` form, or `accepted_goals`) -> accepted, no LLM; (2) reuse: a final
-//            verdict in the store of judged circuits under the same judge rules (webmeet-dataset/annotations/
-//            semantic-goal/judged, judged-store.mjs; the same context, input and core) -> kept, no LLM; (3) the local
+//            verdict in the store of judged circuits under the same judge rules (webmeet-dataset/semantic-goal/
+//            verdicts, judged-store.mjs; the same context, input and core) -> kept, no LLM; (3) the local
 //            Qwen judge (local-wire-judge.mjs wires, through pworker: SOP_LLM_URL=http://127.0.0.1:18080/u/qwen,
 //            SOP_LLM_PURPOSE=semantic-goal-judge, priority normal); (4) a goal Qwen did not accept goes ONCE to DeepSeek
 //            (local-wire-judge.mjs --engine deepseek, through Vibe; hard cap --max-usd, default 5; skipped when the

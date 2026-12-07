@@ -101,12 +101,12 @@ reading; the 2 messages with no greedy circuit match too). The full 602 MB model
 words, gaps and station posteriors match on all 1,600 messages. Results: `.local-data/brainvss/model/verify-*.jsonl`.
 
 With the installed `v11-ka-c9-slim`, all 240 station posteriors, greedy circuits and lists of 1-3 readings matched
-the official c9 references. The verifier flagged one gap in its older `inputs.jsonl` for `nlu/banking77/0002.csv#53`
+the official c9 references. The verifier flagged one gap in its older `inputs.jsonl` for `syntax/eval/nlu/banking77/0002.csv#53`
 (“High St. Kensington”). Decode snapshot `f634bbd` treats “St.” as an abbreviation, and the library matched all 1,600 inputs in
 `v11-ka-c9-inputs.jsonl` from that snapshot.
 Median CPU time was 286 ms per message for 1–3 readings with four workers.
 On the full sample the library default reproduced 1,599 of the 1,600 first published
-readings. For `nlu/mtop/0011.csv#68`, the library's end-gather retry recovered a greedy
+readings. For `syntax/eval/nlu/mtop/0011.csv#68`, the library's end-gather retry recovered a greedy
 circuit and the historical decoder used the first valid beam reading.
 
 ```sh
@@ -156,9 +156,9 @@ Large files are in `.local-data/brainvss/` (git-ignored): `b0/` (trees, results)
 
 ## B0: the representation of long texts (nothing learned)
 
-**Data.** Every labelled message of `webmeet-dataset/syntactic` (labels by `readLabels`): 103,878 labels, 103,868
+**Data.** Every labelled message of `webmeet-dataset/syntax/train` (labels by `readLabels`): 103,878 labels, 103,868
 exported (10 have a holding cycle and cannot be a tree). **No long-text circuits exist yet** (the long-texts plan in
-`improvements-ideas.md` has not started; `syntactic/general/` has no long-texts folder), so long texts are
+`improvements-ideas.md` has not started; `syntax/train/general/` has no long-texts folder), so long texts are
 concatenations of consecutive labelled messages of one file (unlabelled rows skipped), positions running on: windows
 of 4, 16 and 64 messages (not overlapping) and each whole file of more than 64 labelled messages (574 files, median
 687 words and 90 top wires, at most 180 top wires).
@@ -221,9 +221,9 @@ What it says:
 left out (2,578 by text, 12 more equal up to case and spaces): 241,898 messages, 4,634,579 stars (words and closed
 child wires placed in a wire), 1,965,344 wires; judged circuits (15,767 messages) weigh 3. Measurement: the 2,592
 texts of fresh f (`eval-results/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz`, all of them in rVSS's training
-sets, none in B1's) with their **current labels** (the circuits the judges accepted, `webmeet-dataset/syntactic`,
+sets, none in B1's) with their **current labels** (the circuits the judges accepted, `webmeet-dataset/syntax/train`,
 `readLabels`), turned into moves by the same oracle: 2,581 texts (2 have no label, 9 labels cannot be derived), 42,852
-stars (webmeet 1,883 texts, general 698). The 11 texts left out: 2 have no label in `webmeet-dataset/syntactic`, and
+stars (webmeet 1,883 texts, general 698). The 11 texts left out: 2 have no label in `webmeet-dataset/syntax/train`, and
 9 labels have no derivation by the oracle (re-entry into a held or unplaced wire 6, a wire not placed 1, a holding
 cycle 1, a pointer to a later wire 1), so they cannot be turned into moves and stars. Pointers (point moves) are not stars of a wire and are left out, as in M2a.
 

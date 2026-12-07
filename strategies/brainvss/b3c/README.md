@@ -48,8 +48,8 @@ strategies/brainvss/b3c/run.sh        # export 75 s; groups 9 min on 3 processes
 
 ## Data
 
-**Circuits.** Texts with a label (`webmeet-dataset/syntactic`, `readLabels`: accepted_by judge 21,263, agreement
-80,012, written 8,390, plausible 623) or a line in the judged registry (`annotations/syntax/v1/judged/*.jsonl`,
+**Circuits.** Texts with a label (`webmeet-dataset/syntax/train`, `readLabels`: accepted_by judge 21,263, agreement
+80,012, written 8,390, plausible 623) or a line in the judged registry (`syntax/verdicts/*.jsonl`,
 `readRegistry`: the newest line per text and core counts): 111,616 texts; 110,557 have at least one accepted circuit
 (1,059 have none and are left out). Accepted circuits: the label (110,276) and every registry circuit accepted with
 another core (8,289), 118,565 in all. Rejected circuits: registry circuits rejected whose core no accepted circuit has,

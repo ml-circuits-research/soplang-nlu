@@ -96,7 +96,7 @@ goes there. `given` brings in the earlier statement the answer needs.
 
 The sources: [the syntax schema in brief](../schema/overview.md), the semantic-goal
 [purpose and kinds](../semantic-goal/README.md) and [what grammar becomes](../semantic-goal/form.md#what-grammar-becomes).
-The circuits above are the seed examples, `webmeet-dataset/semantic-goal/seed/0001.csv`, and their syntax in
+The circuits above are the seed examples, `webmeet-dataset/semantic-goal/examples/0001.csv`, and their syntax in
 `tests/fixtures/semantic-goal/seed-syntax.sop`.
 
 ## Why syntax first

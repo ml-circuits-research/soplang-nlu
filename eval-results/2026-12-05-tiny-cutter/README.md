@@ -39,12 +39,12 @@ and code joins their circuits ([cut-then-read](../../strategies/cut-then-read/RE
 | standalone form | A piece made into a normal sentence by a few marked edits copied from the text: inserted words `{the supplies} were procured`, and a pronoun replaced by its referent `[it -> the old printer] was slow` (owner request "modelPara"). |
 | L8, L1-L6 | The strict judge's grades (`tests/benchmark/syntax/rules.md`). L8 = accepted. L1 = wrong clause. L2 = content held as discourse. L3 = wrong wire or tie. L5 = clause lost. L6 = left untied. |
 
-## Data: `webmeet-dataset/rephrasing/`
+## Data: `webmeet-dataset/legacy/rephrasing/`
 
-The data is described in [its README](../../../webmeet-dataset/rephrasing/README.md). In short:
+The data is described in [its README](../../../webmeet-dataset/legacy/rephrasing/README.md). In short:
 
 - **Texts.** Long segments (21-150 words, and some of 11-20) of real WildChat, oasst2 and GSM8K turns from
-  `syntactic/general/real-segments/`. Short texts (1-20 words) come from the readers' training messages in
+  `syntax/train/general/real-segments/`. Short texts (1-20 words) come from the readers' training messages in
   `syntactic/`. Never from `nlu/`, the official benchmarks, or the 140 rows of the qa-formaliser measure/dev (the
   end-to-end test below). The check is by normalised text: 13 + 55 + 87 long and 12 short candidates were dropped.
 - **Writers** (owner decision): Qwen4 and DeepSeek write cuts **in parallel, on different texts**, with the same

@@ -1,6 +1,6 @@
 # Dev set of real segments (2026-12-04)
 
-A small fixed set that measures a syntax reader on **real user text** quickly: 677 segments (sentences, list items and similar pieces) cut from real user turns of WildChat, OpenAssistant oasst2 and GSM8K (training split of the real-turn pool of webmeet-dataset). It is the calibration sample of webmeet-dataset `tools/real-turns/route-segments.mjs sample`, frozen: these texts are left out of the training export `syntactic/general/real-segments/`.
+A small fixed set that measures a syntax reader on **real user text** quickly: 677 segments (sentences, list items and similar pieces) cut from real user turns of WildChat, OpenAssistant oasst2 and GSM8K (training split of the real-turn pool of webmeet-dataset). It is the calibration sample of webmeet-dataset `tools/real-turns/route-segments.mjs sample`, frozen: these texts are left out of the training export `syntax/train/general/real-segments/`.
 
 ## Classes
 

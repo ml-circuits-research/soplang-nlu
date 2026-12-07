@@ -2,7 +2,7 @@
 
 **Goal.** More training labels for brainVSS where it fails most. On official benchmark v3, c13 gets 35.5% of real pieces of 21-40 words accepted and 14.0% of pieces of 41 or more words. spaCy gets 67.7% and 35.5%. The capacity diagnosis (`../2026-12-04-brainvss-capacity/`) traced the errors to far attachment and to constructions c13 has not seen, such as lists of 10 or more members.
 
-**Result.** 4,500 segments were selected and Codex wrote 4,450 circuits. DeepSeek accepted 4,356 of them (97.9%). They are in webmeet-dataset `syntactic/general/real-segments/` (commit `5faedf5aa`), marked `accepted_by` = `judge-deepseek-written` and `source` = `codex`. This is the same place and format as the v14 labels. Nothing was built or trained.
+**Result.** 4,500 segments were selected and Codex wrote 4,450 circuits. DeepSeek accepted 4,356 of them (97.9%). They are in webmeet-dataset `syntax/train/general/real-segments/` (commit `5faedf5aa`), marked `accepted_by` = `judge-deepseek-written` and `source` = `codex`. This is the same place and format as the v14 labels. Nothing was built or trained.
 
 ## Pipeline
 

@@ -109,7 +109,7 @@ it), so most of these cuts are still usable.
 
 ### Agreement of the Qwen4 and DeepSeek cuts with the circuit cut
 
-The texts of `webmeet-dataset/rephrasing/` that are in this data (`strategies/cutter/compare-rephrasing.mjs`; the
+The texts of `webmeet-dataset/legacy/rephrasing/` that are in this data (`strategies/cutter/compare-rephrasing.mjs`; the
 circuit cut is the reference):
 
 | Writer | texts | exact cut | exact, kinds ignored | boundary F1 | piece F1 | attach (found) | pieces per text, writer / circuit | exact 1-10 / 11-20 / 21-40 / 41+ |

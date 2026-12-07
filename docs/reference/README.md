@@ -36,7 +36,7 @@ Reference pages hold exact facts to look up: names, options, file formats, rules
 
 - [Library API](library.md): the reader, the exported functions, how a formalizer uses the schema, speed measurement, environment variables.
 - [Benchmark tools: sample, run, judge, table](run-tools.md): `sample.mjs`, `run.mjs`, `judge-prepare.mjs`, `check.mjs`, `judge-publish.mjs`, `table.mjs`.
-- [Benchmark tools: agreement, conversion of old circuits, the library](analysis-tools.md): `agree.mjs`, `agreed.mjs`, `convert-nlu.mjs`, `drop-duplicates.mjs`, and the functions of `lib.mjs` and `strategies.mjs`.
+- [Benchmark tools: agreement, conversion of old circuits, the library](analysis-tools.md): `agree.mjs`, `agreed.mjs`, `convert-nlu.mjs`, and the functions of `lib.mjs` and `strategies.mjs`.
 - [Conversion tools](conversion-tools.md): `round.mjs` and the check of written circuits.
 - [Batch and dataset tools](batch-tools.md): the batch scripts, `pool.mjs`, and the dataset's `layers.mjs`.
 - [pworker, the local work scheduler](../tools/pworker.md): how local-LLM and GPU work is submitted, prioritised (`workflows/priorities.md`), paused, waited for and watched; `SOP_LLM_URL`.

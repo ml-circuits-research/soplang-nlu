@@ -9,7 +9,7 @@ pieces cut the same way? The circuits come from labels that already exist; no mo
 
 - **Data.** The tiny cutter cuts the 37,819 judged real-segment rows. For each piece, code cuts the circuit out of the
   row's judged circuit. With the cutter's DeepSeek style token, 84% of the non-literal pieces are derived cleanly. The
-  dataset folder `webmeet-dataset/syntactic/general/real-segments-pieces/` holds 48,306 piece rows.
+  dataset folder `webmeet-dataset/syntax/train/general/real-segments-pieces/` holds 48,306 piece rows.
 - **Official benchmark v3 (DeepSeek judge).** Both models trained with the pieces beat c14 on both parts. The first
   model, c17ns, is better than c17. Its pieces were cut by mistake without the style token, which gives coarser cuts.
   c17ns has NLU 91.0% and real pieces 70.6%. c17 has 90.6% and 70.1%. c14 has 90.5% and 69.0%. The coordinator
@@ -47,7 +47,7 @@ pieces cut the same way? The circuits come from labels that already exist; no mo
 
 ## 1. Piece labels derived from the gold circuits
 
-`strategies/cutter/derive-pieces.mjs` cuts every row of `webmeet-dataset/syntactic/general/real-segments/` that has a
+`strategies/cutter/derive-pieces.mjs` cuts every row of `webmeet-dataset/syntax/train/general/real-segments/` that has a
 circuit. That is all folders, 37,819 rows, at webmeet-dataset `8c5045a4d`. The cutter runs on CPU: 80 s, about 2 ms
 per text. The script then cuts each piece's circuit out of the row's judged circuit. No model writes or judges
 anything. The rules (also in the script and in the dataset README):
@@ -106,7 +106,7 @@ one coordination over several pieces. Fixing those is a join task, not a reader 
 
 ## 2. The dataset folder
 
-`webmeet-dataset/syntactic/general/real-segments-pieces/` (commit `6f59ebf`, 48,306 rows) holds the union of the
+`webmeet-dataset/syntax/train/general/real-segments-pieces/` (commit `6f59ebf`, 48,306 rows) holds the union of the
 DeepSeek-style max 0 and max 20 pieces, one row per piece text (`strategies/cutter/write-pieces.mjs`).
 `written_by` = `derived-from-gold`; `accepted_by` = the source row's. Checks by text drop:
 

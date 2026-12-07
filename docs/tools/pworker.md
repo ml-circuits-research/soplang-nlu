@@ -123,7 +123,7 @@ that would decide it now.
 1. A pair that equals a label or a variant, or that already has a verdict, needs no LLM.
 2. Every other pair goes to the local Qwen judge. When Qwen accepts, the acceptance stands.
 3. Only Qwen's rejections go once to DeepSeek; DeepSeek's acceptances become L10 variants.
-4. The verdicts go to the verdict store, `webmeet-dataset/annotations/syntax/v1/judged/`, through `verdicts.mjs`.
+4. The verdicts go to the verdict store, `webmeet-dataset/syntax/verdicts/`, through `verdicts.mjs`.
    `--dry-run` writes nothing.
 
 ## What the scheduler decides on its own

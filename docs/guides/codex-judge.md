@@ -54,7 +54,7 @@ check are asked once more within the run.
 4. If the labels need a check, build a judge part (`n,text,sop`) and run `judge-batch.mjs --mode full` on it.
 
 The prompt holds the schema, the judges' rules and ten accepted example circuits, identical in every call. For
-`nlu/`, `codex/nlu-label.mjs` does steps 1 and 4 and the publishing: `prepare`, then `judge-parts`, then `publish`
+`syntax/eval/nlu/`, `codex/nlu-label.mjs` does steps 1 and 4 and the publishing: `prepare`, then `judge-parts`, then `publish`
 ([2026-11-29-nlu-codex](../../eval-results/2026-11-29-nlu-codex/README.md)).
 
 ## Run large jobs in steps of 50,000 rows
@@ -77,8 +77,8 @@ resumable and writes `<folder>/STOP` when a call reports the usage limit, so no 
 | Verdict mode | About 280 tokens per row (commit `3aeb58a`). |
 | Full mode, 150 rows | About 80,000 prompt characters, about 31,000 tokens, 68-82 s per call (Astra check log). |
 | Calibration | 3,657 rows in 52 calls, about 29 minutes at 4 in parallel. |
-| nlu/ writing | 209 calls of up to 125 rows, mean 194 s per call. |
-| nlu/ self-check | 133 calls of up to 200 rows, mean 71 s per call. |
+| syntax/eval/nlu/ writing | 209 calls of up to 125 rows, mean 194 s per call. |
+| syntax/eval/nlu/ self-check | 133 calls of up to 200 rows, mean 71 s per call. |
 
 Parallel processes: 4 to 8 were used on the unverified webmeet messages, up to 10 for the bulk labelling.
 

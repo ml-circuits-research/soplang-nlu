@@ -44,9 +44,9 @@ Ordering by a [hash](https://en.wikipedia.org/wiki/SHA-2) of a seed and the text
 
 `judge-publish.mjs` does three things:
 
-- **Registry.** It writes one new file `<tag>.jsonl` into the registry, with one line per circuit
-  judged in the run. It never overwrites a file, and never adds a second line for a circuit the
-  registry already holds.
+- **Registry.** It adds the run's judgments to the verdict cache (`webmeet-dataset/syntax/verdicts/`),
+  one per circuit judged in the run, with the run named by the tag. A tag is published once, and a
+  circuit the cache already holds gets no second judgment unless it was judged again.
 - **Labels.** Every circuit accepted in the run is added to the variants of its message (up to
   three acceptable circuits per message, [decision D15](../project/decisions.md#d15)). A message
   with no label gets it as its label; when several circuits of one message were accepted, the label

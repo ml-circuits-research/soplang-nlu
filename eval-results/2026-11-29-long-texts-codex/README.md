@@ -1,8 +1,8 @@
 # Long texts: Codex circuits (2026-11-29)
 
-Circuits for the long texts of `webmeet-dataset/syntactic/general/long-texts/` (training, 6,101 rows) and
-`webmeet-dataset/nlu/long-texts/` (100 held-out texts, 263 rows), written by Codex (`gpt-6.2-sol`, effort medium).
-The import and the rules for cutting long texts are described in the dataset's `syntactic/general/long-texts/README.md`.
+Circuits for the long texts of `webmeet-dataset/syntax/train/general/long-texts/` (training, 6,101 rows) and
+`webmeet-dataset/syntax/eval/nlu/long-texts/` (100 held-out texts, 263 rows), written by Codex (`gpt-6.2-sol`, effort medium).
+The import and the rules for cutting long texts are described in the dataset's `syntax/train/general/long-texts/README.md`.
 
 | Path | What |
 | --- | --- |
@@ -38,5 +38,5 @@ written whole; longer ones are cut into parts of about 150 words at points no wi
 | 289 / 298 | circuits of the 300-row training sample judged: 246 accepted, 43 corrected |
 
 Validity by length and by sentences is in `summary.json` (`analyse.py`) and in the dataset's
-`syntactic/general/long-texts/README.md`. A judge part, once written, is never rewritten (`long-label.mjs combine`);
+`syntax/train/general/long-texts/README.md`. A judge part, once written, is never rewritten (`long-label.mjs combine`);
 rows that got a circuit later are in the `*-late-NN.csv` parts.

@@ -1,7 +1,7 @@
 # rvss evaluation: the baselines
 
 Every rvss run is measured with the scripts of this folder, the same way as the strategies below. The numbers
-were computed on 2026-11-27 (23:06–23:13, local time) on **dataset c6b11f6** (`syntactic/` and
+were computed on 2026-11-27 (23:06–23:13, local time) on **dataset c6b11f6** (`syntax/train/` and
 `annotations/syntax/` as committed, no local changes), repository 6b84375, with the strategy files of the 1%
 benchmark `eval-results/2026-11-27-syntax-benchmark-random/` as last committed in 0dd21c3. The hmm-rules circuits
 are in that folder's `vss.jsonl` (the strategy's old name).

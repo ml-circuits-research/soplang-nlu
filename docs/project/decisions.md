@@ -93,7 +93,7 @@ The one exception: the six DistilBERT runs of the batch conversion (calendar fil
 
 | Part | Record |
 | --- | --- |
-| Decision | `semantic/` holds everything the dataset held before; `syntactic/` holds the same messages with syntax circuits: same paths, same messages, same order. No file holds more than 1,000 messages. |
+| Decision | `semantic/` holds everything the dataset held before; `syntax/train/` holds the same messages with syntax circuits: same paths, same messages, same order. No file holds more than 1,000 messages. |
 | Reason | Two layers that can be compared line by line, with a check that needs no language model. No separate reason is recorded for the limit of 1,000. |
 | Consequence | `tools/layers.mjs split` divided 49 large semantic files into 187 parts, every row kept byte for byte; `tools/layers.mjs check` verifies the mirror. |
 | Landed | Dataset `9d87f2b` (split into layers), `d44ab91` (file limit and script). |

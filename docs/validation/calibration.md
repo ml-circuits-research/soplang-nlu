@@ -84,7 +84,7 @@ where there is doubt, noise to be cleaned in a second phase.
 
 | Item | What |
 | --- | --- |
-| Population | 937,166 unlabelled messages of `syntactic/general/`. |
+| Population | 937,166 unlabelled messages of `syntax/train/general/`. |
 | Agreement | spaCy = rVSS on 49.6% (webmeet 64.5%). |
 | Sample | 1,587 spaCy circuits (corpus x agree x score), 475 rVSS circuits where they differ; Codex full mode. |
 | spaCy right | All 79.2%, agree 91.6%, disagree 67.0%. |

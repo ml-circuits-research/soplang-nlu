@@ -1,6 +1,6 @@
 # Independent check of the held-out long-text labels (Codex Astra)
 
-The 263 rows of `webmeet-dataset/nlu/long-texts/` (the fixed long part of the official benchmark,
+The 263 rows of `webmeet-dataset/syntax/eval/nlu/long-texts/` (the fixed long part of the official benchmark,
 [docs/validation/official-benchmark.md](../../docs/validation/official-benchmark.md)) were written by Codex Sol
 (`gpt-6.2-sol`) and judged by Sol itself. This check gives 60 of them to a judge of another model: Codex Astra
 (`gpt-6.2-astra`), `judge-batch.mjs --mode full`, the same rules file (`tests/benchmark/syntax/rules.md`), 10 rows per

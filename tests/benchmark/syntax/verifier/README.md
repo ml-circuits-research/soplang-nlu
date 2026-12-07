@@ -31,7 +31,7 @@ message, or when the verifier scores it below 0.5.**
 
 | Step | What |
 | --- | --- |
-| Data | `export-data.mjs` reads the registry of judged circuits (`webmeet-dataset/annotations/syntax/v1/judged/`), the line that counts per message and circuit: accepted = 1 (judge corrections included), rejected = 0 |
+| Data | `export-data.mjs` reads the registry of judged circuits (`webmeet-dataset/syntax/verdicts/`), the line that counts per message and circuit: accepted = 1 (judge corrections included), rejected = 0 |
 | Synthetic negatives | about one accepted circuit in four also gets one corrupted copy, made by a program, no model: a dependent moved to another nominal, a dependent made a clause modifier or the reverse, subject and complement swapped, head and dependent swapped, a nominal split or two merged, a relation started at another wire, a relation dropped (marker to modifier, end to complement), the form of a clause changed. A copy is kept only when it passes `validateSyntax` and is not a circuit a judge already saw for that message |
 | Share | all judged data: 23,075 accepted, 9,156 rejected, 5,777 synthetic (15% of the rows, 39% of the negatives) |
 | Training | `train.py`: binary cross-entropy, AdamW, learning rate 3e-5 with 6% warm-up and linear decay, 5 epochs, batches of at most 16,384 padded tokens, bf16 autocast; about 24 minutes on the GPU through `tools/gpu-run.sh` (12.7 GB of GPU memory) |

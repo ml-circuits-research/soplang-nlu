@@ -10,7 +10,7 @@ How the labels are made: [The WebMeet dataset and its labels](../evaluation/data
 
 ## Syntactic files
 
-`webmeet-dataset/syntactic/<tab>/<file>.csv` is the only store of labels. This is the one page that describes its columns.
+`webmeet-dataset/syntax/train/<tab>/<file>.csv` is the only store of labels. This is the one page that describes its columns.
 
 | Column | Contents |
 | --- | --- |
@@ -40,7 +40,7 @@ Rules:
 
 ## The registry
 
-`webmeet-dataset/annotations/syntax/v1/judged/<tag>.jsonl` holds what a judge decided: one line per circuit a judge read or wrote.
+`webmeet-dataset/syntax/verdicts/` (run <tag>) holds what a judge decided: one line per circuit a judge read or wrote.
 
 | Key | Contents |
 | --- | --- |
@@ -56,8 +56,8 @@ Rules:
 
 Rules:
 
-- One file per run or round in which a judge decided something; a run with no judge decision writes none. The publishing tools never overwrite a file, and the files are not edited by hand. The one tool that rewrites registry files is `drop-duplicates.mjs --apply` ([below](#no-duplicated-data)).
-- A circuit is decided once. The first line for a message and a core counts: within a file, the first line; across files, the file first in name order. A circuit the registry holds is never sent to a judge again.
+- The registry is the verdict cache: hashed files, one line per message `{text, judgments:[...]}`, the lines sorted by text ([its README](../../../webmeet-dataset/syntax/verdicts/README.md)). A run in which a judge decided something adds its judgments; a run is published once, and the files are not edited by hand.
+- When a message and a core have several judgments, the newest counts: the latest date, then the later one in the list. A circuit the registry holds is not sent to a judge again unless it is judged again on purpose (`rejudge.mjs`).
 - A circuit settled by agreement that no judge read has no line here. Its row in the syntactic file is its only record.
 
 Other files of the folder:
@@ -66,7 +66,7 @@ Other files of the folder:
 - `2026-11-27-agreement-<folder>.jsonl`: the judge lines of the folders of the batch conversion; `2026-11-27-agreement2-<folder>.jsonl`: those of its refill (added with dataset commit `596ff1d`).
 - `2026-11-27-round-02.jsonl` still holds 20 lines with judge `agreement`: a second agreed circuit for the same message, recorded nowhere else. Whether to keep, judge or remove them is an open point for the owner.
 
-Beside the registry, `annotations/syntax/v1/reference/reference-nlu-v1.jsonl` holds circuits that `convert-nlu.mjs` rewrote by rule from the nlu schema. No judge read them in the syntax schema, and they count nowhere.
+Beside the registry, `legacy/annotations-syntax-v1/reference/reference-nlu-v1.jsonl` holds circuits that `convert-nlu.mjs` rewrote by rule from the nlu schema. No judge read them in the syntax schema, and they count nowhere.
 
 ## A run folder
 
@@ -103,7 +103,7 @@ Beside the registry, `annotations/syntax/v1/reference/reference-nlu-v1.jsonl` ho
 
 ## No duplicated data
 
-The owner asked for no duplicated data ([decision D12](../project/decisions.md#d12)): the syntactic files are the only store of labels, and the registry keeps only what a judge read or wrote. Until 2026-11-27, `annotations/syntax/v1/labels.jsonl` repeated the labels, and registry lines with judge `agreement` repeated the agreed circuits; `drop-duplicates.mjs` removed both ([Benchmark tools: analysis](analysis-tools.md#drop-duplicatesmjs)).
+The owner asked for no duplicated data ([decision D12](../project/decisions.md#d12)): the syntactic files are the only store of labels, and the registry keeps only what a judge read or wrote. Until 2026-11-27, `annotations/syntax/v1/labels.jsonl` repeated the labels, and registry lines with judge `agreement` repeated the agreed circuits; a one-off tool removed both (in git history).
 
 ## Trial runs
 

@@ -4,7 +4,7 @@
 
 This page: how to give syntactic circuits to a set of semantic files with `round.mjs`, measuring the formalizers on the way, and how to use its rewrite step for the fixer. Kind: How-to guide.
 
-A conversion round takes one or more files of `webmeet-dataset/semantic/` and writes their counterparts in `syntactic/`, with the circuit of every message. Its report has the same table of [levels](../evaluation/levels.md) as the benchmark: testing and converting are one activity. Why: [Converting the dataset](../evaluation/conversion.md).
+A conversion round takes one or more files of `webmeet-dataset/legacy/semantic/` and writes their counterparts in `syntax/train/`, with the circuit of every message. Its report has the same table of [levels](../evaluation/levels.md) as the benchmark: testing and converting are one activity. Why: [Converting the dataset](../evaluation/conversion.md).
 
 **Note.** Every semantic file now has its syntactic file, so `round.mjs plan` reports "No source file is left for a round", and `start --files` refuses a file that has one. A round is for new source files. The rewrite step (step 5) and the write step (step 6) also serve the folders of the [batch conversion](batch-conversion.md).
 
@@ -71,7 +71,7 @@ node tests/benchmark/syntax/round.mjs write <round> \
   --tag <tag> --judge <model>
 ```
 
-- Into the registry file `<tag>.jsonl` it publishes only what a judge decided: each circuit a judge read and each circuit a judge wrote. A circuit settled by agreement gets no registry line; its record is its row, with `accepted_by` "agreement".
+- Into the verdict cache (run `<tag>`) it publishes only what a judge decided: each circuit a judge read and each circuit a judge wrote. A circuit settled by agreement gets no registry line; its record is its row, with `accepted_by` "agreement".
 - It then writes each syntactic file: every message of the source file once, in order, with the columns `text`, `sop`, `source` and `accepted_by`.
 - While a message of a new file has no circuit, it writes nothing and lists the messages. `--allow-open` writes empty cells for them instead.
 - In an existing file it fills only the empty cells. A circuit already there stays, also when the round accepted another one: a round never replaces a label (the benchmark publication does).

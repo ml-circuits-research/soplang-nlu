@@ -2,9 +2,9 @@
 
 Why: brainVSS c17ns (the brainVSS reader checkpoint trained with the "ns" records) read normal real prose at 71.2%
 against spaCy's 83.6%. Its training data had few long, hard real texts, because the judge pipeline of
-`syntactic/general/real-segments/` left those segments without an accepted circuit.
+`syntax/train/general/real-segments/` left those segments without an accepted circuit.
 
-Output: webmeet-dataset `syntactic/general/real-text-qa/`. That folder's README gives the method, the columns and the
+Output: webmeet-dataset `syntax/train/general/real-text-qa/`. That folder's README gives the method, the columns and the
 licences. The data is written by `tools/real-prose/export.mjs`.
 
 ## Method

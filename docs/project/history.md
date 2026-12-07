@@ -59,7 +59,7 @@ Times are commit times (CET), or file times where marked. "dataset" before a com
 | 12:59 | `7795983`. hmm-rules writes the syntax schema directly. |
 | 13:26–13:45 | `e166870`, `24de853`; dataset `e0a20ad`. Benchmark tools and the judges' rules (rules.md); first judged hmm-rules run in the syntax schema, 63.4%; its 1,160 accepted circuits become labels. |
 | 13:40 | File time. The random benchmark sample is drawn. |
-| 13:47 | dataset `9d87f2b`. The dataset is split into `semantic/` and `syntactic/`. |
+| 13:47 | dataset `9d87f2b`. The dataset is split into `semantic/` and `syntax/train/`. |
 | 13:50–14:44 | `0632942`, `b775362`, `662a663`, `d12c190`. The spaCy, Prolog, neural and Z3 families write the syntax schema. |
 | 14:05 | `cd237e3`. No adjectives or particular phrases in the hmm-rules word lists. |
 | 14:07 | `9a57cfe`. Conversion rounds (`round.mjs`). |

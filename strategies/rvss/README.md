@@ -151,7 +151,7 @@ as the judges did. `eval/measure16.sh` measures a model on all of these.
 
 ### 1. Verified labels as targets (`data/build-labels.mjs`, set `d16l`, dataset a6b3fbb)
 
-Every message of the dataset now (245,714: webmeet 179,584 after the spelling corrections, syntactic/general 66,130),
+Every message of the dataset now (245,714: webmeet 179,584 after the spelling corrections, syntax/train/general 66,130),
 found by text. Target: a label a judge accepted or wrote > a circuit the registry accepted (also the judges' written
 corrections) > the agreement label > a plausible label (odd-sentences, real-word-variants) > spaCy's circuit (3f13f69;
 2,659 new texts were parsed for it); a message whose only target a judge rejected is left out (350). Judged targets
@@ -256,7 +256,7 @@ messages), measured on the dev diagnostics.
 
 ## Evening sprint (2026-11-28, from 12:50): the general corpora, targets at 3f13f69, the route book
 
-**In short.** spaCy (HEAD 3f13f69, round 15) wrote circuits for the 65,494 messages of `syntactic/general/` (CLINC150, SGD,
+**In short.** spaCy (HEAD 3f13f69, round 15) wrote circuits for the 65,494 messages of `syntax/train/general/` (CLINC150, SGD,
 SNIPS, generated); 62,195 went into training (origin `general`) and 3,296 (33 whole files, about 5% of every folder)
 into **dev-G**, a held-out set outside webmeet (`data/README.md`, "The general corpora"). The webmeet targets moved to the
 3f13f69 writer (3,885 circuits changed, 2.1%); dev-B and the old benchmark are the same texts. One more epoch from
@@ -679,7 +679,7 @@ measured on held-out files and the fresh sample.
 | `model/segrole.py`, `segrole_parity.py` | `--seg-role`: the segmenter's channel files beside a prepared set (`annotate`, fold stacking as brainVSS), the read-time channel, and the train/read parity test |
 | `model/decode.py`, `worker.py`, `index.mjs`, `writer.mjs` | free running on the CPU and the strategy module; `--beam`, `--fit`, `--sync`; the model folder's `reading.json` tells the worker and decode.py how to read (beam, fit) |
 | `data/refresh.mjs` | the sets with a newer spaCy writer, splits and exclusions kept; messages found by text only |
-| `data/add-general.mjs` | the general corpora (`syntactic/general/`) added to the sets: origin `general`, dev-G by file hash, benchmark and dev-B near-copies left out |
+| `data/add-general.mjs` | the general corpora (`syntax/train/general/`) added to the sets: origin `general`, dev-G by file hash, benchmark and dev-B near-copies left out |
 | `eval/measure-general.sh` | free running on dev-G, equality with spaCy by length and by corpus |
 | `model/rollin.py` | roll-in with the pilot's own moves (DESIGN 9.4): examples in the states the pilot reaches (train), or held-out ones for measuring (`--split dev-B`) |
 | `model/fitproto.py`, `model/fitlearn.py` | DESIGN 10: kind constellations of closed constellations; prototypes by superposition (`fit.npz`) and learned against the beam's own wrong constellations (`fit-learned.npz`) |

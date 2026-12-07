@@ -163,7 +163,7 @@ asked to wrap up, so there was no fix and second measure. The errors point at tw
 - a participle with its own words after "be" and adjectives as a clause.
 
 **Decision (step 6).** Only the unanimous circuits passed the bar: 30 of 30, though from a small sample. The 57
-`unanimous-3` rows were appended to webmeet-dataset `syntactic/general/real-segments/qa-pipeline/`. The repaired
+`unanimous-3` rows were appended to webmeet-dataset `syntax/train/general/real-segments/qa-pipeline/`. The repaired
 rows (90%) were not appended. pilot-2's circuits were not judged and not added.
 
 ## Cost and time

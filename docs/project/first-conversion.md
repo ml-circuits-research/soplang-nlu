@@ -6,7 +6,7 @@ This page: the record of conversion rounds 1 and 2, the first batch conversion, 
 
 > These are dated numbers. The current state of the dataset is in [STATUS.md, The dataset](../STATUS.md#the-dataset).
 
-Converting means giving each message of the dataset's `semantic/` layer a syntactic circuit in the `syntactic/` layer ([The WebMeet dataset](../evaluation/dataset.md)). The terms round, settle, agreement, family, audit, judge and fixer are in the [Glossary](../reference/glossary.md#project-terms). How it works is explained in [Converting the dataset](../evaluation/conversion.md) and [The audit of agreed circuits](../evaluation/audit.md). The sources of this page are [syntax-evaluation-and-conversion.html](../syntax-evaluation-and-conversion.html) (sections "Conversion rounds", "The batch conversion" and "How the label counts fit together") and [syntax-work-2026-11-27.html](../syntax-work-2026-11-27.html).
+Converting means giving each message of the dataset's `semantic/` layer a syntactic circuit in the `syntax/train/` layer ([The WebMeet dataset](../evaluation/dataset.md)). The terms round, settle, agreement, family, audit, judge and fixer are in the [Glossary](../reference/glossary.md#project-terms). How it works is explained in [Converting the dataset](../evaluation/conversion.md) and [The audit of agreed circuits](../evaluation/audit.md). The sources of this page are [syntax-evaluation-and-conversion.html](../syntax-evaluation-and-conversion.html) (sections "Conversion rounds", "The batch conversion" and "How the label counts fit together") and [syntax-work-2026-11-27.html](../syntax-work-2026-11-27.html).
 
 ## Rounds 1 and 2
 

@@ -14,7 +14,7 @@ data, the `source` column may still say `vss`.
   technical points.
 
 **Data snapshot.** `webmeet-dataset` commit `0a01d23` (2026-11-27 22:01). The 238 CSV files of
-`syntactic/` are listed with their sha1 in `hierarchy-checks/v2/snapshot-0a01d23.sha1`, and every check
+`syntax/train/` are listed with their sha1 in `hierarchy-checks/v2/snapshot-0a01d23.sha1`, and every check
 of this revision reads a copy extracted from that commit. Outside the benchmark (its texts compared
 lowercased, with spaces collapsed) there are 88,106 labels: agreement 83,921, judge 4,153, written 32.
 

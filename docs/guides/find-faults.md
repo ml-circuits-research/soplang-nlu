@@ -10,7 +10,7 @@ The method is error analysis in the plain sense: read what the judges rejected, 
 
 Two places hold them ([Where everything is stored](../reference/storage.md)):
 
-- **The registry**, `webmeet-dataset/annotations/syntax/v1/judged/<tag>.jsonl`: one line per circuit a judge read or wrote, `{text, sop, core, verdict, grade, note, judge, run, source}`. A rejection has `verdict` "rejected", a grade from L1 to L6, and a note that quotes the words. `source` names the formalizers that wrote the circuit, joined by `+`, or says `judge` for a circuit a judge wrote.
+- **The registry**, `webmeet-dataset/syntax/verdicts/` (run <tag>): one line per circuit a judge read or wrote, `{text, sop, core, verdict, grade, note, judge, run, source}`. A rejection has `verdict` "rejected", a grade from L1 to L6, and a note that quotes the words. `source` names the formalizers that wrote the circuit, joined by `+`, or says `judge` for a circuit a judge wrote.
 - **A run folder**: `key/items.jsonl` maps each item number `n` to the formalizers that wrote it (`sources`), and `judging/verdicts-<k>.jsonl` holds the verdicts by `n`.
 
 To list the rejected circuits of one formalizer in a registry file:
@@ -27,7 +27,7 @@ for (const line of readFileSync(file, "utf8").split("\n")) {
   if (!sources.some(name => names.includes(name))) continue
   console.log(row.grade, row.text, "\n  " + row.note)
 }
-' ../webmeet-dataset/annotations/syntax/v1/judged/<tag>.jsonl \
+' ../webmeet-dataset/syntax/verdicts/ (run <tag>) \
   spacy
 ```
 

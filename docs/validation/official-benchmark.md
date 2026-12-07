@@ -14,7 +14,7 @@ every run, so a number cannot come from fitting one sample; if results swing bet
 | --- | --- |
 | Strategies | Exactly the four supported ones, read on the same draw and compared within the run: brainVSS (explainable; the default, recommended reader since 2026-12-07), combVSS (brainVSS + rVSS with the ensemble chooser, highest on NLU), rVSS (fastest), spaCy (reference). DistilBERT, Prolog, Z3 and the others are archived. |
 | NLU | A fresh random 10% of the 16,000 NLU messages (1,600; long texts left out), new seed every run. |
-| Real pieces | A fresh random 10% of the eval-only real pool (160 of the 1,600 held-out real turns of v2, the only eval-only real pool: [sampling and splits](../../eval-results/2026-12-04-official-2/real/README.md)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
+| Real pieces | A fresh random 10% of the eval-only real pool (160 of the 1,600 held-out real turns of v2, the only eval-only real pool: [sampling and splits](../../webmeet-dataset/syntax/eval/real-turns/README.md)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
 | Normal text, non-prose, lengths, sources, turns | As v3 (`score-v3.mjs`, `prose-filter.mjs`). |
 
 **Draw.** `drawShare` (official-lib.mjs): the items ordered by SHA-256 of `official-4 / part / seed / text`, the first
@@ -30,7 +30,7 @@ every run, so a number cannot come from fitting one sample; if results swing bet
 | `deepseek-accept`, `deepseek-reject` | only Qwen's rejections go to DeepSeek `deepseek-v4-1-flash-1017` through Vibe (effort low, rules `tests/benchmark/syntax/rules.md`, 50 rows per call, 3 calls at a time, stdin closed), once; its verdict is final |
 
 **Where verdicts live (since 2026-12-07).** Every verdict of every judge is one line in the dataset:
-`webmeet-dataset/annotations/syntax/v1/judged/` (the *verdict store*; one file per run, named by date and source; each
+`webmeet-dataset/syntax/verdicts/` (the *verdict store*; one file per run, named by date and source; each
 line has text, circuit, core, accepted or rejected, grade, note, judge, run, source). A reading is looked up there by its
 text and normal-form core. `run-v4.mjs judge` writes the run's new verdicts there (`judged/<run>.jsonl`); nothing is kept
 in the run folder except the judges' raw answers (`packets/`), the inputs and the logs. The shared code is
@@ -41,14 +41,14 @@ of a pairs file, for score-v3 `--verdicts` or the fitting scripts, e.g. `<(node 
 `hybrid-judge.sh` (the scheme above for any todo list) and `todo.mjs` use it too. The verdicts kept in side files of
 soplang-nlu from 2026-11-29 to 2026-12-07 (one-judge files, `verdicts-new.jsonl`, `scratch/verdicts-*.jsonl`,
 `.local-data/brainvss/reranker/*/seg-verdicts.jsonl`, ...) were moved into the store on 2026-12-07
-(`tests/benchmark/syntax/migrate-side-verdicts.mjs`; list of the files in `webmeet-dataset/annotations/syntax/v1/README.md`).
+(by a one-off tool, in git history; list of the files in `webmeet-dataset/syntax/verdicts/README.md`).
 Re-scoring the first v4 run from the store moved each column by at most 0.3 points (more L9 from the variants published
 in the move). `judge` refuses when the DeepSeek estimate is above `--max-usd` (default 25). Before the label rule, DeepSeek had
 rejected 2 of 1,142 circuits equal to their label (0.18%; [first run](../../eval-results/2026-12-06-official-4-s230325456/README.md#notes)).
 
 **Publish (owner decision c of 2026-12-06).** At the end of each run, every judge-accepted circuit in the store of
 the NLU pool and of the run's texts (local-judge acceptances alone are not published) that is no variant yet is added
-as `sop2`/`sop3` of its row in `nlu/` or `syntactic/` (at most 3 variants; the label stays primary; source the
+as `sop2`/`sop3` of its row in `syntax/eval/nlu/` or `syntax/train/` (at most 3 variants; the label stays primary; source the
 strategies that wrote it, accepted_by `judge`). Real pieces are evaluation only: no eval-only file holds variants, so
 their verdicts stay in the store only. Check the dataset with `node tools/layers.mjs check` before committing it.
 
@@ -56,7 +56,7 @@ their verdicts stay in the store only. Check the dataset with `node tools/layers
 S=tests/benchmark/syntax/official/run-v4.mjs
 node --max-old-space-size=8000 $S all                 # new random seed: prepare, read, judge, score, publish, report
 node --max-old-space-size=8000 $S judge --run eval-results/<date>-official-4-s<seed>   # or any single step
-(cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu syntactic annotations/syntax/v1/judged && git commit)
+(cd ../webmeet-dataset && node tools/layers.mjs check && git add nlu syntactic syntax/verdicts && git commit)
 ```
 
 | Step | What it does |
@@ -66,7 +66,7 @@ node --max-old-space-size=8000 $S judge --run eval-results/<date>-official-4-s<s
 | `judge` | label rule, reuse, local Qwen (`packets/qwen`), DeepSeek for Qwen's rejections (`packets/d1`) → the verdict store (`judged/<run>.jsonl`), `cost.json` with the routes |
 | `score` | `score-v3.mjs --verdicts <store + label rule, a temporary file>` → `results.md`, `results.json`; the v3 sample with the same rule, for the comparison |
 | `report` | the run's `README.md`: four columns, v3 comparison, routes, cost, publish; text after `<!-- notes -->` is kept |
-| `publish` | L10 into `webmeet-dataset/nlu` and `syntactic/` → `published.json` |
+| `publish` | L10 into `webmeet-dataset/syntax/eval/nlu` and `syntax/train/` → `published.json` |
 
 Derived files (pairs, logs) go to `.local-data/official-v4/<run>/`; no verdict file is kept there.
 
@@ -132,7 +132,7 @@ node tests/benchmark/syntax/official/score-v3.mjs $run --readers brainvss-new,sp
 
 **GOAL is the percentage of messages whose reader-selected, default single reading is acceptable.** The primary combined result weights 1,600 fresh held-out NLU inputs and 1,600 whole REAL turns equally. The run also reports each part and source, joined messages, long rows, and a micro-average across all four scored tasks. The latter counts the 160 joined messages a second time in their new context. The separate-row long diagnostic is excluded from both combined measures. [Seed-2 results](../../eval-results/2026-12-04-official-2/README.md)
 
-REAL contains all 807 earlier public cases plus 400 WildChat first turns, 193 OpenAssistant prompter turns and 200 GSM8K questions. Within each added source two thirds of its quota targets structural features such as quotations or multiple sentences. Each call receives the unmodified whole turn, including list labels, Markdown and physical newlines. The seed-2 reader code includes the original list-gap retry and the installed brainVSS selector from `c1ca223`. Each reader also receives the complete joined text or document through its public API. V2 projects that result back to the source rows under the linked-span rule. The historical v1 rVSS streaming check is described below. The v2 worker allows ten minutes per response and records a timeout as an empty reading before restarting the worker. [Sampling, splits and licenses](../../eval-results/2026-12-04-official-2/real/README.md)
+REAL contains all 807 earlier public cases plus 400 WildChat first turns, 193 OpenAssistant prompter turns and 200 GSM8K questions. Within each added source two thirds of its quota targets structural features such as quotations or multiple sentences. Each call receives the unmodified whole turn, including list labels, Markdown and physical newlines. The seed-2 reader code includes the original list-gap retry and the installed brainVSS selector from `c1ca223`. Each reader also receives the complete joined text or document through its public API. V2 projects that result back to the source rows under the linked-span rule. The historical v1 rVSS streaming check is described below. The v2 worker allows ten minutes per response and records a timeout as an empty reading before restarting the worker. [Sampling, splits and licenses](../../webmeet-dataset/syntax/eval/real-turns/README.md)
 
 The default and up-to-three brainVSS requests are separate API calls. Identical requests to the frozen CPU decoder can reuse the same raw worker response. spaCy and rVSS each publish one candidate. The secondary up-to-three column counts a message if any of those candidates is acceptable. Combinations select one circuit before looking up verdicts. Highest agreement across distinct readers wins, including agreement with a lower-ranked candidate. Rank breaks ties, followed by brainVSS, rVSS and spaCy in that order. With no agreement, choose the default brainVSS reading or the first available peer. For secondary coverage, promote the chosen circuit and fill the remaining slots in round-robin order. A linked-span candidate includes its text and boundaries through its span projection. [Measured combination rule](../../eval-results/2026-12-03-speed-and-combination/README.md)
 
@@ -149,7 +149,7 @@ The separate `prepare`, `read`, `judge --judge`, and `report` steps resume the s
 
 ## Historical v1 decision
 
-NLU (`webmeet-dataset/nlu/`, never trained on) becomes the official benchmark for every formalization strategy, and
+NLU (`webmeet-dataset/syntax/eval/nlu/`, never trained on) becomes the official benchmark for every formalization strategy, and
 the **98% target** moves to it; it is no longer measured on webmeet. Webmeet coverage is not required as long as
 NLU is diverse: it already has calendar, drawing and image editing, and chart requests; document editing is the
 gap (journal, "Official benchmark").
@@ -163,13 +163,13 @@ Why: a sample of the dataset is not fresh for a reader that trains on every data
 | --- | --- |
 | Short messages (`sample`) | A fresh random 10% of NLU's 16,000 messages (1,600), with a new seed every run: GOAL on held-out short messages, the number the 98% target is about. |
 | Joined texts (`concat`) | 10% of that sample (160 messages) joined in a random order into about 8 texts of 15-25 messages: whether a reader keeps its accuracy when the message ends are not given, and where it cuts. |
-| Real long texts (`long`) | The fixed 100 very diverse real long texts of `nlu/long-texts/` (263 rows): structure above the sentence, paragraphs of 40-400 words and 5 whole documents. A case is one text: the 95 paragraphs are one row each; each of the 5 documents (168 rows) is read whole, like a joined text (below). |
+| Real long texts (`long`) | The fixed 100 very diverse real long texts of `syntax/eval/nlu/long-texts/` (263 rows): structure above the sentence, paragraphs of 40-400 words and 5 whole documents. A case is one text: the 95 paragraphs are one row each; each of the 5 documents (168 rows) is read whole, like a joined text (below). |
 
-The other long texts of the same import go to `syntactic/general/long-texts/` for training. The 100 held-out ones
+The other long texts of the same import go to `syntax/train/general/long-texts/` for training. The 100 held-out ones
 are 95 paragraphs of 40 to 400 words in fixed quotas by kind (requests, meeting notes and transcripts, how-tos,
 news, prose, scene descriptions, encyclopedic text, stories) and 5 whole documents of 1,000 to 3,000 words; the
 criterion was fixed before any of them had a circuit
-(`webmeet-dataset/nlu/long-texts/README.md`).
+(`webmeet-dataset/syntax/eval/nlu/long-texts/README.md`).
 
 ### How it is scored in v1
 
@@ -200,7 +200,7 @@ criterion was fixed before any of them had a circuit
   | The span's sub-circuit is not valid | merged (not accepted) |
 
   A span counts as one reading of each of its messages. The report gives, per reader, the linked spans, the
-  messages in them, and how many were accepted and rejected. Linked spans are never published to `nlu/`: they are
+  messages in them, and how many were accepted and rejected. Linked spans are never published to `syntax/eval/nlu/`: they are
   not circuits of single messages (their items carry `span: true`).
 - **The 5 documents are read whole.** A benchmark case is one text (owner, 2026-11-30). The rows of a document are
   its source's paragraphs, or the speaker turns of the AMI (meeting corpus) transcript; given row by row, they would
@@ -228,7 +228,7 @@ One command per step, from `soplang-nlu`; each step can be run again and keeps w
 S=tests/benchmark/syntax/official/run-official.mjs
 node --max-old-space-size=8000 $S all --version 1 --seed 7 --readers spacy,rvss,brainvss --combine spacy+rvss   # draw, read, count, table
 node --max-old-space-size=8000 $S judge --seed 7 --judge      # Codex Sol judges what waits (refuses above --max-rows 2000)
-node --max-old-space-size=8000 $S publish --seed 7            # accepted new circuits become variants (L10) in nlu/
+node --max-old-space-size=8000 $S publish --seed 7            # accepted new circuits become variants (L10) in syntax/eval/nlu/
 node --max-old-space-size=8000 $S report --seed 7             # README.md and results.json again, with the verdicts
 ```
 
@@ -245,7 +245,7 @@ node --max-old-space-size=8000 $S report --seed 7             # README.md and re
 | `sample`, `long` | JSONL `{id, text, sop, readings?}`, found by text; `readings` holds 1-3 circuits in order of preference. |
 | `concat` | JSONL per joined text `{id, parts: [{a, b, sop}]}` (parts in word positions) or `{id, sop}`, or `stream.py`'s own lines. |
 
-Memory: only the labels of `nlu/` and the registry lines of the run's messages are read (`readRegistry(dir, {texts})`),
+Memory: only the labels of `syntax/eval/nlu/` and the registry lines of the run's messages are read (`readRegistry(dir, {texts})`),
 so a run stays near 1 GB; earlier runs' verdicts on nlu come from their folders (nlu circuits are not put into the
 registry, since nlu is held out). CPU only.
 

@@ -13,9 +13,9 @@ recipe, only the data changes), the GPU command, and a judgement of the chances.
 | --- | --- |
 | rVSS d20 | The installed rVSS model `vsa2k2hmm-d20-e8` (since 2026-12-01): 8 epochs on set d20. |
 | brainVSS c9, c11, c17ns | brainVSS models: c9 = before any real-segment rows; c11 = c9 + one epoch with 14k real-segment rows; c17ns = the installed one (c14 + one epoch with 64k real-segment and piece rows). |
-| real-segment rows | Turns of real chats and prompts (gsm8k, oasst2, wildchat) cut into pieces, with judged circuits (`webmeet-dataset/syntactic/general/real-segments/`). |
+| real-segment rows | Turns of real chats and prompts (gsm8k, oasst2, wildchat) cut into pieces, with judged circuits (`webmeet-dataset/syntax/train/general/real-segments/`). |
 | piece rows | Clause pieces cut from those rows by the tiny cutter, their circuits cut out of the judged circuit by code (`real-segments-pieces/`). |
-| distill24s | The E1 training export: the labelled rows of `webmeet-dataset/syntactic/` with their moves (dataset 4d613c9). Every brainVSS build from v11 on starts with it. |
+| distill24s | The E1 training export: the labelled rows of `webmeet-dataset/syntax/train/` with their moves (dataset 4d613c9). Every brainVSS build from v11 on starts with it. |
 | d21r | The file prefix of the new rVSS set. "d21" alone was already taken by an older brainVSS export (`distill21s.jsonl`, `stations-d21.jsonl`), so the set's files carry "d21r"; the models are `vsa2k2hmm-d21*`. |
 | v3 | The official benchmark v3 (`../2026-12-04-official-3/`): 1,600 NLU messages and 5,250 real pieces, judged per piece. |
 | E1 dev rule | Texts whose sha1 starts with a number divisible by 100: brainVSS keeps them as its internal dev split, d20 left them out of rVSS training. |

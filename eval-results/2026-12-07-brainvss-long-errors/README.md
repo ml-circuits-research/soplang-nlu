@@ -15,7 +15,7 @@ ideas it leads to: [Status and open ideas](../../docs/brainvss/status-and-ideas.
 | Frozen v3 sample, brainVSS c24 alone (`../2026-12-04-official-3/readers/brainvss-c24-cut.jsonl`) | 735, 156 failed |
 
 A piece fails when its reading is missing or invalid, or when the verdict store (webmeet-dataset
-`annotations/syntax/v1/judged/`) holds a rejecting verdict for its normal-form core; every long reading had a verdict.
+`syntax/verdicts/`) holds a rejecting verdict for its normal-form core; every long reading had a verdict.
 Words are counted with `wordsOf`, as `score-v3.mjs` does.
 
 ## Causes

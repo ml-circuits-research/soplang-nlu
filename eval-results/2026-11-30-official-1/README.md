@@ -7,10 +7,10 @@ The official benchmark of the SOP Lang syntax readers (owner's definition of 202
 
 | Part | What |
 | --- | --- |
-| Fresh 10% of NLU | 1600 of the 16000 held-out messages of `webmeet-dataset/nlu/` (Codex labels, never trained on), drawn with the seed "1" (dataset commit 96432e171; `sample.lock.json`) |
+| Fresh 10% of NLU | 1600 of the 16000 held-out messages of `webmeet-dataset/syntax/eval/nlu/` (Codex labels, never trained on), drawn with the seed "1" (dataset commit 96432e171; `sample.lock.json`) |
 | Joined texts | 160 messages of the sample (10%, seeded) joined in a random order into 8 texts of 15-25 messages (1523 words; `concat/texts.json`); rVSS reads them by streaming with safe cuts (`k=2,m=0`), spaCy reads each whole text; a message is scored on the part of the reading that covers it |
 | The 100 held-out long texts | the 263 rows of `nlu/long-texts/` (95 paragraphs and 5 documents), one circuit per row; "whole texts accepted" counts the 100 texts (cases) whose every row is accepted |
-| The 5 documents, read whole | a case is one text: each document's 168 rows joined in order (`long/documents.json`, 7,089 words; paragraphs of documents.jsonl that are no row left out) and read like a joined text: rVSS streams with its own safe cuts, spaCy reads each document whole; the reading is mapped back to the rows, rows tied across their boundaries form linked spans. The row boundaries are the source's own: the speaker turns of the AMI transcript and the paragraphs of the Gutenberg chapters and Wikipedia articles (`webmeet-dataset/tools/long-texts/extract.py`, `syntactic/general/long-texts/README.md`); nobody checked that no wire crosses them. The table "rows given separately" keeps every row read alone, for comparison |
+| The 5 documents, read whole | a case is one text: each document's 168 rows joined in order (`long/documents.json`, 7,089 words; paragraphs of documents.jsonl that are no row left out) and read like a joined text: rVSS streams with its own safe cuts, spaCy reads each document whole; the reading is mapped back to the rows, rows tied across their boundaries form linked spans. The row boundaries are the source's own: the speaker turns of the AMI transcript and the paragraphs of the Gutenberg chapters and Wikipedia articles (`webmeet-dataset/tools/long-texts/extract.py`, `syntax/train/general/long-texts/README.md`); nobody checked that no wire crosses them. The table "rows given separately" keeps every row read alone, for comparison |
 
 ## Results
 

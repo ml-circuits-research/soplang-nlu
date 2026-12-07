@@ -56,8 +56,8 @@ node tests/benchmark/syntax/convert-nlu.mjs [options]
 
 | Option | Meaning |
 | --- | --- |
-| `--out` | the output; default `webmeet-dataset/annotations/syntax/v1/reference/reference-nlu-v1.jsonl` |
-| `--nlu` | the folder of judged nlu circuits; default `webmeet-dataset/annotations/nlu/v1/judged` |
+| `--out` | the output; default `webmeet-dataset/legacy/annotations-syntax-v1/reference/reference-nlu-v1.jsonl` |
+| `--nlu` | the folder of judged nlu circuits; default `webmeet-dataset/legacy/annotations-nlu-v1/judged` |
 | `--knowledge` | the knowledge repository; default `../sop-knowledge-worlds` |
 | `--report` | a file for the circuits not converted, with the reason |
 | `--dry` | do not write the output (a `--report` file is still written) |
@@ -66,27 +66,9 @@ node tests/benchmark/syntax/convert-nlu.mjs [options]
 - It is the one tool here that uses the old checker and, through it, the knowledge repository. No formalizer may depend on its output.
 - Its lines `{text, sop, core, source: "reference", nlu}` are no labels and are not in the registry, and no level counts them. An existing output file is written again.
 
-### drop-duplicates.mjs
+### drop-duplicates.mjs (removed)
 
-Removes from the dataset what its syntactic files already hold.
-
-```sh
-node tests/benchmark/syntax/drop-duplicates.mjs [--apply]
-```
-
-| Option | Meaning |
-| --- | --- |
-| `--dataset` | the dataset; default `../webmeet-dataset` beside the package |
-| `--apply` | change the files; without it, only report |
-| `--report` | a file for the report |
-
-With `--apply`:
-
-- It removes `annotations/syntax/v1/labels.jsonl` when every line of it is the label of its message in the syntactic files.
-- It removes a registry line with judge `agreement` when the message's cell holds that circuit with `accepted_by` agreement, or holds any circuit with `accepted_by` judge or written. A registry file left with no line is removed.
-- It never changes a syntactic file.
-
-> **Warning: do not run it with `--apply` now.** By the second rule it would remove every line of `2026-11-27-benchmark-random-replaced-agreement.jsonl`, and so delete that file, which keeps the replaced agreement labels as accepted readings. The evaluation report found this in a run without `--apply` ([The full reports](../project/reports.md)).
+A one-off tool that removed `labels.jsonl` and the registry lines with judge `agreement` that repeated the syntactic files (2026-11-27). It was removed on 2026-12-07 with the move to the verdict cache; it is in git history.
 
 ## lib.mjs: key functions
 

@@ -23,7 +23,7 @@ Use an empty scratch registry to see which readings match existing label variant
 
 ```sh
 S=tests/benchmark/syntax
-DATA=../webmeet-dataset/syntactic
+DATA=../webmeet-dataset/syntax/train
 node "$S/judge-prepare.mjs" "$RUN" --size 10 \
   --registry "$RUN/trial-registry" --syntactic "$DATA"
 node "$S/table.mjs" "$RUN" \

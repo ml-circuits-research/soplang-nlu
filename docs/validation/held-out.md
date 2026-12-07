@@ -59,7 +59,7 @@ topics most named are verb or auxiliary (85), clause missing or merged (69), cla
 ## The rule that follows
 
 - **A learned reader is measured only on texts held out of its training.** Stated in the journal as a protocol
-  decision for the owner; the owner's answer is the [official benchmark](official-benchmark.md) on `nlu/`, a set no
+  decision for the owner; the owner's answer is the [official benchmark](official-benchmark.md) on `syntax/eval/nlu/`, a set no
   reader is ever trained on.
 - **Hold out from every learned part**, also choosers and verifiers: a verifier trained on a text's judged
   circuits, or a chooser tuned on them, has seen it. Every verifier number on [The verifiers](verifiers.md) uses a

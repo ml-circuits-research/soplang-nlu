@@ -20,7 +20,7 @@ at most ~170,000 judge rows after step 02 (the Codex window minus a 10% reserve;
 Every read and scored message that rule b does not label and no Codex verdict has reached gets a provisional label:
 the agreed circuit when spaCy and rVSS write the same core; else the circuit with the higher ModernBERT score (spaCy's
 on a tie or a missing score); else the only valid circuit. `accepted_by` pick; provenance in webmeet-dataset
-`annotations/syntax/v1/provisional/` (both circuits, both scores, the rule), kept locally since 2026-11-30 (git-ignored; `pick.mjs` regenerates it). A Codex verdict replaces a pick; the judge
+`syntax/verdicts-provisional/` (both circuits, both scores, the rule), kept locally since 2026-11-30 (git-ignored; `pick.mjs` regenerates it). A Codex verdict replaces a pick; the judge
 queue treats a pick as no label. `pick.mjs apply` runs every hour in `supervise.sh`.
 
 | Pick check (300 random picks, Codex gpt-6.2-sol, full mode) | Judged | Accepted | Share (95%) | Lower bound |
