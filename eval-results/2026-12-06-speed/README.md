@@ -175,3 +175,16 @@ pre-arranged, and check it against this parity set.
 | `env.sh` | the pinned model folders |
 | `runs/` | the bench outputs and logs (base, after, lazy) and the replay results |
 | `scratch/` | profiling scripts (`variants.py`, `rows.py`, `oneprof.py`, `hot.py`, `batchinv.py`) |
+
+## Cold start re-measured on a quiet machine (2026-12-07 07:55, load average 1.1, model c23)
+
+The night's combVSS cold start (10,579 ms open) was measured under a load average above 50. Re-measured with no other
+CPU work, two runs each (`open()`, then two short texts):
+
+| Reader | Open / first text / second text (ms) |
+| --- | --- |
+| brainVSS | 1,027 / 626 / 307 and 1,094 / 590 / 291 |
+| combVSS | 2,294 / 732 / 317 and 2,203 / 677 / 327 |
+
+combVSS opens in about 2.2 s (5.1 s before the change, under load), so the night's figure was the load, not a
+regression. A short text takes about 0.3 s once the reader is warm.
