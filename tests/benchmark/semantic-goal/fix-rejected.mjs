@@ -118,7 +118,7 @@ async function pool(items, jobs, fn) {
 const clip = (t, n) => t.length > n ? t.slice(0, n * 0.6) + ' […] ' + t.slice(-n * 0.4) : t
 
 /** text -> brainVSS syntax circuit, from <batchDir>/syntax/syntax.brainvss.*.jsonl */
-function syntaxMap(dir) {
+export function syntaxMap(dir) {
   const m = new Map(), sdir = join(dir, 'syntax')
   if (!existsSync(sdir)) return m
   for (const f of readdirSync(sdir).filter(f => /^syntax\.brainvss\.\d+\.jsonl$/u.test(f))) for (const r of jsonl(join(sdir, f))) if (r.sop) m.set(r.text, r.sop)
@@ -171,7 +171,7 @@ export function candidatesOf(row, d, syntax) {
 }
 
 /** The candidate (or NONE / OUTSIDE) the rules chose, as a set of answers that mean the rules' choice. */
-function rulesAnswers(d, cands) {
+export function rulesAnswers(d, cands) {
   if (!d.chosen) return new Set(['NONE', 'OUTSIDE'])
   if (d.chosen === 'the unseen reply') return new Set(['OUTSIDE'])
   const atPiece = d.at?.piece, ch = String(d.chosen).toLowerCase()
@@ -293,7 +293,7 @@ const shortText = sop => sop.replace(/text=("(?:[^"\\]|\\.)*")/gu, (all, raw) =>
   return t.length < 120 ? all : `text=«${t.slice(0, 50).replace(/\n/gu, ' ')}…${t.slice(-40).replace(/\n/gu, ' ')}» (${t.length} characters)`
 })
 let fixHead
-function goalHead() {
+export function goalHead() {
   if (fixHead) return fixHead
   const {rules, settled, keys, shots} = formParts()
   fixHead = `You correct goal circuits of the semantic-goal layer. A program wrote one circuit for each thing the user stated or asked; judges checked each circuit wire by wire and found some wires wrong. Your job: rewrite ONLY the wrong wires of each circuit so that it says what the user meant, under the RULES below. Keep every wire the judges did not find wrong exactly as it is (same id, type, keys and values), unless a fix forces a change (a reference to a wire you removed, a wire a fix needs). You may add a wire when a role needs a thing of its own, and remove a wire that is invented. Do not change what the goal is about.
@@ -338,7 +338,7 @@ Answer with JSON lines only, one per goal, nothing else (no prose, no code fence
 `
 }
 /** The judges' findings on the wrong wires of a goal: lines "<wire> <cause> «words» why (judge)". */
-function findingsOf(e) {
+export function findingsOf(e) {
   const out = []
   for (const [who, v] of [['first judge', e.first], ['appeal judge', e.appeal]]) {
     if (!v || v.verdict !== 'rejected') continue
@@ -365,8 +365,8 @@ export function completeness(sop, {all = false} = {}) {
   const own = wires.length ? reachable(wires, wires[0].id, {links: false}) : new Set()
   return checkComplete(sop).filter(f => (!f.wire || own.has(f.wire)) && (all || BLOCKING.has(f.code)))
 }
-const allFindings = sop => { const f = formFindings(sop); return f.length ? f : completeness(sop) }
-const gapLine = g => `${g.wire} incomplete ${g.gap ?? g.code}${g.key ? ` (${g.key})` : ''}${g.value ? ` «${g.value}»` : ''} (completeness check)`
+export const allFindings = sop => { const f = formFindings(sop); return f.length ? f : completeness(sop) }
+export const gapLine = g => `${g.wire} incomplete ${g.gap ?? g.code}${g.key ? ` (${g.key})` : ''}${g.value ? ` «${g.value}»` : ''} (completeness check)`
 
 /** The roles a circuit marks as inferred (key inferred=<key>, form.md "Said or inferred"): ["<wire> <key>"]. */
 export function inferredOf(sop) {

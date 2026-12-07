@@ -76,12 +76,12 @@ import {REF_FIX_RULES, completeness} from './fix-rejected.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '../../..'), data = DATASET, sgRoot = SG_ROOT
-const work = join(LOCAL_DATA, 'semantic-goal/train-by-judging'), report = join(RUNS, '2026-12-07-train-by-judging')
+export const work = join(LOCAL_DATA, 'semantic-goal/train-by-judging'), report = join(RUNS, '2026-12-07-train-by-judging')
 export const RARE = ['correction', 'topic', 'declaration', 'suggestion', 'answer', 'commitment', 'acknowledgement', 'disagreement',
   'agreement', 'opinion', 'intention', 'preference', 'desire']
 export const TARGET = {perType: 200, refs: 5000}
-const RULES = judgeRules(undefined, {complete: true}).name   // from b0005 on: the rules of complete wires (judge-rules.mjs COMPLETENESS)
-const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'sop:semantic-train-judge',
+export const RULES = judgeRules(undefined, {complete: true}).name   // from b0005 on: the rules of complete wires (judge-rules.mjs COMPLETENESS)
+export const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'sop:semantic-train-judge',
   SOP_LLM_PRIORITY: process.env.SOP_LLM_PRIORITY ?? 'low'}
 
 const args = process.argv.slice(2), named = {}, words = []
@@ -129,7 +129,7 @@ function clipEnd(t, n) {
   const tail = t.slice(-n), cut = tail.search(/(?<=[.!?])\s+\S/u)
   return '[…] ' + (cut >= 0 && cut < n / 2 ? tail.slice(cut).trim() : tail.trim())
 }
-function buildPool() {
+export function buildPool() {
   const file = join(work, 'pool.jsonl')
   if (existsSync(file)) { log(`pool: ${relative(packageRoot, file)} exists, kept`); return }
   const ev = loadEvalTexts(), held = new Set()
@@ -199,11 +199,11 @@ function buildPool() {
   writeJson(join(report, 'pool.json'), info)
   log('pool: ' + JSON.stringify(info))
 }
-const isPronounRow = r => r.pronouns > 0 && (r.pieces >= 2 || r.context) && r.words <= 150
+export const isPronounRow = r => r.pronouns > 0 && (r.pieces >= 2 || r.context) && r.words <= 150
 
 // ---- counts now (train/ goals by type; reference decisions judged in our runs)
 const headType = sop => { try { return parseGoalCircuit(sop)[0]?.type.replace('semantic-goal.', '') ?? null } catch { return null } }
-function counts() {
+export function counts() {
   const byType = Object.fromEntries(RARE.map(t => [t, 0])), byTypeHere = Object.fromEntries(RARE.map(t => [t, 0]))
   let refsUsable = 0
   for (const r of trainRows()) {
@@ -223,8 +223,8 @@ function counts() {
 }
 
 // ---- batches
-const batchName = n => 'b' + String(n).padStart(4, '0')
-function select(n, size) {
+export const batchName = n => 'b' + String(n).padStart(4, '0')
+export function select(n, size) {
   const dir = join(work, batchName(n)), file = join(dir, 'rows.jsonl')
   if (existsSync(file)) return jsonl(file)
   const pool = jsonl(join(work, 'pool.jsonl'))
@@ -258,14 +258,14 @@ function run(argv, {logFile, env = {}} = {}) {
     child.on('exit', code => code === 0 ? ok(out) : no(Error(`${basename(argv[0])} ${argv[1] ?? ''} ended with ${code}${logFile ? '; see ' + logFile : ''}`)))
   })
 }
-const brainvssModel = () => basename(process.env.SOP_NLU_BRAINVSS_MODEL ?? realpathSync(join(LOCAL_DATA, 'brainvss/model/current')))
+export const brainvssModel = () => basename(process.env.SOP_NLU_BRAINVSS_MODEL ?? realpathSync(join(LOCAL_DATA, 'brainvss/model/current')))
 const hasVibe = () => spawnSync('sh', ['-c', 'command -v vibe'], {encoding: 'utf8'}).status === 0
 const git = (...a) => spawnSync('git', a, {cwd: packageRoot, encoding: 'utf8'}).stdout.trim()
 
 /** The decision of the rules on a reference, as the class the hint head learns: same (antecedent in the same piece),
  * outside (another piece, an earlier turn, or not in the shown text), none (no referent) -> null when the blind WHERE
  * answer of the judge does not agree with the decision's place. */
-function refClass(rec) {
+export function refClass(rec) {
   const w = rec.where
   if (!w) return null
   if (rec.chosen && rec.chosen !== 'the unseen reply') {
@@ -372,11 +372,22 @@ async function batch(n) {
     writeJson(metaFile, meta)
     log(`${name} fix goals: ${JSON.stringify(meta.fixes.goals)}`)
   }
-  // store
-  f = finals()
+  return storeBatch(n, rows, baseline, meta, {fixFile: join(dir, `fix-goals.${fixEngine}.jsonl`)})
+}
+
+// The store step of a batch (also used by train-flow.mjs): the newest verdicts of the store, the checked rewrites of
+// fixFile and the confirmed reference fixes become training rows; the batch report and progress are written.
+// labels: the names written in accepted_by (train-flow.mjs names its packed judge).
+export const JUDGE_LABELS = {judge: 'qwen4-35b-a3b (local, wire by wire)', rewrite: engine => `qwen4-35b-a3b (local, wire by wire, rewrite by ${engine})`,
+  refFix: 'qwen4-35b-a3b twice, two orders (reference fix)', refsOnly: 'qwen4-35b-a3b (local, references only)'}
+export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LABELS}) {
+  const name = batchName(n)
+  const finals = () => finalGoals(RULES)
+  const coreKey = (b, sop) => { try { return JSON.stringify([b.context ?? '', b.input, goalCore(sop)]) } catch { return null } }
+  const f = finals()
   // accepted rewrites by the original goal: JSON [context, input, core of the original] -> [{rewrite, engine}]
   const rewrites = new Map()
-  for (const r of jsonl(join(dir, `fix-goals.${fixEngine}.jsonl`))) for (const x of r.fixes ?? []) {
+  for (const r of jsonl(fixFile)) for (const x of r.fixes ?? []) {
     const k = coreKey(r, x.original), e = f.get(coreKey(r, x.rewrite))?.final
     if (!k || e?.verdict !== 'accepted' || completeness(x.rewrite).length) continue
     if (!rewrites.has(k)) rewrites.set(k, x)
@@ -405,7 +416,7 @@ async function batch(n) {
       if (e.verdict === 'accepted' && !gaps.length) {
         stats.accepted++; stats.byType[t].accepted++
         if (e.appeal) stats.acceptedByDeepseek++; else stats.acceptedByQwen++
-        judges.add(e.appeal ? 'deepseek-v4-1-flash-1017 (appeal, wire by wire)' : 'qwen4-35b-a3b (local, wire by wire)')
+        judges.add(e.appeal ? 'deepseek-v4-1-flash-1017 (appeal, wire by wire)' : labels.judge)
         kept.push(sop)
         continue
       }
@@ -414,7 +425,7 @@ async function batch(n) {
       const fix = rewrites.get(ck)
       if (!fix) continue
       stats.goalsRewritten++; if (e.verdict === 'accepted') stats.goalsRewrittenFromIncomplete++; else stats.goalsRewrittenFromRejected++
-      judges.add(`qwen4-35b-a3b (local, wire by wire, rewrite by ${fix.engine})`)
+      judges.add(labels.rewrite(fix.engine))
       writers.add(`${fix.engine}-fix`)
       kept.push(fix.rewrite)
       fixedCols.push(`goal${kept.length}`)
@@ -435,7 +446,7 @@ async function batch(n) {
         const x = refFixes.get(refKey({context: b.context, input: b.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_FIX_RULES}))
         if (!x) continue
         stats.refsFixed++; stats.refsFixedByClass[x.fix.refers] = (stats.refsFixedByClass[x.fix.refers] ?? 0) + 1
-        judges.add(x.judge.includes('deepseek') ? 'qwen4-35b-a3b twice + deepseek-v4-1-flash-1017 (reference fix)' : 'qwen4-35b-a3b twice, two orders (reference fix)')
+        judges.add(x.judge.includes('deepseek') ? 'qwen4-35b-a3b twice + deepseek-v4-1-flash-1017 (reference fix)' : labels.refFix)
         writers.add('qwen-ref-fix')
         refCol.push({piece: d.piece, kind: d.kind, word: d.word ?? null, n: nth.get(occ), refers: x.fix.refers, where: x.fix.where, antecedent: x.fix.antecedent, by: 'fix'})
         continue
@@ -449,7 +460,7 @@ async function batch(n) {
     if (!kept.length && !refCol.length) continue
     // a row with accepted reference decisions and no accepted goal still names its judge: an empty accepted_by would
     // mark it "not judged yet" (train-rows.mjs isPending), and hints-data.mjs would skip it
-    if (!kept.length && !judges.size) judges.add('qwen4-35b-a3b (local, references only)')
+    if (!kept.length && !judges.size) judges.add(labels.refsOnly)
     out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: kept.length === done.size && done.size > 0 ? '1' : '0',
       written_by: [`goal-rules-${meta.read?.rulesCommit ?? ''}`, ...[...writers].sort()].join('+'), accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
       refs: JSON.stringify(refCol), fixed: fixedCols.join(' ')})
@@ -470,7 +481,7 @@ function appendRows(rows) {
   return r.filled + r.added
 }
 
-function progress() {
+export function progress() {
   const c = counts(), pool = jsonl(join(work, 'pool.jsonl'))
   const batches = existsSync(join(report, 'batches')) ? readdirSync(join(report, 'batches')).filter(f => f.endsWith('.json')).sort().map(f => readJson(join(report, 'batches', f))) : []
   const taken = new Set(batches.flatMap(b => b.batch !== undefined ? [b.batch] : []))
@@ -486,8 +497,10 @@ function progress() {
   return p
 }
 
-const step = words[0]
-if (step === 'pool') buildPool()
-else if (step === 'batch') { buildPool(); await batch(Number(words[1])) }
-else if (step === 'status') { const p = progress(); console.log(JSON.stringify(p)); process.exit(p.done || p.poolUsedUp ? 3 : 0) }
-else { console.error('Usage: train-by-judging.mjs pool | batch <N> [--size 200] [--shards 6] [--max-usd 3] [--jobs 8] | status'); process.exit(2) }
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const step = words[0]
+  if (step === 'pool') buildPool()
+  else if (step === 'batch') { buildPool(); await batch(Number(words[1])) }
+  else if (step === 'status') { const p = progress(); console.log(JSON.stringify(p)); process.exit(p.done || p.poolUsedUp ? 3 : 0) }
+  else { console.error('Usage: train-by-judging.mjs pool | batch <N> [--size 200] [--shards 6] [--max-usd 3] [--jobs 8] | status'); process.exit(2) }
+}

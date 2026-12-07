@@ -1,0 +1,228 @@
+// The questions of the semantic-goal training flow (train-flow.mjs) for the local Qwen judge, written for pworker's
+// batched phases with compact answers (calibrate format "lines": the model answers one line per request id; owner
+// 2026-12-07: many questions in one call, each answered by one short line). For each kind:
+//   PREFIX[kind]   the instructions, the same in every call; written to <prompts>/<kind>.txt and included by the
+//                  workflows (`${{<kind>.txt}}`), so the batched template is constant text, then `${item}`; the last
+//                  line ends with ":" (pworker places its batch rule before that data marker);
+//   <kind>Item()   the text of one request (asked alone, the prompt is PREFIX + item);
+//   parse<Kind>()  the host-side reading of one answer: the same closed set of values as the `### validate` block of the
+//                  phase in workflows/pworker/*.md (a valid answer for the one is valid for the other).
+// Kinds: judge (the goal circuits of one row, wire by wire: one verdict per goal on one line), rewrite (the rejected or
+// incomplete goals of one row: one JSON object on one line), where (a reference word, blind: the place of its thing),
+// right (the rules' decision on a reference word: yes or no), choose (numbered candidates of a rejected decision).
+// The texts follow local-wire-judge.mjs and fix-rejected.mjs; only the answer form is compact.
+import {mkdirSync, readFileSync, existsSync, writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {checkComplete, parseGoalCircuit} from '../../../../lib/semantic-goal.mjs'
+import {messagesOf} from '../../../../lib/goal-session.mjs'
+import {judgeRules} from '../judge-rules.mjs'
+import {goalHead} from '../fix-rejected.mjs'
+
+export const CAUSES = ['type', 'role', 'reference', 'missing', 'invented', 'grammar', 'form', 'link']
+export const GOAL_CAUSES = ['merged', 'split', 'none']
+export const PLACES = ['same', 'sentence', 'message', 'outside', 'none']
+
+const clip = (t, n) => t.length > n ? t.slice(0, n * 0.6) + ' […] ' + t.slice(-n * 0.4) : t
+/** Token estimate (3.7 characters a token measured on the rules with Qwen's tokenizer; 3.4 to stay on the safe side). */
+export const tokensOf = s => Math.ceil(String(s ?? '').length / 3.4)
+const asText = a => typeof a === 'string' ? a : a === null || a === undefined ? '' : JSON.stringify(a)
+/** An answer as pworker hands it over (batched: the text after the id, JSON when it parses; alone: the whole reply). */
+const answerLine = a => asText(a).replace(/<think>[\s\S]*?<\/think>/gu, '').replace(/```\w*/gu, '').trim().split('\n').map(l => l.trim()).filter(Boolean).at(-1)?.replace(/^[-*]\s*/u, '').replace(/[.;]$/u, '') ?? ''
+
+// ---- shared pieces (as local-wire-judge.mjs)
+const contextBlock = (context, replyEnd = false) => {
+  const ms = messagesOf(context ?? '')
+  return ms.length ? ms.map((m, k) => `[message ${k + 1}, ${m.role === 'request' ? 'user' : m.role === 'response' && replyEnd ? 'assistant reply (its end only)' : m.role}] ${clip(m.text, 3000)}`).join('\n') : '(none: the input is the first message)'
+}
+const piecesBlock = pieces => pieces.map((p, k) => `[sentence ${k + 1}] ${clip(p, 600)}`).join('\n')
+export const shortText = sop => sop.replace(/text=("(?:[^"\\]|\\.)*")/gu, (all, raw) => {
+  let t; try { t = JSON.parse(raw) } catch { return all }
+  return t.length < 120 ? all : `text=«${t.slice(0, 50).replace(/\n/gu, ' ')}…${t.slice(-40).replace(/\n/gu, ' ')}» (${t.length} characters)`
+})
+/** The wires of the goal itself and its things, not the copies of the goals named in given/depends. */
+export function ownIds(goal) {
+  let wires; try { wires = parseGoalCircuit(goal) } catch { return [] }
+  const byId = new Map(wires.map(w => [w.id, w])), seen = new Set(), queue = [wires[0]?.id]
+  while (queue.length) {
+    const id = queue.shift()
+    if (!id || seen.has(id) || !byId.has(id)) continue
+    seen.add(id)
+    for (const [k, raw] of byId.get(id).slots) if (raw.startsWith('$') && k !== 'given' && k !== 'depends') queue.push(raw.slice(1))
+  }
+  return wires.filter(w => seen.has(w.id)).map(w => w.id)
+}
+const GAP_TEXT = {fragment: 'holds no content word (a fragment)', 'no-verb': 'a statement or question with no verb', 'no-content': 'holds no content word',
+  'missing-doer': 'its verb needs a doer and has none', 'missing-object': 'its verb needs an object and has none',
+  'dangling-reference': 'refers to no wire', 'undecided-reference': 'a pronoun or pointing word left as the content word'}
+const checkerLines = (goal, ids) => [...new Map(checkComplete(goal).filter(f => ids.includes(f.wire)).map(f => [f.wire + f.gap, f])).values()]
+  .map(f => `checker: ${f.wire} ${GAP_TEXT[f.gap] ?? f.gap}`).join('\n')
+
+// ---- the instructions
+const RULES = judgeRules(undefined, {complete: true})
+export const JUDGE_RULES_NAME = RULES.name
+export const PREFIX = {
+  judge: `You check goal circuits of the semantic-goal layer, WIRE BY WIRE. The RULES of the form come first (the same in every call), then the session, the input and the goal circuits written for it.
+
+RULES:
+${RULES.text}
+HOW TO CHECK. Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or "the X". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on its goal wire whether its given/depends links are right (cause link). Goals are judged each by itself. Then judge each goal as a whole: it is one goal of the input, not several merged (merged), not a piece of one (split), and the input states or asks such a thing (none).
+HOW TO ANSWER. One line with the verdict of each goal, goal 1 first, separated by " | ", and nothing else (no headings, no explanations, no copies of wires). The verdict of a goal is:
+ok    when every wire listed for the goal is right and the goal as a whole is right;
+wrong <wire>:<cause> <wire>:<cause> …    naming every wrong wire (only the wires listed for that goal), and GOAL:merged, GOAL:split or GOAL:none when the goal as a whole is wrong.
+cause is one of: ${CAUSES.join(', ')}.
+Examples, for three goals: "ok | wrong q1:reference | ok"; for one goal: "wrong g1:type i2:missing"; for two: "wrong GOAL:none | ok".
+
+SESSION, INPUT AND GOAL CIRCUITS:
+`,
+  get rewrite() {
+    return goalHead() + `
+HOW TO ANSWER. The circuits to correct follow the session and the input; each has a number (GOAL <number>) and the findings of the judges and of the completeness check (wires not listed were judged right). Correct each by itself. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys, each corrected circuit as a string with its wires joined by \\n. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
+
+SESSION, INPUT AND CIRCUITS TO CORRECT:
+`
+  },
+  where: `You read a user's message in a chat session and say what one word refers to.
+The places:
+same      the thing is named in the same sentence as the word
+sentence  the thing is named in another sentence of the input
+message   the thing is named in an earlier message
+outside   the thing is not in the shown text: an earlier reply of the assistant that is not shown, the situation, the world
+none      it is no reference: "it" in "it rains", a generic "you" or "they", or a new thing
+HOW TO ANSWER. Exactly one word, the place, and nothing else: same, sentence, message, outside or none.
+
+SESSION, INPUT AND QUESTION:
+`,
+  right: `You read a user's message in a chat session and check what a program decided one word refers to.
+A thing that is not in the shown text (an earlier reply not shown, the situation) should be left undecided, never bound to another thing by guess. A word that is no reference ("it" in "it rains", a generic "you") is right when left undecided.
+HOW TO ANSWER. Exactly one word and nothing else: yes (the program's decision is right) or no (it is wrong).
+
+SESSION, INPUT AND QUESTION:
+`,
+  choose: `You read a user's message in a chat session and choose what one word refers to, among numbered candidates.
+Besides the candidates:
+NONE     it refers to nothing: "it" in "it rains" or "it is easy to", a generic "they", a word that introduces something new;
+OUTSIDE  it refers to something that is not in the shown text: an earlier reply that is not shown, the situation, the world.
+Resolve the word from the session whenever you can: the thing talked about, what an earlier message says, an ellipsis of the previous turn. Choose OUTSIDE only when the thing truly cannot be found in the shown text.
+HOW TO ANSWER. Exactly one word and nothing else: the candidate's number, or NONE, or OUTSIDE.
+
+SESSION, INPUT AND QUESTION:
+`,
+}
+
+/** Writes the instructions to <dir>/<kind>.txt (the workflows include them); a file is rewritten only when it changed. */
+export function writePrompts(dir) {
+  mkdirSync(dir, {recursive: true})
+  for (const kind of Object.keys(PREFIX)) {
+    const f = join(dir, `${kind}.txt`), text = PREFIX[kind]
+    if (/\$\{[A-Za-z_$]/u.test(text)) throw new Error(`the ${kind} instructions hold a \${…} placeholder; pworker refuses such an include`)
+    if (!existsSync(f) || readFileSync(f, 'utf8') !== text) writeFileSync(f, text)
+  }
+  return dir
+}
+
+// ---- items
+const session = row => `SESSION. Earlier messages (context):
+${contextBlock(row.context)}
+
+INPUT (the user's new message):
+${clip(row.input, 6000)}
+`
+/** goals: [{goal, ids}] of one row. */
+export const judgeItem = (row, goals) => session(row) + '\n' + goals.map((g, k) => {
+  const c = checkerLines(g.goal, g.ids)
+  return `--- goal ${k + 1} (wires to judge: ${g.ids.join(' ')})\n${shortText(g.goal)}${c ? '\n' + c : ''}`
+}).join('\n') + '\n'
+
+/** items: [{sop, findings, retry: {rewrite, form} | null}] of one row. */
+export const rewriteItem = (row, items) => `SESSION. Earlier messages (context):
+${contextBlock(row.context, true)}
+
+INPUT (the user's new message):
+${clip(row.input, 6000)}
+
+${items.map((it, k) => `GOAL ${k + 1}
+${shortText(it.sop)}
+findings of the judges and of the completeness check:
+${it.findings.map(f => `  ${f}`).join('\n')}${it.retry ? `\nyour earlier rewrite:\n${it.retry.rewrite}\nthe checker's findings on it (fix them): ${JSON.stringify(it.retry.form)}` : ''}`).join('\n')}
+`
+
+const phrase = d => d.kind === 'reference' ? `the word «${d.word}»` : d.kind === 'definite' ? `the phrase with «${d.word}» ("the/this/that ${d.word}")`
+  : d.kind === 'one-anaphora' ? 'the word «one» ("the last one", "that one")' : 'this short fragment (a phrase with no verb that continues something said before)'
+const refSession = row => `SESSION. Earlier messages of the user (context; the assistant's replies are NOT shown):
+${contextBlock(row.context)}
+
+INPUT (the user's new message), cut in sentences:
+${piecesBlock(row.pieces)}
+`
+export const whereItem = (row, d) => refSession(row) + `
+QUESTION. In sentence ${row.pieces.indexOf(d.piece) + 1}, ${phrase(d)}: what does it refer to?
+`
+const decided = (row, d) => {
+  const k = row.pieces.indexOf(d.piece) + 1
+  return !d.chosen ? 'nothing: it is left as an undecided reference (a query for the word itself, the thing is outside the text)'
+    : d.chosen === 'the unseen reply' ? "the assistant's earlier reply, or something said in it, which is not shown (outside the text)"
+    : `«${d.chosen}», ${d.at?.samePiece ? `named in the same sentence ${k}` : d.at?.sameTurn ? `named in sentence ${row.pieces.indexOf(d.at.piece) + 1} of the input` : `named in an earlier message («${clip(d.at?.piece ?? '', 160)}»)`}`
+}
+export const rightItem = (row, d) => refSession(row) + `
+QUESTION. In sentence ${row.pieces.indexOf(d.piece) + 1}, ${phrase(d)}. The program decided that it means: ${decided(row, d)}. Is the program's decision right?
+`
+export const chooseItem = (row, d, order) => `SESSION. Earlier messages (context):
+${contextBlock(row.context, true)}
+
+INPUT (the user's new message), cut in sentences:
+${piecesBlock(row.pieces)}
+
+QUESTION. In sentence ${row.pieces.indexOf(d.piece) + 1}, the word «${d.word}»: what does it refer to? Choose ONE of the candidates.
+${order.map((c, i) => `${i + 1}. ${c.label}`).join('\n')}
+`
+
+// ---- answers (host side; the same closed sets as the `### validate` blocks of the workflows)
+/** -> [{wires: [{id, ok, cause, words, why}], goalOk, goalCause}] (one per goal) or null */
+export function parseJudge(answer, idsList) {
+  const parts = answerLine(answer).replace(/^\d+\s+(?=ok\b|wrong\b)/iu, '').split('|').map(s => s.trim())
+  if (parts.length !== idsList.length) return null
+  const out = []
+  for (const [k, s] of parts.entries()) {
+    const ids = idsList[k]
+    if (/^ok$/iu.test(s)) { out.push({wires: ids.map(id => ({id, ok: true, cause: null, words: null, why: null})), goalOk: true, goalCause: null}); continue }
+    const m = /^wrong((?:\s+[A-Za-z][\w-]*:[a-z]+)+)$/iu.exec(s)
+    if (!m) return null
+    const wrong = new Map()
+    let goalCause = null
+    for (const p of m[1].trim().split(/\s+/u)) {
+      const [w, c] = p.split(':'), cause = c.toLowerCase()
+      if (/^goal$/iu.test(w)) { if (!GOAL_CAUSES.includes(cause)) return null; goalCause ??= cause; continue }
+      if (!ids.includes(w) || !CAUSES.includes(cause)) return null
+      if (!wrong.has(w)) wrong.set(w, cause)
+    }
+    out.push({wires: ids.map(id => wrong.has(id) ? {id, ok: false, cause: wrong.get(id), words: null, why: null} : {id, ok: true, cause: null, words: null, why: null}),
+      goalOk: !goalCause, goalCause})
+  }
+  return out
+}
+/** -> Map(goal index -> circuit) of the asked indexes, or null */
+export function parseRewrite(answer, n) {
+  let v = answer
+  if (typeof v === 'string') {
+    const s = v.replace(/```\w*/gu, '').trim(), a = s.indexOf('{'), b = s.lastIndexOf('}')
+    try { v = JSON.parse(s.slice(a, b + 1)) } catch { return null }
+  }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const got = new Map()
+  for (let k = 1; k <= n; k++) {
+    const c = v[String(k)]
+    if (typeof c !== 'string' || !c.trim()) return null
+    got.set(k - 1, c.replace(/\r/gu, '').trim())
+  }
+  return got
+}
+export const parseWhere = a => { const s = answerLine(a).toLowerCase().replace(/^\d+\s+/u, ''); return PLACES.includes(s) ? s : null }
+export const parseRight = a => { const s = answerLine(a).toLowerCase().replace(/^\d+\s+(?=yes|no)/u, ''); return s === 'yes' ? true : s === 'no' ? false : null }
+/** -> candidate id (index in the forward list), 'NONE', 'OUTSIDE' or null */
+export function parseChoose(a, order) {
+  const s = answerLine(a).toUpperCase().replace(/^ANSWER\s+/u, '')
+  if (s === 'NONE' || s === 'OUTSIDE') return s
+  if (!/^\d{1,3}$/u.test(s)) return null
+  const c = order[Number(s) - 1]
+  return c ? c.id : null
+}

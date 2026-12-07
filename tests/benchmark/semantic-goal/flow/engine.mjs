@@ -1,0 +1,288 @@
+// The engine of train-flow.mjs: the pworker workflows workflows/pworker/sg-goal.md (one task per row: its goal circuits)
+// and sg-reference.md (one task per reference decision) run in one Pworker library instance. Their model phases are
+// pworker batched phases with compact line answers (one line per request) and a `validate` block each; pworker packs
+// the ready requests of a phase into one call (fixed size `size`, or its own calibration with `calibrate: true`).
+// Their host operations (`sg.*`) are this file's client-side runner: they read the answers, write the verdicts to the
+// store and run our checkers.
+// Verdicts go to the store (judged-store.mjs) buffered, written every `flushMs` and at close. With dryRun nothing is
+// written (store, batch folder): the verdicts stay in memory (the quality check, compare-flow.mjs).
+import {appendFileSync, existsSync, readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {Pworker, loadTask} from '../../../../../external/Ploinky-Worker/lib/pworker/task.mjs'
+import {createPworkerClient} from '../../../../../external/Ploinky-Worker/lib/client.mjs'
+import {goalCore, parseGoalCircuit} from '../../../../lib/semantic-goal.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
+import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey, finalGoals, LOCAL_JUDGE} from '../judged-store.mjs'
+import {REF_RULES} from '../judge-rules.mjs'
+import {REF_FIX_RULES, QWEN_FIX_JUDGE, allFindings, candidatesOf, completeness, findingsOf, fixEntry, formFindings, gapLine, inferredOf, rulesAnswers} from '../fix-rejected.mjs'
+import {JUDGE_RULES_NAME, chooseItem, judgeItem, ownIds, parseChoose, parseJudge, parseRewrite, parseRight, parseWhere, rewriteItem, rightItem, whereItem, writePrompts} from './packs.mjs'
+
+const flowDir = new URL('../../../../workflows/pworker/', import.meta.url).pathname
+export const PROMPTS = join(LOCAL_DATA, 'semantic-goal/train-flow/prompts')
+export const PACKED_JUDGE = `${LOCAL_JUDGE}, batched, one line per request`
+export const PACKED_FIX_JUDGE = `${QWEN_FIX_JUDGE}, batched`
+const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
+
+/** A Pworker client through the pworker proxy with thinking off (a phase's `request` cannot carry reasoning_effort). */
+export function flowClient({purpose = 'sop:semantic-train-judge', priority = 'low'} = {}) {
+  const base = createPworkerClient({purpose, priority, client: 'train-flow'})
+  const add = o => ({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}})
+  return {...base, chat: o => base.chat(add(o)), json: o => base.json(add(o))}
+}
+
+/** The batching of the three tiers of the workflows (judge: small, rewrite: medium, reference questions: tiny); maxInputChars keeps a call
+ * inside the 16384-token context of a Qwen slot with its instructions (judge 3.1k tokens, rewrite 10k, references 0.2k). size: a fixed
+ * number of requests per call (pworker's calibration is off); null: pworker calibrates (the phases' `calibrate` blocks). */
+export function batchingConfig(size) {
+  const tier = (maxInputChars) => ({enabled: true, ...(size ? {maxItems: size} : {}), maxInputChars, windowMs: 300, maxWaitMs: 3000})
+  return {batching: {small: tier(34000), medium: tier(12000), tiny: tier(40000)}}
+}
+
+export class Flow {
+  constructor({run, source, dir = null, dryRun = false, size = 20, priority = 'low', purpose, flushMs = 30000} = {}) {
+    Object.assign(this, {run, source, dir, dryRun})
+    this.client = flowClient({purpose, priority})
+    this.items = new Map()
+    this.pending = []
+    this.known = {goal: new Set(), ref: new Set()}
+    this.answers = []
+    this.counts = {rows: 0, goals: 0, decisions: 0, failed: 0, failures: {}, resumed: {rows: 0, refs: 0},
+      judged: {accepted: 0, rejected: 0, unjudged: 0, stored: 0},
+      fixes: {refs: {rejected: 0, asked: 0, qwenAnswered: 0, qwenAgree: 0, sameAsRules: 0, confirmed: 0, byClass: {}, alreadyStored: 0},
+        goals: {toRewrite: 0, incompleteAccepted: 0, goalLevel: 0, answered: 0, formRetried: 0, formBad: 0, incomplete: 0, unchanged: 0, typeChanged: 0, formOk: 0, withInferred: 0, inferredRoles: 0, noAnswer: 0, judged: 0, accepted: 0}}}
+    writePrompts(PROMPTS)
+    this.ready = (async () => {
+      this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
+      this.worker = new Pworker({client: this.client, config: batchingConfig(size), hostOps: {run: (op, args) => this.op(op, args)}})
+      this.storedGoals = finalGoals(JUDGE_RULES_NAME)
+      const refs = readJudged({kind: 'reference'})
+      this.storedRefs = new Map(refs.filter(r => r.rules === REF_RULES).map(r => [refKey(r), r]))
+      this.storedFixes = new Map(refs.filter(r => r.rules === REF_FIX_RULES).map(r => [refKey(r), r]))
+      for (const r of refs) this.known.ref.add(refKey(r))
+      for (const e of this.storedGoals.values()) for (const r of [e.first, e.appeal].filter(Boolean)) this.known.goal.add(goalKey(r))
+      // rewrites that passed the checks in an earlier run of this batch: original core -> fix
+      this.doneFixes = new Map()
+      const ff = dir && join(dir, 'fix-goals.qwen.jsonl')
+      if (!dryRun && ff && existsSync(ff)) for (const l of readFileSync(ff, 'utf8').split('\n').filter(Boolean)) {
+        const r = JSON.parse(l)
+        for (const x of r.fixes ?? []) this.doneFixes.set(JSON.stringify([r.context ?? '', r.input, coreOf(x.original)]), x)
+      }
+    })()
+    this.flusher = dryRun ? null : setInterval(() => this.flush(), flushMs)
+  }
+
+  write(records) { if (this.dryRun) this.answers.push(...records); else this.pending.push(...records) }
+  flush() {
+    if (this.dryRun || !this.pending.length) return 0
+    const recs = this.pending.splice(0)
+    const goals = recs.filter(r => r.kind === 'goal'), refs = recs.filter(r => r.kind === 'reference')
+    return (goals.length ? appendJudged(this.run, goals, this.known.goal) : 0) + (refs.length ? appendJudged(this.run, refs, this.known.ref) : 0)
+  }
+  async close() { clearInterval(this.flusher); this.flush(); await this.worker?.settle?.() }
+  meta(extra = {}) { return {rules: JUDGE_RULES_NAME, date: this.run.slice(0, 10), run: this.run, source: this.source, judge: PACKED_JUDGE, ...extra} }
+  stats() { return {batch: this.worker?.batchStats, check: this.worker?.checkStats} }
+  stored(row, sop) { return this.dryRun ? null : this.storedGoals.get(JSON.stringify([row.context ?? '', row.input, coreOf(sop)]))?.final ?? null }
+  refKeyOf(row, d, rules) { return refKey({context: row.context, input: row.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules}) }
+
+  /** Runs the goals and reference decisions of the rows through the workflows; resolves when all are done. */
+  async runRows(rows, syntax) {
+    await this.ready
+    const ids = []
+    const opts = {currentWorkingDirectory: PROMPTS}
+    for (const row of rows) {
+      // goals of the row: one task
+      const seen = new Set(), goals = []
+      for (const sop of row.goals ?? []) {
+        const core = coreOf(sop); if (!core || seen.has(core)) continue
+        seen.add(core); goals.push({sop, core, ids: ownIds(sop)})
+      }
+      if (goals.length) {
+        const id = `row${this.items.size}`
+        const ask = goals.filter(g => g.ids.length && !this.stored(row, g.sop))
+        const it = {kind: 'row', row, goals, ask}
+        this.items.set(id, it)
+        this.counts.rows++; this.counts.goals += goals.length
+        const state = {item: id, judgeItem: judgeItem(row, ask.map(g => ({goal: g.sop, ids: g.ids}))), ids: ask.map(g => g.ids)}
+        if (!ask.length) { this.counts.resumed.rows++; ids.push(this.worker.enqueue(this.tasks.goal, {}, {id, ...opts, checkpoint: {phase: 'recordJudge', state: {...state, judgeAnswer: ''}, steps: 0}})) }
+        else ids.push(this.worker.enqueue(this.tasks.goal, state, {id, ...opts}))
+      }
+      for (const d of row.decisions ?? []) {
+        if (!['reference', 'definite', 'one-anaphora', 'fragment'].includes(d.kind) || (d.kind === 'fragment' && !d.count) || !d.piece || !row.pieces?.includes(d.piece)) continue
+        const id = `ref${this.items.size}`
+        this.items.set(id, {kind: 'ref', row, d, syntax})
+        this.counts.decisions++
+        const state = {item: id, whereItem: whereItem(row, d), rightItem: rightItem(row, d)}
+        if (!this.dryRun && this.storedRefs.has(this.refKeyOf(row, d, REF_RULES))) {
+          this.counts.resumed.refs++
+          ids.push(this.worker.enqueue(this.tasks.ref, {}, {id, ...opts, checkpoint: {phase: 'record', state: {...state, whereAnswer: '', rightAnswer: ''}, steps: 0}}))
+        } else ids.push(this.worker.enqueue(this.tasks.ref, state, {id, ...opts}))
+      }
+    }
+    const results = (await this.worker.flush()).filter(r => ids.includes(r.id))
+    for (const r of results) {
+      const it = this.items.get(r.id)
+      it.result = r
+      if (!r.ok) { this.counts.failed++; const why = String(r.error).slice(0, 60); this.counts.failures[why] = (this.counts.failures[why] ?? 0) + 1 }
+    }
+    return results
+  }
+
+  // ---- host operations of the workflows
+  async op(op, args) {
+    const it = this.items.get(args.item)
+    if (!it) throw new Error(`unknown item ${args.item}`)
+    switch (op) {
+      case 'sg.record-judge': return this.recordJudge(it, args.answer)
+      case 'sg.check': return this.check(it, Number(args.attempt), args.answer)
+      case 'sg.record-rewrite': return this.recordRewrite(it, args.answer)
+      case 'sg.record-probe': return this.recordProbe(it, args.where, args.right)
+      case 'sg.ref-fix': return this.refFix(it, args.forward, args.reverse)
+      default: throw new Error(`unknown host operation ${op}`)
+    }
+  }
+
+  recordJudge(it, answer) {
+    const {row} = it, parsed = it.ask.length ? parseJudge(answer, it.ask.map(g => g.ids)) : []
+    const c = this.counts.judged, fx = this.counts.fixes.goals
+    it.rewrite = []; it.passed = []
+    for (const g of it.goals) {
+      let rec = this.stored(row, g.sop)
+      if (rec) c.stored++
+      else if (!g.ids.length) { rec = goalRecord({context: row.context, input: row.input, goal: g.sop, wires: [], goalOk: false, goalCause: 'form'}, this.meta()); this.write([rec]) }
+      else {
+        const v = parsed?.[it.ask.indexOf(g)]
+        if (!v) { c.unjudged++; g.verdict = null; continue }
+        rec = goalRecord({context: row.context, input: row.input, goal: g.sop, ...v}, this.meta())
+        this.write([rec])
+      }
+      g.verdict = rec
+      c[rec.verdict === 'accepted' ? 'accepted' : rec.verdict === 'rejected' ? 'rejected' : 'unjudged']++
+      const gaps = rec.verdict === 'accepted' ? completeness(g.sop) : []
+      const wireLevel = rec.verdict === 'rejected' && rec.goal_ok !== false && (rec.wires ?? []).some(w => w.ok === false)
+      if (rec.verdict === 'accepted' && gaps.length) { fx.incompleteAccepted++; g.findings = gaps.map(gapLine); g.incomplete = true }
+      else if (wireLevel) g.findings = [...findingsOf({first: rec}), ...completeness(g.sop, {all: true}).map(gapLine)]
+      else if (rec.verdict === 'rejected') fx.goalLevel++
+      if (!g.findings) continue
+      fx.toRewrite++
+      const done = this.doneFixes?.get(JSON.stringify([row.context ?? '', row.input, g.core]))
+      if (done) { g.fix = done; g.rewriteText = done.rewrite; g.resumed = true; it.passed.push(g) }
+      else it.rewrite.push(g)
+    }
+    const verdicts = it.goals.map(g => g.verdict?.verdict ?? 'unjudged')
+    if (it.rewrite.length) return {verdicts, rewriteCount: it.rewrite.length, rewriteItem: rewriteItem(row, it.rewrite.map(g => ({sop: g.sop, findings: g.findings})))}
+    return {verdicts, ...this.toJudge(it)}
+  }
+
+  /** The rewrites that passed the checks and have no verdict yet: the request of judgeRewrite. */
+  toJudge(it) {
+    const todo = it.passed.filter(g => { const r = this.stored(it.row, g.rewriteText); if (r) { g.rewriteVerdict = r; return false } return true })
+    it.judgeSet = todo.map(g => ({...g, rwIds: ownIds(g.rewriteText)})).filter(g => g.rwIds.length)
+    if (!it.judgeSet.length) return {judgeCount: 0}
+    return {judgeCount: it.judgeSet.length, judgeItem: judgeItem(it.row, it.judgeSet.map(g => ({goal: g.rewriteText, ids: g.rwIds}))), ids: it.judgeSet.map(g => g.rwIds)}
+  }
+
+  check(it, attempt, answer) {
+    const c = this.counts.fixes.goals, set = attempt === 1 ? it.rewrite : it.retry
+    const got = parseRewrite(answer, set.length)
+    if (!got) c.noAnswer += set.length
+    if (attempt === 1 && got) c.answered += set.length
+    const retry = []
+    set.forEach((g, k) => {
+      const rw = got?.get(k)
+      if (!rw) return
+      if (attempt === 1) { const form = allFindings(rw); if (form.length) { g.retryInfo = {rewrite: rw, form}; retry.push(g); return } }
+      const why = this.finalCheck(g, rw, it.row)
+      if (why) return
+      g.rewriteText = rw
+      it.passed.push(g)
+    })
+    if (attempt === 1 && retry.length) {
+      c.formRetried += retry.length
+      it.retry = retry
+      return {retryCount: retry.length, retryItem: rewriteItem(it.row, retry.map(g => ({sop: g.sop, findings: g.findings, retry: g.retryInfo})))}
+    }
+    return this.toJudge(it)
+  }
+
+  /** The checks of fix-rejected.mjs after the retry: null when the rewrite passes, else the reason (counted). */
+  finalCheck(g, rw, row) {
+    const c = this.counts.fixes.goals
+    if (formFindings(rw).length) { c.formBad++; return 'form' }
+    if (completeness(rw).length) { c.incomplete++; return 'incomplete' }
+    if (coreOf(rw) === g.core) { c.unchanged++; return 'unchanged' }
+    let o, n
+    try { [o, n] = [parseGoalCircuit(g.sop)[0], parseGoalCircuit(rw)[0]] } catch { c.formBad++; return 'form' }
+    // the goal stays the same goal: its type changes only when a judge found the type of the goal wire wrong
+    if (o.type !== n.type && !g.findings.some(f => f.startsWith(`${o.id} wrong type`))) { c.typeChanged++; return 'type changed' }
+    c.formOk++
+    const inferred = inferredOf(rw)
+    if (inferred.length) { c.withInferred++; c.inferredRoles += inferred.length }
+    g.fix = {original: g.sop, rewrite: rw, engine: 'qwen', findings: g.findings, inferred, ...(g.incomplete ? {incomplete: true} : {})}
+    if (!this.dryRun && this.dir) appendFileSync(join(this.dir, 'fix-goals.qwen.jsonl'), JSON.stringify({context: row.context ?? '', input: row.input, goals: [rw], fixes: [g.fix]}) + '\n')
+    return null
+  }
+
+  recordRewrite(it, answer) {
+    const c = this.counts.fixes.goals, parsed = parseJudge(answer, it.judgeSet.map(g => g.rwIds))
+    let accepted = 0
+    it.judgeSet.forEach((g, k) => {
+      const v = parsed?.[k]
+      if (!v) return
+      const rec = goalRecord({context: it.row.context, input: it.row.input, goal: g.rewriteText, ...v}, this.meta({source: `${this.source} rewrite qwen`}))
+      this.write([rec])
+      const orig = it.goals.find(x => x.core === g.core)
+      if (orig) orig.rewriteVerdict = rec
+      c.judged++
+      if (rec.verdict === 'accepted') { accepted++; c.accepted++ }
+    })
+    return {judged: it.judgeSet.length, accepted}
+  }
+
+  recordProbe(it, whereAnswer, rightAnswer) {
+    const {row, d} = it
+    let rec = this.dryRun ? null : this.storedRefs.get(this.refKeyOf(row, d, REF_RULES))
+    if (!rec) {
+      const where = parseWhere(whereAnswer), right = parseRight(rightAnswer)
+      if (where === null || right === null) return {verdict: 'incomplete', fixable: false}
+      rec = refRecord({context: row.context, input: row.input, kind: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen, at: d.at,
+        count: d.count, where, means: null, right, why: null}, this.meta({rules: REF_RULES}))
+      this.write([rec])
+    }
+    it.verdict = rec; it.where = rec.where
+    if (rec.verdict !== 'rejected' || d.kind !== 'reference') return {verdict: rec.verdict, fixable: false}
+    const f = this.counts.fixes.refs
+    f.rejected++
+    const fx = this.dryRun ? null : this.storedFixes.get(this.refKeyOf(row, d, REF_FIX_RULES))
+    if (fx) { f.alreadyStored++; it.fixRecord = fx; return {verdict: rec.verdict, fixable: false} }
+    f.asked++
+    it.cands = candidatesOf(row, d, it.syntax)
+    it.orders = {forward: it.cands, reverse: [...it.cands].reverse()}
+    return {verdict: rec.verdict, fixable: true, forwardItem: chooseItem(row, d, it.orders.forward), reverseItem: chooseItem(row, d, it.orders.reverse), candidates: it.cands.length}
+  }
+
+  refFix(it, forward, reverse) {
+    const {row, d, cands} = it, f = this.counts.fixes.refs
+    const c1 = parseChoose(forward, it.orders.forward), c2 = parseChoose(reverse, it.orders.reverse)
+    if (c1 === null || c2 === null) return {confirmed: false, note: 'no answer'}
+    f.qwenAnswered++
+    const rec = {kind: 'reference', context: row.context ?? '', input: row.input, piece: d.piece, word: d.word ?? null, decision: d.kind, chosen: d.chosen ?? null,
+      chosen_at: d.at ?? null, count: d.count ?? null, where: null, means: null, verdict: 'rejected', note: null, judge: PACKED_FIX_JUDGE, rules: REF_FIX_RULES,
+      run: this.run, source: `reference fix of ${this.run}`, fix: {qwen: [c1, c2].map(c => typeof c === 'number' ? cands[c].label : c), deepseek: null, candidates: cands.length}}
+    let confirmed = false
+    if (c1 !== c2) rec.note = 'Qwen chose differently in the two orders'
+    else {
+      f.qwenAgree++
+      if (rulesAnswers(d, cands).has(c1)) { f.sameAsRules++; rec.note = "Qwen chose the rules' choice, which the probe rejected" }
+      else {
+        confirmed = true; f.confirmed++
+        const e = fixEntry(c1, cands)
+        f.byClass[e.refers] = (f.byClass[e.refers] ?? 0) + 1
+        Object.assign(rec, {verdict: 'accepted', where: e.where, means: e.means, note: 'confirmed'})
+        rec.fix = {...rec.fix, ...e}
+      }
+    }
+    it.fixRecord = rec
+    this.write([rec])
+    return {confirmed, note: rec.note}
+  }
+}

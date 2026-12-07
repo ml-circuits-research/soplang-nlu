@@ -1,0 +1,206 @@
+# sg-reference
+
+One reference decision of the rules (a pronoun, "the X", "one", a fragment) in a training row, from its judgment to a
+training entry of the column `refs` (`tests/benchmark/semantic-goal/train-flow.mjs` runs it, one task per decision).
+The model phases are pworker batched phases with compact answers (`calibrate` format `lines`: one word per request);
+each `validate` block checks one answer against a closed set. Instructions are included from `<prompts>/<kind>.txt`
+(`flow/packs.mjs`). Input state: `item`, `whereItem`, `rightItem`.
+
+1. **where**: blind, the rules' choice is not shown: where is the thing the word means (same, sentence, message,
+   outside, none)?
+2. **right**: the rules' choice is shown: is it right (yes, no)?
+3. **record** (`sg.record-probe`): the two answers are one judgment in the verdict store (rules
+   `reference-probe v1`). A right decision is a training entry when its class agrees with the blind answer
+   (train-by-judging.mjs refClass). A wrong decision of a pronoun or pointing word (kind `reference`) is corrected
+   below; other kinds end here.
+4. **chooseForward**, **chooseReverse**: the numbered candidates (noun phrases of the brainVSS reading of the session,
+   whole sentences, NONE, OUTSIDE), forward and reversed (different phases, so never in the same call).
+5. **agree** (`sg.ref-fix`): confirmed when both answers name the same candidate and it is not the rules' choice;
+   every complete attempt is a judgment in the store (rules `reference-fix v1`), accepted only when confirmed.
+
+## begin
+
+### tier:tiny
+
+### batch:true
+
+### request
+
+```json
+{"temperature": 0, "maxTokens": 600}
+```
+
+### calibrate
+
+```json
+{"format": "lines", "relative": true}
+```
+
+### template
+
+```text
+${{where.txt}}${whereItem}
+```
+
+### validate
+
+```javascript
+const s = String(result).trim().split('\n').filter((l) => l.trim()).pop().trim().toLowerCase().replace(/[.;]$/, '').replace(/^\d+\s+/, '');
+return ['same', 'sentence', 'message', 'outside', 'none'].includes(s) || 'not one of same, sentence, message, outside, none';
+```
+
+### code
+
+```javascript
+this.whereAnswer = result;
+this.next('right');
+```
+
+## right
+
+### tier:tiny
+
+### batch:true
+
+### request
+
+```json
+{"temperature": 0, "maxTokens": 600}
+```
+
+### calibrate
+
+```json
+{"format": "lines", "relative": true}
+```
+
+### template
+
+```text
+${{right.txt}}${rightItem}
+```
+
+### validate
+
+```javascript
+const s = String(result).trim().split('\n').filter((l) => l.trim()).pop().trim().toLowerCase().replace(/[.;]$/, '').replace(/^\d+\s+(?=yes|no)/, '');
+return s === 'yes' || s === 'no' || 'not yes or no';
+```
+
+### code
+
+```javascript
+this.rightAnswer = result;
+this.next('record');
+```
+
+## record
+
+### tier:null
+
+### host
+
+```json
+{"op": "sg.record-probe", "args": {"item": "${item}", "where": "${whereAnswer}", "right": "${rightAnswer}"}}
+```
+
+### code
+
+```javascript
+if (!result.fixable) this.end({outcome: result.verdict});
+else { this.forwardItem = result.forwardItem; this.reverseItem = result.reverseItem; this.candidates = result.candidates; this.next('chooseForward'); }
+```
+
+## chooseForward
+
+### tier:tiny
+
+### batch:true
+
+### request
+
+```json
+{"temperature": 0, "maxTokens": 600}
+```
+
+### calibrate
+
+```json
+{"format": "lines", "relative": true}
+```
+
+### template
+
+```text
+${{choose.txt}}${forwardItem}
+```
+
+### validate
+
+```javascript
+const s = String(result).trim().split('\n').filter((l) => l.trim()).pop().trim().toUpperCase().replace(/[.;]$/, '').replace(/^ANSWER\s+/, '');
+if (s === 'NONE' || s === 'OUTSIDE') return true;
+return (/^\d{1,3}$/.test(s) && Number(s) >= 1 && Number(s) <= this.candidates) || 'not a candidate number, NONE or OUTSIDE';
+```
+
+### code
+
+```javascript
+this.forwardAnswer = result;
+this.next('chooseReverse');
+```
+
+## chooseReverse
+
+### tier:tiny
+
+### batch:true
+
+### request
+
+```json
+{"temperature": 0, "maxTokens": 600}
+```
+
+### calibrate
+
+```json
+{"format": "lines", "relative": true}
+```
+
+### template
+
+```text
+${{choose.txt}}${reverseItem}
+```
+
+### validate
+
+```javascript
+const s = String(result).trim().split('\n').filter((l) => l.trim()).pop().trim().toUpperCase().replace(/[.;]$/, '').replace(/^ANSWER\s+/, '');
+if (s === 'NONE' || s === 'OUTSIDE') return true;
+return (/^\d{1,3}$/.test(s) && Number(s) >= 1 && Number(s) <= this.candidates) || 'not a candidate number, NONE or OUTSIDE';
+```
+
+### code
+
+```javascript
+this.reverseAnswer = result;
+this.next('agree');
+```
+
+## agree
+
+### tier:null
+
+### host
+
+```json
+{"op": "sg.ref-fix", "args": {"item": "${item}", "forward": "${forwardAnswer}", "reverse": "${reverseAnswer}"}}
+```
+
+### code
+
+```javascript
+this.end({outcome: result.confirmed ? 'fixed' : 'rejected', fix: result.note});
+```
