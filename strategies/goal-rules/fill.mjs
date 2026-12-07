@@ -18,7 +18,8 @@
 //   6. the implied addressee: a request whose verb can take a receiver (a double-object frame of lexicon/en.valency:
 //      "write me", "tell me") and names none is for the user.
 // A role nothing fits stays open: the checker reports it, a later stage asks (no guess).
-// Steps 5 and 6 are off by default (dev A/B 2026-12-07: step 5 negative, step 6 not measured yet).
+// Steps 5 and 6 are off by default (dev A/B 2026-12-07, local Qwen with complete wires: step 5 negative on both sets;
+// step 6 mixed: 920 short rows wrong wires 77 -> 66, 395 pronoun-rich rows rejected goals 68 -> 71, 4 rows better, 9 worse).
 // SOP_GOAL_FILL_STEPS (a list of step numbers, default 1,3,4) leaves the other steps out, for A/B measures.
 // No word is named here; what a verb needs is lexicon data.
 import {argumentsNeeded} from '../../lib/semantic-goal.mjs'
