@@ -54,6 +54,12 @@ syntax, the rules, the judging scheme label / reuse / local Qwen / DeepSeek once
 column `accepted_goals` of their rows); how it works: [docs/semantic-goal](../../../docs/semantic-goal/README.md#official-semantic-goal-benchmark).
 `local-wire-judge.mjs wires --engine deepseek` is its DeepSeek step (records with `appeal: true`).
 
+**Colab annotation (2026-12-07).** `colab-prepare.mjs` draws 1,000 rows of the same held-out pool (seed
+`colab-sg-2026-12-07`) and writes them with the writer prompt of `write-goals.mjs` (`head()`, one row per request, a
+form checklist) into `webmeet-dataset/colab/semantic-goal-annotate/`, where a notebook runs the local Qwen model on a
+Colab GPU (how to run it: the README there). `import-colab.mjs <semantic-goal-colab.csv> [--out checked.jsonl]` checks
+the CSV the owner sends back with `checkForm` and `validateGoals` and reports the parse rate; judging comes after.
+
 ## Seed: 26 rows, 41 circuits
 
 Run: `node tests/benchmark/semantic-goal/seed.mjs`. Syntax: the spaCy reader (`en_core_web_trf`, CPU), its circuits

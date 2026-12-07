@@ -26,7 +26,7 @@ import {checkForm, validateGoals} from '../../../lib/semantic-goal.mjs'
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = join(here, '../../..')
 const SEED_ROWS = [1, 3, 4, 5, 8, 9, 10, 11, 12, 13, 20, 22]   // rows of seed/0001.csv (0 = first after the header)
 
-function head() {
+export function head() {
   const rules = readFileSync(join(here, 'judge-rules.md'), 'utf8')
   const form = readFileSync(join(packageRoot, 'docs/semantic-goal/form.md'), 'utf8')
   const settled = form.slice(form.indexOf('## Settled cases'), form.indexOf('## Questions')).trim()
