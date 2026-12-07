@@ -16,6 +16,7 @@
 #   past            the clause speaks of the past (a past auxiliary or a past verb form);
 #   future          the first auxiliary says the future ("will", "shall");
 #   be_verb         the verb of the clause is "be";
+#   first_request   the first request of the text whose verb is no verb of rules (verbs.sop rule=yes): the main request;
 #   wrapped_statement  an insisting wrapper ("make sure", "ensure") wraps a clause with a subject of its own that is not
 #                   the one addressed ("Make sure the summary has less than 4 sentences"): a rule on the result.
 # A condition written unless=C must not hold.
@@ -38,7 +39,9 @@
 
 # Kind: the type of a goal wire, by its mood.
 @en.goal.kind.1 en.goal.kind mood=request when=negation kind=constraint
-@en.goal.kind.2 en.goal.kind mood=request when=limit kind=constraint
+# A limit ("at most", "less than") in the main request is part of what is asked ("Write me a song with less than 10
+# sentences" is a task); in a request after it, it is a rule on the answer (official run 2026-12-07).
+@en.goal.kind.2 en.goal.kind mood=request when=limit unless=first_request kind=constraint
 @en.goal.kind.3 en.goal.kind mood=request when=scope kind=constraint
 @en.goal.kind.4 en.goal.kind mood=request when=show_verb kind=query
 @en.goal.kind.4b en.goal.kind mood=request when=wrapped_statement kind=constraint

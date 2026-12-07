@@ -57,3 +57,10 @@ test('fix 5: a short exclamation whose word is no verb ("Wow!") is a reaction, n
   assert.doesNotMatch(goals[0].sop, /agent=/u)
   assert.match(goals[1].sop, /^@g1 semantic-goal\.task concept="stop" agent=assistant/u)
 })
+
+test('fix 6: a limit in the main request stays a task; a limit in a later request is a constraint', async () => {
+  const [song, rhymes] = await goalsOf('limitInMain')
+  assert.match(song, /^@g1 semantic-goal\.task concept="write"/u)
+  assert.match(song, /maximum=10/u)
+  assert.match(rhymes, /^@g1 semantic-goal\.constraint concept="use"/u)
+})

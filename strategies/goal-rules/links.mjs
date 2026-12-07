@@ -40,13 +40,15 @@ export function expand(value) {
   return r ? [r] : []
 }
 
-function kindOf(unit, sameTextStatements) {
+function kindOf(unit, sameTextStatements, earlierRequest = false) {
   if (unit.kind === 'attachment') return 'attachment'
   if (unit.kind === 'expressive') return 'expressive'
   // A known thing said alone ("the Jan the 19th please") asks for it; among statements of the same text it is told.
   if (unit.kind === 'thing') return unit.question || unit.node.sign === 'known' && !sameTextStatements ? 'query' : 'info'
-  const facts = {...unit.flags, same_text_statements: sameTextStatements}
-  const row = tables.kinds.find(r => one(r, 'mood') === unit.mood && (r.attrs.when ?? []).every(c => facts[c]))
+  // first_request: the first request of the text, whose verb is no verb of rules (verbs.sop rule=yes): the main request.
+  const ruleVerb = one(tables.verbs.get(unit.node?.concept ?? '') ?? {attrs: {}}, 'rule') === 'yes'
+  const facts = {...unit.flags, same_text_statements: sameTextStatements, first_request: !earlierRequest && !ruleVerb}
+  const row = tables.kinds.find(r => one(r, 'mood') === unit.mood && (r.attrs.when ?? []).every(c => facts[c]) && !(r.attrs.unless ?? []).some(c => facts[c]))
   return row ? one(row, 'kind') : 'info'
 }
 /**
@@ -121,7 +123,7 @@ export function typeAndLink(memory, text) {
     // A heading or label with no verb ("Task:", "[Slide 3]") is no goal (settled case 7).
     if (unit.part.heading && (unit.kind === 'thing' || unit.kind === 'fragment' || unit.kind === 'expressive')) { count(memory, 'headingsDropped'); continue }
     const sameText = goals.some(g => STATED.has(g.kind))
-    let kind = exclamation(unit) ? 'expressive' : kindOf(unit, sameText)
+    let kind = exclamation(unit) ? 'expressive' : kindOf(unit, sameText, goals.some(g => g.kind === 'task' || g.kind === 'query'))
     // The types beyond the first six, by cue words and position (acts.mjs).
     const firstInPiece = !goals.some(g => g.unit.part === unit.part && g.unit.kind !== 'expressive')
     const firstOfTurn = !goals.some(g => g.kind !== 'expressive' && g.kind !== 'acknowledgement' && g.kind !== 'agreement')

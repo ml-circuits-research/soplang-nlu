@@ -206,6 +206,17 @@
 @c2 syntax.clause form=interrogative auxiliary="did" verb="buy" complement=$n3 subject=$n4
 @n4 syntax.nominal head="he"
 
+> Write me a song of at most 10 lines.
+@c1 syntax.clause form=imperative verb="Write" complement=$n1 complement=$n2
+@n1 syntax.nominal head="me"
+@n2 syntax.nominal dependent="a" head="song"
+@r1 syntax.relation marker="of" from=$n2 to=$n3
+@n3 syntax.nominal dependent="at" dependent="most" dependent="10" head="lines"
+
+> Use at most 5 rhymes.
+@c1 syntax.clause form=imperative verb="Use" complement=$n1
+@n1 syntax.nominal dependent="at" dependent="most" dependent="5" head="rhymes"
+
 > Write three slogans for a bakery.
 @c1 syntax.clause form=imperative verb="Write" complement=$n1
 @n1 syntax.nominal dependent="three" head="slogans"

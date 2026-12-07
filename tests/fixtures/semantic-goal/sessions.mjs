@@ -20,6 +20,7 @@ export const sessions = {
   connectives: [{role: 'request', text: 'However, she rarely visits her parents. For instance, she skipped the party.'}],
   linking: [{role: 'request', text: 'Give me ideas for integrating the app with a tour. Write some of the code. Write a report on how people with allergies react.'}],
   innerTypes: [{role: 'request', text: 'Write a poem about the day you met your best friend. If he bought 20 apples, how many apples did he buy?'}],
+  limitInMain: [{role: 'request', text: 'Write me a song of at most 10 lines. Use at most 5 rhymes.'}],
   formatRule: [{role: 'request', text: 'Write three slogans for a bakery. Do not use the word bread. Write each slogan in one line.'}]
 }
 export const sessionSyntax = () => readSyntaxBlocks(readFileSync(new URL('./session-syntax.sop', import.meta.url), 'utf8'))
