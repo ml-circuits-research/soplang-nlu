@@ -1,0 +1,63 @@
+{
+  "begin": {
+    "tier": null,
+    "code": "this.round = 0; this.bounces = 0; this.history = []; this.writer = null; this.judgeEngine = null; await this.makeDirectory(this.dir); await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next('prepare')"
+  },
+  "prepare": {
+    "tier": null,
+    "host": {"op": "sg-rewrite-step", "args": {"step": "prepare", "dir": "${dir}"}},
+    "code": "if (!result || result.ok !== true) throw new Error('prepare failed: ' + String(result && result.stderr || '').slice(-400)); const o = JSON.parse(await this.readFile(this.dir + '/out.json')); Object.assign(this, o.set || {}); await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next(o.action)"
+  },
+  "write": {
+    "tier": "writer",
+    "batch": true,
+    "template": "${{local-data/soplang-nlu/semantic-goal/rewrite-rejected/wf/writer-head.txt}}${request}",
+    "validate": "const r = typeof result === 'string' ? (() => { try { return JSON.parse(result) } catch { return null } })() : result; if (!r || typeof r.circuit !== 'string' || !r.circuit.trim()) return 'no circuit';",
+    "onInvalid": "unanswered",
+    "code": "this.answer = typeof result === 'string' ? result : JSON.stringify(Object.assign({goal: 1}, result)); await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next('check')"
+  },
+  "writeStrong": {
+    "tier": "writer-strong",
+    "batch": true,
+    "template": "${{local-data/soplang-nlu/semantic-goal/rewrite-rejected/wf/writer-head.txt}}${request}",
+    "validate": "const r = typeof result === 'string' ? (() => { try { return JSON.parse(result) } catch { return null } })() : result; if (!r || typeof r.circuit !== 'string' || !r.circuit.trim()) return 'no circuit';",
+    "onInvalid": "unanswered",
+    "code": "this.answer = typeof result === 'string' ? result : JSON.stringify(Object.assign({goal: 1}, result)); await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next('check')"
+  },
+  "unanswered": {
+    "tier": null,
+    "code": "this.answer = ''; this.invalidAnswer = null; await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next('check')"
+  },
+  "check": {
+    "tier": null,
+    "host": {"op": "sg-rewrite-step", "args": {"step": "check", "dir": "${dir}"}},
+    "code": "if (!result || result.ok !== true) throw new Error('check failed: ' + String(result && result.stderr || '').slice(-400)); const o = JSON.parse(await this.readFile(this.dir + '/out.json')); Object.assign(this, o.set || {}); await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next(o.action)"
+  },
+  "judge": {
+    "tier": "judge",
+    "batch": true,
+    "template": "${{local-data/soplang-nlu/semantic-goal/rewrite-rejected/wf/judge-head.txt}}${judgeItem}",
+    "validate": "const r = typeof result === 'string' ? (() => { try { return JSON.parse(result) } catch { return null } })() : result; if (!r || !r.wires || typeof r.wires !== 'object') return 'no wires'; for (const id of this.wireIds || []) if (typeof r.wires[id] !== 'string') return 'no answer for wire ' + id; if (typeof r.goal !== 'string') return 'no goal line';",
+    "onInvalid": "judgeInvalid",
+    "code": "this.judgeAnswer = typeof result === 'string' ? result : JSON.stringify(result); this.invalidAnswer = null; await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next('decide')"
+  },
+  "judgeInvalid": {
+    "tier": null,
+    "code": "this.judgeAnswer = ''; await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next('decide')"
+  },
+  "decide": {
+    "tier": null,
+    "host": {"op": "sg-rewrite-step", "args": {"step": "decide", "dir": "${dir}"}},
+    "code": "if (!result || result.ok !== true) throw new Error('decide failed: ' + String(result && result.stderr || '').slice(-400)); const o = JSON.parse(await this.readFile(this.dir + '/out.json')); Object.assign(this, o.set || {}); await this.writeFile(this.dir + '/state.json', JSON.stringify(this)); this.next(o.action)"
+  },
+  "store": {
+    "tier": null,
+    "host": {"op": "sg-rewrite-step", "args": {"step": "store", "dir": "${dir}"}},
+    "code": "if (!result || result.ok !== true) throw new Error('store failed: ' + String(result && result.stderr || '').slice(-400)); const o = JSON.parse(await this.readFile(this.dir + '/out.json')); this.value = o.value; this.next('commit')"
+  },
+  "commit": {
+    "tier": null,
+    "host": {"op": "sg-rewrite-commit", "args": {"every": 100}},
+    "code": "this.end(this.value)"
+  }
+}
