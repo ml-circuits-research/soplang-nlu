@@ -10,7 +10,8 @@
 // context is a `response`) is rejected, cause form (case 30), whatever DeepSeek said (the DeepSeek run's rules predate
 // case 30). Rows made by asking (R6) get "not-for-training" for every goal without judging. Nothing else of a row changes; a goal
 // with no verdict gets no entry. A file is written only when its column changes (re-read just before writing, so rows
-// added meanwhile by the loops are kept). Run again after more judging: it recomputes the column from the store.
+// added meanwhile by the loops are kept). Run again after more judging: it recomputes the column from the store. Entries
+// of rewrite-rejected.mjs (field `by`) are kept for the goal they judged when DeepSeek has no verdict on it.
 import {readFileSync, readdirSync, statSync, writeFileSync, renameSync} from 'node:fs'
 import {join} from 'node:path'
 import {readCsv} from '../tests/benchmark/syntax/lib.mjs'
@@ -38,6 +39,7 @@ function shownReplyAsUnseen(context, sop) {
   return wires.some(w => w.slots.some(([k, v]) => k === 'concept' && v === '"reply"') && w.slots.some(([k, v]) => k === 'possessor' && v === 'assistant') && w.slots.some(([k]) => k === 'inferred'))
 }
 const ASK = 'rows made by asking: only the wires the answers touched were judged (audit 2026-12-08: 86% of the goals wrong)'
+const old = row => { try { return row[DS_COLUMN] ? JSON.parse(row[DS_COLUMN]) : {} } catch { return {} } }
 const cell = row => {
   if (!(row.accepted_by ?? '').trim()) return ''
   const goals = goalColumns(row), out = {}
@@ -45,6 +47,10 @@ const cell = row => {
   else if (filtered(row)) for (const {col, sop} of goals) {
     if (shownReplyAsUnseen(row.context, sop)) { out[col] = {verdict: 'rejected', sop: sopHash(sop), cause: CASE30, rules: 'case-30 check'}; continue }
     const j = best.get(key(row.context, row.input, sop))
+    // an entry written by tests/benchmark/semantic-goal/rewrite-rejected.mjs (`by`: an accepted rewrite, or the judging of
+    // a goal DeepSeek did not judge) is kept while the goal is the one it judged and DeepSeek has no verdict on it
+    const kept = old(row)[col]
+    if ((!j || j.verdict === 'incomplete') && kept?.by && kept.sop === sopHash(sop)) { out[col] = kept; continue }
     if (!j || j.verdict === 'incomplete') continue
     out[col] = {verdict: j.verdict, sop: sopHash(sop), ...(j.verdict === 'rejected' ? {cause: j.note ?? j.grade} : {}), rules: j.rules.replace('judge-rules ', '')}
   }

@@ -340,7 +340,7 @@ ${shots.map(x => JSON.stringify(x)).join('\n')}
 `
   return fixHead
 }
-function goalPrompt(row, items, retry = null) {
+export function goalPrompt(row, items, retry = null) {
   const ms = messagesOf(row.context ?? '')
   return goalHead() + `
 SESSION. Earlier messages (context):
@@ -407,6 +407,22 @@ export function parseRewrites(answer, n, engine = QWEN) {
   return got
 }
 
+/** The final checks of a rewrite (after the one retry): null when it passes, else the reason: formBad (schema or form),
+ * incomplete (completeness), unchanged (same core as the original), typeChanged (the goal wire's type changed while no
+ * finding says the type is wrong: "<id> wrong type" of the judges here, "<id>: type" of a DeepSeek verdict note). */
+export function rewriteProblem(it, rw) {
+  if (formFindings(rw).length) return 'formBad'
+  if (completeness(rw).length) return 'incomplete'
+  let same = false
+  try { same = goalCore(rw) === goalCore(it.sop) } catch {}
+  if (same) return 'unchanged'
+  // the goal stays the same goal: its type changes only when a judge found the type of the goal wire wrong
+  let o, n
+  try { [o, n] = [parseGoalCircuit(it.sop)[0], parseGoalCircuit(rw)[0]] } catch { return 'formBad' }
+  if (o.type !== n.type && !it.findings.some(f => f.startsWith(`${o.id} wrong type`) || f.startsWith(`${o.id}: type`))) return 'typeChanged'
+  return null
+}
+
 async function fixGoals(dir, run, {engine, maxUsd, jobs, cost, out, limit, complete = true}) {
   const base = jsonl(join(dir, 'baseline.jsonl')), {call, deepseek, spent} = llm({maxUsd})
   const f = finalGoals(judgeRules(undefined, {complete}).name)   // the verdicts of the rules of complete wires (--completeness off: the rules before)
@@ -457,14 +473,8 @@ async function fixGoals(dir, run, {engine, maxUsd, jobs, cost, out, limit, compl
       if (!answer) { counts.noAnswer++; return }
       const rw = answer.sop
       counts.answered++
-      if (formFindings(rw).length) { counts.formBad++; return }
-      if (completeness(rw).length) { counts.incomplete++; return }
-      let same = false
-      try { same = goalCore(rw) === goalCore(it.sop) } catch {}
-      if (same) { counts.unchanged++; return }
-      // the goal stays the same goal: its type changes only when a judge found the type of the goal wire wrong
-      const [o, n] = [parseGoalCircuit(it.sop)[0], parseGoalCircuit(rw)[0]]
-      if (o.type !== n.type && !it.findings.some(f => f.startsWith(`${o.id} wrong type`))) { counts.typeChanged++; return }
+      const problem = rewriteProblem(it, rw)
+      if (problem) { counts[problem]++; return }
       counts.formOk++
       if (answer.inferred.length) { counts.withInferred++; counts.inferredRoles += answer.inferred.length }
       fixes.push({original: it.sop, rewrite: rw, engine: answer.engine, findings: it.findings, inferred: answer.inferred, ...(it.incomplete ? {incomplete: true} : {})})
