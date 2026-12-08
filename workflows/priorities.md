@@ -41,6 +41,14 @@ pworker applies these rules in order. Each decision in its log names the rule th
    - below 40 may take up to 12, and only the slots that are free while nothing higher waits.
 
    Running requests are never stopped; a change applies to the next start.
+
+   On top of these caps, work below normal (60) uses every slot that normal or higher work does not
+   need, while that work's own measured speed (tokens/s per request, read from each answer) stays at
+   or above its target (half of the best learned speed). When it falls below the target, work below
+   normal gets 2 fewer slots per two-minute window, so the batch gets smaller and each request faster.
+   When it is back at the target, work below normal gets every slot the higher work does not need at
+   once. One normal request beside many low ones therefore leaves no slot idle (pworker rule
+   `concurrency.lowcap`).
 6. **Background (P6).** Work below `backgroundBelow` is background:
    - it uses only its share of rate limits;
    - it is never sent elsewhere because of a wait;
