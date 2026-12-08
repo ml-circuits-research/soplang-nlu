@@ -96,7 +96,10 @@ per 18 KB prompt); Devin Flash $0.13; DeepSeek arbiter $0.05 for 10 calls. About
 - Before routing the training loops' judging to the pool, their stores should record which engine judged (they record
   Qwen today).
 
-## Parallel calls per engine (20 goals per level, 2026-12-08 12:00 UTC)
+## Parallel calls per engine
+
+The level-by-level test did not run (Devin's daily quota ran out at 12:29 UTC). What was measured instead is in the
+Devin Pro section below: SWE-2 at 16 at once on a trial proxy, while the live proxy ran its own 8 lanes.
 
 Through the lanes proxy (port 18087), the 20-goal items (11 calls), response cache off, stop at the first rate limit.
 
@@ -163,3 +166,58 @@ listed as free on Pro. Same 100 goals, same prompt and rules, response cache off
 - Quota: SWE-2 Flash answered "Your daily usage quota has been exhausted" again from 12:29 UTC on the trial proxy, on Pro;
   the live proxy's Flash answered again from about 12:40 UTC. The parallel-levels test (1, 2, 3, 4, 8 at once) for Devin
   did not run because of it. Lanes are set to 4 per engine.
+
+## Warm sessions, load and Copilot models (2026-12-08, 13:00-14:00 UTC)
+
+### Per-call start against warm sessions (Agent Client Protocol)
+
+`devin -p` starts the agent for every call. pworker's `acp` adapter keeps 4-5 Devin processes per model running and opens
+a new session for each request. Same 100 goals (53 calls), SWE-2, 5 at once, run one after the other:
+
+| Way of calling | Agreement | Wrong goals accepted | Good goals rejected | Seconds a call | Wall time | Calls an hour |
+| --- | --- | --- | --- | --- | --- | --- |
+| `devin -p` per call | 79% | 11 of 53 | 10 of 47 | 12.1 | 131 s | about 1,460 |
+| warm processes (ACP) | 82% | 5 of 53 | 13 of 47 | 11.1 | 122 s | about 1,560 |
+
+- The start of a call costs about 1-2 s (a trivial call: about 2 s with `devin -p`, 1.4-2 s with a warm process); the
+  model's own time (about 11 s for an 18 KB prompt) dominates. Warm processes save about 8%, not the 15 s once assumed.
+- Agreement moves within the run-to-run spread of SWE-2 (79-84% across four runs today); warm sessions do not change it.
+- Each warm Devin process takes about 130 MB of memory.
+
+### Load and rate limits
+
+- SWE-2 at 16 at once on a trial proxy, with the live proxy's own load: 53 calls in 81 s, 13.6 s a call, 84% agreement,
+  no refusal (about 2,300 calls an hour).
+- The first refusals came at 13:45 UTC on the live proxy (about 25 SWE-2 calls a minute there, plus the trial runs):
+  "Reached request rate limit ... Your limit will reset in 1-8 seconds". Three for SWE-2 and three for Flash in one
+  minute, none in the 15 minutes after. So the limit is a short window per minute, not a daily one; pworker now waits the
+  named reset time instead of 30 s, and drops one lane per refusal.
+- Sustainable: 8 lanes per Devin engine on the live proxy, with short refusals at peaks. 16 lanes were not refused in a
+  short test but were not tried for long; the lanes climb back by themselves after refusals.
+
+### Copilot models (warm ACP sessions, no tools)
+
+The first 20 of the 100 goals (9 wrong, 11 fine by the truth); the reference rows are the same 20 goals cut from the
+100-goal runs.
+
+| Model | Agreement | Wrong goals accepted | Good goals rejected | Seconds a call | Premium requests a call |
+| --- | --- | --- | --- | --- | --- |
+| Copilot `gpt-6-luna` | 70% | 0 of 9 | 6 of 11 | 13.8 | 1 (measured) |
+| Copilot `gpt-5.6-luna` | 65% | 1 of 9 | 6 of 11 | 15.5 | 1 (measured) |
+| Copilot `mai-code-2` | 65% | 0 of 9 | 7 of 11 | 26.7 | 1 (Copilot's model list: 1x) |
+| Copilot `gemini-4-hydrogen` | 60% | 0 of 9 | 8 of 11 | 18.1 | 1 (model list: 1x) |
+| Copilot `mai-code-2-flash` | 50% | 3 of 9 | 7 of 11 | 27.3 | 1 (model list: 1x) |
+| Devin SWE-2 (reference) | 70-75% | 1-3 of 9 | 3-4 of 11 | 11-14 | none (Devin Pro plan) |
+| Devin SWE-2 Flash (reference) | 60% | 1 of 9 | 7 of 11 | 15-36 | none (Devin Pro plan) |
+| Gemini 4 Hydrogen through agy (reference) | 76% on 100 | 0 of 53 | 23 of 47 | - | none (Google account) |
+| DeepSeek v4.1 Flash, the audit (reference) | 85% | 0 of 9 | 3 of 11 | - | about $0.4 per 100 goals |
+
+- Every Copilot model counts one premium request per call (the Luna models measured through the CLI's usage file;
+  Copilot lists all five as 1x; only `claude-haiku-4.5` is cheaper, 0.33x). That is not negligible at thousands of calls
+  a day, so each model stopped at the small set and the 20-item writer check was not run.
+- None reaches SWE-2's level at no cost: the gate (about 80%, few wrong goals accepted, negligible cost) fails for all
+  five. No Copilot model joins the judge's or the writer's first tier; the judge keeps one verdict from SWE-2, with Flash
+  and the others only as fallbacks.
+- A possible change, not made: `gpt-6-luna` in place of Copilot's `auto` (which runs `mai-code-2-flash`) as the capped
+  Copilot fallback, since it accepted no wrong goal here at the same price.
+
