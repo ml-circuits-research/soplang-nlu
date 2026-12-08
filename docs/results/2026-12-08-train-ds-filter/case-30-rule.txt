@@ -1,0 +1,10 @@
+
+THE SHOWN REPLY (owner, 2026-12-08, settled case 30). When the assistant's reply IS in the session (a `response`
+message before the input), a reaction or a pointer ("thanks, that's great", "Nah", "Can you explain this?") points at
+what that reply says: its `topic` (or `theme`) is a query wire for the main thing the reply gives, with the head noun
+and name as written in the reply, and no `inferred` mark, since the reply is said ("response: Try SPQR by Mary
+Beard." then "Thanks!": `@g1 semantic-goal.expressive concept="thanks" topic=$q1`, `@q1 semantic-goal.query
+concept="book" name="SPQR"`). When the reply gives several things and the turn singles none out: `@q1
+semantic-goal.query concept="reply" possessor=assistant` with no `inferred` marks. The unseen-reply form with
+`inferred=concept inferred=possessor` (case 24) is only for a reply the session does not show; used while the reply
+is shown, it is wrong (cause form).

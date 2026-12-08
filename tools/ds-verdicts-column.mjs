@@ -2,8 +2,9 @@
 // training filter of 2026-12-08, lib/train-filter.mjs; docs/results/2026-12-08-train-ds-filter/).
 //   node tools/ds-verdicts-column.mjs [--dry-run]
 // For every judged row of routes R1-R5 and R7: per goal column (the `typed` circuit first), the DeepSeek verdict
-// (judge deepseek, appeal) under the filter rules (judge-rules e3270bff79af = judge-rules.md + the relative-clause gap,
-// file tests/benchmark/semantic-goal/judge-rules-filter.md), else under the audit's rules (judge-rules ce7ef15a1c83).
+// (judge deepseek, appeal) under the filter rules (file tests/benchmark/semantic-goal/judge-rules-filter.md: judge-rules
+// 2b7306db28df = judge-rules.md + the relative-clause gap + case 30, from 2026-12-08 afternoon; the run of 2026-12-08
+// was judged under judge-rules e3270bff79af, the same without case 30), else under the audit's rules (ce7ef15a1c83).
 // Settled case 30 (owner, 2026-12-08, form.md): a goal that uses the unseen-reply form (a wire `concept="reply"
 // possessor=assistant` with an `inferred` mark, case 24) while the assistant's reply IS shown (the last message of the
 // context is a `response`) is rejected, cause form (case 30), whatever DeepSeek said (the DeepSeek run's rules predate
@@ -19,14 +20,15 @@ import {messagesOf} from '../lib/goal-session.mjs'
 import {parseGoalCircuit} from '../lib/semantic-goal.mjs'
 import {DS_COLUMN, routeOf, goalColumns, sopHash, filtered, goalsExcluded} from '../lib/train-filter.mjs'
 
-export const FILTER_RULES = 'judge-rules e3270bff79af', AUDIT_RULES = 'judge-rules ce7ef15a1c83'
+const FILTER_RULES = new Set(['judge-rules 2b7306db28df', 'judge-rules e3270bff79af']), AUDIT_RULES = 'judge-rules ce7ef15a1c83'
+const rank = r => r === 'judge-rules 2b7306db28df' ? 2 : FILTER_RULES.has(r) ? 1 : 0
 const dry = process.argv.includes('--dry-run')
 const key = (c, i, s) => JSON.stringify([c ?? '', i, s])
 const best = new Map()   // key -> verdict record; filter rules win over audit rules, the newest of a rules text wins
 for (const j of readJudged({kind: 'goal'})) {
-  if (!j.appeal || !/deepseek/u.test(j.judge ?? '') || (j.rules !== FILTER_RULES && j.rules !== AUDIT_RULES)) continue
+  if (!j.appeal || !/deepseek/u.test(j.judge ?? '') || !FILTER_RULES.has(j.rules) && j.rules !== AUDIT_RULES) continue
   const k = key(j.context, j.input, j.sop), had = best.get(k)
-  if (!had || j.rules === FILTER_RULES || had.rules === AUDIT_RULES) best.set(k, j)
+  if (!had || rank(j.rules) >= rank(had.rules)) best.set(k, j)   // newer rules win; within one rules text the later verdict
 }
 const CASE30 = 'form: case 30, the unseen-reply form (concept="reply" possessor=assistant, inferred) while the reply is shown in the session'
 /** True when the goal points at the reply with the unseen-reply form while the session shows that reply. */

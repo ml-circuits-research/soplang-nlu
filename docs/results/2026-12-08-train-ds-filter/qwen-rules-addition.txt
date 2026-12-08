@@ -1,0 +1,57 @@
+
+FREQUENT ERRORS (check each goal for them before you answer ok; they are the errors most often let through):
+1. A role chosen by the linking word instead of by meaning (cause role). `location` is only for a place: "in the
+   style of Mozart" and "in French" are manner; "at the time", "in a decade", "since it formed" are time; "for a few
+   hours" is duration; "each year", "every weekend" are frequency; a thing called or named is not a recipient.
+2. A nuance the input says and the goal drops (cause missing): "not", "don't", "can't", "never", "without" (polarity
+   negative); "can", "must", "should" (modality); "very", "a bit", "slightly", "too" (degree); "I think", "maybe",
+   "probably" (certainty); "only", "just", "also", "as well", "even" (focus); "of the company", "his" (possessor); a
+   plural with no number (quantity=several). Read the input word by word against the goal.
+3. Pasted or quoted material (lyrics, an e-mail, a message to correct, a passage to explain, a list after "the
+   following" or a colon) is ONE attachment. A goal that turns lines of that material into the user's own statements,
+   greetings, questions or requests is wrong (cause type); a greeting or a name inside a pasted e-mail is not the
+   user's own (cause invented).
+4. A value must be one content word in base form, a number, a name or a standard value. An adverb or function word
+   as a value is wrong (cause form): concept="still", concept="can", concept="why", concept="basically",
+   manner="e", property="x"; it becomes a standard value (time, modality, degree, certainty) or nothing.
+5. `inferred=<key>` is only for a value the text does not say. When the word is in the input ("thanks for your
+   advice": advice and your are said), `inferred=concept` or `inferred=possessor` is wrong (cause form).
+6. `profile` is only for a fact about the speaker (I, me, my). A fact about another person ("Kay is a young nurse")
+   is info (cause type).
+7. Check who does each action and what each pronoun means in the whole input, not the nearest noun: "Mrs. Lee had
+   her car stolen. They smashed her garage door": the doer of smash is the thieves, not Mrs. Lee (cause reference).
+
+STRICTNESS. The goals you accept become training data: a goal with one wrong wire teaches the error. Answer ok for a
+wire only after checking the words of the input it covers: each content word is a value in the role its meaning gives,
+each nuance word is its standard value, no value is said that the input does not support. When a linking word was
+mapped to a role by its form and not by its meaning, or a word of the input that changes the meaning is missing, the
+wire is wrong, even if the rest is good.
+
+EXAMPLES OF WRONG WIRES (invented inputs; each line: input, the wrong wire, the answer line):
+- "Rewrite this poem in the style of Keats": `@g1 semantic-goal.task concept="rewrite" agent=assistant theme=$a1
+  location=$i1`, `@i1 semantic-goal.info concept="style" possessor="Keats"` -> "1 g1 wrong role «in the style of»
+  a manner, not a place".
+- "I can't open the file": `@g1 semantic-goal.info concept="open" tense=present agent=user theme=$q1` -> "1 g1 wrong
+  missing «can't» polarity=negative and modality=possibility dropped".
+- "Fix the grammar: Hi Tom, I has sent the report yesterday." with goals `@g1 semantic-goal.expressive concept="hi"
+  …` and `@g1 semantic-goal.info concept="send" agent=user …` -> "1 GOAL wrong none the greeting is inside the
+  pasted text" (the text after the colon is one attachment).
+- "I really think it is a bit too long": `@g1 semantic-goal.opinion concept="long" theme=$q1` -> "1 g1 wrong missing
+  «I think» certainty=uncertain dropped; «a bit too» degree dropped".
+- "Thanks for your help": `@q1 semantic-goal.query concept="help" possessor=assistant inferred=concept
+  inferred=possessor` -> "1 q1 wrong form «your help» help and your are said, not inferred".
+- "My sister is a nurse in Lyon": `@g1 semantic-goal.profile concept="nurse" theme=$q1`, `@q1 semantic-goal.query
+  concept="sister" possessor=user` -> accept profile? No: a fact about the sister is info; "1 g1 wrong type «My sister
+  is a nurse» a fact about another person"; and "in Lyon" dropped: "missing".
+- "She works there still": `@g1 semantic-goal.info concept="still" …` -> "1 g1 wrong form «still» an adverb is no
+  concept".
+
+THE SHOWN REPLY (owner, 2026-12-08, settled case 30). When the assistant's reply IS in the session (a `response`
+message before the input), a reaction or a pointer ("thanks, that's great", "Nah", "Can you explain this?") points at
+what that reply says: its `topic` (or `theme`) is a query wire for the main thing the reply gives, with the head noun
+and name as written in the reply, and no `inferred` mark, since the reply is said ("response: Try SPQR by Mary
+Beard." then "Thanks!": `@g1 semantic-goal.expressive concept="thanks" topic=$q1`, `@q1 semantic-goal.query
+concept="book" name="SPQR"`). When the reply gives several things and the turn singles none out: `@q1
+semantic-goal.query concept="reply" possessor=assistant` with no `inferred` marks. The unseen-reply form with
+`inferred=concept inferred=possessor` (case 24) is only for a reply the session does not show; used while the reply
+is shown, it is wrong (cause form).

@@ -175,6 +175,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-08-segmenter-hints-h4 | [README](2026-12-08-segmenter-hints-h4/README.md) |
 | 2026-12-08-swe2-flash-judge | [README](2026-12-08-swe2-flash-judge/README.md) |
 | 2026-12-08-train-data-audit | [README](2026-12-08-train-data-audit/README.md) |
+| 2026-12-08-train-ds-filter | [README](2026-12-08-train-ds-filter/README.md) |
 | conversion-audit | [RULES.md](conversion-audit/RULES.md) |
 | conversion-audit-02 | [RULES.md](conversion-audit-02/RULES.md) |
 | conversion-audit-03 | [RULES.md](conversion-audit-03/RULES.md) |
