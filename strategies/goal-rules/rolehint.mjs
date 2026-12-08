@@ -13,6 +13,10 @@
 //           before). The candidates stay the table's: the head only chooses among them;
 //     time  a second complement of a verb ("call me next Friday") whose head word the head reads as a time
 //           (p >= TIME_MIN) is the time;
+//   SOP_GOAL_ROLEHINT_PERSON 'off': the head never moves a choice to a role it supports only by its class `person`
+//           (beneficiary, accompanier, recipient, agent); the noun kind head of the rules decides those (clauses.mjs
+//           kindFacts). The class `person` is learned from slot spans labelled accompanier or recipient, so after
+//           "with" or "to" it says person for things too ("comes with arthritis", "move to Borneo");
 //   SOP_GOAL_ROLEHINT_HEAD   the head (default local-data .../syntactic-segmenter/rolehint/r1/rolehint.pt).
 // The thresholds are fixed numbers, not fitted on the benchmark.
 import {spawn} from 'node:child_process'
@@ -117,7 +121,8 @@ export function hintedLinkRole(ctx, decisionsBefore, role, target, out, relation
   if (d?.kind !== 'linking-role' || d.count < 2) return role
   const p = at(ctx.part, headWordAt(ctx, target))
   if (!p) { tally(ctx.memory, 'link: no reading'); return role }
-  const score = r => (SUPPORT[r] ?? []).reduce((s, k) => s + p[ROLE_CLASSES.indexOf(k)], 0)
+  const personOff = process.env.SOP_GOAL_ROLEHINT_PERSON === 'off'
+  const score = r => personOff && (SUPPORT[r] ?? []).every(k => k === 'person') ? 0 : (SUPPORT[r] ?? []).reduce((s, k) => s + p[ROLE_CLASSES.indexOf(k)], 0)
   const best = [...new Set(d.labels)].map(r => [r, score(r)]).reduce((a, b) => b[1] > a[1] ? b : a)
   if (best[0] === role || best[1] < LINK_MIN) { tally(ctx.memory, 'link: kept'); return role }
   tally(ctx.memory, 'link: changed')
