@@ -27,7 +27,7 @@ const shingles = n => { const w = n.split(' '), out = []; for (let i = 0; i + K 
 
 /** The held-out folders: every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS) (lib/dataset-paths.mjs). */
 export const evalDirs = () => heldOutPlaces().dirs
-function files(dir) { const o = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) o.push(...files(p)); else o.push(p) } return o }
+function files(dir) { if (statSync(dir).isFile()) return [dir]; const o = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) o.push(...files(p)); else o.push(p) } return o }
 function stringsOf(x, out) {
   if (typeof x === 'string') { if (!circuit(x) && /\p{L}/u.test(x)) out.push(x) }
   else if (Array.isArray(x)) for (const y of x) stringsOf(y, out)

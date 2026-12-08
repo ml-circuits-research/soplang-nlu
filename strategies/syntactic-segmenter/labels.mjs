@@ -29,7 +29,7 @@ import {heldOutPlaces, releasedNorms} from '../../lib/dataset-paths.mjs'   // ev
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
 export const norm = s => ' ' + s.toLowerCase().replace(/\\n|\\t/gu, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '
-export function files(dir) { const o = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) o.push(...files(p)); else o.push(p) } return o }
+export function files(dir) { if (statSync(dir).isFile()) return [dir]; const o = []; for (const f of readdirSync(dir)) { const p = join(dir, f), s = statSync(p); if (s.isDirectory()) o.push(...files(p)); else o.push(p) } return o }
 
 /** The normalised texts that the contextual role tagger's data leaves out (strategies/brainvss/ctxrole/build-data.mjs):
  * every string of webmeet-dataset nlu/ and of the official benchmarks, the qa-formaliser measure/dev rows. The data

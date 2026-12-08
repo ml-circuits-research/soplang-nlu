@@ -5,6 +5,7 @@ import {parseCircuit, validateSyntax, wordsOf} from '../../lib/syntax.mjs'
 import {degreeOf, grammarWord, isClass, isVerbLemma, knownLemma, nounBase, numberOf, one, rowOf, sequencesIn, tables, usageOf, verbBase, wordRows} from '../../lib/goal-words.mjs'
 import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {count, decide, get, has, node, put} from './decisions.mjs'
+import {hintedLinkRole, hintedTime} from './rolehint.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
 const vals = (wire, key) => wire.slots.filter(([k]) => k === key).map(([, raw]) => JSON.parse(raw))
@@ -485,7 +486,7 @@ function event(info) {
   })
   // Complements said beside the thing an action is done to that tell when ("this week", "tomorrow afternoon", "5 days
   // ago", "April 28th"): time.
-  const timeIds = new Set(nominal.filter((id, i) => timeLike(ctx, id, i, info)))
+  const timeIds = new Set(nominal.filter((id, i) => timeLike(ctx, id, i, info) || hintedTime(ctx, id, i)))   // hintedTime: rolehint.mjs, SOP_GOAL_ROLEHINT
   // Complements: two nominals are recipient and theme; a person with a clause is the recipient.
   const clauseLike = id => { const w = ctx.byId.get(id); return w?.type === 'syntax.clause' || w?.type === 'syntax.coordination' && refs(w, 'conjunct').every(c => ctx.byId.get(c)?.type === 'syntax.clause') }
   const clauseThemes = info.relations.filter(r => clauseLike(refs(r, 'to')[0]) && (!vals(r, 'marker').length || lower(vals(r, 'marker')[0]) === 'to'))
@@ -771,7 +772,9 @@ function relation(info, n, r) {
   facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   const out = {}
   const timeForced = values.some(v => v.word && isClass(v.word, 'time_adverb')) || timeWords(target) && !/^(?:from|to|until|till|since|before|after|by)$/u.test(lower(marker))
-  const role = timeForced ? 'time' : linkRole(ctx, marker, facts, out)
+  const decisionsBefore = ctx.memory.decisions.length
+  // the corpus role hint chooses among the row's open roles (rolehint.mjs, SOP_GOAL_ROLEHINT; off by default)
+  const role = hintedLinkRole(ctx, decisionsBefore, timeForced ? 'time' : linkRole(ctx, marker, facts, out), target, out, r => relationOf(linkWordOf(marker), r))
   if (!role) return
   if (timeForced) { const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
   for (const v of decorate(values, out)) put(n, role, v)
