@@ -27,8 +27,9 @@
 // outcomes.jsonl: one line per row stored, each goal with `origin` (preset: rejected before by the DeepSeek filter or
 // case 30, so its original is not judged again and `verdict` is null; checked-out; judged; unjudged) and `final`
 // (accepted, accepted rewrite (round N|hard), rejected..., failed checks: X, noAnswer/unjudged: asked again later);
-// then one line per row whose task failed after the retries ({unfinished: true, error}), selected again by the next run.
-// summary.json: rows = rowsStored + rowsUnfinished (`consistent`), goals by origin and by final, callSizes (calls and
+// then one line per row whose task failed after the retries ({unfinished: true, error}), selected again by the next run,
+// and one per row whose goals were all rejected as a whole ({queuedOnly: true}: queued, not rewritten).
+// summary.json: rows = rowsStored + rowsUnfinished + rowsQueuedOnly (`consistent`), goals by origin and by final, callSizes (calls and
 // items per call of each virtual model).
 import {spawn, spawnSync} from 'node:child_process'
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
@@ -206,6 +207,19 @@ try { await flow.runRows(rows) } finally { await flow.close() }
 // next run selects them again; listed here, never counted as judged
 const unfinished = [...flow.items.values()].filter(it => it.kind === 'row' && !it.storedOnce).map(it => ({context: it.row.context, input: it.row.input, error: String(it.result?.error ?? 'not run').slice(0, 300)}))
 for (const u of unfinished) appendFileSync(outcomes, JSON.stringify({...u, unfinished: true}) + '\n')
+// train rows with nothing for the workflow (every goal rejected as a whole: not rewritten, see rewrite-rejected.mjs): the
+// workflow never sees them, so their goals are queued here (attempts: goalLevel); before, they were left out of the
+// outcomes and selected again by every run
+const enqueued = new Set([...flow.items.values()].filter(it => it.kind === 'row').map(it => it.row))
+let queuedOnly = 0
+for (const row of rows) {
+  if (enqueued.has(row)) continue
+  queuedOnly++
+  const u = unitOfRow.get(row)
+  appendFileSync(outcomes, JSON.stringify({context: row.context, input: row.input, queuedOnly: true, goals: (u?.goalLevel ?? []).map(g => ({sop: g.sop, origin: 'preset', final: 'rejected (goal as a whole, queued)', preset: g.cause}))}) + '\n')
+  for (const g of u?.goalLevel ?? []) { finals.rejected = (finals.rejected ?? 0) + 1; origins.preset = (origins.preset ?? 0) + 1 }
+  if (R && u) { const o = R.rowOutcome(u, null, counts, {date, batch: 'pipeline', run}); attempts.push(...o.attempts) }
+}
 if (unfinished.length) log(`${unfinished.length} rows unfinished (asked again in a later run): ${[...new Set(unfinished.map(u => u.error.slice(0, 80)))].join('; ')}`)
 await flushStore(true)
 let fresh = null
@@ -223,7 +237,7 @@ const fx = flow.counts.fixes.goals, calls = {}
 for (const [k, n] of Object.entries(flow.client.tracker?.calls ?? {})) { const [model, engine] = k.split(' '); (calls[model] ??= {total: 0, byEngine: {}}); calls[model].total += n; calls[model].byEngine[engine] = (calls[model].byEngine[engine] ?? 0) + n }
 const queued = R ? counts.queuedCauses : (() => { const q = {}; for (const o of jsonl(outcomes)) for (const g of o.goals) { const rejected = g.acceptedRound == null && (g.verdict === 'rejected' || g.preset); if (rejected) { const c = g.rounds.at(-1)?.note ?? g.note ?? g.problem ?? g.preset ?? 'unjudged'; const k = String(c).split(/[«:]/u)[0].trim().slice(0, 40); q[k] = (q[k] ?? 0) + 1 } } return q })()
 const sizes = Object.fromEntries(Object.entries(flow.callSizes).map(([m, e]) => [m, {...e, itemsPerCall: +(e.items / Math.max(1, e.calls)).toFixed(2)}]))
-const summary = {run, source, rows: rows.length, rowsStored: storedRows, rowsUnfinished: unfinished.length, consistent: storedRows + unfinished.length === rows.length, verdictsOnly, evalRows, out,
+const summary = {run, source, rows: rows.length, rowsStored: storedRows, rowsUnfinished: unfinished.length, rowsQueuedOnly: queuedOnly, consistent: storedRows + unfinished.length + queuedOnly === rows.length, verdictsOnly, evalRows, out,
   goalsByOrigin: origins, goalsByFinal: finals, callSizes: sizes, batching: flow.stats(),
   wiresJudged: flow.counts.wiresJudged, goals: flow.counts.goals, readRows: flow.counts.readRows,
   originals: {judged: flow.counts.judged, checkedOutBeforeJudge: fx.checkedOut},
