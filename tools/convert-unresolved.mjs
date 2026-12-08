@@ -15,9 +15,12 @@
 //   amount    the wire holds no other content and no verbal key: concept="amount" (the dimension left open).
 // A pronoun in `accepted_goals` is uncertain too (the old judge did not ask whether the text names the thing).
 // Anything else is uncertain: its proposed conversion goes to the local Qwen judge (judge-rules with COMPLETENESS)
-// for a fresh verdict; accepted, it replaces the old circuit; rejected, the old circuit leaves `accepted_goals`
-// (a label column keeps it, noted). Every change is recorded in the column `unresolved` of its row: JSON
-// {"<cell>": {"rules": [...], "old": "<old circuit>", "by": "certain" | "qwen"}}.
+// for a fresh verdict; accepted, it replaces the old circuit; rejected, the old circuit STAYS where it is and the row
+// is queued for a rewrite by a stronger LLM ($SOP_NLU_RUNS/<run>/rewrite-queue.jsonl; note `queued: "stronger
+// rewrite"`). Rule (owner, 2026-12-08): a rejected conversion is never removed: hard examples are kept and rewritten.
+// (On 2026-12-07 the first run removed 37 rejected circuits from `accepted_goals`; Claude Opus 5.5 rewrote them on
+// 2026-12-08, note keys `rewritten`, `written_by`, `accepted_by`.) Every change is recorded in the column `unresolved`
+// of its row: JSON {"<cell>": {"rules": [...], "old": "<old circuit>", "by": "certain" | "qwen"}}.
 //   node tools/convert-unresolved.mjs scan                      counts and examples, nothing written
 //   node tools/convert-unresolved.mjs convert [--write]         certain conversions (written with --write); the
 //                                                               uncertain proposals to $SOP_NLU_RUNS/<run>/uncertain.jsonl
@@ -184,7 +187,7 @@ if (mode === 'scan' || mode === 'convert') {
   const finals = finalGoals(judgeRules(undefined, {complete: true}).name)
   const byText = new Map()
   for (const u of readFileSync(join(runDir, 'uncertain.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) byText.set(JSON.stringify([u.file, u.input, u.cell, u.old]), u)
-  const tally = {accepted: 0, rejected: 0, open: 0}
+  const tally = {accepted: 0, rejected: 0, open: 0}, queue = []
   for (const t of tables) {
     let dirty = false
     for (const row of t.rows) {
@@ -197,14 +200,16 @@ if (mode === 'scan' || mode === 'convert') {
         if (!verdict) { tally.open++; continue }
         const {note, save: keep} = noteOf(t, row)
         if (verdict === 'accepted') { tally.accepted++; note[c.cell] = {rules: u.rules, old: c.sop, by: 'qwen'}; c.set(u.goals[0]) }
-        else if (c.accepted) { tally.rejected++; note[c.cell] = {rules: u.rules, old: c.sop, by: 'qwen', removed: true}; c.set(null) }
+        // never removed (owner, 2026-12-08): the old circuit stays, the proposal is queued for a stronger rewrite
+        else if (c.accepted) { tally.rejected++; note[c.cell] = {rules: u.rules, old: c.sop, by: 'qwen', queued: 'stronger rewrite', proposal: u.goals[0]}; queue.push({...u, context}) }
         else { tally.rejected++; note[c.cell] = {rules: u.rules, old: c.sop, by: 'qwen', kept: 'proposal rejected: ' + u.goals[0]} }
         keep(); dirty = true
       }
     }
     if (dirty && named.write) save(t)
   }
-  console.log(JSON.stringify(tally) + (named.write ? ' (written)' : ' (not written: --write)'))
+  if (named.write && queue.length) writeFileSync(join(runDir, 'rewrite-queue.jsonl'), queue.map(r => JSON.stringify(r)).join('\n') + '\n')
+  console.log(JSON.stringify(tally) + (named.write ? ' (written)' : ' (not written: --write)') + (queue.length ? `; ${queue.length} queued for a stronger rewrite` : ''))
 } else {
   console.error('Usage: convert-unresolved.mjs scan | convert [--write] | apply [run] [--write]  (--examples 1 with scan)')
   process.exit(2)

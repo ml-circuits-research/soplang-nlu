@@ -782,3 +782,5 @@ labels converted (tools/convert-unresolved.mjs), "be" as verb, the reply as conc
 concept="amount". Measured in docs/semantic-goal/README.md. Next: infer the dimension of "how much" from the context
 (units of the text's own amounts); "everything", "something", "nothing" with no noun (still fragments, `quantity=all`
 alone); the implicit-argument head of syntacticSegmenter needs labels that carry `inferred`.
+
+- 2026-12-08: the 37 eval circuits removed after a Qwen rejection of their unresolved-things conversion were rewritten by Claude Opus 5.5 in the current form and put back into `accepted_goals` (Qwen agreed on 24, rejected 12 whose rewrites were kept after review against form.md, gave no full verdict on 1); 33 Qwen-accepted conversions with clear errors fixed; `tools/convert-unresolved.mjs` now queues rejected conversions for a stronger rewrite and never removes them.
