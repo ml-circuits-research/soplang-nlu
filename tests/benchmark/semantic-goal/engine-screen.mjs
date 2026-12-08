@@ -6,7 +6,7 @@
 // An evaluation tool: verdicts go to the output folder only, never to the verdict store.
 //   node tests/benchmark/semantic-goal/engine-screen.mjs items --n 100 [--from keys.json]    the calibration items (calib-<n>-keys.json)
 //   node tests/benchmark/semantic-goal/engine-screen.mjs run <upstream ...> --n 20|100 [--url http://127.0.0.1:18085] [--jobs 2]
-//        [--drop-after 30] [--engines-at-once 4] [--priority low]
+//        [--drop-after 30] [--engines-at-once 4] [--priority low] [--tag name: output <engine>@<name>.jsonl] [--stop-on-429 1: stop at the first]
 //   node tests/benchmark/semantic-goal/engine-screen.mjs score [--n 100] [--agree a,b[,c]]           the table of every engine screened
 // Folder: $SOP_NLU_LOCAL_DATA/semantic-goal/engine-screen (truth-dump.jsonl, calib-<n>-keys.json, <n>/<upstream>.jsonl and
 // <n>/<upstream>.summary.json). The items are the first audit rows of --from (default a62c's devin subset-200-keys.json) whose goals
@@ -94,10 +94,10 @@ if (mode === 'run') {
   }
   console.log(`rules ${W.RULES_NAME}; ${keys.length} goals in ${calls.length} calls; ${engines.length} engines, ${atOnce} at once, ${JOBS} calls each`)
   const outDir = join(DIR, String(N)); mkdirSync(outDir, {recursive: true})
-  const headers = {'content-type': 'application/json', 'x-pworker-purpose': 'test:engine-screen', 'x-pworker-priority': named.priority ?? 'low', 'x-client-name': 'engine-screen', 'x-pworker-task-kind': 'goal-judge'}
+  const headers = {'content-type': 'application/json', 'x-pworker-purpose': 'test:engine-screen', 'x-pworker-priority': named.priority ?? 'low', 'x-client-name': 'engine-screen', 'x-pworker-task-kind': 'goal-judge', 'x-pworker-cache': named.cache ?? 'off'}
 
   async function screen(engine) {
-    const file = join(outDir, engine.replace(/[^A-Za-z0-9._-]/gu, '_') + '.jsonl')
+    const file = join(outDir, engine.replace(/[^A-Za-z0-9._-]/gu, '_') + (named.tag ? '@' + named.tag.replace(/[^A-Za-z0-9._-]/gu, '_') : '') + '.jsonl')
     writeFileSync(file, '')
     const s = {engine, calls: 0, ok: 0, status: {}, timeouts: 0, rateLimits: 0, seconds: 0, usd: 0, credits: 0, inTokens: 0, outTokens: 0, toolCalls: 0, dropped: null, started: Date.now()}
     const verdicts = []
@@ -117,7 +117,7 @@ if (mode === 'run') {
         } catch (e) { status = e.name === 'TimeoutError' ? 'timeout' : 'error' }
         const secs = (Date.now() - t0) / 1000
         s.calls++; s.status[status] = (s.status[status] ?? 0) + 1; s.seconds += secs
-        if (status === 429) { s.rateLimits++; if (++wall429 >= 3) s.dropped = 'rate-limit wall (3 refusals)' } else wall429 = 0
+        if (status === 429) { s.rateLimits++; if (++wall429 >= (named['stop-on-429'] != null ? 1 : 3)) s.dropped = `rate limit or quota: ${String(j?.error?.message ?? '').slice(0, 160)}` } else wall429 = 0
         if (status === 504 || status === 'timeout') { s.timeouts++; if (++timeoutsInRow >= 3) s.dropped = '3 timeouts in a row' } else timeoutsInRow = 0
         if (text != null) s.ok++
         const u = j?.usage

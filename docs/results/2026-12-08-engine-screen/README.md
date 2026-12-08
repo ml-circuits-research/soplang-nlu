@@ -95,3 +95,46 @@ per 18 KB prompt); Devin Flash $0.13; DeepSeek arbiter $0.05 for 10 calls. About
   the better single engine.
 - Before routing the training loops' judging to the pool, their stores should record which engine judged (they record
   Qwen today).
+
+## Parallel calls per engine (20 goals per level, 2026-12-08 12:00 UTC)
+
+Through the lanes proxy (port 18087), the 20-goal items (11 calls), response cache off, stop at the first rate limit.
+
+| Engine, calls at once | Goals a minute | Seconds a call | Errors / rate limits | Agreement with truth | Copilot credits (11 calls) |
+| --- | --- | --- | --- | --- | --- |
+| Copilot, 1 | 6.1 | 17.9 | 0 / 0 | 55% | 4.0 |
+| Copilot, 2 | 12.1 | 17.7 | 0 / 0 | 60% | 7.3 |
+| Copilot, 3 | 15.8 | 19.5 | 0 / 0 | 60% | 6.0 |
+| Devin Flash | not measured: daily quota used up since 11:43 UTC | | | | |
+
+- Copilot runs several CLI processes at once without conflicts: 1-3 here, and 4 and 8 at once in the earlier runs
+  (53 calls each, no error). The time per call does not grow with load, so throughput grows almost linearly.
+  Agreement on 20 goals moves by one goal between levels (noise), not with load.
+- Devin also ran 8 processes at once earlier today without conflicts (a62c run and the pool run: 36 s a call). Its daily
+  quota answered "exhausted" from 11:43 UTC; a watcher tries one tiny call every 20 minutes and writes the first time it
+  answers again to `$SOP_NLU_LOCAL_DATA/semantic-goal/engine-screen/devin-quota-reset.txt`.
+- Credits per Copilot call varied from 0.19 (the 100-goal pool run) to 0.66; the usage file still says one premium request
+  per call.
+
+Projection for the `judge` pool (estimates; 1.9 goals per call, DeepSeek on about one call in five):
+
+| Threads per engine | Goals an hour | Limited by |
+| --- | --- | --- |
+| 2 | about 380 | Devin Flash (36 s a call) |
+| 3 | about 560 | Devin Flash |
+| 8 (measured, 100 goals) | about 740 | Devin Flash, and its daily quota |
+
+Cost per 10,000 goals (about 5,300 calls; estimates from today's usage and the public prices of 2026-12-08):
+
+| Part | Estimate |
+| --- | --- |
+| Copilot | 1,000-3,500 AI credits; GitHub's plans page: a credit is $0.01, so $10-35. Pro $10/month includes $15 of usage, Pro+ $39 includes $70 |
+| Devin Flash | about $13 at its listed token prices; Devin's pricing page gives no quota numbers: Free "light quota", Pro $20/month with daily and weekly quotas, extra usage at API prices |
+| DeepSeek arbiter | about $5 |
+| The pool | about $30-55 per 10,000 goals |
+| DeepSeek alone (for comparison) | about $37 per 10,000 goals, 48 goals a minute at 6 at once, 90% on this (DeepSeek-leaning) truth |
+
+Recommendation: Copilot Pro+ is worth paying for: cheap per goal, fast, scales with parallel calls, never let a wrong goal
+pass here. Devin Pro is not clearly worth it: its quota is not published, its calls are twice as slow, and the pool with
+it costs about what DeepSeek alone costs while scoring lower on this truth. The cheapest good setup is DeepSeek
+alone, or Copilot with DeepSeek as the second opinion on what Copilot rejects (Copilot's errors are false "wrong").
