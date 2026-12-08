@@ -1,0 +1,97 @@
+# Remote engines as semantic-goal judges (2026-12-08)
+
+Which remote engines, used through logged-in command-line clients without tools, can take the goal-judge work off the
+local Qwen (so the GPU stays free for training), and how pworker runs them as lanes.
+
+## How it was measured
+
+- Items: the 100 goals of `calib-100-keys.json` (52 judge calls, 53 wrong / 47 fine), the first 20 of them for the first
+  stage. Prompts: the same as `local-wire-judge.mjs` (imported, not copied), one call per row.
+- Truth: `judge-vs-audit.mjs --dump`: a goal DeepSeek accepted counts as fine; a goal DeepSeek rejected counts as wrong
+  or fine by the adjudication of the audit. So the truth leans toward DeepSeek: it cannot show an error DeepSeek missed.
+- Precision and recall are for the verdict "wrong". Tool: `tests/benchmark/semantic-goal/engine-screen.mjs`; data in
+  `$SOP_NLU_LOCAL_DATA/semantic-goal/engine-screen/`.
+
+## 100 goals
+
+| Engine | Scored | No verdict | Agreement | Precision "wrong" | Recall "wrong" | s a call | goals a minute | calls: status | dropped |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DeepSeek v4.1 flash (audit) | 100 | 0 | 90% | 84% | 100% | - | - | - |  |
+| copilot | 100 | 0 | 70% | 65% | 96% | 17.1 | 24.8 | {"200":53} |  |
+| devin-swe2-flash-medium-a62c | 99 | 1 | 79% | 77% | 87% | 36.4 | 19.6 | {"200":53} |  |
+| judge | 100 | 0 | 78% | 71% | 100% | 58.3 | 12.3 | {"200":53} |  |
+| qwen | 99 | 1 | 60% | 78% | 34% | 17.3 | 24.7 | {"200":53} |  |
+
+
+- `judge` is the pworker consensus pool: Copilot and Devin Flash judge every call at once; when they give a goal
+  different verdicts, DeepSeek v4.1 Flash (through the vibe client) decides that goal only. 43 of 53 calls agreed on
+  every goal; 10 went to DeepSeek (13 goals); DeepSeek sided with Devin on 10 and with Copilot on 3.
+- Of the 22 goals `judge` got "wrong", 20 are goals both engines called wrong and the truth calls fine (DeepSeek
+  accepted them). Read by hand, 2 of 4 sampled are clearly wrong circuits DeepSeek let through ("Will give that a try"
+  read as giving; an invented antenna property), 2 are disputable. The gap to DeepSeek is partly the truth's bias.
+- The coordinator's earlier offline mix of the stored Copilot and Devin answers, with DeepSeek's audit verdict on the
+  splits, measured 84%: the engines are not deterministic, and this run's pair agreed more often on "wrong".
+- Speed: `judge` took 489 s for the 53 calls at 8 at once (12 goals a minute); Devin Flash (about 36 s a call) is the
+  slow side. Qwen numbers are from the shared live proxy while the training loops ran.
+
+Cost of the `judge` run (from `pworker status`): Copilot 53 calls = 53 premium requests and 10.1 AI credits (about 0.19
+per 18 KB prompt); Devin Flash $0.13; DeepSeek arbiter $0.05 for 10 calls. About $0.18 + 10 credits per 100 goals.
+
+## 20 goals, every engine
+
+| Engine | Scored | No verdict | Agreement | Precision "wrong" | Recall "wrong" | s a call | goals a minute | calls: status | dropped |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DeepSeek v4.1 flash (audit) | 20 | 0 | 85% | 75% | 100% | - | - | - |  |
+| copilot-intelligence | 20 | 0 | 75% | 64% | 100% | 16.4 | 12.7 | {"200":11} |  |
+| copilot | 20 | 0 | 65% | 56% | 100% | 17.2 | 12.3 | {"200":11} |  |
+| devin | 20 | 0 | 65% | 56% | 100% | 32.3 | 6.0 | {"200":11} |  |
+| opencode-deepseek-v4.1-flash | 2 | 11 | 100% | - | - | 268.6 | 1.1 | {"200":1,"504":4} | 3 timeouts in a row |
+| opencode-flint-40b | 0 | 10 | - | - | - | 300.2 | 1.0 | {"504":4} | 3 timeouts in a row |
+| opencode-hy4-flash | 14 | 5 | 64% | 58% | 100% | 157.8 | 1.4 | {"200":6,"504":4} | 3 timeouts in a row |
+| opencode-iceman | 9 | 5 | 78% | 80% | 80% | 163.8 | 1.3 | {"200":3,"504":3} | 3 timeouts in a row |
+| opencode-mimo-v2.6-flash | 2 | 11 | 100% | - | - | 246.1 | 1.2 | {"200":1,"504":4} | 3 timeouts in a row |
+| opencode-nemotron-3.5-lightning | 7 | 6 | 29% | 0% | 0% | 290.9 | 0.9 | {"200":2,"504":3} | 3 timeouts in a row |
+| opencode-nemotron-3.5-super-vl | 0 | 10 | - | - | - | 300.2 | 1.0 | {"504":4} | 3 timeouts in a row |
+| opencode-seaglass-alpha | 0 | 10 | - | - | - | 300.2 | 1.0 | {"504":4} | 3 timeouts in a row |
+| opencode-subq-savant-1.4 | 0 | 10 | - | - | - | 300.2 | 1.0 | {"504":4} | 3 timeouts in a row |
+| opencode-tidepool-alpha | 0 | 13 | - | - | - | 32.9 | 8.3 | {"502":5} | answer format: 10 of 10 goals without a verdict |
+| opencode-tinsel-alpha | 0 | 10 | - | - | - | 300.1 | 1.0 | {"504":4} | 3 timeouts in a row |
+| openrouter-free-auto | 14 | 6 | 64% | 56% | 83% | 172.1 | 1.2 | {"200":7,"504":4} |  |
+| openrouter-free-flint-v1.1 | 0 | 10 | - | - | - | 300.2 | 1.0 | {"504":4} | 3 timeouts in a row |
+| openrouter-free-gemma-4-26b-a4b-it | 0 | 13 | - | - | - | 33.0 | 8.0 | {"502":5} | answer format: 10 of 10 goals without a verdict |
+| openrouter-free-gemma-4-31b-it | 2 | 11 | 100% | 100% | 100% | 36.7 | 7.2 | {"200":1,"502":4} | answer format: 8 of 10 goals without a verdict |
+| openrouter-free-lfm-3-1.7b | 0 | 13 | - | - | - | 55.4 | 4.8 | {"502":5} | answer format: 10 of 10 goals without a verdict |
+| openrouter-free-nemotron-3-nano-omni-30b-a3b-reasoning | 20 | 0 | 65% | 58% | 78% | 44.0 | 4.6 | {"200":11} |  |
+| openrouter-free-nemotron-3-ultra-550b-a55b | 20 | 0 | 55% | 50% | 56% | 55.6 | 3.7 | {"200":11} |  |
+| openrouter-free-nemotron-3.5-lightning | 8 | 5 | 75% | 100% | 50% | 196.2 | 1.5 | {"200":4,"504":1} | answer format: 5 of 10 goals without a verdict |
+| openrouter-free-nemotron-3.5-super-vl | 19 | 1 | 63% | 54% | 88% | 149.0 | 1.3 | {"200":10,"504":1} |  |
+| openrouter-free-particle-1 | 1 | 12 | 0% | 0% | - | 65.4 | 4.3 | {"200":1,"502":4} | answer format: 9 of 10 goals without a verdict |
+| openrouter-free-toolcall | 0 | 10 | - | - | - | 300.2 | 1.0 | {"504":4} | 3 timeouts in a row |
+
+
+- Free models (OpenCode's free tier, OpenRouter `:free`) mostly time out (300 s) on these 18 KB prompts or answer
+  out of form; none is near DeepSeek. The same prompt with no permission settings also got no answer in 300 s, so the
+  timeouts are the providers', not the adapter's. No rate-limit answer was seen. They are kept only as an optional lane
+  that is off by default.
+- Copilot: this account may name only `--model auto`; `--auto-tier balance` and `intelligence` both ran
+  `mai-code-2-flash`. "copilot per model" is therefore one row (two tiers).
+
+## What the accounts allow
+
+- Devin: only `swe-2-flash-medium` (and `swe-1-6-slow`) run on this account. The full SWE-2 (`swe-2-medium`, `-high`),
+  SWE-2.1, SWE-1.7, Devin's DeepSeek, Claude Haiku, GLM, GPT-6 Luna and Nemotron answer "Upgrade to Pro to access this
+  model". The `devin-swe2` lane exists and switches itself off on that answer.
+- Devin's daily usage quota ran out during this run (after about 50 calls today on top of the other agents' Devin runs):
+  "Your daily usage quota has been exhausted". The pool moved those calls to the other engines; the lane stays off for an
+  hour and is tested again. Devin cannot carry a large share of the judging on this plan.
+- Copilot: one premium request per call, whatever the prompt size; no rate limit seen at 8 at once.
+
+## Recommendation
+
+- Goal judging off the GPU: the `judge` pool (Copilot + Devin Flash, DeepSeek on the goals they split), with Qwen as
+  its fallback. On this truth it is below DeepSeek alone (78% against 90%) but well above Qwen (60%), and it lets
+  through no wrong goal (recall 100%); its errors are strictness, partly real errors the truth misses.
+- Where Devin's quota or Copilot's premium requests run short, DeepSeek alone through vibe (about $0.4 per 100 goals) is
+  the better single engine.
+- Before routing the training loops' judging to the pool, their stores should record which engine judged (they record
+  Qwen today).
