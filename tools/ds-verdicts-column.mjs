@@ -4,7 +4,10 @@
 // For every judged row of routes R1-R5 and R7: per goal column (the `typed` circuit first), the DeepSeek verdict
 // (judge deepseek, appeal) under the filter rules (judge-rules e3270bff79af = judge-rules.md + the relative-clause gap,
 // file tests/benchmark/semantic-goal/judge-rules-filter.md), else under the audit's rules (judge-rules ce7ef15a1c83).
-// Rows made by asking (R6) get "not-for-training" for every goal without judging. Nothing else of a row changes; a goal
+// Settled case 30 (owner, 2026-12-08, form.md): a goal that uses the unseen-reply form (a wire `concept="reply"
+// possessor=assistant` with an `inferred` mark, case 24) while the assistant's reply IS shown (the last message of the
+// context is a `response`) is rejected, cause form (case 30), whatever DeepSeek said (the DeepSeek run's rules predate
+// case 30). Rows made by asking (R6) get "not-for-training" for every goal without judging. Nothing else of a row changes; a goal
 // with no verdict gets no entry. A file is written only when its column changes (re-read just before writing, so rows
 // added meanwhile by the loops are kept). Run again after more judging: it recomputes the column from the store.
 import {readFileSync, readdirSync, statSync, writeFileSync, renameSync} from 'node:fs'
@@ -12,6 +15,8 @@ import {join} from 'node:path'
 import {readCsv} from '../tests/benchmark/syntax/lib.mjs'
 import {readJudged} from '../tests/benchmark/semantic-goal/judged-store.mjs'
 import {SG_TRAIN, trainingOnly} from '../lib/dataset-paths.mjs'
+import {messagesOf} from '../lib/goal-session.mjs'
+import {parseGoalCircuit} from '../lib/semantic-goal.mjs'
 import {DS_COLUMN, routeOf, goalColumns, sopHash, filtered, goalsExcluded} from '../lib/train-filter.mjs'
 
 export const FILTER_RULES = 'judge-rules e3270bff79af', AUDIT_RULES = 'judge-rules ce7ef15a1c83'
@@ -23,12 +28,20 @@ for (const j of readJudged({kind: 'goal'})) {
   const k = key(j.context, j.input, j.sop), had = best.get(k)
   if (!had || j.rules === FILTER_RULES || had.rules === AUDIT_RULES) best.set(k, j)
 }
+const CASE30 = 'form: case 30, the unseen-reply form (concept="reply" possessor=assistant, inferred) while the reply is shown in the session'
+/** True when the goal points at the reply with the unseen-reply form while the session shows that reply. */
+function shownReplyAsUnseen(context, sop) {
+  if (messagesOf(context ?? '').at(-1)?.role !== 'response') return false
+  let wires; try { wires = parseGoalCircuit(sop) } catch { return false }
+  return wires.some(w => w.slots.some(([k, v]) => k === 'concept' && v === '"reply"') && w.slots.some(([k, v]) => k === 'possessor' && v === 'assistant') && w.slots.some(([k]) => k === 'inferred'))
+}
 const ASK = 'rows made by asking: only the wires the answers touched were judged (audit 2026-12-08: 86% of the goals wrong)'
 const cell = row => {
   if (!(row.accepted_by ?? '').trim()) return ''
   const goals = goalColumns(row), out = {}
   if (goalsExcluded(row)) for (const {col, sop} of goals) out[col] = {verdict: 'not-for-training', sop: sopHash(sop), cause: ASK}
   else if (filtered(row)) for (const {col, sop} of goals) {
+    if (shownReplyAsUnseen(row.context, sop)) { out[col] = {verdict: 'rejected', sop: sopHash(sop), cause: CASE30, rules: 'case-30 check'}; continue }
     const j = best.get(key(row.context, row.input, sop))
     if (!j || j.verdict === 'incomplete') continue
     out[col] = {verdict: j.verdict, sop: sopHash(sop), ...(j.verdict === 'rejected' ? {cause: j.note ?? j.grade} : {}), rules: j.rules.replace('judge-rules ', '')}
