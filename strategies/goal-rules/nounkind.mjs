@@ -11,7 +11,7 @@
 // The head runs on the CPU in one Python process per Node process, started once and kept (preloaded); a piece is
 // read once (cache by its words).
 // Measured 2026-12-08 (results page): replay 55.6% -> 57.1%, later batches 58.9% -> 59.3%, fresh pool 3 more pronouns
-// right of 9 that differ; proposed on by default (then: nounKindOn = SOP_GOAL_NOUNKIND !== 'off').
+// right of 9 that differ; on by default since 2026-12-08 (SOP_GOAL_NOUNKIND=off turns it off).
 import {spawn} from 'node:child_process'
 import {existsSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -27,7 +27,7 @@ export const PERSON_MIN = Number(process.env.SOP_GOAL_NOUNKIND_MIN ?? 0.7), THIN
 // SOP_GOAL_NOUNKIND_KNOWN=1 (measurement): the head is believed only at a word of the trunk's vocabulary (an unknown
 // word is read from its letters and its context alone, and the context of a "he" makes it a person: "politeness")
 const knownOnly = () => process.env.SOP_GOAL_NOUNKIND_KNOWN === '1'
-export const nounKindOn = () => process.env.SOP_GOAL_NOUNKIND === 'on'
+export const nounKindOn = () => process.env.SOP_GOAL_NOUNKIND !== 'off'
 // SOP_GOAL_NOUNKIND_PARTS (measurement): which uses of the sign are on, comma-separated (default DEFAULT_PARTS):
 //   add         "he"/"she": a common noun the head calls a person has a person sign;
 //   drop        "he"/"she": a common noun the head calls a thing loses the weak sign of a thing of the speaker;
