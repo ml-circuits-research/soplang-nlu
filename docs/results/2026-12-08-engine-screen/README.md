@@ -267,8 +267,8 @@ Full 100 goals (53 wrong, 47 fine) for the two Copilot models that looked best a
   the end of month (2026-12-31) is assumed.
 - Devin Pro: the paid models answer, but the daily paid usage ran out after about 60 paid calls ("Your daily usage quota
   has been exhausted", 14:35 UTC); short rate limits ("reset in 12-20 seconds") came at 4 at once. The free SWE-2 and
-  Flash were not affected. So Devin's paid models can only be a capped fallback; Kimi K3 (60 s of tokens, cheap) was the
-  only candidate run on 100.
+  Flash were not affected. So Devin's paid models can only be a capped fallback, and none of them could be run on 100
+  today.
 
 `judge-strong` (live config, active at the next restart of the proxy):
 
