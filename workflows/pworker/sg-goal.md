@@ -27,6 +27,31 @@ and run our checkers. Input state: `item` (the row's id in the driver), `judgeIt
    or a changed goal type that no judge found wrong, is dropped.
 5. **judgeRewrite**, **recordRewrite**: the judge checks the rewrites wire by wire; only accepted rewrites become
    training goals (column `fixed`).
+6. **repair** (repair rounds, owner 2026-12-08): a rewrite the judge rejects goes back to the strong writer with the
+   original, its rewrite and the judge's cause per wire (and `GOAL` when the goal as a whole is wrong), then through
+   **check** and **judgeRewrite** again. At most `rounds` repairs (default 2): at most 3 judge calls per goal. One
+   verdict of the judge is final; there is no second judge.
+
+Program checks (`sg.check`, before any judge call; a failing rewrite goes to **rewriteAgain** with the findings, and
+after **checkAgain** it is dropped):
+
+| Check | What it catches |
+| --- | --- |
+| form | schema, form and completeness of the circuit (fix-rejected.mjs) |
+| case 30 | the reply shown in the last context message written as a stand-in (`concept="reply"` with `possessor=assistant`); `lib/train-filter.mjs` |
+| dropped words | a content word of the goal's piece of the input that no goal of the row names (part of speech from the lexicon; the writer may list words it folded into a wire in `"absorbed"`); `lib/content-cover.mjs` |
+
+Tiers and engines. With the `cloud` option of `flow/engine.mjs` (rewrite-rejected.mjs) the tiers go to pworker's
+virtual models, not to Qwen: `small` (judge, judgeRewrite) → `judge` (SWE-2 first), `medium` (rewrite) → `writer`
+(Flash first), `medium-retry` (rewriteAgain, repair) → `writer-strong` (SWE-2 first). Every model phase is batched
+with about 10 requests per call (`batching.<tier>.maxItems`, option `size`); pworker sends several calls at once per
+engine, and an item without a valid answer goes back alone. The answering engine comes back in the
+`x-pworker-upstream` header and is recorded per verdict (`judge`) and per rewrite (`written_by`). The judge rules
+are the training filter's (`SG_JUDGE_RULES=judge-rules-filter.md`); the writer's instructions add the six most
+frequent judge causes of the first run, each with a wrong → right example (`FREQUENT_FAULTS` in `flow/packs.mjs`).
+
+Preset goals. A row may carry `rejected` (`[{sop, cause}]`): goals another judge already rejected (the DeepSeek filter,
+or the case-30 program check). They skip **judge** and go straight to **rewrite** with that cause as the finding.
 
 ## begin
 
@@ -183,7 +208,7 @@ else this.end({outcome: this.verdicts, rewrites: 'none passed the checks'});
 
 ## rewriteAgain
 
-### tier:medium-retry
+### tier:"medium-retry"
 
 ### batch:true
 
@@ -316,5 +341,53 @@ this.next('recordRewrite');
 ### code
 
 ```javascript
-this.end({outcome: this.verdicts, rewrites: result.accepted + ' of ' + result.judged + ' accepted'});
+if (result.repairCount) { this.rewriteItem = result.repairItem; this.rewriteCount = result.repairCount; this.next('repair'); }
+else this.end({outcome: this.verdicts, rewrites: result.accepted + ' of ' + result.judged + ' accepted'});
+```
+
+## repair
+
+### tier:"medium-retry"
+
+### batch:true
+
+### request
+
+```json
+{"taskKind": "goal-write", "temperature": 0, "maxTokens": 5000, "retryCut": false}
+```
+
+### calibrate
+
+```json
+{"format": "lines"}
+```
+
+### template
+
+```text
+${{rewrite.txt}}${rewriteItem}
+```
+
+### question
+
+```text
+${{rewrite.q.txt}}
+```
+
+### validate
+
+```javascript
+let v = result;
+if (typeof v === 'string') { const a = v.indexOf('{'), b = v.lastIndexOf('}'); try { v = JSON.parse(v.slice(a, b + 1)); } catch (e) { return 'not one JSON object'; } }
+if (!v || typeof v !== 'object' || Array.isArray(v)) return 'not one JSON object';
+for (let k = 1; k <= this.rewriteCount; k++) if (typeof v[String(k)] !== 'string' || !v[String(k)].trim()) return 'no circuit for goal ' + k;
+return true;
+```
+
+### code
+
+```javascript
+this.rewriteAnswer = result;
+this.next('check');
 ```

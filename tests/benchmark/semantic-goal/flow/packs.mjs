@@ -57,10 +57,23 @@ const GAP_TEXT = {fragment: 'holds no content word (a fragment)', 'no-verb': 'a 
 const checkerLines = (goal, ids) => [...new Map(checkComplete(goal).filter(f => ids.includes(f.wire)).map(f => [f.wire + f.gap, f])).values()]
   .map(f => `checker: ${f.wire} ${GAP_TEXT[f.gap] ?? f.gap}`).join('\n')
 
+// The most frequent causes of the judge's rejections of rewrites in batch b0002 (role 40, missing 31, type 14, form 10,
+// link 7, grammar 6), each with one wrong -> right example from the training rows of that batch, so the writer avoids
+// them up front. Training rows only, never eval texts.
+export const FREQUENT_FAULTS = `FREQUENT FAULTS (the judge rejected earlier rewrites for these; avoid them):
+1. role: a word put in the wrong role, or cut short. "tell me more": wrong recipient as theme "@g1 semantic-goal.task concept=\\"tell\\" agent=assistant theme=user"; right "@g1 semantic-goal.task concept=\\"tell\\" agent=assistant recipient=user ...". "their inventory turnover ratios": wrong property="turn"; right property="turnover" (the written word in base form, never shortened).
+2. missing: a said word or nuance dropped. "carbon brushes": wrong concept="carbon-brush" with no quantity; right concept="carbon-brush" quantity=several (a bare plural). "too far north and the commute would be longer": "too far north" must be on the wire it describes, not dropped.
+3. type: the goal type does not fit what is said. "the content now is amazing": wrong "@g1 semantic-goal.info concept=\\"amazing\\" ..."; right "@g1 semantic-goal.opinion concept=\\"amazing\\" ..." (a judgement is an opinion). "it's an older laptop": a stated fact is info, not opinion.
+4. form: a proper name as concept, or a misspelled word. "sintra sounds fun": wrong @q1 semantic-goal.query concept="Sintra"; right @q1 semantic-goal.query name="Sintra". "advancemet": write the corrected base form "advancement".
+5. link: given names only an info, constraint or attachment goal the request needs. "That was a great summary. Can you tell me more about the Civilization games?": wrong given=$g2 where g2 is the opinion about the summary; right: no given to an opinion.
+6. grammar: a clause read with the wrong function. "a product is even if either x or y is even": wrong polarity=asked (a yes-or-no question) on the "if" clause; right condition=$i2 with no polarity=asked (it is a condition).
+CONTENT WORDS. Every content word (noun, verb, adjective, adverb, name, number) of the part of the input a goal covers must be a value of that goal or of another goal of the row, in base form. A word you leave out on purpose (its meaning is given by the goal's type or an atom value) goes in the key "absorbed" of the answer object: {"1": "<circuit>", "absorbed": {"1": ["<word>"]}}.`
+
 // ---- the instructions (PREFIX: before the case, the same in every call) and the questions (QUESTION: after the case,
 // pworker's `### question`): the layout of today's prompts (local-wire-judge.mjs, fix-rejected.mjs), case first and the
 // question last; only the answer is compact (one line per request).
-const RULES = judgeRules(undefined, {complete: true})
+// SG_JUDGE_RULES: another rules file for the judge (rewrite-rejected.mjs: the training filter's judge-rules-filter.md)
+const RULES = judgeRules(process.env.SG_JUDGE_RULES || undefined, {complete: true})
 export const JUDGE_RULES_NAME = RULES.name
 export const PREFIX = {
   judge: `You check goal circuits of the semantic-goal layer, WIRE BY WIRE. The RULES of the form come first (the same in every call), then the session, then the goal circuits written for the input.
@@ -70,7 +83,7 @@ ${RULES.text}
 HOW TO CHECK. Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or "the X". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on its goal wire whether its given/depends links are right (cause link). Goals are judged each by itself. Then judge each goal as a whole: it is one goal of the input (not several merged, not a piece of one), and the input states or asks such a thing.
 
 `,
-  get rewrite() { return goalHead() + '\n' },
+  get rewrite() { return goalHead() + '\n' + FREQUENT_FAULTS + '\n\n' },
   where: `You read a user's message in a chat session and say what one word refers to.
 
 `,
@@ -88,7 +101,7 @@ cause is one of: ${CAUSES.join(', ')}.
 Examples, for one goal with wires g1 q1 q2: "g1 ok q1 reference q2 ok GOAL ok"; for two goals with wires g1 i1 and g1: "g1 type i1 ok GOAL ok | g1 ok GOAL none".
 `,
   rewrite: `
-Correct each circuit by itself, using the findings. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys, each corrected circuit as a string with its wires joined by \\n. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
+Correct each circuit by itself, using the findings. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys, each corrected circuit as a string with its wires joined by \\n; optionally the key "absorbed" with the content words you left out on purpose, per goal number. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
 `,
   where: `
 Answer with exactly one line:
@@ -157,7 +170,7 @@ CIRCUITS TO CORRECT:
 ${items.map((it, k) => `--- goal ${k + 1}
 ${shortText(it.sop)}
 findings of the judges and of the completeness check:
-${it.findings.map(f => `  ${f}`).join('\n')}${it.retry ? `\nyour earlier rewrite:\n${it.retry.rewrite}\nthe checker's findings on it (fix them): ${JSON.stringify(it.retry.form)}` : ''}`).join('\n')}
+${it.findings.map(f => `  ${f}`).join('\n')}${it.retry ? `\nyour earlier rewrite:\n${it.retry.rewrite}\n${it.retry.label ?? "the checker's findings on it (fix them)"}: ${JSON.stringify(it.retry.form)}` : ''}`).join('\n')}
 `
 
 const phrase = d => d.kind === 'reference' ? `the word «${d.word}»` : d.kind === 'definite' ? `the phrase with «${d.word}» ("the/this/that ${d.word}")`
@@ -217,6 +230,13 @@ export function parseJudge(answer, idsList) {
   return out
 }
 /** -> Map(goal index -> circuit) of the asked indexes, or null */
+/** The content words the writer left out on purpose, per goal (key "absorbed" of the rewrite answer): Map(index -> [word]). */
+export function parseAbsorbed(answer) {
+  let v = answer
+  if (typeof v === 'string') { const t = v.replace(/```\w*/gu, '').trim(), a = t.indexOf('{'), b = t.lastIndexOf('}'); try { v = JSON.parse(t.slice(a, b + 1)) } catch { return new Map() } }
+  const ab = v && typeof v === 'object' ? v.absorbed : null
+  return new Map(ab && typeof ab === 'object' ? Object.entries(ab).filter(([, w]) => Array.isArray(w)).map(([k, w]) => [Number(k) - 1, w.map(String)]) : [])
+}
 export function parseRewrite(answer, n) {
   let v = answer
   if (typeof v === 'string') {

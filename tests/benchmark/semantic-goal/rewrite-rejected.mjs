@@ -1,30 +1,25 @@
 // The goals of webmeet-dataset/semantic-goal/train that the DeepSeek filter rejected (column ds_verdicts, lib/train-filter.mjs;
 // docs/results/2026-12-08-train-ds-filter) go to a stronger LLM (owner rule: hard examples are never thrown away), and the
 // goals the filter did not judge are judged.
-//   node tests/benchmark/semantic-goal/rewrite-rejected.mjs batch [--limit 10] [--jobs 4] [--dry-run] [--rules f]
+//   node tests/benchmark/semantic-goal/rewrite-rejected.mjs batch [--limit 10] [--per-call 10] [--rounds 2] [--dry-run] [--rules f]
 //   node tests/benchmark/semantic-goal/rewrite-rejected.mjs status
-//   node tests/benchmark/semantic-goal/rewrite-rejected.mjs run [--size 100] [--jobs 8] [--commit] [--max-batches N]
+//   node tests/benchmark/semantic-goal/rewrite-rejected.mjs run [--size 100] [--per-call 10] [--commit] [--max-batches N]
 //     batches one after another until nothing is left (a batch that selects no row); --commit: after each batch, a commit
 //     in webmeet-dataset of semantic-goal/train and semantic-goal/verdicts (never pushed). Meant to run as a pworker job
-//     (pworker job run --purpose sop:semantic-train-judge -- node ... run --commit), waited for with pworker job wait.
+//     (pworker job run --purpose sop:semantic-train-goal -- node ... run --commit), waited for with pworker job wait.
 // Input: the rows of the filtered routes (R1-R5, R7); per goal column (the `typed` circuit first, as the hint data reads
 // it) its ds_verdicts entry: `rejected` with the hash of the goal as the row holds it now -> rewritten; no entry (or one
-// for an older circuit) -> judged only. A goal rejected as a whole (cause "goal merged|split|none") is not rewritten (the
-// rewrite prompt keeps the goal; splitting needs another prompt): it is recorded in the queue with that reason.
+// for an older circuit) -> judged (and rewritten when the judge rejects some wires). A goal never judged that breaks
+// case 30 (lib/train-filter.mjs) counts as rejected. A goal rejected as a whole (cause "goal merged|split|none") is not
+// rewritten (the rewrite prompt keeps the goal; splitting needs another prompt): it is recorded in the queue with that reason.
 // Order: rows with a goal of a rare type first, by their rarest type (RARE: opinion, acknowledgement, declaration,
 // constraint, commitment, profile, preference, suggestion, correction, intention), then the rest; within each, by the SHA-256 of the input. --limit counts rows.
-// Steps of a batch ($SOP_NLU_LOCAL_DATA/semantic-goal/rewrite-rejected/bNNNN/; an unfinished batch is continued first):
-//   round 0  one call per row to the virtual model `writer` (llm-engine.mjs; SOP_LLM_MODEL_WRITER) with the prompt of
-//            fix-rejected.mjs goals mode (the session, the input, each rejected goal with DeepSeek's cause and the
-//            completeness findings) plus FREQUENT_FAULTS (the 6 most frequent judge causes of b0002 with wrong -> right
-//            examples, and the content-word rule with "absorbed"); then the program checks before any judge call: schema
-//            and form, completeness, case 30 (lib/train-filter.mjs), content words of the goal's piece
-//            (lib/content-cover.mjs). A rewrite failing them goes straight back once, with the findings, to
-//            `writer-strong`; the rewrites that pass are judged: local-wire-judge.mjs wires (model `judge`, one verdict,
-//            completeness on, the filter rules judge-rules-filter.md), with the goals not judged yet.
-//   repairs  up to --rounds (default 2) repair rounds: a rewrite the judge rejected (or one still failing the checks)
-//            goes to `writer-strong` with the original, its rewrite and the judge's findings per wire, through the same
-//            checks, and is judged again. At most 3 judge calls per goal; then it is queued. Files rounds/r<N>-*.
+// A batch ($SOP_NLU_LOCAL_DATA/semantic-goal/rewrite-rejected/bNNNN/; an unfinished batch is continued first) runs the rows
+// through the workflow workflows/pworker/sg-goal.md (tests/benchmark/semantic-goal/flow/engine.mjs, option cloud: the
+// virtual models judge, writer and writer-strong of pworker, about --per-call rows per model call, several calls at
+// once; the description of the steps is in the workflow file): rewrite with the cause, program checks (form and
+// completeness, case 30, dropped content words) before any judge call, one verdict of the judge, up to --rounds repair
+// rounds with the judge's findings per wire. The judge rules are the filter's (judge-rules-filter.md).
 //   store    (not with --dry-run) in the row itself, files re-read just before writing:
 //            accepted rewrite: the goal column holds the rewrite (its `typed` entry is removed), the original goes to the
 //              column `replaced_goals` (JSON {"goalN": [{sop, typed?, cause, date, by}]}), `fixed` names the column,
@@ -34,14 +29,14 @@
 //            rewrite rejected again, failing the checks or unanswered: the row is unchanged (the original stays, marked
 //              rejected); the attempt goes to the queue;
 //            goal judged only: ds_verdicts of the column {verdict, sop, cause?, rules, judge, by: "rewrite-rejected judge"}.
-//   attempts every goal handled gets a line in attempts.jsonl (append-only); queue.json lists the goals still rejected
-//            (rejected again, failed checks, goal-level, no answer) with all their attempts. Never dropped.
+//   attempts every goal handled gets a line in attempts.jsonl (append-only), with its rounds; queue.json lists the goals
+//            still rejected (rejected again, failed checks, goal-level, no answer) with all their attempts. Never dropped.
 // --dry-run: verdicts go to a scratch store, the work folder is <work>/dry-run/, the dataset is not written.
-// Calls: SOP_LLM_URL (default http://127.0.0.1:18080/u/qwen), purpose sop:semantic-train-judge, priority 50; the engine that
-// answered (x-pworker-upstream) names the writer and the judge.
+// Calls: pworker (purpose sop:semantic-train-goal), the virtual models through SOP_LLM_URL's upstream (default
+// http://127.0.0.1:18080/u/qwen: the model name selects the pool); the engine that answered (x-pworker-upstream) names the
+// writer and the judge.
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {spawn} from 'node:child_process'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
@@ -62,18 +57,17 @@ if (main) Object.assign(process.env, LLM_ENV)
 
 const {readCsv} = await import('../syntax/lib.mjs')
 const {SG_TRAIN, trainingOnly} = await import('../../../lib/dataset-paths.mjs')
-const {DS_COLUMN, CASE30_CAUSE, case30Finding, dsVerdicts, filtered, goalColumns, shownReplyStandIns, sopHash} = await import('../../../lib/train-filter.mjs')
-const {parseGoalCircuit} = await import('../../../lib/semantic-goal.mjs')
-const {droppedFinding, droppedWords} = await import('../../../lib/content-cover.mjs')
-const {allFindings, completeness, gapLine, goalPrompt, llm, parseRewrites, rewriteProblem} = await import('./fix-rejected.mjs')
+const {DS_COLUMN, CASE30_CAUSE, dsVerdicts, filtered, goalColumns, shownReplyStandIns, sopHash} = await import('../../../lib/train-filter.mjs')
+const {parseGoalCircuit, goalCore} = await import('../../../lib/semantic-goal.mjs')
 const {judgeRules} = await import('./judge-rules.mjs')
-const {readJudged} = await import('./judged-store.mjs')
 const {QWEN, engineLabel, engineOfLabel, enginesOf, mergeEngines, writerOf} = await import('../llm-engine.mjs')
 
 // rare goal types, rarest first (a row's rank is that of its rarest goal type)
 export const RARE = ['opinion', 'acknowledgement', 'declaration', 'constraint', 'commitment', 'profile', 'preference', 'suggestion', 'correction', 'intention']
 export const RULES_FILE = named.rules ? resolve(named.rules) : join(here, 'judge-rules-filter.md')
 export const RULES = judgeRules(RULES_FILE, {complete: true}).name
+// the workflow's judge (flow/packs.mjs) reads the same rules (set before it is loaded)
+process.env.SG_JUDGE_RULES = RULES_FILE
 const sha = t => createHash('sha256').update(t).digest('hex')
 const textKey = (context, input) => JSON.stringify([context ?? '', input])
 const goalKeyOf = (context, input, col, sop) => JSON.stringify([context ?? '', input, col, sopHash(sop)])
@@ -86,10 +80,6 @@ const quote = v => /[",\n\r]/u.test(v) ? `"${v.replace(/"/gu, '""')}"` : v
 const csvFiles = dir => !existsSync(dir) ? [] : readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? csvFiles(p) : f.endsWith('.csv') ? [p] : [] })
 const headType = sop => { try { return parseGoalCircuit(sop)[0]?.type?.replace('semantic-goal.', '') ?? null } catch { return null } }
 const isGoalLevel = cause => /^goal\b/u.test(cause ?? '')
-async function pool(items, jobs, fn) {
-  let next = 0
-  await Promise.all(Array.from({length: Math.min(jobs, items.length)}, async () => { while (next < items.length) { const k = next++; await fn(items[k], k) } }))
-}
 
 // ---- reading the rows
 /** Every row of the training files: [{file, cells: {column: value}}] */
@@ -122,70 +112,10 @@ export function units(rows, done = new Set()) {
   const out = rows.map(r => unitOf(r, done)).filter(Boolean)
   return out.sort((a, b) => ((a.rank ?? RARE.length) - (b.rank ?? RARE.length)) || (sha(a.input + '\0' + a.context) < sha(b.input + '\0' + b.context) ? -1 : 1))
 }
+const keyOf = (u, g) => goalKeyOf(u.context, u.input, g.col, g.sop)
 const attemptedKeys = () => new Set(jsonl(join(WORK, 'attempts.jsonl')).map(a => `${a.kind}|${a.key}`))
 
 // ---- rewriting
-// The most frequent causes of the judge's rejections of rewrites in batch b0002 (role 40, missing 31, type 14, form 10,
-// link 7, grammar 6), each with one wrong -> right example from the training rows of that batch, so the writer avoids
-// them up front. Training rows only, never eval texts.
-export const FREQUENT_FAULTS = `FREQUENT FAULTS (the judge rejected earlier rewrites for these; avoid them):
-1. role: a word put in the wrong role, or cut short. "tell me more": wrong recipient as theme "@g1 semantic-goal.task concept=\\"tell\\" agent=assistant theme=user"; right "@g1 semantic-goal.task concept=\\"tell\\" agent=assistant recipient=user ...". "their inventory turnover ratios": wrong property="turn"; right property="turnover" (the written word in base form, never shortened).
-2. missing: a said word or nuance dropped. "carbon brushes": wrong concept="carbon-brush" with no quantity; right concept="carbon-brush" quantity=several (a bare plural). "too far north and the commute would be longer": "too far north" must be on the wire it describes, not dropped.
-3. type: the goal type does not fit what is said. "the content now is amazing": wrong "@g1 semantic-goal.info concept=\\"amazing\\" ..."; right "@g1 semantic-goal.opinion concept=\\"amazing\\" ..." (a judgement is an opinion). "it's an older laptop": a stated fact is info, not opinion.
-4. form: a proper name as concept, or a misspelled word. "sintra sounds fun": wrong @q1 semantic-goal.query concept="Sintra"; right @q1 semantic-goal.query name="Sintra". "advancemet": write the corrected base form "advancement".
-5. link: given names only an info, constraint or attachment goal the request needs. "That was a great summary. Can you tell me more about the Civilization games?": wrong given=$g2 where g2 is the opinion about the summary; right: no given to an opinion.
-6. grammar: a clause read with the wrong function. "a product is even if either x or y is even": wrong polarity=asked (a yes-or-no question) on the "if" clause; right condition=$i2 with no polarity=asked (it is a condition).
-CONTENT WORDS. Every content word (noun, verb, adjective, adverb, name, number) of the part of the input a goal covers must be a value of that goal or of another goal of the row, in base form. A word you leave out on purpose (its meaning is given by the goal's type or an atom value) goes in "absorbed": {"goal": <number>, "circuit": "...", "absorbed": ["<word>"]}.`
-const findingsOf = g => [`${g.cause} (${g.cause === CASE30_CAUSE ? 'program check' : 'DeepSeek judge'})`, ...completeness(g.sop, {all: true}).map(gapLine)]
-/** The goals of the row with a rewrite in place of its column, and the column's index. */
-const rowGoals = (u, col, sop) => { const gs = u.goals ?? [...u.rejected, ...u.unjudged, ...u.goalLevel]; const goals = gs.map(g => g.col === col ? sop : g.sop); const i = gs.findIndex(g => g.col === col); return i < 0 ? {goals: [...goals, sop], goal: goals.length} : {goals, goal: i} }
-/** The program checks of a rewrite before any judge call: form and completeness (fix-rejected.mjs), case 30, then the
- * content words of its piece (lib/content-cover.mjs). -> findings [] when it passes. */
-export function checksOf(u, col, sop, absorbed = []) {
-  const f = allFindings(sop); if (f.length) return f
-  const c = case30Finding(u.context, u.input, sop); if (c) return [{code: 'case-30', message: c}]
-  const d = droppedFinding({context: u.context, input: u.input, ...rowGoals(u, col, sop), absorbed}); if (d) return [{code: 'content-word-dropped', message: d}]
-  return []
-}
-/** The final problem of a rewrite after its bounce: rewriteProblem (form, completeness, unchanged, type changed), case30, dropped. */
-function problemOf(u, item, col, rw) {
-  return rewriteProblem(item, rw.sop) ?? (shownReplyStandIns(u.context, u.input, rw.sop).length ? 'case30' : null) ??
-    (droppedWords({context: u.context, input: u.input, ...rowGoals(u, col, rw.sop), absorbed: rw.absorbed ?? []}).length ? 'dropped' : null)
-}
-/**
- * One writing round for some rejected goals of a unit. entries: [{g, previous?: {rewrite, findings, label}}] (round 0:
- * no previous; a repair round: the earlier rewrite and the judge's findings on it). The answer goes through the program
- * checks; a rewrite failing them goes straight back once (writer-strong) with the findings, without a judge call.
- * -> [{col, original, rewrite, writer, bounced, problem, absorbed, findings}]
- */
-export async function writeRound(u, call, entries, {role = 'writer'} = {}) {
-  if (!entries.length) return []
-  const items = entries.map(e => ({sop: e.g.sop, findings: findingsOf(e.g)}))
-  const prev = new Map(entries.flatMap((e, k) => e.previous ? [[k, {rewrite: e.previous.rewrite, form: e.previous.findings, label: e.previous.label}]] : []))
-  const row = {context: u.context, input: u.input}
-  const a = await call(goalPrompt(row, items, prev.size ? prev : null, FREQUENT_FAULTS), {maxTokens: 3000, kind: 'goal-write', role})
-  const got = a ? parseRewrites(a.content, items.length, a.engine) : new Map()
-  const bounce = new Map()
-  for (const [k, rw] of got) { const form = checksOf(u, entries[k].g.col, rw.sop, rw.absorbed); if (form.length) bounce.set(k, {rewrite: rw.sop, form, label: "the program checks' findings on it (fix them; no judge has seen it)"}) }
-  if (bounce.size) {
-    const b = await call(goalPrompt(row, items, bounce, FREQUENT_FAULTS), {maxTokens: 3000, kind: 'goal-write', role: 'writer-retry'})
-    const again = b ? parseRewrites(b.content, items.length, b.engine) : new Map()
-    for (const k of bounce.keys()) if (again.has(k)) got.set(k, again.get(k))
-  }
-  return entries.map(({g}, k) => {
-    const rw = got.get(k)
-    if (!rw) return {col: g.col, original: g.sop, rewrite: null, writer: a?.engine ?? null, bounced: bounce.has(k), problem: a ? 'noAnswer' : 'noCall', findings: null}
-    const problem = problemOf(u, items[k], g.col, rw)
-    return {col: g.col, original: g.sop, rewrite: rw.sop, writer: rw.engine, bounced: bounce.has(k), problem, absorbed: rw.absorbed ?? [],
-      findings: problem ? checksOf(u, g.col, rw.sop, rw.absorbed).map(f => f.message ?? JSON.stringify(f)) : null}
-  })
-}
-/** Round 0 of a unit (kept for callers of the first version). */
-export const rewriteUnit = (u, call) => writeRound(u, call, u.rejected.map(g => ({g})))
-/** The judge's findings on a rejected circuit: lines "<wire> wrong <cause> «words» why (judge)". */
-export const judgeFindings = v => [...(v.wires ?? []).filter(w => w.ok === false).map(w => `${w.id} wrong ${w.cause ?? 'other'}${w.words ? ` «${w.words}»` : ''}${w.why ? ' ' + w.why : ''} (judge)`),
-  ...(v.goal_ok === false ? [`GOAL wrong ${v.goal_cause ?? 'other'} (judge)`] : []), ...(v.note && !(v.wires ?? []).some(w => w.ok === false) ? [`${v.note} (judge)`] : [])]
-
 // ---- storing in the rows
 const REWRITE_JUDGE = writer => `qwen4-35b-a3b (local, wire by wire, rewrite by ${enginesOf(writer).join('+')})`
 /** Applies the outcomes to one row's cells (a copy). outcome: {accepted: [{col, original, rewrite, writer, judge, cause, typed}], judged: [{col, sop, verdict, cause, judge}]} */
@@ -241,15 +171,6 @@ export function storeChanges(changes, opts = {}) {
 }
 
 // ---- a batch
-function run(argv, {logFile, env = {}} = {}) {
-  return new Promise((ok, no) => {
-    const child = spawn(process.execPath, ['--max-old-space-size=6000', ...argv], {stdio: ['ignore', 'pipe', 'pipe'], env: {...process.env, ...env}})
-    let out = ''
-    const append = d => { out += d; if (logFile) writeFileSync(logFile, d, {flag: 'a'}) }
-    child.stdout.on('data', append); child.stderr.on('data', append)
-    child.on('exit', code => code === 0 ? ok(out) : no(Error(`${argv[0]} ended with ${code}${logFile ? '; see ' + logFile : ''}`)))
-  })
-}
 const batchName = n => 'b' + String(n).padStart(4, '0')
 function nextBatch() {
   mkdirSync(WORK, {recursive: true})
@@ -258,7 +179,7 @@ function nextBatch() {
   return open ? {n: Number(open.slice(1)), resumed: true} : {n: ds.length ? Number(ds.at(-1).slice(1)) + 1 : 1, resumed: false}
 }
 
-export async function batch({limit = 10, jobs = 4, root = SG_TRAIN, judgeScript = join(here, 'local-wire-judge.mjs')} = {}) {
+export async function batch({limit = 10, root = SG_TRAIN, perCall = 10, client = null} = {}) {
   const {n, resumed} = nextBatch(), name = batchName(n), dir = join(WORK, name), logs = join(dir, 'logs')
   mkdirSync(logs, {recursive: true})
   const run_ = `${new Date().toISOString().slice(0, 10)}-rewrite-rejected-${name}${DRY ? '-dry' : ''}`
@@ -272,106 +193,70 @@ export async function batch({limit = 10, jobs = 4, root = SG_TRAIN, judgeScript 
   }
   const us = jsonl(unitsFile)
   log(`${name}${resumed ? ' (continued)' : ''}: ${us.length} rows (${us.filter(u => u.rare).length} with a rare type), ${us.reduce((s, u) => s + u.rejected.length, 0)} rejected goals, ${us.reduce((s, u) => s + u.unjudged.length, 0)} not judged, ${us.reduce((s, u) => s + u.goalLevel.length, 0)} rejected as a whole; run ${meta.run}${DRY ? ' [dry run]' : ''}`)
-  // rounds: round 0 writes every rejected goal (writer); the rewrites failing the program checks go straight back once
-  // (writer-strong) without a judge call; the rest are judged (with, in round 0, the goals not judged yet). A rewrite the
-  // judge rejects, or one still failing the checks, gets a repair round: the writer (writer-strong) sees the original, its
-  // rewrite and the judge's (or the checks') findings per wire. Up to ROUNDS repair rounds: at most ROUNDS + 1 judge
-  // calls per goal; then it is queued. Each round is kept in rounds/r<N>-writes.jsonl and rounds/r<N>-judged.json, so a
-  // stopped batch continues where it was.
-  const ROUNDS = Number(named.rounds ?? 2), roundsDir = join(dir, 'rounds')
-  mkdirSync(roundsDir, {recursive: true})
-  const {call} = llm({maxUsd: 0})
-  const unitBy = new Map(us.map(u => [textKey(u.context, u.input), u]))
-  const verdict = new Map(), inputs = new Set(us.map(u => u.input))
-  const loadVerdicts = () => { verdict.clear(); if (inputs.size) for (const r of readJudged({kind: 'goal', inputs})) if (r.rules === RULES && !r.appeal) verdict.set(JSON.stringify([r.context ?? '', r.input, r.sop]), r) }
-  const vOf = (context, input, sop) => verdict.get(JSON.stringify([context ?? '', input, sop])) ?? null
-  const history = new Map(), final = new Map()   // goal key -> [round entries]; goal key -> the accepted rewrite
-  const keyOf = (u, g) => goalKeyOf(u.context, u.input, g.col, g.sop)
-  let pending = us.flatMap(u => u.rejected.map(g => ({u, g})))
-  meta.rounds = []
-  for (let r = 0; r <= ROUNDS && (pending.length || r === 0); r++) {
-    const wFile = join(roundsDir, `r${r}-writes.jsonl`), t0 = Date.now()
-    if (!existsSync(wFile)) {
-      const byUnit = new Map()
-      for (const p of pending) { const k = textKey(p.u.context, p.u.input); if (!byUnit.has(k)) byUnit.set(k, {u: p.u, list: []}); byUnit.get(k).list.push(p) }
-      const out = []
-      await pool([...byUnit.values()], jobs, async ({u, list}) => {
-        for (const x of await writeRound(u, call, list.map(p => ({g: p.g, previous: p.previous})), {role: r ? 'writer-retry' : 'writer'})) out.push({context: u.context, input: u.input, round: r, ...x})
-      })
-      writeJsonl(wFile, out)
-    }
-    const writes = jsonl(wFile), passed = writes.filter(w => w.rewrite && !w.problem)
-    // judge the rewrites that passed the checks (and in round 0 the goals not judged yet)
-    const byRow = new Map(), put = (c, i, sop) => { const k = textKey(c, i); if (!byRow.has(k)) byRow.set(k, {context: c, input: i, goals: []}); byRow.get(k).goals.push(sop) }
-    for (const w of passed) put(w.context, w.input, w.rewrite)
-    if (r === 0) for (const u of us) for (const g of u.unjudged) put(u.context, u.input, g.sop)
-    const jFile = join(roundsDir, `r${r}-judged.json`)
-    if (byRow.size && !existsSync(jFile)) {
-      const judgeIn = join(roundsDir, `r${r}-judge-goals.jsonl`), t1 = Date.now()
-      writeJsonl(judgeIn, [...byRow.values()])
-      const o = await run([judgeScript, 'wires', judgeIn, meta.run, '--completeness', 'on', '--rules', RULES_FILE, '--source', `rewrite-rejected ${name} round ${r}`, '--jobs', String(jobs)],
-        {logFile: join(logs, `judge-r${r}.log`), env: {...LLM_ENV, ...(DRY ? {SEMANTIC_GOAL_JUDGED: process.env.SEMANTIC_GOAL_JUDGED} : {})}})
-      writeJson(jFile, {seconds: +((Date.now() - t1) / 1000).toFixed(1), goals: [...byRow.values()].reduce((s, x) => s + x.goals.length, 0), out: /wires: .*/u.exec(o)?.[0] ?? null})
-    }
-    loadVerdicts()
-    const next = [], stat = {round: r, written: writes.length, failedChecks: writes.filter(w => w.rewrite && w.problem).length, noAnswer: writes.filter(w => !w.rewrite).length,
-      bounced: writes.filter(w => w.bounced).length, judged: passed.length, accepted: 0, rejected: 0, notJudged: 0, judges: {}}
-    for (const w of writes) {
-      const u = unitBy.get(textKey(w.context, w.input)), g = u.rejected.find(x => x.col === w.col), key = keyOf(u, g)
-      if (!history.has(key)) history.set(key, [])
-      const e = {round: r, rewrite: w.rewrite, writer: w.writer, bounced: w.bounced, problem: w.problem ?? null, absorbed: w.absorbed?.length ? w.absorbed : undefined}
-      history.get(key).push(e)
-      if (!w.rewrite || w.problem) {
-        if (r < ROUNDS) next.push({u, g, previous: w.rewrite ? {rewrite: w.rewrite, findings: w.findings ?? [w.problem], label: "the program checks' findings on it (fix them)"} : undefined})
-        continue
-      }
-      const v = vOf(w.context, w.input, w.rewrite), judge = v ? engineOfLabel(v.judge) ?? QWEN : null
-      Object.assign(e, {verdict: v?.verdict ?? 'incomplete', judge, note: v?.note ?? null})
-      if (judge) stat.judges[judge] = (stat.judges[judge] ?? 0) + 1
-      if (v?.verdict === 'accepted') { stat.accepted++; final.set(key, {round: r, rewrite: w.rewrite, writer: w.writer, judge}) }
-      else if (v?.verdict === 'rejected') {
-        stat.rejected++
-        if (r < ROUNDS) next.push({u, g, previous: {rewrite: w.rewrite, findings: judgeFindings(v), label: "the judge's findings on it (fix exactly these wires; keep the wires the judge did not name)"}})
-      } else stat.notJudged++
-    }
-    stat.seconds = +((Date.now() - t0) / 1000).toFixed(1)
-    meta.rounds.push(stat)
-    writeJson(join(dir, 'meta.json'), meta)
-    log(`${name} round ${r}: ${JSON.stringify(stat)}`)
-    pending = next
-  }
+  // the goals go through the workflow sg-goal.md (flow/engine.mjs, the virtual models of pworker, about --per-call rows
+  // per model call): the rejected goals straight to rewrite (with the DeepSeek or case-30 cause), the goals not judged yet
+  // to the judge; program checks before every judge call; up to --rounds repair rounds with the judge's findings
+  const ROUNDS = Number(named.rounds ?? 2)
+  const {Flow} = await import('./flow/engine.mjs')
+  const rows = us.map(u => ({context: u.context, input: u.input, goals: u.unjudged.map(g => g.sop), rejected: u.rejected.map(g => ({sop: g.sop, cause: g.cause})),
+    allGoals: (u.goals ?? [...u.rejected, ...u.unjudged, ...u.goalLevel]).map(g => g.sop)}))
+  const flow = new Flow({run: meta.run, source: `rewrite-rejected ${name}`, dir, size: Number(named['per-call'] ?? perCall), priority: process.env.SOP_LLM_PRIORITY ?? 'low', cloud: true, rounds: ROUNDS,
+    rewriteIncomplete: false, ...(client ? {client} : {})})
+  const t0 = Date.now()
+  try { await flow.runRows(rows) } finally { await flow.close() }
+  meta.flow = {seconds: +((Date.now() - t0) / 1000).toFixed(1), counts: flow.counts, stats: flow.stats(), calls: flow.client.tracker?.calls ?? null}
+  writeJson(join(dir, 'meta.json'), meta)
+  log(`${name} flow: ${meta.flow.seconds} s, ${JSON.stringify(flow.counts.fixes.goals)}`)
+  const itemOf = new Map([...flow.items.values()].filter(it => it.kind === 'row').map(it => [it.row, it]))
+  const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
+  const goalOf = (u, k, sop) => itemOf.get(rows[k])?.goals.find(g => g.core === coreOf(sop)) ?? null
   // outcomes per row, attempts
   const date = new Date().toISOString().slice(0, 10), attempts = [], changes = new Map(), counts = {rows: us.length, rewritten: 0, accepted: 0, acceptedByRound: Array(ROUNDS + 1).fill(0), judgeCalls: 0,
-    rejectedAgain: 0, incomplete: 0, failedChecks: 0, noAnswer: 0, goalLevel: 0, judgedOnly: 0, judgedAccepted: 0, judgedRejected: 0, judgedIncomplete: 0, judges: {}, writers: {}}
+    rejectedAgain: 0, incomplete: 0, failedChecks: 0, noAnswer: 0, goalLevel: 0, judgedOnly: 0, judgedAccepted: 0, judgedRejected: 0, judgedIncomplete: 0, judgedRewritten: 0, judges: {}, writers: {}, failedChecksBy: {}}
   const add = (u, o) => { if (!changes.has(u.file)) changes.set(u.file, new Map()); const m = changes.get(u.file), k = textKey(u.context, u.input); const e = m.get(k) ?? {accepted: [], judged: []}; e.accepted.push(...(o.accepted ?? [])); e.judged.push(...(o.judged ?? [])); m.set(k, e) }
-  for (const u of us) {
+  /** The rewrite outcome of a workflow goal: {outcome, fin, last, h}. */
+  const rewriteOutcome = fg => {
+    const h = fg?.rounds ?? [], last = h.at(-1), fin = fg?.acceptedRound != null ? h.find(e => e.verdict === 'accepted') : null
+    const outcome = fin ? 'accepted' : last && fg.problem == null ? (last.verdict === 'rejected' ? 'rejectedAgain' : 'notJudged') : fg?.problem ?? 'noAnswer'
+    return {outcome, fin, last, h}
+  }
+  const tally = (fg, {outcome, fin, last, h}) => {
+    counts.judgeCalls += h.length
+    if (h.length) counts.rewritten++
+    const k = outcome === 'accepted' ? 'accepted' : outcome === 'rejectedAgain' ? 'rejectedAgain' : outcome === 'notJudged' ? 'incomplete' : outcome === 'noAnswer' ? 'noAnswer' : 'failedChecks'
+    counts[k]++
+    if (k === 'failedChecks') counts.failedChecksBy[outcome] = (counts.failedChecksBy[outcome] ?? 0) + 1
+    for (const e of h) { if (e.writer) counts.writers[e.writer] = (counts.writers[e.writer] ?? 0) + 1; if (e.judge) counts.judges[e.judge] = (counts.judges[e.judge] ?? 0) + 1 }
+    if (fin) counts.acceptedByRound[fin.round]++
+  }
+  us.forEach((u, k) => {
     for (const g of u.rejected) {
-      const key = keyOf(u, g), h = history.get(key) ?? [], last = h.at(-1), fin = final.get(key)
-      const base = {key, date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, cause: g.cause, kind: 'rewrite'}
-      counts.judgeCalls += h.filter(e => e.verdict).length
-      if (h.some(e => e.rewrite && !e.problem)) counts.rewritten++
-      const outcome = fin ? 'accepted' : !last ? 'noAnswer' : last.verdict === 'rejected' ? 'rejectedAgain' : last.verdict ? 'notJudged' : last.rewrite ? last.problem : 'noAnswer'
-      counts[outcome === 'accepted' ? 'accepted' : outcome === 'rejectedAgain' ? 'rejectedAgain' : outcome === 'notJudged' ? 'incomplete' : outcome === 'noAnswer' || outcome === 'noCall' ? 'noAnswer' : 'failedChecks']++
-      const shown = fin ?? last ?? {}
-      if (shown.writer) counts.writers[shown.writer] = (counts.writers[shown.writer] ?? 0) + 1
-      if (shown.judge) counts.judges[shown.judge] = (counts.judges[shown.judge] ?? 0) + 1
-      if (fin) counts.acceptedByRound[fin.round]++
-      attempts.push({...base, rewrite: shown.rewrite ?? null, writer: shown.writer ?? null, outcome, judge: shown.judge ?? null, note: fin ? null : last?.note ?? null, acceptedRound: fin?.round ?? null, rounds: h})
-      if (fin) add(u, {accepted: [{col: g.col, rewrite: fin.rewrite, writer: fin.writer, judge: fin.judge, cause: g.cause}]})
+      const fg = goalOf(u, k, g.sop), r = rewriteOutcome(fg)
+      tally(fg, r)
+      attempts.push({key: keyOf(u, g), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, cause: g.cause, kind: 'rewrite',
+        rewrite: r.fin?.rewrite ?? r.last?.rewrite ?? fg?.lastRewrite ?? null, writer: r.fin?.writer ?? r.last?.writer ?? null, outcome: r.outcome, judge: r.fin?.judge ?? r.last?.judge ?? null,
+        note: r.fin ? null : r.last?.note ?? null, acceptedRound: r.fin?.round ?? null, absorbed: fg?.fix?.absorbed, rounds: r.h})
+      if (r.fin) add(u, {accepted: [{col: g.col, rewrite: r.fin.rewrite, writer: r.fin.writer, judge: r.fin.judge, cause: g.cause}]})
     }
     for (const g of u.goalLevel) {
       counts.goalLevel++
-      attempts.push({key: goalKeyOf(u.context, u.input, g.col, g.sop), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, cause: g.cause, kind: 'rewrite', outcome: 'goalLevel'})
+      attempts.push({key: keyOf(u, g), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, cause: g.cause, kind: 'rewrite', outcome: 'goalLevel'})
     }
     for (const g of u.unjudged) {
       counts.judgedOnly++
-      const v = vOf(u.context, u.input, g.sop), judge = v ? engineOfLabel(v.judge) ?? QWEN : null
+      const fg = goalOf(u, k, g.sop), v = fg?.verdict ?? null, judge = v ? engineOfLabel(v.judge) ?? QWEN : null
       const verdict = v?.verdict ?? 'incomplete'
       counts[verdict === 'accepted' ? 'judgedAccepted' : verdict === 'rejected' ? 'judgedRejected' : 'judgedIncomplete']++
-      attempts.push({key: goalKeyOf(u.context, u.input, g.col, g.sop), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, kind: 'judge', outcome: verdict, judge, note: v?.note ?? null})
-      if (verdict !== 'incomplete') add(u, {judged: [{col: g.col, sop: g.sop, verdict, cause: v.note ?? v.grade, judge}]})
+      if (judge) counts.judges[judge] = (counts.judges[judge] ?? 0) + 1
+      // a goal judged here and rejected on some wires is rewritten in the same workflow (then counted with the rewrites)
+      const r = fg?.findings && verdict === 'rejected' ? rewriteOutcome(fg) : null
+      if (r) { counts.judgedRewritten++; tally(fg, r) }
+      attempts.push({key: keyOf(u, g), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, kind: 'judge', outcome: verdict, judge, note: v?.note ?? null,
+        ...(r ? {rewriteOutcome: r.outcome, rewrite: r.fin?.rewrite ?? r.last?.rewrite ?? null, acceptedRound: r.fin?.round ?? null, rounds: r.h} : {})})
+      if (r?.fin) add(u, {accepted: [{col: g.col, rewrite: r.fin.rewrite, writer: r.fin.writer, judge: r.fin.judge, cause: v.note ?? v.grade}]})
+      else if (verdict !== 'incomplete') add(u, {judged: [{col: g.col, sop: g.sop, verdict, cause: v.note ?? v.grade, judge}]})
     }
-  }
+  })
   meta.store = {...counts, rowsChanged: DRY ? 0 : storeChanges(changes, {date}), dryRun: DRY, rowsThatWouldChange: [...changes.values()].reduce((s, m) => s + m.size, 0)}
   writeJsonl(join(dir, 'attempts.jsonl'), attempts)
   if (!existsSync(join(dir, 'done.json'))) for (const a of attempts) appendFileSync(join(WORK, 'attempts.jsonl'), JSON.stringify(a) + '\n')
@@ -429,16 +314,16 @@ async function commitBatch(meta) {
 
 if (main) {
   const step = words[0]
-  if (step === 'batch') await batch({limit: Number(named.limit ?? 10), jobs: Number(named.jobs ?? 4)})
+  if (step === 'batch') await batch({limit: Number(named.limit ?? 10), perCall: Number(named['per-call'] ?? 10)})
   else if (step === 'run') {
     const max = Number(named['max-batches'] ?? Infinity)
     for (let k = 0; k < max; k++) {
-      const meta = await batch({limit: Number(named.size ?? 100), jobs: Number(named.jobs ?? 8)})
+      const meta = await batch({limit: Number(named.size ?? 100), perCall: Number(named['per-call'] ?? 10)})
       if (named.commit && !DRY && meta.store.rows) log(`commit: ${await commitBatch(meta) ? 'made' : 'nothing to commit'}`)
       if (!meta.store.rows) break
     }
     console.log(JSON.stringify(status(), null, 1))
   }
   else if (step === 'status') console.log(JSON.stringify(status(), null, 1))
-  else { console.error('Usage: rewrite-rejected.mjs batch [--limit 10] [--jobs 4] [--dry-run] [--rules f] | status'); process.exit(2) }
+  else { console.error('Usage: rewrite-rejected.mjs batch [--limit 10] [--per-call 10] [--rounds 2] [--dry-run] [--rules f] | run [--size 100] [--commit] [--max-batches N] | status'); process.exit(2) }
 }

@@ -15,13 +15,15 @@ import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey, finalGoals, LOCAL_JUDGE} from '../judged-store.mjs'
 import {REF_RULES} from '../judge-rules.mjs'
 import {REF_FIX_RULES, QWEN_FIX_JUDGE, allFindings, candidatesOf, completeness, findingsOf, fixEntry, formFindings, gapLine, inferredOf, rulesAnswers} from '../fix-rejected.mjs'
-import {QWEN, engineLabel, mergeEngines, modelFor, roleOfKind} from '../../llm-engine.mjs'
+import {QWEN, engineLabel, engineOfLabel, mergeEngines, modelFor, roleOfKind} from '../../llm-engine.mjs'
 import {httpFetch} from '../../../../../external/Ploinky-Worker/lib/http-fetch.mjs'
 import {engineTracker, trackingClient, upstreamInBody} from './engine-tracker.mjs'
-import {JUDGE_RULES_NAME, chooseItem, judgeItem, ownIds, parseChoose, parseJudge, parseRewrite, parseRight, parseWhere, rewriteItem, rightItem, whereItem, writePrompts} from './packs.mjs'
+import {case30Finding, shownReplyStandIns} from '../../../../lib/train-filter.mjs'
+import {droppedFinding, droppedWords} from '../../../../lib/content-cover.mjs'
+import {JUDGE_RULES_NAME, chooseItem, judgeItem, ownIds, parseAbsorbed, parseChoose, parseJudge, parseRewrite, parseRight, parseWhere, rewriteItem, rightItem, whereItem, writePrompts} from './packs.mjs'
 
 const flowDir = new URL('../../../../workflows/pworker/', import.meta.url).pathname
-export const PROMPTS = join(LOCAL_DATA, 'semantic-goal/train-flow/prompts')
+export const PROMPTS = join(LOCAL_DATA, 'semantic-goal/train-flow/prompts', JUDGE_RULES_NAME.replace('judge-rules ', ''))
 export const PACKED_JUDGE = `${LOCAL_JUDGE}, batched, one line per request`
 export const PACKED_FIX_JUDGE = `${QWEN_FIX_JUDGE}, batched`
 const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
@@ -33,7 +35,8 @@ const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = engineTracker()} = {}) {
   const add = o => virtualModel({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}})
   const wrap = c => ({...c, chat: o => c.chat(add(o)), json: o => c.json(add(o)), with: t => wrap(c.with(t))})
-  const transport = process.env.NODE_TEST_CONTEXT ? {} : {fetchImpl: upstreamInBody(httpFetch), autostart: process.env.PWORKER_AUTOSTART !== '0'}
+  const transport = process.env.NODE_TEST_CONTEXT && !process.env.PWORKER_URL ? {} :   // a test reaches a model only through its own stub (PWORKER_URL)
+    {fetchImpl: upstreamInBody(httpFetch), autostart: !process.env.NODE_TEST_CONTEXT && process.env.PWORKER_AUTOSTART !== '0'}
   return withTracker(wrap(createPworkerClient({purpose, priority, client: 'train-flow', ...transport})), tracker)
 }
 /** The virtual model a workflow call asks for (llm-engine.mjs modelFor), by its phase's taskKind: goal-judge and ref-judge
@@ -61,7 +64,12 @@ export const PURPOSE = {goal: 'sop:semantic-train-goal', ref: 'sop:semantic-trai
 /** The batching of the three tiers of the workflows (judge: small, rewrite: medium, reference questions: tiny); the model limits keep a call
  * inside the 16384-token context of a Qwen slot with its instructions (judge 3.1k tokens, rewrite 10k, references 0.2k). size null (the
  * default): pworker calibrates the size of each phase (its `calibrate` block); a number: that many requests per call, calibration off. */
-export function batchingConfig(size, {affinity = false, cache = null, batched = ['small', 'tiny']} = {}) {
+export function batchingConfig(size, {affinity = false, cache = null, batched = ['small', 'tiny'], cloud = false} = {}) {
+  // cloud (owner 2026-12-08): the phases go to pworker's virtual models (judge, writer, writer-strong; virtualModel), whose
+  // engines have large contexts: every model phase is batched, about 10 requests a call (size, default 10), no Qwen limits;
+  // pworker runs several such calls at once per engine.
+  if (cloud) return {batching: Object.fromEntries(['small', 'medium', 'medium-retry', 'tiny'].map(t => [t, {enabled: true, maxItems: size ?? 10, maxInputChars: 2_000_000, maxWaitMs: 5000}])),
+    taskExecution: {...(cache ? {request: {cache}} : {})}}
   // Client-side configuration of this worker only (the pworker home configuration is not touched): the tiers' model and its
   // limits (llama-server: 16 slots of 16384 tokens), so a batch is bounded by tokens and pworker's calibration picks the size;
   // an explicit size (--batch) disables the calibration.
@@ -77,9 +85,12 @@ export function batchingConfig(size, {affinity = false, cache = null, batched = 
 }
 
 export class Flow {
-  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null, batched = undefined} = {}) {
-    Object.assign(this, {run, source, dir, dryRun})
-    this.client = flowClient({priority}); this.priority = priority
+  /** rounds: repair rounds after a judge rejects a rewrite (the writer gets the judge's findings per wire; owner 2026-12-08);
+   * cloud: batching for the virtual models (batchingConfig); client: a model client (tests); rewriteIncomplete: false keeps a goal the
+   * judge accepted even when the completeness check finds gaps (rewrite-rejected.mjs: only rejected goals are rewritten). */
+  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null, batched = undefined, rounds = 2, cloud = false, client = null, rewriteIncomplete = true} = {}) {
+    Object.assign(this, {run, source, dir, dryRun, rounds, rewriteIncomplete})
+    this.client = client ? withTracker(client) : flowClient({priority}); this.priority = priority
     this.engine = (answer, item) => this.client.tracker.of(answer, item)
     this.items = new Map()
     this.phaseOf = new Map() // task id -> the phase it is in (a failed task is asked again from there)
@@ -89,11 +100,12 @@ export class Flow {
     this.counts = {rows: 0, goals: 0, decisions: 0, failed: 0, failures: {}, retries: 0, retried: {}, recovered: 0, resumed: {rows: 0, refs: 0},
       judged: {accepted: 0, rejected: 0, unjudged: 0, stored: 0},
       fixes: {refs: {rejected: 0, asked: 0, qwenAnswered: 0, qwenAgree: 0, sameAsRules: 0, confirmed: 0, byClass: {}, alreadyStored: 0},
-        goals: {toRewrite: 0, incompleteAccepted: 0, goalLevel: 0, answered: 0, formRetried: 0, formBad: 0, incomplete: 0, unchanged: 0, typeChanged: 0, formOk: 0, withInferred: 0, inferredRoles: 0, noAnswer: 0, judged: 0, accepted: 0}}}
+        goals: {toRewrite: 0, incompleteAccepted: 0, goalLevel: 0, answered: 0, formRetried: 0, formBad: 0, incomplete: 0, unchanged: 0, typeChanged: 0, case30: 0, dropped: 0, formOk: 0, withInferred: 0, inferredRoles: 0, noAnswer: 0, judged: 0, accepted: 0,
+        acceptedByRound: Array(rounds + 1).fill(0), repairs: 0}}}
     writePrompts(PROMPTS)
     this.ready = (async () => {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
-      this.worker = new Pworker({client: this.client, config: batchingConfig(size, {affinity, cache, batched}), hostOps: {run: (op, args) => this.op(op, args)},
+      this.worker = new Pworker({client: this.client, config: batchingConfig(size, {affinity, cache, batched, cloud}), hostOps: {run: (op, args) => this.op(op, args)},
         onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) }})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
       // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen, not the engines pworker routes the loops to) under the same rules: the known answers of the calibration
@@ -139,13 +151,15 @@ export class Flow {
     for (const row of rows) {
       // goals of the row: one task
       const seen = new Set(), goals = []
-      for (const sop of row.goals ?? []) {
+      // row.rejected: goals already rejected by another judge ({sop, cause}): rewritten without judging (rewrite-rejected.mjs)
+      const preset = new Map((row.rejected ?? []).map(x => [x.sop, x.cause]))
+      for (const sop of [...(row.goals ?? []), ...preset.keys()]) {
         const core = coreOf(sop); if (!core || seen.has(core)) continue
-        seen.add(core); goals.push({sop, core, ids: ownIds(sop)})
+        seen.add(core); goals.push({sop, core, ids: ownIds(sop), ...(preset.has(sop) ? {preset: preset.get(sop)} : {})})
       }
       if (goals.length) {
         const id = `row${this.items.size}`
-        const ask = goals.filter(g => g.ids.length && !this.stored(row, g.sop))
+        const ask = goals.filter(g => g.ids.length && !g.preset && !this.stored(row, g.sop))
         const it = {kind: 'row', row, goals, ask}
         this.items.set(id, it)
         this.counts.rows++; this.counts.goals += goals.length
@@ -240,6 +254,12 @@ export class Flow {
     const c = this.counts.judged, fx = this.counts.fixes.goals
     it.rewrite = []; it.passed = []
     for (const g of it.goals) {
+      g.round = 0; g.rounds = []
+      if (g.preset) {
+        fx.toRewrite++
+        g.findings = [`${g.preset} (${/case 30/u.test(g.preset) ? 'program check' : 'DeepSeek judge'})`, ...completeness(g.sop, {all: true}).map(gapLine)]
+        it.rewrite.push(g); continue
+      }
       let rec = this.stored(row, g.sop)
       if (rec) c.stored++
       else if (!g.ids.length) { rec = goalRecord({context: row.context, input: row.input, goal: g.sop, wires: [], goalOk: false, goalCause: 'form'}, this.meta()); this.write([rec]) }
@@ -251,7 +271,7 @@ export class Flow {
       }
       g.verdict = rec
       c[rec.verdict === 'accepted' ? 'accepted' : rec.verdict === 'rejected' ? 'rejected' : 'unjudged']++
-      const gaps = rec.verdict === 'accepted' ? completeness(g.sop) : []
+      const gaps = rec.verdict === 'accepted' && this.rewriteIncomplete ? completeness(g.sop) : []
       const wireLevel = rec.verdict === 'rejected' && rec.goal_ok !== false && (rec.wires ?? []).some(w => w.ok === false)
       if (rec.verdict === 'accepted' && gaps.length) { fx.incompleteAccepted++; g.findings = gaps.map(gapLine); g.incomplete = true }
       else if (wireLevel) g.findings = [...findingsOf({first: rec}), ...completeness(g.sop, {all: true}).map(gapLine)]
@@ -279,17 +299,21 @@ export class Flow {
 
   check(it, attempt, answer) {
     const c = this.counts.fixes.goals, set = attempt === 1 ? it.rewrite : it.retry
-    const got = parseRewrite(answer, set.length)
+    const got = parseRewrite(answer, set.length), absorbed = parseAbsorbed(answer)
     const writer = this.engine(answer, attempt === 1 ? it.sent?.rewrite : it.sent?.retry)   // the engine that wrote these rewrites
     if (!got) c.noAnswer += set.length
     if (attempt === 1 && got) c.answered += set.length
     const retry = []
     set.forEach((g, k) => {
       const rw = got?.get(k)
-      if (!rw) return
-      if (attempt === 1) { const form = allFindings(rw); if (form.length) { g.retryInfo = {rewrite: rw, form}; retry.push(g); return } }
-      const why = this.finalCheck(g, rw, it.row, writer)
-      if (why) return
+      if (!rw) { g.problem = 'noAnswer'; return }
+      g.problem = null
+      g.absorbed = absorbed.get(k) ?? []
+      // the program checks before any judge call: form and completeness, case 30, dropped content words; a failing rewrite goes
+      // straight back once (rewriteAgain, writer-strong) with the findings
+      if (attempt === 1) { const form = this.programChecks(it, g, rw); if (form.length) { g.retryInfo = {rewrite: rw, form, label: "the program checks' findings on it (fix them; no judge has seen it)"}; retry.push(g); return } }
+      const why = this.finalCheck(g, rw, it.row, writer, it)
+      if (why) { g.problem = why; g.lastRewrite = rw; return }
       g.rewriteText = rw
       it.passed.push(g)
     })
@@ -303,11 +327,25 @@ export class Flow {
     return this.toJudge(it)
   }
 
+  /** The goals of the row with a rewrite in place of goal g, and its index (the dropped content word check reads them all). */
+  rowGoals(it, g, rw) {
+    const all = it.row.allGoals ?? it.goals.map(x => x.sop), i = all.indexOf(g.sop)
+    return i < 0 ? {goals: [...all, rw], goal: all.length} : {goals: all.map((s, k) => k === i ? rw : s), goal: i}
+  }
+  /** The program checks of a rewrite before the judge: [findings] (form and completeness, case 30, dropped content words). */
+  programChecks(it, g, rw) {
+    const form = allFindings(rw); if (form.length) return form
+    const c30 = case30Finding(it.row.context, it.row.input, rw); if (c30) return [c30]
+    const d = droppedFinding({context: it.row.context, input: it.row.input, ...this.rowGoals(it, g, rw), absorbed: g.absorbed ?? []}); if (d) return [d]
+    return []
+  }
   /** The checks of fix-rejected.mjs after the retry: null when the rewrite passes, else the reason (counted). */
-  finalCheck(g, rw, row, writer = QWEN) {
+  finalCheck(g, rw, row, writer = QWEN, it = null) {
     const c = this.counts.fixes.goals
     if (formFindings(rw).length) { c.formBad++; return 'form' }
     if (completeness(rw).length) { c.incomplete++; return 'incomplete' }
+    if (shownReplyStandIns(row.context, row.input, rw).length) { c.case30++; return 'case30' }
+    if (it && droppedWords({context: row.context, input: row.input, ...this.rowGoals(it, g, rw), absorbed: g.absorbed ?? []}).length) { c.dropped++; return 'dropped' }
     if (coreOf(rw) === g.core) { c.unchanged++; return 'unchanged' }
     let o, n
     try { [o, n] = [parseGoalCircuit(g.sop)[0], parseGoalCircuit(rw)[0]] } catch { c.formBad++; return 'form' }
@@ -316,7 +354,7 @@ export class Flow {
     c.formOk++
     const inferred = inferredOf(rw)
     if (inferred.length) { c.withInferred++; c.inferredRoles += inferred.length }
-    g.fix = {original: g.sop, rewrite: rw, engine: mergeEngines(writer), findings: g.findings, inferred, ...(g.incomplete ? {incomplete: true} : {})}
+    g.fix = {original: g.sop, rewrite: rw, engine: mergeEngines(writer), findings: g.findings, inferred, round: g.round ?? 0, ...(g.absorbed?.length ? {absorbed: g.absorbed} : {}), ...(g.incomplete ? {incomplete: true} : {})}
     if (!this.dryRun && this.dir) appendFileSync(join(this.dir, 'fix-goals.qwen.jsonl'), JSON.stringify({context: row.context ?? '', input: row.input, goals: [rw], fixes: [g.fix]}) + '\n')
     return null
   }
@@ -324,16 +362,31 @@ export class Flow {
   recordRewrite(it, answer) {
     const c = this.counts.fixes.goals, parsed = parseJudge(answer, it.judgeSet.map(g => g.rwIds)), judge = this.engine(answer, it.sent?.judgeRewrite)
     let accepted = 0
+    const repair = []
     it.judgeSet.forEach((g, k) => {
       const v = parsed?.[k]
       if (!v) return
       const rec = goalRecord({context: it.row.context, input: it.row.input, goal: g.rewriteText, ...v}, this.metaBy(judge, {source: `${this.source} rewrite ${g.fix?.engine ?? QWEN}`}))
       this.write([rec])
-      const orig = it.goals.find(x => x.core === g.core)
-      if (orig) orig.rewriteVerdict = rec
+      const orig = it.goals.find(x => x.core === g.core) ?? g
+      orig.rewriteVerdict = rec
+      ;(orig.rounds ??= []).push({round: orig.round ?? 0, rewrite: g.rewriteText, writer: g.fix?.engine ?? null, verdict: rec.verdict, judge: engineOfLabel(rec.judge) ?? QWEN, note: rec.note})
       c.judged++
-      if (rec.verdict === 'accepted') { accepted++; c.accepted++ }
+      if (rec.verdict === 'accepted') { accepted++; c.accepted++; c.acceptedByRound[orig.round ?? 0]++; orig.acceptedRound = orig.round ?? 0 }
+      // a repair round: the writer gets the original, its rewrite and the judge's findings per wire (owner 2026-12-08)
+      else if (rec.verdict === 'rejected' && (orig.round ?? 0) < this.rounds) {
+        orig.round = (orig.round ?? 0) + 1
+        orig.retryInfo = {rewrite: g.rewriteText, form: [...findingsOf({first: rec}), ...(rec.goal_ok === false ? [`GOAL wrong ${rec.goal_cause ?? 'other'} (the judge: the goal as a whole)`] : [])], label: "the judge's findings on it (fix exactly these wires; keep the wires the judge did not name)"}
+        repair.push(orig)
+      }
     })
+    if (repair.length) {
+      c.repairs += repair.length
+      it.rewrite = repair; it.passed = []
+      const item = rewriteItem(it.row, repair.map(g => ({sop: g.sop, findings: g.findings, retry: g.retryInfo})))
+      it.sent = {...(it.sent ?? {}), rewrite: item}
+      return {judged: it.judgeSet.length, accepted, repairCount: repair.length, repairItem: item}
+    }
     return {judged: it.judgeSet.length, accepted}
   }
 

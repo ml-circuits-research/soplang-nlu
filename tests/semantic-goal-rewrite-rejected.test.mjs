@@ -3,11 +3,11 @@
 // with its history; a goal never judged is judged; a goal rejected as a whole is queued; nothing is asked twice.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createServer} from 'node:http'
 import {mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'
+import {fakePworker, judgeLine} from './fixtures/fake-pworker.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'sg-rewrite-'))
 const REAL_LOCAL = resolve(process.env.SOP_NLU_LOCAL_DATA || join(import.meta.dirname, '..', '..', 'local-data', 'soplang-nlu'))
@@ -22,27 +22,10 @@ const G2 = '@g1 semantic-goal.query topic=$q1\n@q1 semantic-goal.query concept="
 const hash = s => createHash('sha256').update(s).digest('hex').slice(0, 12)
 
 // the fake pworker: writer -> a circuit failing the checks; writer-strong -> RW; judge -> every wire ok
-const seen = []
-const server = createServer((req, res) => {
-  let d = ''
-  req.on('data', x => { d += x })
-  req.on('end', () => {
-    const body = JSON.parse(d), prompt = body.messages[0].content
-    seen.push({model: body.model, kind: req.headers['x-pworker-task-kind']})
-    let content, upstream
-    if (body.model === 'writer') { content = '{"goal": 1, "circuit": "@g1 semantic-goal.query"}'; upstream = 'devin-flash' }
-    else if (body.model === 'writer-strong') { content = JSON.stringify({goal: 1, circuit: RW}); upstream = 'devin-swe2' }
-    else {
-      upstream = 'devin-swe2,devin-flash'
-      content = [...prompt.matchAll(/^--- goal (\d+) \(wires to judge: ([^)]*)\)/gmu)].map(m => [...m[2].split(' ').map(id => `${m[1]} ${id} ok`), `${m[1]} GOAL ok`].join('\n')).join('\n')
-    }
-    res.writeHead(200, {'content-type': 'application/json', 'x-pworker-upstream': upstream})
-    res.end(JSON.stringify({choices: [{message: {content}, finish_reason: 'stop'}], usage: {}}))
-  })
-})
-await new Promise(ok => server.listen(0, '127.0.0.1', ok))
-test.after(() => { server.close(); server.closeAllConnections() })
-process.env.SOP_LLM_URL = `http://127.0.0.1:${server.address().port}`
+const fake = await fakePworker(({model, prompt}) => model === 'writer' ? {content: JSON.stringify({1: '@g1 semantic-goal.query'}), upstream: 'devin-flash'}
+  : model === 'writer-strong' ? {content: JSON.stringify({1: RW}), upstream: 'devin-swe2'} : {content: judgeLine(prompt), upstream: 'devin-swe2,devin-flash'})
+const seen = fake.seen
+test.after(() => fake.close())
 
 const R = await import('./benchmark/semantic-goal/rewrite-rejected.mjs')
 const {readCsv} = await import('./benchmark/syntax/lib.mjs')
@@ -69,7 +52,7 @@ test('selection: rejected, rejected as a whole and not judged goals of filtered 
 })
 
 test('a batch: rewrite (retry on writer-strong), judge, store in the row; queue; nothing asked twice', async () => {
-  const meta = await R.batch({limit: 10, jobs: 2, root})
+  const meta = await R.batch({limit: 10, root})
   assert.deepEqual(seen.filter(s => s.model !== 'judge').map(s => [s.model, s.kind]), [['writer', 'goal-write'], ['writer-strong', 'goal-write']])
   assert.ok(seen.some(s => s.model === 'judge' && s.kind === 'goal-judge'))
   assert.equal(meta.store.accepted, 1); assert.equal(meta.store.goalLevel, 1); assert.equal(meta.store.judgedAccepted, 1)
@@ -92,7 +75,7 @@ test('a batch: rewrite (retry on writer-strong), judge, store in the row; queue;
   assert.equal(queue.goals, 1); assert.equal(queue.queue[0].attempts[0].outcome, 'goalLevel')
   // a second batch finds nothing left; status agrees
   const calls = seen.length
-  const again = await R.batch({limit: 10, jobs: 2, root})
+  const again = await R.batch({limit: 10, root})
   assert.equal(again.store.rows, 0); assert.equal(seen.length, calls)
   const s = R.status(root)
   assert.equal(s.left.rows, 0); assert.equal(s.queue.goals, 1)

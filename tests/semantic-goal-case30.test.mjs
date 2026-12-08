@@ -5,10 +5,10 @@
 // still uses it is not judged (problem case30).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createServer} from 'node:http'
 import {mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
+import {fakePworker, judgeLine} from './fixtures/fake-pworker.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'sg-case30-'))
 const REAL_LOCAL = resolve(process.env.SOP_NLU_LOCAL_DATA || join(import.meta.dirname, '..', '..', 'local-data', 'soplang-nlu'))
@@ -26,27 +26,10 @@ const NAMED = '@g1 semantic-goal.expressive concept="thanks" topic=$q1\n@q1 sema
 const ANSWER = '@g1 semantic-goal.opinion concept="wrong" theme=$q1\n@q1 semantic-goal.query concept="answer" possessor=assistant'
 
 // the fake pworker: writer answers with the stand-in (no inferred marks), writer-strong with the named thing
-const seen = []
-const server = createServer((req, res) => {
-  let d = ''
-  req.on('data', x => { d += x })
-  req.on('end', () => {
-    const body = JSON.parse(d), prompt = body.messages[0].content
-    seen.push({model: body.model, prompt})
-    let content, upstream
-    if (body.model === 'writer') { content = JSON.stringify({goal: 1, circuit: STAND_IN}); upstream = 'devin-flash' }
-    else if (body.model === 'writer-strong') { content = JSON.stringify({goal: 1, circuit: NAMED}); upstream = 'devin-swe2' }
-    else {
-      upstream = 'devin-swe2,devin-flash'
-      content = [...prompt.matchAll(/^--- goal (\d+) \(wires to judge: ([^)]*)\)/gmu)].map(m => [...m[2].split(' ').map(id => `${m[1]} ${id} ok`), `${m[1]} GOAL ok`].join('\n')).join('\n')
-    }
-    res.writeHead(200, {'content-type': 'application/json', 'x-pworker-upstream': upstream})
-    res.end(JSON.stringify({choices: [{message: {content}, finish_reason: 'stop'}], usage: {}}))
-  })
-})
-await new Promise(ok => server.listen(0, '127.0.0.1', ok))
-test.after(() => { server.close(); server.closeAllConnections() })
-process.env.SOP_LLM_URL = `http://127.0.0.1:${server.address().port}`
+const fake = await fakePworker(({model, prompt}) => model === 'writer' ? {content: JSON.stringify({1: STAND_IN}), upstream: 'devin-flash'}
+  : model === 'writer-strong' ? {content: JSON.stringify({1: NAMED}), upstream: 'devin-swe2'} : {content: judgeLine(prompt), upstream: 'devin-swe2,devin-flash'})
+const seen = fake.seen
+test.after(() => fake.close())
 
 const R = await import('./benchmark/semantic-goal/rewrite-rejected.mjs')
 const {readCsv} = await import('./benchmark/syntax/lib.mjs')
@@ -75,7 +58,7 @@ test('the check: the stand-in with or without inferred marks, only when the repl
 test('rewrite-rejected: a stand-in goal is rewritten, not judged; the stand-in rewrite goes back with the case 30 cause', async () => {
   const us = R.units(R.readRows(root))
   assert.equal(us.length, 1); assert.equal(us[0].unjudged.length, 0); assert.equal(us[0].rejected[0].cause, CASE30_CAUSE)
-  const meta = await R.batch({limit: 10, jobs: 1, root})
+  const meta = await R.batch({limit: 10, root})
   const writes = seen.filter(s => s.model !== 'judge')
   assert.deepEqual(writes.map(s => s.model), ['writer', 'writer-strong'])
   assert.match(writes[1].prompt, /findings on it[^\n]*case 30/u)

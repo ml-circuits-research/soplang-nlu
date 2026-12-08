@@ -22,6 +22,8 @@ export function engineTracker({limit = 20000, singles = 300} = {}) {
   let last = null
   const put = (k, engine) => { if (byKey.has(k)) byKey.delete(k); byKey.set(k, engine); if (byKey.size > limit) byKey.delete(byKey.keys().next().value) }
   return {
+    /** Model calls by "<model or tier> <engine>" ("<model> failed" for a call without an answer). */
+    calls: {},
     /** Notes one model call: its answer (text), the engine that wrote it, and its prompt. */
     note(text, engine, prompt = null) {
       const e = mergeEngines(engine ?? QWEN)
@@ -77,9 +79,10 @@ export function upstreamInBody(fetchFn) {
 export function trackingClient(c, tracker) {
   const engineOf = r => mergeEngines(r?.body?.[BODY_FIELD] ?? QWEN)
   const promptOf = o => o?.prompt ?? (o?.messages ?? []).map(m => m.content).join('\n')
+  const count = (o, r) => { if (!tracker.calls) return; const k = `${o?.model ?? o?.tier ?? '?'} ${r?.ok ? engineOf(r) : 'failed'}`; tracker.calls[k] = (tracker.calls[k] ?? 0) + 1 }
   const wrap = x => ({
     ...x,
-    chat: async o => { const r = await x.chat(o); if (r?.ok) { r.engine = engineOf(r); tracker.note(r.text ?? r.raw, r.engine, promptOf(o)) } return r },
+    chat: async o => { const r = await x.chat(o); count(o, r); if (r?.ok) { r.engine = engineOf(r); tracker.note(r.text ?? r.raw, r.engine, promptOf(o)) } return r },
     json: async o => { const r = await x.json(o); if (r?.ok) { r.engine = engineOf(r); tracker.note(r.text ?? r.raw, r.engine, promptOf(o)) } return r },
     with: t => wrap(x.with(t)),
   })
