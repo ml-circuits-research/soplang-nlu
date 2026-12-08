@@ -1,26 +1,26 @@
 {
  "progress": {
-  "updated": "2026-12-08T00:38:46.348Z",
+  "updated": "2026-12-08T00:44:58.785Z",
   "target": 200,
   "byType": {
-   "correction": 8,
-   "topic": 8,
-   "declaration": 9,
+   "correction": 9,
+   "topic": 11,
+   "declaration": 10,
    "suggestion": 12,
-   "answer": 55,
-   "commitment": 26,
-   "acknowledgement": 58,
-   "disagreement": 56,
-   "agreement": 83,
-   "opinion": 129,
-   "intention": 128,
-   "preference": 79,
-   "desire": 111
+   "answer": 56,
+   "commitment": 27,
+   "acknowledgement": 60,
+   "disagreement": 58,
+   "agreement": 88,
+   "opinion": 132,
+   "intention": 130,
+   "preference": 82,
+   "desire": 112
   },
   "typesUnderTarget": [
    "correction",
-   "topic",
    "declaration",
+   "topic",
    "suggestion",
    "commitment",
    "answer",
@@ -33,30 +33,30 @@
    "opinion"
   ],
   "candidatesLeft": {
-   "correction": 211,
-   "topic": 63,
+   "correction": 209,
    "declaration": 0,
-   "suggestion": 605,
-   "commitment": 212,
-   "answer": 476,
-   "disagreement": 72,
-   "acknowledgement": 1201,
-   "preference": 55,
-   "agreement": 168,
-   "desire": 954,
-   "intention": 7,
-   "opinion": 153
+   "topic": 61,
+   "suggestion": 603,
+   "commitment": 210,
+   "answer": 473,
+   "disagreement": 70,
+   "acknowledgement": 1194,
+   "preference": 53,
+   "agreement": 167,
+   "desire": 952,
+   "intention": 6,
+   "opinion": 152
   },
   "generationTypes": [
-   "topic",
    "declaration",
+   "topic",
    "disagreement",
    "preference",
    "intention"
   ],
-  "batches": 12,
-  "rareAccepted": 206,
-  "rareAcceptedGenerated": 104,
+  "batches": 13,
+  "rareAccepted": 231,
+  "rareAcceptedGenerated": 121,
   "done": false,
   "candidatesUsedUp": false
  },
@@ -2667,6 +2667,277 @@
       "preference": 2,
       "agreement": 1,
       "disagreement": 1
+     }
+    }
+   }
+  },
+  {
+   "batch": 13,
+   "run": "2026-12-08-train-rare-b0013",
+   "started": "2026-12-08T00:38:48.023Z",
+   "finished": "2026-12-08T00:44:54.607Z",
+   "rowsSelected": 40,
+   "generate": {
+    "types": [
+     "topic",
+     "declaration",
+     "disagreement",
+     "preference",
+     "intention"
+    ],
+    "quota": {
+     "topic": 4,
+     "declaration": 4,
+     "disagreement": 4,
+     "preference": 4,
+     "intention": 4
+    },
+    "got": 20,
+    "asked": 20,
+    "malformed": 0,
+    "duplicates": 0
+   },
+   "precheck": {
+    "seconds": 17.7,
+    "candidates": 40,
+    "yes": 28,
+    "byType": {
+     "correction": {
+      "candidates": 2,
+      "yes": 1
+     },
+     "topic": {
+      "candidates": 6,
+      "yes": 3
+     },
+     "suggestion": {
+      "candidates": 2,
+      "yes": 0
+     },
+     "commitment": {
+      "candidates": 2,
+      "yes": 1
+     },
+     "answer": {
+      "candidates": 2,
+      "yes": 1
+     },
+     "disagreement": {
+      "candidates": 6,
+      "yes": 5
+     },
+     "acknowledgement": {
+      "candidates": 2,
+      "yes": 2
+     },
+     "preference": {
+      "candidates": 6,
+      "yes": 6
+     },
+     "agreement": {
+      "candidates": 1,
+      "yes": 1
+     },
+     "desire": {
+      "candidates": 1,
+      "yes": 1
+     },
+     "intention": {
+      "candidates": 5,
+      "yes": 5
+     },
+     "opinion": {
+      "candidates": 1,
+      "yes": 1
+     },
+     "declaration": {
+      "candidates": 4,
+      "yes": 1
+     }
+    },
+    "generated": {
+     "candidates": 20,
+     "yes": 15
+    }
+   },
+   "write": {
+    "rows": 28,
+    "noAnswer": 0,
+    "goals": 111,
+    "retried": 21,
+    "passed": 87,
+    "dropped": 24,
+    "findings": {
+     "not-a-circuit": 1,
+     "missing-argument": 3,
+     "duplicate-id": 13,
+     "several-words": 2,
+     "loose-wire": 41,
+     "wrong-wire-type": 1,
+     "links-on-a-copy": 3,
+     "unknown-value": 2,
+     "missing-wire": 1
+    },
+    "seconds": 247
+   },
+   "qwen": {
+    "wiresSeconds": 43.6,
+    "wires": "wires: 87 goals judged in 28 calls; 0 already in the store"
+   },
+   "store": {
+    "rows": 28,
+    "rowsWithGoals": 28,
+    "goals": 87,
+    "judged": 87,
+    "accepted": 68,
+    "acceptedByQwen": 68,
+    "acceptedByDeepseek": 0,
+    "rejected": 19,
+    "byType": {
+     "answer": {
+      "goals": 2,
+      "judged": 2,
+      "accepted": 1
+     },
+     "agreement": {
+      "goals": 6,
+      "judged": 6,
+      "accepted": 5
+     },
+     "correction": {
+      "goals": 2,
+      "judged": 2,
+      "accepted": 1
+     },
+     "query": {
+      "goals": 10,
+      "judged": 10,
+      "accepted": 7
+     },
+     "topic": {
+      "goals": 3,
+      "judged": 3,
+      "accepted": 3
+     },
+     "expressive": {
+      "goals": 9,
+      "judged": 9,
+      "accepted": 8
+     },
+     "acknowledgement": {
+      "goals": 2,
+      "judged": 2,
+      "accepted": 2
+     },
+     "task": {
+      "goals": 9,
+      "judged": 9,
+      "accepted": 4
+     },
+     "info": {
+      "goals": 28,
+      "judged": 28,
+      "accepted": 24
+     },
+     "opinion": {
+      "goals": 5,
+      "judged": 5,
+      "accepted": 3
+     },
+     "commitment": {
+      "goals": 1,
+      "judged": 1,
+      "accepted": 1
+     },
+     "preference": {
+      "goals": 3,
+      "judged": 3,
+      "accepted": 3
+     },
+     "disagreement": {
+      "goals": 3,
+      "judged": 3,
+      "accepted": 2
+     },
+     "declaration": {
+      "goals": 1,
+      "judged": 1,
+      "accepted": 1
+     },
+     "desire": {
+      "goals": 1,
+      "judged": 1,
+      "accepted": 1
+     },
+     "intention": {
+      "goals": 2,
+      "judged": 2,
+      "accepted": 2
+     }
+    },
+    "refDecisions": 0,
+    "refsJudged": 0,
+    "refsAccepted": 0,
+    "refsUsable": 0,
+    "refsUsableByClass": {},
+    "rowsWritten": 25,
+    "acceptedIncomplete": 0,
+    "goalsRewritten": 0,
+    "goalsRewrittenFromRejected": 0,
+    "goalsRewrittenFromIncomplete": 0,
+    "refsRejected": 0,
+    "refsFixed": 0,
+    "refsFixedByClass": {},
+    "inferredRoles": 0
+   },
+   "rare": {
+    "accepted": {
+     "correction": 1,
+     "topic": 3,
+     "declaration": 1,
+     "answer": 1,
+     "commitment": 1,
+     "acknowledgement": 2,
+     "disagreement": 2,
+     "agreement": 5,
+     "opinion": 3,
+     "intention": 2,
+     "preference": 3,
+     "desire": 1
+    },
+    "total": 25,
+    "generated": {
+     "candidates": 20,
+     "rowsStored": 14,
+     "rowsWithTarget": 9,
+     "rare": {
+      "opinion": 2,
+      "declaration": 1,
+      "topic": 2,
+      "desire": 1,
+      "disagreement": 2,
+      "answer": 1,
+      "acknowledgement": 1,
+      "preference": 2,
+      "agreement": 3,
+      "intention": 2
+     },
+     "rareTotal": 17,
+     "goals": {
+      "info": 21,
+      "opinion": 2,
+      "declaration": 1,
+      "query": 5,
+      "topic": 2,
+      "desire": 1,
+      "task": 3,
+      "disagreement": 2,
+      "answer": 1,
+      "acknowledgement": 1,
+      "preference": 2,
+      "agreement": 3,
+      "expressive": 1,
+      "intention": 2
      }
     }
    }
