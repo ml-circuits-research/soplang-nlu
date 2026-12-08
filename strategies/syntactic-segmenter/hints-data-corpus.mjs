@@ -334,7 +334,73 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const st = stats(lines)
     writeFileSync(out.replace(/\.jsonl$/u, '') + '.stats.json', JSON.stringify(st, null, 1) + '\n')
     console.log(JSON.stringify({pieces: st.pieces, act: st.act, ref: st.ref}))
+  } else if (mode === 'nounkind') {
+    // the kind of the thing a noun or name stands for (nounkind.py): person, animal, group (an organisation), thing.
+    // GUM entity types (person, animal, organization; the rest: thing), LitBank (PER; ORG: group; FAC, GPE, LOC, VEH:
+    // thing), GAP (the two names of each snippet: person). The head word of each mention (headIndex); pronouns and
+    // relative words give no label. Chain check: a mention whose chain (same document) holds "he"/"she"/"who" ... and
+    // whose type is no person, or whose type is person and whose chain holds only "it"/"which": no label.
+    // train: GUM train, GAP train, LitBank train less every 10th document (by hash); eval: GUM eval, GAP eval, those
+    // LitBank documents.
+    const out = process.argv[3], lines = []
+    const KIND = {person: 'person', animal: 'animal', organization: 'group', PER: 'person', ORG: 'group'}
+    const KINDS = ['person', 'animal', 'group', 'thing']
+    const PERSONAL = /^(he|she|him|her|his|hers|himself|herself|who|whom|whose)$/iu, THINGISH = /^(it|its|itself|which)$/iu
+    const NOT_HEAD = /^(i|me|my|mine|you|your|yours|we|us|our|ours|myself|yourself|ourselves|yourselves|who|whom|whose|which|that|what|one|ones|there|here)$/iu
+    const docOf = (src, r, o) => src === 'gap' ? r.source_id : o.doc
+    const litEval = doc => sha('litbank:' + doc) % 10 === 0
+    const chainSigns = new Map()     // doc|chain -> {personal, thingish}
+    const parsed = []
+    for (const [root, split] of [[CA_TRAIN, 'train'], [CA_EVAL, 'eval']]) for (const src of ['gum', 'litbank', 'gap']) {
+      if (!existsSync(join(root, src))) continue
+      for (const r of rowsOf(join(root, src))) {
+        let o; try { o = JSON.parse(r.original) } catch { continue }
+        parsed.push({src, r, o, split: src === 'litbank' ? (litEval(o.doc) ? 'eval' : 'train') : split})
+        if (src !== 'gap') for (const m of o.mentions ?? []) if (m.chain != null) {
+          const k = o.doc + '|' + m.chain, c = chainSigns.get(k) ?? chainSigns.set(k, {personal: false, thingish: false}).get(k)
+          if (PERSONAL.test(m.text.trim())) c.personal = true
+          if (THINGISH.test(m.text.trim())) c.thingish = true
+        }
+      }
+    }
+    const st = {train: {}, eval: {}, chainDropped: 0, pieces: {train: 0, eval: 0}}
+    for (const {src, r, o, split} of parsed) {
+      const spans = []
+      if (src === 'gap') { for (const k of ['A', 'B']) if (o[k] && o[k + '_offset'] != null) spans.push({start: o[k + '_offset'], end: o[k + '_offset'] + o[k].length, kind: 'person', name: true}) }
+      else for (const m of o.mentions ?? []) {
+        if (m.mention_type === 'PRON' || pronounOf(m.text.trim()) || NOT_HEAD.test(m.text.trim())) continue
+        const kind = KIND[m.entity] ?? 'thing'
+        const c = m.chain != null ? chainSigns.get(o.doc + '|' + m.chain) : null
+        if (c && (kind !== 'person' && c.personal || kind === 'person' && c.thingish && !c.personal)) { st.chainDropped++; continue }
+        spans.push({start: m.start, end: m.end, kind, name: m.mention_type === 'PROP'})
+      }
+      if (!spans.length) continue
+      let cursor = 0
+      for (const p of piecesOf(r.input)) {
+        const at = r.input.indexOf(p.text, cursor); if (at < 0) break
+        cursor = at + p.text.length
+        if (p.attachment) continue
+        const {words, gaps} = readerInput(p.text), ws = wordsOf(p.text)
+        if (!words.length || words.length > 160 || ws.length !== words.length) continue
+        const kind = new Array(words.length).fill(-1), conflict = new Set()
+        for (const sp of spans) {
+          if (sp.start < at || sp.end > at + p.text.length) continue
+          const i = headIndex(ws, sp.start - at, sp.end - at)
+          if (i === null || pronounOf(words[i]) || NOT_HEAD.test(words[i]) || !/\p{L}/u.test(words[i])) continue
+          const k = KINDS.indexOf(sp.kind)
+          if (kind[i] >= 0 && kind[i] !== k) conflict.add(i); else kind[i] = k
+        }
+        for (const i of conflict) kind[i] = -1
+        if (!kind.some(k => k >= 0)) continue
+        for (const k of kind) if (k >= 0) st[split][KINDS[k]] = (st[split][KINDS[k]] ?? 0) + 1
+        st.pieces[split]++
+        lines.push(JSON.stringify({text: p.text, words, gaps: gaps.map(g => g.slice(0, 3)), kind, src, sid: String(r.source_id).slice(0, 64), split}))
+      }
+    }
+    writeFileSync(out, lines.join('\n') + '\n')
+    writeFileSync(out.replace(/\.jsonl$/u, '') + '.stats.json', JSON.stringify(st, null, 1) + '\n')
+    console.log(JSON.stringify(st))
   } else {
-    console.error('usage: hints-data-corpus.mjs train|eval-texts|read|eval ...'); process.exit(1)
+    console.error('usage: hints-data-corpus.mjs train|eval-texts|read|eval|nounkind ...'); process.exit(1)
   }
 }
