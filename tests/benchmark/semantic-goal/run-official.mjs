@@ -352,7 +352,10 @@ const REF_KINDS = new Set(['reference', 'definite', 'one-anaphora', 'fragment'])
 function score() {
   const goals = goalsNow(), draw = drawRows(), kinds = ['short', 'long', 'context']
   const blank = () => ({goals: 0, accepted: 0, judgedGoals: 0, wires: 0, wiresOk: 0})
-  const t = {all: blank(), byKind: Object.fromEntries(kinds.map(k => [k, blank()])), routes: {}, routesByKind: {}, causes: {}, causeByType: {}, wordsByCause: {}, goalCauses: {}, byGoalType: {}}
+  const t = {all: blank(), byKind: Object.fromEntries(kinds.map(k => [k, blank()])), byPronoun: {'with a pronoun': blank(), 'without': blank()},
+    routes: {}, routesByKind: {}, causes: {}, causeByType: {}, wordsByCause: {}, goalCauses: {}, byGoalType: {}}
+  // rows whose input says a third-person pronoun (he, she, it, they and their forms): where references are decided
+  const PRONOUN = /\b(he|she|it|they|him|her|them|his|hers|its|their|theirs|himself|herself|itself|themselves)\b/iu
   const examples = {}
   for (const g of goals) {
     t.routes[g.route] = (t.routes[g.route] ?? 0) + 1
@@ -360,7 +363,7 @@ function score() {
     t.routesByKind[g.kind] ??= {}; t.routesByKind[g.kind][g.route] = (t.routesByKind[g.kind][g.route] ?? 0) + 1
     const gt = g.types.get(ownWires(g.sop)[0]?.id) ?? '?'
     t.byGoalType[gt] ??= blank()
-    for (const o of [t.all, t.byKind[g.kind], t.byGoalType[gt]]) {
+    for (const o of [t.all, t.byKind[g.kind], t.byGoalType[gt], t.byPronoun[PRONOUN.test(g.input) ? 'with a pronoun' : 'without']]) {
       if (!o) continue
       o.goals++
       if (g.verdict) o.judgedGoals++
@@ -379,7 +382,7 @@ function score() {
     }
   }
   const finish = o => ({...o, acceptedPct: pct(o.accepted, o.judgedGoals), wiresOkPct: pct(o.wiresOk, o.wires)})
-  t.all = finish(t.all); for (const k of kinds) t.byKind[k] = finish(t.byKind[k]); for (const k in t.byGoalType) t.byGoalType[k] = finish(t.byGoalType[k])
+  t.all = finish(t.all); for (const k of kinds) t.byKind[k] = finish(t.byKind[k]); for (const k in t.byPronoun) t.byPronoun[k] = finish(t.byPronoun[k]); for (const k in t.byGoalType) t.byGoalType[k] = finish(t.byGoalType[k])
   const sortObj = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
   t.causes = sortObj(t.causes); t.causeByType = sortObj(t.causeByType); t.goalCauses = sortObj(t.goalCauses)
   t.wordsByCause = Object.fromEntries(Object.entries(sortObj(t.wordsByCause)).filter(([, v]) => v > 1).slice(0, 25))
