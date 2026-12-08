@@ -65,25 +65,45 @@ and a client's own prompt is never batched with another one.
 
 ## Virtual models: the cloud engines
 
-The training loops and benchmarks reach the paid subscriptions (Devin Pro, GitHub Copilot) through pworker by **model
-name**: the request goes to the same URL (`SOP_LLM_URL`, e.g. `http://127.0.0.1:18080/u/qwen`) with `"model": "judge"`
-and so on. pworker serves the virtual model; the local Qwen named in the URL answers only when every engine of it is off.
-Every answer names the engine(s) that answered in the header `x-pworker-upstream`; clients record it as the writer or judge.
+The training loops and benchmarks reach the paid subscriptions (Devin Pro, GitHub Copilot, Google's agent CLI) through
+pworker by **model name**: the request goes to the same URL (`SOP_LLM_URL`, e.g. `http://127.0.0.1:18080/u/qwen`) with
+`"model": "judge"` and so on. Every answer names the engine(s) that answered in the header `x-pworker-upstream`; clients
+record it as the writer or judge, so any engine's verdicts can be spot-checked later.
 
-| Model | What it does (engines in order; the next one when an engine fails, is off or out of quota) |
+| Model | Engines in order, and what it does |
 | --- | --- |
-| `judge` | Devin SWE-2 judges; the goals it accepts go to Devin Flash to confirm; accepted only when both accept. A rejection is final (the goal goes to the rewrite queue, never dropped); a goal Flash does not confirm is listed in the header `x-pworker-split-items`. Order: SWE-2, Flash, Copilot chat, DeepSeek, Qwen |
-| `writer` | Writes and fixes circuits. Order: Flash (the request waits for a free Flash lane), SWE-2, Copilot chat, DeepSeek, Qwen |
-| `writer-strong` | The one retry after a written answer fails the schema, form or completeness check. Order: SWE-2, Flash, Copilot chat, DeepSeek, Qwen |
-| `fast` | Short answers (the ask loop's questions, yes/no pre-checks). Order: Flash, SWE-2 for the overflow, Copilot chat, DeepSeek, Qwen |
-| `prefilter` | Copilot code completion (free on the subscription, fast): the client sends a document to complete; it only flags likely-wrong goals to order work, never accepts |
+| `judge` | SWE-2 → Flash → Copilot chat → DeepSeek → Gemini 4 Hydrogen. The first available engine judges; the goals it accepts go to the next available one to confirm; accepted only when both accept. A rejection is final (rewrite queue, never dropped); a goal the second does not confirm is named in `x-pworker-split-items`. Hydrogen (through `agy`) answers only when no other engine can |
+| `writer` | Flash → SWE-2 → Copilot chat → DeepSeek. Writes and fixes circuits |
+| `writer-strong` | SWE-2 → Flash → Copilot chat → DeepSeek. The one retry after a written answer fails the checks |
+| `fast` | Flash → SWE-2 → Copilot chat → DeepSeek. Short answers (questions, yes/no pre-checks) |
+| `prefilter` | Copilot code completion (free). Flags likely-wrong goals to order work; never accepts |
 
-Copilot chat (model `mai-code-2-flash`, the cheapest tested: 1 premium request and about 0.017 AI credits a short call)
-and DeepSeek (through vibe) are late fallbacks only, each with a daily cap (`dailyMax`, 100 and 50 calls).
+How the engines are used:
 
-Each engine has its own lanes (requests at once), health checks, canaries (known-answer goal checks), automatic switch-off
-on errors, rate limits or a used-up quota, and a test before it comes back. `pworker status` shows the lanes and the use of
-each virtual model per engine. Design and fields:
+- **Lanes:** each engine runs 4 requests at once (DeepSeek 2). In `writer`, `writer-strong` and `fast`, work spills from a busy
+  Devin engine to the other Devin engine, so both work at once; in `judge` SWE-2 judges and Flash confirms at the same time.
+- **Late fallbacks:** Copilot chat (model `mai-code-2-flash`, 1 premium request a call, daily cap 100), DeepSeek (through vibe,
+  daily cap 50) and Hydrogen serve only when the engines before them failed or are off, never because those are busy.
+- **Failures:** an error moves the request to the next engine; a rate limit or a used-up quota switches the engine off until
+  its time is up, and a test call brings it back. A round in which every engine failed is tried again (3 rounds, 30 s apart).
+- **Everything off:** the request waits, up to 6 hours, for an engine to come back. It never falls back to the local Qwen,
+  which may be stopped.
+
+## Jobs that run by themselves
+
+A loop, a rewrite queue or any batch script runs as a pworker job and finishes without help. A blocking command reports the
+end, so nothing has to poll:
+
+| Command | What it does |
+| --- | --- |
+| `pworker job run --purpose P [--name N] [--out FILE] -- node script.mjs ...` | Starts the script detached, with `SOP_LLM_JOB` set so its model requests count on the job; log in the job folder |
+| `pworker job wait ID [ID ...]` or `--all` `[--timeout S]` | Blocks until the jobs end, then prints state, rows, requests, engines used, cost, outputs and log. Exit 0 all completed, 1 a job failed or was cancelled, 4 timeout |
+| `pworker job list`, `show ID`, `pause ID`, `resume ID`, `cancel ID` | Watch and steer; a cancel stops the script |
+
+Jobs of a few requests need none of this.
+
+Each engine also has health checks, canaries (known-answer goal checks) and automatic switch-off on errors.
+`pworker status` shows the lanes and the use of each virtual model per engine. Design and fields:
 [Ploinky-Worker docs/cli-upstreams.md](../../../external/Ploinky-Worker/docs/cli-upstreams.md). Measurements:
 [engine screen](../results/2026-12-08-engine-screen/README.md).
 

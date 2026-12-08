@@ -20,6 +20,7 @@ import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 import {parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
+import {httpFetch} from '../../../../external/Ploinky-Worker/lib/http-fetch.mjs' // no fixed 300 s header timeout (Node's fetch cut slow judges at 300 s)
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), named = {}, files = []
@@ -110,7 +111,7 @@ if (mode === 'run') {
         const t0 = Date.now()
         let status = 0, text = null, j = null, res = null
         try {
-          res = await fetch(`${URL_BASE}/u/${engine}/v1/chat/completions`, {method: 'POST', headers, body: JSON.stringify({model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: 0, reasoning_effort: 'none', max_tokens: 1200}), signal: AbortSignal.timeout(Number(named['timeout-ms'] ?? 420_000))})
+          res = await httpFetch(`${URL_BASE}/u/${engine}/v1/chat/completions`, {method: 'POST', headers, body: JSON.stringify({model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: 0, reasoning_effort: 'none', max_tokens: 1200}), signal: AbortSignal.timeout(Number(named['timeout-ms'] ?? 420_000))})
           status = res.status
           j = await res.json().catch(() => null)
           if (status === 200 && j?.choices?.[0]?.finish_reason === 'stop') text = j.choices[0].message.content
