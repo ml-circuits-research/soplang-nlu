@@ -27,6 +27,7 @@ LLM data processes run as pworker workflow jobs with batched model phases, never
 | [pworker/sg-goal.md](../../workflows/pworker/sg-goal.md) | Semantic-goal training: one row's goal circuits, judged and rewritten |
 | [pworker/sg-reference.md](../../workflows/pworker/sg-reference.md) | Semantic-goal training: one reference decision |
 | [pworker/sg-ask.md](../../workflows/pworker/sg-ask.md) | Semantic-goal training: the asking route for what the rules left open |
+| [scripts/](../../workflows/scripts/) | Drivers: `background-v4-loop.sh` (background judging of fresh draws when nothing trains, a `cpu-command` job at background priority), `semantic-train-loop.sh` (runs `train-flow.mjs`, which uses the `sg-*` workflows) |
 | [jobs/](../../workflows/jobs/) | GPU and CPU job kinds: brainVSS train and export, selector and chooser fits, segmenter training, official read, hybrid judge, `cpu-command` |
 
 ## Virtual models we use
