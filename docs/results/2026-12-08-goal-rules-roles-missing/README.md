@@ -7,9 +7,12 @@ at the two biggest causes of rejection in the [judged baseline](../2026-12-08-se
 (33.6% of goals accepted): a wrong role after a linking word ("role", 201 goals) and things left out ("missing", 200
 goals). Kind: Reference (measurement record).
 
-**Short answer.** Group 2 (things joined by "and" kept whole) and group 3 (grammar words and capitals) help; each
-gains a few goals on a fresh draw, with no row made clearly worse. Group 1 (the role of a linking word): see its
-section. None of the gains is significant alone: few rows change, so the sign test cannot reach p < 0.05.
+**Short answer.** All three groups gain a little on fresh draws; none is significant alone (few rows change, so the
+sign test cannot reach p < 0.05). Group 1 (the role of a linking word): 43 → 46 goals accepted among the goals that
+differ, rows 11 better / 8 worse, p = 0.65; about 33.6% → 33.9% of the draw. Its parts pull both ways: "on" and "in"
+after a thing or a verb of saying (topic, manner) and "with me" gain; "for" + a thing as the purpose gains as often as
+it loses. Group 2 (things joined by "and" kept whole): 3 → 12, rows 6 / 1, p = 0.125. Group 3 (grammar words and
+capitals): 0 → 2, rows 2 / 0, p = 0.5.
 
 ## How it was measured
 
@@ -40,14 +43,37 @@ What changed (lexicon `en.goal/linking.sop` and `verbs.sop`, generic code in `cl
 The noun kind head's "living" reading is not trusted when the person head's "alone" check failed ("people with
 allergies", "children with autism": the head reads the condition as a person).
 
-Draw: seed 375360837 (300 rows, 1,083 goals). 69 rows differ, 181 goals each side.
+Draw: seed 375360837 (300 rows, 1,083 goals each side). Measured on the committed code (the run `gr-roles2`, read
+with groups 2 and 3 not yet in the code): 68 rows differ, 173 goals each side. Judge: 45 calls, mostly devin-swe2; 6 calls
+fell back to devin-flash.
 
 | Measure | Value |
 | --- | --- |
-| Goals accepted only in the base | GROUP1_ONLYA |
-| Goals accepted only with the fix | GROUP1_ONLYB |
-| Rows better / worse | GROUP1_ROWS |
-| p (sign test on rows) | GROUP1_P |
+| Goals accepted only in the base | 43 |
+| Goals accepted only with the fix | **46** |
+| Rows better / worse | 11 / 8 |
+| p (sign test on rows) | 0.65 |
+| Accepted share of the draw (if the rest is as in the baseline, 33.6%) | 364 of 1,083 → 367 of 1,083: **33.6% → 33.9%** |
+
+A first version without the check on "alone" (run `gr-roles`) gave 43 → 50, rows 12 / 7, p = 0.36. The two differ in one
+row only: the long story "Steven lives alone in his apartment with his roommate, an elf woman": with the check,
+"with his roommate" goes back to `instrument`, and that one wire sits in several goals of the row (net +1 → −3). So the
+check costs a few goals here; it is kept because it guards "people with allergies", but it is too strict when the person
+is named by an apposition ("his roommate, an elf woman").
+
+What the differing rows show (read by hand, wire by wire):
+
+| Part | Effect |
+| --- | --- |
+| "on" after a thing or a verb of saying is the topic | gains: "thoughts on alignment", "your opinion on …", "their take on …", "Closing remarks on promotion", "performance on PageSpeed"; one loss: "symbols on the cheek and tail" is a place, not a topic |
+| "in" after a verb of saying is the manner | gains: "answer in one sentence", "write … in human language"; one loss: "experience in promoting your work" became a topic and the inferred doer of "promote" was lost |
+| "with" + a person is the accompanier | gain: "what's wrong with me?" (the judge accepted `accompanier=user`; doubtful, "with me" here is the one affected); "lost a bet with Everest" stays rejected either way (the judge wants the other party) |
+| "for" + a thing is the purpose | even: gains in "for a general audience", "for the promotion", "stretch routines for …"; losses in "charge for each plan", "skip … for …", "make … for …", "for a year" (a duration, wrong either way) |
+| "between" after a thing | gain: "a working relationship between humans and AI" (the things are its theme) |
+
+The likely cause of the losses is the "for" fix: the judge reads "for" + a thing as purpose in some rows and as
+beneficiary in others, so the rule cannot win there (see "What is left"). The "on" / "in" parts are the clear gains and
+are kept; "on" after a physical thing (a body part, a surface) should stay a place.
 
 ## Group 2: things joined by "and" kept whole
 
@@ -57,6 +83,11 @@ Draw: seed 375360837 (300 rows, 1,083 goals). 69 rows differ, 181 goals each sid
 | a fragment of several things ("Also nouns and verbs") gives one goal each, with the nuance said once for all | focus=addition on each |
 | a later thing with no word of its own takes the possessor and the known sign of the first | "my articles and tenses" |
 | a linking word hanging on the joined things applies to each | "pros and cons of a mail": both have the possessor |
+
+Note: `SOP_GOAL_COORDINATION=off` does not switch off every part of group 2: a linking word hanging on the joined
+things ("the age, distance and source of a photon") still applies to each with the switch off. That part was on in both
+readings below, so it is not measured here. The group 2 readings were made before the "alone" check of group 1; with
+the committed code 3 rows of this draw read "with" + a person as `instrument` instead of `accompanier`.
 
 Draw: seed 198357979 (300 rows; 1,089 goals in the base, 1,105 with the fix). 18 rows differ: 25 goals in the base, 41
 with the fix.
@@ -109,6 +140,8 @@ degree=low location=…` (accepted; the base had `concept="a" manner="little"`).
 | a linking word that belongs to the verb before | "share feedback on" |
 | the doer of nested and relative clauses | a large part of the "missing" cause |
 | a stated "only" lost | focus=only |
+| "on" after a physical thing | "symbols on the cheek": a place, now read as the topic |
+| "with" + a person named by an apposition | "with his roommate, an elf woman": the "alone" check turns it back to instrument |
 | "for $7 each" read as a duration | an older defect |
 | "for" + a thing: purpose or beneficiary | train labels often say beneficiary, the judge's examples purpose; the rules follow the judge |
 
