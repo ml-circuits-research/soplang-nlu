@@ -237,6 +237,9 @@ function link(memory, goal, textGoals) {
     const sources = [n.home, n.copiedFrom?.home].filter(h => h && h !== goal && h.index < goal.index)
     for (const home of sources) {
       if (home.role === 'response') continue
+      // Things joined by "and" made into one goal each share what was said once for all ("the tone and intent of this
+      // response"): no link between them.
+      if (home.unit?.coordinated && home.unit.coordinated === goal.unit?.coordinated) continue
       // A thing taken up from an earlier turn is found, not made again: the earlier request is not linked (its result
       // was the reply); the user's earlier statements that bear on it come in below.
       if (home.turn < goal.turn && (home.kind === 'query' || home.kind === 'task')) continue

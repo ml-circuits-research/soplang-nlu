@@ -33,12 +33,21 @@ export const goalRules = {
     const previous = memory.turns.at(-1)
     const text = {role, turn, units: [], afterUnseenReply: role === 'request' && previous?.role === 'request'}
     memory.turns.push(text)
+    // A text written in title case or in capitals ("I Found A Will In My Husband's Files. My Kids Knew."): its capitals
+    // say nothing of names (clauses.mjs, nominal). Judged on the whole text, as one sentence may be too short to tell.
+    const shoutedText = writtenInCapitals(pieces.map(p => p.text).join(' '))
     // Pass 1: every piece by itself.
-    for (const piece of pieces) {
-      const part = {index: memory.parts.length, turn, role, text: piece.text, heading: !!piece.heading,
+    for (let piece of pieces) {
+      // A text all in capitals ("CREATE A GRAPHICAL REPRESENTATION"): read in small letters ("I" kept), as its capitals
+      // tell neither names nor sentence starts.
+      if (shoutedText === 'capitals' && piece.sop) piece = {...piece, text: smallLetters(piece.text), sop: piece.sop.replace(/"([^"]*)"/gu, (_, v) => `"${smallLetters(v)}"`)}
+      const part = {index: memory.parts.length, turn, role, text: piece.text, heading: !!piece.heading, shoutedText,
         ...(piece.hints?.length ? {hints: alignHints(piece.text, piece.hints)} : {}),
         // p(person) per word from the noun kind head (nounkind.mjs; SOP_GOAL_NOUNKIND=on), the words of wordsOf
-        ...(piece.nounkind ? {nounkind: piece.nounkind} : {})}
+        ...(piece.nounkind ? {nounkind: piece.nounkind} : {}),
+        // the kind the head gives each word ([person|animal|group|thing, p]): whether a thing after "for" or "with" is
+        // a living being or a group (beneficiary, accompanier) or a thing (purpose, instrument); clauses.mjs kindAt
+        ...(piece.nounkindKind ? {nounkindKind: piece.nounkindKind} : {})}
       memory.parts.push(part)
       text.units.push(...convertPiece(memory, part, piece))
     }
@@ -65,4 +74,19 @@ export const goalRules = {
     memory.updates = []
     return written
   }
+}
+
+/** Whether a text is written in title case or in capitals: at least 3 words of 4+ letters after the first word, and at
+ * least 80% of them capitalised ('title'), or every letter a capital ('capitals'). SOP_GOAL_CAPS=off turns it off (measures). */
+function writtenInCapitals(text) {
+  if (process.env.SOP_GOAL_CAPS === 'off' || process.env.SOP_GOAL_GRAMMAR === 'off') return false
+  const words = text.split(/\s+/u).slice(1).map(w => w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')).filter(t => /^\p{L}[\p{L}'’-]{3,}$/u.test(t))
+  if (words.length < 3) return false
+  if (words.filter(t => /^\p{Lu}/u.test(t)).length < 0.8 * words.length) return false
+  return /\p{Ll}/u.test(text) ? 'title' : 'capitals'
+}
+
+/** A text in small letters, the pronoun "I" kept. */
+function smallLetters(text) {
+  return text.toLowerCase().replace(/(?<![\p{L}'’])i(?![\p{L}])/gu, 'I')
 }

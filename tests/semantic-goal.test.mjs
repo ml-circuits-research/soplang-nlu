@@ -95,9 +95,9 @@ test('session: requests return goals; responses and system texts return none but
   assert.equal((await session.send({role: 'request', text: 'Who wrote Hamlet?'})).goals.length, 1)
   assert.deepEqual((await session.send({role: 'response', text: 'William Shakespeare wrote Hamlet around 1600.'})).goals, [])
   const {goals} = await session.send({role: 'request', text: 'When was he born?'})
-  // "in at most two sentences": the tables leave "in" open, so the rules take its first candidate role (location)
-  // where the seed says manner (settled case 23).
-  assert.equal(goalCore(goals[0].sop), goalCore(row(18).goals[0].replace('manner=$', 'location=$')))
+  // "in at most two sentences" after "answer", a verb of saying (verbs.sop express=yes): manner, as the seed says
+  // (settled case 23; before 2026-12-08 the rules took the first candidate role of "in", location).
+  assert.equal(goalCore(goals[0].sop), goalCore(row(18).goals[0]))
   assert.match((await session.send({role: 'reply', text: 'x'})).error, /Unknown role/u)
   await session.close()
   assert.match((await session.send('Who wrote Hamlet?')).error, /closed/u)
@@ -117,8 +117,8 @@ test('session: a constraint stays in force for later requests until one with the
   assert.equal(session.memory.standing.length, 1)
   await session.send('From now on, answer in French.')
   const replaced = (await session.send('What is the capital of Australia?')).goals[0].sop
-  // "in" is not decided by the tables: the first candidate role (location) is taken and the decision logged.
-  assert.match(replaced, /location="French"/u)
+  // "in" after a verb of saying is the manner (linking.sop express_verb, 2026-12-08; settled case 23).
+  assert.match(replaced, /manner="French"/u)
   assert.doesNotMatch(replaced, /Romanian/u)
   await session.close()
 })

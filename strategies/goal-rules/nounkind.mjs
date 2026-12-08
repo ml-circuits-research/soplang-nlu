@@ -94,8 +94,20 @@ export async function annotatePieces(pieces) {
     const r = await nounKindOf(piece.text)
     if (nounKindOn() && r.person?.length) piece.nounkind = r.person.map((p, i) => knownOnly() && !r.known[i] ? null :
       r.alone && p >= PERSON_MIN && !(r.alone[i] >= 0.5) ? (PERSON_MIN + THING_MAX) / 2 : p)
+    if (nounKindOn() && r.kind?.length) piece.nounkindKind = r.kind
     if (process.env.SOP_GOAL_NOUNKIND_HINTS && !piece.hints?.length && r.hints) piece.hints = [r.hints]
   }
+}
+
+/** The kind the head gives the word at index i of a part (memory.parts[...]): 'living' (a person, an animal or a group:
+ * one who can receive or take part), 'thing', or null (no reading, or p below `min`). */
+export function kindAt(part, i, min = 0.6) {
+  const k = nounKindOn() ? part?.nounkindKind?.[i ?? -1] : null
+  if (!k || k[1] < min) return null
+  // The person head read the word as a person only with others ("people with allergies", "children with autism": its
+  // 'alone' check failed, annotatePieces set the middle value): a living reading of the kind head is not trusted.
+  if (k[0] !== 'thing' && part?.nounkind?.[i] === (PERSON_MIN + THING_MAX) / 2) return null
+  return k[0] === 'thing' ? 'thing' : 'living'
 }
 
 /** Stop the worker (tests; a long-running process may keep it). */

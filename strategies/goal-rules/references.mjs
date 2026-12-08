@@ -71,7 +71,7 @@ export function bindReferences(memory, text) {
   personEvidence(text)
   for (const unit of text.units.filter(u => u.kind === 'attachment')) bindAttachment(memory, text, unit)
   for (const unit of text.units) {
-    if (unit.kind === 'fragment') continueFragment(memory, unit)
+    if (unit.kind === 'fragment') continueFragment(memory, unit, text)
     const nodes = nodesOf(unit.node).sort((a, b) => (a.part - b.part) || ((a.position ?? 0) - (b.position ?? 0)))
     for (const n of nodes) {
       if (!n.target) {
@@ -394,7 +394,7 @@ function bindOne(memory, n) {
   n.slots = [...source.slots.filter(([k]) => k !== 'quantity' && !(DESCRIPTIVE.has(k) && n.slots.some(([own]) => own === k))), ...n.slots]
 }
 
-function continueFragment(memory, unit) {
+function continueFragment(memory, unit, text) {
   // A fragment continues a goal of an earlier turn only when it asks ("And how to play?"); otherwise ("Thank you for
   // your help, but …") the earlier goal is not copied in (session rule).
   const earlier = memory.goals.filter(g => g.node.kind !== 'attachment' && g.kind !== 'expressive' && g.kind !== 'attachment' && (g.node.concept || g.node.names.length) &&
@@ -403,9 +403,20 @@ function continueFragment(memory, unit) {
   const host = unit.node
   if (!choice) {
     // "And the museum?", "How about an Indian restaurant?": the thing said is the goal.
-    const thing = (host.slots.find(([k, v]) => k === 'theme' && v.node) ?? host.slots.find(([k, v]) => k === 'topic' && v.node))?.[1].node
-    if (thing) { unit.kind = 'thing'; unit.node = thing; unit.mood = 'fragment' }
-    else { unit.kind = 'dropped'; count(memory, 'fragmentsWithoutGoal') }
+    const themes = host.slots.filter(([k, v]) => k === 'theme' && v.node?.kind === 'thing').map(([, v]) => v.node)
+    const thing = themes[0] ?? host.slots.find(([k, v]) => (k === 'theme' || k === 'topic') && v.node)?.[1].node
+    if (!thing) { unit.kind = 'dropped'; count(memory, 'fragmentsWithoutGoal'); return }
+    unit.kind = 'thing'; unit.node = thing; unit.mood = 'fragment'
+    // 2026-12-08: the speaker's nuance said with the fragment ("Also …": focus=addition) stays on the things.
+    const nuance = host.slots.filter(([k]) => ['focus', 'certainty', 'emphasis', 'attitude'].includes(k))
+    for (const t of themes.length ? themes : [thing]) for (const [k, v] of nuance) if (!t.slots.some(([own]) => own === k)) put(t, k, v)
+    // 2026-12-08: things joined by "and" said alone ("Also articles and tenses"): one goal each, as the first.
+    if (themes.length > 1 && text && process.env.SOP_GOAL_COORDINATION !== 'off') {
+      unit.coordinated = {}
+      const more = themes.slice(1).map((t, i) => ({...unit, node: t, position: unit.position + (i + 1) * 1e-3}))
+      text.units.splice(text.units.indexOf(unit) + 1, 0, ...more)
+      count(memory, 'coordinatedThingsAsGoals', more.length)
+    }
     return
   }
   const g = choice.value, source = g.node

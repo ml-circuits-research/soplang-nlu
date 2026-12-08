@@ -187,3 +187,4 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | conversion-audit-03 | [RULES.md](conversion-audit-03/RULES.md) |
 
 Up: [Documentation home](../README.md). Next: [Folders and repositories](../reference/folders.md).
+| 2026-12-08-goal-rules-roles-missing | [README](2026-12-08-goal-rules-roles-missing/README.md) |

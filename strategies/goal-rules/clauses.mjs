@@ -5,6 +5,7 @@ import {parseCircuit, validateSyntax, wordsOf} from '../../lib/syntax.mjs'
 import {degreeOf, grammarWord, isClass, isVerbLemma, knownLemma, nounBase, numberOf, one, rowOf, sequencesIn, tables, usageOf, verbBase, wordRows} from '../../lib/goal-words.mjs'
 import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {count, decide, get, has, node, put} from './decisions.mjs'
+import {kindAt} from './nounkind.mjs'
 import {hintedLinkRole, hintedTime} from './rolehint.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
@@ -13,6 +14,12 @@ const val = (wire, key) => vals(wire, key)[0]
 const refs = (wire, key) => wire.slots.filter(([k, raw]) => (!key || k === key) && raw.startsWith('$')).map(([, raw]) => raw.slice(1))
 const formOf = wire => wire.slots.find(([k]) => k === 'form')?.[1]
 const capitalised = word => /^\p{Lu}/u.test(word)
+// SOP_GOAL_COORDINATION=off (measurement): things joined by "and" as before 2026-12-08 (only the first said alone or asked
+// is a goal; nothing said once for all is shared).
+/** Measurement switch of the 2026-12-08 group 3 fixes (degree runs, articles dropped from modifiers, phrasal nouns,
+ * texts in capitals): SOP_GOAL_GRAMMAR=off reads as before them. */
+const grammarOn = () => process.env.SOP_GOAL_GRAMMAR !== 'off'
+const coordinationOn = () => process.env.SOP_GOAL_COORDINATION !== 'off'
 
 /** The units of one piece: [{kind, node, mood, form, flags, part, position}]. */
 export function convertPiece(memory, part, piece) {
@@ -40,6 +47,8 @@ export function convertPiece(memory, part, piece) {
     ;(ctx.relsFrom.get(from) ?? ctx.relsFrom.set(from, []).get(from)).push(w)
   }
   ctx.words = piece.text.split(/\s+/u)
+  // 2026-12-08: a piece written in title case ("I Found A Will In My Husband's Files"): capitals say nothing of names.
+  ctx.titleCase = !!part.shoutedText && grammarOn()
   // Positions covered by a scope run ("from now on"): those words become nothing.
   const partWords = wordsOf(piece.text).map(w => lower(w.text))
   ctx.scope = new Set()
@@ -168,10 +177,13 @@ function convertRoot(ctx, root) {
   }
   if (root.type === 'syntax.clause') return clauseUnit(ctx, root, {})
   // A nominal or a coordination of nominals said alone: the thing itself.
+  // 2026-12-08: things joined by "and" said alone ("Also articles and tenses") are one goal each; before, only the
+  // first was kept.
   const values = convertArg(ctx, root.id, 'subject', null, {mood: 'fragment'})
-  const n = values.find(v => v.node)?.node
-  if (n) ctx.units.push({kind: 'thing', node: n, mood: 'fragment', form: 'fragment', flags: {}, part: ctx.part, position: ctx.first.get(root.id) ?? 0,
-    question: /\?\s*$/u.test(ctx.part.text)})
+  const things = values.filter(v => v.node).map(v => v.node).slice(0, coordinationOn() ? undefined : 1), coordinated = things.length > 1 ? {} : undefined
+  things.forEach((n, i) => ctx.units.push({kind: 'thing', node: n, mood: 'fragment', form: 'fragment', flags: {}, part: ctx.part,
+    position: (ctx.first.get(root.id) ?? 0) + i * 1e-3, question: /\?\s*$/u.test(ctx.part.text), coordinated}))
+  if (things.length > 1) count(ctx.memory, 'coordinatedThingsAsGoals', things.length - 1)
 }
 
 // ---- conditions of the decision tables (lexicon/en.goal/decisions.sop and linking.sop)
@@ -613,6 +625,21 @@ function modifiersOf(info, n) {
       continue
     }
     if (isClass(w, 'negation')) continue
+    // 2026-12-08: a run of sequences.sop that gives a degree ("a little", "a bit": degree=low). Before a describing word it
+    // is that word's degree ("feeling a little tired": manner=$i1, @i1 concept="tired" degree=low); alone, the action's.
+    const degreeRun = degreeRunAt(mods, i)
+    if (degreeRun) {
+      const target = mods[i + degreeRun.words.length], value = {atom: one(degreeRun, 'degree')}
+      if (target && target.first === mods[i + degreeRun.words.length - 1].first + 1 && describingWord(target.text)) {
+        const lemma = degreeOf(lower(target.text))?.lemma ?? lower(target.text)
+        if (n.concept === lemma) { if (!has(n, 'degree')) put(n, 'degree', value) }
+        else { const p = node('thing', {concept: lemma, sign: 'new', part: ctx.part.index, position: target.first}); put(p, 'degree', value); put(n, 'manner', {node: p}) }
+        i += degreeRun.words.length
+      } else { if (!has(n, 'degree')) put(n, 'degree', value); i += degreeRun.words.length - 1 }
+      continue
+    }
+    // An article read as a modifier is no manner.
+    if (grammarOn() && rowOf(w, 'article')) { count(ctx.memory, 'articlesDropped'); continue }
     // Round 3, fix 3b (settled case 22): a degree word right before the describing word the wire says ("is very
     // stressful", "is too technical") is the wire's degree.
     const deg = degreeValue(w), nextMod = mods[i + 1]
@@ -646,6 +673,13 @@ function modifiersOf(info, n) {
   }
 }
 
+/** The run of sequences.sop with degree=V that starts at mods[i] ("a little", "a bit"), or null. */
+function degreeRunAt(mods, i) {
+  if (!grammarOn()) return null
+  return tables.sequences.find(r => one(r, 'degree') && r.words.every((x, k) => lower(mods[i + k]?.text) === x &&
+    (k === 0 || mods[i + k].first === mods[i + k - 1].first + 1))) ?? null
+}
+
 /** The role a question run of sequences.sop asks ("how long": duration), or null. */
 function askedRun(w, next) {
   const row = tables.sequences.find(r => one(r, 'asked') && r.words.length === 2 && r.words[0] === w && r.words[1] === next)
@@ -663,7 +697,10 @@ const isName = v => !!v.node && v.node.kind === 'thing' && v.node.names.length >
 /** The linking word of a marker that linking.sop knows: a marker of several words ("out of", "based on") is read by
  * its first word when that word has rows, otherwise by its last linking word. */
 function linkWordOf(marker) {
-  const words = lower(marker).split(/\s+/u)
+  // 2026-12-08: a marker of several words with rows of its own ("based on", "in order to", "compared to") is read whole.
+  const whole = lower(marker).trim().replace(/\s+/gu, ' ')
+  if (whole.includes(' ') && tables.linking.has(whole)) return whole
+  const words = whole.split(/\s+/u)
   return tables.linking.has(words[0]) ? words[0] : [...words].reverse().find(x => tables.linking.has(x)) ?? words.at(-1)
 }
 // The roles that carry the order or position of a relation word on the thing's wire (form.md, settled case 23).
@@ -672,6 +709,25 @@ const RELATION_ROLES = new Set(['time', 'location', 'destination'])
 function relationOf(w, role, row) {
   if (!RELATION_ROLES.has(role)) return null
   return (row && one(row, 'relation')) ?? (tables.linking.get(w) ?? []).map(r => one(r, 'relation')).find(Boolean) ?? null
+}
+
+/** 2026-12-08: the facts of the action a linking word hangs on (linking.sop conditions): express_verb = a verb of
+ * saying or writing (verbs.sop express=yes: "explain it in German", "write an essay on X"). */
+function verbFacts(n) {
+  const lemma = n?.kind === 'event' && n.concept ? n.concept.split('-')[0] : null
+  return {express_verb: !!lemma && one(tables.verbs.get(lemma) ?? {attrs: {}}, 'express') === 'yes'}
+}
+/** 2026-12-08: what the noun kind head (nounkind.mjs) says of the thing after a linking word, at its head word: living (a
+ * person, an animal or a group: "for my daughter", "with the villagers") or thing ("for photo editing", "with a knife").
+ * The user and the assistant are living. A name is left to the rules (the head is read for common nouns only). */
+function kindFacts(ctx, target, values) {
+  if (values.length && values.every(v => v.atom === 'user' || v.atom === 'assistant')) return {living: true, thing: false}
+  let wire = target
+  if (wire?.type === 'syntax.coordination') wire = ctx.byId.get(refs(wire, 'conjunct')[0])
+  const t = values.find(v => v.node)?.node
+  if (wire?.type !== 'syntax.nominal' || !t || t.kind !== 'thing' || t.names.length || !t.concept) return {}
+  const kind = kindAt(ctx.part, positioned(ctx, wire, 'head').at(-1)?.first)
+  return kind ? {living: kind === 'living', thing: kind === 'thing'} : {}
 }
 
 /**
@@ -749,7 +805,7 @@ function relation(info, n, r) {
   if (clauseTargets) {
     const otherTheme = n.slots.some(([k, v]) => k === 'theme' && !isPerson(v))
     const verbAt = info.clause ? (ctx.pos.get(info.clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1 : -1
-    const facts = {clause: true, clause_theme: !otherTheme, passive: info.passive, after_verb: verbAt >= 0 && (ctx.first.get(target.id) ?? -1) > verbAt}
+    const facts = {clause: true, clause_theme: !otherTheme, passive: info.passive, after_verb: verbAt >= 0 && (ctx.first.get(target.id) ?? -1) > verbAt, ...verbFacts(n)}
     // No marker, "that", or a question word opening the clause: the clause is what is said, known or asked: theme.
     const complementizer = !marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question') && !tables.linking.has(lower(w)))
     const out = {}
@@ -767,7 +823,8 @@ function relation(info, n, r) {
   const values = convertArg(ctx, targetId, 'relation', n, info)
   if (!marker) { for (const v of values) put(n, 'theme', v); return }
   const facts = {event: n.kind === 'event' && !!n.concept, passive: info.passive, person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')),
-    plain: !values.some(v => v.node && has(v.node, 'quantity')), quantity: values.some(v => v.node && has(v.node, 'quantity'))}
+    plain: !values.some(v => v.node && has(v.node, 'quantity')), quantity: values.some(v => v.node && has(v.node, 'quantity')),
+    ...verbFacts(n), ...kindFacts(ctx, target, values)}
   facts.time_point = facts.time_word || timeWords(target)
   facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   const out = {}
@@ -790,14 +847,31 @@ function copula(info) {
   const comps = info.complements.map(id => ctx.byId.get(id))
   const questionHead = w => w?.type === 'syntax.nominal' && isClass(val(w, 'head'), 'question')
   const questionDependent = w => w?.type === 'syntax.nominal' && vals(w, 'dependent').some(d => isClass(d, 'question'))
+  // What the clause says besides the thing (its modifiers and linking words), read once and put on each thing asked.
+  let hostSlots = null
   const moveOnto = target => {
-    const host = node('event', {concept: null})
-    modifiersOf({...info, mood: 'question'}, host)
-    for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, host, r)
-    for (const [k, v] of host.slots) if (k !== 'manner' || !target.slots.length) put(target, k, v)
+    if (!hostSlots) {
+      const host = node('event', {concept: null})
+      modifiersOf({...info, mood: 'question'}, host)
+      for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, host, r)
+      hostSlots = host.slots
+    }
+    const bare = !target.slots.length
+    for (const [k, v] of hostSlots) if (k !== 'manner' || bare) put(target, k, v)
     return target
   }
   const asThing = values => values.find(v => v.node)?.node ?? (values[0]?.word ? node('thing', {concept: values[0].word, sign: 'known', part: ctx.part.index}) : null)
+  // 2026-12-08: "What is the tone and intent of this response?": each thing joined by "and" is asked, one goal each
+  // (before, only the first was kept). Only for a clause of its own, not one inside another.
+  const others = values => info.nested || !coordinationOn() ? [] : values.filter(v => v.node).map(v => v.node).slice(1)
+  const askEach = (things, result) => {
+    if (!things.length) return result
+    const coordinated = {}
+    things.forEach((t, i) => ctx.units.push({kind: 'clause', node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true,
+      part: ctx.part, position: (ctx.first.get(clause.id) ?? 0) + (i + 1) * 1e-3, coordinated}))
+    count(ctx.memory, 'coordinatedThingsAsGoals', things.length)
+    return {...result, coordinated}
+  }
   // "How long is the drive?": the thing, with `asked` in the role of the question run.
   if (subject && !questionHead(subject) && info.modifiers.some((m, i) => askedRun(lower(m.text), lower(info.modifiers[i + 1]?.text)))) {
     const t = asThing(convertArg(ctx, subject.id, 'subject', null, info))
@@ -838,24 +912,37 @@ function copula(info) {
   // "What is X?", "what time X is": X is the thing; a question noun that names a role gets asked there.
   const q = comps.find(c => questionHead(c) || questionDependent(c))
   if (q && subject && !questionHead(subject)) {
-    const t = asThing(convertArg(ctx, subject.id, 'subject', null, info))
+    const subjectValues = convertArg(ctx, subject.id, 'subject', null, info)
+    const t = asThing(subjectValues)
     if (t) {
       if (questionDependent(q)) {
         const noun = nounBase(val(q, 'head')).lemma
         if (goalSchema.slots[noun] && !['concept', 'name', 'text'].includes(noun)) put(t, noun, {atom: 'asked'})
         else { const what = asThing(convertArg(ctx, q.id, 'complement', null, info)); if (what) put(t, 'property', {node: what}); count(ctx.memory, 'questionNounNotARole') }
       }
-      return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+      const result = {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+      return questionDependent(q) ? result : askEach(others(subjectValues), result)
     }
   }
   // "Who is X?": X is the thing.
   if (subject && questionHead(subject) && comps.length) {
-    const t = asThing(convertArg(ctx, comps[0].id, 'complement', null, info))
-    if (t) return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
+    const compValues = convertArg(ctx, comps[0].id, 'complement', null, info)
+    const t = asThing(compValues)
+    if (t) return askEach(others(compValues), {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true})
   }
   // "My laptop is slow", "Anna is a teacher": the description is the concept, the subject its theme.
+  // 2026-12-08: an article and a degree run ("is a little tired") are no description; the run is the degree of the
+  // description after it.
+  const runWords = new Set(), runBefore = new Map()
+  info.modifiers.forEach((m, i) => {
+    const run = degreeRunAt(info.modifiers, i)
+    if (!run) return
+    for (let k = 0; k < run.words.length; k++) runWords.add(info.modifiers[i + k])
+    const after = info.modifiers[i + run.words.length]
+    if (after) runBefore.set(after, {run, words: info.modifiers.slice(i, i + run.words.length)})
+  })
   const describing = info.modifiers.filter(m => !isClass(m.text, 'question') && !isClass(m.text, 'negation') && !isClass(m.text, 'adverb', 'silent', 'yes') &&
-    !isClass(m.text, 'time_adverb') && !tables.linking.has(lower(m.text)) && !ctx.scope.has(m.first))
+    !isClass(m.text, 'time_adverb') && !tables.linking.has(lower(m.text)) && !ctx.scope.has(m.first) && !runWords.has(m) && !(grammarOn() && rowOf(lower(m.text), 'article')))
   if (!describing.length && !comps.length && info.modifiers.length === 1 && isClass(info.modifiers[0].text, 'adverb', 'silent', 'yes') && !nuanceRow(info.modifiers[0].text)) describing.push(info.modifiers[0])
   if (!describing.length && !comps.length) return null
   const e = node('event', {concept: null, copula: true, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0, finite: !!info.nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? ''),
@@ -868,7 +955,9 @@ function copula(info) {
     // Round 3, fix 3b (settled case 22): a degree word right before it ("is very stressful", "is too technical").
     const before = info.modifiers.find(m => m.first === describing[0].first - 1 && degreeValue(lower(m.text)))
     if (before) put(e, 'degree', {atom: degreeValue(lower(before.text))})
-    info.modifiers = info.modifiers.filter(m => m !== describing[0] && m !== before)
+    const run = runBefore.get(describing[0])
+    if (run && !before) put(e, 'degree', {atom: one(run.run, 'degree')})
+    info.modifiers = info.modifiers.filter(m => m !== describing[0] && m !== before && !run?.words.includes(m))
   } else if (timeWords(comps[0])) {
     // "where I was yesterday night": the complement says when.
     for (const v of convertArg(ctx, comps[0].id, 'complement', null, info)) put(e, 'time', v)
@@ -921,6 +1010,7 @@ function convertArgOnce(ctx, id, role, owner, info) {
     }
     if (parts.length > 1) ctx.memory.mentions.push({group: parts, part: ctx.part.index, turn: ctx.part.turn, position: ctx.first.get(id) ?? 0,
       role, number: 'plural', personLike: parts.every(isPerson), clause: owner?.uid})
+    if (coordinationOn()) shareAcrossConjuncts(ctx, wire, parts, info)
     return parts
   }
   if (wire.type === 'syntax.clause') {
@@ -929,6 +1019,53 @@ function convertArgOnce(ctx, id, role, owner, info) {
   }
   if (wire.type === 'syntax.relation') return []
   return nominal(ctx, wire, role, owner, info)
+}
+
+/** A linking word that joins a thing (n) to other things (values, read from the syntax wire target): the role by
+ * linking.sop, put on n. hosts: more things that get the same values ("the tone and intent of this response"). */
+function thingRelation(ctx, n, marker, values, target, hosts = [n]) {
+  const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
+    time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')), thing_host: !n.names.length, partitive: !n.concept && !n.names.length && has(n, 'quantity'),
+    ...kindFacts(ctx, target, values)}
+  facts.time_point = facts.time_word || timeWords(target)
+  facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
+  // "one of the cookies": the whole the one is taken from (partitive).
+  const out = {}
+  let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out)
+  if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
+  if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
+  if (!roleKey) return
+  const decorated = decorate(values, out)
+  for (const h of hosts) for (const v of decorated) put(h, roleKey, v)
+}
+
+/**
+ * 2026-12-08: what is said once for things joined by "and" holds for each of them.
+ * - A linking word hanging on the whole coordination ("the tone and intent of this response"): each thing gets the role.
+ * - A later thing said with no word of its own before its head ("my opinions and post", "the tone and intent") takes the
+ *   possessor and the known sign of the first ("post" is the user's; "intent" is a known thing).
+ */
+function shareAcrossConjuncts(ctx, wire, parts, info) {
+  const things = parts.filter(v => v.node?.kind === 'thing').map(v => v.node)
+  if (!things.length) return
+  const conjuncts = refs(wire, 'conjunct').map(id => ctx.byId.get(id))
+  const first = things[0]
+  conjuncts.slice(1).forEach(c => {
+    if (c?.type !== 'syntax.nominal' || vals(c, 'dependent').length || (ctx.relsFrom.get(c.id) ?? []).length) return
+    const t = things.find(x => x !== first && x.position === (ctx.first.get(c.id) ?? -1))
+    if (!t || t.names.length || !t.concept) return
+    const owners = first.slots.filter(([k]) => k === 'possessor')
+    if (owners.length && !has(t, 'possessor')) { t.slots.push(...owners); t.sign = 'known'; count(ctx.memory, 'sharedPossessors') }
+    if (first.definite && !t.definite && t.sign !== 'new') { t.definite = true; t.sign = 'known' }
+  })
+  if (things.length < 2) return
+  for (const r of ctx.relsFrom.get(wire.id) ?? []) {
+    const marker = vals(r, 'marker').join(' '), target = ctx.byId.get(refs(r, 'to')[0])
+    if (!marker || target?.type !== 'syntax.nominal' || /^['’]s$/u.test(marker)) continue
+    const values = convertArg(ctx, target.id, 'relation', first, info)
+    thingRelation(ctx, first, marker, values, target, things)
+    count(ctx.memory, 'sharedRelations')
+  }
 }
 
 /** Whether a relation joins two nominals whose words are all capitalised (function words aside) and stand next to
@@ -957,9 +1094,21 @@ function nominal(ctx, wire, role, owner, info) {
   const position = ctx.first.get(wire.id) ?? 0
   const deps = positioned(ctx, wire, 'dependent')
   // A head of several words: a name when every word is capitalised; otherwise its last word, the others described.
+  // In a text written in capitals, an article joined to the head ("THE BEHAVIOURS") is a describing word, not a name.
+  if (ctx.titleCase && headWords.length > 1 && rowOf(lower(headWords[0]), 'article')) {
+    deps.push({text: headWords.shift(), first: position})
+  }
   let head = headWords.at(-1) ?? ''
   const multiName = headWords.length > 1 && headWords.every(capitalised)
   if (headWords.length > 1 && !multiName) { deps.push(...headWords.slice(0, -1).map((text, k) => ({text, first: position + k}))); count(memory, 'headsOfSeveralWords') }
+  // 2026-12-08: a verb and its particle read as a noun ("write a follow up", "after the set up"): one head word, as the
+  // phrasal verb is one (settled case 3: "follow-up", not "up" described by "follow").
+  const headAt = positioned(ctx, wire, 'head').at(-1)?.first
+  if (grammarOn() && headWords.length === 1 && rowOf(lower(head), 'particle') && deps.length && headAt !== undefined && deps.at(-1).first === headAt - 1 &&
+    !wordRows(deps.at(-1).text).length && isVerbLemma(verbBase(lower(deps.at(-1).text)).lemma)) {
+    head = verbBase(lower(deps.pop().text)).lemma + '-' + lower(head)
+    count(memory, 'particleNouns')
+  }
   const h = lower(head)
   const mention = (n, extra = {}) => memory.mentions.push({node: n, part: part.index, turn: part.turn, position, role, clause: owner?.uid,
     subjectOf: role === 'subject' ? owner?.uid : null, ...extra})
@@ -1020,10 +1169,16 @@ function nominal(ctx, wire, role, owner, info) {
   else if (number && number.kind === 'ordinal') n.concept = h
   else {
     const atStart = position === 0
-    const nameLike = multiName || capitalised(head) && !rowOf(h, 'article') && (!atStart || !knownLemma(h) || !deps.some(d => isClass(d.text, 'article') || isClass(d.text, 'pronoun')) && !nounBase(head).plural)
+    // 2026-12-08: in a piece written in title case, or in a word written in capitals ("My Kids Knew", "BEHAVIOURS"), a
+    // known noun with an article or a possessive before it, or in the plural, is a common noun, not a name.
+    const shouted = headWords.length === 1 && ctx.titleCase
+    const common = shouted && (knownLemma(nounBase(h).lemma) || nounBase(h).verified) &&
+      (deps.some(d => isClass(d.text, 'article') || isClass(d.text, 'pronoun') || isClass(d.text, 'demonstrative')) || nounBase(h).plural)
+    if (common) count(memory, 'capitalisedCommonNouns')
+    const nameLike = !common && (multiName || capitalised(head) && !rowOf(h, 'article') && (!atStart || !knownLemma(h) || !deps.some(d => isClass(d.text, 'article') || isClass(d.text, 'pronoun')) && !nounBase(head).plural))
     if (nameLike) { n.names.push(...(multiName ? headWords : [head])); n.sign = 'known' }
     else {
-      const base = nounBase(head)
+      const base = nounBase(common ? h : head)
       let lemma = base.lemma
       if (/ing$/u.test(h) && !((usageOf(h).noun ?? 0) > 0)) { const v = verbBase(h); if (v.verified) lemma = v.lemma }
       if (!base.verified && /s$/u.test(h)) count(memory, 'unverifiedNounForms')
@@ -1153,17 +1308,7 @@ function nominal(ctx, wire, role, owner, info) {
       }
       continue
     }
-    const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
-      time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')), thing_host: !n.names.length, partitive: !n.concept && !n.names.length && has(n, 'quantity')}
-    facts.time_point = facts.time_word || timeWords(target)
-    facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
-    // "one of the cookies": the whole the one is taken from (partitive).
-    const out = {}
-    let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out)
-    if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
-    if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
-    if (!roleKey) continue
-    for (const v of decorate(values, out)) put(n, roleKey, v)
+    thingRelation(ctx, n, marker, values, target)
   }
   // A thing with a possessor and no article should already exist ("the catcher's mitt", "John's party").
   if (!n.sign && (has(n, 'possessor') || n.possessed)) n.sign = 'known'
