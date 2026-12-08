@@ -29,6 +29,7 @@
 //            `vibe` command is missing). The reference decisions of the inputs (pronouns, "the X", "one", fragments)
 //            are probed by the local Qwen judge (local-wire-judge.mjs refs). Verdicts go only to the store
 //            (semantic-goal/verdicts/, judged-store.mjs); cost.json holds DeepSeek's cost.
+//            --no-labels yes (judge and score): skip route (1), for comparisons of variants on one draw.
 //   score    wires plausible, goals accepted, goal type accuracy on the rows with written labels (benchmark-1,
 //            type-accuracy.mjs), references and pronouns right, ms per turn, the route of every goal, by kind of row
 //            (short, long, with context), the causes of the rejected wires -> results.json
@@ -92,7 +93,7 @@ const args = process.argv.slice(2), named = {}, words = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else words.push(args[i]) }
 const step = words[0]
 if (!['prepare', 'read', 'judge', 'score', 'publish', 'report', 'all'].includes(step)) {
-  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--pool fresh|old] [--seed S] [--date D] [--run dir] [--max-usd 5] [--hints hints.pt [--hint-mode with|alone]]')
+  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--pool fresh|old] [--seed S] [--date D] [--run dir] [--max-usd 5] [--hints hints.pt [--hint-mode with|alone]] [--no-labels yes]')
   process.exit(2)
 }
 const log = (...a) => console.log(...a)
@@ -102,6 +103,10 @@ const readJson = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null
 const textKey = (context, input) => JSON.stringify([context ?? '', input])
 const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 const pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null
+// --no-labels yes (judge and score): no goal is accepted by the label route; every goal goes to the store (reuse) or the
+// judge, so that runs compared on the same draw are all judged the same way (a circuit equal to a label was accepted
+// unread, and labels came from the rules-alone runs: 2026-12-08 h4 diagnosis). Not for publish.
+const NO_LABELS = named['no-labels'] === 'yes'
 const shortKey = (context, input, core) => createHash('sha256').update(JSON.stringify([context ?? '', input, core])).digest('hex').slice(0, 16)
 
 // ---- the pool: --pool (prepare), else the one recorded in build.json; the run folder: --run, else
@@ -296,7 +301,7 @@ function goalsNow() {
       const e = finals.get(JSON.stringify([b.context ?? '', b.input, core]))
       // a verdict of this run means the goal was no label when judged (its publish may have made it one since)
       // a label that is not complete goes to the judge (complete wires, 2026-12-07)
-      if (labels.has(core) && !checkComplete(sop).length && e?.final.run !== runName && !addedHere.has(shortKey(b.context, b.input, core))) { out.push({...g, route: 'label', verdict: 'accepted', wires: ownWires(sop).map(w => ({id: w.id, ok: true}))}); continue }
+      if (!NO_LABELS && labels.has(core) && !checkComplete(sop).length && e?.final.run !== runName && !addedHere.has(shortKey(b.context, b.input, core))) { out.push({...g, route: 'label', verdict: 'accepted', wires: ownWires(sop).map(w => ({id: w.id, ok: true}))}); continue }
       if (!e) { out.push({...g, route: 'open', verdict: null, wires: []}); continue }
       const f = e.final, route = f.run !== runName ? 'reuse' : f.appeal ? 'deepseek' : 'qwen'
       out.push({...g, route, verdict: f.verdict, wires: f.wires ?? [], record: f, first: e.first})

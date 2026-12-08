@@ -141,8 +141,11 @@ export function typeAndLink(memory, text) {
     // thing of an earlier request ("Write each slogan in one line"), is a constraint; so is a statement of necessity
     // that is not about the user ("The answer must contain …").
     if (ruleAsCommand(text, unit, root, kind, goals, act)) { kind = 'constraint'; count(memory, 'rulesAsCommands') }
-    // The segmenter's act hint at the goal's head word (hints.mjs; SOP_GOAL_HINTS).
-    kind = actHint(memory, unit, root, kind)
+    // The segmenter's act hint at the goal's head word (hints.mjs; SOP_GOAL_HINTS). The only request of a text keeps
+    // its type: another request is an earlier goal typed query or task, or a later clause said as a request or question.
+    const later = text.units.slice(text.units.indexOf(unit) + 1)
+    const otherRequest = goals.some(g => g.kind === 'task' || g.kind === 'query') || later.some(u => u.kind === 'clause' && REQUEST_MOODS.has(u.mood))
+    kind = actHint(memory, unit, root, kind, otherRequest)
     if (act.topicWire) {
       // "By the way, …": a wire that switches the topic, about the goal that follows.
       const t = node('event', {concept: null, part: unit.part.index, position: unit.position - 0.1})

@@ -8,18 +8,25 @@
 // How the rules use them (SOP_GOAL_HINTS):
 //   unset or 'off'  not at all (the rules alone);
 //   'with'          as hints: a goal the rules type info, query or task takes the hint's other type when it is sure
-//                   (ACT_MIN); a pronoun's candidate at the hinted word is preferred, candidates of the same sentence weigh
-//                   less when the hint says 'outside', "it" with no referent ('none', NONE_MIN) is left out; the hinted
-//                   group or single referent adds a little weight;
+//                   (ACT_MIN) and the type is one of the table lexicon/en.goal/decisions.sop en.goal.hint (act=, from=:
+//                   constraint and commitment since 2026-12-08), but the only request of a text is never retyped; a
+//                   pronoun's candidate at the hinted word is preferred, candidates of the same sentence weigh less when
+//                   the hint says 'outside' unless they agree with the pronoun (number, and person or thing), "it" with
+//                   no referent ('none', NONE_MIN) is left out; the hinted single referent ('third') adds a little weight
+//                   (the +15 for a 'group' hint was removed on 2026-12-08: it chose wrong plural candidates);
 //   'alone'         the hints decide what they cover: every goal type from the act hint at its head word, every pronoun
 //                   from the ref hint (the candidate at the word; for 'outside' the latest earlier candidate that agrees,
 //                   else outside the text; 'none' left out). The circuits themselves are still the rules' (the hints
 //                   build no circuit), so this measures the hints' decisions alone.
 // The thresholds are fixed numbers, not fitted on the benchmark.
 import {wordsOf} from '../../lib/syntax.mjs'
+import {one, tables} from '../../lib/goal-words.mjs'
 
 export const ACT_MIN = 0.6, REF_MIN = 0.5, OUTSIDE_MIN = 0.6, NONE_MIN = 0.8, PERSON_MIN = 0.6
 const DEFAULT_KINDS = new Set(['info', 'query', 'task'])
+const REQUEST_KINDS = new Set(['query', 'task'])
+// The types the act hint may give, with the rule types each may replace (lexicon/en.goal/decisions.sop en.goal.hint).
+const HINT_TYPES = new Map(tables.hints.map(row => [one(row, 'act'), new Set(row.attrs.from ?? [])]))
 export const hintMode = () => ['with', 'alone'].includes(process.env.SOP_GOAL_HINTS) ? process.env.SOP_GOAL_HINTS : null
 // SOP_GOAL_HINT_PARTS: which hints are used (comma-separated: act, ref; default both), to measure each part alone
 const partOn = part => (process.env.SOP_GOAL_HINT_PARTS ?? 'act,ref').split(',').includes(part)
@@ -53,8 +60,9 @@ export const hintAt = (memory, part, i) => i === undefined || i === null ? null 
 
 const tally = (memory, name) => { const s = memory.stats.hints ??= {}; s[name] = (s[name] ?? 0) + 1 }
 
-/** The goal type after the act hint at the goal's head word. */
-export function actHint(memory, unit, root, kind) {
+/** The goal type after the act hint at the goal's head word. otherRequest: the text holds another request (an earlier
+ * goal typed query or task, or a later clause said as a request or a question); without one, a request keeps its type. */
+export function actHint(memory, unit, root, kind, otherRequest = true) {
   const mode = partOn('act') ? hintMode() : null
   if (!mode || unit.kind === 'attachment' || kind === 'attachment' || !root) return kind
   const h = hintAt(memory, root.part, root.head ?? root.span?.[0] ?? root.position)?.act
@@ -62,7 +70,11 @@ export function actHint(memory, unit, root, kind) {
   const [type, p] = h
   if (type === 'attachment') return kind
   if (mode === 'alone') { tally(memory, type === kind ? 'act: same' : 'act: changed'); return type }
-  if (DEFAULT_KINDS.has(kind) && !DEFAULT_KINDS.has(type) && p >= ACT_MIN) { tally(memory, 'act: changed'); return type }
+  if (DEFAULT_KINDS.has(kind) && !DEFAULT_KINDS.has(type) && p >= ACT_MIN) {
+    if (!HINT_TYPES.get(type)?.has(kind)) { tally(memory, 'act: type not taken'); return kind }
+    if (REQUEST_KINDS.has(kind) && !otherRequest) { tally(memory, 'act: only request kept'); return kind }
+    tally(memory, 'act: changed'); return type
+  }
   tally(memory, 'act: kept')
   return kind
 }
@@ -75,6 +87,9 @@ const covers = (c, part, j) => {
   return span ? span[0] <= j && j <= span[1] : (n.position === j || t.position === j)
 }
 const plural = c => c.value.group || c.value.number === 'plural'
+/** A candidate that agrees with the pronoun: the same number, and a person for "he"/"she", no person for "it". */
+const agrees = (c, ref) => !c.value.clause && (!ref.number || (ref.number === 'plural') === !!plural(c)) &&
+  (ref.referent === 'person' ? !!c.person : ref.referent === 'thing' ? !c.person : true)
 
 /**
  * The ref hint applied to a pronoun's candidates. Returns null (go on with the rules), or {chosen} / {none: true} /
@@ -106,10 +121,13 @@ export function refHint(memory, ref, candidates) {
     for (const c of hit) c.weight = (c.weight ?? 0) + 1000
     tally(memory, hit.length ? 'ref: word preferred' : 'ref: word not a candidate')
   } else if (target === 'outside' && p >= OUTSIDE_MIN && candidates.some(c => c.value.part !== ref.part)) {
-    for (const c of candidates) if (c.value.part === ref.part) c.weight = (c.weight ?? 0) * 0.1
-    tally(memory, 'ref: same sentence weighed less')
+    // a candidate of the same sentence that agrees with the pronoun keeps its weight (h4 diagnosis, 2026-12-08: "Pam
+    // rode the roller coaster 2 times while Fred rode it 4 times": "outside" was wrong, the coaster is right)
+    let less = 0
+    for (const c of candidates) if (c.value.part === ref.part && !agrees(c, ref)) { c.weight = (c.weight ?? 0) * 0.1; less++ }
+    tally(memory, less ? 'ref: same sentence weighed less' : 'ref: outside, same-sentence candidates agree')
   }
-  if (person && person[1] >= PERSON_MIN && (person[0] === 'group' || person[0] === 'third'))
-    for (const c of candidates) if ((person[0] === 'group') === !!plural(c)) c.weight = (c.weight ?? 0) + 15
+  if (person && person[1] >= PERSON_MIN && person[0] === 'third')
+    for (const c of candidates) if (!plural(c)) c.weight = (c.weight ?? 0) + 15
   return null
 }

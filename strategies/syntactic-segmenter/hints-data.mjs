@@ -48,6 +48,7 @@ export const PERSONS = ['speaker', 'addressee', 'third', 'group']
 export const NONE = -2, OUTSIDE = -3
 const LINKS = new Set(['given', 'depends'])
 const POINTING = new Set(['this', 'these', 'those'])
+const POSSESSIVE = new Set(['his', 'her', 'its', 'their', 'hers', 'theirs'])
 
 const nlu = join(import.meta.dirname, '../..'), data = DATASET
 const files = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : [p] })
@@ -135,6 +136,76 @@ function refsOf(header, r) {
   return m.size ? m : list.length ? null : 'empty'
 }
 
+/** The labels changed by sameSentenceAntecedent, by where the 'outside' label came from: {outside, relabelled, examples}. */
+export const relabelStats = {}
+/**
+ * An 'outside' label whose antecedent is in the same piece (h4 diagnosis, 2026-12-08: "Peter and Jack … they", "Pam
+ * rode the roller coaster … Fred rode it", "Give me advice … make sure it has"): the word index of the one thing of the
+ * piece's goal circuits that is said before the pronoun and agrees with it, or null (none, or more than one).
+ * Only for labels that name no antecedent: a pronoun the circuit leaves unresolved, or a judged 'outside' decision; a
+ * label found by counting names the circuit's own antecedent (said in an earlier piece) and is kept.
+ * A thing: a wire with no role of an action (no agent, theme, tense, …) and not the time, duration, frequency or
+ * quantity of one. Agreement: "its" a single thing that is no name; "he"/"she"/"his"/"her" a single name; "their" a
+ * plural thing; "they"/"them" only two names joined by "and"; "it" said alone is left as it is (see below). Left as they are: pointing words ("this", "these", "those": they often mean a
+ * clause) and reflexives ("itself": the subject of their own clause). Binding (as the rules, references.mjs): a
+ * personal pronoun that is no possessive means no thing of its own clause (the things of the action that holds the
+ * pronoun's own wire), and no doer (agent) of the piece.
+ */
+const ACTION_KEYS = new Set(['agent', 'theme', 'recipient', 'tense', 'instrument', 'destination', 'source', 'beneficiary', 'purpose', 'condition', 'accompanier', 'cause'])
+const NOT_ANTECEDENT_ROLES = new Set(['time', 'duration', 'frequency', 'quantity'])
+function sameSentenceAntecedent(P, p, mine) {
+  const pr = p.pr
+  if (pr.pointing || /sel(f|ves)$/u.test(p.w) || !mine.length) return null
+  const ents = new Map()   // key -> {name, group, thing, agent}
+  for (const g of mine) {
+    const byId = new Map(g.wires.map(w => [w.id, w])), roles = new Map()
+    for (const w of g.wires) for (const [key, r] of w.slots) if (r.startsWith('$')) (roles.get(r.slice(1)) ?? roles.set(r.slice(1), new Set()).get(r.slice(1))).add(key)
+    for (const w of g.wires) {
+      const k = keyOf(w, {said: true})
+      if (!k || wordsOfKey(k).some(v => pronounOf(v))) continue
+      const rs = roles.get(w.id) ?? new Set()
+      const thing = w !== g.head && !w.slots.some(([key]) => ACTION_KEYS.has(key)) && ![...rs].some(r => NOT_ANTECEDENT_ROLES.has(r))
+      const e = ents.get(k) ?? {name: k.startsWith('n:'), group: false, thing: true, agent: false}
+      e.group ||= isGroup(w); e.thing &&= thing; e.agent ||= rs.has('agent')
+      ents.set(k, e)
+    }
+  }
+  const possessive = POSSESSIVE.has(p.w)
+  // the things of the action that holds the pronoun's own wire (its word kept as the concept, or an unresolved thing)
+  const ownClause = new Set()
+  if (!possessive) for (const g of mine) {
+    const byId = new Map(g.wires.map(w => [w.id, w]))
+    const mineIds = new Set(g.wires.filter(w => valueOf(w, 'concept').some(c => lower(c) === p.w) || unresolvedFits(w, pr)).map(w => w.id))
+    for (const w of g.wires) if (w.slots.some(([, r]) => r.startsWith('$') && mineIds.has(r.slice(1))))
+      for (const [key, r] of w.slots) if (!LINKS.has(key) && r.startsWith('$') && byId.has(r.slice(1))) { const k = keyOf(byId.get(r.slice(1)), {said: true}); if (k) ownClause.add(k) }
+  }
+  const before = k => { let at = -1; for (let j = 0; j < p.i; j++) if (!pronounOf(P.words[j]) && wordsOfKey(k).some(v => matches(P.words[j], v))) at = j; return at }
+  // an earlier pronoun of the same kind in the piece: a chain that may start outside it ("They make the playoffs … their
+  // records"): left as it is
+  for (let j = 0; j < p.i; j++) { const q = pronounOf(P.words[j]); if (q && !q.pointing && q.person === 'third' && q.plural === pr.plural && q.referent === pr.referent) return null }
+  // a plural pronoun that is no possessive ("they", "them") takes only two names joined by "and": a hand check of the
+  // first relabelling found plural things wrong for them in 6 of 6 ("each box … they collect", "treats … when they")
+  const pluralThings = !pr.plural || possessive
+  // nor does "it" said alone: the same check found 8 of 21 right ("the answer … a tl dr of it" right; "the author and
+  // when was it written", "the gate so placing it" wrong), no better than the 'outside' label it would replace
+  if (!possessive && !pr.plural && pr.referent !== 'person') return null
+  const fit = []
+  for (const [k, e] of ents) {
+    if (!pluralThings) break
+    if (!e.thing || ownClause.has(k) || !possessive && e.agent && pr.referent !== 'person' && !pr.plural) continue
+    const j = before(k); if (j < 0) continue
+    const pluralWord = nounBase(P.words[j]).plural
+    if (pr.plural ? (e.group || pluralWord) : pr.referent === 'person' ? e.name && !e.group : !e.name && !e.group && !pluralWord) fit.push({k, j, e})
+  }
+  if (pr.plural && !fit.length) {
+    // two names joined by "and" before the pronoun: the pair ("Peter and Jack … they"), labelled at the second
+    const names = [...ents].filter(([k, e]) => e.name && e.thing && !ownClause.has(k)).map(([k]) => before(k)).filter(j => j >= 0).sort((a, b) => a - b)
+    const pairs = names.filter((j, x) => x > 0 && lower(P.words[j - 1]) === 'and' && names[x - 1] === j - 2)
+    return pairs.length === 1 ? pairs[0] : null
+  }
+  return fit.length === 1 ? fit[0].j : null
+}
+
 export function rowLabels({context = '', input, goals, refs = null}) {
   // refs 'empty': the row has a refs column with no decision. Counting still finds antecedents there, but "nothing more
   // is referred to than said" is no sign of "no referent" in those goals (a hand check of 15 such labels found most
@@ -204,6 +275,7 @@ export function rowLabels({context = '', input, goals, refs = null}) {
       if (pr.person === 'addressee') { person[i] = PERSONS.indexOf('addressee'); continue }
       pron.push({i, pr, w: lower(P.words[i])})
     }
+    const outsideFrom = new Map(), allPron = []
     const fits = (pr, k) => {
       const e = info.get(k)
       if (pr.referent === 'person' && !e.name && !wordsOfKey(k).some(v => /^\p{Lu}/u.test(v))) return pr.gender === null ? true : !e.group     // a person noun may be "he"
@@ -219,7 +291,7 @@ export function rowLabels({context = '', input, goals, refs = null}) {
         const d = judged.find(x => lower(x.word) === p.w && (x.n ?? 1) === k)
         if (!d) continue
         if (d.refers === 'none') ref[p.i] = NONE
-        else if (d.refers === 'outside') ref[p.i] = OUTSIDE
+        else if (d.refers === 'outside') { ref[p.i] = OUTSIDE; outsideFrom.set(p.i, 'judged refs') }
         else {
           const ante = lower(String(d.antecedent ?? '').split('[')[0]).split(/[\s-]+/u).filter(Boolean)
           const occ = []
@@ -230,13 +302,13 @@ export function rowLabels({context = '', input, goals, refs = null}) {
         }
         person[p.i] = PERSONS.indexOf(p.pr.plural ? 'group' : 'third')
       }
-      pron.length = 0
+      allPron.push(...pron); pron.length = 0
     }
     for (const p of pron) {
       if (mine.length === 0) continue
       // a pronoun the goals keep as its own word (`concept="it"`, the form before 2026-12-07) or as an unresolved thing
       // with the pronoun's criteria (`quantity=1 animacy=nonhuman`): undecided, outside the piece
-      if (mine.some(g => g.wires.some(w => valueOf(w, 'concept').some(c => lower(c) === p.w) || unresolvedFits(w, p.pr)))) { ref[p.i] = OUTSIDE; person[p.i] = PERSONS.indexOf(p.pr.plural ? 'group' : 'third'); continue }
+      if (mine.some(g => g.wires.some(w => valueOf(w, 'concept').some(c => lower(c) === p.w) || unresolvedFits(w, p.pr)))) { ref[p.i] = OUTSIDE; outsideFrom.set(p.i, 'unresolved in the circuit'); person[p.i] = PERSONS.indexOf(p.pr.plural ? 'group' : 'third'); continue }
       const cands = extra.filter(k => fits(p.pr, k))
       const sameKind = pron.filter(q => q.pr.plural === p.pr.plural && q.pr.referent === p.pr.referent)
       if (!cands.length) {
@@ -255,9 +327,17 @@ export function rowLabels({context = '', input, goals, refs = null}) {
         const earlier = pieces.slice(0, pi).some(Q => Q.words.some(w => wordsOfKey(k).some(v => matches(w, v))))
         const inContext = [...contextWords].some(w => wordsOfKey(k).some(v => matches(w, v)))
         if (!earlier && !inContext && !e.assistant) continue          // the referent's word is said nowhere: no label
-        ref[p.i] = OUTSIDE
+        ref[p.i] = OUTSIDE; outsideFrom.set(p.i, 'counted')
       }
       person[p.i] = PERSONS.indexOf(p.pr.plural && (e.group || e.name && wordsOfKey(k).length > 1) ? 'group' : p.pr.plural ? 'group' : 'third')
+    }
+    for (const p of [...allPron, ...pron]) if (ref[p.i] === OUTSIDE) {
+      const to = outsideFrom.get(p.i) === 'counted' ? null : sameSentenceAntecedent(P, p, mine)
+      const r = relabelStats[outsideFrom.get(p.i) ?? 'other'] ??= {outside: 0, relabelled: 0, examples: []}
+      r.outside++
+      if (to === null) continue
+      ref[p.i] = to; r.relabelled++
+      if (r.examples.length < 1000) r.examples.push(`${P.words.map((w, j) => j === p.i ? `[${w}]` : j === to ? `{${w}}` : w).join(' ')}`.slice(0, 200))
     }
     out.push({text: P.text, words: P.words, gaps: P.gaps.map(g => g.slice(0, 3)), act, ref, person})
   })
@@ -311,6 +391,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
   }
   writeFileSync(outFile, lines.join('\n') + '\n')
+  stats.outsideRelabelled = relabelStats
   writeFileSync(outFile.replace(/\.jsonl$/u, '') + '.stats.json', JSON.stringify(stats, null, 1) + '\n')
   console.log(JSON.stringify(stats))
 }
