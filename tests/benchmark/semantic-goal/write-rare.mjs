@@ -46,7 +46,7 @@ import {RUNS} from '../../../lib/local-paths.mjs'
 import {COMPLETE_RULE, INFERRED_RULE, TYPES, allFindings, llm} from './fix-rejected.mjs'
 import {formParts} from './write-goals.mjs'
 import {isPending, trainRows} from './train-rows.mjs'
-import {CUES, JUDGE_LABELS, RARE, RARE_WORK, TARGET, batchName, counts, storeBatch, work as JUDGING_WORK} from './train-by-judging.mjs'
+import {CUES, JUDGE_LABELS, RARE, RARE_WORK, TARGET, batchName, checkWrittenBy, counts, storeBatch, work as JUDGING_WORK} from './train-by-judging.mjs'
 import {GEN_WRITER, SOURCE as GEN_SOURCE, WAYS, dedupper, generate} from './generate-rare.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -316,9 +316,10 @@ async function batch(n) {
   const byKey = new Map(rows.map(r => [textKey(r.context, r.input), r]))
   // incomplete: a written goal failed the checks, so the stored goals are not the whole reading (complete=0)
   const baseline = written.map(w => ({context: w.context, input: w.input, goals: w.goals, decisions: [], pieces: [], incomplete: w.written > w.goals.length}))
-  // generated rows: written_by qwen-gen+qwen-write, and the generator's metadata in the column `generator`
+  // generated rows: written_by qwen-gen+qwen-write, and the generator's metadata in the column `generator` (checkWrittenBy is
+  // imported so that a storeBatch older than per-row writers fails at load instead of storing the function's text, b0007)
   const stored = storeBatch(n, written.map(w => byKey.get(textKey(w.context, w.input))).filter(Boolean), baseline, meta,
-    {fixFile: join(dir, 'no-fixes.jsonl'), labels: JUDGE_LABELS, writtenBy: row => row.synthetic ? `${GEN_WRITER}+${WRITER}` : WRITER,
+    {fixFile: join(dir, 'no-fixes.jsonl'), labels: JUDGE_LABELS, writtenBy: row => checkWrittenBy(row.synthetic ? `${GEN_WRITER}+${WRITER}` : WRITER),
       extra: row => row.synthetic ? {generator: JSON.stringify(row.generator)} : {}, metaFile, reportDir: report, onProgress: progress})
   const rareAccepted = Object.fromEntries(RARE.map(t => [t, stored.store?.byType?.[t]?.accepted ?? 0]).filter(([, v]) => v))
   meta.rare = {accepted: rareAccepted, total: Object.values(rareAccepted).reduce((s, v) => s + v, 0)}

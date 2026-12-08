@@ -386,6 +386,21 @@ async function batch(n) {
 // (default <work>/<batch>/meta.json), reportDir (default the report folder of this script), onProgress (default progress()).
 export const JUDGE_LABELS = {judge: 'qwen4-35b-a3b (local, wire by wire)', rewrite: engine => `qwen4-35b-a3b (local, wire by wire, rewrite by ${engine})`,
   refFix: 'qwen4-35b-a3b twice, two orders (reference fix)', refsOnly: 'qwen4-35b-a3b (local, references only)'}
+// The written_by and extra columns of one stored row. writtenBy: a string, null (goal-rules-<commit of the reading>) or a
+// function of the candidate row; writers: the extra writers of the row (rewrites, reference fixes). A written_by that is
+// not a list of writer names joined by '+' (e.g. the source text of a function, as in batch b0007 of write-rare.mjs, run
+// with an older storeBatch that took only a string) or extra columns that are not strings stop the store.
+const WRITER_NAMES = /^[A-Za-z0-9._-]+(\+[A-Za-z0-9._-]+)*$/u
+export function checkWrittenBy(value) {
+  if (typeof value !== 'string' || !WRITER_NAMES.test(value)) throw new Error(`written_by is not a list of writer names: ${String(value).slice(0, 80)}`)
+  return value
+}
+export function storedWriterColumns(row, {writtenBy = null, extra = () => ({}), rulesCommit = '', writers = []} = {}) {
+  const first = (typeof writtenBy === 'function' ? writtenBy(row) : writtenBy) ?? `goal-rules-${rulesCommit}`
+  const cols = extra(row) ?? {}
+  for (const [c, v] of Object.entries(cols)) if (typeof v !== 'string') throw new Error(`extra column ${c} is not a string`)
+  return {written_by: checkWrittenBy([first, ...[...writers].sort()].join('+')), ...cols}
+}
 export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LABELS, writtenBy = null, extra = () => ({}), metaFile = null, reportDir = report, onProgress = progress}) {
   const name = batchName(n)
   metaFile ??= join(work, name, 'meta.json')
@@ -468,9 +483,10 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
     // a row with accepted reference decisions and no accepted goal still names its judge: an empty accepted_by would
     // mark it "not judged yet" (train-rows.mjs isPending), and hints-data.mjs would skip it
     if (!kept.length && !judges.size) judges.add(labels.refsOnly)
+    const by = storedWriterColumns(row, {writtenBy, extra, rulesCommit: meta.read?.rulesCommit ?? '', writers})
     out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: !b.incomplete && kept.length === done.size && done.size > 0 ? '1' : '0',
-      written_by: [(typeof writtenBy === 'function' ? writtenBy(row) : writtenBy) ?? `goal-rules-${meta.read?.rulesCommit ?? ''}`, ...[...writers].sort()].join('+'), accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
-      refs: JSON.stringify(refCol), fixed: fixedCols.join(' '), ...extra(row)})
+      written_by: by.written_by, accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,
+      refs: JSON.stringify(refCol), fixed: fixedCols.join(' '), ...by})
   }
   stats.rowsWritten = appendRows(out)
   meta.store = stats
