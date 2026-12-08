@@ -8,9 +8,10 @@
 //   implicit    the implicit-parts head fills a missing doer/object (implicit.mjs; p >= 0.9, the noun kind must fit)
 //   forpurpose  "for" + a thing is the purpose only when the thing is an action word (a gerund or a verb form); else the
 //               row's first candidate as before 2026-12-08 (linking.sop condition thing_action)
-//   namehint    a capitalised word not at the start of a sentence that the noun kind head reads as a person or group is
-//               a name (not a common noun), unless the text is in title case or capitals
-export const STACK_DEFAULTS = {timekind: false, discourse: false, implicit: false, forpurpose: false, namehint: false}
+// Defaults after the measurement (2026-12-08, results page): timekind and discourse on (stack without forpurpose 35 -> 41
+// goals accepted among the differing goals of 4 fresh draws, rows 17 better / 8 worse, p 0.11, +6 ms a turn); implicit
+// off (few rows, doubles the reading time); forpurpose off (95 -> 94, rows 13 / 15).
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
