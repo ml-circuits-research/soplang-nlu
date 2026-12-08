@@ -19,6 +19,7 @@ The owner's refinement (2026-12-08): ask only where the text itself holds the an
 | Answer in the text | A question is kept only when a thing that can answer it is named near it: in its own sentence (before the pronoun), or in the sentence before. For a pronoun, the thing must have the pronoun's number ("it" a singular thing, "they" a plural one or a name). For a missing doer, it must be a name or the subject of a clause, or the sentence says "I", "we" or "you". |
 | The rules' links | A pronoun the rules already linked is asked only when their choice is uncertain: two or more things of its number near it, or the chosen thing two or more sentences back. A disagreement there means the rules were wrong. These are the most useful examples, and the batch report keeps them apart (`checks-differ.jsonl`, `checks-agree.jsonl`). |
 | Score | Each kept question adds to the line's score. A thing the rules left unknown, or a pronoun left as the word: 3. An uncertain link: 2, or 3 when three or more things fit or the chosen thing is far back (counted at most three times). A missing doer, object, holder, or a thing with no word: 2. A text of several sentences: 1. Bands: high 6 or more, middle 3 to 5, low 1 or 2. |
+| Chains | When the rules took a pronoun from an earlier pronoun that names no thing ("he" ... "his" ... "him"), their answer is "outside". Such a link is checked only when the text names a thing of the pronoun's number near it, and Qwen's 0 counts as agreement. |
 | At most 8 questions a line | The heaviest kept, in text order. |
 | Batches | Long texts by score, highest first. Lines of one sentence fill at most 15% of a batch, also by score. When no long text is left, short lines fill the batch. |
 
@@ -85,6 +86,8 @@ Only `g1` goes to the judge.
 | Candidates | `node tests/benchmark/semantic-goal/ask-select.mjs --shards 10` (about 2 minutes) |
 | Offline test, fake answers | `node tests/benchmark/semantic-goal/train-ask.mjs batch 1 --size 30 --fake` |
 | One batch | `node tests/benchmark/semantic-goal/train-ask.mjs batch <N> [--size 200] [--dry-run]` |
+| Recount a batch from saved answers | `node tests/benchmark/semantic-goal/train-ask.mjs batch <N> --replay <pworker home>/audit/audit-<date>.jsonl [--dry-run]` (no model call; questions new since are left out, goals whose judge request changed are not judged) |
+| Withdraw a batch | `node tests/benchmark/semantic-goal/train-ask.mjs unstore <N>` (its rows and its verdict lines) |
 | The loop | `workflows/scripts/semantic-train-ask-loop.sh` (pworker priority 50, purpose `sop:semantic-train-ask`; commits each batch, no push; stops at the file `STOP` in `$SOP_NLU_LOCAL_DATA/semantic-goal/train-ask/`) |
 
 The workflow is `workflows/pworker/sg-ask.md`. The code: `tests/benchmark/semantic-goal/ask-lib.mjs` (cut, questions, answers, filler), `flow/ask-engine.mjs` (the pworker engine and the fake model), `train-ask.mjs` (batches, storage). Unit tests: `tests/semantic-goal-ask.test.mjs`. Reports: `$SOP_NLU_RUNS/2026-12-08-train-ask/`.
@@ -98,7 +101,7 @@ The workflow is `workflows/pworker/sg-ask.md`. The code: `tests/benchmark/semant
 | Short lines | 121,443 lines, 1.19 questions a line. High 5,591 (2.90), middle 44,788 (1.28), low 71,064 (1.00). At 15% of a batch, mostly the high band is used. |
 | Questions (long) | Uncertain links 19,187, unknown things 11,427, things with no word 8,888, missing doer 6,321, missing object 5,855, holder 323. |
 | Offline test | 40 lines with fake answers (34 long, 6 short, all high band): 318 questions, 8 a line in this first batch (the top lines are full); 2 asking requests a line and 1 judge request for 40 of 40 lines. Nothing written. Questions a line fall with the score: about 3.6 at score 9, 1.4 at score 4. |
-| Real run | Not started. It waits for the local Qwen. |
+| First real batch (b0001, 50 lines, recounted with the fixes) | 329 questions, 277 agreed in both orders. Uncertain links checked: 76; agree 39, differ 25 (the rules wrong: "he" given to "lady" next to "gentleman", "she" to "Tin Woodman", "it" to "group" for "why they picked it"), unsettled 9. Before the chain rule 92 of 132 differed, 56 of them only because the rules' chain ended at a pronoun. 9 changed goals failed the checks, 8 for gaps the rules left elsewhere in the goal. 38 rows stored (17 goals, 91 reference answers). |
 
 ---
 

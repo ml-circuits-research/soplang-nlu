@@ -220,8 +220,21 @@ function commitBatch(name) {
   spawnSync(process.execPath, ['tools/results-record.mjs', '2026-12-08-train-ask'], {cwd: packageRoot, stdio: 'ignore'})
   git(packageRoot, 'add', 'docs/results/2026-12-08-train-ask')
   git(packageRoot, 'commit', '-q', '-m', `Semantic-goal rows by asking, batch ${name}: counts and progress${trailer}`, '--', 'docs/results/2026-12-08-train-ask')
-  git(dataRoot, 'add', 'semantic-goal/train', 'semantic-goal/verdicts')
-  git(dataRoot, 'commit', '-q', '-m', `Semantic-goal rows by asking, batch ${name}: syntax-train lines whose rule circuits were completed from short Qwen answers (asked twice, two orders), touched wires accepted by the Qwen judge; verdicts in the store${trailer}`, '--', 'semantic-goal/train', 'semantic-goal/verdicts')
+  // only this route's own changes: its row folders, and in the shared verdict files only its own lines (other loops
+  // append to the same files and commit their own)
+  const own = ['semantic-goal/train/sentences', 'semantic-goal/train/texts'].filter(d => existsSync(join(dataRoot, d)))
+  if (own.length) git(dataRoot, 'add', '--', ...own)
+  const vdir = 'semantic-goal/verdicts', prefix = `goal-rules train-ask ${name} (`
+  for (const f of readdirSync(join(dataRoot, vdir)).filter(f => f.endsWith('.jsonl'))) {
+    const mine = readFileSync(join(dataRoot, vdir, f), 'utf8').split('\n').filter(Boolean).filter(l => { try { const r = JSON.parse(l); return r.judgments?.length && r.judgments.every(j => String(j.source ?? '').startsWith(prefix)) } catch { return false } })
+    if (!mine.length) continue
+    const head = git(dataRoot, 'show', `HEAD:${vdir}/${f}`).stdout ?? '', have = new Set(head.split('\n'))
+    const add = mine.filter(l => !have.has(l))
+    if (!add.length) continue
+    const blob = spawnSync('git', ['hash-object', '-w', '--stdin'], {cwd: dataRoot, input: head + add.map(l => l + '\n').join(''), encoding: 'utf8'}).stdout.trim()
+    git(dataRoot, 'update-index', '--cacheinfo', `100644,${blob},${vdir}/${f}`)
+  }
+  git(dataRoot, 'commit', '-q', '-m', `Semantic-goal rows by asking, batch ${name}: syntax-train lines whose rule circuits were completed from short Qwen answers (asked twice, two orders), touched wires accepted by the Qwen judge; verdicts in the store${trailer}`)
 }
 
 // ---- unstore a batch: its rows (written_by ...+qwen-ask, input among the batch's lines) leave semantic-goal/train (a file
