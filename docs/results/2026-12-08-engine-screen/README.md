@@ -280,3 +280,28 @@ Full 100 goals (53 wrong, 47 fine) for the two Copilot models that looked best a
 
 A check through a test proxy with this configuration: 20 goals, 80% agreement, 11 calls on Kimi, 40.7 AI credits counted.
 
+## Per-call CLI, fresh ACP session, reused ACP session (2026-12-08, 15:42-15:51 UTC)
+
+Same 100 goals, lists of about 10 goals per request (11 requests), SWE-2, 4 at once, same rules; the rules part sent as
+a system message (`engine-screen.mjs --list 10 --system-split 1`). Data:
+`$SOP_NLU_LOCAL_DATA/semantic-goal/engine-screen/100/*@list{A,B,C}.*`.
+
+| Way | Agreement | Wrong accepted | Good rejected | Input tokens a request (cached) | Input tokens a goal | Seconds a request | Wall | Requests a goal | Peak memory of the agents |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: `devin -p` per request | 80% (82 scored) | 9 of 41 | 7 of 41 | 18,600 (70% cached) | about 2,000 | 60.0 | 207 s | 0.11 | 716 MB |
+| B: ACP, a fresh session per request | 79% | 12 of 53 | 9 of 47 | 13,400 (61% cached) | about 1,470 | 38.8 | 138 s | 0.11 | 614 MB |
+| C: ACP, one session reused per lane | 79% | 8 of 53 | 13 of 47 | 21,900 (83% cached) | about 2,400 | 59.5 | 190 s | 0.11 | about 440 MB for its 4 processes |
+
+- **B wins**: 35% less time a request than A and 28% fewer input tokens, at the same agreement. `devin -p` reports more
+  input per request than an ACP session with the same prompt (its own start-up context), and starts the agent each time.
+- **C loses**: a reused session resends its whole history with every list, so its input grows (21,900 a request against
+  13,400); the provider caches most of it (83%), but it is still slower than a fresh session. The owner's suspicion was
+  right. Session reuse stays available (`sessions.reuse`) but off.
+- A lost 2 of 11 requests to Devin's longer free-model limit ("Reached free model rate limit ... reset in 10 minutes",
+  from 15:29 UTC, about 225 requests in 10 minutes on the account); its 18 goals without a verdict are those requests.
+- Lists of 10 cut requests a goal from 0.53 (one input per request) to 0.11. Agreement in lists was 79-80% here; one
+  input per request gave 79-86% over five runs today, so lists may cost a few points; to be checked on more runs before
+  the judge's clients send lists.
+- Default for the Devin engines (judge and writer): B, a fresh ACP session per request (the live configuration since the
+  ACP change). A stays as the late fallback engine `devin-cli-*`; C is a configuration option.
+

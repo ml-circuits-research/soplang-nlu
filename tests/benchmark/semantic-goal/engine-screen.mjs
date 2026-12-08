@@ -93,10 +93,37 @@ if (mode === 'run') {
     for (const goal of goals) { let wires; try { wires = parseGoalCircuit(goal) } catch { wires = [] } const ids = W.ownIds(wires); if (ids.length) todo.push({goal, ids}) }
     for (let k = 0; k < todo.length; k += W.PER_CALL) calls.push({row, batch: todo.slice(k, k + W.PER_CALL)})
   }
+  // --list n: several rows in one request, about n goals (whole rows), goals numbered across the list
+  const LIST = Number(named.list ?? 0)
+  if (LIST > 1) {
+    const grouped = []
+    for (const c of calls) { const g = grouped.at(-1); if (g && g.parts.reduce((n, p) => n + p.batch.length, 0) + c.batch.length <= LIST) g.parts.push(c); else grouped.push({parts: [c]}) }
+    calls.length = 0
+    for (const g of grouped) calls.push({parts: g.parts, batch: g.parts.flatMap(p => p.batch)})
+  }
   console.log(`rules ${W.RULES_NAME}; ${keys.length} goals in ${calls.length} calls; ${engines.length} engines, ${atOnce} at once, ${JOBS} calls each`)
   const outDir = join(DIR, String(N)); mkdirSync(outDir, {recursive: true})
   const headers = {'content-type': 'application/json', 'x-pworker-purpose': 'test:engine-screen', 'x-pworker-priority': named.priority ?? 'low', 'x-client-name': 'engine-screen', 'x-pworker-task-kind': 'goal-judge', 'x-pworker-cache': named.cache ?? 'off'}
 
+  // --system-split: the fixed rules part (the prompt before its SESSION block) goes as a system message, the rest as the user
+  // message, so an engine that reuses sessions primes one with the rules once (pworker acp `sessions.reuse`)
+  const SPLIT = '\nSESSION. Earlier messages'
+  // a list prompt: the rules part once, then each row (its session, input and goals) as ITEM i, goals numbered across the list
+  const listPrompt = (parts) => {
+    let off = 0
+    const items = parts.map((p, i) => {
+      const one = W.wirePrompt(p.row, p.batch), at = one.indexOf(SPLIT)
+      const body = one.slice(at + 1).replace(/^--- goal (\d+)/gmu, (m, n) => `--- goal ${off + Number(n)}`)
+      off += p.batch.length
+      return `=== ITEM ${i + 1}\n${body}`
+    })
+    const head = W.wirePrompt(parts[0].row, parts[0].batch)
+    return head.slice(0, head.indexOf(SPLIT)) + `\nLIST. The request holds ${parts.length} items (ITEM 1 ... ITEM ${parts.length}), each with its own session, input and goals. Judge each goal only by its own item's session and input. Goals are numbered across the whole list (1 to ${off}); answer for every goal in that numbering.\n\n` + items.join('\n')
+  }
+  const messagesFor = (prompt) => {
+    const i = named['system-split'] == null ? -1 : prompt.includes('\nLIST. ') ? prompt.indexOf('\nLIST. ') : prompt.indexOf(SPLIT)
+    return i > 0 ? [{role: 'system', content: prompt.slice(0, i)}, {role: 'user', content: prompt.slice(i + 1)}] : [{role: 'user', content: prompt}]
+  }
   async function screen(engine) {
     const file = join(outDir, engine.replace(/[^A-Za-z0-9._-]/gu, '_') + (named.tag ? '@' + named.tag.replace(/[^A-Za-z0-9._-]/gu, '_') : '') + '.jsonl')
     writeFileSync(file, '')
@@ -107,11 +134,11 @@ if (mode === 'run') {
     async function lane() {
       while (next < calls.length && !stop()) {
         const c = calls[next++]
-        const prompt = W.wirePrompt(c.row, c.batch)
+        const prompt = c.parts ? listPrompt(c.parts) : W.wirePrompt(c.row, c.batch)
         const t0 = Date.now()
         let status = 0, text = null, j = null, res = null
         try {
-          res = await httpFetch(`${URL_BASE}/u/${engine}/v1/chat/completions`, {method: 'POST', headers, body: JSON.stringify({model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: 0, reasoning_effort: 'none', max_tokens: 1200}), signal: AbortSignal.timeout(Number(named['timeout-ms'] ?? 420_000))})
+          res = await httpFetch(`${URL_BASE}/u/${engine}/v1/chat/completions`, {method: 'POST', headers: {...headers, 'x-pworker-batch-size': String(c.batch.length)}, body: JSON.stringify({model: 'qwen4-35b-a3b', messages: messagesFor(prompt), temperature: 0, reasoning_effort: 'none', max_tokens: 1200}), signal: AbortSignal.timeout(Number(named['timeout-ms'] ?? 420_000))})
           status = res.status
           j = await res.json().catch(() => null)
           if (status === 200 && j?.choices?.[0]?.finish_reason === 'stop') text = j.choices[0].message.content
@@ -122,11 +149,12 @@ if (mode === 'run') {
         if (status === 504 || status === 'timeout') { s.timeouts++; if (++timeoutsInRow >= 3) s.dropped = '3 timeouts in a row' } else timeoutsInRow = 0
         if (text != null) s.ok++
         const u = j?.usage
-        if (u) { s.inTokens += u.prompt_tokens ?? 0; s.outTokens += u.completion_tokens ?? 0; s.usd += u.cost ?? 0 }
+        if (u) { s.inTokens += u.prompt_tokens ?? 0; s.cachedTokens = (s.cachedTokens ?? 0) + (u.prompt_tokens_details?.cached_tokens ?? 0); s.outTokens += u.completion_tokens ?? 0; s.usd += u.cost ?? 0 }
         const cr = Number(res?.headers?.get('x-credit-cost')); if (cr > 0) s.credits += cr
         s.toolCalls += Number(res?.headers?.get('x-pworker-cli-tool-calls') ?? 0) || 0
+        const rowOf = (k) => { if (!c.parts) return c.row; let n = k; for (const p of c.parts) { if (n < p.batch.length) return p.row; n -= p.batch.length } return c.parts.at(-1).row }
         const lines = W.readWires(text, c.batch).map((v, k) => {
-          const rec = goalRecord({context: c.row.context, input: c.row.input, goal: c.batch[k].goal, ...v}, {rules: W.RULES_NAME, date: new Date().toISOString(), run: 'engine-screen', source: 'engine-screen', judge: engine})
+          const rec = goalRecord({context: rowOf(k).context, input: rowOf(k).input, goal: c.batch[k].goal, ...v}, {rules: W.RULES_NAME, date: new Date().toISOString(), run: 'engine-screen', source: 'engine-screen', judge: engine})
           return {context: rec.context, input: rec.input, sop: rec.sop, verdict: text == null ? null : rec.verdict, status, seconds: secs, engine, member: res?.headers?.get('x-pworker-pool-member') ?? null,
             ...(k === 0 ? {answer: text == null ? (j?.error?.message ?? null) : text.slice(0, 3000)} : {})}
         })
