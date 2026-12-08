@@ -20,7 +20,7 @@ better than the rules' output on the same turns, and are they worth keeping as t
 | Step | How |
 | --- | --- |
 | Draw | 100 of the 1,000 rows of `checked.jsonl` (import-colab.mjs), stratified by kind as in the file: medium 42, short 30, context 16, long 12. Fixed seed: rows ordered by SHA-256 of `colab-vs-rules-100\0<id>`. No row of the draw had a missing Colab answer. |
-| Rules | goal-rules over brainVSS syntax (model v24-ka-c24-slim, CPU, 4 processes), with the same context as given to Colab, hints off: `run-baseline.mjs read` and `goals`. 2.1 ms per turn for the rules. One row got no goal (brainVSS read a piece into an invalid circuit). |
+| Rules | goal-rules over brainVSS syntax (model v24-ka-c24-slim, CPU, 4 processes), with the same context as given to Colab, hints off: `run-baseline.mjs read` and `goals`, rules as of commit a148e65. 2.1 ms per turn for the rules. One row got no goal (brainVSS read a piece into an invalid circuit). |
 | Judge | DeepSeek `deepseek-v4-1-flash-1017` (thinking low) through Vibe, `local-wire-judge.mjs wires --engine deepseek --completeness on`, stdin closed. The same prompt for both sides: one call holds the goals of one side for one row, the two sides of all rows in one shuffled order, and the prompt never says who wrote the circuits. A circuit both sides wrote is judged once. |
 | Store | A store of its own (`SEMANTIC_GOAL_JUDGED`), not the main judged store: `$SOP_NLU_LOCAL_DATA/semantic-goal/colab-import/judge-100/verdicts/`. |
 | Plausible | The store's verdict `accepted`: every wire of the goal judged ok and the goal judged one real goal of the input. |
