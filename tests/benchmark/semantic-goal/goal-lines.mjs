@@ -16,7 +16,8 @@ export function readGoalLines(answer, {keepEmpty = false} = {}) {
     if (!s.startsWith('{')) continue
     let v; try { v = JSON.parse(s) } catch { continue }
     if (typeof v?.circuit !== 'string' || (!keepEmpty && !v.circuit.trim())) continue
-    strict.push({goal: Number.isFinite(Number(v.goal)) && v.goal !== null && v.goal !== '' ? Number(v.goal) : null, circuit: v.circuit.trim()})
+    strict.push({goal: Number.isFinite(Number(v.goal)) && v.goal !== null && v.goal !== '' ? Number(v.goal) : null, circuit: v.circuit.trim(),
+      ...(Array.isArray(v.absorbed) ? {absorbed: v.absorbed.map(String)} : {})})   // absorbed: words left out on purpose (rewrite-rejected.mjs)
   }
   const loose = []
   for (const m of text.matchAll(/\{\s*"goal"\s*:\s*(\d+)\s*,\s*"circuit"\s*:\s*"([\s\S]*?)"\s*\}\s*(?=\{\s*"goal"|$)/gu)) {

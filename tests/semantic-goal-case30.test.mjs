@@ -78,7 +78,7 @@ test('rewrite-rejected: a stand-in goal is rewritten, not judged; the stand-in r
   const meta = await R.batch({limit: 10, jobs: 1, root})
   const writes = seen.filter(s => s.model !== 'judge')
   assert.deepEqual(writes.map(s => s.model), ['writer', 'writer-strong'])
-  assert.match(writes[1].prompt, /checker's findings on it[^\n]*case 30/u)
+  assert.match(writes[1].prompt, /findings on it[^\n]*case 30/u)
   assert.equal(meta.store.accepted, 1)
   const [h, r] = readCsv(readFileSync(file, 'utf8')), row = Object.fromEntries(h.map((c, i) => [c, r[i]]))
   assert.equal(row.goal1, NAMED)

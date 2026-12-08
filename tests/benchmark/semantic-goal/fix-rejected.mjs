@@ -340,9 +340,11 @@ ${shots.map(x => JSON.stringify(x)).join('\n')}
 `
   return fixHead
 }
-export function goalPrompt(row, items, retry = null) {
+// notes (optional): extra text put before the session (rewrite-rejected.mjs: frequent judge causes, content words);
+// a retry entry may name its findings with `label` (default: the checker's findings).
+export function goalPrompt(row, items, retry = null, notes = '') {
   const ms = messagesOf(row.context ?? '')
-  return goalHead() + `
+  return goalHead() + (notes ? '\n' + notes.trim() + '\n' : '') + `
 SESSION. Earlier messages (context):
 ${ms.length ? ms.map((m, i) => `[message ${i + 1}, ${m.role === 'request' ? 'user' : m.role === 'response' ? 'assistant reply (its end only)' : m.role}] ${clip(m.text, 3000)}`).join('\n') : '(none: the input is the first message)'}
 
@@ -353,7 +355,7 @@ CIRCUITS TO CORRECT:
 ${items.map((it, k) => `--- goal ${k + 1}
 ${shortText(it.sop)}
 findings of the judges and of the completeness check (wires not listed were judged right):
-${it.findings.map(f => `  ${f}`).join('\n')}${retry?.has(k) ? `\nyour earlier rewrite:\n${retry.get(k).rewrite}\nthe checker's findings on it (fix them): ${JSON.stringify(retry.get(k).form)}` : ''}`).join('\n')}
+${it.findings.map(f => `  ${f}`).join('\n')}${retry?.has(k) ? `\nyour earlier rewrite:\n${retry.get(k).rewrite}\n${retry.get(k).label ?? "the checker's findings on it (fix them)"}: ${JSON.stringify(retry.get(k).form)}` : ''}`).join('\n')}
 
 Answer with JSON lines only, one per goal, nothing else (no prose, no code fences):
 {"goal": <number>, "circuit": "<the corrected circuit, wires joined by \\n>"}
@@ -402,7 +404,7 @@ export function parseRewrites(answer, n, engine = QWEN) {
   for (const v of readGoalLines(answer, {keepEmpty: true})) {
     const k = Number(v.goal) - 1
     if (!(k >= 0 && k < n) || got.has(k)) continue
-    got.set(k, {sop: v.circuit, inferred: inferredOf(v.circuit), engine})
+    got.set(k, {sop: v.circuit, inferred: inferredOf(v.circuit), engine, absorbed: v.absorbed ?? []})
   }
   return got
 }
