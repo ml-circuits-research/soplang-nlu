@@ -130,10 +130,17 @@ function refsOf(header, r) {
   try { list = JSON.parse(r[i]) } catch { return null }
   const m = new Map()
   for (const d of list) if (d.kind === 'reference' && d.word) { if (!m.has(d.piece)) m.set(d.piece, []); m.get(d.piece).push(d) }
-  return m
+  // an empty list (rows written by Qwen, write-rare.mjs, or judged rows with no reference decision: `refs` = []) holds
+  // no decision: count as for written rows, but without the "no referent" label (rowLabels noNone)
+  return m.size ? m : list.length ? null : 'empty'
 }
 
 export function rowLabels({context = '', input, goals, refs = null}) {
+  // refs 'empty': the row has a refs column with no decision. Counting still finds antecedents there, but "nothing more
+  // is referred to than said" is no sign of "no referent" in those goals (a hand check of 15 such labels found most
+  // wrong: "split it", "reporting it", "if it's legitimate"), so the NONE label is left out.
+  const noNone = refs === 'empty'
+  if (noNone) refs = null
   const pieces = piecesOf(input).filter(p => !p.attachment).map(p => ({text: p.text, ...readerInput(p.text)}))
   const contextWords = new Set(messagesOf(context).flatMap(m => readerInput(m.text).words.map(lower)))
   // Anchor each goal to a piece: among the pieces at or after the previous goal's that hold the words of its own head, the
@@ -234,7 +241,7 @@ export function rowLabels({context = '', input, goals, refs = null}) {
       const sameKind = pron.filter(q => q.pr.plural === p.pr.plural && q.pr.referent === p.pr.referent)
       if (!cands.length) {
         // nothing more is referred to than said: "it" has no referent ("how long does it take")
-        if (p.w === 'it' && !extra.length) { ref[p.i] = NONE; person[p.i] = PERSONS.indexOf('third') }
+        if (p.w === 'it' && !extra.length && !noNone) { ref[p.i] = NONE; person[p.i] = PERSONS.indexOf('third') }
         continue
       }
       if (cands.length !== 1 || sameKind.length > 1 && pron.some(q => q !== p && q.pr.plural === p.pr.plural && q.pr.referent !== p.pr.referent)) continue
@@ -270,7 +277,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const segDev = join(RUNS, '2026-12-04-real-segments-dev/segments.csv')
   if (existsSync(segDev)) { const [h, ...rows] = readCsv(readFileSync(segDev, 'utf8')); for (const r of rows) if (r.length > 1) excluded.add(norm(r[h.indexOf('text')])) }
-  const stats = {rows: 0, rowsExcluded: 0, pieces: 0, piecesExcluded: 0, written: {train: 0, eval: 0}, act: {}, ref: {pointer: 0, none: 0, outside: 0}, person: {}, actWords: 0, refWords: 0, personWords: 0}
+  const stats = {rows: 0, rowsExcluded: 0, pieces: 0, piecesExcluded: 0, written: {train: 0, eval: 0}, act: {}, ref: {pointer: 0, none: 0, outside: 0}, person: {}, actWords: 0, refWords: 0, personWords: 0, byOrigin: {}}
   const lines = []
   for (const f of files(join(sg, 'train')).filter(f => f.endsWith('.csv')).sort()) {
     const [header, ...rows] = readCsv(readFileSync(f, 'utf8'))
@@ -282,17 +289,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       stats.rows++
       if (excluded.has(norm(input))) { stats.rowsExcluded++; continue }
       const sid = r[header.indexOf('source_id')] || input
+      // who wrote the row's goals (for the counts per origin): generated dialogues, goals written by Qwen, rule goals
+      // corrected by Qwen, rule goals accepted by judging, the rest (Codex or the rules, accepted by a judge)
+      const by = r[header.indexOf('written_by')] ?? '', origin = by.startsWith('qwen-gen') ? 'qwen-gen (synthetic dialogues)' : by === 'qwen-write' ? 'qwen-write'
+        : /qwen-(ref-)?fix/u.test(by) ? 'rules + qwen-fix/qwen-ref-fix' : src.startsWith('by-judging') || /^goal-rules/u.test(by) ? 'rules accepted by judging' : 'earlier (Codex or rules, judged)'
+      const os = stats.byOrigin[origin] ??= {rows: 0, act: 0, actRare: 0, ref: 0, person: 0}
+      os.rows++
       const split = parseInt(createHash('sha1').update(sid).digest('hex').slice(0, 8), 16) % 10 === 0 ? 'eval' : 'train'
       for (const p of rowLabels({context, input, goals: goalsOf(header, r), refs: refsOf(header, r)})) {
         stats.pieces++
         if (!p.words.length || p.words.length > 160) continue
         if (excluded.has(norm(p.text)) || evalTexts.excluded(p.text)) { stats.piecesExcluded++; continue }
         if (!p.act.some(x => x >= 0) && !p.ref.some(x => x !== -1) && !p.person.some(x => x >= 0)) continue
-        for (const a of p.act) if (a >= 0) { stats.act[ACTS[a]] = (stats.act[ACTS[a]] ?? 0) + 1; stats.actWords++ }
-        for (const x of p.ref) if (x !== -1) { stats.ref[x >= 0 ? 'pointer' : x === NONE ? 'none' : 'outside']++; stats.refWords++ }
-        for (const x of p.person) if (x >= 0) { stats.person[PERSONS[x]] = (stats.person[PERSONS[x]] ?? 0) + 1; stats.personWords++ }
+        for (const a of p.act) if (a >= 0) { stats.act[ACTS[a]] = (stats.act[ACTS[a]] ?? 0) + 1; stats.actWords++; os.act++; if (a !== 0 && a !== 7 && a !== 8) os.actRare++ }
+        for (const x of p.ref) if (x !== -1) { stats.ref[x >= 0 ? 'pointer' : x === NONE ? 'none' : 'outside']++; stats.refWords++; os.ref++ }
+        for (const x of p.person) if (x >= 0) { stats.person[PERSONS[x]] = (stats.person[PERSONS[x]] ?? 0) + 1; stats.personWords++; os.person++ }
         stats.written[split]++
-        lines.push(JSON.stringify({...p, src, sid: sid.slice(0, 64), split}))
+        lines.push(JSON.stringify({...p, src, origin, sid: sid.slice(0, 64), split}))
       }
     }
   }
