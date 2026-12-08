@@ -20,6 +20,9 @@
 //   person  the person or group of the referent: speaker (I, me, my), addressee (you), third (a single thing or person),
 //           group (we, they, a plural or several). At pronouns (by the word, and for "they" by its entity) and at the
 //           words of things in the goals (group when the wire says quantity=several/all/some/many or a number above 1).
+// Inferred values (`inferred=<key>`: the unseen reply, a doer filled in from context) are said by no word: a concept or
+// name marked inferred labels no word, and a role marked inferred is not counted as a reference. Unresolved things
+// (criteria query wires, unresolvedThing) have no word of their own and mark the pronoun with their criteria OUTSIDE.
 // Split by source id (sha1 of the source id, or of the text when the row has none): 10% held out ("eval").
 // Evaluation texts are never used: the semantic-goal benchmark 1 and the held-out real-pending-eval rows, the 2026-12-04
 // semantic-goal sample, the real-segment dev set, and the exclusions of labels.mjs loadExcluded and
@@ -88,8 +91,16 @@ function isGroup(wire) {
   return false
 }
 
-/** One entity key per wire: its concept, or its names joined; null for a wire with neither. */
-const keyOf = wire => { const c = valueOf(wire, 'concept')[0]; if (c) return 'c:' + lower(c); const n = valueOf(wire, 'name'); return n.length ? 'n:' + n.map(lower).join(' ') : null }
+/** The keys of a wire whose values were inferred from context, not said (`inferred=<key>`, docs/semantic-goal/form.md). */
+const inferredOf = wire => new Set(wire.slots.filter(([k]) => k === 'inferred').map(([, r]) => r.replace(/^"|"$/gu, '')))
+/** One entity key per wire: its concept, or its names joined; null for a wire with neither. With said: null when that
+ * concept or name was inferred (the unseen reply `concept="reply" inferred=concept`, a filled-in doer): no word of the
+ * text says it, so it anchors no goal and labels no word. */
+const keyOf = (wire, {said = false} = {}) => {
+  const inf = said ? inferredOf(wire) : new Set()
+  const c = valueOf(wire, 'concept')[0]; if (c) return inf.has('concept') ? null : 'c:' + lower(c)
+  const n = valueOf(wire, 'name'); return n.length && !inf.has('name') ? 'n:' + n.map(lower).join(' ') : null
+}
 const wordsOfKey = key => key.slice(2).split(' ')
 
 /** The goals of a row: [{type, wires (own, links not followed), all}] with the typed column read first. */
@@ -125,13 +136,24 @@ function refsOf(header, r) {
 export function rowLabels({context = '', input, goals, refs = null}) {
   const pieces = piecesOf(input).filter(p => !p.attachment).map(p => ({text: p.text, ...readerInput(p.text)}))
   const contextWords = new Set(messagesOf(context).flatMap(m => readerInput(m.text).words.map(lower)))
-  // Anchor each goal to a piece: the first piece (at or after the previous goal's) that holds a word of its own head.
+  // Anchor each goal to a piece: among the pieces at or after the previous goal's that hold the words of its own head, the
+  // one that also holds the most words of its other wires (the first on a tie). The verb "be" (a statement with only a
+  // place or a time, form.md) is in most pieces: it anchors only with at least one other word of the goal.
   let at = 0
+  const holds = (P, k) => wordsOfKey(k).every(v => P.words.some(w => matches(w, v)))
   for (const g of goals) {
-    const k = keyOf(g.head)
+    const k = keyOf(g.head, {said: true})
     g.piece = -1
     if (!k) continue
-    for (let p = at; p < pieces.length; p++) if (wordsOfKey(k).every(v => pieces[p].words.some(w => matches(w, v)))) { g.piece = p; at = p; break }
+    const others = [...new Set(g.wires.slice(1).map(w => keyOf(w, {said: true})).filter(Boolean))]
+    let best = -1, bestScore = -1
+    for (let p = at; p < pieces.length; p++) {
+      if (!holds(pieces[p], k)) continue
+      const score = others.filter(o => holds(pieces[p], o)).length
+      if (score > bestScore) { best = p; bestScore = score }
+    }
+    if (best < 0 || k === 'c:be' && bestScore < 1) continue
+    g.piece = best; at = best
   }
   const out = []
   pieces.forEach((P, pi) => {
@@ -140,29 +162,30 @@ export function rowLabels({context = '', input, goals, refs = null}) {
     const mine = goals.filter(g => g.piece === pi)
     // act: the wires of the goals of this piece, the goal wire first; a word keeps the first type it gets
     const claim = (wire, type) => {
-      const k = keyOf(wire); if (!k) return
+      const k = keyOf(wire, {said: true}); if (!k) return
       for (const v of wordsOfKey(k)) for (let i = 0; i < n; i++) if (act[i] < 0 && matches(P.words[i], v)) { act[i] = ACTS.indexOf(type); break }
     }
     for (const g of mine) if (ACTS.includes(g.type)) claim(g.head, g.type)
     for (const g of mine) for (const w of g.wires.slice(1)) { const t = w.type.replace('semantic-goal.', ''); if (ACTS.includes(t)) claim(w, t) }
     // person at the words of things
     for (const g of mine) for (const w of g.wires) {
-      const k = keyOf(w); if (!k || k.startsWith('c:') && w.slots.some(([key]) => key === 'tense')) continue
+      const k = keyOf(w, {said: true}); if (!k || k.startsWith('c:') && w.slots.some(([key]) => key === 'tense')) continue
       for (const v of wordsOfKey(k)) for (let i = 0; i < n; i++) if (person[i] < 0 && !pronounOf(P.words[i]) && matches(P.words[i], v)) person[i] = PERSONS.indexOf(isGroup(w) || nounBase(P.words[i]).plural && k.startsWith('c:') ? 'group' : 'third')
     }
     // ref: count the references to each entity in the goals of this piece against the words that say it
     const counted = new Map(), info = new Map()
     for (const g of mine) {
       const byId = new Map(g.wires.map(w => [w.id, w]))
-      for (const w of g.wires) for (const [key, raw] of w.slots) {
-        if (LINKS.has(key) || key === 'concept' || key === 'name') continue
+      for (const w of g.wires) { const inf = inferredOf(w); for (const [key, raw] of w.slots) {
+        // a role filled in from context (`agent=$x inferred=agent`) is no reference said in this piece
+        if (LINKS.has(key) || key === 'concept' || key === 'name' || key === 'inferred' || inf.has(key)) continue
         let k = null, ent = null
         if (raw.startsWith('$') && byId.has(raw.slice(1))) { ent = byId.get(raw.slice(1)); k = keyOf(ent) }
         else if (raw.startsWith('"') && /^\p{Lu}/u.test(unq(raw)) && key !== 'property' && key !== 'manner') k = 'n:' + lower(unq(raw))
         if (!k) continue
         counted.set(k, (counted.get(k) ?? 0) + 1)
         if (!info.has(k)) info.set(k, {name: k.startsWith('n:'), group: ent ? isGroup(ent) : false, assistant: ent ? ent.slots.some(([kk, r]) => kk === 'possessor' && r === 'assistant') : false})
-      }
+      } }
     }
     const said = k => P.words.filter(w => wordsOfKey(k).some(v => matches(w, v))).length
     const extra = [...counted].filter(([k, c]) => c > said(k)).map(([k]) => k)

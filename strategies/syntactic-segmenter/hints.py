@@ -17,6 +17,7 @@ ctxrole/tagger.py channel computes it, and the hints from the same encoder state
   python hints.py train   --trunk <brainVSS model dir or segmenter dir> --data hints/data.jsonl --out DIR [--epochs 30]
   python hints.py measure --trunk ... --hints DIR/hints.pt --data hints/data.jsonl --out res.json
   python hints.py parity  --trunk ... --hints DIR/hints.pt --data hints/data.jsonl     # channel with hints == channel alone
+  python hints.py annotate --trunk ... --hints DIR/hints.pt --data pieces.jsonl --out hints.jsonl   # hints of pieces read elsewhere
 """
 import argparse, hashlib, json, math, os, random, sys, time
 import numpy as np
@@ -262,6 +263,25 @@ def parity(a):
     if same != len(rows): raise SystemExit('parity failed')
 
 
+def annotate(a):
+    """the hints of pieces read elsewhere: --data JSONL of {text, words, gaps} (lib/syntax.mjs readerInput, as the brainVSS
+    worker gets them) -> --out JSONL of {text, hints: [{words, act, person, ref}]}, the record the reader gives with
+    SOP_NLU_SEGMENTER_HINTS (decode.py prepare: the same channel_and_hints call, the gaps cut by gap_atom). The encoder
+    pass is the brainVSS reading's own, so the hints equal those of a reading with the heads on (parity); a piece longer
+    than the segmenter's positions gets none."""
+    ck = trunk_ck(a.trunk); m, fz = S.from_ck(ck, 'cpu'); hm = load_hints(a.hints, ck, 'cpu')
+    n_in = n_out = 0
+    with open(a.out, 'w') as f:
+        for l in open(a.data):
+            if not l.strip(): continue
+            r = json.loads(l); n_in += 1; words = r['words']
+            if not words or len(words) > S.MAXPOS: f.write(json.dumps({'text': r['text'], 'hints': []}) + '\n'); continue
+            gaps = [(g or '')[:3] for g in r['gaps']]
+            _, h = channel_and_hints(m, fz, hm, list(words), gaps)
+            f.write(json.dumps({'text': r['text'], 'hints': [dict(h, words=list(words))]}) + '\n'); n_out += 1
+    print(json.dumps({'pieces': n_in, 'with hints': n_out}))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd'); ap.add_argument('--trunk', required=True); ap.add_argument('--data'); ap.add_argument('--out'); ap.add_argument('--hints')
@@ -270,7 +290,7 @@ def main():
     ap.add_argument('--ref-weight', type=float, default=1.0); ap.add_argument('--limit', type=int, default=300); ap.add_argument('--threads', type=int, default=8)
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     a = ap.parse_args(); torch.set_num_threads(a.threads)
-    {'train': train, 'measure': measure, 'parity': parity}[a.cmd](a)
+    {'train': train, 'measure': measure, 'parity': parity, 'annotate': annotate}[a.cmd](a)
 
 
 if __name__ == '__main__':

@@ -12,6 +12,13 @@
 //            $SOP_NLU_LOCAL_DATA/semantic-goal/official/syntax/<model>/ and reused by every later run; then the rules
 //            (strategies/goal-rules) with the session (lib/goal-session.mjs), hints off (SOP_GOAL_HINTS unset)
 //            -> baseline.jsonl (goals, decisions), read.json (counts, speed)
+//            --hints <hints.pt> [--hint-mode with|alone]: a comparison run of the syntacticSegmenter hint heads
+//            (strategies/syntactic-segmenter/hints.py): the hints of every piece of the draw are computed from the same
+//            words and gap atoms by `hints.py annotate` beside the trunk of the brainVSS model read with (the reading is
+//            unchanged: parity), kept in <local>/hints/, and the rules use them as SOP_GOAL_HINTS=<mode> says (default
+//            with). A piece brainVSS reads in parts (a quoted passage) gets one record for the whole piece here. For
+//            comparisons of the same draw (copy draw.jsonl and build.json into a new --run folder); publish is meant
+//            for runs without hints.
 //   judge    each distinct goal circuit of a row, in this order: (1) label: its goalCore equals a label of the row in the
 //            dataset (goal1 … goalN, their `typed` form, or `accepted_goals`) -> accepted, no LLM; (2) reuse: a final
 //            verdict in the store of judged circuits under the same judge rules (webmeet-dataset/semantic-goal/
@@ -75,7 +82,7 @@ const args = process.argv.slice(2), named = {}, words = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else words.push(args[i]) }
 const step = words[0]
 if (!['prepare', 'read', 'judge', 'score', 'publish', 'report', 'all'].includes(step)) {
-  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--seed S] [--date D] [--run dir] [--max-usd 5]')
+  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--seed S] [--date D] [--run dir] [--max-usd 5] [--hints hints.pt [--hint-mode with|alone]]')
   process.exit(2)
 }
 const log = (...a) => console.log(...a)
@@ -169,7 +176,8 @@ function prepare() {
 }
 
 // ---- read
-const childEnv = extra => { const env = {...process.env, ...extra}; delete env.SOP_GOAL_HINTS; delete env.SOP_NLU_SEGMENTER_HINTS; return env }
+// hints come only from the run's own --hints option (extra), never from the caller's environment
+const childEnv = extra => { const env = {...process.env}; delete env.SOP_GOAL_HINTS; delete env.SOP_NLU_SEGMENTER_HINTS; return {...env, ...extra} }
 function run(argv, {logFile, env = {}} = {}) {
   return new Promise((ok, no) => {
     const child = spawn(process.execPath, argv, {stdio: ['ignore', 'pipe', 'pipe'], env: childEnv(env)})
@@ -191,16 +199,46 @@ async function read() {
     {logFile: join(local, 'logs', `read.${i}.log`)})))
   const readSeconds = (Date.now() - t0) / 1000
   const piecesRead = outs.reduce((s, o) => s + Number(/(\d+) pieces read/u.exec(o)?.[1] ?? 0), 0), piecesAll = Number(/of (\d+)\)/u.exec(outs[0])?.[1] ?? 0)
-  const goals = await run([join(B, 'run-baseline.mjs'), 'goals', draw, cache, '--reader', 'brainvss', '--tag', runName], {logFile: join(local, 'logs', 'goals.log')})
-  renameSync(join(cache, `baseline.${runName}.jsonl`), base)
-  rmSync(join(cache, `judge-input.${runName}.jsonl`), {force: true})
+  const hinted = named.hints ? await hintsFor(draw, cache, model) : null
+  const goalsDir = hinted?.dir ?? cache
+  const goals = await run([join(B, 'run-baseline.mjs'), 'goals', draw, goalsDir, '--reader', 'brainvss', '--tag', runName],
+    {logFile: join(local, 'logs', 'goals.log'), env: hinted ? {SOP_GOAL_HINTS: hinted.mode} : {}})
+  renameSync(join(goalsDir, `baseline.${runName}.jsonl`), base)
+  rmSync(join(goalsDir, `judge-input.${runName}.jsonl`), {force: true})
   const m = /(\d+) turns in (\d+) ms \(([\d.]+) ms per turn/u.exec(goals), notRead = Number(/pieces not read (\d+)/u.exec(goals)?.[1] ?? 0)
   const failures = Number(/strategy failures (\d+)/u.exec(goals)?.[1] ?? 0)
   const info = {syntax: 'brainvss', model, cache: relative(packageRoot, cache), pieces: piecesAll, piecesReadNow: piecesRead, piecesFromCache: piecesAll - piecesRead,
     readSeconds: +readSeconds.toFixed(1), readProcesses: PARTS, msPerPieceRead: piecesRead ? Math.round(readSeconds * 1000 * PARTS / piecesRead) : null,
-    turns: Number(m?.[1] ?? 0), rulesMs: Number(m?.[2] ?? 0), rulesMsPerTurn: Number(m?.[3] ?? 0), piecesNotRead: notRead, strategyFailures: failures, hints: 'off'}
+    turns: Number(m?.[1] ?? 0), rulesMs: Number(m?.[2] ?? 0), rulesMsPerTurn: Number(m?.[3] ?? 0), piecesNotRead: notRead, strategyFailures: failures,
+    hints: hinted ? hinted.info : 'off'}
   writeJson(join(runDir, 'read.json'), info)
   log('read: ' + JSON.stringify(info))
+}
+
+/** --hints: the hints of every piece of the draw (hints.py annotate) beside the readings of the cache, in a folder of
+ * their own for the goals phase: {dir, mode, info}. */
+async function hintsFor(draw, cache, model) {
+  const {piecesOf} = await import('../../../strategies/goal-rules/pieces.mjs')
+  const {messagesOf} = await import('../../../lib/goal-session.mjs')
+  const {readerInput} = await import('../../../lib/syntax.mjs')
+  const file = resolve(named.hints), mode = named['hint-mode'] ?? 'with'
+  if (!['with', 'alone'].includes(mode)) throw Error('--hint-mode must be with or alone')
+  const dir = join(local, 'hints'); mkdirSync(dir, {recursive: true})
+  const texts = [...new Set(jsonl(draw).flatMap(r => [...messagesOf(r.context ?? ''), {text: r.input}].flatMap(m => piecesOf(m.text)).filter(p => !p.attachment).map(p => p.text)))]
+  writeFileSync(join(dir, 'pieces.jsonl'), texts.map(text => { const x = readerInput(text); return JSON.stringify({text, words: x.words, gaps: x.gaps}) }).join('\n') + '\n')
+  const trunk = process.env.SOP_NLU_BRAINVSS_MODEL ?? realpathSync(join(LOCAL_DATA, 'brainvss/model/current'))
+  const py = spawnSync(process.env.SOP_NLU_BRAINVSS_PYTHON ?? join(process.env.HOME, 'nlp-venv/bin/python'), [join(packageRoot, 'strategies/syntactic-segmenter/hints.py'), 'annotate',
+    '--trunk', trunk, '--hints', file, '--data', join(dir, 'pieces.jsonl'), '--out', join(dir, 'hints.jsonl'), '--threads', '4'],
+    {encoding: 'utf8', env: {...process.env, CUDA_VISIBLE_DEVICES: ''}})
+  if (py.status !== 0) throw Error('hints.py annotate failed: ' + py.stderr.slice(-2000))
+  const hints = new Map(jsonl(join(dir, 'hints.jsonl')).map(r => [r.text, r.hints]))
+  const readings = new Map()
+  for (const f of readdirSync(cache).filter(f => /^syntax\.brainvss\..*\.jsonl$/u.test(f))) for (const r of jsonl(join(cache, f))) readings.set(r.text, r)
+  const lines = texts.filter(t => readings.has(t)).map(t => JSON.stringify({...readings.get(t), hints: hints.get(t) ?? []}))
+  rmSync(join(dir, 'syntax.brainvss.0.jsonl'), {force: true})
+  writeFileSync(join(dir, 'syntax.brainvss.0.jsonl'), lines.join('\n') + '\n')
+  const sha = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 12)
+  return {dir, mode, info: {mode, file: relative(packageRoot, file), sha1: sha, model, pieces: texts.length, withHints: [...hints.values()].filter(h => h.length).length}}
 }
 
 // ---- the goals of the run and their route
