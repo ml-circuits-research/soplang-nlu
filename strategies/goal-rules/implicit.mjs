@@ -11,7 +11,7 @@
 //   SOP_GOAL_IMPLICIT_SCOPE    'needed' (default): only a doer or object the verb needs (lexicon/en.valency);
 //                              'any': also a doer or object the verb does not need (the head decides)
 //   SOP_GOAL_IMPLICIT_MIN      the head's least probability (default 0.7; a fixed number, not fitted on a benchmark)
-//   SOP_GOAL_IMPLICIT_GUARD    default on; 'off': no guards (the first measure, i1 unguarded): see fillImplicit
+//   SOP_GOAL_IMPLICIT_GUARD    'same' (default), 'person', 'off': see fillImplicit
 //   SOP_GOAL_IMPLICIT_HEAD     the head (default local-data .../syntactic-segmenter/implicit/i1/implicit.pt)
 // No word is named here.
 import {spawn} from 'node:child_process'
@@ -27,7 +27,7 @@ import {count, has} from './decisions.mjs'
 import {missingArguments} from './fill.mjs'
 
 export const implicitOn = () => process.env.SOP_GOAL_IMPLICIT === 'on'
-const guardOn = () => process.env.SOP_GOAL_IMPLICIT_GUARD !== 'off'
+const guard = () => process.env.SOP_GOAL_IMPLICIT_GUARD ?? 'same'   // 'same' | 'person' (both guards) | 'off'
 const parts = () => (process.env.SOP_GOAL_IMPLICIT_PARTS ?? 'doer,obj').split(',')
 const MIN = () => Number(process.env.SOP_GOAL_IMPLICIT_MIN ?? 0.7)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -136,14 +136,13 @@ export function fillImplicit(memory, text) {
       if (target === 'absent' || target === 'outside') { count(memory, `implicit ${name}: ${target} (left open)`); continue }
       const value = target === 'user' || target === 'assistant' ? {atom: target} : valueAt(reading.words, target, nodes, n)
       if (!value) { count(memory, `implicit ${name}: no node at the word`); continue }
-      // Guards (SOP_GOAL_IMPLICIT_GUARD, default on; off for the first measure): a value the wire already holds in
-      // another role is not filled again ("agent=$q1 theme=$q1"); the speaker or the addressee is filled only when
-      // the piece says a word of that person (its pronoun rows in lexicon/en.goal); else the doer is anyone (a general statement: "Is it hard to live there?") and stays open.
-      if (guardOn()) {
-        const same = v => n.slots.some(([, w]) => v.atom ? w.atom === v.atom : w.node === v.node || w.node?.target === v.node)
-        if (same(value)) { count(memory, `implicit ${name}: guard (value already on the wire)`); continue }
-        if (value.atom && !reading.words.some(w => personOf(w) === value.atom)) { count(memory, `implicit ${name}: guard (no ${value.atom} word in the piece)`); continue }
-      }
+      // Guards (SOP_GOAL_IMPLICIT_GUARD): 'same' (default) a value the wire already holds in another role is not filled
+      // again ("agent=$q1 theme=$q1"); 'person' also: the speaker or the addressee only when the piece says a word of
+      // that person (its pronoun rows in lexicon/en.goal; the judge accepted the user as the doer of general questions,
+      // "Is there a good way to compare credit cards?", so this guard costs gains); 'off' no guard.
+      const same = v => n.slots.some(([, w]) => v.atom ? w.atom === v.atom : w.node === v.node || w.node?.target === v.node)
+      if (guard() !== 'off' && same(value)) { count(memory, `implicit ${name}: guard (value already on the wire)`); continue }
+      if (guard() === 'person' && value.atom && !reading.words.some(w => personOf(w) === value.atom)) { count(memory, `implicit ${name}: guard (no ${value.atom} word in the piece)`); continue }
       infer(n, key, value)
       count(memory, `implicit ${name}: filled (${value.atom ?? 'word'})`)
     }

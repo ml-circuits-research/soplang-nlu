@@ -175,6 +175,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-08-nounkind-in-rules | [README](2026-12-08-nounkind-in-rules/README.md) |
 | 2026-12-08-goal-rules-roles-missing | [README](2026-12-08-goal-rules-roles-missing/README.md) |
 | 2026-12-08-corpus-labels-hints | [README](2026-12-08-corpus-labels-hints/README.md) |
+| 2026-12-08-implicit-parts-head | [README](2026-12-08-implicit-parts-head/README.md) |
 | 2026-12-08-semantic-goal-baseline-judge | [README](2026-12-08-semantic-goal-baseline-judge/README.md) |
 | 2026-12-08-segmenter-hints-h4 | [README](2026-12-08-segmenter-hints-h4/README.md) |
 | 2026-12-08-segmenter-heads-clean | [README](2026-12-08-segmenter-heads-clean/README.md) |
