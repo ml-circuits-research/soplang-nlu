@@ -221,3 +221,62 @@ The first 20 of the 100 goals (9 wrong, 11 fine by the truth); the reference row
 - A possible change, not made: `gpt-6-luna` in place of Copilot's `auto` (which runs `mai-code-2-flash`) as the capped
   Copilot fallback, since it accepted no wrong goal here at the same price.
 
+## Strong models for `judge-strong` (2026-12-08, 14:20-15:30 UTC)
+
+Goal: a second judge for hard cases (goals still rejected after the repair rounds, disputed items, spot-checks of the
+regular judge), from the strong models of the subscriptions, so that hard judgments stop costing Opus agent tokens.
+Same prompt and rules (`judge-rules ce7ef15a1c83`), no tools, every permission refused. Copilot through `copilot -p`
+(its usage file gives the AI credits of each call); Devin through warm ACP sessions (cost from tokens at the list price
+`devin models` shows).
+
+First 20 goals (9 wrong, 11 fine by the truth; the hardest part of the set, where SWE-2 scored 70-75%):
+
+| Model | Scored | Agreement | Wrong goals accepted | Good goals rejected | Seconds a call | Cost a call |
+| --- | --- | --- | --- | --- | --- | --- |
+| Copilot Kimi K3 (`kimi-k3`) | 20 | 75% | 0 of 9 | 5 of 11 | 27.5 | 4.3 AI credits |
+| Devin Gemini 4 Neon (medium) | 16 | 69% | 0 | 5 | 197 | about $0.05 (list price) |
+| Copilot GPT-6.1 Terra | 20 | 65% | 0 | 7 | 20.7 | 1.1 AI credits |
+| Devin GPT-6 Sol (medium) | 20 | 65% | 0 | 7 | 6.8 | about $0.026 |
+| Copilot GPT-5.3-Codex | 20 | 60% | 1 | 7 | 29.2 | 3.1 AI credits |
+| Devin Claude Opus 5.5 (medium) | 20 | 55% | 0 | 9 | 11.9 | about $0.09 |
+| Copilot Claude Sonnet 5.5 | 20 | 50% | 0 | 10 | 4.1 | 2.2 AI credits |
+| Copilot Grok 4.7 | 20 | 50% | 0 | 10 | 138 | 9.6 AI credits |
+| Devin GPT-6.2 Astra (medium) | 20 | 50% | 0 | 10 | 8.5 | about $0.09 |
+| Devin Claude Sonnet 5.5 (medium) | 18 | 44% | 0 | 10 | 21.2 | about $0.03 |
+| Devin Claude Fable 5.2 (medium) | 18 | 44% | 0 | 10 | 5.8 | about $0.13 |
+| Devin Gemini 4 Argon (medium) | 4 | - | - | - | 25 | stopped by rate limits |
+
+Full 100 goals (53 wrong, 47 fine) for the two Copilot models that looked best and affordable:
+
+| Model | Agreement | Wrong goals accepted | Good goals rejected | Seconds a call | Cost a call |
+| --- | --- | --- | --- | --- | --- |
+| Copilot Kimi K3 | **85%** | **3 of 53** | 12 of 47 | 33.0 | 4.5 AI credits |
+| Copilot GPT-6.1 Terra | 68% | 0 of 53 | 32 of 47 | 21.5 | 1.2 AI credits |
+| Devin SWE-2 (regular judge, for reference) | 79-84% | 5-11 of 53 | 9-13 of 47 | 11-14 | none (Pro plan) |
+
+- Kimi K3 passes the gate (85%, few wrong goals accepted; SWE-2 79-84% with 5-11). It is the only one.
+- The largest models (Opus 5.5, Fable 5.2, Astra, Sonnet 5.5) reject almost every goal of the 20. Read by hand (4 cases),
+  part of their rejections are real errors the truth lets through ("butter" as a destination, "I just made" read as
+  present perfect, a missing theme of "add"), part are stricter than the labelling convention ("some" against
+  quantity=several). The truth leans toward DeepSeek's acceptances, so it cannot reward a stricter judge; the agreement
+  of these models understates them, and their rejections are not usable against the current convention.
+- Kimi's 3 wrong acceptances (read by hand): a recipient that should be the theme, "martha" as a head word, a quoted
+  statement read as an opinion. Real but subtle.
+- Copilot: `gemini-4-neon` and a GPT "Sol" model are not offered on this account ("Model is not available"). Each call
+  costs AI credits by tokens (the account is on AI-credit billing); the CLI does not show the end of the paid period, so
+  the end of month (2026-12-31) is assumed.
+- Devin Pro: the paid models answer, but the daily paid usage ran out after about 60 paid calls ("Your daily usage quota
+  has been exhausted", 14:35 UTC); short rate limits ("reset in 12-20 seconds") came at 4 at once. The free SWE-2 and
+  Flash were not affected. So Devin's paid models can only be a capped fallback; Kimi K3 (60 s of tokens, cheap) was the
+  only candidate run on 100.
+
+`judge-strong` (live config, active at the next restart of the proxy):
+
+| Order | Engine | Caps |
+| --- | --- | --- |
+| tier 1 (spread) | Copilot Kimi K3 (`copilot-strong-kimi`) | 2 lanes, 60 calls and 300 AI credits a day, ends 2026-12-31 |
+| then | Devin GPT-6 Sol (`devin-strong-sol`) | 2 lanes, 40 calls and $1.5 a day |
+| then | Devin SWE-2, Devin Flash (the regular engines) | as in `judge` |
+
+A check through a test proxy with this configuration: 20 goals, 80% agreement, 11 calls on Kimi, 40.7 AI credits counted.
+
