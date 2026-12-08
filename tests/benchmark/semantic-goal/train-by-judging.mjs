@@ -48,7 +48,8 @@
 //   store  every row with an accepted complete goal, an accepted rewrite, an accepted reference decision or a confirmed
 //          reference fix -> webmeet-dataset/semantic-goal/train/<source>/NNNN.csv through train-rows.mjs (written_by
 //          goal-rules-<commit>, plus +deepseek-fix / +qwen-fix when a goal is a rewrite and +qwen-ref-fix when a
-//          reference is a correction; column `fixed` names the goal columns that are rewrites; a corrected entry of
+//          reference is a correction; since 2026-12-08 the engine that answered names them: +devin-flash-fix,
+//          +copilot-ref-fix, and accepted_by names the engine that judged, llm-engine.mjs; column `fixed` names the goal columns that are rewrites; a corrected entry of
 //          `refs` has by="fix"; an accepted goal that fails the completeness check is left out unless its rewrite is
 //          accepted; format: the dataset README, "Rows made by judging"); the verdicts are only in
 //          the store webmeet-dataset/semantic-goal/verdicts/ (run <run>), run = <date>-train-by-judging-bNNNN
@@ -73,6 +74,7 @@ import {DATASET, SG_COLAB, SG_EVAL, SG_ROOT} from '../../../lib/dataset-paths.mj
 import {isPending, storeTrainRows, trainRows} from './train-rows.mjs'
 import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 import {REF_FIX_RULES, completeness} from './fix-rejected.mjs'
+import {QWEN, engineLabel, engineOfLabel, enginesOf, mergeEngines, writerOf} from '../llm-engine.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '../../..'), data = DATASET, sgRoot = SG_ROOT
@@ -384,12 +386,17 @@ async function batch(n) {
 // (write-rare.mjs): writtenBy (the first part of written_by, a string or a function of the candidate row; default
 // goal-rules-<commit of the reading>), extra (a function of the candidate row giving extra columns), metaFile
 // (default <work>/<batch>/meta.json), reportDir (default the report folder of this script), onProgress (default progress()).
+// The labels name the local Qwen; storeBatch writes them for the engine that judged (llm-engine.mjs engineLabel: unchanged
+// for qwen, e.g. 'devin-flash (pworker, wire by wire)' otherwise), read from the judge name of each verdict in the store.
 export const JUDGE_LABELS = {judge: 'qwen4-35b-a3b (local, wire by wire)', rewrite: engine => `qwen4-35b-a3b (local, wire by wire, rewrite by ${engine})`,
   refFix: 'qwen4-35b-a3b twice, two orders (reference fix)', refsOnly: 'qwen4-35b-a3b (local, references only)'}
 // The written_by and extra columns of one stored row. writtenBy: a string, null (goal-rules-<commit of the reading>) or a
 // function of the candidate row; writers: the extra writers of the row (rewrites, reference fixes). A written_by that is
 // not a list of writer names joined by '+' (e.g. the source text of a function, as in batch b0007 of write-rare.mjs, run
 // with an older storeBatch that took only a string) or extra columns that are not strings stop the store.
+// Writer names: qwen-write, qwen-gen, qwen-fix, qwen-ref-fix, qwen-ask, deepseek-fix, goal-rules-<commit>, and since
+// 2026-12-08 the same roles for every pworker engine that answered (llm-engine.mjs writerOf: copilot-write,
+// devin-flash-write, devin-swe2-fix, devin-swe21-ref-fix, deepseek-vibe-gen, ...); several engines are several names.
 const WRITER_NAMES = /^[A-Za-z0-9._-]+(\+[A-Za-z0-9._-]+)*$/u
 export function checkWrittenBy(value) {
   if (typeof value !== 'string' || !WRITER_NAMES.test(value)) throw new Error(`written_by is not a list of writer names: ${String(value).slice(0, 80)}`)
@@ -412,7 +419,7 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
   for (const r of jsonl(fixFile)) for (const x of r.fixes ?? []) {
     const k = coreKey(r, x.original), e = f.get(coreKey(r, x.rewrite))?.final
     if (!k || e?.verdict !== 'accepted' || completeness(x.rewrite).length) continue
-    if (!rewrites.has(k)) rewrites.set(k, x)
+    if (!rewrites.has(k)) rewrites.set(k, {...x, judgeEngine: engineOfLabel(e.judge) ?? QWEN})
   }
   const refFixes = new Map(readJudged({kind: 'reference'}).filter(r => r.rules === REF_FIX_RULES && r.verdict === 'accepted' && r.fix?.refers).map(r => [refKey(r), r]))
   const refs = new Map(readJudged({kind: 'reference'}).filter(r => r.rules === REF_RULES).map(r => [refKey(r), r]))
@@ -423,7 +430,7 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
   const out = []
   for (const b of baseline) {
     const row = byKey.get(textKey(b.context, b.input)); if (!row) continue
-    const kept = [], judges = new Set(), done = new Set(), fixedCols = [], writers = new Set()
+    const kept = [], judges = new Set(), done = new Set(), fixedCols = [], writers = new Set(), refEngines = []
     if (b.goals?.length) stats.rowsWithGoals++
     for (const sop of b.goals ?? []) {
       const ck = coreKey(b, sop); if (!ck || done.has(ck)) continue
@@ -438,7 +445,8 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
       if (e.verdict === 'accepted' && !gaps.length) {
         stats.accepted++; stats.byType[t].accepted++
         if (e.appeal) stats.acceptedByDeepseek++; else stats.acceptedByQwen++
-        judges.add(e.appeal ? 'deepseek-v4-1-flash-1017 (appeal, wire by wire)' : labels.judge)
+        // the engine that judged (store judge name, llm-engine.mjs): the old Qwen label for qwen
+        judges.add(e.appeal ? 'deepseek-v4-1-flash-1017 (appeal, wire by wire)' : engineLabel(labels.judge, engineOfLabel(e.judge) ?? QWEN))
         kept.push(sop)
         continue
       }
@@ -447,8 +455,9 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
       const fix = rewrites.get(ck)
       if (!fix) continue
       stats.goalsRewritten++; if (e.verdict === 'accepted') stats.goalsRewrittenFromIncomplete++; else stats.goalsRewrittenFromRejected++
-      judges.add(labels.rewrite(fix.engine))
-      writers.add(`${fix.engine}-fix`)
+      // the rewrite's writer (the engine that answered, 'deepseek' through Vibe) and its judge
+      judges.add(engineLabel(labels.rewrite(enginesOf(fix.engine ?? QWEN).join('+')), fix.judgeEngine))
+      for (const w of writerOf(fix.engine ?? QWEN, 'fix').split('+')) writers.add(w)
       kept.push(fix.rewrite)
       fixedCols.push(`goal${kept.length}`)
       stats.inferredRoles += fix.inferred?.length ?? 0
@@ -468,12 +477,14 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
         const x = refFixes.get(refKey({context: b.context, input: b.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_FIX_RULES}))
         if (!x) continue
         stats.refsFixed++; stats.refsFixedByClass[x.fix.refers] = (stats.refsFixedByClass[x.fix.refers] ?? 0) + 1
-        judges.add(x.judge.includes('deepseek') ? 'qwen4-35b-a3b twice + deepseek-v4-1-flash-1017 (reference fix)' : labels.refFix)
-        writers.add('qwen-ref-fix')
+        const fixEngine = x.fix?.engine ?? engineOfLabel(x.judge) ?? QWEN
+        judges.add(engineLabel(x.judge.includes('deepseek') ? 'qwen4-35b-a3b twice + deepseek-v4-1-flash-1017 (reference fix)' : labels.refFix, fixEngine))
+        for (const w of writerOf(fixEngine, 'ref-fix').split('+')) writers.add(w)
         refCol.push({piece: d.piece, kind: d.kind, word: d.word ?? null, n: nth.get(occ), refers: x.fix.refers, where: x.fix.where, antecedent: x.fix.antecedent, by: 'fix'})
         continue
       }
       stats.refsAccepted++
+      refEngines.push(engineOfLabel(v.judge) ?? QWEN)
       const cls = refClass(v)
       if (!cls) continue
       stats.refsUsable++; stats.refsUsableByClass[cls] = (stats.refsUsableByClass[cls] ?? 0) + 1
@@ -482,7 +493,7 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
     if (!kept.length && !refCol.length) continue
     // a row with accepted reference decisions and no accepted goal still names its judge: an empty accepted_by would
     // mark it "not judged yet" (train-rows.mjs isPending), and hints-data.mjs would skip it
-    if (!kept.length && !judges.size) judges.add(labels.refsOnly)
+    if (!kept.length && !judges.size) judges.add(engineLabel(labels.refsOnly, mergeEngines(refEngines)))
     const by = storedWriterColumns(row, {writtenBy, extra, rulesCommit: meta.read?.rulesCommit ?? '', writers})
     out.push({source: row.source, context: b.context, input: b.input, goals: kept, complete: !b.incomplete && kept.length === done.size && done.size > 0 ? '1' : '0',
       written_by: by.written_by, accepted_by: [...judges].sort().join(' | '), rules: RULES, source_id: row.source_id,

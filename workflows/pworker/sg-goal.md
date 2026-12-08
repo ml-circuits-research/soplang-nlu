@@ -37,7 +37,7 @@ and run our checkers. Input state: `item` (the row's id in the driver), `judgeIt
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 2500, "retryCut": false}
+{"taskKind": "goal-judge", "temperature": 0, "maxTokens": 2500, "retryCut": false}
 ```
 
 ### calibrate
@@ -125,7 +125,7 @@ else this.end({outcome: result.verdicts});
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 5000, "retryCut": false}
+{"taskKind": "goal-write", "temperature": 0, "maxTokens": 5000, "retryCut": false}
 ```
 
 ### calibrate
@@ -183,14 +183,14 @@ else this.end({outcome: this.verdicts, rewrites: 'none passed the checks'});
 
 ## rewriteAgain
 
-### tier:medium
+### tier:medium-retry
 
 ### batch:true
 
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 5000, "retryCut": false}
+{"taskKind": "goal-write", "temperature": 0, "maxTokens": 5000, "retryCut": false}
 ```
 
 ### calibrate
@@ -254,7 +254,7 @@ else this.end({outcome: this.verdicts, rewrites: 'none passed the checks'});
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 2500, "retryCut": false}
+{"taskKind": "goal-judge", "temperature": 0, "maxTokens": 2500, "retryCut": false}
 ```
 
 ### calibrate

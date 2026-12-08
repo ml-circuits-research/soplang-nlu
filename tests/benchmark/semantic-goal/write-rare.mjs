@@ -34,6 +34,11 @@
 //            webmeet-dataset/semantic-goal/verdicts/ (run <date>-train-rare-bNNNN).
 //   store    storeBatch() of train-by-judging.mjs: accepted complete goals -> semantic-goal/train/<source>/
 //            (written_by qwen-write, accepted_by the judge, complete=1 when every written goal was accepted).
+// Engines (2026-12-08): the calls ask pworker's virtual models (tests/benchmark/llm-engine.mjs modelFor: pre-check sg-fast,
+// write and generate sg-writer, the one retry after failed checks sg-writer-strong; x-pworker-task-kind precheck or
+// goal-write). The engine that answered (x-pworker-upstream, kept in written.jsonl `engine` and in generator.engine) names
+// the writer: qwen-write / qwen-gen+qwen-write for qwen as before, else e.g. devin-flash-write, copilot-gen+devin-swe2-write.
+// Writer answers are read by goal-lines.mjs (strict JSON lines, or the lenient reading of an answer the Copilot CLI wrapped).
 //   report   $SOP_NLU_RUNS/2026-12-08-train-rare/batches/bNNNN.json, progress.json, results.json.
 // Local working files: $SOP_NLU_LOCAL_DATA/semantic-goal/train-rare/bNNNN/.
 import {spawn} from 'node:child_process'
@@ -47,11 +52,19 @@ import {COMPLETE_RULE, INFERRED_RULE, TYPES, allFindings, llm} from './fix-rejec
 import {formParts} from './write-goals.mjs'
 import {isPending, trainRows} from './train-rows.mjs'
 import {CUES, JUDGE_LABELS, RARE, RARE_WORK, TARGET, batchName, checkWrittenBy, counts, storeBatch, work as JUDGING_WORK} from './train-by-judging.mjs'
-import {GEN_WRITER, SOURCE as GEN_SOURCE, WAYS, dedupper, generate} from './generate-rare.mjs'
+import {SOURCE as GEN_SOURCE, WAYS, dedupper, generate} from './generate-rare.mjs'
+import {readGoalLines} from './goal-lines.mjs'
+import {QWEN, mergeEngines, writerOf} from '../llm-engine.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const report = join(RUNS, '2026-12-08-train-rare')
-const WRITER = 'qwen-write'
+const WRITER = 'qwen-write'   // the local Qwen's name; a row written by another engine is named writerOf(engine, 'write')
+/** written_by of a stored row: the engine(s) that wrote its goals (written.jsonl `engine`, none = qwen: qwen-write) and, for
+ * a generated turn, the engine(s) that generated it first (generator.engine, none = qwen: qwen-gen+qwen-write). */
+export function rareWrittenBy(row, writeEngine) {
+  const w = writerOf(writeEngine ?? QWEN, 'write')
+  return row.synthetic ? `${writerOf(row.generator?.engine ?? QWEN, 'gen')}+${w}` : w
+}
 const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'sop:semantic-train-rare',
   SOP_LLM_PRIORITY: process.env.SOP_LLM_PRIORITY ?? '50'}
 Object.assign(process.env, LLM_ENV)   // this process's own calls (precheck, write) go through pworker too
@@ -111,7 +124,7 @@ export const YIELD = 0.25
 export function generationTypes({counts: c, open, byType}) {
   return open.filter(t => WAYS[t] && byType[t].length * YIELD < TARGET.perType - c.byType[t])
 }
-export async function select(n, size, maxWords, {genShare = 0.5, generateOn = true, qwen, jobs = 8, meta = {}} = {}) {
+export async function select(n, size, maxWords, {genShare = 0.5, generateOn = true, qwen, call = null, jobs = 8, meta = {}} = {}) {
   const file = join(RARE_WORK, batchName(n), 'rows.jsonl')
   if (existsSync(file)) return jsonl(file)
   const cands = candidates({maxWords}), {open, byType} = cands
@@ -129,7 +142,7 @@ export async function select(n, size, maxWords, {genShare = 0.5, generateOn = tr
     const quota = Object.fromEntries(genTypes.map(t => [t, 0]))
     for (let i = 0; i < genCount; i++) quota[genTypes[i % genTypes.length]]++
     const existing = [...trainRows().map(r => r.input ?? ''), ...earlierGenerated().map(r => r.input)]
-    const g = await generate(quota, {qwen, batch: batchName(n), jobs, pool, fresh: dedupper(existing)})
+    const g = await generate(quota, {qwen, call, batch: batchName(n), jobs, pool, fresh: dedupper(existing)})
     meta.generate = {types: genTypes, quota, got: g.rows.length, ...g.stats}
     picked.push(...g.rows)
   }
@@ -216,16 +229,9 @@ export function normalise(sop) {
   }
   return out.join('\n')
 }
-function parseGoals(answer) {
-  const got = []
-  for (const line of (answer ?? '').split('\n')) {
-    const s = line.trim()
-    if (!s.startsWith('{')) continue
-    let v; try { v = JSON.parse(s) } catch { continue }
-    if (typeof v.circuit === 'string' && v.circuit.trim()) got.push(normalise(v.circuit.replace(/\r/gu, '').trim()))
-  }
-  return got
-}
+/** The circuits of a writer's answer (goal-lines.mjs: one JSON object a line, or the lenient reading of an answer wrapped
+ * by the Copilot CLI), normalised. */
+export const parseGoals = answer => readGoalLines(answer).map(x => normalise(x.circuit))
 
 // ---- a batch
 function run(argv, {logFile, env = {}} = {}) {
@@ -245,8 +251,8 @@ async function batch(n) {
   mkdirSync(logs, {recursive: true})
   const metaFile = join(dir, 'meta.json'), meta = readJson(metaFile) ?? {batch: n, started: new Date().toISOString(), run: `${new Date().toISOString().slice(0, 10)}-train-rare-${name}`}
   writeJson(metaFile, meta)
-  const {qwen} = llm({maxUsd: 0})
-  const rows = await select(n, size, maxWords, {genShare, generateOn, qwen, jobs, meta})
+  const {qwen, call} = llm({maxUsd: 0})
+  const rows = await select(n, size, maxWords, {genShare, generateOn, qwen, call, jobs, meta})
   writeJson(metaFile, meta)
   const tally = list => list.reduce((o, r) => (o[r.type] = (o[r.type] ?? 0) + 1, o), {})
   log(`${name}: ${rows.length} candidates, mined ${JSON.stringify(tally(rows.filter(r => !r.synthetic)))}, generated ${JSON.stringify(tally(rows.filter(r => r.synthetic)))}; run ${meta.run}`)
@@ -256,7 +262,7 @@ async function batch(n) {
   if (!existsSync(preFile)) {
     const t0 = Date.now(), out = []
     await pool(rows, jobs, async r => {
-      const a = await qwen(precheckPrompt(r, r.type), 5)
+      const a = await qwen(precheckPrompt(r, r.type), 5, 'precheck')
       out.push({context: r.context, input: r.input, type: r.type, answer: a, yes: /^\s*yes\b/iu.test(a ?? '')})
     })
     writeJsonl(preFile, out)
@@ -274,17 +280,21 @@ async function batch(n) {
   const writtenFile = join(dir, 'written.jsonl')
   if (!existsSync(writtenFile)) {
     const t0 = Date.now(), out = []
-    const c = {rows: 0, noAnswer: 0, goals: 0, retried: 0, passed: 0, dropped: 0, findings: {}}
+    const c = {rows: 0, noAnswer: 0, goals: 0, retried: 0, passed: 0, dropped: 0, findings: {}, byEngine: {}}
     await pool(rows.filter(r => pre.get(textKey(r.context, r.input))?.yes), jobs, async r => {
       c.rows++
-      let goals = parseGoals(await qwen(writePrompt(r, r.type), 4000))
+      // engine: the engine whose answer gave the goals (pworker's x-pworker-upstream; qwen without pworker)
+      const first = await call(writePrompt(r, r.type), {maxTokens: 4000, kind: 'goal-write'})
+      let goals = parseGoals(first?.content), engine = first?.engine ?? QWEN
       if (!goals.length) { c.noAnswer++; return }
       let bad = goals.map((sop, k) => ({k, sop, findings: allFindings(sop)})).filter(x => x.findings.length)
       if (bad.length) {
         c.retried++
-        const again = parseGoals(await qwen(writePrompt(r, r.type, bad), 4000))
-        if (again.length) goals = again
+        const second = await call(writePrompt(r, r.type, bad), {maxTokens: 4000, kind: 'goal-write', role: 'writer-retry'})   // sg-writer-strong
+        const again = parseGoals(second?.content)
+        if (again.length) { goals = again; engine = second.engine }
       }
+      c.byEngine[engine] = (c.byEngine[engine] ?? 0) + 1
       const seen = new Set(), ok = [], dropped = []
       for (const sop of goals) {
         c.goals++
@@ -294,7 +304,7 @@ async function batch(n) {
         if (seen.has(core)) continue
         seen.add(core); ok.push(sop); c.passed++
       }
-      if (ok.length) out.push({context: r.context ?? '', input: r.input, goals: ok, type: r.type, written: goals.length, dropped})
+      if (ok.length) out.push({context: r.context ?? '', input: r.input, goals: ok, type: r.type, written: goals.length, dropped, engine})
     })
     writeJsonl(writtenFile, out)
     meta.write = {...c, seconds: +((Date.now() - t0) / 1000).toFixed(1)}
@@ -316,10 +326,12 @@ async function batch(n) {
   const byKey = new Map(rows.map(r => [textKey(r.context, r.input), r]))
   // incomplete: a written goal failed the checks, so the stored goals are not the whole reading (complete=0)
   const baseline = written.map(w => ({context: w.context, input: w.input, goals: w.goals, decisions: [], pieces: [], incomplete: w.written > w.goals.length}))
-  // generated rows: written_by qwen-gen+qwen-write, and the generator's metadata in the column `generator` (checkWrittenBy is
-  // imported so that a storeBatch older than per-row writers fails at load instead of storing the function's text, b0007)
+  // generated rows: written_by qwen-gen+qwen-write (the engines that answered: rareWrittenBy), and the generator's metadata in
+  // the column `generator` (checkWrittenBy is imported so that a storeBatch older than per-row writers fails at load instead
+  // of storing the function's text, b0007)
+  const writeEngine = new Map(written.map(w => [textKey(w.context, w.input), mergeEngines(w.engine ?? QWEN)]))
   const stored = storeBatch(n, written.map(w => byKey.get(textKey(w.context, w.input))).filter(Boolean), baseline, meta,
-    {fixFile: join(dir, 'no-fixes.jsonl'), labels: JUDGE_LABELS, writtenBy: row => checkWrittenBy(row.synthetic ? `${GEN_WRITER}+${WRITER}` : WRITER),
+    {fixFile: join(dir, 'no-fixes.jsonl'), labels: JUDGE_LABELS, writtenBy: row => checkWrittenBy(rareWrittenBy(row, writeEngine.get(textKey(row.context, row.input)))),
       extra: row => row.synthetic ? {generator: JSON.stringify(row.generator)} : {}, metaFile, reportDir: report, onProgress: progress})
   const rareAccepted = Object.fromEntries(RARE.map(t => [t, stored.store?.byType?.[t]?.accepted ?? 0]).filter(([, v]) => v))
   meta.rare = {accepted: rareAccepted, total: Object.values(rareAccepted).reduce((s, v) => s + v, 0)}

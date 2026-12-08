@@ -372,8 +372,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const sid = r[header.indexOf('source_id')] || input
       // who wrote the row's goals (for the counts per origin): generated dialogues, goals written by Qwen, rule goals
       // corrected by Qwen, rule goals accepted by judging, the rest (Codex or the rules, accepted by a judge)
-      const by = r[header.indexOf('written_by')] ?? '', origin = by.startsWith('qwen-gen') ? 'qwen-gen (synthetic dialogues)' : by === 'qwen-write' ? 'qwen-write'
-        : /qwen-(ref-)?fix/u.test(by) ? 'rules + qwen-fix/qwen-ref-fix' : src.startsWith('by-judging') || /^goal-rules/u.test(by) ? 'rules accepted by judging' : 'earlier (Codex or rules, judged)'
+      const by = r[header.indexOf('written_by')] ?? '', origin = /^[\w.-]+-gen\+/u.test(by) ? 'qwen-gen (synthetic dialogues)' : /^[\w.-]+-write(?:\+[\w.-]+-write)*$/u.test(by) ? 'qwen-write'   // any engine (llm-engine.mjs writerOf)
+        : /(?<!\bdeepseek)-(ref-)?fix\b/u.test(by) ? 'rules + qwen-fix/qwen-ref-fix' : src.startsWith('by-judging') || /^goal-rules/u.test(by) ? 'rules accepted by judging' : 'earlier (Codex or rules, judged)'
       const os = stats.byOrigin[origin] ??= {rows: 0, act: 0, actRare: 0, ref: 0, person: 0}
       os.rows++
       const split = parseInt(createHash('sha1').update(sid).digest('hex').slice(0, 8), 16) % 10 === 0 ? 'eval' : 'train'

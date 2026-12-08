@@ -40,7 +40,7 @@ state: `item`, `askItem`, `reverseItem` (the same questions, the things numbered
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 600, "retryCut": false}
+{"taskKind": "ask", "temperature": 0, "maxTokens": 600, "retryCut": false}
 ```
 
 ### calibrate
@@ -94,7 +94,7 @@ this.next('askAgain');
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 600, "retryCut": false}
+{"taskKind": "ask", "temperature": 0, "maxTokens": 600, "retryCut": false}
 ```
 
 ### calibrate
@@ -165,7 +165,7 @@ else this.end({outcome: result.outcome});
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 2500, "retryCut": false}
+{"taskKind": "goal-judge", "temperature": 0, "maxTokens": 2500, "retryCut": false}
 ```
 
 ### calibrate

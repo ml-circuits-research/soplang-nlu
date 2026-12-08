@@ -33,8 +33,10 @@ import {goalRules} from '../../../strategies/goal-rules/index.mjs'
 import {storeTrainRows} from './train-rows.mjs'
 import {checkWrittenBy} from './train-by-judging.mjs'
 import {REPORT, WORK, analyse, semanticGoalTexts} from './ask-select.mjs'
-import {WRITER, splitGold} from './ask-lib.mjs'
+import {splitGold} from './ask-lib.mjs'
+import {QWEN, engineLabel, writerOf} from '../llm-engine.mjs'
 import {ASK_JUDGE, ASK_JUDGE_RULES, AskFlow, fakeClient, replayClient} from './flow/ask-engine.mjs'
+import {judgeFor} from './flow/engine.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = resolve(here, '../../..'), dataRoot = resolve(packageRoot, '../webmeet-dataset')
 const args = process.argv.slice(2), named = {}, words = []
@@ -169,14 +171,15 @@ async function batch(n) {
   await flow.close()
   meta.qwen = {seconds: +((Date.now() - t1) / 1000).toFixed(1), counts: flow.counts, pworker: flow.stats(), ...(client ? {[opt.replay ? 'replayCalls' : 'fakeCalls']: client.calls.length, fakeBatched: client.calls.filter(c => c.batch).length} : {})}
   // the rows
-  const writtenBy = checkWrittenBy(`goal-rules-${commit}+${WRITER}`)
+  // written_by: goal-rules-<commit>+qwen-ask, or the engine(s) that answered the questions (llm-engine.mjs writerOf: +copilot-ask)
+  const writtenByOf = it => checkWrittenBy(`goal-rules-${commit}+${writerOf(it.askEngine ?? QWEN, 'ask')}`)
   const out = [], examples = []
   for (const it of flow.items.values()) {
     const accepted = (it.toJudge ?? []).filter(g => g.verdict?.verdict === 'accepted'), refs = it.refs ?? []
     if (!accepted.length && !refs.length) continue
-    const judges = new Set([...(accepted.length ? [ASK_JUDGE] : []), ...(refs.length ? [REF_LABEL] : [])])
+    const judges = new Set([...(accepted.length ? [judgeFor(ASK_JUDGE, it.judgeEngine)] : []), ...(refs.length ? [engineLabel(REF_LABEL, it.askEngine ?? QWEN)] : [])])
     const asked = Object.fromEntries(accepted.map((g, k) => [`goal${k + 1}`, g.answers.map(a => ({question: it.a.questions.find(x => x.id === a.id)?.text, kind: a.kind, wire: a.wire, answer: a.value}))]))
-    out.push({folder: storeFolder(it.row.folder, it.row.long), context: '', input: it.row.text, goals: accepted.map(g => g.sop), written_by: writtenBy,
+    out.push({folder: storeFolder(it.row.folder, it.row.long), context: '', input: it.row.text, goals: accepted.map(g => g.sop), written_by: writtenByOf(it),
       accepted_by: [...judges].sort().join(' | '), rules: ASK_JUDGE_RULES, source_id: `syntax/train/${it.row.folder}`, complete: '0',
       refs: JSON.stringify(refs.map(({rules, checked, ...r}) => r)), fixed: accepted.map((_, k) => `goal${k + 1}`).join(' '), asked: JSON.stringify(asked)})
     for (const g of accepted) examples.push({text: it.row.text, rules: g.original, answers: g.answers, completed: g.sop, touched: g.touched})
@@ -246,7 +249,7 @@ export function unstore(name) {
   for (const file of walk(SG_TRAIN)) {
     const [h, ...rows] = readCsv(readFileSync(file, 'utf8')), wi = h.indexOf('written_by'), ii = h.indexOf('input')
     if (wi < 0) continue
-    const keep = rows.filter(r => !(String(r[wi]).endsWith('+' + WRITER) && texts.has(r[ii])))
+    const keep = rows.filter(r => !(/\+[A-Za-z0-9._-]+-ask$/u.test(String(r[wi])) && texts.has(r[ii])))   // +qwen-ask, +<engine>-ask
     if (keep.length === rows.length) continue
     out.rows += rows.length - keep.length; out.files++
     if (keep.filter(r => r.length > 1).length) writeFileSync(file, writeCsv(h, keep)); else { rmSync(file); out.removedFiles++ }

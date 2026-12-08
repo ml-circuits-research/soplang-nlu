@@ -33,6 +33,10 @@
 // reached; --cost writes {calls, input, cached, output, usd, stoppedByCap, failed} plus the counts of the step.
 // Every LLM answer is cached by the SHA-256 of its prompt in $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge (the cache
 // of local-wire-judge.mjs): a batch run again asks nothing twice and pays nothing twice.
+// Engines (2026-12-08): calls go to pworker's virtual models (llm-engine.mjs: references sg-judge, rewrites sg-writer, the
+// retry with the checker's findings sg-writer-strong). The engine that answered (x-pworker-upstream, cached with the
+// answer) is kept: fixes[].engine of a rewrite (written_by <engine>-fix), fix.engine and the judge name of a reference
+// fix (<engine>-ref-fix); qwen keeps the old names. Rewrites are read by goal-lines.mjs (also a wrapped Copilot answer).
 import {httpFetch} from '../../../../external/Ploinky-Worker/lib/http-fetch.mjs' // no fixed 300 s header timeout (Node's fetch drops calls queued behind other work)
 import {createHash} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
@@ -40,6 +44,8 @@ import {join, resolve} from 'node:path'
 import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
+import {QWEN, RETRY_STATUS, engineLabel, engineOfHeaders, mergeEngines, modelFor, roleOfKind} from '../llm-engine.mjs'
+import {readGoalLines} from './goal-lines.mjs'
 import {checkComplete, checkForm, goalCore, goalSchemaChecked, parseGoalCircuit, reachable} from '../../../lib/semantic-goal.mjs'
 import {checkCircuit} from '../../../lib/schema.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
@@ -62,25 +68,35 @@ const jsonl = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Bo
 export function llm({maxUsd = 1} = {}) {
   mkdirSync(cacheDir, {recursive: true})
   const spent = {calls: 0, input: 0, cached: 0, output: 0, usd: 0, stoppedByCap: 0, failed: 0}
-  async function qwen(prompt, maxTokens = 300) {
+  // One call through SOP_LLM_URL (pworker, or the llama server directly): {content, engine} or null. engine: the
+  // x-pworker-upstream of the answer (llm-engine.mjs; no header = qwen), kept with the cached answer (an old cache entry
+  // without it was Qwen's). kind: the x-pworker-task-kind (goal-write, precheck, ref-judge); role: the virtual model asked
+  // for (llm-engine.mjs modelFor: judge, writer, writer-retry, fast; default the role of the kind, else the Qwen model).
+  // The cache key is the prompt only: an answer cached before is reused whatever model is asked now.
+  async function call(prompt, {maxTokens = 300, kind = null, role = null} = {}) {
+    const r = role ?? roleOfKind(kind), model = r ? modelFor(r) : 'qwen4-35b-a3b'
     const file = join(cacheDir, createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
-    if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).content
+    if (existsSync(file)) { const c = JSON.parse(readFileSync(file, 'utf8')); return {content: c.content, engine: mergeEngines(c.engine ?? QWEN)} }
     for (let attempt = 1; attempt <= 3; attempt++) {
-      const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: 0, reasoning_effort: 'none', max_tokens: maxTokens}
+      const body = {model, messages: [{role: 'user', content: prompt}], temperature: 0, reasoning_effort: 'none', max_tokens: maxTokens}
       const started = Date.now()
       try {
-        const res = await httpFetch(localLlmUrl() + '/v1/chat/completions', {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+        const res = await httpFetch(localLlmUrl() + '/v1/chat/completions', {method: 'POST', headers: localLlmHeaders(kind), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
         const e = await res.json(), c = e?.choices?.[0]
         if (c?.finish_reason === 'stop') {
-          writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000}))
-          return c.message.content
+          const engine = engineOfHeaders(res.headers)
+          writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000, engine}))
+          return {content: c.message.content, engine}
         }
         process.stderr.write(`qwen call failed (${c?.finish_reason ?? res.status}): ${JSON.stringify(e).slice(0, 200)}\n`)
         if (c?.finish_reason === 'length') return null
+        if (RETRY_STATUS.has(res.status)) await new Promise(r => setTimeout(r, 5000 * attempt))   // proxy or upstream briefly unavailable
       } catch (err) { process.stderr.write(`qwen call error: ${err.message}\n`); await new Promise(r => setTimeout(r, 30000)) }
     }
     return null
   }
+  /** The answer text only (null when none), as before. */
+  const qwen = async (prompt, maxTokens = 300, kind = null, role = null) => (await call(prompt, {maxTokens, kind, role}))?.content ?? null
   async function deepseek(prompt) {
     const file = join(cacheDir, createHash('sha256').update('deepseek v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
     if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).content
@@ -109,7 +125,7 @@ export function llm({maxUsd = 1} = {}) {
     writeFileSync(file, JSON.stringify({content: stdout, usage, seconds: (Date.now() - started) / 1000, model: DEEPSEEK_MODEL}))
     return stdout
   }
-  return {qwen, deepseek, spent}
+  return {qwen, call, deepseek, spent}
 }
 
 async function pool(items, jobs, fn) {
@@ -231,7 +247,7 @@ export function fixEntry(choice, cands) {
 }
 
 async function fixRefs(dir, run, {maxUsd, jobs, cost, confirm = 'qwen'}) {
-  const base = jsonl(join(dir, 'baseline.jsonl')), syntax = syntaxMap(dir), {qwen, deepseek, spent} = llm({maxUsd})
+  const base = jsonl(join(dir, 'baseline.jsonl')), syntax = syntaxMap(dir), {call, deepseek, spent} = llm({maxUsd})
   const rejected = new Map(readJudged({kind: 'reference'}).filter(r => r.rules === REF_RULES && r.run === run && r.verdict === 'rejected' && r.decision === 'reference').map(r => [refKey(r), r]))
   const stored = new Set(readJudged({kind: 'reference'}).filter(r => r.rules === REF_FIX_RULES).map(refKey))
   const items = []
@@ -250,13 +266,15 @@ async function fixRefs(dir, run, {maxUsd, jobs, cost, confirm = 'qwen'}) {
     const cands = candidatesOf(row, d, syntax)
     const fwd = cands, rev = [...cands].reverse()
     counts.asked++
-    const [a1, a2] = [await qwen(choicePrompt(row, d, fwd)), await qwen(choicePrompt(row, d, rev))]
-    const c1 = parseChoice(a1, fwd), c2 = parseChoice(a2, rev)
+    const [r1, r2] = [await call(choicePrompt(row, d, fwd), {kind: 'ref-judge'}), await call(choicePrompt(row, d, rev), {kind: 'ref-judge'})]
+    const c1 = parseChoice(r1?.content, fwd), c2 = parseChoice(r2?.content, rev)
     if (c1 === null || c2 === null) return
     counts.qwenAnswered++
+    // the engine(s) that answered the two choices (pworker's x-pworker-upstream; the old Qwen label for qwen)
+    const engine = mergeEngines(r1.engine, r2.engine)
     const rec = {kind: 'reference', context: row.context ?? '', input: row.input, piece: d.piece, word: d.word ?? null, decision: d.kind, chosen: d.chosen ?? null,
-      chosen_at: d.at ?? null, count: d.count ?? null, where: null, means: null, verdict: 'rejected', note: null, judge: confirm === 'deepseek' ? QWEN_DEEPSEEK_FIX_JUDGE : QWEN_FIX_JUDGE, rules: REF_FIX_RULES,
-      run, source: `reference fix of ${probe.run}`, fix: {qwen: [c1, c2].map(c => typeof c === 'number' ? cands[c].label : c), deepseek: null, candidates: cands.length}}
+      chosen_at: d.at ?? null, count: d.count ?? null, where: null, means: null, verdict: 'rejected', note: null, judge: engineLabel(confirm === 'deepseek' ? QWEN_DEEPSEEK_FIX_JUDGE : QWEN_FIX_JUDGE, engine), rules: REF_FIX_RULES,
+      run, source: `reference fix of ${probe.run}`, fix: {qwen: [c1, c2].map(c => typeof c === 'number' ? cands[c].label : c), deepseek: null, candidates: cands.length, engine}}
     if (c1 !== c2) { rec.note = 'Qwen chose differently in the two orders'; records.push(rec); return }
     counts.qwenAgree++
     if (rulesAnswers(d, cands).has(c1)) { counts.sameAsRules++; rec.note = "Qwen chose the rules' choice, which the probe rejected"; records.push(rec); return }
@@ -377,23 +395,20 @@ export function inferredOf(sop) {
   let wires; try { wires = parseGoalCircuit(sop) } catch { return [] }
   return wires.flatMap(w => w.slots.filter(([k]) => k === 'inferred').map(([, v]) => `${w.id} ${v}`))
 }
-/** -> Map(goal index -> {sop, inferred}) from JSON lines. */
-function parseRewrites(answer, n) {
+/** -> Map(goal index -> {sop, inferred, engine}) from JSON lines (goal-lines.mjs: strict, or the lenient reading of a
+ * wrapped Copilot answer); engine: the engine that wrote the answer. */
+export function parseRewrites(answer, n, engine = QWEN) {
   const got = new Map()
-  for (const line of (answer ?? '').split('\n')) {
-    const s = line.trim()
-    if (!s.startsWith('{')) continue
-    let v; try { v = JSON.parse(s) } catch { continue }
+  for (const v of readGoalLines(answer, {keepEmpty: true})) {
     const k = Number(v.goal) - 1
-    if (!(k >= 0 && k < n) || typeof v.circuit !== 'string' || got.has(k)) continue
-    const sop = v.circuit.replace(/\r/gu, '').trim()
-    got.set(k, {sop, inferred: inferredOf(sop)})
+    if (!(k >= 0 && k < n) || got.has(k)) continue
+    got.set(k, {sop: v.circuit, inferred: inferredOf(v.circuit), engine})
   }
   return got
 }
 
 async function fixGoals(dir, run, {engine, maxUsd, jobs, cost, out, limit, complete = true}) {
-  const base = jsonl(join(dir, 'baseline.jsonl')), {qwen, deepseek, spent} = llm({maxUsd})
+  const base = jsonl(join(dir, 'baseline.jsonl')), {call, deepseek, spent} = llm({maxUsd})
   const f = finalGoals(judgeRules(undefined, {complete}).name)   // the verdicts of the rules of complete wires (--completeness off: the rules before)
   const coreKey = (b, sop) => { try { return JSON.stringify([b.context ?? '', b.input, goalCore(sop)]) } catch { return null } }
   const rows = []
@@ -420,17 +435,20 @@ async function fixGoals(dir, run, {engine, maxUsd, jobs, cost, out, limit, compl
   }
   const todo = limit ? rows.slice(0, limit) : rows
   counts.toRewrite = todo.reduce((s, r) => s + r.items.length, 0); counts.rows = todo.length
-  const ask = engine === 'qwen' ? p => qwen(p, 3000) : p => deepseek(p)
+  // -> {content, engine}: engine = the engine that answered (pworker's x-pworker-upstream), 'deepseek' for --engine deepseek (Vibe)
+  // the retry with the checker's findings asks the writer-retry model (sg-writer-strong)
+  const ask = engine === 'qwen' ? (p, role = 'writer') => call(p, {maxTokens: 3000, kind: 'goal-write', role}) : async p => { const c = await deepseek(p); return c === null ? null : {content: c, engine: 'deepseek'} }
   const results = []
   await pool(todo, jobs, async ({row, items}) => {
     const a = await ask(goalPrompt(row, items))
     if (a === null) { counts.noAnswer += items.length; return }
-    const got = parseRewrites(a, items.length)
+    const got = parseRewrites(a.content, items.length, a.engine)
     const retry = new Map()
     for (const [k, rw] of got) { const form = allFindings(rw.sop); if (form.length) retry.set(k, {rewrite: rw.sop, form}) }
     if (retry.size) {
       counts.formRetried += retry.size
-      const again = parseRewrites(await ask(goalPrompt(row, items, retry)), items.length)
+      const b = await ask(goalPrompt(row, items, retry), 'writer-retry')
+      const again = parseRewrites(b?.content, items.length, b?.engine)
       for (const k of retry.keys()) if (again.has(k)) got.set(k, again.get(k))
     }
     const fixes = []
@@ -449,7 +467,7 @@ async function fixGoals(dir, run, {engine, maxUsd, jobs, cost, out, limit, compl
       if (o.type !== n.type && !it.findings.some(f => f.startsWith(`${o.id} wrong type`))) { counts.typeChanged++; return }
       counts.formOk++
       if (answer.inferred.length) { counts.withInferred++; counts.inferredRoles += answer.inferred.length }
-      fixes.push({original: it.sop, rewrite: rw, engine, findings: it.findings, inferred: answer.inferred, ...(it.incomplete ? {incomplete: true} : {})})
+      fixes.push({original: it.sop, rewrite: rw, engine: answer.engine, findings: it.findings, inferred: answer.inferred, ...(it.incomplete ? {incomplete: true} : {})})
     })
     if (fixes.length) results.push({context: row.context ?? '', input: row.input, goals: fixes.map(x => x.rewrite), fixes})
   })

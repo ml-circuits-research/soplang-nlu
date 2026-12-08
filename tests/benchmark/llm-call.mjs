@@ -9,11 +9,12 @@
 // /v1/chat/completions at SOP_LLM_URL, else LOCAL_LLM_URL, default http://127.0.0.1:8090); effort becomes reasoning_effort (none/off =
 // no thinking); temperature from LOCAL_LLM_TEMPERATURE (default 0.3; the server's own default, 1.0, is too random for
 // structured answers); max_tokens from LOCAL_LLM_MAX_TOKENS (unset: the server cap); tokens are in cost.usage (input_tokens, output_tokens), the server's timings in cost.timings.
-// Returns {status, stdout, stderr, answer}; the caller owns `dir` (an empty folder) and removes it.
+// Returns {status, stdout, stderr, answer} (local: also engine, the x-pworker-upstream that answered, and httpStatus); the caller owns `dir` (an empty folder) and removes it.
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 import {localLlmUrl, localLlmHeaders} from './local-llm-endpoint.mjs'
+import {RETRY_STATUS, engineOfHeaders} from './llm-engine.mjs'
 
 export function llmCall(text, {model, effort, dir}) {
   const options = {encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1800 * 1000}
@@ -53,13 +54,25 @@ export function llmCall(text, {model, effort, dir}) {
   if (model.startsWith('local:')) {
     const url = localLlmUrl() + '/v1/chat/completions' // SOP_LLM_URL, else LOCAL_LLM_URL, else 8090
     writeFileSync(join(dir, 'request.json'), JSON.stringify({model: model.slice(6), messages: [{role: 'user', content: text}], temperature: +(process.env.LOCAL_LLM_TEMPERATURE ?? 0.3), ...(effort ? {reasoning_effort: effort} : {}), ...(process.env.LOCAL_LLM_MAX_TOKENS ? {max_tokens: +process.env.LOCAL_LLM_MAX_TOKENS} : {})}))
-    const run = spawnSync('curl', ['-sS', '--max-time', '1800', ...Object.entries(localLlmHeaders()).flatMap(([k, v]) => ['-H', `${k}: ${v}`]), '--data-binary', '@' + join(dir, 'request.json'), url], {...options, input: ''})
+    // headers (x-pworker-task-kind from SOP_LLM_TASK_KIND) as -H; the response headers go to headers.txt: x-pworker-upstream
+    // names the engine that answered (llm-engine.mjs; none = qwen). 502/503/504: asked again up to twice after a short wait.
+    const headerFile = join(dir, 'headers.txt')
+    let run, status = 0
+    for (let attempt = 0; ; attempt++) {
+      run = spawnSync('curl', ['-sS', '--max-time', '1800', '-D', headerFile, '-w', '\n%{http_code}', ...Object.entries(localLlmHeaders()).flatMap(([k, v]) => ['-H', `${k}: ${v}`]), '--data-binary', '@' + join(dir, 'request.json'), url], {...options, input: ''})
+      const cut = (run.stdout ?? '').lastIndexOf('\n')
+      status = Number((run.stdout ?? '').slice(cut + 1)) || 0
+      run.stdout = cut >= 0 ? run.stdout.slice(0, cut) : run.stdout
+      if (!RETRY_STATUS.has(status) || attempt >= 2) break
+      spawnSync('sleep', [String(5 * (attempt + 1))])
+    }
+    const engine = engineOfHeaders(existsSync(headerFile) ? readFileSync(headerFile, 'utf8') : null)
     let e = null
     try { e = JSON.parse(run.stdout) } catch {}
     const answer = e?.choices?.[0]?.message?.content ?? ''
     const good = run.status === 0 && !e?.error && e?.choices?.[0]?.finish_reason === 'stop'
     const u = e?.usage
-    return {status: good ? 0 : run.status || 1, stderr: (run.stderr ?? '') + (good ? '' : (run.stdout ?? '').slice(-2000)), answer: good ? answer : '',
+    return {status: good ? 0 : run.status || 1, stderr: (run.stderr ?? '') + (good ? '' : (run.stdout ?? '').slice(-2000)), answer: good ? answer : '', engine, httpStatus: status,
       cost: u ? {usage: {input_tokens: u.prompt_tokens, output_tokens: u.completion_tokens, thinking_tokens: u.completion_tokens_details?.reasoning_tokens}, timings: e.timings ?? null} : null}
   }
   const last = join(dir, 'last.txt')

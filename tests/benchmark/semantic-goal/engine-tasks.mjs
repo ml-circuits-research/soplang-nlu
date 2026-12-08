@@ -35,6 +35,7 @@ import {parseGoalCircuit, goalCore} from '../../../lib/semantic-goal.mjs'
 import {piecesOf} from '../../../strategies/goal-rules/pieces.mjs'
 import {LINES_RULE, parseLines} from '../../../../external/Ploinky-Worker/lib/item-batch.mjs'
 import {httpFetch} from '../../../../external/Ploinky-Worker/lib/http-fetch.mjs' // no fixed 300 s header timeout (Qwen requests wait in pworker's queue)
+import {readGoalLines} from './goal-lines.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), named = {}, files = []
@@ -278,16 +279,7 @@ async function writeTask() {
   // strict: write-rare.mjs's reading (one JSON object a line). lenient: the Copilot CLI prints its answer wrapped at about 100
   // columns and without the backslashes of \" (so the JSON lines do not parse); the circuits are read between {"goal": n,
   // "circuit": " and "}, a wrap is read as a space and a literal \n as a line break. The larger reading counts.
-  const parseGoals = answer => {
-    const got = []
-    for (const line of (answer ?? '').split('\n')) { const s = line.trim(); if (!s.startsWith('{')) continue; let v; try { v = JSON.parse(s) } catch { continue } if (typeof v.circuit === 'string' && v.circuit.trim()) got.push(R.normalise(v.circuit.replace(/\r/gu, '').trim())) }
-    const loose = []
-    for (const m of (answer ?? '').replace(/\r/gu, '').matchAll(/\{\s*"goal"\s*:\s*\d+\s*,\s*"circuit"\s*:\s*"([\s\S]*?)"\s*\}\s*(?=\{\s*"goal"|$)/gu)) {
-      const c = m[1].replace(/\s*\n\s*/gu, ' ').replace(/\\"/gu, '"').split('\\n').map(l => l.trim()).filter(Boolean).join('\n')
-      if (c) loose.push(R.normalise(c))
-    }
-    return loose.length > got.length ? loose : got
-  }
+  const parseGoals = answer => readGoalLines(answer).map(x => R.normalise(x.circuit))   // goal-lines.mjs
   const dir = join(OUT, 'write'); mkdirSync(dir, {recursive: true})
   for (const engine of engines) {
     if (engine === 'qwen-log') {

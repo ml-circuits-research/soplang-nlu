@@ -9,7 +9,8 @@ import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 import {appendJudged, goalRecord, readJudged, goalKey} from '../judged-store.mjs'
 import {ASK_PREFIX, ASK_QUESTION, agreed, answerWords, askItem, fill, parseAsk} from '../ask-lib.mjs'
 import {JUDGE_RULES_NAME, judgeItem, ownIds, parseJudge, writePrompts} from './packs.mjs'
-import {PACKED_JUDGE, batchingConfig, flowClient} from './engine.mjs'
+import {PACKED_JUDGE, batchingConfig, flowClient, judgeFor, withTracker} from './engine.mjs'
+import {mergeEngines} from '../../llm-engine.mjs'
 
 const flowDir = new URL('../../../../workflows/pworker/', import.meta.url).pathname
 export const ASK_PROMPTS = join(LOCAL_DATA, 'semantic-goal/train-ask/prompts')
@@ -32,7 +33,10 @@ export class AskFlow {
   /** client: a model client (default: pworker's proxy, thinking off); home: pworker's home (a scratch home for fake runs). */
   constructor({run, source, dryRun = false, size = null, priority = '50', client = null, home = undefined, flushMs = 30000} = {}) {
     Object.assign(this, {run, source, dryRun, priority})
-    this.client = client ?? flowClient({purpose: ASK_PURPOSE, priority})
+    // every answer is noted with the engine that answered (engine-tracker.mjs): the asking engine names the row's writer
+    // (written_by goal-rules-<commit>+<engine>-ask) and the judging engine the verdicts
+    this.client = withTracker(client ?? flowClient({purpose: ASK_PURPOSE, priority}))
+    this.engine = (answer, item) => this.client.tracker.of(answer, item)
     this.items = new Map()
     this.pending = []
     this.answers = []
@@ -68,6 +72,7 @@ export class AskFlow {
       this.counts.checks.asked += a.questions.filter(x => x.chosen).length
       const state = {item: id, askItem: askItem(a.read.pieces, a.cands, a.questions, 'forward'), reverseItem: askItem(a.read.pieces, a.cands, a.questions, 'reverse'),
         qCount: a.questions.length, nCands: a.cands.length, words: a.questions.map(answerWords)}
+      this.items.get(id).sent = {forward: state.askItem, reverse: state.reverseItem}
       ids.push(this.worker.enqueue(this.task, state, {id, ...opts}))
     }
     const results = (await this.worker.flush()).filter(r => ids.includes(r.id))
@@ -91,6 +96,7 @@ export class AskFlow {
   fillOp(it, forward, reverse) {
     const {a} = it, c = this.counts
     const f = parseAsk(forward, a.questions, a.cands, 'forward'), r = parseAsk(reverse, a.questions, a.cands, 'reverse')
+    it.askEngine = mergeEngines(this.engine(forward, it.sent?.forward), this.engine(reverse, it.sent?.reverse))
     if (f && r) c.answered++
     const {ok, differ} = agreed(a.questions, f, r)
     c.agreed += ok.length; c.differ += differ.length
@@ -115,12 +121,14 @@ export class AskFlow {
     if (!it.toJudge.length) return {judgeCount: 0, outcome: {agreed: ok.length, differ: differ.length, refs: filled.refs.length, judged: 0}}
     const row = {context: '', input: it.row.text}
     c.linesJudged++
-    return {judgeCount: it.toJudge.length, judgeItem: judgeItem(row, it.toJudge.map(g => ({goal: g.sop, ids: g.ids}))), ids: it.toJudge.map(g => g.ids)}
+    it.sent = {...(it.sent ?? {}), judge: judgeItem(row, it.toJudge.map(g => ({goal: g.sop, ids: g.ids})))}
+    return {judgeCount: it.toJudge.length, judgeItem: it.sent.judge, ids: it.toJudge.map(g => g.ids)}
   }
 
   recordOp(it, answer) {
     const parsed = parseJudge(answer, it.toJudge.map(g => g.ids)), c = this.counts
-    const meta = {rules: ASK_JUDGE_RULES, date: this.run.slice(0, 10), run: this.run, source: this.source, judge: ASK_JUDGE}
+    it.judgeEngine = this.engine(answer, it.sent?.judge)
+    const meta = {rules: ASK_JUDGE_RULES, date: this.run.slice(0, 10), run: this.run, source: this.source, judge: judgeFor(ASK_JUDGE, it.judgeEngine)}
     it.toJudge.forEach((g, k) => {
       const v = parsed?.[k]
       if (!v) return

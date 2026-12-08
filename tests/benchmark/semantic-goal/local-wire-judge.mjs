@@ -18,6 +18,10 @@
 //        Record: kind "reference", `rules` = "reference-probe v1".
 // Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge
 // (a cache only: a question asked before is never asked again). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
+// Model: pworker's virtual model sg-judge (SOP_LLM_MODEL_JUDGE; qwen4-35b-a3b restores the old behaviour), task kind
+// goal-judge or ref-judge. The judge recorded in the store is the engine that answered (header x-pworker-upstream, kept
+// with the cached answer; none = qwen): the old Qwen name for qwen, else e.g. "devin-flash (pworker, thinking off, temperature 0)".
+// A 502/503/504 answer is asked again after a short wait (three tries in all).
 // Appeal (the owner's judging scheme; run-official.mjs): `wires <file> <run> --engine deepseek [--max-usd 5] [--cost f]`
 //        judges the same prompt with DeepSeek deepseek-v4-1-flash-1017 through Vibe (thinking low, one turn, no tools,
 //        stdin closed, at most --jobs 3 calls at a time) and writes records with `appeal: true` (the final verdict of
@@ -29,9 +33,10 @@ import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:f
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
+import {QWEN, RETRY_STATUS, engineLabel, engineOfHeaders, mergeEngines, modelFor} from '../llm-engine.mjs'
 import {checkComplete, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
-import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey} from './judged-store.mjs'
+import {LOCAL_JUDGE, appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
@@ -80,20 +85,26 @@ async function askDeepSeek(prompt) {
   return stdout
 }
 
-async function ask(prompt, maxTokens = 1200) {
+// One judge call: {content, engine} or null. engine: the engine that answered (pworker's x-pworker-upstream, llm-engine.mjs;
+// no header = the llama server = qwen), kept with the cached answer (an old cache entry without it was Qwen's).
+// kind: the x-pworker-task-kind (goal-judge, ref-judge); the model asked is the judge's virtual model (llm-engine.mjs
+// modelFor('judge'): SOP_LLM_MODEL_JUDGE, default sg-judge; qwen4-35b-a3b restores the old behaviour).
+async function ask(prompt, maxTokens = 1200, kind = 'goal-judge') {
   const file = join(cacheDir, createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
-  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).content
+  if (existsSync(file)) { const c = JSON.parse(readFileSync(file, 'utf8')); return {content: c.content, engine: mergeEngines(c.engine ?? QWEN)} }
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const body = {model: 'qwen4-35b-a3b', messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
+    const body = {model: modelFor('judge'), messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
     const started = Date.now()
     try {
-      const res = await httpFetch(url, {method: 'POST', headers: localLlmHeaders(), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
+      const res = await httpFetch(url, {method: 'POST', headers: localLlmHeaders(kind), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
       if (c?.finish_reason === 'stop') {
-        writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000}))
-        return c.message.content
+        const engine = engineOfHeaders(res.headers)
+        writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000, engine}))
+        return {content: c.message.content, engine}
       }
       process.stderr.write(`call failed (${c?.finish_reason ?? res.status}): ${JSON.stringify(e).slice(0, 200)}\n`)
+      if (RETRY_STATUS.has(res.status)) await new Promise(r => setTimeout(r, 5000 * attempt))   // proxy or upstream briefly unavailable
     } catch (err) { process.stderr.write(`call error: ${err.message}\n`); await new Promise(r => setTimeout(r, 30000)) }
   }
   return null
@@ -214,9 +225,11 @@ if (mode === 'wires') {
   let n = 0, goals = 0
   await pool(calls, async ({row, batch}) => {
     const prompt = wirePrompt(row, batch)
-    const answer = DEEPSEEK ? await askDeepSeek(prompt) : await ask(prompt, 400 + 60 * batch.reduce((s, b) => s + b.ids.length + 1, 0))
-    if (answer === null) return
-    const records = readWires(answer, batch).map((v, k) => goalRecord({context: row.context, input: row.input, goal: batch[k].goal, ...v}, meta))
+    const got = DEEPSEEK ? await askDeepSeek(prompt) : await ask(prompt, 400 + 60 * batch.reduce((s, b) => s + b.ids.length + 1, 0))
+    if (got === null) return
+    // the judge recorded: DeepSeek's name on appeal, else the engine that answered (the old Qwen name for qwen)
+    const answer = DEEPSEEK ? got : got.content, m = DEEPSEEK ? meta : {...meta, judge: engineLabel(LOCAL_JUDGE, got.engine)}
+    const records = readWires(answer, batch).map((v, k) => goalRecord({context: row.context, input: row.input, goal: batch[k].goal, ...v}, m))
     goals += appendJudged(run, records, stored)
     if (++n % 20 === 0) console.log(`${n} of ${calls.length} calls`)
   })
@@ -280,12 +293,14 @@ if (mode === 'refs') {
   const todo = items.filter(({row, d}) => !stored.has(refKey({context: row.context, input: row.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_RULES})))
   let n = 0
   await pool(todo, async ({row, d}) => {
-    const [w, r] = [await ask(wherePrompt(row, d), 200), await ask(rightPrompt(row, d), 200)]
-    if (w === null || r === null) return
+    const [wa, ra] = [await ask(wherePrompt(row, d), 200, 'ref-judge'), await ask(rightPrompt(row, d), 200, 'ref-judge')]
+    if (wa === null || ra === null) return
+    const w = wa.content, r = ra.content
     const wm = /WHERE\s+(\w+)[^|]*\|?\s*(.*)/iu.exec(w ?? ''), rm = /RIGHT\s+(yes|no)\b\s*\|?\s*(.*)/iu.exec(r ?? '')
     const where = WHERE.includes(wm?.[1]?.toLowerCase()) ? wm[1].toLowerCase() : null
     appendJudged(run, [refRecord({context: row.context, input: row.input, kind: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen, at: d.at,
-      count: d.count, where, means: wm?.[2]?.trim() ?? null, right: rm ? rm[1].toLowerCase() === 'yes' : null, why: rm?.[2]?.trim() || null}, meta)], stored)
+      count: d.count, where, means: wm?.[2]?.trim() ?? null, right: rm ? rm[1].toLowerCase() === 'yes' : null, why: rm?.[2]?.trim() || null},
+      {...meta, judge: engineLabel(LOCAL_JUDGE, mergeEngines(wa.engine, ra.engine))})], stored)
     if (++n % 50 === 0) console.log(`${n} of ${todo.length} references`)
   })
   console.log(`refs: ${n} decisions judged of ${todo.length} to do (${items.length} in all)`)

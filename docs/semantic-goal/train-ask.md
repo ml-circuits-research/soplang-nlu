@@ -70,8 +70,8 @@ Only `g1` goes to the judge.
 | Column | Value |
 | --- | --- |
 | Folder | `semantic-goal/train/sentences/<source>/` for one sentence, `texts/<source>/` for several. `<source>` is the syntax folder without `general/`, with `-` for `/`; the WebMeet tabs are `webmeet-<tab>`. |
-| `written_by` | `goal-rules-<commit>+qwen-ask` |
-| `accepted_by` | The judge of the touched wires and, when there are references, the reference questions. |
+| `written_by` | `goal-rules-<commit>+qwen-ask`. Since 2026-12-08 the engine that answered the questions (pworker's header `x-pworker-upstream`) gives the name: `+copilot-ask`, `+devin-flash-ask`; several engines give several names joined by `+` (`tests/benchmark/llm-engine.mjs`). |
+| `accepted_by` | The judge of the touched wires and, when there are references, the reference questions. The judge is named by the engine that answered: the old Qwen label for qwen, else e.g. `devin-flash (pworker, thinking off, temperature 0), batched, one line per request, touched wires only`. |
 | `rules` | `<judge rules> touched-wires`: the other wires are the rules' own and were not judged here. |
 | `complete` | `0`: only the changed goals are stored. |
 | `fixed` | Every goal column. |

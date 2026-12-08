@@ -15,6 +15,9 @@ import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
 import {appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey, finalGoals, LOCAL_JUDGE} from '../judged-store.mjs'
 import {REF_RULES} from '../judge-rules.mjs'
 import {REF_FIX_RULES, QWEN_FIX_JUDGE, allFindings, candidatesOf, completeness, findingsOf, fixEntry, formFindings, gapLine, inferredOf, rulesAnswers} from '../fix-rejected.mjs'
+import {QWEN, engineLabel, mergeEngines, modelFor, roleOfKind} from '../../llm-engine.mjs'
+import {httpFetch} from '../../../../../external/Ploinky-Worker/lib/http-fetch.mjs'
+import {engineTracker, trackingClient, upstreamInBody} from './engine-tracker.mjs'
 import {JUDGE_RULES_NAME, chooseItem, judgeItem, ownIds, parseChoose, parseJudge, parseRewrite, parseRight, parseWhere, rewriteItem, rightItem, whereItem, writePrompts} from './packs.mjs'
 
 const flowDir = new URL('../../../../workflows/pworker/', import.meta.url).pathname
@@ -23,12 +26,35 @@ export const PACKED_JUDGE = `${LOCAL_JUDGE}, batched, one line per request`
 export const PACKED_FIX_JUDGE = `${QWEN_FIX_JUDGE}, batched`
 const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 
-/** A Pworker client through the pworker proxy with thinking off (a phase's `request` cannot carry reasoning_effort). */
-export function flowClient({purpose = PURPOSE.goal, priority = 'low'} = {}) {
-  const add = o => ({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}})
+/** A Pworker client through the pworker proxy with thinking off (a phase's `request` cannot carry reasoning_effort).
+ * Every answer is noted with the engine that answered (engine-tracker.mjs; client.tracker.of(answer, item)): the transport
+ * copies x-pworker-upstream into the answer's body. Under node --test the library's own transport is kept (it never
+ * reaches a real server there). Retries: the library's phases call with waitForCapacity (up to 8 tries on 5xx). */
+export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = engineTracker()} = {}) {
+  const add = o => virtualModel({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}})
   const wrap = c => ({...c, chat: o => c.chat(add(o)), json: o => c.json(add(o)), with: t => wrap(c.with(t))})
-  return wrap(createPworkerClient({purpose, priority, client: 'train-flow'}))
+  const transport = process.env.NODE_TEST_CONTEXT ? {} : {fetchImpl: upstreamInBody(httpFetch), autostart: process.env.PWORKER_AUTOSTART !== '0'}
+  return withTracker(wrap(createPworkerClient({purpose, priority, client: 'train-flow', ...transport})), tracker)
 }
+/** The virtual model a workflow call asks for (llm-engine.mjs modelFor), by its phase's taskKind: goal-judge and ref-judge
+ * -> judge (sg-judge), goal-write -> writer (sg-writer), ask -> fast (sg-fast); the phase of tier medium-retry (sg-goal.md
+ * rewriteAgain: the one retry after the checks failed) -> writer-retry (sg-writer-strong). The call then goes to the
+ * upstream of SOP_LLM_URL (/u/<name>, default qwen) with that model instead of the tier; a call with no known kind keeps
+ * its tier. */
+export function virtualModel(o, env = process.env) {
+  const role = o.tier === 'medium-retry' ? 'writer-retry' : roleOfKind(o.taskKind)
+  if (!role) return o
+  const {tier, ...rest} = o
+  const upstream = /\/u\/([^/]+)/u.exec(env.SOP_LLM_URL ?? '')?.[1] ?? 'qwen'
+  return {...rest, upstream, model: modelFor(role, env)}
+}
+/** A client (pworker's, a fake or a replay) whose answers are noted in `tracker` (its `tracker` field). */
+export function withTracker(c, tracker = engineTracker()) {
+  if (c.tracker) return c
+  return {...trackingClient(c, tracker), tracker, ...(c.calls ? {calls: c.calls} : {}), ...(c.has ? {has: c.has} : {}), ...(c.saved ? {saved: c.saved} : {})}
+}
+/** The store's judge name for the engine that answered (the old Qwen name for qwen). */
+export const judgeFor = (label, engine) => engineLabel(label, engine ?? QWEN)
 /** One purpose per workflow type: pworker's fair share is per purpose (owner 2026-12-07). */
 export const PURPOSE = {goal: 'sop:semantic-train-goal', ref: 'sop:semantic-train-ref'}
 
@@ -54,6 +80,7 @@ export class Flow {
   constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null, batched = undefined} = {}) {
     Object.assign(this, {run, source, dir, dryRun})
     this.client = flowClient({priority}); this.priority = priority
+    this.engine = (answer, item) => this.client.tracker.of(answer, item)
     this.items = new Map()
     this.phaseOf = new Map() // task id -> the phase it is in (a failed task is asked again from there)
     this.pending = []
@@ -69,9 +96,9 @@ export class Flow {
       this.worker = new Pworker({client: this.client, config: batchingConfig(size, {affinity, cache, batched}), hostOps: {run: (op, args) => this.op(op, args)},
         onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) }})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
-      // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen) under the same rules: the known answers of the calibration
+      // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen, not the engines pworker routes the loops to) under the same rules: the known answers of the calibration
       this.strong = new Map()
-      for (const r of readJudged({kind: 'goal'})) if (r.rules === JUDGE_RULES_NAME && r.core && !/qwen/iu.test(r.judge ?? '') && ['accepted', 'rejected'].includes(r.verdict))
+      for (const r of readJudged({kind: 'goal'})) if (r.rules === JUDGE_RULES_NAME && r.core && !/qwen|\(pworker\b/iu.test(r.judge ?? '') && ['accepted', 'rejected'].includes(r.verdict))
         this.strong.set(JSON.stringify([r.context ?? '', r.input, r.core]), r)
       const refs = readJudged({kind: 'reference'})
       this.storedRefs = new Map(refs.filter(r => r.rules === REF_RULES).map(r => [refKey(r), r]))
@@ -98,6 +125,8 @@ export class Flow {
   }
   async close() { clearInterval(this.flusher); this.flush(); await this.worker?.settle?.() }
   meta(extra = {}) { return {rules: JUDGE_RULES_NAME, date: this.run.slice(0, 10), run: this.run, source: this.source, judge: PACKED_JUDGE, ...extra} }
+  /** meta() with the judge that answered (engine-tracker.mjs). */
+  metaBy(engine, extra = {}) { return this.meta({judge: judgeFor(PACKED_JUDGE, engine), ...extra}) }
   stats() { return {batch: this.worker?.batchStats, check: this.worker?.checkStats} }
   stored(row, sop) { return this.dryRun ? null : this.storedGoals.get(JSON.stringify([row.context ?? '', row.input, coreOf(sop)]))?.final ?? null }
   refKeyOf(row, d, rules) { return refKey({context: row.context, input: row.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules}) }
@@ -121,6 +150,7 @@ export class Flow {
         this.items.set(id, it)
         this.counts.rows++; this.counts.goals += goals.length
         const state = {item: id, judgeItem: judgeItem(row, ask.map(g => ({goal: g.sop, ids: g.ids}))), ids: ask.map(g => g.ids), ...this.gold(row, ask)}
+        it.sent = {judge: state.judgeItem}
         if (!ask.length) { this.counts.resumed.rows++; ids.push(this.worker.enqueue(this.tasks.goal, {}, {id, ...opts, ...tags('goal'), checkpoint: {phase: 'recordJudge', state: {...state, judgeAnswer: ''}, steps: 0}})) }
         else ids.push(this.worker.enqueue(this.tasks.goal, state, {id, ...opts, ...tags('goal')}))
       }
@@ -130,6 +160,7 @@ export class Flow {
         this.items.set(id, {kind: 'ref', row, d, syntax})
         this.counts.decisions++
         const state = {item: id, whereItem: whereItem(row, d), rightItem: rightItem(row, d)}
+        this.items.get(id).sent = {where: state.whereItem, right: state.rightItem}
         if (!this.dryRun && this.storedRefs.has(this.refKeyOf(row, d, REF_RULES))) {
           this.counts.resumed.refs++
           ids.push(this.worker.enqueue(this.tasks.ref, {}, {id, ...opts, ...tags('ref'), checkpoint: {phase: 'record', state: {...state, whereAnswer: '', rightAnswer: ''}, steps: 0}}))
@@ -205,6 +236,7 @@ export class Flow {
 
   recordJudge(it, answer) {
     const {row} = it, parsed = it.ask.length ? parseJudge(answer, it.ask.map(g => g.ids)) : []
+    const meta = it.ask.length ? this.metaBy(this.engine(answer, it.sent?.judge)) : this.meta()
     const c = this.counts.judged, fx = this.counts.fixes.goals
     it.rewrite = []; it.passed = []
     for (const g of it.goals) {
@@ -214,7 +246,7 @@ export class Flow {
       else {
         const v = parsed?.[it.ask.indexOf(g)]
         if (!v) { c.unjudged++; g.verdict = null; continue }
-        rec = goalRecord({context: row.context, input: row.input, goal: g.sop, ...v}, this.meta())
+        rec = goalRecord({context: row.context, input: row.input, goal: g.sop, ...v}, meta)
         this.write([rec])
       }
       g.verdict = rec
@@ -231,7 +263,7 @@ export class Flow {
       else it.rewrite.push(g)
     }
     const verdicts = it.goals.map(g => g.verdict?.verdict ?? 'unjudged')
-    if (it.rewrite.length) return {verdicts, rewriteCount: it.rewrite.length, rewriteItem: rewriteItem(row, it.rewrite.map(g => ({sop: g.sop, findings: g.findings})))}
+    if (it.rewrite.length) { const item = rewriteItem(row, it.rewrite.map(g => ({sop: g.sop, findings: g.findings}))); it.sent.rewrite = item; return {verdicts, rewriteCount: it.rewrite.length, rewriteItem: item} }
     return {verdicts, ...this.toJudge(it)}
   }
 
@@ -240,12 +272,15 @@ export class Flow {
     const todo = it.passed.filter(g => { const r = this.stored(it.row, g.rewriteText); if (r) { g.rewriteVerdict = r; return false } return true })
     it.judgeSet = todo.map(g => ({...g, rwIds: ownIds(g.rewriteText)})).filter(g => g.rwIds.length)
     if (!it.judgeSet.length) return {judgeCount: 0}
-    return {judgeCount: it.judgeSet.length, judgeItem: judgeItem(it.row, it.judgeSet.map(g => ({goal: g.rewriteText, ids: g.rwIds}))), ids: it.judgeSet.map(g => g.rwIds)}
+    const item = judgeItem(it.row, it.judgeSet.map(g => ({goal: g.rewriteText, ids: g.rwIds})))
+    it.sent = {...(it.sent ?? {}), judgeRewrite: item}
+    return {judgeCount: it.judgeSet.length, judgeItem: item, ids: it.judgeSet.map(g => g.rwIds)}
   }
 
   check(it, attempt, answer) {
     const c = this.counts.fixes.goals, set = attempt === 1 ? it.rewrite : it.retry
     const got = parseRewrite(answer, set.length)
+    const writer = this.engine(answer, attempt === 1 ? it.sent?.rewrite : it.sent?.retry)   // the engine that wrote these rewrites
     if (!got) c.noAnswer += set.length
     if (attempt === 1 && got) c.answered += set.length
     const retry = []
@@ -253,7 +288,7 @@ export class Flow {
       const rw = got?.get(k)
       if (!rw) return
       if (attempt === 1) { const form = allFindings(rw); if (form.length) { g.retryInfo = {rewrite: rw, form}; retry.push(g); return } }
-      const why = this.finalCheck(g, rw, it.row)
+      const why = this.finalCheck(g, rw, it.row, writer)
       if (why) return
       g.rewriteText = rw
       it.passed.push(g)
@@ -261,13 +296,15 @@ export class Flow {
     if (attempt === 1 && retry.length) {
       c.formRetried += retry.length
       it.retry = retry
-      return {retryCount: retry.length, retryItem: rewriteItem(it.row, retry.map(g => ({sop: g.sop, findings: g.findings, retry: g.retryInfo})))}
+      const item = rewriteItem(it.row, retry.map(g => ({sop: g.sop, findings: g.findings, retry: g.retryInfo})))
+      it.sent = {...(it.sent ?? {}), retry: item}
+      return {retryCount: retry.length, retryItem: item}
     }
     return this.toJudge(it)
   }
 
   /** The checks of fix-rejected.mjs after the retry: null when the rewrite passes, else the reason (counted). */
-  finalCheck(g, rw, row) {
+  finalCheck(g, rw, row, writer = QWEN) {
     const c = this.counts.fixes.goals
     if (formFindings(rw).length) { c.formBad++; return 'form' }
     if (completeness(rw).length) { c.incomplete++; return 'incomplete' }
@@ -279,18 +316,18 @@ export class Flow {
     c.formOk++
     const inferred = inferredOf(rw)
     if (inferred.length) { c.withInferred++; c.inferredRoles += inferred.length }
-    g.fix = {original: g.sop, rewrite: rw, engine: 'qwen', findings: g.findings, inferred, ...(g.incomplete ? {incomplete: true} : {})}
+    g.fix = {original: g.sop, rewrite: rw, engine: mergeEngines(writer), findings: g.findings, inferred, ...(g.incomplete ? {incomplete: true} : {})}
     if (!this.dryRun && this.dir) appendFileSync(join(this.dir, 'fix-goals.qwen.jsonl'), JSON.stringify({context: row.context ?? '', input: row.input, goals: [rw], fixes: [g.fix]}) + '\n')
     return null
   }
 
   recordRewrite(it, answer) {
-    const c = this.counts.fixes.goals, parsed = parseJudge(answer, it.judgeSet.map(g => g.rwIds))
+    const c = this.counts.fixes.goals, parsed = parseJudge(answer, it.judgeSet.map(g => g.rwIds)), judge = this.engine(answer, it.sent?.judgeRewrite)
     let accepted = 0
     it.judgeSet.forEach((g, k) => {
       const v = parsed?.[k]
       if (!v) return
-      const rec = goalRecord({context: it.row.context, input: it.row.input, goal: g.rewriteText, ...v}, this.meta({source: `${this.source} rewrite qwen`}))
+      const rec = goalRecord({context: it.row.context, input: it.row.input, goal: g.rewriteText, ...v}, this.metaBy(judge, {source: `${this.source} rewrite ${g.fix?.engine ?? QWEN}`}))
       this.write([rec])
       const orig = it.goals.find(x => x.core === g.core)
       if (orig) orig.rewriteVerdict = rec
@@ -307,7 +344,8 @@ export class Flow {
       const w = parseWhere(whereAnswer), r = parseRight(rightAnswer)
       if (w === null || r === null) return {verdict: 'incomplete', fixable: false}
       rec = refRecord({context: row.context, input: row.input, kind: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen, at: d.at,
-        count: d.count, where: w.where, means: w.means, right: r.right, why: r.why}, this.meta({rules: REF_RULES}))
+        count: d.count, where: w.where, means: w.means, right: r.right, why: r.why},
+        this.metaBy(mergeEngines(this.engine(whereAnswer, it.sent?.where), this.engine(rightAnswer, it.sent?.right)), {rules: REF_RULES}))
       this.write([rec])
     }
     it.verdict = rec; it.where = rec.where
@@ -319,7 +357,8 @@ export class Flow {
     f.asked++
     it.cands = candidatesOf(row, d, it.syntax)
     it.orders = {forward: it.cands, reverse: [...it.cands].reverse()}
-    return {verdict: rec.verdict, fixable: true, forwardItem: chooseItem(row, d, it.orders.forward), reverseItem: chooseItem(row, d, it.orders.reverse), candidates: it.cands.length}
+    it.sent = {...(it.sent ?? {}), forward: chooseItem(row, d, it.orders.forward), reverse: chooseItem(row, d, it.orders.reverse)}
+    return {verdict: rec.verdict, fixable: true, forwardItem: it.sent.forward, reverseItem: it.sent.reverse, candidates: it.cands.length}
   }
 
   refFix(it, forward, reverse) {
@@ -327,9 +366,10 @@ export class Flow {
     const c1 = parseChoose(forward, it.orders.forward), c2 = parseChoose(reverse, it.orders.reverse)
     if (c1 === null || c2 === null) return {confirmed: false, note: 'no answer'}
     f.qwenAnswered++
+    const engine = mergeEngines(this.engine(forward, it.sent?.forward), this.engine(reverse, it.sent?.reverse))
     const rec = {kind: 'reference', context: row.context ?? '', input: row.input, piece: d.piece, word: d.word ?? null, decision: d.kind, chosen: d.chosen ?? null,
-      chosen_at: d.at ?? null, count: d.count ?? null, where: null, means: null, verdict: 'rejected', note: null, judge: PACKED_FIX_JUDGE, rules: REF_FIX_RULES,
-      run: this.run, source: `reference fix of ${this.run}`, fix: {qwen: [c1, c2].map(c => typeof c === 'number' ? cands[c].label : c), deepseek: null, candidates: cands.length}}
+      chosen_at: d.at ?? null, count: d.count ?? null, where: null, means: null, verdict: 'rejected', note: null, judge: judgeFor(PACKED_FIX_JUDGE, engine), rules: REF_FIX_RULES,
+      run: this.run, source: `reference fix of ${this.run}`, fix: {qwen: [c1, c2].map(c => typeof c === 'number' ? cands[c].label : c), deepseek: null, candidates: cands.length, engine}}
     let confirmed = false
     if (c1 !== c2) rec.note = 'Qwen chose differently in the two orders'
     else {

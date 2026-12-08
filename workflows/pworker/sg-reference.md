@@ -31,7 +31,7 @@ checks one answer against a closed set. Purpose of the requests: `sop:semantic-t
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 1200, "retryCut": false}
+{"taskKind": "ref-judge", "temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
@@ -75,7 +75,7 @@ this.next('right');
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 1200, "retryCut": false}
+{"taskKind": "ref-judge", "temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
@@ -135,7 +135,7 @@ else { this.forwardItem = result.forwardItem; this.reverseItem = result.reverseI
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 1200, "retryCut": false}
+{"taskKind": "ref-judge", "temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
@@ -180,7 +180,7 @@ this.next('chooseReverse');
 ### request
 
 ```json
-{"temperature": 0, "maxTokens": 1200, "retryCut": false}
+{"taskKind": "ref-judge", "temperature": 0, "maxTokens": 1200, "retryCut": false}
 ```
 
 ### calibrate
