@@ -34,8 +34,8 @@
 //            webmeet-dataset/semantic-goal/verdicts/ (run <date>-train-rare-bNNNN).
 //   store    storeBatch() of train-by-judging.mjs: accepted complete goals -> semantic-goal/train/<source>/
 //            (written_by qwen-write, accepted_by the judge, complete=1 when every written goal was accepted).
-// Engines (2026-12-08): the calls ask pworker's virtual models (tests/benchmark/llm-engine.mjs modelFor: pre-check sg-fast,
-// write and generate sg-writer, the one retry after failed checks sg-writer-strong; x-pworker-task-kind precheck or
+// Engines (2026-12-08): the calls ask pworker's virtual models (tests/benchmark/llm-engine.mjs modelFor: pre-check fast,
+// write and generate writer, the one retry after failed checks writer-strong; x-pworker-task-kind precheck or
 // goal-write). The engine that answered (x-pworker-upstream, kept in written.jsonl `engine` and in generator.engine) names
 // the writer: qwen-write / qwen-gen+qwen-write for qwen as before, else e.g. devin-flash-write, copilot-gen+devin-swe2-write.
 // Writer answers are read by goal-lines.mjs (strict JSON lines, or the lenient reading of an answer the Copilot CLI wrapped).
@@ -290,7 +290,7 @@ async function batch(n) {
       let bad = goals.map((sop, k) => ({k, sop, findings: allFindings(sop)})).filter(x => x.findings.length)
       if (bad.length) {
         c.retried++
-        const second = await call(writePrompt(r, r.type, bad), {maxTokens: 4000, kind: 'goal-write', role: 'writer-retry'})   // sg-writer-strong
+        const second = await call(writePrompt(r, r.type, bad), {maxTokens: 4000, kind: 'goal-write', role: 'writer-retry'})   // writer-strong
         const again = parseGoals(second?.content)
         if (again.length) { goals = again; engine = second.engine }
       }

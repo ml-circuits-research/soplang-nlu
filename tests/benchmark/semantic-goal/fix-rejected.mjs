@@ -33,8 +33,8 @@
 // reached; --cost writes {calls, input, cached, output, usd, stoppedByCap, failed} plus the counts of the step.
 // Every LLM answer is cached by the SHA-256 of its prompt in $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge (the cache
 // of local-wire-judge.mjs): a batch run again asks nothing twice and pays nothing twice.
-// Engines (2026-12-08): calls go to pworker's virtual models (llm-engine.mjs: references sg-judge, rewrites sg-writer, the
-// retry with the checker's findings sg-writer-strong). The engine that answered (x-pworker-upstream, cached with the
+// Engines (2026-12-08): calls go to pworker's virtual models (llm-engine.mjs: references judge, rewrites writer, the
+// retry with the checker's findings writer-strong). The engine that answered (x-pworker-upstream, cached with the
 // answer) is kept: fixes[].engine of a rewrite (written_by <engine>-fix), fix.engine and the judge name of a reference
 // fix (<engine>-ref-fix); qwen keeps the old names. Rewrites are read by goal-lines.mjs (also a wrapped Copilot answer).
 import {httpFetch} from '../../../../external/Ploinky-Worker/lib/http-fetch.mjs' // no fixed 300 s header timeout (Node's fetch drops calls queued behind other work)
@@ -436,7 +436,7 @@ async function fixGoals(dir, run, {engine, maxUsd, jobs, cost, out, limit, compl
   const todo = limit ? rows.slice(0, limit) : rows
   counts.toRewrite = todo.reduce((s, r) => s + r.items.length, 0); counts.rows = todo.length
   // -> {content, engine}: engine = the engine that answered (pworker's x-pworker-upstream), 'deepseek' for --engine deepseek (Vibe)
-  // the retry with the checker's findings asks the writer-retry model (sg-writer-strong)
+  // the retry with the checker's findings asks the writer-retry model (writer-strong)
   const ask = engine === 'qwen' ? (p, role = 'writer') => call(p, {maxTokens: 3000, kind: 'goal-write', role}) : async p => { const c = await deepseek(p); return c === null ? null : {content: c, engine: 'deepseek'} }
   const results = []
   await pool(todo, jobs, async ({row, items}) => {

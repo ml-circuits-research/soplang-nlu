@@ -5,7 +5,7 @@
 // Qwen judge (local-wire-judge.mjs wires and refs, through pworker at low priority), Qwen's rejected goals go once to
 // DeepSeek (capped per batch), and what is accepted becomes training rows.
 //   node tests/benchmark/semantic-goal/train-by-judging.mjs pool                 build the pool (kept; built once)
-//   node tests/benchmark/semantic-goal/train-by-judging.mjs batch <N> [--size 200] [--shards 6] [--max-usd 3] [--jobs 8] [--fix-engine deepseek|qwen]
+//   node tests/benchmark/semantic-goal/train-by-judging.mjs batch <N> [--size 200] [--shards 6] [--max-usd 3] [--jobs 8] [--fix-engine deepseek|qwen] [--appeal deepseek]
 //   node tests/benchmark/semantic-goal/train-by-judging.mjs status               counts against the targets (JSON);
 //                                                                                exit 0 while work is left, 3 when the
 //                                                                                targets are reached or the pool is used up
@@ -35,8 +35,9 @@
 // (while the references are under their target); rows of earlier batches are never taken again. Steps:
 //   read   brainVSS (its own installed model) in --shards CPU processes, run-baseline.mjs read/goals, hints off
 //   judge  local-wire-judge.mjs wires (--completeness on from b0005: the rules of complete wires) and refs, SOP_LLM_URL=http://127.0.0.1:18080/u/qwen,
-//          SOP_LLM_PURPOSE=sop:semantic-train-judge, SOP_LLM_PRIORITY=low; then DeepSeek once for every goal Qwen did
-//          not accept (local-wire-judge.mjs --engine deepseek, cap --max-usd per batch; skipped without `vibe`)
+//          SOP_LLM_PURPOSE=sop:semantic-train-judge, SOP_LLM_PRIORITY=low; then, only with --appeal deepseek (or
+//          SOP_DEEPSEEK_APPEAL=1; off by default since 2026-12-08), DeepSeek once for every goal the judge did not accept
+//          (local-wire-judge.mjs --engine deepseek, cap --max-usd per batch; skipped without `vibe`)
 //   fix    (owner 2026-12-07: keeping only what the rules already solve teaches the hint heads to imitate the rules)
 //          fix-rejected.mjs: a rejected pronoun or pointing-word decision gets a choice among numbered candidates (Qwen
 //          twice in two orders must agree); a rejected goal, or an accepted goal that fails the
@@ -334,7 +335,10 @@ async function batch(n) {
   }
   const appealGoals = [...toAppeal.values()].reduce((s, r) => s + r.goals.length, 0)
   const spentBefore = meta.deepseek?.usdTotal ?? 0
+  // owner 2026-12-08: no DeepSeek by default; the appeal runs only with --appeal deepseek (or SOP_DEEPSEEK_APPEAL=1)
+  const appealOn = named.appeal === 'deepseek' || process.env.SOP_DEEPSEEK_APPEAL === '1'
   if (!appealGoals) meta.deepseek = {...(meta.deepseek ?? {}), status: 'nothing to appeal', usdTotal: spentBefore}
+  else if (!appealOn) meta.deepseek = {...(meta.deepseek ?? {}), status: 'appeal off (--appeal deepseek turns it on)', goals: appealGoals, usdTotal: spentBefore}
   else if (!hasVibe()) meta.deepseek = {status: 'skipped: no `vibe` command', goals: appealGoals, usdTotal: spentBefore}
   else if (spentBefore >= maxUsd) meta.deepseek = {...meta.deepseek, status: `cap of $${maxUsd} reached in this batch`}
   else {

@@ -18,10 +18,11 @@
 //        Record: kind "reference", `rules` = "reference-probe v1".
 // Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge
 // (a cache only: a question asked before is never asked again). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
-// Model: pworker's virtual model sg-judge (SOP_LLM_MODEL_JUDGE; qwen4-35b-a3b restores the old behaviour), task kind
+// Model: pworker's virtual model judge (SOP_LLM_MODEL_JUDGE; qwen4-35b-a3b restores the old behaviour), task kind
 // goal-judge or ref-judge. The judge recorded in the store is the engine that answered (header x-pworker-upstream, kept
 // with the cached answer; none = qwen): the old Qwen name for qwen, else e.g. "devin-flash (pworker, thinking off, temperature 0)".
-// A 502/503/504 answer is asked again after a short wait (three tries in all).
+// A 502/503/504 answer is asked again after a short wait (three tries in all). A goal the engines of the judge pool split on
+// (header x-pworker-split-items: its number in the call) is recorded rejected, note "split between engines: ...", split: true.
 // Appeal (the owner's judging scheme; run-official.mjs): `wires <file> <run> --engine deepseek [--max-usd 5] [--cost f]`
 //        judges the same prompt with DeepSeek deepseek-v4-1-flash-1017 through Vibe (thinking low, one turn, no tools,
 //        stdin closed, at most --jobs 3 calls at a time) and writes records with `appeal: true` (the final verdict of
@@ -88,10 +89,10 @@ async function askDeepSeek(prompt) {
 // One judge call: {content, engine} or null. engine: the engine that answered (pworker's x-pworker-upstream, llm-engine.mjs;
 // no header = the llama server = qwen), kept with the cached answer (an old cache entry without it was Qwen's).
 // kind: the x-pworker-task-kind (goal-judge, ref-judge); the model asked is the judge's virtual model (llm-engine.mjs
-// modelFor('judge'): SOP_LLM_MODEL_JUDGE, default sg-judge; qwen4-35b-a3b restores the old behaviour).
+// modelFor('judge'): SOP_LLM_MODEL_JUDGE, default judge; qwen4-35b-a3b restores the old behaviour).
 async function ask(prompt, maxTokens = 1200, kind = 'goal-judge') {
   const file = join(cacheDir, createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
-  if (existsSync(file)) { const c = JSON.parse(readFileSync(file, 'utf8')); return {content: c.content, engine: mergeEngines(c.engine ?? QWEN)} }
+  if (existsSync(file)) { const c = JSON.parse(readFileSync(file, 'utf8')); return {content: c.content, engine: mergeEngines(c.engine ?? QWEN), split: c.split ?? []} }
   for (let attempt = 1; attempt <= 3; attempt++) {
     const body = {model: modelFor('judge'), messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
     const started = Date.now()
@@ -99,15 +100,25 @@ async function ask(prompt, maxTokens = 1200, kind = 'goal-judge') {
       const res = await httpFetch(url, {method: 'POST', headers: localLlmHeaders(kind), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
       const e = await res.json(), c = e?.choices?.[0]
       if (c?.finish_reason === 'stop') {
-        const engine = engineOfHeaders(res.headers)
-        writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000, engine}))
-        return {content: c.message.content, engine}
+        // a judge pool that confirms (pworker model judge: one engine judges, another confirms what it accepted) lists the
+        // goals the engines split on in x-pworker-split-items (goal numbers of the call); their lines are the rejecting engine's
+        const engine = engineOfHeaders(res.headers), split = splitItemsOf(res.headers)
+        writeFileSync(file, JSON.stringify({content: c.message.content, usage: e.usage, seconds: (Date.now() - started) / 1000, engine, ...(split.length ? {split} : {})}))
+        return {content: c.message.content, engine, split}
       }
       process.stderr.write(`call failed (${c?.finish_reason ?? res.status}): ${JSON.stringify(e).slice(0, 200)}\n`)
       if (RETRY_STATUS.has(res.status)) await new Promise(r => setTimeout(r, 5000 * attempt))   // proxy or upstream briefly unavailable
     } catch (err) { process.stderr.write(`call error: ${err.message}\n`); await new Promise(r => setTimeout(r, 30000)) }
   }
   return null
+}
+
+/** The goal numbers of x-pworker-split-items ("1,3" -> [1, 3]). */
+const splitItemsOf = headers => String(headers?.get?.('x-pworker-split-items') ?? '').split(',').map(x => Number(x.trim())).filter(n => Number.isInteger(n) && n > 0)
+/** A goal the judging engines split on is rejected, with the reason "split between engines" (and `split: true`). */
+function markSplit(rec, split) {
+  if (!split) return rec
+  return {...rec, verdict: 'rejected', grade: rec.verdict === 'rejected' ? rec.grade : 'split', note: `split between engines${rec.note ? ': ' + rec.note : ''}`, split: true}
 }
 
 /** Run fn over items with at most `jobs` calls at once. */
@@ -229,7 +240,8 @@ if (mode === 'wires') {
     if (got === null) return
     // the judge recorded: DeepSeek's name on appeal, else the engine that answered (the old Qwen name for qwen)
     const answer = DEEPSEEK ? got : got.content, m = DEEPSEEK ? meta : {...meta, judge: engineLabel(LOCAL_JUDGE, got.engine)}
-    const records = readWires(answer, batch).map((v, k) => goalRecord({context: row.context, input: row.input, goal: batch[k].goal, ...v}, m))
+    const split = new Set(DEEPSEEK ? [] : got.split ?? [])
+    const records = readWires(answer, batch).map((v, k) => markSplit(goalRecord({context: row.context, input: row.input, goal: batch[k].goal, ...v}, m), split.has(k + 1)))
     goals += appendJudged(run, records, stored)
     if (++n % 20 === 0) console.log(`${n} of ${calls.length} calls`)
   })

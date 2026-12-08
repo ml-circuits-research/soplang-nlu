@@ -42,7 +42,7 @@ async function server(reply) {
     req.on('end', () => {
       const body = JSON.parse(data || '{}'), n = seen.push({headers: req.headers, body})
       const r = reply(body, n)
-      const headers = {'content-type': 'application/json', ...(r.upstream ? {'x-pworker-upstream': r.upstream} : {})}
+      const headers = {'content-type': 'application/json', ...(r.upstream ? {'x-pworker-upstream': r.upstream} : {}), ...(r.headers ?? {})}
       res.writeHead(r.status ?? 200, headers)
       res.end(JSON.stringify(r.status && r.status !== 200 ? {error: {message: 'busy'}} : {choices: [{message: {content: r.content}, finish_reason: 'stop'}], usage: {}}))
     })
@@ -72,10 +72,10 @@ test('engine names: header, merge, writer names, labels', () => {
 })
 
 test('virtual models by role: defaults, and the variables restore the old model', () => {
-  assert.equal(E.modelFor('judge', {}), 'sg-judge')
-  assert.equal(E.modelFor('writer', {}), 'sg-writer')
-  assert.equal(E.modelFor('writer-retry', {}), 'sg-writer-strong')
-  assert.equal(E.modelFor('fast', {}), 'sg-fast')
+  assert.equal(E.modelFor('judge', {}), 'judge')
+  assert.equal(E.modelFor('writer', {}), 'writer')
+  assert.equal(E.modelFor('writer-retry', {}), 'writer-strong')
+  assert.equal(E.modelFor('fast', {}), 'fast')
   assert.equal(E.modelFor('judge', {SOP_LLM_MODEL_JUDGE: 'qwen4-35b-a3b'}), 'qwen4-35b-a3b')
   assert.equal(E.roleOfKind('precheck'), 'fast')
   assert.equal(E.roleOfKind('goal-write'), 'writer')
@@ -186,13 +186,13 @@ test('fix-rejected llm(): engine from the header, kept in the cache; an old cach
     assert.deepEqual(await call('prompt one', {kind: 'goal-write', role: 'writer-retry'}), {content: 'ANSWER 1', engine: 'devin-flash'})
     assert.ok(Date.now() - t0 >= 4000, 'waited before the retry')
     assert.equal(s.seen.length, 2)
-    assert.equal(s.seen[1].body.model, 'sg-writer-strong')
+    assert.equal(s.seen[1].body.model, 'writer-strong')
     assert.equal(s.seen[1].headers['x-pworker-task-kind'], 'goal-write')
     // cached: no new request, the engine comes back from the cache
     assert.deepEqual(await call('prompt one'), {content: 'ANSWER 1', engine: 'devin-flash'})
     assert.equal(s.seen.length, 2)
     await qwen('prompt two', 5, 'precheck')
-    assert.equal(s.seen[2].body.model, 'sg-fast')
+    assert.equal(s.seen[2].body.model, 'fast')
     // an entry written before engines were kept
     const dir = join(process.env.SOP_NLU_LOCAL_DATA, 'semantic-goal/local-judge'), f = readdirSync(dir).find(x => x.endsWith('.json'))
     const j = JSON.parse(readFileSync(join(dir, f), 'utf8')); delete j.engine
@@ -203,8 +203,10 @@ test('fix-rejected llm(): engine from the header, kept in the cache; an old cach
 
 test('local-wire-judge: the store records the engine that judged (old name for qwen)', async () => {
   const ids = ['g1', 'q1']
-  for (const [upstream, judge] of [['copilot', 'copilot (pworker, thinking off, temperature 0)'], [null, 'qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)']]) {
-    const s = await server(b => ({content: ids.map(id => `1 ${id} ok`).join('\n') + '\n1 GOAL ok', ...(upstream ? {upstream} : {})}))
+  for (const [upstream, judge, split] of [['copilot', 'copilot (pworker, thinking off, temperature 0)'], [null, 'qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)'],
+    ['devin-swe2,devin-flash', 'devin-flash+devin-swe2 (pworker, thinking off, temperature 0)', true]]) {
+    const lines = split ? '1 g1 ok\n1 q1 wrong role «language» not a property\n1 GOAL ok' : ids.map(id => `1 ${id} ok`).join('\n') + '\n1 GOAL ok'
+    const s = await server(b => ({content: lines, ...(upstream ? {upstream} : {}), ...(split ? {headers: {'x-pworker-split-items': '1'}} : {})}))
     const dir = mkdtempSync(join(scratch, 'judge-')), store = join(dir, 'verdicts'); mkdirSync(store)
     const input = join(dir, 'baseline.x.jsonl')
     writeFileSync(input, JSON.stringify({context: '', input: `What is a language model? (${upstream})`, goals: [G1]}) + '\n')
@@ -212,11 +214,11 @@ test('local-wire-judge: the store records the engine that judged (old name for q
       const run = await runAsync([new URL('./benchmark/semantic-goal/local-wire-judge.mjs', import.meta.url).pathname, 'wires', input, '2026-12-08-engines-test', '--jobs', '1'],
         {env: {...process.env, SOP_LLM_URL: s.url, SEMANTIC_GOAL_JUDGED: store, SOP_NLU_LOCAL_DATA: localData(join(dir, 'local'))}})
       assert.equal(run.status, 0, run.stderr)
-      assert.equal(s.seen[0].body.model, 'sg-judge')
+      assert.equal(s.seen[0].body.model, 'judge')
       assert.equal(s.seen[0].headers['x-pworker-task-kind'], 'goal-judge')
-      const check = spawnSync(process.execPath, ['--input-type=module', '-e', `const {readJudged} = await import(${JSON.stringify(new URL('./benchmark/semantic-goal/judged-store.mjs', import.meta.url).href)}); console.log(JSON.stringify(readJudged({kind: 'goal'}).map(r => [r.judge, r.verdict])))`],
+      const check = spawnSync(process.execPath, ['--input-type=module', '-e', `const {readJudged} = await import(${JSON.stringify(new URL('./benchmark/semantic-goal/judged-store.mjs', import.meta.url).href)}); console.log(JSON.stringify(readJudged({kind: 'goal'}).map(r => [r.judge, r.verdict, r.split ?? null, r.note])))`],
         {encoding: 'utf8', env: {...process.env, SEMANTIC_GOAL_JUDGED: store}})
-      assert.deepEqual(JSON.parse(check.stdout), [[judge, 'accepted']])
+      assert.deepEqual(JSON.parse(check.stdout), split ? [[judge, 'rejected', true, 'split between engines: q1: role «language» not a property']] : [[judge, 'accepted', null, null]])
     } finally { await s.close() }
   }
 })
@@ -243,10 +245,10 @@ test('engine tracker: batched compact lines and single calls keep their engine',
 test('workflow calls ask the virtual model of their task kind', async () => {
   const {virtualModel} = await import('./benchmark/semantic-goal/flow/engine.mjs')
   const env = {SOP_LLM_URL: 'http://127.0.0.1:18080/u/qwen'}
-  assert.deepEqual(virtualModel({tier: 'small', taskKind: 'goal-judge', prompt: 'p'}, env), {taskKind: 'goal-judge', prompt: 'p', upstream: 'qwen', model: 'sg-judge'})
-  assert.equal(virtualModel({tier: 'medium', taskKind: 'goal-write'}, env).model, 'sg-writer')
-  assert.equal(virtualModel({tier: 'medium-retry', taskKind: 'goal-write'}, env).model, 'sg-writer-strong')
-  assert.equal(virtualModel({tier: 'tiny', taskKind: 'ask'}, env).model, 'sg-fast')
+  assert.deepEqual(virtualModel({tier: 'small', taskKind: 'goal-judge', prompt: 'p'}, env), {taskKind: 'goal-judge', prompt: 'p', upstream: 'qwen', model: 'judge'})
+  assert.equal(virtualModel({tier: 'medium', taskKind: 'goal-write'}, env).model, 'writer')
+  assert.equal(virtualModel({tier: 'medium-retry', taskKind: 'goal-write'}, env).model, 'writer-strong')
+  assert.equal(virtualModel({tier: 'tiny', taskKind: 'ask'}, env).model, 'fast')
   assert.equal(virtualModel({tier: 'tiny', taskKind: 'ref-judge'}, {...env, SOP_LLM_MODEL_JUDGE: 'qwen4-35b-a3b'}).model, 'qwen4-35b-a3b')
   assert.deepEqual(virtualModel({tier: 'good'}, env), {tier: 'good'})
 })

@@ -6,7 +6,7 @@
 // pre-check, Qwen writes every goal of the turn, the checks, one rewrite, the Qwen wire judge, storage.
 // Stored rows: webmeet-dataset semantic-goal/train/synthetic-qwen/ (written_by qwen-gen+qwen-write, column `generator`
 // with the target type, way, seed and draws). Training only: never eval/. Since 2026-12-08 the call asks pworker's
-// virtual model sg-writer; when another engine than qwen answers, generator.model names it and generator.engine holds it
+// virtual model writer; when another engine than qwen answers, generator.model names it and generator.engine holds it
 // (written_by then <engine>-gen+...; the folder stays synthetic-qwen).
 // Local Qwen only, through pworker (SOP_LLM_URL); no DeepSeek, no Codex.
 // The lists are generic (settings, personas, registers); the cue examples of the WAYS are function-word phrases and

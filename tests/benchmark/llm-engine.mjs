@@ -68,16 +68,16 @@ export async function fetchRetrying(fetchFn, url, init, {retries = 2, waitMs = 5
 // ---- the model a call asks for (owner 2026-12-08): pworker serves VIRTUAL MODELS, each an engine chain that falls back
 // to Qwen last; a client picks one by the `model` field of its request (the URL stays SOP_LLM_URL). One variable per role,
 // so setting it to the old model name (qwen4-35b-a3b) restores the old behaviour:
-//   judge         SOP_LLM_MODEL_JUDGE         default sg-judge          goal, wire and reference judging
-//   writer        SOP_LLM_MODEL_WRITER        default sg-writer         writing, fixing, rewriting circuits; generated turns
-//   writer-retry  SOP_LLM_MODEL_WRITER_RETRY  default sg-writer-strong  the one retry after a written answer fails the
+//   judge         SOP_LLM_MODEL_JUDGE         default judge          goal, wire and reference judging
+//   writer        SOP_LLM_MODEL_WRITER        default writer         writing, fixing, rewriting circuits; generated turns
+//   writer-retry  SOP_LLM_MODEL_WRITER_RETRY  default writer-strong  the one retry after a written answer fails the
 //                                                                       schema, form or completeness checks
-//   fast          SOP_LLM_MODEL_FAST          default sg-fast           short answers: yes/no pre-checks, the ask loop's questions
+//   fast          SOP_LLM_MODEL_FAST          default fast           short answers: yes/no pre-checks, the ask loop's questions
 export const MODEL_ROLES = {
-  judge: ['SOP_LLM_MODEL_JUDGE', 'sg-judge'],
-  writer: ['SOP_LLM_MODEL_WRITER', 'sg-writer'],
-  'writer-retry': ['SOP_LLM_MODEL_WRITER_RETRY', 'sg-writer-strong'],
-  fast: ['SOP_LLM_MODEL_FAST', 'sg-fast'],
+  judge: ['SOP_LLM_MODEL_JUDGE', 'judge'],
+  writer: ['SOP_LLM_MODEL_WRITER', 'writer'],
+  'writer-retry': ['SOP_LLM_MODEL_WRITER_RETRY', 'writer-strong'],
+  fast: ['SOP_LLM_MODEL_FAST', 'fast'],
 }
 /** The model name of a role (judge, writer, writer-retry, fast). */
 export function modelFor(role, env = process.env) {

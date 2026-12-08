@@ -37,8 +37,8 @@ export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = 
   return withTracker(wrap(createPworkerClient({purpose, priority, client: 'train-flow', ...transport})), tracker)
 }
 /** The virtual model a workflow call asks for (llm-engine.mjs modelFor), by its phase's taskKind: goal-judge and ref-judge
- * -> judge (sg-judge), goal-write -> writer (sg-writer), ask -> fast (sg-fast); the phase of tier medium-retry (sg-goal.md
- * rewriteAgain: the one retry after the checks failed) -> writer-retry (sg-writer-strong). The call then goes to the
+ * -> judge (judge), goal-write -> writer (writer), ask -> fast (fast); the phase of tier medium-retry (sg-goal.md
+ * rewriteAgain: the one retry after the checks failed) -> writer-retry (writer-strong). The call then goes to the
  * upstream of SOP_LLM_URL (/u/<name>, default qwen) with that model instead of the tier; a call with no known kind keeps
  * its tier. */
 export function virtualModel(o, env = process.env) {
