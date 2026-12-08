@@ -168,6 +168,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-07-semantic-goal-step1 | [README](2026-12-07-semantic-goal-step1/README.md) |
 | 2026-12-07-semantic-goal-step2 | [README](2026-12-07-semantic-goal-step2/README.md) |
 | 2026-12-07-semantic-goal-step3 | [README](2026-12-07-semantic-goal-step3/README.md) |
+| 2026-12-08-segmenter-hints-h4 | [README](2026-12-08-segmenter-hints-h4/README.md) |
 | conversion-audit | [RULES.md](conversion-audit/RULES.md) |
 | conversion-audit-02 | [RULES.md](conversion-audit-02/RULES.md) |
 | conversion-audit-03 | [RULES.md](conversion-audit-03/RULES.md) |
