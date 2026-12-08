@@ -86,21 +86,24 @@ How the engines are used:
   daily cap 50) and Hydrogen serve only when the engines before them failed or are off, never because those are busy.
 - **Failures:** an error moves the request to the next engine; a rate limit or a used-up quota switches the engine off until
   its time is up, and a test call brings it back. A round in which every engine failed is tried again (3 rounds, 30 s apart).
-- **Everything off:** the request waits, up to 6 hours, for an engine to come back. It never falls back to the local Qwen,
-  which may be stopped.
+- **Everything off:** after the retry rounds and at most 2 minutes waiting for an engine to return, the request fails with
+  `all_engines_down` (naming each engine and why) and its whole job fails at once, so `pworker job wait` returns with exit 1.
+  It never falls back to the local Qwen.
 
-## Jobs that run by themselves
+## Jobs: the unit agents wait on
 
-A loop, a rewrite queue or any batch script runs as a pworker job and finishes without help. A blocking command reports the
-end, so nothing has to poll:
+A job is a batch of many requests of the same kind that must finish together (a loop, a rewrite queue, a judging batch).
+Submit it as a job and wait for the job with one blocking command; never wait on single requests, never poll.
 
 | Command | What it does |
 | --- | --- |
-| `pworker job run --purpose P [--name N] [--out FILE] -- node script.mjs ...` | Starts the script detached, with `SOP_LLM_JOB` set so its model requests count on the job; log in the job folder |
-| `pworker job wait ID [ID ...]` or `--all` `[--timeout S]` | Blocks until the jobs end, then prints state, rows, requests, engines used, cost, outputs and log. Exit 0 all completed, 1 a job failed or was cancelled, 4 timeout |
-| `pworker job list`, `show ID`, `pause ID`, `resume ID`, `cancel ID` | Watch and steer; a cancel stops the script |
+| `pworker job run --purpose P [--name N] [--out FILE] -- node script.mjs ...` | Starts the script detached, with `SOP_LLM_JOB` set so its model requests count on the job; log in the job folder; stopped when the job fails |
+| `pworker job batch --model judge --in REQ.jsonl --out ANS.jsonl --purpose P [--kind K] [--parallel N]` | pworker sends each request line to the virtual model and writes one answer line each (with the engine); 3 retries per item; resumes from the answers written |
+| `pworker job wait ID [ID ...]` or `--all` `[--timeout S]` | Blocks until the jobs end, then prints state, rows done/failed of total, requests, engines used, cost, outputs and log. Exit 0 all completed, 1 a job failed or was cancelled, 4 timeout |
+| `pworker job list`, `show ID`, `pause ID`, `resume ID`, `cancel ID` | Watch and steer; progress (done, failed, total) shows in `pworker status` |
 
-Jobs of a few requests need none of this.
+Jobs of a few requests need none of this. Generic reference:
+[Ploinky-Worker docs/jobs.md](../../../external/Ploinky-Worker/docs/jobs.md).
 
 Each engine also has health checks, canaries (known-answer goal checks) and automatic switch-off on errors.
 `pworker status` shows the lanes and the use of each virtual model per engine. Design and fields:
