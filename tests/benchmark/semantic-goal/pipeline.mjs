@@ -25,7 +25,7 @@
 // store in the run folder and no dataset file is written.
 // Output folder: $SOP_NLU_LOCAL_DATA/semantic-goal/pipeline/<run>/ (summary.json, outcomes.jsonl, the read chunks).
 import {spawn, spawnSync} from 'node:child_process'
-import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
@@ -100,7 +100,10 @@ if (source === 'train') {
 } else {
   const done = readdirSync(T.work).filter(d => /^b\d{4}$/u.test(d)).map(d => Number(d.slice(1)))
   batchN = (done.length ? Math.max(...done) : 0) + 1
+  // select() keeps the rows in the train-by-judging batch folder; a dry run leaves no folder there
+  const bdir = join(T.work, 'b' + String(batchN).padStart(4, '0')), had = existsSync(bdir)
   rows = T.select(batchN, size).map(r => ({...r}))
+  if (DRY && !had) rmSync(bdir, {recursive: true, force: true})
   for (const r of rows) delete r.goals
   reader = chunkReader(join(out, 'chunks'))
 }
