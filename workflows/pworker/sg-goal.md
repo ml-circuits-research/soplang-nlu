@@ -45,7 +45,8 @@ into virtual models: `goal-judge-lines` → `judge` (its own task kind: the comp
 answer format pworker checks for `goal-judge`, so engines are not switched off for it), `goal-write` → `writer`, `goal-repair` → `writer`, tier `medium-retry` →
 `writer-strong`, `goal-judge-strong` → `judge-strong`. Which engines serve them, their order, fallbacks, parallel calls
 and caps are pworker's configuration, never this file. With the `cloud` option every model phase is batched with about
-10 rows per call (`batching.<tier>.maxItems`); pworker sends several calls at once per engine, and a row without a valid
+10 rows per call (`batching.<tier>.maxItems`, and each batched phase's fill policy `minFill: 10`, `maxWaitMs: 60000`, 20000 for repairWire: a
+call waits up to a minute for 10 rows, and leaves earlier when no other row can still reach the phase); pworker sends several calls at once per engine, and a row without a valid
 answer goes back alone (the batch never fails as a whole). The answering engine comes back in `x-pworker-upstream`
 and is recorded per verdict (`judge`) and per rewrite (`written_by`). One verdict of `judge` is final; `judge-strong`
 sees only goals still rejected after the repairs.
@@ -82,6 +83,10 @@ else { this.judgeAnswer = ''; this.next('recordJudge'); }
 ### tier:small
 
 ### batch:true
+
+### minFill:10
+
+### maxWaitMs:60000
 
 ### request
 
@@ -171,6 +176,10 @@ else { this.outcome = {outcome: result.verdicts}; this.next('store'); }
 
 ### batch:true
 
+### minFill:10
+
+### maxWaitMs:60000
+
 ### request
 
 ```json
@@ -237,6 +246,10 @@ else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks
 
 ### batch:true
 
+### minFill:10
+
+### maxWaitMs:60000
+
 ### request
 
 ```json
@@ -301,6 +314,10 @@ else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks
 ### tier:small
 
 ### batch:true
+
+### minFill:10
+
+### maxWaitMs:60000
 
 ### request
 
@@ -378,6 +395,10 @@ else { this.outcome = {outcome: this.verdicts, rewrites: result.accepted + ' of 
 
 ### batch:true
 
+### minFill:10
+
+### maxWaitMs:20000
+
 ### request
 
 ```json
@@ -453,6 +474,10 @@ else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks
 ### tier:hard
 
 ### batch:true
+
+### minFill:10
+
+### maxWaitMs:60000
 
 ### request
 
