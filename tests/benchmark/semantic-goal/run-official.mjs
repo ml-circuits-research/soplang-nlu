@@ -51,7 +51,7 @@
 //   1. the rows of webmeet-dataset/semantic-goal/eval/<source>/*.csv with origin benchmark-1 (100 rows with written
 //      and judged labels);
 //   2. the rows there with origin real-pending-eval (held-out real sessions, oasst2 with context);
-//   3. the 1,600 eval-only real turns of the syntax official benchmark (webmeet-dataset/syntax/eval/real-turns/
+//   3. the eval-only real turns of the syntax official benchmark (957 since 2026-12-08; webmeet-dataset/syntax/eval/real-turns/
 //      sample.jsonl, the pool of run-v4.mjs): sources wildchat, mtbench, ifeval, ifeval-transfer, oasst2, gsm8k (arc
 //      left out for its share-alike licence, fixtures left out); an MT-Bench second turn gets its first turn as context.
 // Left out of every part: a text with a credential or contact details (sample.mjs `unsafe`), and an input that is also an

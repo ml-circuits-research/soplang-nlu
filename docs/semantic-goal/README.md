@@ -125,16 +125,18 @@ LLM. After a few rounds of run, judge and dataset update, the evaluation is corr
 
 | Part | What it is |
 | --- | --- |
-| Pool | Held-out real user turns with their earlier context, evaluation only, found by text: the rows of `webmeet-dataset/semantic-goal/eval/` with origin `benchmark-1` (100) and `real-pending-eval` (oasst2 with context, WildChat, GSM8K), and the 1,600 eval-only real turns of the syntax official benchmark (`webmeet-dataset/syntax/eval/real-turns/sample.jsonl`; an MT-Bench second turn gets its first turn as context; ARC left out for its licence). Left out: texts with credentials or contact details, and any input also on the training side (`semantic-goal/train/`). 1,780 rows on 2026-12-07 (short 1,498, long 124, with context 158). |
+| Pool | Since 2026-12-08 (`--pool fresh`, the default): `webmeet-dataset/semantic-goal/eval/fresh/`, 3,000 real user turns that never reached any of our data (WildChat-4.8M conversations of 2025, Arena 140k user prompts, HH-RLHF test files), with the earlier user turns of their conversation as context: context 700, long 602, short 1,698 (see [Fresh evaluation pool](#fresh-evaluation-pool)). Left out at every run: texts with credentials or contact details, and any input also on the training side. The old pool (`--pool old`, runs before 2026-12-08): the rows of `semantic-goal/eval/<source>/` and the real turns of the syntax official benchmark (`syntax/eval/real-turns/sample.jsonl`, ARC left out for its licence); 1,780 rows on 2026-12-07, most of which had reached training indirectly. |
 | Draw | `SOP_SG_SHARE` (default 0.1) of the pool, ordered by the SHA-256 of seed and text; a new random seed each run. |
 | Reading | brainVSS syntax (the default reader, its own installed model; readings cached per model and reused), then the rules `goal-rules` with the session, hints off. |
 | Judging | Each distinct goal circuit of a row: `label` (equals a label of its row: no LLM), `reuse` (a verdict of an earlier run under the same judge rules: no LLM), `qwen` (the local Qwen judge, wire by wire, through pworker at normal priority; its acceptance is final), `deepseek` (a goal Qwen did not accept goes once to DeepSeek through Vibe, cap `--max-usd` 5; since 2026-12-07 evening `--max-usd 0`: Qwen only, owner). A label that is not complete (`checkComplete`) is judged, not taken as accepted. The judge's rules include complete wires since 2026-12-07 evening (`judge-rules.mjs` COMPLETENESS). Reference decisions (pronouns, "the X", "one", fragments) are probed by the local Qwen judge. Every verdict goes to `webmeet-dataset/semantic-goal/verdicts/` (run <run>). |
-| Publish | Every accepted goal circuit that is no label of its row yet goes to the column `accepted_goals` (a JSON list of circuits) of its row in `semantic-goal/eval/<source>/`; a real turn with no row yet gets a new row there with origin `official-eval`. All are evaluation rows, never training rows. |
+| Publish | Every accepted goal circuit that is no label of its row yet goes to the column `accepted_goals` (a JSON list of circuits) of its row in `semantic-goal/eval/fresh/<source>/` (old pool: `semantic-goal/eval/<source>/`, where a real turn with no row yet got a new row with origin `official-eval`). All are evaluation rows, never training rows. |
 | Scores | Wires plausible (the share of the goals' own wires the judge finds plausible), goals accepted, goal type accuracy on the rows with written labels, references and pronouns right, ms per turn, the route counts, by kind of row (short, long: 100 words or more, with context), and the top causes of rejected wires as the work list for rule fixes. |
 
 ```sh
-node tests/benchmark/semantic-goal/run-official.mjs all     # new random seed: prepare, read, judge, score, publish, report
-node tests/benchmark/semantic-goal/run-official.mjs score --run $SOP_NLU_RUNS/<date>-semantic-goal-official-s<seed>
+node tests/benchmark/semantic-goal/run-official.mjs all     # fresh pool, new random seed: prepare, read, judge, score, publish, report
+node tests/benchmark/semantic-goal/run-official.mjs all --max-usd 0                 # the same, local Qwen judge only
+node tests/benchmark/semantic-goal/run-official.mjs score --run $SOP_NLU_RUNS/<date>-semantic-goal-official-fresh-s<seed>
+node tests/benchmark/semantic-goal/run-official.mjs all --pool old                  # the old pool, for comparisons with earlier runs
 (cd ../webmeet-dataset && git add semantic-goal semantic-goal/verdicts && git commit)
 ```
 
@@ -157,6 +159,68 @@ State, run by run (routes: `label` = equals a label of the row, `reuse` = a verd
 | [2026-12-07, seed 899961526, round 4 rules judged again](../results/2026-12-07-oldrules-unresolvedjudge-semantic-goal-official-s899961526/README.md) | 178 | 79.3% | 54.7% | 60.4% | 239 / 0 / 312 / 0; 1 not a valid circuit | $0.00 |
 | [2026-12-07, seed 899961526, unresolved things](../results/2026-12-07-unresolved-semantic-goal-official-s899961526/README.md) | 178 | 81.0% | 58.8% | 60.4% | 259 / 241 / 47 / 0 (same draw read again); 4 open, 1 not a valid circuit | $0.00 |
 | [2026-12-08, seed 263853893, unresolved things](../results/2026-12-07-semantic-goal-official-s263853893/README.md) | 178 | 80.6% | 56.2% | 56.6% | 152 / 39 / 392 / 0; 2 not valid circuits | $0.00 |
+
+## Fresh evaluation pool
+
+**Why (owner, 2026-12-08).** The old pool came from the syntax side and could have reached training indirectly. An audit
+measured it (1,780 rows, 2026-12-08; `webmeet-dataset/tools/fresh-eval/neardup.py` and `audit-ids.py`, records in
+`$SOP_NLU_LOCAL_DATA/fresh-eval/audit/`). Texts were compared after normalisation (lower case, every run of
+non-letters one space): *same text*; *near copy* = word 3-gram Jaccard 0.6 or more; *sentence found* = a sentence of
+5 words or more of the eval text is a whole training text or a sentence of one. *Same conversation* = its WildChat
+conversation hash, oasst2 message tree or GSM8K row id is named in a training folder. Training side: `syntax/train/`,
+`semantic-goal/train/` and `examples/`, the training and dev texts of every brainVSS record build (v3 to v24), the
+syntacticSegmenter pretraining corpus, the segmenter heads' and hint heads' data.
+
+| Part of the old pool | Rows | Same text | Near copy only | A sentence found | Every sentence found | Same conversation |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `benchmark-1`, oasst2 | 38 | 16 | 6 | 30 | 28 | 30 |
+| `benchmark-1`, WildChat | 30 | 0 | 7 | 11 | 3 | 0 |
+| `benchmark-1`, MT-Bench, IFEval, GSM8K | 32 | 0 | 1 | 1 | 0 | 0 |
+| `real-pending-eval`, oasst2 | 132 | 84 | 13 | 118 | 117 | 132 (123 the same message) |
+| `real-pending-eval`, WildChat | 68 | 39 | 8 | 65 | 61 | 67 |
+| `real-pending-eval`, GSM8K (train split) | 61 | 0 | 7 | 59 | 57 | 59 |
+| real turns, WildChat | 368 | 0 | 44 | 71 | 18 | 0 |
+| real turns, oasst2 | 184 | 0 | 7 | 5 | 1 | 2 |
+| real turns, IFEval and transfer | 527 | 0 | 0 | 3 | 0 | 0 |
+| real turns, MT-Bench, GSM8K test | 340 | 0 | 0 | 0 | 0 | 0 |
+| **All** | **1,780** | **139** | **93** | **363** | **285** | **290** |
+
+What it shows: the `real-pending-eval` rows were turns of the syntax training pool (`syntax/train/general/real-turns-pending/`),
+whose pieces are syntax training rows and brainVSS and segmenter training texts. The near copies among the real
+turns are mostly shared prompt templates (the Midjourney prompt generator, travel-guide and story templates) of other
+WildChat conversations that are training rows. The WildChat real turns are all in the held-out bucket the segmenter
+pretraining left out. Beyond the texts, the pool was used to choose: every brainVSS install was decided on the frozen
+official v3 scores (5,250 pieces cut from the 1,600 real turns), the 28,627 targeted rows of c24 were chosen by the
+constructions c23 got wrong there (no evaluation text in them), and the goal rules were fixed round after round on the
+same official semantic-goal draws (rounds 2-4, fixes 1-6). The selector and chooser of brainVSS were fitted without
+official v3 texts, and the hint heads' data leaves the eval pool out.
+
+**The fresh pool.** `webmeet-dataset/semantic-goal/eval/fresh/` (its README has every count): 3,000 real user turns
+from sources and parts never downloaded before, checked against all our data (every layer of the dataset with eval,
+verdicts and legacy, the raw downloads, WildChat-1M, the qa-pipeline downloads, the training texts of local-data, the
+run folders: about 104 million strings): same text, near copy, or half of its sentences found -> left out; also left out:
+credentials, contact details, code, tables, markup, other scripts, non-English, pasted transcripts, and near copies
+inside the pool.
+
+| Source | Licence | Rows | With context | Long | Short |
+| --- | --- | ---: | ---: | ---: | ---: |
+| WildChat-4.8M, two shards of 2025 (after WildChat-1M) | ODC-BY 1.0 | 1,400 | 250 | 372 | 778 |
+| Arena Human Preference 140k, one shard, user prompts only | CC-BY-4.0 | 900 | 150 | 200 | 550 |
+| HH-RLHF helpfulness test files (only helpful-base train was used before) | MIT | 700 | 300 | 30 | 370 |
+
+Built by `tests/benchmark/semantic-goal/fresh-pool.mjs` after the dataset's `tools/fresh-eval/extract.py` and
+`neardup.py`. Its path has a folder named `eval`: every training and data-building script refuses or skips it
+(`lib/dataset-paths.mjs`; `heldOutTexts`, `evalInputs`, the cutter's evaluation texts and the hint data all hold its
+texts; `tools/layers.mjs check` fails when an input of it is a training input or a syntax training message).
+
+**The old pool afterwards (owner, 2026-12-08).** Its 760 rows with a validated goal became training rows
+(`semantic-goal/train/<source>/`, 100 `benchmark-1`, 573 `official-eval`, 87 `real-pending-eval`), and their 643
+real turns left the syntax benchmark pool (957 turns left) for `syntax/train/general/real-turns-from-eval/` (2,103
+pieces with an accepted reading); `tools/eval-to-train.mjs`. The 174 rows with nothing validated stay in
+`semantic-goal/eval/<source>/` (`--pool old`). **Open:** copies of these texts in the official run folders
+(`HELD_OUT_OUTSIDE`) still keep 743 of the 760 moved rows out of the hint data and the cutter's training data, and the
+moved syntax pieces out of the brainVSS and segmenter builders; releasing them means that the frozen official v3
+benchmark (2,518 of its 5,250 real pieces) and the official v4 runs so far no longer measure held-out text.
 
 ## Open points for the owner
 

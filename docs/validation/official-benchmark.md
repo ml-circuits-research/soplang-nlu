@@ -14,7 +14,7 @@ every run, so a number cannot come from fitting one sample; if results swing bet
 | --- | --- |
 | Strategies | Exactly the four supported ones, read on the same draw and compared within the run: brainVSS (explainable; the default, recommended reader since 2026-12-07), combVSS (brainVSS + rVSS with the ensemble chooser, highest on NLU), rVSS (fastest), spaCy (reference). DistilBERT, Prolog, Z3 and the others are archived. |
 | NLU | A fresh random 10% of the 16,000 NLU messages (1,600; long texts left out), new seed every run. |
-| Real pieces | A fresh random 10% of the eval-only real pool (160 of the 1,600 held-out real turns of v2, the only eval-only real pool: [sampling and splits](../../../webmeet-dataset/syntax/eval/real-turns/README.md)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
+| Real pieces | A fresh random 10% of the eval-only real pool (about 96 of the 957 held-out real turns left of the 1,600 of v2, the only eval-only real pool: [sampling and splits](../../../webmeet-dataset/syntax/eval/real-turns/README.md); on 2026-12-08 the owner moved 643 of them, those with a validated semantic goal, to training: [Fresh evaluation pool](../semantic-goal/README.md#fresh-evaluation-pool)), cut into pieces as in v3 (`readerInput(text, {segments: true})`, literal blocks left out, at most 12 pieces per turn, seeded choice when more). |
 | Normal text, non-prose, lengths, sources, turns | As v3 (`score-v3.mjs`, `prose-filter.mjs`). |
 
 **Draw.** `drawShare` (official-lib.mjs): the items ordered by SHA-256 of `official-4 / part / seed / text`, the first
@@ -86,7 +86,7 @@ semantic-goal benchmark.
 | Part | What it holds |
 | --- | --- |
 | NLU | The same 1,600 held-out NLU messages as v2; one message is one unit. |
-| Real pieces | The 1,600 held-out real turns of v2, each cut into pieces by `readerInput(text, {segments: true})` of `lib/syntax.mjs` (sentences, list items). Literal blocks such as code are left out. At most 12 pieces per turn (a seeded choice when there are more). 6,029 pieces: 5,250 occurrences scored, 4,752 distinct texts. |
+| Real pieces | The 1,600 held-out real turns of v2 (643 of them are training texts since 2026-12-08: v3 real-piece scores of models trained after that are no longer held-out scores), each cut into pieces by `readerInput(text, {segments: true})` of `lib/syntax.mjs` (sentences, list items). Literal blocks such as code are left out. At most 12 pieces per turn (a seeded choice when there are more). 6,029 pieces: 5,250 occurrences scored, 4,752 distinct texts. |
 | Real turns | Derived: a turn passes when every one of its pieces passes (1,533 turns not capped). |
 
 **How a reading is scored** (`tests/benchmark/syntax/official/score-v3.mjs`). Each reader reads every distinct text
