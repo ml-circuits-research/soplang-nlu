@@ -63,48 +63,29 @@ pworker job resume $id
 The request body passes through unchanged. `logprobs` and `top_logprobs` come back as the server sends them,
 and a client's own prompt is never batched with another one.
 
-## Remote engines: Copilot, Devin and DeepSeek lanes
+## Virtual models: the cloud engines
 
-pworker can send LLM work to command-line AI clients that are installed and logged in on this machine (GitHub Copilot
-CLI, Devin, Mistral Vibe for DeepSeek, OpenCode for free models), used without tools: the prompt goes in, the text answer
-comes back as an OpenAI chat completion. This keeps the GPU free for training. The design and every field are in
-[Ploinky-Worker docs/cli-upstreams.md](../../../external/Ploinky-Worker/docs/cli-upstreams.md).
+The training loops and benchmarks reach the paid subscriptions (Devin Pro, GitHub Copilot) through pworker by **model
+name**: the request goes to the same URL (`SOP_LLM_URL`, e.g. `http://127.0.0.1:18080/u/qwen`) with `"model": "judge"`
+and so on. pworker serves the virtual model; the local Qwen named in the URL answers only when every engine of it is off.
+Every answer names the engine(s) that answered in the header `x-pworker-upstream`; clients record it as the writer or judge.
 
-| Name | What it is |
+| Model | What it does (engines in order; the next one when an engine fails, is off or out of quota) |
 | --- | --- |
-| `copilot` | Copilot CLI, model `auto` (the only model this account may name; it ran `mai-code-2-flash`); one premium request and about 0.03 AI credits per call |
-| `devin-flash` | Devin `swe-2-flash-medium`; about $0.10 / $0.50 per million tokens in / out; a daily quota (it ran out on 2026-12-08 after about 50 calls of one run) |
-| `devin-swe2` | Devin's full SWE-2 (`swe-2-medium`); refused on this account's plan ("Upgrade to Pro"), so its lane switches itself off |
-| `deepseek-vibe` | DeepSeek v4.1 Flash through the vibe CLI, one turn, no tools |
-| `judge` | consensus pool: copilot and devin-flash judge the same call; a goal on which they differ goes to deepseek-vibe |
-| `fast` | spread pool over copilot and devin-flash: whichever has a free lane |
+| `judge` | Devin SWE-2 judges; the goals it accepts go to Devin Flash to confirm; accepted only when both accept. A rejection is final (the goal goes to the rewrite queue, never dropped); a goal Flash does not confirm is listed in the header `x-pworker-split-items`. Order: SWE-2, Flash, Copilot chat, DeepSeek, Qwen |
+| `writer` | Writes and fixes circuits. Order: Flash (the request waits for a free Flash lane), SWE-2, Copilot chat, DeepSeek, Qwen |
+| `writer-strong` | The one retry after a written answer fails the schema, form or completeness check. Order: SWE-2, Flash, Copilot chat, DeepSeek, Qwen |
+| `fast` | Short answers (the ask loop's questions, yes/no pre-checks). Order: Flash, SWE-2 for the overflow, Copilot chat, DeepSeek, Qwen |
+| `prefilter` | Copilot code completion (free on the subscription, fast): the client sends a document to complete; it only flags likely-wrong goals to order work, never accepts |
 
-These run today on a second pworker, port 18087 (home `$SOP_NLU_LOCAL_DATA/../pworker-lanes-home`, the same code); the
-live proxy (18080) gets the same sections at its next restart.
+Copilot chat (model `mai-code-2-flash`, the cheapest tested: 1 premium request and about 0.017 AI credits a short call)
+and DeepSeek (through vibe) are late fallbacks only, each with a daily cap (`dailyMax`, 100 and 50 calls).
 
-A client reaches one of them with the same OpenAI call it sends to Qwen, only the URL changes:
-`SOP_LLM_URL=http://127.0.0.1:<port>/u/judge`. Send `x-pworker-task-kind: goal-judge` so the pool knows the answer form
-(the goal-judge lines `<n> GOAL ok|wrong`) for its health checks, canaries and the per-goal agreement.
-
-A purpose can also be moved without touching its client: `routes` in [priorities.md](../../workflows/priorities.md)
-sends every request of a purpose to a pool, whatever upstream it named; that upstream (Qwen) is then the last fallback.
-Example (not switched on while the training loops record Qwen as their judge):
-
-```json
-"routes": {"sop:semantic-train-judge*": "judge"}
-```
-
-In a workflow phase, the `request` block can name a fallback for one phase, e.g. Qwen first and the pool when Qwen is
-stopped for a GPU window: `{"fallback": "fast", "taskKind": "goal-judge"}`.
-
-What the lanes do on their own: each engine runs a calibrated number of requests at once; a rate limit, three failures
-in a row, three answers in a row that break the answer form, or canaries (known-answer goal checks,
-`$SOP_NLU_LOCAL_DATA/semantic-goal/engine-screen/canaries-goal-judge.jsonl`, one per 20 answers) that drop under 60%
-switch it off; after a cool-down it is tested with canaries and comes back at one lane. Every consensus is written to
-`consensus-YYYY-MM-DD.jsonl` in the pworker data folder (both answers, the arbiter's, which engine won each goal).
-`pworker status` shows the lanes and the cost per purpose and engine.
-
-Measured quality on 100 audited goals: [engine screen](../results/2026-12-08-engine-screen/README.md).
+Each engine has its own lanes (requests at once), health checks, canaries (known-answer goal checks), automatic switch-off
+on errors, rate limits or a used-up quota, and a test before it comes back. `pworker status` shows the lanes and the use of
+each virtual model per engine. Design and fields:
+[Ploinky-Worker docs/cli-upstreams.md](../../../external/Ploinky-Worker/docs/cli-upstreams.md). Measurements:
+[engine screen](../results/2026-12-08-engine-screen/README.md).
 
 ## Priorities
 
