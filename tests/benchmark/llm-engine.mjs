@@ -73,11 +73,14 @@ export async function fetchRetrying(fetchFn, url, init, {retries = 2, waitMs = 5
 //   writer-retry  SOP_LLM_MODEL_WRITER_RETRY  default writer-strong  the one retry after a written answer fails the
 //                                                                       schema, form or completeness checks
 //   fast          SOP_LLM_MODEL_FAST          default fast           short answers: yes/no pre-checks, the ask loop's questions
+//   judge-strong  SOP_LLM_MODEL_JUDGE_STRONG  default judge-strong   the hard-case judge: goals still rejected after the
+//                                                                       repair rounds (capped in pworker's configuration)
 export const MODEL_ROLES = {
   judge: ['SOP_LLM_MODEL_JUDGE', 'judge'],
   writer: ['SOP_LLM_MODEL_WRITER', 'writer'],
   'writer-retry': ['SOP_LLM_MODEL_WRITER_RETRY', 'writer-strong'],
   fast: ['SOP_LLM_MODEL_FAST', 'fast'],
+  'judge-strong': ['SOP_LLM_MODEL_JUDGE_STRONG', 'judge-strong'],
 }
 /** The model name of a role (judge, writer, writer-retry, fast). */
 export function modelFor(role, env = process.env) {
@@ -86,4 +89,4 @@ export function modelFor(role, env = process.env) {
   return env[r[0]] || r[1]
 }
 /** The role of a task kind (the x-pworker-task-kind a call sends: goal-judge, ref-judge, goal-write, precheck, ask). */
-export const roleOfKind = kind => ({'goal-judge': 'judge', 'ref-judge': 'judge', 'goal-write': 'writer', precheck: 'fast', ask: 'fast'})[kind] ?? null
+export const roleOfKind = kind => ({'goal-judge': 'judge', 'ref-judge': 'judge', 'goal-write': 'writer', 'goal-repair': 'writer', 'goal-judge-strong': 'judge-strong', precheck: 'fast', ask: 'fast'})[kind] ?? null

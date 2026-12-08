@@ -48,7 +48,7 @@ for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) { const k 
 const main = import.meta.url === `file://${process.argv[1]}`
 const DRY = main && !!named['dry-run']
 export const ROOT = join(LOCAL_DATA, 'semantic-goal/rewrite-rejected')
-const WORK = DRY ? join(ROOT, 'dry-run') : ROOT
+export const WORK = DRY ? join(ROOT, 'dry-run') : ROOT
 // with --dry-run the judge's verdicts go to a scratch store (set before the store module is loaded)
 if (DRY) process.env.SEMANTIC_GOAL_JUDGED = join(WORK, 'verdicts')
 const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'sop:semantic-train-judge',
@@ -113,7 +113,7 @@ export function units(rows, done = new Set()) {
   return out.sort((a, b) => ((a.rank ?? RARE.length) - (b.rank ?? RARE.length)) || (sha(a.input + '\0' + a.context) < sha(b.input + '\0' + b.context) ? -1 : 1))
 }
 const keyOf = (u, g) => goalKeyOf(u.context, u.input, g.col, g.sop)
-const attemptedKeys = () => new Set(jsonl(join(WORK, 'attempts.jsonl')).map(a => `${a.kind}|${a.key}`))
+export const attemptedKeys = () => new Set(jsonl(join(WORK, 'attempts.jsonl')).map(a => `${a.kind}|${a.key}`))
 
 // ---- rewriting
 // ---- storing in the rows
@@ -208,54 +208,12 @@ export async function batch({limit = 10, root = SG_TRAIN, perCall = 10, client =
   writeJson(join(dir, 'meta.json'), meta)
   log(`${name} flow: ${meta.flow.seconds} s, ${JSON.stringify(flow.counts.fixes.goals)}`)
   const itemOf = new Map([...flow.items.values()].filter(it => it.kind === 'row').map(it => [it.row, it]))
-  const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
-  const goalOf = (u, k, sop) => itemOf.get(rows[k])?.goals.find(g => g.core === coreOf(sop)) ?? null
   // outcomes per row, attempts
-  const date = new Date().toISOString().slice(0, 10), attempts = [], changes = new Map(), counts = {rows: us.length, rewritten: 0, accepted: 0, acceptedByRound: Array(ROUNDS + 1).fill(0), judgeCalls: 0,
-    rejectedAgain: 0, incomplete: 0, failedChecks: 0, noAnswer: 0, goalLevel: 0, judgedOnly: 0, judgedAccepted: 0, judgedRejected: 0, judgedIncomplete: 0, judgedRewritten: 0, judges: {}, writers: {}, failedChecksBy: {}}
-  const add = (u, o) => { if (!changes.has(u.file)) changes.set(u.file, new Map()); const m = changes.get(u.file), k = textKey(u.context, u.input); const e = m.get(k) ?? {accepted: [], judged: []}; e.accepted.push(...(o.accepted ?? [])); e.judged.push(...(o.judged ?? [])); m.set(k, e) }
-  /** The rewrite outcome of a workflow goal: {outcome, fin, last, h}. */
-  const rewriteOutcome = fg => {
-    const h = fg?.rounds ?? [], last = h.at(-1), fin = fg?.acceptedRound != null ? h.find(e => e.verdict === 'accepted') : null
-    const outcome = fin ? 'accepted' : last && fg.problem == null ? (last.verdict === 'rejected' ? 'rejectedAgain' : 'notJudged') : fg?.problem ?? 'noAnswer'
-    return {outcome, fin, last, h}
-  }
-  const tally = (fg, {outcome, fin, last, h}) => {
-    counts.judgeCalls += h.length
-    if (h.length) counts.rewritten++
-    const k = outcome === 'accepted' ? 'accepted' : outcome === 'rejectedAgain' ? 'rejectedAgain' : outcome === 'notJudged' ? 'incomplete' : outcome === 'noAnswer' ? 'noAnswer' : 'failedChecks'
-    counts[k]++
-    if (k === 'failedChecks') counts.failedChecksBy[outcome] = (counts.failedChecksBy[outcome] ?? 0) + 1
-    for (const e of h) { if (e.writer) counts.writers[e.writer] = (counts.writers[e.writer] ?? 0) + 1; if (e.judge) counts.judges[e.judge] = (counts.judges[e.judge] ?? 0) + 1 }
-    if (fin) counts.acceptedByRound[fin.round]++
-  }
+  const date = new Date().toISOString().slice(0, 10), attempts = [], changes = new Map(), counts = newCounts(ROUNDS, us.length)
   us.forEach((u, k) => {
-    for (const g of u.rejected) {
-      const fg = goalOf(u, k, g.sop), r = rewriteOutcome(fg)
-      tally(fg, r)
-      attempts.push({key: keyOf(u, g), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, cause: g.cause, kind: 'rewrite',
-        rewrite: r.fin?.rewrite ?? r.last?.rewrite ?? fg?.lastRewrite ?? null, writer: r.fin?.writer ?? r.last?.writer ?? null, outcome: r.outcome, judge: r.fin?.judge ?? r.last?.judge ?? null,
-        note: r.fin ? null : r.last?.note ?? null, acceptedRound: r.fin?.round ?? null, absorbed: fg?.fix?.absorbed, rounds: r.h})
-      if (r.fin) add(u, {accepted: [{col: g.col, rewrite: r.fin.rewrite, writer: r.fin.writer, judge: r.fin.judge, cause: g.cause}]})
-    }
-    for (const g of u.goalLevel) {
-      counts.goalLevel++
-      attempts.push({key: keyOf(u, g), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, cause: g.cause, kind: 'rewrite', outcome: 'goalLevel'})
-    }
-    for (const g of u.unjudged) {
-      counts.judgedOnly++
-      const fg = goalOf(u, k, g.sop), v = fg?.verdict ?? null, judge = v ? engineOfLabel(v.judge) ?? QWEN : null
-      const verdict = v?.verdict ?? 'incomplete'
-      counts[verdict === 'accepted' ? 'judgedAccepted' : verdict === 'rejected' ? 'judgedRejected' : 'judgedIncomplete']++
-      if (judge) counts.judges[judge] = (counts.judges[judge] ?? 0) + 1
-      // a goal judged here and rejected on some wires is rewritten in the same workflow (then counted with the rewrites)
-      const r = fg?.findings && verdict === 'rejected' ? rewriteOutcome(fg) : null
-      if (r) { counts.judgedRewritten++; tally(fg, r) }
-      attempts.push({key: keyOf(u, g), date, batch: name, run: meta.run, context: u.context, input: u.input, col: g.col, original: g.sop, kind: 'judge', outcome: verdict, judge, note: v?.note ?? null,
-        ...(r ? {rewriteOutcome: r.outcome, rewrite: r.fin?.rewrite ?? r.last?.rewrite ?? null, acceptedRound: r.fin?.round ?? null, rounds: r.h} : {})})
-      if (r?.fin) add(u, {accepted: [{col: g.col, rewrite: r.fin.rewrite, writer: r.fin.writer, judge: r.fin.judge, cause: v.note ?? v.grade}]})
-      else if (verdict !== 'incomplete') add(u, {judged: [{col: g.col, sop: g.sop, verdict, cause: v.note ?? v.grade, judge}]})
-    }
+    const o = rowOutcome(u, itemOf.get(rows[k]), counts, {date, batch: name, run: meta.run})
+    attempts.push(...o.attempts)
+    addChange(changes, u, o)
   })
   meta.store = {...counts, rowsChanged: DRY ? 0 : storeChanges(changes, {date}), dryRun: DRY, rowsThatWouldChange: [...changes.values()].reduce((s, m) => s + m.size, 0)}
   writeJsonl(join(dir, 'attempts.jsonl'), attempts)
@@ -268,8 +226,85 @@ export async function batch({limit = 10, root = SG_TRAIN, perCall = 10, client =
   return meta
 }
 
+/** The counts of rowOutcome. */
+export function newCounts(rounds = 2, rows = 0) {
+  return {rows, rewritten: 0, accepted: 0, acceptedByRound: Array(rounds + 1).fill(0), acceptedHard: 0, judgeCalls: 0, rejectedAgain: 0, incomplete: 0, failedChecks: 0, noAnswer: 0,
+    goalLevel: 0, judgedOnly: 0, judgedAccepted: 0, judgedRejected: 0, judgedIncomplete: 0, judgedRewritten: 0, checkedOut: 0, judges: {}, writers: {}, failedChecksBy: {}, queuedCauses: {}}
+}
+/** The rewrite outcome of a workflow goal: {outcome, fin, last, h}. */
+function rewriteOutcome(fg) {
+  const h = fg?.rounds ?? [], last = h.at(-1), fin = fg?.acceptedRound != null ? h.find(e => e.verdict === 'accepted' && e.round === fg.acceptedRound) ?? h.find(e => e.verdict === 'accepted') : null
+  const outcome = fin ? 'accepted' : last && fg.problem == null ? (last.verdict === 'rejected' ? 'rejectedAgain' : 'notJudged') : fg?.problem ?? 'noAnswer'
+  return {outcome, fin, last, h}
+}
+const causeKey = note => String(note ?? 'none').replace(/«[^»]*»/gu, '').replace(/^\S+:\s*/u, '').trim().split(/\s+/u)[0] || 'none'
+function tally(counts, fg, {outcome, fin, last, h}) {
+  counts.judgeCalls += h.length
+  if (h.length) counts.rewritten++
+  const k = outcome === 'accepted' ? 'accepted' : outcome === 'rejectedAgain' ? 'rejectedAgain' : outcome === 'notJudged' ? 'incomplete' : outcome === 'noAnswer' ? 'noAnswer' : 'failedChecks'
+  counts[k]++
+  if (k === 'failedChecks') counts.failedChecksBy[outcome] = (counts.failedChecksBy[outcome] ?? 0) + 1
+  if (k !== 'accepted') { const c = k === 'rejectedAgain' ? 'judge: ' + causeKey(last?.note) : k === 'failedChecks' ? 'check: ' + outcome : k; counts.queuedCauses[c] = (counts.queuedCauses[c] ?? 0) + 1 }
+  for (const e of h) { if (e.writer) counts.writers[e.writer] = (counts.writers[e.writer] ?? 0) + 1; if (e.judge) counts.judges[e.judge] = (counts.judges[e.judge] ?? 0) + 1 }
+  if (fin) { if (fin.round === 'hard') counts.acceptedHard++; else counts.acceptedByRound[fin.round]++ }
+}
+/**
+ * The outcome of one unit (a row of unitOf) after its workflow item (flow/engine.mjs; null: the workflow did not run it):
+ * {attempts, accepted, judged} (accepted and judged: applyToRow's changes). counts: newCounts(), updated.
+ */
+export function rowOutcome(u, item, counts, {date, batch, run}) {
+  const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
+  const goalOf = sop => item?.goals.find(g => g.core === coreOf(sop)) ?? null
+  const out = {attempts: [], accepted: [], judged: []}
+  const base = g => ({key: keyOf(u, g), date, batch, run, context: u.context, input: u.input, col: g.col, original: g.sop})
+  const rewrite = (g, fg, cause, extra = {}) => {
+    const r = rewriteOutcome(fg)
+    tally(counts, fg, r)
+    out.attempts.push({...base(g), cause, kind: 'rewrite', rewrite: r.fin?.rewrite ?? r.last?.rewrite ?? fg?.lastRewrite ?? null, writer: r.fin?.writer ?? r.last?.writer ?? null,
+      outcome: r.outcome, judge: r.fin?.judge ?? r.last?.judge ?? null, note: r.fin ? null : r.last?.note ?? null, acceptedRound: r.fin?.round ?? null, absorbed: fg?.fix?.absorbed, rounds: r.h, ...extra})
+    if (r.fin) out.accepted.push({col: g.col, rewrite: r.fin.rewrite, writer: r.fin.writer, judge: r.fin.judge, cause})
+    return r
+  }
+  for (const g of u.rejected) rewrite(g, goalOf(g.sop), g.cause)
+  for (const g of u.goalLevel) {
+    counts.goalLevel++
+    counts.queuedCauses['goal-level'] = (counts.queuedCauses['goal-level'] ?? 0) + 1
+    out.attempts.push({...base(g), cause: g.cause, kind: 'rewrite', outcome: 'goalLevel'})
+  }
+  for (const g of u.unjudged) {
+    counts.judgedOnly++
+    const fg = goalOf(g.sop)
+    // a goal the program checks found wrong before any judge call: rewritten like a rejected one
+    if (fg?.checkedOut) { counts.checkedOut++; rewrite(g, fg, fg.preset); continue }
+    const v = fg?.verdict ?? null, judge = v ? engineOfLabel(v.judge) ?? QWEN : null
+    const verdict = v?.verdict ?? 'incomplete'
+    counts[verdict === 'accepted' ? 'judgedAccepted' : verdict === 'rejected' ? 'judgedRejected' : 'judgedIncomplete']++
+    if (judge) counts.judges[judge] = (counts.judges[judge] ?? 0) + 1
+    // a goal judged here and rejected on some wires is rewritten in the same workflow (then counted with the rewrites)
+    if (fg?.findings && verdict === 'rejected') {
+      counts.judgedRewritten++
+      const r = rewriteOutcome(fg)
+      tally(counts, fg, r)
+      out.attempts.push({...base(g), kind: 'judge', outcome: verdict, judge, note: v?.note ?? null, rewriteOutcome: r.outcome, rewrite: r.fin?.rewrite ?? r.last?.rewrite ?? null, acceptedRound: r.fin?.round ?? null, rounds: r.h})
+      if (r.fin) { out.accepted.push({col: g.col, rewrite: r.fin.rewrite, writer: r.fin.writer, judge: r.fin.judge, cause: v.note ?? v.grade}); continue }
+    } else {
+      if (verdict === 'rejected') counts.queuedCauses['judge: ' + causeKey(v?.note)] = (counts.queuedCauses['judge: ' + causeKey(v?.note)] ?? 0) + 1
+      out.attempts.push({...base(g), kind: 'judge', outcome: verdict, judge, note: v?.note ?? null})
+    }
+    if (verdict !== 'incomplete') out.judged.push({col: g.col, sop: g.sop, verdict, cause: v.note ?? v.grade, judge})
+  }
+  return out
+}
+/** Adds a row's changes (rowOutcome) to changes: Map(file -> Map(textKey -> {accepted, judged})). */
+export function addChange(changes, u, o) {
+  if (!o.accepted.length && !o.judged.length) return
+  if (!changes.has(u.file)) changes.set(u.file, new Map())
+  const m = changes.get(u.file), k = textKey(u.context, u.input), e = m.get(k) ?? {accepted: [], judged: []}
+  e.accepted.push(...o.accepted); e.judged.push(...o.judged); m.set(k, e)
+}
+
 /** queue.json: every goal whose newest attempt did not end accepted (judged-only goals that were judged are not queued). */
-function writeQueue() {
+export function writeQueue() {
   const by = new Map()
   for (const a of jsonl(join(WORK, 'attempts.jsonl'))) { if (!by.has(a.key)) by.set(a.key, []); by.get(a.key).push(a) }
   const queue = [...by.values()].filter(list => { const last = list.at(-1); return last.kind === 'rewrite' ? last.outcome !== 'accepted' : last.outcome === 'incomplete' })

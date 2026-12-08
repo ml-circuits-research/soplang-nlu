@@ -32,12 +32,13 @@ const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
  * Every answer is noted with the engine that answered (engine-tracker.mjs; client.tracker.of(answer, item)): the transport
  * copies x-pworker-upstream into the answer's body. Under node --test the library's own transport is kept (it never
  * reaches a real server there). Retries: the library's phases call with waitForCapacity (up to 8 tries on 5xx). */
-export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = engineTracker()} = {}) {
+export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = engineTracker(), job = process.env.PWORKER_JOB ?? null} = {}) {
   const add = o => virtualModel({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}})
   const wrap = c => ({...c, chat: o => c.chat(add(o)), json: o => c.json(add(o)), with: t => wrap(c.with(t))})
   const transport = process.env.NODE_TEST_CONTEXT && !process.env.PWORKER_URL ? {} :   // a test reaches a model only through its own stub (PWORKER_URL)
     {fetchImpl: upstreamInBody(httpFetch), autostart: !process.env.NODE_TEST_CONTEXT && process.env.PWORKER_AUTOSTART !== '0'}
-  return withTracker(wrap(createPworkerClient({purpose, priority, client: 'train-flow', ...transport})), tracker)
+  // the tracker inside the virtual-model wrapper: it sees the virtual model each call asks for (calls per model)
+  return wrap(withTracker(createPworkerClient({purpose, priority, client: 'train-flow', ...(job ? {job} : {}), ...transport}), tracker))
 }
 /** The virtual model a workflow call asks for (llm-engine.mjs modelFor), by its phase's taskKind: goal-judge and ref-judge
  * -> judge (judge), goal-write -> writer (writer), ask -> fast (fast); the phase of tier medium-retry (sg-goal.md
@@ -68,7 +69,7 @@ export function batchingConfig(size, {affinity = false, cache = null, batched = 
   // cloud (owner 2026-12-08): the phases go to pworker's virtual models (judge, writer, writer-strong; virtualModel), whose
   // engines have large contexts: every model phase is batched, about 10 requests a call (size, default 10), no Qwen limits;
   // pworker runs several such calls at once per engine.
-  if (cloud) return {batching: Object.fromEntries(['small', 'medium', 'medium-retry', 'tiny'].map(t => [t, {enabled: true, maxItems: size ?? 10, maxInputChars: 2_000_000, maxWaitMs: 5000}])),
+  if (cloud) return {batching: Object.fromEntries(['small', 'medium', 'medium-retry', 'repair', 'hard', 'tiny'].map(t => [t, {enabled: true, maxItems: size ?? 10, maxInputChars: 2_000_000, maxWaitMs: 5000}])),
     taskExecution: {...(cache ? {request: {cache}} : {})}}
   // Client-side configuration of this worker only (the pworker home configuration is not touched): the tiers' model and its
   // limits (llama-server: 16 slots of 16384 tokens), so a batch is bounded by tokens and pworker's calibration picks the size;
@@ -87,9 +88,12 @@ export function batchingConfig(size, {affinity = false, cache = null, batched = 
 export class Flow {
   /** rounds: repair rounds after a judge rejects a rewrite (the writer gets the judge's findings per wire; owner 2026-12-08);
    * cloud: batching for the virtual models (batchingConfig); client: a model client (tests); rewriteIncomplete: false keeps a goal the
-   * judge accepted even when the completeness check finds gaps (rewrite-rejected.mjs: only rejected goals are rewritten). */
-  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null, batched = undefined, rounds = 2, cloud = false, client = null, rewriteIncomplete = true} = {}) {
-    Object.assign(this, {run, source, dir, dryRun, rounds, rewriteIncomplete})
+   * judge accepted even when the completeness check finds gaps (rewrite-rejected.mjs: only rejected goals are rewritten);
+   * reader: async row -> [goal circuits], for a row without circuits (phase begin, sg.read); onStore: called with each row's
+   * item when its workflow ends (phase store, sg.store); hard: a goal still rejected after the repair rounds goes once to
+   * the hard-case judge (virtual model judge-strong). */
+  constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null, batched = undefined, rounds = 2, cloud = false, client = null, rewriteIncomplete = true, reader = null, onStore = null, hard = true} = {}) {
+    Object.assign(this, {run, source, dir, dryRun, rounds, rewriteIncomplete, reader, onStore, hard})
     this.client = client ? withTracker(client) : flowClient({priority}); this.priority = priority
     this.engine = (answer, item) => this.client.tracker.of(answer, item)
     this.items = new Map()
@@ -101,7 +105,7 @@ export class Flow {
       judged: {accepted: 0, rejected: 0, unjudged: 0, stored: 0},
       fixes: {refs: {rejected: 0, asked: 0, qwenAnswered: 0, qwenAgree: 0, sameAsRules: 0, confirmed: 0, byClass: {}, alreadyStored: 0},
         goals: {toRewrite: 0, incompleteAccepted: 0, goalLevel: 0, answered: 0, formRetried: 0, formBad: 0, incomplete: 0, unchanged: 0, typeChanged: 0, case30: 0, dropped: 0, formOk: 0, withInferred: 0, inferredRoles: 0, noAnswer: 0, judged: 0, accepted: 0,
-        acceptedByRound: Array(rounds + 1).fill(0), repairs: 0}}}
+        acceptedByRound: Array(rounds + 1).fill(0), repairs: 0, checkedOut: 0, hardJudged: 0, hardAccepted: 0}}, wiresJudged: 0, readRows: 0, stored: 0}
     writePrompts(PROMPTS)
     this.ready = (async () => {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
@@ -149,24 +153,13 @@ export class Flow {
     const ids = []
     const opts = {currentWorkingDirectory: PROMPTS}, tags = kind => ({tags: {purpose: PURPOSE[kind], priority: this.priority}})
     for (const row of rows) {
-      // goals of the row: one task
-      const seen = new Set(), goals = []
-      // row.rejected: goals already rejected by another judge ({sop, cause}): rewritten without judging (rewrite-rejected.mjs)
-      const preset = new Map((row.rejected ?? []).map(x => [x.sop, x.cause]))
-      for (const sop of [...(row.goals ?? []), ...preset.keys()]) {
-        const core = coreOf(sop); if (!core || seen.has(core)) continue
-        seen.add(core); goals.push({sop, core, ids: ownIds(sop), ...(preset.has(sop) ? {preset: preset.get(sop)} : {})})
-      }
-      if (goals.length) {
+      // goals of the row: one task; its first phase (begin, sg.read) reads the row when it has no circuits, runs the program
+      // checks and builds the judge's request
+      if (row.goals?.length || row.rejected?.length || this.reader) {
         const id = `row${this.items.size}`
-        const ask = goals.filter(g => g.ids.length && !g.preset && !this.stored(row, g.sop))
-        const it = {kind: 'row', row, goals, ask}
-        this.items.set(id, it)
-        this.counts.rows++; this.counts.goals += goals.length
-        const state = {item: id, judgeItem: judgeItem(row, ask.map(g => ({goal: g.sop, ids: g.ids}))), ids: ask.map(g => g.ids), ...this.gold(row, ask)}
-        it.sent = {judge: state.judgeItem}
-        if (!ask.length) { this.counts.resumed.rows++; ids.push(this.worker.enqueue(this.tasks.goal, {}, {id, ...opts, ...tags('goal'), checkpoint: {phase: 'recordJudge', state: {...state, judgeAnswer: ''}, steps: 0}})) }
-        else ids.push(this.worker.enqueue(this.tasks.goal, state, {id, ...opts, ...tags('goal')}))
+        this.items.set(id, {kind: 'row', row, goals: [], ask: []})
+        this.counts.rows++
+        ids.push(this.worker.enqueue(this.tasks.goal, {item: id}, {id, ...opts, ...tags('goal')}))
       }
       for (const d of row.decisions ?? []) {
         if (!['reference', 'definite', 'one-anaphora', 'fragment'].includes(d.kind) || (d.kind === 'fragment' && !d.count) || !d.piece || !row.pieces?.includes(d.piece)) continue
@@ -239,13 +232,86 @@ export class Flow {
     const it = this.items.get(args.item)
     if (!it) throw new Error(`unknown item ${args.item}`)
     switch (op) {
+      case 'sg.read': return this.read(it)
       case 'sg.record-judge': return this.recordJudge(it, args.answer)
+      case 'sg.record-hard': return this.recordHard(it, args.answer)
+      case 'sg.store': return this.store(it)
       case 'sg.check': return this.check(it, Number(args.attempt), args.answer)
       case 'sg.record-rewrite': return this.recordRewrite(it, args.answer)
       case 'sg.record-probe': return this.recordProbe(it, args.where, args.right)
       case 'sg.ref-fix': return this.refFix(it, args.forward, args.reverse)
       default: throw new Error(`unknown host operation ${op}`)
     }
+  }
+
+  /** Phase begin: the row's goals (read by `reader` when the row has none), the program checks on goals not judged yet (a
+   * failing goal goes to rewrite without a judge call, with the findings), the judge's request. */
+  async read(it) {
+    const {row} = it
+    if (!row.goals?.length && !row.rejected?.length && this.reader) {
+      row.goals = await this.reader(row) ?? []
+      this.counts.readRows++
+    }
+    const seen = new Set(), goals = []
+    // row.rejected: goals already rejected by another judge ({sop, cause}): rewritten without judging (rewrite-rejected.mjs)
+    const preset = new Map((row.rejected ?? []).map(x => [x.sop, x.cause]))
+    for (const sop of [...(row.goals ?? []), ...preset.keys()]) {
+      const core = coreOf(sop); if (!core || seen.has(core)) continue
+      seen.add(core); goals.push({sop, core, ids: ownIds(sop), ...(preset.has(sop) ? {preset: preset.get(sop)} : {})})
+    }
+    it.goals = goals
+    this.counts.goals += goals.length
+    for (const g of goals) {
+      if (g.preset || !g.ids.length || this.stored(row, g.sop)) continue
+      // the form check (not completeness: an incomplete goal is the judge's to weigh), case 30, dropped content words
+      const form = formFindings(g.sop), c30 = form.length ? null : case30Finding(row.context, row.input, g.sop)
+      const found = form.length ? form.map(f => typeof f === 'string' ? f : JSON.stringify(f)) : c30 ? [c30]
+        : [droppedFinding({context: row.context, input: row.input, ...this.rowGoals(it, g, g.sop), absorbed: []})].filter(Boolean)
+      if (found.length) { g.preset = found.join('; '); g.checkedOut = true; this.counts.fixes.goals.checkedOut++ }
+    }
+    it.ask = goals.filter(g => g.ids.length && !g.preset && !this.stored(row, g.sop))
+    const judge = judgeItem(row, it.ask.map(g => ({goal: g.sop, ids: g.ids})))
+    it.sent = {judge}
+    if (!it.ask.length) { this.counts.resumed.rows++; return {askCount: 0} }
+    return {askCount: it.ask.length, judgeItem: judge, ids: it.ask.map(g => g.ids), ...this.gold(row, it.ask)}
+  }
+
+  /** The request of hardJudge for the goals still rejected after the repair rounds (their newest rewrite), or {}. */
+  hardRequest(it) {
+    const set = (it.hardPending ?? []).splice(0)
+    if (!set.length) return {}
+    it.hardSet = set.map(g => ({g, goal: g.rounds.at(-1).rewrite})).map(x => ({...x, ids: ownIds(x.goal)})).filter(x => x.ids.length)
+    if (!it.hardSet.length) return {}
+    const item = judgeItem(it.row, it.hardSet.map(x => ({goal: x.goal, ids: x.ids})))
+    it.sent = {...(it.sent ?? {}), hard: item}
+    return {hardCount: it.hardSet.length, hardItem: item, hardIds: it.hardSet.map(x => x.ids)}
+  }
+
+  /** Phase recordHard: the hard-case judge's verdicts; an accepted rewrite becomes the goal's accepted rewrite. */
+  recordHard(it, answer) {
+    const c = this.counts.fixes.goals, parsed = parseJudge(answer, it.hardSet.map(x => x.ids)), judge = this.engine(answer, it.sent?.hard)
+    let accepted = 0
+    it.hardSet.forEach((x, k) => {
+      const v = parsed?.[k]
+      if (!v) return
+      const rec = goalRecord({context: it.row.context, input: it.row.input, goal: x.goal, ...v}, this.metaBy(judge, {source: `${this.source} hard-case judge`}))
+      this.write([rec])
+      this.counts.wiresJudged += x.ids.length
+      c.hardJudged++
+      x.g.rounds.push({round: 'hard', rewrite: x.goal, writer: x.g.rounds.at(-1).writer, verdict: rec.verdict, judge: engineOfLabel(rec.judge) ?? QWEN, note: rec.note})
+      x.g.rewriteVerdict = rec
+      if (rec.verdict === 'accepted') { accepted++; c.hardAccepted++; x.g.acceptedRound = 'hard' }
+    })
+    return {judged: it.hardSet.length, accepted}
+  }
+
+  /** Phase store: the row's outcome to the caller (onStore), once. */
+  async store(it) {
+    if (it.storedOnce) return {goals: it.goals.length}
+    it.storedOnce = true
+    this.counts.stored++
+    await this.onStore?.(it)
+    return {goals: it.goals.length}
   }
 
   recordJudge(it, answer) {
@@ -257,7 +323,7 @@ export class Flow {
       g.round = 0; g.rounds = []
       if (g.preset) {
         fx.toRewrite++
-        g.findings = [`${g.preset} (${/case 30/u.test(g.preset) ? 'program check' : 'DeepSeek judge'})`, ...completeness(g.sop, {all: true}).map(gapLine)]
+        g.findings = [`${g.preset} (${g.checkedOut || /case 30/u.test(g.preset) ? 'program check' : 'DeepSeek judge'})`, ...completeness(g.sop, {all: true}).map(gapLine)]
         it.rewrite.push(g); continue
       }
       let rec = this.stored(row, g.sop)
@@ -268,6 +334,7 @@ export class Flow {
         if (!v) { c.unjudged++; g.verdict = null; continue }
         rec = goalRecord({context: row.context, input: row.input, goal: g.sop, ...v}, meta)
         this.write([rec])
+        this.counts.wiresJudged += g.ids.length
       }
       g.verdict = rec
       c[rec.verdict === 'accepted' ? 'accepted' : rec.verdict === 'rejected' ? 'rejected' : 'unjudged']++
@@ -289,9 +356,18 @@ export class Flow {
 
   /** The rewrites that passed the checks and have no verdict yet: the request of judgeRewrite. */
   toJudge(it) {
-    const todo = it.passed.filter(g => { const r = this.stored(it.row, g.rewriteText); if (r) { g.rewriteVerdict = r; return false } return true })
+    // a rewrite already judged (the same circuit written again) keeps its verdict; a rejected one goes to the hard-case judge
+    const todo = it.passed.filter(g => {
+      const r = this.stored(it.row, g.rewriteText); if (!r) return true
+      g.rewriteVerdict = r
+      if (r.verdict === 'rejected' && this.hard && !(g.rounds ?? []).some(e => e.round === 'hard')) {
+        ;(g.rounds ??= []).push({round: g.round ?? 0, rewrite: g.rewriteText, writer: g.fix?.engine ?? null, verdict: r.verdict, judge: engineOfLabel(r.judge) ?? QWEN, note: r.note, stored: true})
+        ;(it.hardPending ??= []).push(g)
+      }
+      return false
+    })
     it.judgeSet = todo.map(g => ({...g, rwIds: ownIds(g.rewriteText)})).filter(g => g.rwIds.length)
-    if (!it.judgeSet.length) return {judgeCount: 0}
+    if (!it.judgeSet.length) return {judgeCount: 0, ...this.hardRequest(it)}
     const item = judgeItem(it.row, it.judgeSet.map(g => ({goal: g.rewriteText, ids: g.rwIds})))
     it.sent = {...(it.sent ?? {}), judgeRewrite: item}
     return {judgeCount: it.judgeSet.length, judgeItem: item, ids: it.judgeSet.map(g => g.rwIds)}
@@ -370,6 +446,7 @@ export class Flow {
       this.write([rec])
       const orig = it.goals.find(x => x.core === g.core) ?? g
       orig.rewriteVerdict = rec
+      this.counts.wiresJudged += g.rwIds.length
       ;(orig.rounds ??= []).push({round: orig.round ?? 0, rewrite: g.rewriteText, writer: g.fix?.engine ?? null, verdict: rec.verdict, judge: engineOfLabel(rec.judge) ?? QWEN, note: rec.note})
       c.judged++
       if (rec.verdict === 'accepted') { accepted++; c.accepted++; c.acceptedByRound[orig.round ?? 0]++; orig.acceptedRound = orig.round ?? 0 }
@@ -379,6 +456,7 @@ export class Flow {
         orig.retryInfo = {rewrite: g.rewriteText, form: [...findingsOf({first: rec}), ...(rec.goal_ok === false ? [`GOAL wrong ${rec.goal_cause ?? 'other'} (the judge: the goal as a whole)`] : [])], label: "the judge's findings on it (fix exactly these wires; keep the wires the judge did not name)"}
         repair.push(orig)
       }
+      else if (rec.verdict === 'rejected' && this.hard) (it.hardPending ??= []).push(orig)
     })
     if (repair.length) {
       c.repairs += repair.length
@@ -387,7 +465,7 @@ export class Flow {
       it.sent = {...(it.sent ?? {}), rewrite: item}
       return {judged: it.judgeSet.length, accepted, repairCount: repair.length, repairItem: item}
     }
-    return {judged: it.judgeSet.length, accepted}
+    return {judged: it.judgeSet.length, accepted, ...this.hardRequest(it)}
   }
 
   recordProbe(it, whereAnswer, rightAnswer) {

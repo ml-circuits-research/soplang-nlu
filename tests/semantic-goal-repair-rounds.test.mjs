@@ -23,11 +23,12 @@ const DROPS = '@g1 semantic-goal.info concept="pull" tense=present aspect=perfec
 const NOQ = '@g1 semantic-goal.info concept="pull" tense=present aspect=perfect agent=user theme=$i1 time="already"\n@i1 semantic-goal.info concept="ratio" property="turnover" topic="inventory"'
 const RIGHT = NOQ.replace('property="turnover"', 'property="turnover" quantity=several')
 
-// writer: drops "turnover" (caught by the program check); writer-strong: first without the plural (judge rejects), then right
-let strong = 0
+// writer: drops "turnover" (caught by the program check), then, in the repair round, right; writer-strong (the bounce):
+// without the plural (the judge rejects it)
+let writes = 0
 const fake = await fakePworker(({model, prompt}) => {
-  if (model === 'writer') return {content: JSON.stringify({1: DROPS}), upstream: 'devin-flash'}
-  if (model === 'writer-strong') return {content: JSON.stringify({1: strong++ === 0 ? NOQ : RIGHT}), upstream: 'devin-swe2'}
+  if (model === 'writer') return {content: JSON.stringify({1: writes++ === 0 ? DROPS : RIGHT}), upstream: 'devin-flash'}
+  if (model === 'writer-strong') return {content: JSON.stringify({1: NOQ}), upstream: 'devin-swe2'}
   return {content: judgeLine(prompt, (goal, id) => id === 'i1' && !goal.includes('quantity=several') ? 'missing' : null), upstream: 'devin-swe2'}
 })
 const seen = fake.seen
@@ -45,8 +46,8 @@ writeFileSync(file, [cols.join(','), ['', INPUT, ORIG, 'qwen-write', 'qwen4-35b-
 test('a dropped word goes back before judging; a judge rejection gets a repair round; accepted in round 1', async () => {
   const meta = await R.batch({limit: 10, root})
   // round 0: writer (drops "turnover"), bounced to writer-strong with the dropped word, judged and rejected;
-  // round 1: writer-strong with the judge's finding, judged and accepted
-  assert.deepEqual(seen.map(s => s.model), ['writer', 'writer-strong', 'judge', 'writer-strong', 'judge'])
+  // round 1 (repair): writer with the judge's cause on the wrong wire, judged and accepted
+  assert.deepEqual(seen.map(s => s.model), ['writer', 'writer-strong', 'judge', 'writer', 'judge'])
   assert.match(seen[1].prompt, /content words dropped: «turnover»/u)
   assert.match(seen[3].prompt, /your earlier rewrite:\n[^\n]*\n[^\n]*property="turnover" topic/u)
   assert.match(seen[3].prompt, /judge's findings on it[^\n]*i1 wrong missing/u)
