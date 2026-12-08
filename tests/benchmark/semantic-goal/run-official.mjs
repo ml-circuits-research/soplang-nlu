@@ -3,10 +3,10 @@
 // user texts, reads them, judges the goal circuits of the rules for plausibility, and saves the accepted ones in the
 // dataset, so that the next run matches them exactly with no LLM. After a few run -> judge -> publish rounds the
 // evaluation is correct. Same structure as the syntax official v4 (tests/benchmark/syntax/official/run-v4.mjs).
-//   node tests/benchmark/semantic-goal/run-official.mjs <step> [--seed S] [--date D] [--run dir] [--max-usd 5]
+//   node tests/benchmark/semantic-goal/run-official.mjs <step> [--pool fresh|old] [--seed S] [--date D] [--run dir] [--max-usd 5]
 // Steps (each can be run again; it keeps what exists):
-//   prepare  the pool (below), a draw of SOP_SG_SHARE (default 0.1) of it with a new seed (random when --seed is not
-//            given) -> draw.jsonl, build.json
+//   prepare  the pool (below; --pool, default fresh), a draw of SOP_SG_SHARE (default 0.1) of it with a new seed (random
+//            when --seed is not given) -> draw.jsonl, build.json (which records the pool: the later steps read it there)
 //   read     syntax by brainVSS (its own installed model, $SOP_NLU_LOCAL_DATA/brainvss/model/current, unless
 //            SOP_NLU_BRAINVSS_MODEL), 4 CPU processes (run-baseline.mjs read); the readings are kept per model in
 //            $SOP_NLU_LOCAL_DATA/semantic-goal/official/syntax/<model>/ and reused by every later run; then the rules
@@ -34,12 +34,20 @@
 //            (short, long, with context), the causes of the rejected wires -> results.json
 //   publish  every goal circuit of the drawn rows whose final verdict in the store is accepted and which is no label
 //            of its row yet is added to the column `accepted_goals` (JSON list of circuits) of its row in
-//            webmeet-dataset/semantic-goal/eval/<source>/ (a real turn of the syntax pool that has no row yet gets a new
-//            row there, column origin = official-eval). All of these rows are evaluation only. -> published.json.
+//            webmeet-dataset/semantic-goal/eval/<source>/, or eval/fresh/<source>/ for the fresh pool (old pool: a real
+//            turn of the syntax pool that has no row yet gets a new row there, column origin = official-eval). All of these
+//            rows are evaluation only. -> published.json.
 //            Check and commit the dataset after it.
 //   report   README.md of the run; text after the line <!-- notes --> is kept when it is written again
 //   all      prepare, read, judge, score, publish, report
-// The pool (evaluation only, never used for training), by (context, input), the first home kept:
+// The pools (evaluation only, never used for training), by (context, input), the first home kept:
+// --pool fresh (the default since 2026-12-08): the rows of webmeet-dataset/semantic-goal/eval/fresh/<source>/*.csv, about
+//   3,000 real user turns that never reached any of our data (WildChat-4.8M 2025 shards, Chatbot Arena 140k prompts,
+//   HH-RLHF test files; checked against all our data by exact text and word 3-gram Jaccard >= 0.6; fresh-pool.mjs, the
+//   folder's README.md), with the earlier user turns of their conversation as context. Run folder
+//   <date>-semantic-goal-official-fresh-s<seed>.
+// --pool old (the pool before 2026-12-08, for comparisons; folder <date>-semantic-goal-official-s<seed>): most of its
+//   texts had reached training indirectly (soplang-nlu docs/semantic-goal/README.md, "Fresh evaluation pool"):
 //   1. the rows of webmeet-dataset/semantic-goal/eval/<source>/*.csv with origin benchmark-1 (100 rows with written
 //      and judged labels);
 //   2. the rows there with origin real-pending-eval (held-out real sessions, oasst2 with context);
@@ -68,6 +76,8 @@ const packageRoot = resolve(here, '../../..'), results = join(RUNS)
 const sgRoot = SG_ROOT
 const REAL_POOL = REAL_TURNS
 const SOURCES = ['wildchat', 'mtbench', 'ifeval', 'ifeval-transfer', 'oasst2', 'gsm8k']
+const FRESH = join(SG_EVAL, 'fresh')
+const isFresh = f => relative(SG_EVAL, f).split(/[\\/]/u)[0] === 'fresh'
 const SHARE = Number(process.env.SOP_SG_SHARE ?? 0.1)
 const PARTS = 4
 const B = here
@@ -82,7 +92,7 @@ const args = process.argv.slice(2), named = {}, words = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else words.push(args[i]) }
 const step = words[0]
 if (!['prepare', 'read', 'judge', 'score', 'publish', 'report', 'all'].includes(step)) {
-  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--seed S] [--date D] [--run dir] [--max-usd 5] [--hints hints.pt [--hint-mode with|alone]]')
+  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--pool fresh|old] [--seed S] [--date D] [--run dir] [--max-usd 5] [--hints hints.pt [--hint-mode with|alone]]')
   process.exit(2)
 }
 const log = (...a) => console.log(...a)
@@ -94,13 +104,16 @@ const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 const pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null
 const shortKey = (context, input, core) => createHash('sha256').update(JSON.stringify([context ?? '', input, core])).digest('hex').slice(0, 16)
 
-// ---- the run folder: --run, else $SOP_NLU_RUNS/<date>-semantic-goal-official-s<seed>
+// ---- the pool: --pool (prepare), else the one recorded in build.json; the run folder: --run, else
+// $SOP_NLU_RUNS/<date>-semantic-goal-official[-fresh]-s<seed>
+const POOL_ARG = named.pool ?? 'fresh'
+if (!['fresh', 'old'].includes(POOL_ARG)) { console.error('--pool must be fresh or old'); process.exit(2) }
 let runDir = named.run ? resolve(named.run) : null
 if (!runDir) {
   let seed = named.seed
   if (!seed && (step === 'prepare' || step === 'all')) seed = String(randomInt(1, 1e9))
   if (!seed) { console.error('Give --run <dir> or --seed <s>'); process.exit(2) }
-  runDir = join(results, `${named.date ?? new Date().toISOString().slice(0, 10)}-semantic-goal-official-s${seed}`)
+  runDir = join(results, `${named.date ?? new Date().toISOString().slice(0, 10)}-semantic-goal-official${POOL_ARG === 'fresh' ? '-fresh' : ''}-s${seed}`)
 }
 const runName = basename(runDir), local = join(LOCAL_DATA, 'semantic-goal/official', runName)
 mkdirSync(runDir, {recursive: true}); mkdirSync(local, {recursive: true})
@@ -131,8 +144,11 @@ function labelsOf(home) {
   return out
 }
 
+/** The pool of the run: the one recorded in build.json, else --pool. */
+const poolOf = () => { const p = readJson(join(runDir, 'build.json'))?.pool; return typeof p === 'string' ? p : p === undefined ? POOL_ARG : 'old' }   // a number: a run of before 2026-12-08
+
 // ---- prepare
-function poolRows() {
+function poolRows(which) {
   const training = new Set(csvFiles(SG_TRAIN).flatMap(f => {
     const t = readTable(f), ii = t.header.indexOf('input'); return ii < 0 ? [] : t.rows.map(r => (r[ii] ?? '').trim())
   }))
@@ -147,9 +163,14 @@ function poolRows() {
     pool.push({key: rowKey(r.context, r.input), part, kind: r.context.trim() ? 'context' : words >= 100 ? 'long' : 'short', home: r.home ?? null,
       source: r.source, source_id: String(r.source_id ?? ''), words, context: r.context, input: r.input})
   }
+  if (which === 'fresh') {
+    for (const f of csvFiles(FRESH)) { const t = readTable(f), at = n => t.header.indexOf(n)
+      for (const r of t.rows) add({context: r[at('context')], input: r[at('input')], source: basename(dirname(f)), source_id: r[at('source_id')], home: relative(sgRoot, f)}, 'fresh') }
+    return {pool, left}
+  }
   // the eval pool rows: those written as benchmark-1 first, then those taken from the real turns (column `origin`);
   // rows with origin official-eval come again below, as real turns
-  const evalRows = csvFiles(SG_EVAL).flatMap(f => { const t = readTable(f), at = n => t.header.indexOf(n)
+  const evalRows = csvFiles(SG_EVAL).filter(f => !isFresh(f)).flatMap(f => { const t = readTable(f), at = n => t.header.indexOf(n)
     return t.rows.map(r => ({context: r[at('context')], input: r[at('input')], source: basename(dirname(f)), source_id: r[at('source_id')], origin: r[at('origin')], home: relative(sgRoot, f)})) })
   for (const origin of ['benchmark-1', 'real-pending-eval']) for (const r of evalRows) if (r.origin === origin) add(r, origin)
   const turns = jsonl(REAL_POOL), first = new Map(turns.filter(t => t.turn === 1).map(t => [t.source + '\0' + t.source_id, t.text]))
@@ -165,11 +186,12 @@ function prepare() {
   if (existsSync(join(runDir, 'build.json'))) { log(`prepare: ${runName} exists, kept`); return }
   const seed = Number(/-s(\d+)$/u.exec(runName)?.[1] ?? named.seed)
   if (!Number.isFinite(seed)) throw Error('prepare: the run folder must end in -s<seed>')
-  const {pool, left} = poolRows()
+  const which = POOL_ARG, {pool, left} = poolRows(which)
+  if (!pool.length) throw Error(`prepare: the ${which} pool is empty`)
   const draw = drawShare(pool.map(r => ({...r, text: textKey(r.context, r.input)})), SHARE, `semantic-goal-official\0${seed}`).map(({text, ...r}) => r)
   writeFileSync(join(runDir, 'draw.jsonl'), draw.map(r => JSON.stringify(r)).join('\n') + '\n')
   const count = (rows, f) => rows.reduce((o, r) => (o[f(r)] = (o[f(r)] ?? 0) + 1, o), {})
-  const build = {seed, share: SHARE, pool: pool.length, poolByPart: count(pool, r => r.part), poolByKind: count(pool, r => r.kind), leftOut: left,
+  const build = {seed, share: SHARE, pool: which, poolRows: pool.length, poolByPart: count(pool, r => r.part), poolByKind: count(pool, r => r.kind), leftOut: left,
     drawn: draw.length, drawnByPart: count(draw, r => r.part), drawnByKind: count(draw, r => r.kind), drawnBySource: count(draw, r => r.source)}
   writeJson(join(runDir, 'build.json'), build)
   log('prepare: ' + JSON.stringify(build))
@@ -419,6 +441,7 @@ function publish() {
   for (const [k, list] of accepted) {
     const r = draw.get(k)
     let h = home.get(k)
+    if (!h && poolOf() === 'fresh') throw Error(`publish: a drawn row of the fresh pool has no home: ${r.input.slice(0, 80)}`)
     if (!h) {   // a real turn of the syntax pool with no row yet: a new row of eval/<source>/ with origin official-eval
       const dir = join(SG_EVAL, r.source), files = csvFiles(dir)
       let t = files.length ? tableOf(loaded.get(files.at(-1)) ?? readTable(files.at(-1))) : null
@@ -458,7 +481,7 @@ function report() {
   L.push(`[Home](../../docs/README.md) › [Semantic-goal layer](../../docs/semantic-goal/README.md) › Official semantic-goal benchmark, seed ${b.seed}`, '',
     `# Official semantic-goal benchmark, seed ${b.seed} (${runName.slice(0, 10)})`, '',
     `This page: one run of the official semantic-goal benchmark: a fresh random ${Math.round(b.share * 100)}% of the held-out real texts, read by brainVSS syntax and the rules (\`goal-rules\`, hints off), every goal circuit judged for plausibility, the accepted ones saved in the dataset. Kind: Reference (measurement record). How it works: [docs/semantic-goal, official benchmark](../../docs/semantic-goal/README.md#official-semantic-goal-benchmark).`, '',
-    `**Draw.** ${n(b.drawn)} of the ${n(b.pool)} rows of the pool (${Object.entries(b.poolByPart).map(([k, v]) => `${k} ${n(v)}`).join(', ')}). Drawn: ${Object.entries(b.drawnByPart).map(([k, v]) => `${k} ${v}`).join(', ')}; by kind ${Object.entries(b.drawnByKind).map(([k, v]) => `${k} ${v}`).join(', ')}.`, '',
+    `**Draw.** ${n(b.drawn)} of the ${n(b.poolRows ?? b.pool)} rows of the ${poolOf() === 'fresh' ? 'fresh pool (semantic-goal/eval/fresh: texts that never reached any of our data)' : 'old pool'} (${Object.entries(b.poolByPart).map(([k, v]) => `${k} ${n(v)}`).join(', ')}). Drawn: ${Object.entries(b.drawnByPart).map(([k, v]) => `${k} ${v}`).join(', ')}; by kind ${Object.entries(b.drawnByKind).map(([k, v]) => `${k} ${v}`).join(', ')}.`, '',
     '## Results', '', ...head(['Measure', 'All', 'Short', 'Long', 'With context']))
   const K = res.byKind, cols = o => [res.all, K.short, K.long, K.context].map(o)
   L.push(`| Rows | ${res.rows} | ` + ['short', 'long', 'context'].map(k => b.drawnByKind[k] ?? 0).join(' | ') + ' |')

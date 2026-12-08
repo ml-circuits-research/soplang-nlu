@@ -32,10 +32,24 @@ function stringsOf(x, out) {
   else if (x && typeof x === 'object') for (const y of Object.values(x)) stringsOf(y, out)
 }
 
-/** @param cache a JSON file for the normalised strings (rebuilt when missing) */
+/** What the cache depends on: every file of the dataset's eval folders (path, size, time) and the names of the held-out
+ * run folders (a new run folder rebuilds it; files written later inside a run folder do not). */
+function fingerprint() {
+  const {dirs, files: single} = heldOutPlaces(), h = createHash('sha256')
+  for (const d of dirs) {
+    if (d.startsWith(RUNS)) { h.update('run ' + d + '\n'); continue }
+    for (const f of files(d).sort()) { const s = statSync(f); h.update(`${f} ${s.size} ${Math.round(s.mtimeMs)}\n`) }
+  }
+  for (const f of single) h.update('file ' + f + '\n')
+  return h.digest('hex').slice(0, 16)
+}
+
+/** @param cache a JSON file for the normalised strings ({fingerprint, strings}; rebuilt when missing or when the
+ * held-out places changed: a cache that never refreshed missed the fresh pool of 2026-12-08) */
 export function loadEvalTexts(cache = join(LOCAL_DATA, 'cutter/from-circuits/eval-texts.json')) {
   let strings
-  if (existsSync(cache)) strings = JSON.parse(readFileSync(cache, 'utf8'))
+  const fp = fingerprint(), old = existsSync(cache) ? JSON.parse(readFileSync(cache, 'utf8')) : null
+  if (old && !Array.isArray(old) && old.fingerprint === fp) strings = old.strings
   else {
     const set = new Set()
     for (const d of evalDirs()) for (const f of files(d)) {
@@ -48,7 +62,7 @@ export function loadEvalTexts(cache = join(LOCAL_DATA, 'cutter/from-circuits/eva
       for (const x of out) { const n = norm(x); if (n) set.add(n) }
     }
     strings = [...set]
-    mkdirSync(dirname(cache), {recursive: true}); writeFileSync(cache, JSON.stringify(strings))
+    mkdirSync(dirname(cache), {recursive: true}); writeFileSync(cache, JSON.stringify({fingerprint: fp, strings}))
   }
   const whole = new Set(strings), sh = new Set()
   for (const s of strings) for (const h of shingles(s)) sh.add(h)
