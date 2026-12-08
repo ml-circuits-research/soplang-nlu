@@ -857,9 +857,11 @@ function relation(info, n, r) {
   // Rules stack (timekind): a thing the time class reads as a time ("this weekend", "a year", "2-3 years") is a time point
   // and a time value for the linking table (linking.sop: "for" + a time is the duration, "in"/"on" + a time the time).
   // physical: the time class reads it as a place or a physical thing ("on the cheek": a place, not the topic).
-  const timeByKind = !facts.person && !facts.name && timeKind(ctx, target)
+  // Only a common noun or a number read so (not a question word, a pronoun, the user or the assistant: "what is it about").
+  const commonThing = values.some(v => v.node && v.node.kind === 'thing' && (v.node.concept || get(v.node, 'quantity')?.num !== undefined) || v.word && !isClass(v.word, 'question') && !isClass(v.word, 'pronoun'))
+  const timeByKind = commonThing && !facts.person && !facts.name && timeKind(ctx, target)
   if (timeByKind) count(ctx.memory, 'timeKindLinked')
-  facts.physical = !timeByKind && physicalAt(ctx.part, headWordIndex(ctx, target))
+  facts.physical = commonThing && !facts.person && !facts.living && !timeByKind && physicalAt(ctx.part, headWordIndex(ctx, target))
   // Rules stack (forpurpose): "for" + a thing is the purpose only when the thing is an action word (a gerund or a word
   // used mostly as a verb: "for editing"); otherwise the row's first candidate (linking.sop condition thing_action).
   facts.thing_action = !stackOn('forpurpose') || actionWord(ctx, target)
@@ -1068,9 +1070,11 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n]) {
   // Rules stack (timekind): a thing the time class reads as a time ("this weekend", "a year", "2-3 years") is a time point
   // and a time value for the linking table (linking.sop: "for" + a time is the duration, "in"/"on" + a time the time).
   // physical: the time class reads it as a place or a physical thing ("on the cheek": a place, not the topic).
-  const timeByKind = !facts.person && !facts.name && timeKind(ctx, target)
+  // Only a common noun or a number read so (not a question word, a pronoun, the user or the assistant: "what is it about").
+  const commonThing = values.some(v => v.node && v.node.kind === 'thing' && (v.node.concept || get(v.node, 'quantity')?.num !== undefined) || v.word && !isClass(v.word, 'question') && !isClass(v.word, 'pronoun'))
+  const timeByKind = commonThing && !facts.person && !facts.name && timeKind(ctx, target)
   if (timeByKind) count(ctx.memory, 'timeKindLinked')
-  facts.physical = !timeByKind && physicalAt(ctx.part, headWordIndex(ctx, target))
+  facts.physical = commonThing && !facts.person && !facts.living && !timeByKind && physicalAt(ctx.part, headWordIndex(ctx, target))
   // Rules stack (forpurpose): "for" + a thing is the purpose only when the thing is an action word (a gerund or a word
   // used mostly as a verb: "for editing"); otherwise the row's first candidate (linking.sop condition thing_action).
   facts.thing_action = !stackOn('forpurpose') || actionWord(ctx, target)
