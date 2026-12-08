@@ -7,14 +7,16 @@
 // it) its ds_verdicts entry: `rejected` with the hash of the goal as the row holds it now -> rewritten; no entry (or one
 // for an older circuit) -> judged only. A goal rejected as a whole (cause "goal merged|split|none") is not rewritten (the
 // rewrite prompt keeps the goal; splitting needs another prompt): it is recorded in the queue with that reason.
-// Order: rows with a goal of a rare type (opinion, acknowledgement, declaration, constraint, commitment, profile) first,
-// then the rest; within each, by the SHA-256 of the input. --limit counts rows.
+// Order: rows with a goal of a rare type first, by their rarest type (RARE: opinion, acknowledgement, declaration,
+// constraint, commitment, profile, preference, suggestion, correction, intention), then the rest; within each, by the SHA-256 of the input. --limit counts rows.
 // Steps of a batch ($SOP_NLU_LOCAL_DATA/semantic-goal/rewrite-rejected/bNNNN/; an unfinished batch is continued first):
 //   rewrite  one call per row to the virtual model `writer` (llm-engine.mjs; SOP_LLM_MODEL_WRITER) with the prompt of
 //            fix-rejected.mjs goals mode: the session, the input, each rejected goal with DeepSeek's cause and the
 //            completeness findings; the checks of fix-rejected.mjs (schema checkCircuit, checkForm, completeness); rewrites
 //            failing them go once more, with the checker's findings, to `writer-strong`; then the final checks
-//            (rewriteProblem: form, completeness, unchanged, goal type changed with no type finding).
+//            (rewriteProblem: form, completeness, unchanged, goal type changed with no type finding; case30: the shown
+//            reply named by the unseen-reply stand-in, lib/train-filter.mjs shownReplyStandIns, checked before the retry
+//            too, so the writer gets the cause once more). A goal not judged that breaks case 30 is rewritten, not judged.
 //   judge    local-wire-judge.mjs wires (model `judge`, completeness on, the filter rules judge-rules-filter.md, as
 //            ds_verdicts) on every rewrite that passed and every goal not judged yet; run <date>-rewrite-rejected-bNNNN.
 //   store    (not with --dry-run) in the row itself, files re-read just before writing:
@@ -54,14 +56,15 @@ if (main) Object.assign(process.env, LLM_ENV)
 
 const {readCsv} = await import('../syntax/lib.mjs')
 const {SG_TRAIN, trainingOnly} = await import('../../../lib/dataset-paths.mjs')
-const {DS_COLUMN, dsVerdicts, filtered, goalColumns, sopHash} = await import('../../../lib/train-filter.mjs')
+const {DS_COLUMN, CASE30_CAUSE, case30Finding, dsVerdicts, filtered, goalColumns, shownReplyStandIns, sopHash} = await import('../../../lib/train-filter.mjs')
 const {parseGoalCircuit} = await import('../../../lib/semantic-goal.mjs')
 const {allFindings, completeness, gapLine, goalPrompt, llm, parseRewrites, rewriteProblem} = await import('./fix-rejected.mjs')
 const {judgeRules} = await import('./judge-rules.mjs')
 const {readJudged} = await import('./judged-store.mjs')
 const {QWEN, engineLabel, engineOfLabel, enginesOf, mergeEngines, writerOf} = await import('../llm-engine.mjs')
 
-export const RARE = ['opinion', 'acknowledgement', 'declaration', 'constraint', 'commitment', 'profile']
+// rare goal types, rarest first (a row's rank is that of its rarest goal type)
+export const RARE = ['opinion', 'acknowledgement', 'declaration', 'constraint', 'commitment', 'profile', 'preference', 'suggestion', 'correction', 'intention']
 export const RULES_FILE = named.rules ? resolve(named.rules) : join(here, 'judge-rules-filter.md')
 export const RULES = judgeRules(RULES_FILE, {complete: true}).name
 const sha = t => createHash('sha256').update(t).digest('hex')
@@ -93,12 +96,16 @@ export function readRows(root = SG_TRAIN) {
 export function unitOf({file, cells}, done = new Set()) {
   if (!filtered(cells)) return null
   const v = dsVerdicts(cells), typed = (() => { try { return cells.typed ? JSON.parse(cells.typed) : {} } catch { return {} } })()
-  const u = {file, context: cells.context ?? '', input: cells.input, rejected: [], unjudged: [], goalLevel: [], rare: false}
+  const u = {file, context: cells.context ?? '', input: cells.input, rejected: [], unjudged: [], goalLevel: [], rare: false, rank: RARE.length}
   for (const {col, sop} of goalColumns(cells)) {
-    if (RARE.includes(headType(sop))) u.rare = true
+    const r = RARE.indexOf(headType(sop))
+    if (r >= 0) { u.rare = true; u.rank = Math.min(u.rank, r) }
     // done: attempts already made, by kind ("rewrite|<key>", "judge|<key>"): a goal judged here and found wrong is rewritten later
     const d = v[col], g = {col, sop, typed: !!typed[col]}, k = goalKeyOf(u.context, u.input, col, sop)
-    if (!d || d.sop !== sopHash(sop)) { if (!done.has('judge|' + k)) u.unjudged.push(g) }
+    // a goal not judged that breaks case 30 (the program check, lib/train-filter.mjs) is rejected without judging: rewritten
+    const c30 = (!d || d.sop !== sopHash(sop)) && shownReplyStandIns(u.context, u.input, sop).length > 0
+    if (c30) { if (!done.has('rewrite|' + k)) u.rejected.push({...g, cause: CASE30_CAUSE}) }
+    else if (!d || d.sop !== sopHash(sop)) { if (!done.has('judge|' + k)) u.unjudged.push(g) }
     else if (d.verdict === 'rejected' && !done.has('rewrite|' + k)) (isGoalLevel(d.cause) ? u.goalLevel : u.rejected).push({...g, cause: d.cause ?? 'rejected'})
   }
   return u.rejected.length || u.unjudged.length || u.goalLevel.length ? u : null
@@ -106,12 +113,14 @@ export function unitOf({file, cells}, done = new Set()) {
 /** The units of the dataset in their order: rare rows first, then by the SHA-256 of the input. */
 export function units(rows, done = new Set()) {
   const out = rows.map(r => unitOf(r, done)).filter(Boolean)
-  return out.sort((a, b) => (b.rare - a.rare) || (sha(a.input + '\0' + a.context) < sha(b.input + '\0' + b.context) ? -1 : 1))
+  return out.sort((a, b) => ((a.rank ?? RARE.length) - (b.rank ?? RARE.length)) || (sha(a.input + '\0' + a.context) < sha(b.input + '\0' + b.context) ? -1 : 1))
 }
 const attemptedKeys = () => new Set(jsonl(join(WORK, 'attempts.jsonl')).map(a => `${a.kind}|${a.key}`))
 
 // ---- rewriting
-const findingsOf = g => [`${g.cause} (DeepSeek judge)`, ...completeness(g.sop, {all: true}).map(gapLine)]
+const findingsOf = g => [`${g.cause} (${g.cause === CASE30_CAUSE ? 'program check' : 'DeepSeek judge'})`, ...completeness(g.sop, {all: true}).map(gapLine)]
+/** The checks of a rewrite before the retry: the form and completeness findings (fix-rejected.mjs), then case 30. */
+const checksOf = (u, sop) => { const f = allFindings(sop); if (f.length) return f; const c = case30Finding(u.context, u.input, sop); return c ? [{code: 'case-30', message: c}] : [] }
 /** Rewrites the rejected goals of one unit. call: fix-rejected.mjs llm().call. -> [{col, original, rewrite, writer, retried, problem}] */
 export async function rewriteUnit(u, call) {
   const items = u.rejected.map(g => ({sop: g.sop, findings: findingsOf(g)}))
@@ -120,7 +129,8 @@ export async function rewriteUnit(u, call) {
   const a = await call(goalPrompt(row, items), {maxTokens: 3000, kind: 'goal-write', role: 'writer'})
   const got = a ? parseRewrites(a.content, items.length, a.engine) : new Map()
   const retry = new Map()
-  for (const [k, rw] of got) { const form = allFindings(rw.sop); if (form.length) retry.set(k, {rewrite: rw.sop, form}) }
+  // a rewrite failing the checks (form, completeness, case 30) goes once more, with the findings, to writer-strong
+  for (const [k, rw] of got) { const form = checksOf(u, rw.sop); if (form.length) retry.set(k, {rewrite: rw.sop, form}) }
   if (retry.size) {
     const b = await call(goalPrompt(row, items, retry), {maxTokens: 3000, kind: 'goal-write', role: 'writer-retry'})
     const again = b ? parseRewrites(b.content, items.length, b.engine) : new Map()
@@ -129,7 +139,8 @@ export async function rewriteUnit(u, call) {
   return u.rejected.map((g, k) => {
     const rw = got.get(k)
     if (!rw) return {col: g.col, original: g.sop, rewrite: null, writer: a?.engine ?? null, retried: retry.has(k), problem: a ? 'noAnswer' : 'noCall'}
-    return {col: g.col, original: g.sop, rewrite: rw.sop, writer: rw.engine, retried: retry.has(k), problem: rewriteProblem(items[k], rw.sop)}
+    const problem = rewriteProblem(items[k], rw.sop) ?? (shownReplyStandIns(u.context, u.input, rw.sop).length ? 'case30' : null)
+    return {col: g.col, original: g.sop, rewrite: rw.sop, writer: rw.engine, retried: retry.has(k), problem}
   })
 }
 

@@ -5,10 +5,10 @@
 // (judge deepseek, appeal) under the filter rules (file tests/benchmark/semantic-goal/judge-rules-filter.md: judge-rules
 // 2b7306db28df = judge-rules.md + the relative-clause gap + case 30, from 2026-12-08 afternoon; the run of 2026-12-08
 // was judged under judge-rules e3270bff79af, the same without case 30), else under the audit's rules (ce7ef15a1c83).
-// Settled case 30 (owner, 2026-12-08, form.md): a goal that uses the unseen-reply form (a wire `concept="reply"
-// possessor=assistant` with an `inferred` mark, case 24) while the assistant's reply IS shown (the last message of the
-// context is a `response`) is rejected, cause form (case 30), whatever DeepSeek said (the DeepSeek run's rules predate
-// case 30). Rows made by asking (R6) get "not-for-training" for every goal without judging. Nothing else of a row changes; a goal
+// Settled case 30 (owner, 2026-12-08, form.md): a goal that uses the unseen-reply stand-in (a wire `concept="reply"
+// possessor=assistant`, with or without `inferred` marks, case 24) while the assistant's reply IS shown (the last message
+// of the context is a `response`) is rejected, cause form (case 30), whatever a judge said (lib/train-filter.mjs
+// shownReplyStandIns, shared with rewrite-rejected.mjs). Rows made by asking (R6) get "not-for-training" for every goal without judging. Nothing else of a row changes; a goal
 // with no verdict gets no entry. A file is written only when its column changes (re-read just before writing, so rows
 // added meanwhile by the loops are kept). Run again after more judging: it recomputes the column from the store. Entries
 // of rewrite-rejected.mjs (field `by`) are kept for the goal they judged when DeepSeek has no verdict on it.
@@ -17,9 +17,7 @@ import {join} from 'node:path'
 import {readCsv} from '../tests/benchmark/syntax/lib.mjs'
 import {readJudged} from '../tests/benchmark/semantic-goal/judged-store.mjs'
 import {SG_TRAIN, trainingOnly} from '../lib/dataset-paths.mjs'
-import {messagesOf} from '../lib/goal-session.mjs'
-import {parseGoalCircuit} from '../lib/semantic-goal.mjs'
-import {DS_COLUMN, routeOf, goalColumns, sopHash, filtered, goalsExcluded} from '../lib/train-filter.mjs'
+import {DS_COLUMN, CASE30_CAUSE, routeOf, goalColumns, sopHash, filtered, goalsExcluded, shownReplyStandIns} from '../lib/train-filter.mjs'
 
 const FILTER_RULES = new Set(['judge-rules 2b7306db28df', 'judge-rules e3270bff79af']), AUDIT_RULES = 'judge-rules ce7ef15a1c83'
 const rank = r => r === 'judge-rules 2b7306db28df' ? 2 : FILTER_RULES.has(r) ? 1 : 0
@@ -31,13 +29,6 @@ for (const j of readJudged({kind: 'goal'})) {
   const k = key(j.context, j.input, j.sop), had = best.get(k)
   if (!had || rank(j.rules) >= rank(had.rules)) best.set(k, j)   // newer rules win; within one rules text the later verdict
 }
-const CASE30 = 'form: case 30, the unseen-reply form (concept="reply" possessor=assistant, inferred) while the reply is shown in the session'
-/** True when the goal points at the reply with the unseen-reply form while the session shows that reply. */
-function shownReplyAsUnseen(context, sop) {
-  if (messagesOf(context ?? '').at(-1)?.role !== 'response') return false
-  let wires; try { wires = parseGoalCircuit(sop) } catch { return false }
-  return wires.some(w => w.slots.some(([k, v]) => k === 'concept' && v === '"reply"') && w.slots.some(([k, v]) => k === 'possessor' && v === 'assistant') && w.slots.some(([k]) => k === 'inferred'))
-}
 const ASK = 'rows made by asking: only the wires the answers touched were judged (audit 2026-12-08: 86% of the goals wrong)'
 const old = row => { try { return row[DS_COLUMN] ? JSON.parse(row[DS_COLUMN]) : {} } catch { return {} } }
 const cell = row => {
@@ -45,7 +36,7 @@ const cell = row => {
   const goals = goalColumns(row), out = {}
   if (goalsExcluded(row)) for (const {col, sop} of goals) out[col] = {verdict: 'not-for-training', sop: sopHash(sop), cause: ASK}
   else if (filtered(row)) for (const {col, sop} of goals) {
-    if (shownReplyAsUnseen(row.context, sop)) { out[col] = {verdict: 'rejected', sop: sopHash(sop), cause: CASE30, rules: 'case-30 check'}; continue }
+    if (shownReplyStandIns(row.context, row.input, sop).length) { out[col] = {verdict: 'rejected', sop: sopHash(sop), cause: CASE30_CAUSE, rules: 'case-30 check'}; continue }
     const j = best.get(key(row.context, row.input, sop))
     // an entry written by tests/benchmark/semantic-goal/rewrite-rejected.mjs (`by`: an accepted rewrite, or the judging of
     // a goal DeepSeek did not judge) is kept while the goal is the one it judged and DeepSeek has no verdict on it
