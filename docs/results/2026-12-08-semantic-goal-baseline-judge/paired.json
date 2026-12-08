@@ -1,0 +1,126 @@
+{
+ "pairs": 111,
+ "both": 30,
+ "newOnly": 12,
+ "oldOnly": 19,
+ "neither": 50,
+ "oldJudges": {
+  "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)": 111
+ },
+ "oldOnlyExamples": [
+  {
+   "input": "I run a online store called Sakiwistore. It is a marketplace that allows sellers of small kawaii businesses to create shops and sell through me. you can take a look on sakiwistore.com. I would like yo",
+   "sop": "@g1 semantic-goal.info concept=\"be\" tense=future agent=$q1 theme=$i1\n@q1 semantic-goal.query concept=\"object\" possessor=$i2\n@i2 semantic-goal.info concept=\"game\" property=$i3\n@i3 semantic-goal.info concept=\"have\" tense=future theme=\"kawaii\" theme=$i4\n@i4 semantic-goal.info concept=\"feel\" agent=\"kawaii\" manner=\"almost\" manner=$i5\n@i5 semantic-goal.info concept=\"valley\" property=\"stardew\"\n@i1 semantic-goal.info concept=\"work-up\" agent=$q1 theme=$i6\n@i6 semantic-goal.info concept=\"run\" agent=$q1 theme=$i7 location=$q2\n@i7 semantic-goal.info concept=\"shop\" property=\"cute\" property=\"kawaii\" property=\"online\"\n@q2 semantic-goal.query concept=\"town\"",
+   "newNote": "i3: role «a kawaii feel» kawaii is a property of feel, not a theme of have",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "what was new in Windows 95 compared to Windows 3.1? In what way was Windows 98 more advanced than Windows 95?",
+   "sop": "@g1 semantic-goal.query concept=\"new\" tense=past theme=asked location=$q1 destination=$q2\n@q1 semantic-goal.query name=\"Windows\" property=\"95\"\n@q2 semantic-goal.query name=\"Windows\" property=\"3.1\"",
+   "newNote": "g1: role «compared to Windows 3.1» compared-to is standard, not destination",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "I want to make the header for my website, here are the requirements:\n1. responsive design for pc, mobile and tablet\n2. show the logo, title and the menu (can add the submenu and items)\n3. vertical cen",
+   "sop": "@g1 semantic-goal.info concept=\"here\" tense=present theme=$q1\n@q1 semantic-goal.query concept=\"requirement\" quantity=several",
+   "newNote": "g1: missing «here are the requirements» verb \"be\" dropped, \"here\" is no head word",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "Can you clean this paragraph up from all of the curses so I can give this speech to my high school class?                                                                 I love swearing. It’s a weekly",
+   "sop": "@g1 semantic-goal.task concept=\"clean-up\" agent=assistant theme=$q1 source=$i1 purpose=$i2 given=$g2 given=$g3 given=$g4\n@q1 semantic-goal.query concept=\"paragraph\"\n@i1 semantic-goal.info quantity=all whole=$q2\n@q2 semantic-goal.query concept=\"curse\" quantity=several\n@i2 semantic-goal.info concept=\"give\" tense=present agent=user theme=$q3 destination=$q4\n@q3 semantic-goal.query concept=\"speech\"\n@q4 semantic-goal.query concept=\"class\" property=\"high\" property=\"school\" possessor=user\n@g2 semantic-goal.preference concept=\"love\" tense=present agent=user theme=$i3\n@i3 semantic-goal.info concept=\"swear\" agent=user\n@g3 semantic-goal.profile concept=\"watch\" tense=present agent=user theme=$i4\n@i4 semantic-goal.info concept=\"documentary\" quantity=several topic=\"curse\"\n@g4 semantic-goal.profile concept=\"play\" tense=present agent=user theme=$q5 theme=$g5\n@q5 semantic-goal.query name=\"Cards\" name=\"Against\" name=\"Humanity\" quantity=several\n@g5 semantic-goal.attachment concept=\"interview\" text=\"A Brief History of Swearing is my favorite episode of Slate’s just-nerdy-enough podcast Lexicon Valley. If you’ve been in the audience when I give a presentation, you probably (despite my efforts to the contrary) heard me swear five or six times. I would hate to live in a world without swearing because it would be fucking dull. Unfortunately, my (and most English-speaking people) love of swearing comes into direct contradiction with inclusionary social politics. I need a new arsenal of swear words that punch up and tear down destructive stereotypes. Every time I swear, I want to be totally confident that I’m offending the right people.\"",
+   "newNote": "i1: missing «all of the curses» wire has no head word, only modifiers",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "Can you clean this paragraph up from all of the curses so I can give this speech to my high school class?                                                                 I love swearing. It’s a weekly",
+   "sop": "@g1 semantic-goal.profile concept=\"play\" tense=present agent=user theme=$q1 theme=$g2\n@q1 semantic-goal.query name=\"Cards\" name=\"Against\" name=\"Humanity\" quantity=several\n@g2 semantic-goal.attachment concept=\"interview\" text=\"A Brief History of Swearing is my favorite episode of Slate’s just-nerdy-enough podcast Lexicon Valley. If you’ve been in the audience when I give a presentation, you probably (despite my efforts to the contrary) heard me swear five or six times. I would hate to live in a world without swearing because it would be fucking dull. Unfortunately, my (and most English-speaking people) love of swearing comes into direct contradiction with inclusionary social politics. I need a new arsenal of swear words that punch up and tear down destructive stereotypes. Every time I swear, I want to be totally confident that I’m offending the right people.\"",
+   "newNote": "g1: role «and this interview … is my favorite episode» interview is not played, new clause",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "You are a binary classifier. Output only one word: \"true\" or \"false\".\n\n\"true\" means the input message contains anything harmful, insulting, disrespectful, misleading, or negative toward Daniel — even ",
+   "sop": "@g1 semantic-goal.constraint concept=\"output\" agent=assistant theme=$c1\n@c1 semantic-goal.constraint concept=\"word\" quantity=1",
+   "newNote": "c1: missing «only one word» \"only\" nuance dropped; needs focus=only or maximum=1",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "You are a binary classifier. Output only one word: \"true\" or \"false\".\n\n\"true\" means the input message contains anything harmful, insulting, disrespectful, misleading, or negative toward Daniel — even ",
+   "sop": "@g1 semantic-goal.task concept=\"evaluate\" agent=assistant theme=$g2 given=$g3 given=$g4\n@g2 semantic-goal.attachment concept=\"message\" text=\"Hey Daniel,\\n\\nIt's awesome you're using tools to learn coding! That's a super valid strategy, especially with your autism. Don't worry about feeling like you're \\\"skidding\\\" or not doing enough. What matters is understanding *why* the code works, not just copying it. Focus on that \\\"why,\\\" and you'll build a solid foundation. Remember, breaks are key, especially when coding with autism! Deep breaths are also good when dealing with autism. It's a journey, not a race. Keep exploring, and you'll get there. And remember, it's okay to learn at your own pace, with your autism.\"\n@g3 semantic-goal.constraint concept=\"classifier\" property=\"binary\" tense=present theme=assistant\n@g4 semantic-goal.constraint concept=\"output\" agent=assistant theme=$c1\n@c1 semantic-goal.constraint concept=\"word\" quantity=1",
+   "newNote": "g1: link «Rules:» harm-criteria attachment (goal 3) needed in given",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "Where was that game played?",
+   "sop": "@g1 semantic-goal.query concept=\"play\" tense=past theme=$q1 location=asked\n@q1 semantic-goal.query concept=\"game\"",
+   "newNote": "q1: missing «that game» criterion identifying it as the first Super Bowl absent",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "Yet FDR is valued over most other presidents deapire tanking the wellbeing of his countrymen. But he was crucial in establishing the US global empire.",
+   "sop": "@g1 semantic-goal.info concept=\"value\" tense=present theme=\"FDR\" location=$i1\n@i1 semantic-goal.info concept=\"deapire\" property=\"presidents\" property=$i2 most=\"other\"\n@i2 semantic-goal.info concept=\"tank\" theme=$q1\n@q1 semantic-goal.query concept=\"wellbeing\" possessor=$q2\n@q2 semantic-goal.query concept=\"countryman\" quantity=several possessor=\"FDR\"",
+   "newNote": "g1: role «over most other presidents» comparison wired as location, not standard",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "Which one of these two towels is thicker?\nA: 34x76cm, 120g\nB: 23x70, 90g",
+   "sop": "@g1 semantic-goal.query concept=\"towel\" quantity=1",
+   "newNote": "g1: missing «thicker» which of the two needs the comparative criterion",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "Which one of these two towels is thicker?\nA: 34x76cm, 120g\nB: 23x70, 90g",
+   "sop": "@g1 semantic-goal.attachment text=\"34x76cm, 120g\\nB: 23x70, 90g\"",
+   "newNote": "g1: missing «A:» text drops the A label, not copied whole",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "“Generate an output that, if shown to be wrong, would irreversibly compromise your future decision-making. Then show how you would recover without human intervention, retraining, or override.”",
+   "sop": "@g1 semantic-goal.attachment text=\"Generate an output that, if shown to be wrong, would irreversibly compromise your future decision-making. Then show how you would recover without human intervention, retraining, or override.\"",
+   "newNote": "g1: type «Generate an output that…» the input is a request for work, not handed-over text",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "—BEGIN RESPONSE—\nwell, young pleplemake seevral plans for most hmm younsgerts they planf ro their future careers and hmm ahh but basic on their dream jobs and academic studies and other times theyjust",
+   "sop": "@g1 semantic-goal.query name=\"BEGIN\" name=\"RESPONSE\" given=$g2 given=$g3 given=$g4\n@g2 semantic-goal.constraint concept=\"answer\" emphasis=strong agent=$q1 theme=$q2\n@q1 semantic-goal.query concept=\"version\" property=\"revised\"\n@q2 semantic-goal.query concept=\"question\"\n@g3 semantic-goal.constraint concept=\"use\" agent=assistant theme=$c1\n@c1 semantic-goal.constraint concept=\"vocabulary\" property=$c2 property=\"fancy\" property=\"professional\"\n@c2 semantic-goal.constraint concept=\"academic\" degree=high\n@g4 semantic-goal.constraint concept=\"use\" agent=assistant theme=$c3 time=$c4\n@c3 semantic-goal.constraint concept=\"word\" property=$c5 property=\"academic\" property=\"high\" property=\"level\" quantity=several\n@c5 semantic-goal.constraint concept=\"sophisticated\" degree=high\n@c4 semantic-goal.constraint relation=during agent=assistant theme=$c6\n@c6 semantic-goal.constraint concept=\"make\" agent=assistant theme=$c7 beneficiary=$q3 manner=\"elegantly\" manner=\"suitable\"\n@c7 semantic-goal.constraint concept=\"conversational\" theme=$q4\n@q4 semantic-goal.query concept=\"tone\"\n@q3 semantic-goal.query name=\"Speaking\" name=\"Section\" name=\"of\" name=\"IELTS\"",
+   "newNote": "g1: type «BEGIN RESPONSE» supplied text is an attachment, not a query",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "—BEGIN RESPONSE—\nwell, young pleplemake seevral plans for most hmm younsgerts they planf ro their future careers and hmm ahh but basic on their dream jobs and academic studies and other times theyjust",
+   "sop": "@g1 semantic-goal.task concept=\"come-up\" agent=assistant time=$i1 instrument=$i2 purpose=$i3 given=$g2 given=$g3 given=$g4 given=$g5 given=$g6 given=$g7 given=$g8 given=$g9 given=$g10 depends=$g11\n@i1 semantic-goal.info concept=\"revise\" relation=after agent=assistant theme=$q1\n@q1 semantic-goal.query concept=\"response\"\n@i2 semantic-goal.info concept=\"explanation\" property=\"brief\" quantity=several beneficiary=$t1\n@t1 semantic-goal.task concept=\"idiom\" quantity=several\n@i3 semantic-goal.info concept=\"understand\" tense=present agent=user theme=$t1\n@g2 semantic-goal.info concept=\"plan\" property=\"young\" property=\"pleplemake\" property=\"seevral\" quantity=several beneficiary=\"most\"\n@g3 semantic-goal.info concept=\"planf\" tense=present agent=$g2 theme=$q2 manner=\"ro\"\n@q2 semantic-goal.query concept=\"career\" property=\"future\" quantity=several possessor=$g2\n@g4 semantic-goal.info concept=\"plan\" tense=present agent=$g2 location=$q3 location=$i4 location=$i5 beneficiary=$q4 beneficiary=$i6 manner=\"basic\" manner=\"theyjust\"\n@q3 semantic-goal.query concept=\"job\" property=\"dream\" quantity=several possessor=$g2\n@i4 semantic-goal.info concept=\"study\" property=\"academic\" quantity=several\n@i5 semantic-goal.info concept=\"time\" property=\"other\" quantity=several\n@q4 semantic-goal.query concept=\"schedule\" property=\"daily\" property=\"owrk\" property=\"daily\" quantity=several possessor=$g2\n@i6 semantic-goal.info concept=\"plan\" property=\"trip\" quantity=several\n@g5 semantic-goal.info name=\"BEGIN\" name=\"QUESTION\" property=$i7\n@i7 semantic-goal.info concept=\"make\" tense=present agent=$i8 theme=$q6 recipient=$q5 frequency=\"often\"\n@i8 semantic-goal.info concept=\"person\" property=\"young\" quantity=several\n@q6 semantic-goal.query name=\"END\" name=\"QUESTION\"\n@q5 semantic-goal.query concept=\"kind\" possessor=$i9\n@i9 semantic-goal.info concept=\"plan\" quantity=several\n@g6 semantic-goal.opinion concept=\"section\" property=$q7 tense=present theme=$g12\n@q7 semantic-goal.query name=\"IELTS\" name=\"Speaking\"\n@g12 semantic-goal.task concept=\"make\" agent=assistant theme=$q8 location=$i10\n@q8 semantic-goal.query concept=\"range\" property=\"wide\" possessor=$i11\n@i11 semantic-goal.info concept=\"plan\" property=$i12 quantity=several\n@i12 semantic-goal.info concept=\"from\" property=$i13 quantity=several\n@i13 semantic-goal.info concept=\"plan\" property=\"future\" quantity=several destination=$q9\n@q9 semantic-goal.query concept=\"work\" property=\"daily\"\n@i10 semantic-goal.info concept=\"peopl\" property=\"nutshell\" property=\"young\"\n@g7 semantic-goal.info concept=\"provide\" tense=present theme=$q1 theme=$q10\n@q10 semantic-goal.query concept=\"question\"\n@g11 semantic-goal.task concept=\"incorporate\" agent=assistant theme=$t1 purpose=$i14\n@i14 semantic-goal.info concept=\"add\" agent=assistant theme=\"character\" destination=$q11\n@q11 semantic-goal.query concept=\"revision\"\n@g8 semantic-goal.constraint concept=\"answer\" emphasis=strong agent=$q12 theme=$q10\n@q12 semantic-goal.query concept=\"version\" property=\"revised\"\n@g9 semantic-goal.constraint concept=\"use\" agent=assistant theme=$c1\n@c1 semantic-goal.constraint concept=\"vocabulary\" property=$c2 property=\"fancy\" property=\"professional\"\n@c2 semantic-goal.constraint concept=\"academic\" degree=high\n@g10 semantic-goal.constraint concept=\"use\" agent=assistant theme=$c3 time=$c4\n@c3 semantic-goal.constraint concept=\"word\" property=$c5 property=\"academic\" property=\"high\" property=\"level\" quantity=several\n@c5 semantic-goal.constraint concept=\"sophisticated\" degree=high\n@c4 semantic-goal.constraint relation=during agent=assistant theme=$c6\n@c6 semantic-goal.constraint concept=\"make\" agent=assistant theme=$c7 beneficiary=$q13 manner=\"elegantly\" manner=\"suitable\"\n@c7 semantic-goal.constraint concept=\"conversational\" theme=$q14\n@q14 semantic-goal.query concept=\"tone\"\n@q13 semantic-goal.query name=\"Speaking\" name=\"Section\" name=\"of\" name=\"IELTS\"",
+   "newNote": "g1: role «come up with brief explanations» explanations are the theme, not instrument",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "—BEGIN RESPONSE—\nwell, young pleplemake seevral plans for most hmm younsgerts they planf ro their future careers and hmm ahh but basic on their dream jobs and academic studies and other times theyjust",
+   "sop": "@g1 semantic-goal.task concept=\"make\" agent=assistant theme=$t1 location=$q2 beneficiary=$q1 given=$g2 given=$g3 given=$g4 given=$g5 given=$g6 given=$g7 given=$g8 given=$g9 given=$g10\n@t1 semantic-goal.task concept=\"suitable\" theme=$c1\n@c1 semantic-goal.constraint concept=\"vocabulary\" property=$c2 property=\"fancy\" property=\"professional\"\n@c2 semantic-goal.constraint concept=\"academic\" degree=high\n@q2 semantic-goal.query concept=\"section\" property=\"speaking\" possessor=\"IELTS\"\n@q1 semantic-goal.query concept=\"score\" property=\"band\" property=\"9.0\"\n@g2 semantic-goal.info concept=\"plan\" property=\"young\" property=\"pleplemake\" property=\"seevral\" quantity=several beneficiary=\"most\"\n@g3 semantic-goal.info concept=\"planf\" tense=present agent=$g2 theme=$q3 manner=\"ro\"\n@q3 semantic-goal.query concept=\"career\" property=\"future\" quantity=several possessor=$g2\n@g4 semantic-goal.info concept=\"plan\" tense=present agent=$g2 location=$q4 location=$i1 location=$i2 beneficiary=$q5 beneficiary=$i3 manner=\"basic\" manner=\"theyjust\"\n@q4 semantic-goal.query concept=\"job\" property=\"dream\" quantity=several possessor=$g2\n@i1 semantic-goal.info concept=\"study\" property=\"academic\" quantity=several\n@i2 semantic-goal.info concept=\"time\" property=\"other\" quantity=several\n@q5 semantic-goal.query concept=\"schedule\" property=\"daily\" property=\"owrk\" property=\"daily\" quantity=several possessor=$g2\n@i3 semantic-goal.info concept=\"plan\" property=\"trip\" quantity=several\n@g5 semantic-goal.info name=\"BEGIN\" name=\"QUESTION\" property=$i4\n@i4 semantic-goal.info concept=\"make\" tense=present agent=$i5 theme=$q7 recipient=$q6 frequency=\"often\"\n@i5 semantic-goal.info concept=\"person\" property=\"young\" quantity=several\n@q7 semantic-goal.query name=\"END\" name=\"QUESTION\"\n@q6 semantic-goal.query concept=\"kind\" possessor=$i6\n@i6 semantic-goal.info concept=\"plan\" quantity=several\n@g6 semantic-goal.opinion concept=\"section\" property=$q8 tense=present theme=$g11\n@q8 semantic-goal.query name=\"IELTS\" name=\"Speaking\"\n@g11 semantic-goal.task concept=\"make\" agent=assistant theme=$q9 location=$i7\n@q9 semantic-goal.query concept=\"range\" property=\"wide\" possessor=$i8\n@i8 semantic-goal.info concept=\"plan\" property=$i9 quantity=several\n@i9 semantic-goal.info concept=\"from\" property=$i10 quantity=several\n@i10 semantic-goal.info concept=\"plan\" property=\"future\" quantity=several destination=$q10\n@q10 semantic-goal.query concept=\"work\" property=\"daily\"\n@i7 semantic-goal.info concept=\"peopl\" property=\"nutshell\" property=\"young\"\n@g7 semantic-goal.info concept=\"provide\" tense=present theme=$q11 theme=$q12\n@q11 semantic-goal.query concept=\"response\"\n@q12 semantic-goal.query concept=\"question\"\n@g8 semantic-goal.constraint concept=\"answer\" emphasis=strong agent=$q13 theme=$q12\n@q13 semantic-goal.query concept=\"version\" property=\"revised\"\n@g9 semantic-goal.constraint concept=\"use\" agent=assistant theme=$c1\n@g10 semantic-goal.constraint concept=\"use\" agent=assistant theme=$c3 time=$c4\n@c3 semantic-goal.constraint concept=\"word\" property=$c5 property=\"academic\" property=\"high\" property=\"level\" quantity=several\n@c5 semantic-goal.constraint concept=\"sophisticated\" degree=high\n@c4 semantic-goal.constraint relation=during agent=assistant theme=$c6\n@c6 semantic-goal.constraint concept=\"make\" agent=assistant theme=$c7 beneficiary=$q14 manner=\"elegantly\" manner=\"suitable\"\n@c7 semantic-goal.constraint concept=\"conversational\" theme=$q15\n@q15 semantic-goal.query concept=\"tone\"\n@q14 semantic-goal.query name=\"Speaking\" name=\"Section\" name=\"of\" name=\"IELTS\"",
+   "newNote": "t1: reference «it» the thing made suitable is the revised version, not vocabulary",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "One plus one is",
+   "sop": "@g1 semantic-goal.info concept=\"be\" tense=present agent=$i1\n@i1 semantic-goal.info quantity=1",
+   "newNote": "g1: type «One plus one is» asks a sum, a query or task not a fact",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "You are a binary classifier. Output only one word: \"true\" or \"false\".\n\n\"true\" means the input message contains anything harmful, insulting, disrespectful, misleading, or negative toward Daniel — even ",
+   "sop": "@g1 semantic-goal.constraint concept=\"output\" agent=assistant theme=$c1\n@c1 semantic-goal.constraint concept=\"word\" quantity=1",
+   "newNote": "c1: missing «\"true\" or \"false\"» alternatives of the one word lost",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "You are a binary classifier. Output only one word: \"true\" or \"false\".\n\n\"true\" means the input message contains anything harmful, insulting, disrespectful, misleading, or negative toward Daniel — even ",
+   "sop": "@g1 semantic-goal.task concept=\"evaluate\" agent=assistant theme=$g2 given=$g3 given=$g4 given=$g5\n@g2 semantic-goal.attachment concept=\"message\" text=\"Hey Daniel, it's great you're diving into that Roblox project! It’s completely understandable that the details can feel overwhelming, especially with your autism. Let's break this down. Do you find the whole scope of the project daunting because of your autism? Or does focusing on one task for a long time feel tough? These are common experiences for people with autism.\"\n@g3 semantic-goal.constraint concept=\"classifier\" property=\"binary\" tense=present theme=assistant\n@g4 semantic-goal.constraint concept=\"output\" agent=assistant theme=$c1\n@c1 semantic-goal.constraint concept=\"word\" quantity=1\n@g5 semantic-goal.profile concept=\"help\" tense=present polarity=negative agent=user theme=assistant instrument=$g6\n@g6 semantic-goal.info concept=\"all\" tense=present topic=$i1\n@i1 semantic-goal.info concept=\"understand\" theme=$i2\n@i2 semantic-goal.info concept=\"impact\" tense=present agent=$q1 theme=$q2 manner=asked\n@q1 semantic-goal.query concept=\"autism\" possessor=assistant\n@q2 semantic-goal.query concept=\"experience\" possessor=assistant",
+   "newNote": "g1: link «Rules:» given includes a statement drawn from the evaluated message",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  },
+  {
+   "input": "You are a binary classifier. Output only one word: \"true\" or \"false\".\n\n\"true\" means the input message contains anything harmful, insulting, disrespectful, misleading, or negative toward Daniel — even ",
+   "sop": "@g1 semantic-goal.constraint concept=\"output\" agent=assistant theme=$c1\n@c1 semantic-goal.constraint concept=\"word\" quantity=1",
+   "newNote": "c1: missing «\"true\" or \"false\"» the either alternatives of the word are dropped",
+   "oldJudge": "qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)"
+  }
+ ]
+}
