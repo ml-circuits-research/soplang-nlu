@@ -146,6 +146,23 @@ above the rules alone on fresh text.
 - "ask" in a story request retyped `constraint`.
 - Most other flips keep the goal's head wire and change a `given` link or a pronoun's antecedent.
 
+
+## DeepSeek judging of the differing goals (fresh pool, added 2026-12-08)
+
+DeepSeek (`deepseek-v4-1-flash` via vibe) judged the 995 distinct goals of the three variants in a separate store
+(`$SOP_NLU_LOCAL_DATA/semantic-goal/official/hints5-deepseek/store`), cost $2.98. Paired count with
+`SEMANTIC_GOAL_JUDGED=<that store> compare-variants.mjs <off dir> <hints dir>`; only goals whose circuit differs count.
+
+| Pair | Goals differing | Only off accepted | Only hints accepted | Both | Neither | Open | Sign test p |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| off vs h4 | 87 | 8 | 12 | 8 | 54 | 5 | 0.50 |
+| off vs h5 | 74 | 6 | 4 | 10 | 49 | 5 | 0.75 |
+
+Reading: with the stricter judge the hints neither help nor hurt; the Qwen-judged loss for h5 (12 against 4) shrinks
+to 6 against 4, inside chance. Most differing goals are wrong in both variants (54 and 49 "neither"): where the hints
+change a circuit, the rules get that goal wrong anyway. Pronouns were not re-judged here (the DeepSeek pass judged goal
+wires only; the 41 differing pronoun decisions stay open). Decision unchanged: hints off.
+
 ## Decision proposal
 
 Keep hints off (`SOP_GOAL_HINTS` unset; no default hints model). h5 is kept as the newest heads; h3 and h4 are kept for
@@ -166,7 +183,7 @@ comparison. If hints are tried again:
 | Read | `run-official.mjs read --run <dir> [--hints .../h4/hints.pt or .../h5/hints.pt]` |
 | Judge and score | `SOP_LLM_URL=http://127.0.0.1:18080/u/qwen SOP_LLM_PURPOSE=sop:hints-h5 SOP_LLM_PRIORITY=60 run-official.mjs judge --run <dir> --max-usd 0 --no-labels yes`, then `score --run <dir> --no-labels yes` |
 | Paired count | `node tests/benchmark/semantic-goal/compare-variants.mjs <off dir> <hints dir>` |
-| DeepSeek pass (not run: needs the owner's allowance) | input ready: `$SOP_NLU_LOCAL_DATA/semantic-goal/official/hints5-deepseek/todo.jsonl` (300 rows, 1,001 distinct goals of the three variants); `SEMANTIC_GOAL_JUDGED=<separate store> local-wire-judge.mjs wires <todo> <run> --engine deepseek --max-usd 5 --cost <f> --completeness on < /dev/null`, then `compare-variants.mjs` with the same `SEMANTIC_GOAL_JUDGED` |
+| DeepSeek pass (run 2026-12-08, $2.98, 995 goals) | input ready: `$SOP_NLU_LOCAL_DATA/semantic-goal/official/hints5-deepseek/todo.jsonl` (300 rows, 1,001 distinct goals of the three variants); `SEMANTIC_GOAL_JUDGED=<separate store> local-wire-judge.mjs wires <todo> <run> --engine deepseek --max-usd 5 --cost <f> --completeness on < /dev/null`, then `compare-variants.mjs` with the same `SEMANTIC_GOAL_JUDGED` |
 
 Run folders: `$SOP_NLU_RUNS/2026-12-08-hints5-{off,h4,h5}-semantic-goal-official-fresh-s560944488` and
 `…-hints5-{off,h4,h5}-semantic-goal-official-s{899961526,263853893}` (results.json each; no README, no publish).
