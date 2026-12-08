@@ -9,6 +9,31 @@ and run with its home at `/home/salboaie/work/sopworlds/.pworker-home`, outside 
 in front of the Qwen server, with a scheduler of its own. Clients and the coordinator do only two things:
 submit work and ask for its status. Nobody pauses processes with signals, and no bash script chains GPU phases.
 
+## Use it as a workflow engine, not as a request proxy
+
+Any multi-step LLM process (write, check, judge, repair, store) is **one pworker workflow job**. Do not write a
+script that sends single requests through the proxy and keeps its own state.
+
+| Need | Workflow feature |
+| --- | --- |
+| Steps per input row | A phase map run once per row (`lib/workflow-jobs.mjs`, `lib/pworker/task.mjs`) |
+| Model step | A phase with `tier` (a virtual model: `writer`, `judge`, …) and `template` |
+| Program step (checks, parsing, storing) | A phase with `code`: JS statements; `await import("./soplang-nlu/lib/x.mjs")` from the working directory |
+| Skip or go back | `this.next("phase")` in code, e.g. back to `write` with the judge's cause; `this.end(value)` |
+| Bad model answer | `validate` and `onInvalid` (retry alone, mark unanswerable, or go to a repair phase) |
+| Commands (git, dataset tools) | `host` phases |
+| State, errors, resume | Per row in the job's `results.jsonl`; a restarted server resumes the open rows |
+| Waiting | `pworker job wait ID`: the agent waits for the whole job, never for single requests |
+
+**Batch items into one call.** A phase with `batch: true` and a template whose last part is the item
+(`... ${item}`) lets pworker collect several rows that reach the phase together and send them as one array.
+The model answers one result per item. Use about **8–10 items per call** (`batching.<tier>.maxItems`), not
+hundreds, and let pworker run **4–8 such calls in parallel** per engine. This is the main speed lever: on
+2026-12-08 a Devin call took about 11–17 s whatever its size, so one item per call wastes most of it.
+
+If the workflow system lacks something a process needs, add it to Ploinky-Worker generically (with docs and a
+test). Do not work around it with an outside script.
+
 ## What it never does
 
 - **It never starts or loads a model by itself** (`neverStartModels: true`). The Qwen server belongs to
