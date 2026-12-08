@@ -50,7 +50,7 @@ test('a dropped word goes back before judging; a judge rejection gets a repair r
   assert.deepEqual(seen.map(s => s.model), ['writer', 'writer-strong', 'judge', 'writer', 'judge'])
   assert.match(seen[1].prompt, /content words dropped: «turnover»/u)
   assert.match(seen[3].prompt, /your earlier rewrite:\n[^\n]*\n[^\n]*property="turnover" topic/u)
-  assert.match(seen[3].prompt, /judge's findings on it[^\n]*i1 wrong missing/u)
+  assert.match(seen[3].prompt, /fix only wire i1: the judge found it wrong: missing/u)
   assert.match(seen[3].prompt, /FREQUENT FAULTS/u)
   assert.deepEqual(meta.store.acceptedByRound, [0, 1, 0])
   assert.equal(meta.store.judgeCalls, 2)

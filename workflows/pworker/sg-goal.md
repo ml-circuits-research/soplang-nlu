@@ -28,7 +28,7 @@ The semantic-goal data pipeline (owner 2026-12-08; `tests/benchmark/semantic-goa
 | rewrite | virtual model `writer`: the circuit with the wrong wires and their causes; one JSON object |
 | check, rewriteAgain, checkAgain | the program checks; a failing rewrite goes once to `writer-strong` with the findings, then is checked again and dropped if it still fails |
 | judgeRewrite, recordRewrite | virtual model `judge` on the rewrites; accepted rewrites become training goals |
-| repair | a rewrite the judge rejects: only its wrong wires go to `writer` with the judge's cause per wire ("fix wire X, cause Y"; keep every other wire), then check and judge again. At most `rounds` repair rounds (default 2) |
+| repairWire, joinRepair, mergeRepair | a rewrite the judge rejects: `this.fork` one child per wrong wire (a goal wrong as a whole: one child for the goal); each child asks `writer` "fix only wire X, cause Y; keep every other wire" (batched with the children of every row); the join merges each child's wire into the rewrite (`sg.merge-repair`; a failed child leaves its wire as it was), then check and judge again. At most `rounds` repair rounds (default 2) |
 | hardJudge, recordHard | a goal still rejected after the repair rounds: its newest rewrite goes once to `judge-strong` (the hard-case judge, capped in pworker's configuration); accepted, it is stored; else queued with the cause |
 | store (`sg.store`) | the row's outcome to the driver (`onStore`): rows, verdicts, accepted circuits, the queue; the driver commits every N rows |
 
@@ -49,10 +49,8 @@ answer goes back alone (the batch never fails as a whole). The answering engine 
 and is recorded per verdict (`judge`) and per rewrite (`written_by`). One verdict of `judge` is final; `judge-strong`
 sees only goals still rejected after the repairs.
 
-Repair per wire. The repair request is built per goal from its wrong wires (`retry.form`: one line per wire, "<wire>
-wrong <cause>"), so all the wrong wires of a goal go in one call today. When pworker's fork/join subtasks land, the
-repair phase becomes one child per wrong wire (`this.fork` with the wire's line as the item) and a join that merges the
-fixed wires into the goal before **check**; the host operations already take and return circuits per goal.
+Repair per wire. The repair is a fork/join (pworker `this.fork`): the children run `repairWire` only; their batched calls
+are shared with the children of the other rows; `this.children` comes back in the order of the wires.
 
 Preset goals. A row may carry `rejected` (`[{sop, cause}]`): goals another judge already rejected (the DeepSeek filter,
 or the case-30 program check). They skip **judge** and go straight to **rewrite** with that cause as the finding.
@@ -368,12 +366,12 @@ this.next('recordRewrite');
 ### code
 
 ```javascript
-if (result.repairCount) { this.rewriteItem = result.repairItem; this.rewriteCount = result.repairCount; this.next('repair'); }
+if (result.repairCount) this.fork(result.repairWires, 'repairWire', {joinAt: 'joinRepair'});
 else if (result.hardCount) { this.hardItem = result.hardItem; this.hardIds = result.hardIds; this.next('hardJudge'); }
 else { this.outcome = {outcome: this.verdicts, rewrites: result.accepted + ' of ' + result.judged + ' accepted'}; this.next('store'); }
 ```
 
-## repair
+## repairWire
 
 ### tier:repair
 
@@ -394,7 +392,7 @@ else { this.outcome = {outcome: this.verdicts, rewrites: result.accepted + ' of 
 ### template
 
 ```text
-${{rewrite.txt}}${rewriteItem}
+${{rewrite.txt}}${wireItem}
 ```
 
 ### question
@@ -409,15 +407,44 @@ ${{rewrite.q.txt}}
 let v = result;
 if (typeof v === 'string') { const a = v.indexOf('{'), b = v.lastIndexOf('}'); try { v = JSON.parse(v.slice(a, b + 1)); } catch (e) { return 'not one JSON object'; } }
 if (!v || typeof v !== 'object' || Array.isArray(v)) return 'not one JSON object';
-for (let k = 1; k <= this.rewriteCount; k++) if (typeof v[String(k)] !== 'string' || !v[String(k)].trim()) return 'no circuit for goal ' + k;
+if (typeof v['1'] !== 'string' || !v['1'].trim()) return 'no circuit for goal 1';
 return true;
 ```
 
 ### code
 
 ```javascript
-this.rewriteAnswer = result;
-this.next('check');
+this.end(result);
+```
+
+## joinRepair
+
+### tier:null
+
+### code
+
+```javascript
+this.repairAnswers = JSON.stringify(this.children.map((c) => (c.ok ? c.value : null)));
+this.next('mergeRepair');
+```
+
+## mergeRepair
+
+### tier:null
+
+### host
+
+```json
+{"op": "sg.merge-repair", "args": {"item": "${item}", "answers": "${repairAnswers}"}}
+```
+
+### code
+
+```javascript
+if (result.retryCount) { this.rewriteItem = result.retryItem; this.rewriteCount = result.retryCount; this.next('rewriteAgain'); }
+else if (result.judgeCount) { this.rewriteJudgeItem = result.judgeItem; this.rewriteIds = result.ids; this.next('judgeRewrite'); }
+else if (result.hardCount) { this.hardItem = result.hardItem; this.hardIds = result.hardIds; this.next('hardJudge'); }
+else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks'}; this.next('store'); }
 ```
 
 ## hardJudge

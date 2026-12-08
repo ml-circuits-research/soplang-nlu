@@ -29,7 +29,7 @@ test('two repair rounds on writer, then the hard-case judge once; stored once', 
   const flow = new Flow({run: '2026-12-08-hard-test', source: 'test', dryRun: true, cloud: true, rounds: 2, rewriteIncomplete: false, onStore: it => stored.push(it)})
   try { await flow.runRows([{context: '', input: INPUT, rejected: [{sop: ORIG, cause: 'q1: role «cats» the thing asked about is cats'}]}]) } finally { await flow.close() }
   assert.deepEqual(fake.seen.map(s => s.model), ['writer', 'judge', 'writer', 'judge', 'writer', 'judge', 'judge-strong'])
-  assert.match(fake.seen[2].prompt, /judge's findings on it[^\n]*q1 wrong missing/u)
+  assert.match(fake.seen[2].prompt, /fix only wire q1: the judge found it wrong: missing/u)
   assert.equal(stored.length, 1)
   const g = stored[0].goals[0]
   assert.equal(g.acceptedRound, 'hard')

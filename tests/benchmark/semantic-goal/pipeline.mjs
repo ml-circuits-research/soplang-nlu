@@ -52,7 +52,7 @@ if (step === 'submit') {
   const out = join(LOCAL_DATA, 'semantic-goal/pipeline', `${stamp}-${source}-${size}${named['dry-run'] ? '-dry' : ''}`)
   mkdirSync(out, {recursive: true})
   const pass = args.filter((a, i) => !(i === args.indexOf('submit')))
-  const r = spawnSync(process.execPath, [PWORKER, 'job', 'run', '--purpose', PURPOSE, '--name', `sg-pipeline ${source} ${size}`, '--cwd', packageRoot, '--out', join(out, 'summary.json'),
+  const r = spawnSync(process.execPath, [PWORKER, 'job', 'run', '--purpose', PURPOSE, '--name', `sg-pipeline-${source}-${size}`, '--cwd', packageRoot, '--out', join(out, 'summary.json'),
     '--', process.execPath, '--max-old-space-size=8000', fileURLToPath(import.meta.url), 'run', ...pass, '--out', out], {encoding: 'utf8'})
   if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1) }
   const j = JSON.parse(r.stdout)

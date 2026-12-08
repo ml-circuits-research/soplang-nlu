@@ -173,6 +173,22 @@ findings of the judges and of the completeness check:
 ${it.findings.map(f => `  ${f}`).join('\n')}${it.retry ? `\nyour earlier rewrite:\n${it.retry.rewrite}\n${it.retry.label ?? "the checker's findings on it (fix them)"}: ${JSON.stringify(it.retry.form)}` : ''}`).join('\n')}
 `
 
+/** One wire of one goal to repair (a child of the repair fork): the session, the goal as it was, its newest rewrite and
+ * the judge's cause on that one wire (wire GOAL: the goal as a whole). The answer is the whole circuit, as in rewrite. */
+export const wireItem = (row, {sop, rewrite, wire, cause}) => `SESSION. Earlier messages (context):
+${contextBlock(row.context, true)}
+
+INPUT (the user's new message):
+${clip(row.input, 6000)}
+
+CIRCUITS TO CORRECT:
+--- goal 1
+${shortText(sop)}
+your earlier rewrite:
+${rewrite}
+${wire === 'GOAL' ? `the judge found the goal as a whole wrong: ${cause}. Write the goal again.` : `fix only wire ${wire}: the judge found it wrong: ${cause}. Keep every other wire exactly as in your earlier rewrite; add a wire only when the fix needs one.`}
+`
+
 const phrase = d => d.kind === 'reference' ? `the word «${d.word}»` : d.kind === 'definite' ? `the phrase with «${d.word}» ("the/this/that ${d.word}")`
   : d.kind === 'one-anaphora' ? 'the word «one» ("the last one", "that one")' : 'this short fragment (a phrase with no verb that continues something said before)'
 const refSession = row => `SESSION. Earlier messages of the user (context; the assistant's replies are NOT shown):

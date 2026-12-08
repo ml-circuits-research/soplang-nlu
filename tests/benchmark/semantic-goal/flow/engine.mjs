@@ -20,7 +20,7 @@ import {httpFetch} from '../../../../../external/Ploinky-Worker/lib/http-fetch.m
 import {engineTracker, trackingClient, upstreamInBody} from './engine-tracker.mjs'
 import {case30Finding, shownReplyStandIns} from '../../../../lib/train-filter.mjs'
 import {droppedFinding, droppedWords} from '../../../../lib/content-cover.mjs'
-import {JUDGE_RULES_NAME, chooseItem, judgeItem, ownIds, parseAbsorbed, parseChoose, parseJudge, parseRewrite, parseRight, parseWhere, rewriteItem, rightItem, whereItem, writePrompts} from './packs.mjs'
+import {JUDGE_RULES_NAME, chooseItem, judgeItem, wireItem, ownIds, parseAbsorbed, parseChoose, parseJudge, parseRewrite, parseRight, parseWhere, rewriteItem, rightItem, whereItem, writePrompts} from './packs.mjs'
 
 const flowDir = new URL('../../../../workflows/pworker/', import.meta.url).pathname
 export const PROMPTS = join(LOCAL_DATA, 'semantic-goal/train-flow/prompts', JUDGE_RULES_NAME.replace('judge-rules ', ''))
@@ -237,6 +237,7 @@ export class Flow {
       case 'sg.record-hard': return this.recordHard(it, args.answer)
       case 'sg.store': return this.store(it)
       case 'sg.check': return this.check(it, Number(args.attempt), args.answer)
+      case 'sg.merge-repair': return this.mergeRepair(it, args.answers)
       case 'sg.record-rewrite': return this.recordRewrite(it, args.answer)
       case 'sg.record-probe': return this.recordProbe(it, args.where, args.right)
       case 'sg.ref-fix': return this.refFix(it, args.forward, args.reverse)
@@ -373,10 +374,32 @@ export class Flow {
     return {judgeCount: it.judgeSet.length, judgeItem: item, ids: it.judgeSet.map(g => g.rwIds)}
   }
 
-  check(it, attempt, answer) {
+  /** Phase mergeRepair: the children's answers (one whole circuit per wire repaired) merged per goal: each child gives its
+   * own wire (and the wires it added); a failed child leaves its wire as it was; then the checks of `check`. */
+  mergeRepair(it, answers) {
+    const list = typeof answers === 'string' ? JSON.parse(answers) : answers
+    const lines = sop => new Map(String(sop).split('\n').filter(l => /^@\S+/u.test(l.trim())).map(l => [/^@(\S+)/u.exec(l.trim())[1], l.trim()]))
+    const merged = new Map(it.rewrite.map(g => [g, {base: lines(g.retryInfo.rewrite), engines: [], absorbed: []}]))
+    it.repairWires.forEach((w, k) => {
+      const a = list?.[k]; if (a == null) return
+      const got = parseRewrite(a, 1)?.get(0); if (!got) return
+      const m = merged.get(w.g), child = lines(got)
+      m.engines.push(this.engine(a, w.text))
+      m.absorbed.push(...(parseAbsorbed(a).get(0) ?? []))
+      if (w.wire === 'GOAL') { m.base = child; return }
+      if (child.has(w.wire)) m.base.set(w.wire, child.get(w.wire)); else m.base.delete(w.wire)
+      for (const [id, l] of child) if (!m.base.has(id) && !lines(w.g.retryInfo.rewrite).has(id)) m.base.set(id, l)
+    })
+    const answer = Object.fromEntries(it.rewrite.map((g, k) => [String(k + 1), [...merged.get(g).base.values()].join('\n')]))
+    answer.absorbed = Object.fromEntries(it.rewrite.map((g, k) => [String(k + 1), merged.get(g).absorbed]))
+    const writer = mergeEngines(...it.rewrite.flatMap(g => merged.get(g).engines).filter(Boolean)) || null
+    return this.check(it, 1, answer, writer)
+  }
+
+  check(it, attempt, answer, writerOf = null) {
     const c = this.counts.fixes.goals, set = attempt === 1 ? it.rewrite : it.retry
     const got = parseRewrite(answer, set.length), absorbed = parseAbsorbed(answer)
-    const writer = this.engine(answer, attempt === 1 ? it.sent?.rewrite : it.sent?.retry)   // the engine that wrote these rewrites
+    const writer = writerOf ?? this.engine(answer, attempt === 1 ? it.sent?.rewrite : it.sent?.retry)   // the engine that wrote these rewrites
     if (!got) c.noAnswer += set.length
     if (attempt === 1 && got) c.answered += set.length
     const retry = []
@@ -454,6 +477,9 @@ export class Flow {
       else if (rec.verdict === 'rejected' && (orig.round ?? 0) < this.rounds) {
         orig.round = (orig.round ?? 0) + 1
         orig.retryInfo = {rewrite: g.rewriteText, form: [...findingsOf({first: rec}), ...(rec.goal_ok === false ? [`GOAL wrong ${rec.goal_cause ?? 'other'} (the judge: the goal as a whole)`] : [])], label: "the judge's findings on it (fix exactly these wires; keep the wires the judge did not name)"}
+        // one repair per wrong wire (the children of the repair fork); a goal wrong as a whole: one repair of the goal
+        const wrong = (rec.wires ?? []).filter(w => w.ok === false).map(w => ({wire: w.id, cause: `${w.cause ?? 'other'}${w.words ? ` «${w.words}»` : ''}${w.why ? ' ' + w.why : ''}`}))
+        orig.repairWires = rec.goal_ok === false || !wrong.length ? [{wire: 'GOAL', cause: rec.goal_cause ?? rec.note ?? 'wrong'}] : wrong
         repair.push(orig)
       }
       else if (rec.verdict === 'rejected' && this.hard) (it.hardPending ??= []).push(orig)
@@ -461,9 +487,9 @@ export class Flow {
     if (repair.length) {
       c.repairs += repair.length
       it.rewrite = repair; it.passed = []
-      const item = rewriteItem(it.row, repair.map(g => ({sop: g.sop, findings: g.findings, retry: g.retryInfo})))
-      it.sent = {...(it.sent ?? {}), rewrite: item}
-      return {judged: it.judgeSet.length, accepted, repairCount: repair.length, repairItem: item}
+      // the repair fork: one child per wrong wire (phase repairWire), joined in mergeRepair
+      it.repairWires = repair.flatMap(g => g.repairWires.map(w => ({g, ...w, text: wireItem(it.row, {sop: g.sop, rewrite: g.retryInfo.rewrite, ...w})})))
+      return {judged: it.judgeSet.length, accepted, repairCount: it.repairWires.length, repairWires: it.repairWires.map(w => ({wireItem: w.text}))}
     }
     return {judged: it.judgeSet.length, accepted, ...this.hardRequest(it)}
   }
