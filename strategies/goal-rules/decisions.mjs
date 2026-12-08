@@ -58,7 +58,9 @@ export function decide(memory, kind, candidates, {rule = 'heaviest', chosen: for
     ...(word ? {word} : {}), at: choice?.value?.part ?? choice?.value?.node?.part ?? null,
     // why a candidate weighs less or is no candidate (the latest 8 of each)
     ...(demoted.length ? {demoted: demoted.slice(-8).map(c => c.label + ' (' + c.reasons.join('; ') + ')')} : {}),
-    ...(excluded.length ? {excluded: excluded.slice(-8).map(c => c.label + ' (' + c.reasons.join('; ') + ')')} : {})})
+    ...(excluded.length ? {excluded: excluded.slice(-8).map(c => c.label + ' (' + c.reasons.join('; ') + ')')} : {}),
+    // the noun kind head's sign of the candidates that have one (nounkind.mjs; only with SOP_GOAL_NOUNKIND=on)
+    ...(open.some(c => c.sign) ? {signs: open.filter(c => c.sign).slice(-8).map(c => c.label + ' (noun kind: ' + c.sign + ')')} : {})})
   return choice
 }
 

@@ -172,6 +172,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-08-colab-vs-rules | [page](2026-12-08-colab-vs-rules.md) |
 | 2026-12-08-engine-tasks | [README](2026-12-08-engine-tasks/README.md) |
 | 2026-12-08-ref-filters | [README](2026-12-08-ref-filters/README.md) |
+| 2026-12-08-nounkind-in-rules | [README](2026-12-08-nounkind-in-rules/README.md) |
 | 2026-12-08-segmenter-hints-h4 | [README](2026-12-08-segmenter-hints-h4/README.md) |
 | 2026-12-08-swe2-flash-judge | [README](2026-12-08-swe2-flash-judge/README.md) |
 | 2026-12-08-train-data-audit | [README](2026-12-08-train-data-audit/README.md) |

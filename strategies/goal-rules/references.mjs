@@ -23,6 +23,7 @@ import {count, decide, get, node, put, resolved} from './decisions.mjs'
 import {createEntityRegistry} from '../../lib/goal-session.mjs'
 import {one, tables} from '../../lib/goal-words.mjs'
 import {refHint} from './hints.mjs'
+import {nounPart, nounSign} from './nounkind.mjs'
 
 const ROLE = {subject: 80, attachment: 80, complement: 50, relation: 40, other: 30}
 const PERSON_CUE = 30
@@ -226,9 +227,17 @@ function bindPronoun(memory, ref) {
     if (entity?.thingBy && !entity.person && ref.referent === 'person') demote('taken up before by "' + entity.thingBy + '", a thing', WEAK)
     let weight = ROLE[m.role] ?? ROLE.other
     if (singularThey || kindThey) weight -= SINGULAR_THEY
-    const person = m.personLike || m.personHint || (m.group && m.group.every(personValue)) || !!entity?.person || !!(target?.node ?? m.node)?.personEvidence
+    let person = m.personLike || m.personHint || (m.group && m.group.every(personValue)) || !!entity?.person || !!(target?.node ?? m.node)?.personEvidence
+    // 2026-12-08: the noun kind head (nounkind.mjs, SOP_GOAL_NOUNKIND=on) at a common noun's head word: a person sign the
+    // rules cannot have ("the actress", "a gentleman"), and no person where the rules' only sign is a weak one (a thing
+    // of the speaker: "my anniversary"). A sign learned from a binding, a "who" clause or a verb of persons stays.
+    const sign = ref.referent ? nounSign(memory, m) : null
+    if (sign && nounPart('add') && sign === 'person' && !person) { person = true; reasons.push('noun kind: a person') }
+    if (sign && nounPart('drop') && sign === 'thing' && person && m.personHint && !m.personLike && !entity?.person && !(target?.node ?? m.node)?.personEvidence) { person = false; reasons.push('noun kind: a thing') }
     if (ref.referent === 'person' && person) weight += PERSON_CUE
     if (ref.referent === 'thing' && m.personLike) weight -= PERSON_CUE
+    if (ref.referent === 'thing' && sign === 'person' && nounPart('it')) { weight -= PERSON_CUE; reasons.push('noun kind: a person, for it') }
+    if (ref.referent === 'thing' && sign === 'person' && nounPart('itdemote')) demote('noun kind: a person, for it')
     // Parallel predicates: a candidate in the same role of an earlier action with the same concept ("My laptop is
     // slow." … "Why is it slow?").
     const theirs = memory.events.get(m.clause), ours = memory.events.get(ref.clause)
@@ -240,7 +249,7 @@ function bindPronoun(memory, ref) {
     const chain = m.node?.kind === 'ref' && sameKind(m.node, ref) && !m.node.weakBinding ? CHAIN / 2 ** (ref.part - m.part) : 0
     weight /= 2 ** (ref.part - m.part)
     weight += chain
-    candidates.push({label, weight, value: m, person: !!person, chain, level, reasons})
+    candidates.push({label, weight, value: m, person: !!person, chain, level, reasons, ...(sign ? {sign} : {})})
   }
   const fits = () => candidates.filter(c => !c.level)
   // Round 3, fix 1b: a chain from an earlier sentence does not override a fitting thing of the pronoun's own sentence
@@ -291,7 +300,7 @@ function bindPronoun(memory, ref) {
       if (c.level === EXCLUDED || c.person) continue
       const isDoer = doer(c.value)
       c.reasons.push(isDoer ? 'no sign of a person (a doer)' : 'no sign of a person, not a doer')
-      if (isDoer && persons) c.weight -= NO_PERSON
+      if (isDoer && persons && !(c.sign === 'thing' && nounPart('thingdemote'))) c.weight -= NO_PERSON
       else c.level = Math.max(c.level ?? 0, isDoer ? DEMOTED : WEAK)
     }
   }

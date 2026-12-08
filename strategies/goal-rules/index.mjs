@@ -36,7 +36,9 @@ export const goalRules = {
     // Pass 1: every piece by itself.
     for (const piece of pieces) {
       const part = {index: memory.parts.length, turn, role, text: piece.text, heading: !!piece.heading,
-        ...(piece.hints?.length ? {hints: alignHints(piece.text, piece.hints)} : {})}
+        ...(piece.hints?.length ? {hints: alignHints(piece.text, piece.hints)} : {}),
+        // p(person) per word from the noun kind head (nounkind.mjs; SOP_GOAL_NOUNKIND=on), the words of wordsOf
+        ...(piece.nounkind ? {nounkind: piece.nounkind} : {})}
       memory.parts.push(part)
       text.units.push(...convertPiece(memory, part, piece))
     }

@@ -1177,7 +1177,9 @@ function nominal(ctx, wire, role, owner, info) {
   // Carisha" ... "her": the number counts the years, not Carisha).
   // Only when the number does not stand right before the name ("310 MB" stays a count).
   const counted = !(n.names.length && !n.concept && deps.length && !numberOf(deps.at(-1).text))
-  mention(n, {number: n.plural || counted && (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular', personLike, personHint})
+  // headAt: the head word's index in the piece (the noun kind head is read there; nounkind.mjs)
+  mention(n, {number: n.plural || counted && (get(n, 'quantity')?.num ?? 1) > 1 ? 'plural' : 'singular', personLike, personHint,
+    headAt: positioned(ctx, wire, 'head').at(-1)?.first ?? null})
   // A deictic time word stays a word.
   if (!n.names.length && n.concept && isClass(n.concept, 'time_adverb') && !n.slots.length) return [{word: n.concept, node: n, timeWord: true}].map(v => ({word: v.word}))
   return [{node: n}]

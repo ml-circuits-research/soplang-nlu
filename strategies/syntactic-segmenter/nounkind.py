@@ -11,6 +11,8 @@ layer, a linear head; saved apart (nounkind.pt) with the trunk's SHA-1.
   python nounkind.py decisions --trunk <dir> --head DIR/nounkind.pt --data <ref-filters decisions.jsonl> --out res.json
       the gold antecedent nouns of the pronoun decisions (semantic-goal ref-filters): "he"/"she"/... -> person,
       "it"/"its"/"itself" -> no person; how often the head says person
+  python nounkind.py serve --trunk <dir> --head DIR/nounkind.pt [--hints hints.pt] [--threads 2]
+      JSON lines in and out, for the goal rules (strategies/goal-rules/nounkind.mjs)
 """
 import argparse, json, math, os, random, sys, time
 from collections import Counter, defaultdict
@@ -131,6 +133,17 @@ PERSON_PRON = {'he', 'him', 'his', 'she', 'her', 'hers', 'himself', 'herself'}
 THING_PRON = {'it', 'its', 'itself'}
 
 
+# Third-person pronouns said as "they" (--mask they; serve does the same): the head reads a noun with the pronouns of
+# its piece made neutral, so a "he" near a noun does not make the noun a person (found 2026-12-08: unmasked, the head
+# called "politeness", "feeling", "lip" persons in the sentence of the "he"/"she" being decided).
+NEUTRAL = {'he': 'they', 'she': 'they', 'it': 'they', 'him': 'them', 'his': 'their', 'her': 'their', 'hers': 'theirs', 'its': 'their',
+           'himself': 'themselves', 'herself': 'themselves', 'itself': 'themselves'}
+
+
+def mask_words(words):
+    return [(NEUTRAL[w.lower()].capitalize() if w[:1].isupper() else NEUTRAL[w.lower()]) if w.lower() in NEUTRAL else w for w in words]
+
+
 def decisions(a):
     """the gold antecedent of each decision with a he/she or it pronoun: does the head say person (p(person) > 0.5)?"""
     ck = Hm.trunk_ck(a.trunk); m, fz = S.from_ck(ck, 'cpu'); hm = load_head(a.head, ck)
@@ -150,7 +163,8 @@ def decisions(a):
         occ = [j for j, x in enumerate(c['words']) if x.lower() == last]
         if not occ: continue
         i = min(occ, key=lambda j: abs(j - c['index']))
-        rows.append({'words': c['words'], 'gaps': [(x or '')[:3] for x in c['gaps']]})
+        if a.mask == 'alone': rows.append({'words': ['the', c['words'][i]], 'gaps': ['', '', '']}); i = 1
+        else: rows.append({'words': mask_words(c['words']) if a.mask == 'they' else c['words'], 'gaps': [(x or '')[:3] for x in c['gaps']]})
         meta.append((want, i, c['label'], c.get('personLike') or c.get('person') or c.get('personHint') or c.get('personEvidence') or c.get('name') or c.get('kind') == 'person', w))
     P = predict(m, fz, hm, rows); C = defaultdict(lambda: [0, 0]); wrong = []
     for (want, i, label, rule_person, w), p in zip(meta, P):
@@ -171,14 +185,46 @@ def decisions(a):
     if a.out: json.dump(res, open(a.out, 'w'), indent=1)
 
 
+def serve(a):
+    """the head for the goal rules (strategies/goal-rules/nounkind.mjs, SOP_GOAL_NOUNKIND): loaded once, CPU; one JSON
+    line in per piece {id, words, gaps} (lib/syntax.mjs readerInput), one line out {id, person: [p(person) per word],
+    kind: [[kind, p] per word], known: [in the trunk's vocabulary per word]} and, with --hints <hints.pt> (measurement of other hint heads without a reader), the
+    piece's hints {words, act, person, ref} from the same encoder pass (hints.py decode_hints, as the reader gives them).
+    A piece longer than the segmenter's positions gets empty lists. --mask they: the head (and the hints) read the piece
+    with its third-person pronouns made "they" (mask_words)."""
+    ck = Hm.trunk_ck(a.trunk); m, fz = S.from_ck(ck, 'cpu'); hm = load_head(a.head, ck)
+    hh = Hm.load_hints(a.hints, ck, 'cpu') if a.hints else None
+    print(json.dumps({'ready': True, 'head': os.path.abspath(a.head), 'hints': os.path.abspath(a.hints) if a.hints else None}), flush=True)
+    for l in sys.stdin:
+        if not l.strip(): continue
+        r = json.loads(l); words = r.get('words') or []; out = {'id': r.get('id'), 'person': [], 'kind': []}
+        if words and len(words) <= S.MAXPOS:
+            with torch.no_grad():
+                inp = fz.batch([fz.message(mask_words(words) if a.mask == 'they' else list(words), [(g or '')[:3] for g in r['gaps']])], 'cpu')
+                h = m.encode(*inp); p = torch.softmax(hm(h, inp[-1])[0, :len(words)].float(), -1)
+                out['person'] = [round(float(x), 3) for x in p[:, 0]]
+                out['kind'] = [[KINDS[int(q.argmax())], round(float(q.max()), 3)] for q in p]
+                out['known'] = [w.lower() in fz.wi for w in words]     # the word is in the trunk's vocabulary
+                if a.alone:             # --alone: p(person) of a word read by itself as "the <word>" (no context), for the
+                    out['alone'] = [None] * len(words)       # words the piece reads as persons (p >= 0.5) only
+                    idx = [i for i, x in enumerate(out['person']) if x >= 0.5]
+                    if idx:
+                        ia = fz.batch([fz.message(['the', words[i]], ['', '', '']) for i in idx], 'cpu'); ha = m.encode(*ia)
+                        for i, x in zip(idx, torch.softmax(hm(ha, ia[-1])[:, 1].float(), -1)[:, 0]): out['alone'][i] = round(float(x), 3)
+                if hh is not None:      # the hints read the words as they are (a masked pronoun would change what they point at)
+                    if a.mask == 'they': inp = fz.batch([fz.message(list(words), [(g or '')[:3] for g in r['gaps']])], 'cpu'); h = m.encode(*inp)
+                    out['hints'] = dict(Hm.decode_hints(hh(h, inp[-1]), len(words)), words=list(words))
+        sys.stdout.write(json.dumps(out) + '\n'); sys.stdout.flush()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd'); ap.add_argument('--trunk', required=True); ap.add_argument('--data'); ap.add_argument('--out'); ap.add_argument('--head')
     ap.add_argument('--epochs', type=int, default=40); ap.add_argument('--lr', type=float, default=1e-3); ap.add_argument('--layers', type=int, default=1)
     ap.add_argument('--tokens', type=int, default=1024); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--balance', type=float, default=0.5)
-    ap.add_argument('--threads', type=int, default=6); ap.add_argument('--batches', default='')
+    ap.add_argument('--threads', type=int, default=6); ap.add_argument('--batches', default=''); ap.add_argument('--hints'); ap.add_argument('--mask', default=''); ap.add_argument('--alone', action='store_true')
     a = ap.parse_args(); torch.set_num_threads(a.threads)
-    {'train': train, 'measure': measure, 'decisions': decisions}[a.cmd](a)
+    {'train': train, 'measure': measure, 'decisions': decisions, 'serve': serve}[a.cmd](a)
 
 
 if __name__ == '__main__':
