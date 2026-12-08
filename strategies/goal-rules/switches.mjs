@@ -11,12 +11,40 @@
 // Defaults after the measurement (2026-12-08, results page): timekind and discourse on (stack without forpurpose 35 -> 41
 // goals accepted among the differing goals of 4 fresh draws, rows 17 better / 8 worse, p 0.11, +6 ms a turn); implicit
 // off (few rows, doubles the reading time); forpurpose off (95 -> 94, rows 13 / 15).
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false}
+// The 2026-12-09 bug batch (docs/results/2026-12-09-agy-bug-batch; bug numbers of semantic-goal-agy-proposal.md
+// section 3), default off until measured:
+//   shownreply   B2: after a shown reply (a response text before the turn) a reaction points at the reply's main thing,
+//                or at concept="reply" possessor=assistant with no inferred marks (settled case 30)
+//   timevalue    B3: a counted thing ("3 people", "2 miles") is a time value only when it is a time point (time words,
+//                the time class of the noun kind head), not for any number with a noun
+//   standing     B4: only the user's and the system's constraints, profiles and preferences stay in force (not the
+//                assistant's)
+//   copulaall    B5: "be" keeps all its complements and all conjuncts ("pros and cons", "a teacher and a writer")
+//   verbwords    B6: a verb slot of several words: auxiliaries before it go to the auxiliaries, the words after it to the
+//                modifiers (a particle there makes a phrasal verb), never dropped
+//   keeplinking  B7: a marker that is not in linking.sop gives theme (logged), never drops the phrase; new linking rows
+//   lastline     B8: a short last line ("No markdown", "JSON format") is not a heading; a heading needs content after it
+//   examplelayout B9: a piece after "like"/"such as" is an example attachment only when it is quoted, a list item or
+//                on a new line
+//   contextmerge B10: a context paragraph that continues a response or system message (a list item, or after a line
+//                ending with a colon) is part of that message, not a request
+//   turndecay    B11: a candidate of an earlier turn decays by turns (and the sentences of the pronoun's own turn), not
+//                by every sentence in between
+//   possessordef B12: "my sister" … "my sister": a thing with a possessor binds to an earlier one with the same possessor
+//   namesubset   B13: "Anna" binds an earlier "Anna Smith" (its words a part of the earlier name); a name with slots binds
+//   dotted       B16: a word joined by "." to the next with no space ("p5.js") is one word, never a plural; "i.e.",
+//                "e.g." become nothing
+export const BUGS = ['shownreply', 'timevalue', 'standing', 'copulaall', 'verbwords', 'keeplinking', 'lastline', 'examplelayout',
+  'contextmerge', 'turndecay', 'possessordef', 'namesubset', 'dotted']
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, ...Object.fromEntries(BUGS.map(b => [b, false]))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
   if (v === 'off') return false
-  if (process.env.SOP_GOAL_STACK === 'on') return true
-  if (process.env.SOP_GOAL_STACK === 'off') return false
+  // SOP_GOAL_BUGS=on/off: the switches of the 2026-12-09 bug batch together (a single switch overrides it)
+  if (BUGS.includes(name) && process.env.SOP_GOAL_BUGS === 'on') return true
+  if (BUGS.includes(name) && process.env.SOP_GOAL_BUGS === 'off') return false
+  if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
+  if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false
 }

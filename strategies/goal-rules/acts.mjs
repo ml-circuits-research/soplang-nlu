@@ -20,6 +20,7 @@ import {wordsOf} from '../../lib/syntax.mjs'
 import {isClass, one, readTable, tables, usageOf, degreeOf} from '../../lib/goal-words.mjs'
 import {count, drop, has, node, put, resolved} from './decisions.mjs'
 import {CONTINUING} from './session-rules.mjs'
+import {stackOn} from './switches.mjs'
 
 const rows = readTable(readLexicon('en.goal', 'acts.sop'))
 const byWord = new Map(rows.filter(r => one(r, 'word')).map(r => [one(r, 'word'), r]))
@@ -199,6 +200,8 @@ function finish(memory, text, unit, out, reply, previous) {
   else if (reply?.length) out.back = out.kind === 'answer' ? reply.filter(asking).at(-1) ?? reply.at(-1)
     : out.kind === 'agreement' || out.kind === 'disagreement' ? reply.filter(g => asking(g) || g.kind === 'suggestion' || g.kind === 'commitment').at(-1) ?? (reply.at(-1).kind !== 'attachment' ? 'unseen' : reply.at(-1))
     : out.kind !== 'correction' && out.kind !== 'opinion' && reply.at(-1).kind !== 'attachment' ? 'unseen' : reply.at(-1)
+  // Bug batch B2 (switch shownreply, settled case 30): the reply is in the session, so it is shown, not to be found.
+  if (out.back === 'unseen' && !text.afterUnseenReply && stackOn('shownreply')) out.back = 'shown'
   else if (out.kind === 'correction') out.back = memory.goals.filter(g => g.role === 'request' && g.turn < text.turn && g.kind !== 'expressive' && g.kind !== 'attachment').at(-1) ?? null
   return out
 }

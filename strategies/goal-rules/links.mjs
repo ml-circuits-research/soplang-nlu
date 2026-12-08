@@ -13,6 +13,7 @@ import {count, decide, node, put, resolved} from './decisions.mjs'
 import {nodesOf} from './references.mjs'
 import {actOf, STATEMENT_KINDS} from './acts.mjs'
 import {applySessionRules} from './session-rules.mjs'
+import {stackOn} from './switches.mjs'
 
 // What a request takes into account by `given` besides rules and attachments: what the user stated, about the world or
 // about themselves (schemas/semantic-goal/schema.sop, key given).
@@ -181,7 +182,9 @@ export function typeAndLink(memory, text) {
   }
   // Constraints, and what the session carries forward (profile, preference): the new ones replace the standing ones
   // they repeat.
-  for (const c of goals.filter(g => g.kind === 'constraint' || g.kind === 'profile' || g.kind === 'preference')) {
+  // Bug batch B4 (switch standing): only the user's and the system's; an assistant's "Don't hesitate to ask" or "You are
+  // …" in a response is not a rule of the session.
+  for (const c of goals.filter(g => (g.kind === 'constraint' || g.kind === 'profile' || g.kind === 'preference') && !(stackOn('standing') && g.role === 'response'))) {
     memory.standing = memory.standing.filter(s => !sameConstraint(s, c))
     memory.standing.push(c)
   }
@@ -189,6 +192,7 @@ export function typeAndLink(memory, text) {
     if (goal.kind === 'expressive') { topicOf(memory, goal, text); continue }
     // A backward type: about the earlier turn it completes (acts.mjs).
     if (goal.back === 'unseen') put(goal.node, 'topic', {node: unseenReply(goal)})
+    else if (goal.back === 'shown') put(goal.node, 'topic', {node: shownReply(memory, goal)})
     else if (goal.back?.node && goal.back.node !== goal.node) put(goal.node, 'topic', {node: goal.back.node})
     if (goal.kind !== 'query' && goal.kind !== 'task') continue
     link(memory, goal, goals)
@@ -213,8 +217,10 @@ function topicOf(memory, goal, text) {
   const reply = memory.goals.filter(g => g.turn === goal.turn - 1 && g.role === 'response' && g.kind !== 'expressive')
   // Round 3, fix 2a: after a reply the session holds, the reaction is about that reply as a whole, too.
   if (text.afterUnseenReply || reply.length && reply.at(-1).kind !== 'attachment') {
-    decide(memory, 'expressive-topic', [{label: 'unseen reply', value: null}], {rule: 'first', part: goal.unit.part})
-    put(goal.node, 'topic', {node: unseenReply(goal)})
+    // Bug batch B2 (switch shownreply, settled case 30): a reply the session shows is said, not to be found.
+    const shown = !text.afterUnseenReply && stackOn('shownreply')
+    decide(memory, 'expressive-topic', [{label: shown ? 'shown reply' : 'unseen reply', value: null}], {rule: 'first', part: goal.unit.part})
+    put(goal.node, 'topic', {node: shown ? shownReply(memory, goal) : unseenReply(goal)})
     return
   }
   const choice = decide(memory, 'expressive-topic', reply.map(g => ({label: g.node.concept ?? g.kind, value: g})), {rule: 'latest', part: goal.unit.part})
@@ -225,6 +231,23 @@ function topicOf(memory, goal, text) {
 export function unseenReply(goal) {
   const n = node('thing', {sign: 'known', type: 'query', part: goal.unit.part.index, position: -1, home: goal, concept: 'reply',
     inferred: new Set(['concept', 'possessor'])})
+  put(n, 'possessor', {atom: 'assistant'})
+  return n
+}
+
+/** The reply the session shows (settled case 30, owner 2026-12-08): the main thing it gives, with its head noun and
+ * name as written in the reply (the theme, else the topic, of the first goal of the reply that has one), found (a query
+ * of an earlier turn); when no goal of the reply has such a thing, the reply itself, `concept="reply"
+ * possessor=assistant` with no inferred marks (the reply is said). */
+export function shownReply(memory, goal) {
+  const reply = memory.goals.filter(g => g.turn === goal.turn - 1 && g.role === 'response' && g.kind !== 'expressive' && g.kind !== 'attachment')
+  for (const r of reply) {
+    const main = r.node.slots.filter(([k, v]) => (k === 'theme' || k === 'topic') && v.node?.kind === 'thing' && (v.node.concept || v.node.names.length))
+      .sort(([a], [b]) => (a === 'theme' ? 0 : 1) - (b === 'theme' ? 0 : 1))[0]
+    if (main) { count(memory, 'shownReplyThing'); return main[1].node }
+  }
+  count(memory, 'shownReplyWhole')
+  const n = node('thing', {sign: 'known', type: 'query', part: goal.unit.part.index, position: -1, home: goal, concept: 'reply'})
   put(n, 'possessor', {atom: 'assistant'})
   return n
 }

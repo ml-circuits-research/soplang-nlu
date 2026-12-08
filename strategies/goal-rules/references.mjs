@@ -24,6 +24,7 @@ import {createEntityRegistry} from '../../lib/goal-session.mjs'
 import {one, tables} from '../../lib/goal-words.mjs'
 import {refHint} from './hints.mjs'
 import {nounPart, nounSign} from './nounkind.mjs'
+import {stackOn} from './switches.mjs'
 
 const ROLE = {subject: 80, attachment: 80, complement: 50, relation: 40, other: 30}
 const PERSON_CUE = 30
@@ -79,6 +80,8 @@ export function bindReferences(memory, text) {
         else if (n.kind === 'thing' && n.refKind === 'one') bindOne(memory, n)
         else if (n.kind === 'thing' && n.names.length && !n.concept) bindName(memory, n)
         else if (n.kind === 'thing' && n.sign === 'known' && n.concept && !n.slots.some(([k]) => k === 'possessor')) bindDefinite(memory, n)
+        // Bug batch B12 (switch possessordef): "my sister" … "my sister": one entity when the possessor is the same.
+        else if (n.kind === 'thing' && n.concept && stackOn('possessordef') && n.slots.some(([k]) => k === 'possessor')) bindDefinite(memory, n, true)
       }
       register(memory, n)
     }
@@ -142,8 +145,29 @@ function bindAttachment(memory, text, unit) {
 
 function bindName(memory, n) {
   const key = n.names.join(' ')
-  if (memory.names.has(key) && memory.names.get(key) !== n && n.slots.length === 0) n.target = {node: memory.names.get(key)}
-  else if (!memory.names.has(key)) memory.names.set(key, n)
+  const on = stackOn('namesubset')
+  if (memory.names.has(key) && memory.names.get(key) !== n && (n.slots.length === 0 || on)) { n.target = {node: memory.names.get(key)}; return }
+  // Bug batch B13 (switch namesubset): "Anna" after "Anna Smith": a name whose words are all words of one earlier
+  // name (a first or last name of it) is that entity, when only one earlier name fits.
+  if (on && !memory.names.has(key)) {
+    const words = key.split(/\s+/u)
+    const fits = [...new Set([...memory.names].filter(([k, t]) => t !== n && k !== key && words.every(w => k.split(/\s+/u).includes(w))).map(([, t]) => t))]
+    if (fits.length === 1) { n.target = {node: fits[0]}; count(memory, 'nameSubsetBound'); return }
+  }
+  if (!memory.names.has(key)) memory.names.set(key, n)
+}
+
+/** How far back a candidate is, for the decay of its weight: sentences within the pronoun's turn. Bug batch B11 (switch
+ * turndecay): a candidate of an earlier turn is as far as the sentences of the pronoun's own turn before it plus one
+ * per turn back, and a quarter per sentence after it in its own turn (before, every sentence in between counted, so a
+ * user's thing before a 10-sentence reply decayed by 2^11). */
+export function distanceOf(memory, ref, m) {
+  if (!stackOn('turndecay') || m.turn == null || ref.turn == null || m.turn === ref.turn) return ref.part - m.part
+  const parts = memory.parts ?? []
+  const first = parts.findIndex(p => p?.turn === ref.turn)
+  let last = m.part
+  while (parts[last + 1]?.turn === m.turn) last++
+  return (first >= 0 ? Math.max(0, ref.part - first) : 0) + (ref.turn - m.turn) + (last - m.part) / 4
 }
 
 function bindPronoun(memory, ref) {
@@ -246,8 +270,9 @@ function bindPronoun(memory, ref) {
     // and Weinstein 1995): an earlier pronoun of the same kind weighs CHAIN more.
     // Round 3, fix 1a: a chain does not start from a weak binding: a person pronoun that took a thing with no sign of a
     // person because no person was there to take ("Her big sister" bound to "the tower") passes nothing on.
-    const chain = m.node?.kind === 'ref' && sameKind(m.node, ref) && !m.node.weakBinding ? CHAIN / 2 ** (ref.part - m.part) : 0
-    weight /= 2 ** (ref.part - m.part)
+    const far = distanceOf(memory, ref, m)
+    const chain = m.node?.kind === 'ref' && sameKind(m.node, ref) && !m.node.weakBinding ? CHAIN / 2 ** far : 0
+    weight /= 2 ** far
     weight += chain
     candidates.push({label, weight, value: m, person: !!person, chain, level, reasons, ...(sign ? {sign} : {})})
   }
@@ -361,11 +386,14 @@ function holds(root, ref) {
 }
 
 const descriptions = n => n.slots.filter(([k]) => DESCRIPTIVE.has(k)).map(([k, v]) => k + '=' + (v.word ?? ''))
-function bindDefinite(memory, n) {
-  if (!n.definite && !n.demonstrative) return
-  const own = descriptions(n)
+const possessorOf = n => { const v = get(n, 'possessor'); return !v ? null : v.atom ? 'atom:' + v.atom : resolved(v)?.node ?? v.node ?? null }
+function bindDefinite(memory, n, possessed = false) {
+  if (!possessed && !n.definite && !n.demonstrative) return
+  const own = descriptions(n), whose = possessed ? possessorOf(n) : null
+  if (possessed && !whose) return
   const candidates = memory.mentions.filter(m => m.node && m.node !== n && before(m, n)).map(m => resolved({node: m.node})?.node)
-    .filter(t => t && t !== n && t.kind === 'thing' && t.concept === n.concept && own.every(d => descriptions(t).includes(d)))
+    .filter(t => t && t !== n && t.kind === 'thing' && t.concept === n.concept && own.every(d => descriptions(t).includes(d)) &&
+      (!possessed || possessorOf(t) === whose) && !(possessed && t.plural !== n.plural))
   const unique = [...new Set(candidates)]
   if (!unique.length) return
   const choice = decide(memory, 'definite', unique.map(t => ({label: t.concept + (descriptions(t).length ? '[' + descriptions(t).join(',') + ']' : ''), value: t})), {rule: 'latest', part: {index: n.part}, word: n.concept})

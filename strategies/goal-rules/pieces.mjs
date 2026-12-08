@@ -9,6 +9,7 @@
 //   "below" or "above".
 // The rule is meant to be flexible and will sometimes be wrong (see the page).
 import {readerInput, wordsOf} from '../../lib/syntax.mjs'
+import {stackOn} from './switches.mjs'
 
 const POINTING = new Set(['following', 'below', 'above', 'this', 'these', 'it', 'them', 'that', 'those'])
 const FORWARD = new Set(['following', 'below', 'this', 'these'])
@@ -48,7 +49,7 @@ const unquote = text => text.trim().replace(/^(?:"([\s\S]*)"|“([\s\S]*)”|'([
 /** The pieces of a message, in order: [{text}] read by the syntax reader, or [{text, attachment: true, cue}]. Pasted
  * material found by layout (materialOf) is one attachment; the text around it is cut by blockPieces. */
 export function piecesOf(text) {
-  return markHeadings(text, examples(labels(cutPieces(text))))
+  return markHeadings(text, examples(labels(cutPieces(text)), text))
 }
 
 // ---- list labels and examples (official semantic-goal run 2026-12-07: "b)" read as a thing of the goal; "such as:
@@ -65,10 +66,18 @@ function labels(pieces) {
 // What follows a marker that introduces an example ("such as", "e.g.", "i.e.", "for example", "for instance", "like" at
 // the end of a piece, with or without a colon) is an example of the form asked, handed over whole: an attachment.
 const EXAMPLE_LEAD = /(?:\bsuch as|\be\.g\.|\bi\.e\.|\bfor example|\bfor instance|\blike)\s*[:,]?\s*$/iu
-function examples(pieces) {
+// Bug batch B9 (switch examplelayout): only when the piece after the marker is set apart: quoted, a list item, or on a
+// line of its own ("I like it. It is quiet." is no example).
+const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)])\s+/u
+export function examples(pieces, text = '') {
+  let from = 0
   return pieces.map((p, i) => {
+    const at = text.indexOf(p.text, from)
+    if (at >= 0) from = at + p.text.length
     const before = pieces[i - 1]
-    return !p.attachment && before && !before.attachment && EXAMPLE_LEAD.test(before.text) && wordsIn(p.text).length < LONG
+    const apart = () => /^\s*["“'‘]/u.test(p.text) || LIST_ITEM.test(p.text) || at > 0 && /\n[ \t]*$/u.test(text.slice(0, at))
+    return !p.attachment && before && !before.attachment && EXAMPLE_LEAD.test(before.text) && wordsIn(p.text).length < LONG &&
+      (!stackOn('examplelayout') || apart())
       ? {text: p.text, attachment: true, cue: 'example'} : p
   })
 }
@@ -94,7 +103,10 @@ function markHeadings(text, pieces) {
     const after = text.slice(from).match(/^[ \t]*(\S|\n|$)/u)?.[1] ?? ''
     const words = wordsIn(piece.text)
     const label = /^\s*\[[^\]]*\]\s*$/u.test(piece.text) || /^\s*\w{1,2}\)\s*$/u.test(piece.text) ||
-      words.length && words.length <= HEADING && !/[.!?]["”’)]*\s*$/u.test(piece.text) && (after === ':' || after === '\n' || after === '')  && pieces.length > 1
+      words.length && words.length <= HEADING && !/[.!?]["”’)]*\s*$/u.test(piece.text) && (after === ':' || after === '\n' || after === '')  && pieces.length > 1 &&
+      // Bug batch B8 (switch lastline): a short line with nothing after it ("No markdown", "JSON format", "5 bullet
+      // points") is an instruction, not a heading: a heading needs content after it.
+      !(stackOn('lastline') && after !== ':' && !text.slice(from).trim())
     return label ? {...piece, heading: true} : piece
   })
 }

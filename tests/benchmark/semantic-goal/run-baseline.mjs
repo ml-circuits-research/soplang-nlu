@@ -27,7 +27,8 @@ import {homedir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {readCsv} from '../syntax/lib.mjs'
 import {goalCore, goalSchema, isLinkingWord, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
-import {createGoalSession, messagesOf} from '../../../lib/goal-session.mjs'
+import {createGoalSession, messagesOf, readerMessagesOf} from '../../../lib/goal-session.mjs'
+import {stackOn} from '../../../strategies/goal-rules/switches.mjs'
 import {goalRules} from '../../../strategies/goal-rules/index.mjs'
 import {overlap} from './overlap.mjs'
 import {readVerdicts, goalKey, rowKey} from './judge.mjs'
@@ -117,7 +118,7 @@ if (phase === 'goals') {
     const session = await createGoalSession({strategy: goalRules, reader})
     let goals = [], error = null, decisions = [], stats = {}, pieces = []
     try {
-      for (const message of messagesOf(row.context)) await session.send(message)
+      for (const message of readerMessagesOf(row.context, stackOn('contextmerge'))) await session.send(message)
       const turn = session.memory.turns?.length ?? 0
       ;({goals, error} = await session.send({role: 'request', text: row.input}))
       pieces = session.memory.parts.filter(p => p.turn === turn).map(p => p.text)

@@ -7,6 +7,7 @@ import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {count, decide, get, has, node, put} from './decisions.mjs'
 import {kindAt, physicalAt, timeAt} from './nounkind.mjs'
 import {stackOn} from './switches.mjs'
+import {unitGroups} from '../../lib/reader-units.mjs'
 import {hintedLinkRole, hintedTime} from './rolehint.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
@@ -34,6 +35,9 @@ export function convertPiece(memory, part, piece) {
   try { wires = parseCircuit(piece.sop) } catch { count(memory, 'unreadPieces'); return [] }
   const ctx = {memory, part, wires, byId: new Map(wires.map(w => [w.id, w])), pos: new Map(), first: new Map(), units: [],
     relsFrom: new Map(), words: []}
+  // Bug batch B16 (switch dotted): the words of "i.e." and "e.g." (abbreviations that introduce a restatement or an
+  // example; function words) become nothing.
+  ctx.abbr = new Set(stackOn('dotted') ? unitGroups(piece.text, ['abbr']).filter(g => EXAMPLE_ABBR.has(g.text.toLowerCase())).flatMap(g => Array.from({length: g.last - g.first + 1}, (_, k) => g.first + k)) : [])
   const check = validateSyntax(piece.text, piece.sop)
   ctx.last = new Map()
   for (const {wire, key, first, last} of check.placements) {
@@ -249,11 +253,24 @@ function convertClause(ctx, clause, options) {
 }
 function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations = [], nested = null}) {
   const {memory} = ctx
-  const verbWords = splitWords(val(clause, 'verb') ?? '')
+  let verbWords = splitWords(val(clause, 'verb') ?? ''), verbAux = [], verbRest = []
+  // Bug batch B6 (switch verbwords): a verb slot of several words ("be advise", "including establishing"): the
+  // auxiliaries before the verb are auxiliaries, the words after it modifiers (a particle there makes a phrasal verb,
+  // settled case 3); none is dropped.
+  if (verbWords.length > 1 && stackOn('verbwords')) {
+    const at = (ctx.pos.get(clause.id) ?? []).find(p => p.key === 'verb')?.first
+    let j = 0
+    while (j < verbWords.length - 1 && tables.auxiliaries.has(lower(verbWords[j]))) j++
+    verbAux = verbWords.slice(0, j).map(lower)
+    verbRest = verbWords.slice(j + 1).map((text, k) => ({text, first: at === undefined ? -1 : at + j + 1 + k}))
+    verbWords = [verbWords[j]]
+    count(ctx.memory, 'verbWordsRouted')
+  }
   if (verbWords.length > 1) count(ctx.memory, 'verbWordsDropped', verbWords.length - 1)
-  const form = formOf(clause), verbWord = verbWords[0], auxes = vals(clause, 'auxiliary').flatMap(splitWords).map(lower)
+  const form = formOf(clause), verbWord = verbWords[0], auxes = [...vals(clause, 'auxiliary').flatMap(splitWords).map(lower), ...verbAux]
   const negations = vals(clause, 'negation'), discourse = vals(clause, 'discourse')
   let modifiers = positioned(ctx, clause, 'modifier')
+  if (verbRest.length) modifiers = [...modifiers, ...verbRest].sort((a, b) => a.first - b.first)
   let complements = refs(clause, 'complement').sort((a, b) => (ctx.first.get(a) ?? 0) - (ctx.first.get(b) ?? 0))
   const relations = [...(ctx.relsFrom.get(clause.id) ?? []), ...extraRelations]
   const subjectId = refs(clause, 'subject')[0]
@@ -438,9 +455,11 @@ function unwrap(info, {row, relation: wrapping, modifier, object, target}) {
   return {node: n, mood, form: formOf(info.clause), flags, subjectValues: subject}
 }
 /** The values of a key with the place of their first word; a value of several words gives one entry per word. */
+const EXAMPLE_ABBR = new Set(['i.e.', 'e.g.'])
 function positioned(ctx, wire, key) {
   const places = (ctx.pos.get(wire.id) ?? []).filter(p => p.key === key)
-  return vals(wire, key).flatMap((text, i) => splitWords(text).map((word, k) => ({text: word, first: (places[i]?.first ?? -1) + (places[i] ? k : 0)})))
+  const out = vals(wire, key).flatMap((text, i) => splitWords(text).map((word, k) => ({text: word, first: (places[i]?.first ?? -1) + (places[i] ? k : 0)})))
+  return ctx.abbr?.size ? out.filter(w => !ctx.abbr.has(w.first) && !EXAMPLE_ABBR.has(w.text.toLowerCase() + '.')) : out
 }
 /** 2026-12-08 (rules stack): the word index of a nominal's head word (the first conjunct of a coordination), or null. */
 function headWordIndex(ctx, wire) {
@@ -450,6 +469,8 @@ function headWordIndex(ctx, wire) {
 }
 /** Rules stack, switch timekind: the time class of the noun kind head reads the head word of a nominal as a time. */
 const timeKind = (ctx, wire) => timeAt(ctx.part, headWordIndex(ctx, wire)) === 'time'
+/** Whether the time class has read the head word of a nominal at all (the head ran and the switch timekind is on). */
+const timeRead = (ctx, wire) => stackOn('timekind') && typeof ctx.part?.timekind?.[headWordIndex(ctx, wire) ?? -1] === 'number'
 const splitWords = text => text.split(/\s+/u).map(w => w.replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’%+]+$/gu, '')).filter(Boolean)
 /** The lower-case words of a clause and of the nominals hanging on it (not of nested clauses), in text order. */
 function clauseWords(ctx, clause) {
@@ -758,10 +779,11 @@ function kindFacts(ctx, target, values) {
  * (owner, 2026-12-04): an undecided word takes the first of its candidate roles, through decide(). out receives the
  * relation (order or position) and the polarity the word gives to the thing.
  */
-function linkRole(ctx, marker, facts, out = {}) {
+function linkRole(ctx, marker, facts, out = {}, fallback = 'theme') {
   const w = linkWordOf(marker)
   if (w === '\'s' || w === '’s') return 'possessor'
-  const rows = tables.linking.get(w) ?? []
+  // A row with switch=S (linking.sop) counts only when that switch of switches.mjs is on (rows added by a measured fix).
+  const rows = (tables.linking.get(w) ?? []).filter(row => !one(row, 'switch') || stackOn(one(row, 'switch')))
   const finish = (row, role) => {
     if (one(row, 'polarity')) out.polarity = one(row, 'polarity')
     const relation = relationOf(w, role, row)
@@ -779,9 +801,12 @@ function linkRole(ctx, marker, facts, out = {}) {
   const open = rows.filter(row => !row.attrs.when && (row.attrs.may ?? []).length)
   const may = open.flatMap(row => row.attrs.may)
   if (may.length) return finish(open[0], decide(ctx.memory, 'linking-role', may.map(role => ({label: role})), {rule: 'first', part: ctx.part}).label)
-  count(ctx.memory, 'linkingWordsDropped')
   ctx.memory.stats.droppedLinking ??= {}
   ctx.memory.stats.droppedLinking[w] = (ctx.memory.stats.droppedLinking[w] ?? 0) + 1
+  // Bug batch B7 (switch keeplinking): a marker the table does not know keeps its phrase, as theme of an action
+  // (topic of a thing), and the decision is logged; before, the whole phrase or clause was dropped.
+  if (stackOn('keeplinking') && fallback) return decide(ctx.memory, 'linking-role', [{label: fallback}], {rule: 'unknown linking word', part: ctx.part, word: w}).label
+  count(ctx.memory, 'linkingWordsDropped')
   return null
 }
 
@@ -866,7 +891,9 @@ function relation(info, n, r) {
   // used mostly as a verb: "for editing"); otherwise the row's first candidate (linking.sop condition thing_action).
   facts.thing_action = !stackOn('forpurpose') || actionWord(ctx, target)
   facts.time_point = facts.time_word || timeWords(target) || timeByKind
-  facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
+  // Bug batch B3 (switch timevalue): a counted thing ("for 3 people", "within 2 miles") is a time value only when it is
+  // a time point (with the noun kind head on, the time class reads "2 days" as a time), not any number with a noun.
+  facts.time_value = facts.time_point || !(stackOn('timevalue') && timeRead(ctx, target)) && values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   const out = {}
   const timeForced = values.some(v => v.word && isClass(v.word, 'time_adverb')) || timeWords(target) && !/^(?:from|to|until|till|since|before|after|by)$/u.test(lower(marker))
   const decisionsBefore = ctx.memory.decisions.length
@@ -945,7 +972,10 @@ function copula(info) {
     }
   }
   // "there is/are X": X is the thing.
-  if (info.subjectHead === 'there' && comps.length) {
+  // Bug batch B5 (switch copulaall): several things ("there are pros and cons") go on to "be" with each as theme
+  // (settled case 27).
+  const thereValues = info.subjectHead === 'there' && comps.length && stackOn('copulaall') ? comps.flatMap(w => convertArg(ctx, w.id, 'complement', null, info)) : null
+  if (info.subjectHead === 'there' && comps.length && !(thereValues?.length > 1)) {
     const t = asThing(convertArg(ctx, comps[0].id, 'complement', null, info))
     if (t) return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
   }
@@ -1002,8 +1032,12 @@ function copula(info) {
     // "where I was yesterday night": the complement says when.
     for (const v of convertArg(ctx, comps[0].id, 'complement', null, info)) put(e, 'time', v)
   } else {
-    const values = convertArg(ctx, comps[0].id, 'complement', null, info)
+    const values = stackOn('copulaall') ? comps.flatMap(w => convertArg(ctx, w.id, 'complement', null, info)) : convertArg(ctx, comps[0].id, 'complement', null, info)
     const c = values.find(v => v.node)?.node
+    // Bug batch B5 (switch copulaall): several things said ("There are pros and cons", "Anna is a teacher and a
+    // writer"): the verb "be" with each as theme and the subject as agent (settled case 27), none dropped.
+    if (stackOn('copulaall') && values.length > 1) { e.several = true; for (const v of values) put(e, 'theme', v); count(ctx.memory, 'copulaSeveral') }
+    else
     if (c && c.kind === 'thing' && c.concept) { e.concept = c.concept; e.names = c.names; e.slots.push(...c.slots) }
     else if (c && c.kind === 'thing' && !c.names.length) e.slots.push(...c.slots)   // "That's all I need": what is said of all
     else if (values[0]?.word) e.concept = values[0].word
@@ -1013,7 +1047,7 @@ function copula(info) {
   const clauseAfter = [...info.relations, ...info.complements.flatMap(id => ctx.relsFrom.get(id) ?? [])].some(r => ctx.byId.get(refs(r, 'to')[0])?.type === 'syntax.clause')
   const expletive = info.subjectHead === 'it' && clauseAfter
   if (expletive) count(ctx.memory, 'expletiveIt')
-  for (const v of (info.subjectId && !expletive ? convertArg(ctx, info.subjectId, 'subject', e, info) : info.inheritedSubject ?? info.nested?.controller ?? [])) put(e, 'theme', v)
+  for (const v of (info.subjectId && !expletive ? convertArg(ctx, info.subjectId, 'subject', e, info) : info.inheritedSubject ?? info.nested?.controller ?? [])) put(e, e.several ? 'agent' : 'theme', v)
   modifiersOf(info, e)
   for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, e, r)
   return {node: e, mood, form: formOf(clause), flags: info.facts}
@@ -1079,10 +1113,12 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n]) {
   // used mostly as a verb: "for editing"); otherwise the row's first candidate (linking.sop condition thing_action).
   facts.thing_action = !stackOn('forpurpose') || actionWord(ctx, target)
   facts.time_point = facts.time_word || timeWords(target) || timeByKind
-  facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
+  // Bug batch B3 (switch timevalue): a counted thing ("for 3 people", "within 2 miles") is a time value only when it is
+  // a time point (with the noun kind head on, the time class reads "2 days" as a time), not any number with a noun.
+  facts.time_value = facts.time_point || !(stackOn('timevalue') && timeRead(ctx, target)) && values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   // "one of the cookies": the whole the one is taken from (partitive).
   const out = {}
-  let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out)
+  let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out, 'topic')
   if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
   if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
   if (!roleKey) return
@@ -1231,10 +1267,15 @@ function nominal(ctx, wire, role, owner, info) {
     else {
       const base = nounBase(common ? h : head)
       let lemma = base.lemma
+      // Bug batch B16 (switch dotted): a word joined by "." with no space ("p5.js", "node.js") is one name as written,
+      // never a plural ("p5.j" quantity=several).
+      if (stackOn('dotted') && /[\p{L}\p{N}]\.[\p{L}\p{N}]/u.test(head)) { n.concept = h; n.plural = false; count(memory, 'dottedWords') }
+      else {
       if (/ing$/u.test(h) && !((usageOf(h).noun ?? 0) > 0)) { const v = verbBase(h); if (v.verified) lemma = v.lemma }
       if (!base.verified && /s$/u.test(h)) count(memory, 'unverifiedNounForms')
       n.concept = lemma
       n.plural = base.plural
+      }
     }
   }
   // Dependents, in order.
