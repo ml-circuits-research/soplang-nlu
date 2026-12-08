@@ -37,7 +37,10 @@ export class AskFlow {
     this.pending = []
     this.answers = []
     this.counts = {rows: 0, questions: 0, byKind: {}, answered: 0, agreed: 0, differ: 0, unanswerable: 0, failed: 0,
-      goalsChanged: 0, goalsChecked: 0, linesJudged: 0, goalsFailedChecks: 0, checkFindings: {}, inferredRoles: 0, judged: 0, accepted: 0, rejected: 0, refs: 0, refsAgreeRules: 0}
+      goalsChanged: 0, goalsChecked: 0, linesJudged: 0, goalsFailedChecks: 0, checkFindings: {}, inferredRoles: 0, judged: 0, accepted: 0, rejected: 0, refs: 0, refsAgreeRules: 0,
+      // the pronouns the rules linked with an uncertain choice, checked blind: the answer agrees, differs (the rules were wrong:
+      // the best examples), or the two orders did not agree
+      checks: {asked: 0, agree: 0, differ: 0, unsettled: 0}}
     writeAskPrompts()
     this.ready = (async () => {
       this.task = await loadTask(join(flowDir, 'sg-ask.md'))
@@ -62,6 +65,7 @@ export class AskFlow {
       this.items.set(id, {row, a, result: null})
       this.counts.rows++; this.counts.questions += a.questions.length
       for (const x of a.questions) { const k = x.chosen ? 'bound' : x.kind; this.counts.byKind[k] = (this.counts.byKind[k] ?? 0) + 1 }
+      this.counts.checks.asked += a.questions.filter(x => x.chosen).length
       const state = {item: id, askItem: askItem(a.read.pieces, a.cands, a.questions, 'forward'), reverseItem: askItem(a.read.pieces, a.cands, a.questions, 'reverse'),
         qCount: a.questions.length, nCands: a.cands.length, words: a.questions.map(answerWords)}
       ids.push(this.worker.enqueue(this.task, state, {id, ...opts}))
@@ -94,6 +98,11 @@ export class AskFlow {
     const filled = fill(a.read, a.cands, ok)
     it.refs = filled.refs
     c.refs += filled.refs.length; c.refsAgreeRules += filled.refs.filter(x => x.rules === 'agree').length
+    const checked = filled.refs.filter(x => x.checked)
+    c.checks.agree += checked.filter(x => x.rules === 'agree').length; c.checks.differ += checked.filter(x => x.rules === 'differ').length
+    c.checks.unsettled += differ.filter(x => x.chosen).length
+    it.checks = [...checked.map(x => ({word: x.word, piece: x.piece, rules: x.checked, answer: x.means ?? x.refers, verdict: x.rules})),
+      ...differ.filter(x => x.chosen).map(x => ({word: x.word, piece: x.decision?.piece, rules: x.chosen, answer: null, verdict: 'unsettled'}))]
     it.changed = filled.goals
     c.goalsChanged += filled.goals.length
     it.toJudge = []

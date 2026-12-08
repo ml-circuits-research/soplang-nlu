@@ -51,7 +51,10 @@ export const batchName = n => 'b' + String(n).padStart(4, '0')
 const REF_LABEL = 'qwen4-35b-a3b twice, two orders (reference questions, batched lines)'
 const TRUST = {judge: 0, written: 0, agreement: 0, codex: 1, 'schema-valid': 1}
 
-// ---- selection: half lines of one sentence, half of several; the trusted syntax labels first; spread by a hash
+// ---- selection (owner, 2026-12-08): the lines by score (ask-select.mjs, ask-lib.mjs focus), highest first; texts of
+// several sentences fill the batch, lines of one sentence at most SHORT_SHARE of it (more only when no long text is left);
+// equal scores: the trusted syntax labels first, then spread by a hash
+export const SHORT_SHARE = 0.15
 const batchDirs = () => existsSync(WORK) ? readdirSync(WORK).filter(d => /^b\d{4}$/u.test(d)).sort() : []
 function free() {
   const taken = new Set()
@@ -61,15 +64,19 @@ function free() {
 }
 // dry runs (--dry-run, --fake) keep their own batch folders and reports: their lines are not taken for real batches
 const BATCHES = opt.dryRun ? join(WORK, 'dry') : WORK, BATCH_REPORTS = join(REPORT, opt.dryRun ? 'dry-batches' : 'batches')
+/** The order of the candidates: score (high first), trust of the syntax label, a hash of the text. */
+export const byScore = (a, b) => (b.score ?? 0) - (a.score ?? 0) || (TRUST[a.accepted_by] ?? 2) - (TRUST[b.accepted_by] ?? 2) || (sha('ask\0' + a.text) < sha('ask\0' + b.text) ? -1 : 1)
+/** size lines: long ones by score, short ones by score up to SHORT_SHARE (the rest of the batch when the long ones run out). */
+export function pickLines(all, size) {
+  const long = all.filter(r => r.long).sort(byScore), short = all.filter(r => !r.long).sort(byScore)
+  const nShort = Math.min(short.length, Math.max(size - long.length, Math.floor(size * SHORT_SHARE)))
+  return [...long.slice(0, size - nShort), ...short.slice(0, nShort)]
+}
 export function select(n, size) {
   const file = join(BATCHES, batchName(n), 'rows.jsonl')
   if (existsSync(file)) return jsonl(file)
-  const rank = r => [Object.keys(r.questions).some(k => k !== 'bound') ? 0 : 1, TRUST[r.accepted_by] ?? 2, sha('ask\0' + r.text)]
-  const cmp = (a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : 1) }
   // --pick unread (tests): only lines with a sentence the judged circuit could not be cut for
-  const all = free().filter(r => named.pick !== 'unread' || r.unread), long = all.filter(r => r.long).sort(cmp), short = all.filter(r => !r.long).sort(cmp)
-  const picked = []
-  while (picked.length < size && (long.length || short.length)) { if (long.length) picked.push(long.shift()); if (short.length && picked.length < size) picked.push(short.shift()) }
+  const picked = pickLines(free().filter(r => named.pick !== 'unread' || r.unread), size)
   writeJsonl(file, picked)
   return picked
 }
@@ -134,6 +141,8 @@ async function batch(n) {
     const item = {row, a, sop}
     if (a.read.unread.length) missing.push(item); else items.push(item)
   }
+  meta.picked = {long: rows.filter(r => r.long).length, short: rows.filter(r => !r.long).length,
+    byBand: rows.reduce((o, r) => (o[r.band ?? 'none'] = (o[r.band ?? 'none'] ?? 0) + 1, o), {})}
   meta.read = {lines: rows.length, noSyntax: noSop.length, sentencesToRead: missing.reduce((s, x) => s + x.a.read.unread.length, 0), linesToRead: missing.length}
   if (missing.length && opt.readMissing) {
     const t0 = Date.now()
@@ -162,9 +171,13 @@ async function batch(n) {
     const asked = Object.fromEntries(accepted.map((g, k) => [`goal${k + 1}`, g.answers.map(a => ({question: it.a.questions.find(x => x.id === a.id)?.text, kind: a.kind, wire: a.wire, answer: a.value}))]))
     out.push({folder: storeFolder(it.row.folder, it.row.long), context: '', input: it.row.text, goals: accepted.map(g => g.sop), written_by: writtenBy,
       accepted_by: [...judges].sort().join(' | '), rules: ASK_JUDGE_RULES, source_id: `syntax/train/${it.row.folder}`, complete: '0',
-      refs: JSON.stringify(refs.map(({rules, ...r}) => r)), fixed: accepted.map((_, k) => `goal${k + 1}`).join(' '), asked: JSON.stringify(asked)})
+      refs: JSON.stringify(refs.map(({rules, checked, ...r}) => r)), fixed: accepted.map((_, k) => `goal${k + 1}`).join(' '), asked: JSON.stringify(asked)})
     for (const g of accepted) examples.push({text: it.row.text, rules: g.original, answers: g.answers, completed: g.sop, touched: g.touched})
   }
+  // the rules' uncertain links checked blind, agreements and disagreements apart (a disagreement: the rules were wrong)
+  const checks = [...flow.items.values()].flatMap(it => (it.checks ?? []).map(x => ({text: it.row.text, score: it.row.score, ...x})))
+  writeJsonl(join(dir, 'checks-differ.jsonl'), checks.filter(x => x.verdict === 'differ'))
+  writeJsonl(join(dir, 'checks-agree.jsonl'), checks.filter(x => x.verdict === 'agree'))
   writeJsonl(join(dir, 'failed-checks.jsonl'), [...flow.items.values()].flatMap(it => (it.failedChecks ?? []).map(g => ({text: it.row.text, rules: g.original, answers: g.answers, completed: g.sop, findings: g.findings}))))
   const stored = storeTrainRows(out, {dryRun: opt.dryRun})
   meta.store = {rows: out.length, rowsWithGoals: out.filter(r => r.goals.length).length, goals: out.reduce((s, r) => s + r.goals.length, 0), refs: out.reduce((s, r) => s + JSON.parse(r.refs).length, 0),
@@ -178,7 +191,7 @@ async function batch(n) {
   writeJson(join(dir, 'meta.json'), meta)
   writeJson(join(BATCH_REPORTS, name + '.json'), meta)
   progress()
-  log(`${name}: ${JSON.stringify({read: meta.read, counts: meta.qwen.counts, store: meta.store})}`)
+  log(`${name}: ${JSON.stringify({picked: meta.picked, read: meta.read, counts: meta.qwen.counts, store: meta.store})}`)
   if (opt.commit) commitBatch(name)
   return meta
 }
@@ -190,7 +203,7 @@ function progress() {
   const p = {updated: new Date().toISOString(), candidates: jsonl(join(WORK, 'candidates.jsonl')).length, batches: real.length, dryRuns: batches.length - real.length,
     rowsStored: real.reduce((s, b) => s + (b.store?.rows ?? 0), 0), goalsStored: real.reduce((s, b) => s + (b.store?.goals ?? 0), 0), refsStored: real.reduce((s, b) => s + (b.store?.refs ?? 0), 0)}
   writeJson(join(REPORT, 'progress.json'), p)
-  writeJson(join(REPORT, 'results.json'), {progress: p, batches: batches.map(b => ({batch: b.batch, run: b.run, dryRun: b.dryRun, fake: b.fake, started: b.started, finished: b.finished, read: b.read, perLine: b.perLine,
+  writeJson(join(REPORT, 'results.json'), {progress: p, batches: batches.map(b => ({batch: b.batch, run: b.run, dryRun: b.dryRun, fake: b.fake, started: b.started, finished: b.finished, picked: b.picked, read: b.read, checks: b.qwen?.counts?.checks, perLine: b.perLine,
     counts: b.qwen?.counts, store: b.store}))})
   return p
 }

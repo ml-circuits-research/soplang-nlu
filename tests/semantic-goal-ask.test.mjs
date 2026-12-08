@@ -11,7 +11,7 @@ import {checkComplete, checkForm} from '../lib/semantic-goal.mjs'
 import {agreed, answerWords, askItem, fill, parseAsk, questionsOf, splitGold} from './benchmark/semantic-goal/ask-lib.mjs'
 import {analyse} from './benchmark/semantic-goal/ask-select.mjs'
 import {AskFlow, fakeClient} from './benchmark/semantic-goal/flow/ask-engine.mjs'
-import {storeFolder} from './benchmark/semantic-goal/train-ask.mjs'
+import {pickLines, storeFolder} from './benchmark/semantic-goal/train-ask.mjs'
 
 const LAPTOP = ['I bought a new laptop. It is slow and they never fixed it.', `@n1 syntax.nominal head="I"
 @n2 syntax.nominal dependent="a" dependent="new" head="laptop"
@@ -32,13 +32,43 @@ test('the judged circuit of a line is cut per sentence; a coordination stays wit
   assert.match(byPiece.get('It is slow and they never fixed it.'), /@k1 syntax\.coordination/u)
 })
 
-test('questions: an unresolved pronoun with its role, the bound pronouns checked blind', async () => {
+const SHOPS = ['The shops sold me a laptop and a phone. It is slow and they never fixed it.', `@n1 syntax.nominal dependent="The" head="shops"
+@n2 syntax.nominal head="me"
+@n3 syntax.nominal dependent="a" head="laptop"
+@n4 syntax.nominal dependent="a" head="phone"
+@k0 syntax.coordination conjunct=$n3 conjunct=$n4 conjunction="and"
+@c1 syntax.clause form=declarative subject=$n1 verb="sold" object=$n2 complement=$k0
+@n5 syntax.nominal head="It"
+@c2 syntax.clause form=declarative subject=$n5 verb="is" modifier="slow"
+@n6 syntax.nominal head="they"
+@n7 syntax.nominal head="it"
+@c3 syntax.clause form=declarative subject=$n6 modifier="never" verb="fixed" complement=$n7
+@k1 syntax.coordination conjunct=$c2 conjunct=$c3 conjunction="and"`]
+
+test('questions: all found, then only those the text can answer (focus); the rules\' certain links not checked', async () => {
+  // "they" has no plural thing in the text (the shop is outside it: the rules' job); "it" has one thing only (certain)
   const a = await analyse(...LAPTOP)
-  assert.deepEqual(a.questions.map(x => [x.kind, x.word, x.chosen ?? null, x.targets.length]), [['ref', 'they', null, 1], ['ref', 'it', 'laptop', 0], ['ref', 'it', 'laptop', 0]])
-  assert.match(a.questions[0].text, /«they» refer to \(the agent of «fix»\)/u)
-  const item = askItem(a.read.pieces, a.cands, a.questions)
-  assert.match(item, /^1\. «new laptop» \(sentence 1\)$/mu)
-  assert.match(item, /QUESTIONS \(3\):/u)
+  const all = questionsOf(a.read, a.cands)
+  assert.deepEqual(all.map(x => [x.kind, x.word, x.chosen ?? null, x.targets.length]), [['ref', 'they', null, 1], ['ref', 'it', 'laptop', 0], ['ref', 'it', 'laptop', 0]])
+  assert.match(all[0].text, /«they» refer to \(the agent of «fix»\)/u)
+  assert.deepEqual(a.questions, [])
+  assert.deepEqual(a.dropped, {outside: 1, certainBound: 2, overMax: 0})
+  // two singular things before "it": the rules' choice is uncertain, checked; "they" has one plural thing: certain
+  const b = await analyse(...SHOPS)
+  assert.deepEqual(b.questions.map(x => [x.id, x.word, x.chosen]), [['Q1', 'it', 'phone'], ['Q2', 'it', 'phone']])
+  assert.deepEqual(b.signals, {'bound-uncertain': 2, long: 1})
+  assert.equal(b.score, 5); assert.equal(b.band, 'middle')
+  const item = askItem(b.read.pieces, b.cands, b.questions)
+  assert.match(item, /^2\. «laptop» \(sentence 1\)$/mu)
+  assert.match(item, /QUESTIONS \(2\):/u)
+})
+
+test('batches: long texts by score, short lines at most 15%', () => {
+  const rows = [...Array.from({length: 30}, (_, i) => ({text: 'l' + i, long: true, score: i % 7})), ...Array.from({length: 30}, (_, i) => ({text: 's' + i, long: false, score: 9}))]
+  const p = pickLines(rows, 20)
+  assert.equal(p.filter(r => !r.long).length, 3)
+  assert.deepEqual(p.filter(r => r.long).map(r => r.score).slice(0, 4), [6, 6, 6, 6])
+  assert.equal(pickLines(rows.filter(r => !r.long), 20).length, 20)   // no long text left: short lines fill the batch
 })
 
 test('answers: both orders must name the same thing', () => {
@@ -90,13 +120,15 @@ test('the filler: a doer and an object marked inferred, a thing for an unresolve
 test('the workflow on a fake model: asked twice, filled, judged on the touched wires, nothing written', async () => {
   const home = mkdtempSync(join(tmpdir(), 'sg-ask-'))
   try {
-    const a = await analyse(...LAPTOP)
+    const a = await analyse(...SHOPS)
     const client = fakeClient()
     const flow = new AskFlow({run: '2026-12-08-train-ask-test', source: 'test', dryRun: true, size: 4, client, home})
-    const results = await flow.runRows([{row: {text: LAPTOP[0], folder: 'general/test'}, a}])
+    const results = await flow.runRows([{row: {text: SHOPS[0], folder: 'general/test'}, a}])
     await flow.close()
     assert.equal(results.length, 1); assert.ok(results[0].ok, results[0].error)
-    assert.equal(flow.counts.rows, 1); assert.equal(flow.counts.questions, 3); assert.equal(flow.counts.answered, 1)
+    assert.equal(flow.counts.rows, 1); assert.equal(flow.counts.questions, 2); assert.equal(flow.counts.answered, 1)
+    const k = flow.counts.checks
+    assert.equal(k.asked, 2); assert.equal(k.agree + k.differ + k.unsettled, 2)   // the rules' uncertain links: agreed, differed or unsettled
     assert.ok(client.calls.length >= 2)                             // ask and ask again (and the judge when a goal changed)
     const it = [...flow.items.values()][0]
     assert.equal(it.refs.length, flow.counts.agreed)

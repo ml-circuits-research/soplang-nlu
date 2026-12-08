@@ -123,8 +123,11 @@ export function candidateList(pieces, syntaxOf, {max = 40, upTo = pieces.length 
   const out = [], seen = new Set()
   pieces.forEach((p, k) => {
     if (k > upTo + 1) return
-    const toks = wordsOf(p).map(w => w.text), headsSeen = new Map()
-    for (const line of (syntaxOf(p) ?? '').split('\n')) {
+    const toks = wordsOf(p).map(w => w.text), headsSeen = new Map(), circuit = syntaxOf(p) ?? ''
+    // the nominals that are the subject of a clause (or of a coordination that is one): things that can be a doer
+    const subjects = new Set([...circuit.matchAll(/\ssubject=\$(\w+)/gu)].map(m => m[1]))
+    for (const m of circuit.matchAll(/^@(\w+) syntax\.coordination\b(.*)$/gmu)) if (subjects.has(m[1])) for (const c of m[2].matchAll(/conjunct=\$(\w+)/gu)) subjects.add(c[1])
+    for (const line of circuit.split('\n')) {
       if (!/\ssyntax\.nominal\b/u.test(line)) continue
       const head = quoted(line, 'head')[0]
       if (!head) continue
@@ -138,7 +141,7 @@ export function candidateList(pieces, syntaxOf, {max = 40, upTo = pieces.length 
       const phrase = [...deps.map(d => [d, at(d)]), [head, pos]].sort((a, b) => a[1] - b[1]).map(([w]) => w).join(' '), key = k + '\0' + lower(phrase)
       if (seen.has(key)) continue
       seen.add(key)
-      out.push({phrase, head, piece: k, pos, name: /^\p{Lu}/u.test(head) && pos !== 0})
+      out.push({phrase, head, piece: k, pos, name: /^\p{Lu}/u.test(head) && pos !== 0, subject: subjects.has(/^@(\w+)/u.exec(line)?.[1])})
     }
   })
   const kept = out.length > max ? out.slice(-max) : out
@@ -221,7 +224,7 @@ export function questionsOf(read, cands) {
   // bound pronouns: the rules' choice checked blind (no change of the circuits; a reference entry)
   for (const d of refDecisions) if (d.chosen && d.chosen !== 'the unseen reply' && !/^(?:clause|attachment):/u.test(d.chosen))
     add(`bound|${d.piece}|${d.word}|${d.n}`, {kind: 'ref', word: d.word, piece: pieces.indexOf(d.piece), decision: decisionOf(d), chosen: d.chosen,
-      text: `what does ${wordOf(d)} refer to?`})
+      chosenPiece: d.at?.piece ? pieces.indexOf(d.at.piece) : null, ruleCandidates: d.count ?? null, text: `what does ${wordOf(d)} refer to?`})
   // a pronoun is asked about only when a thing is named before it (an earlier sentence, or earlier in its own sentence):
   // with none, the answer can only be 0 (the rules' unresolved thing already says so)
   const positionOf = d => { const toks = wordsOf(d.piece).map(t => lower(t.text)).map((t, i) => t === lower(d.word ?? '') ? i : -1).filter(i => i >= 0); return toks[d.n - 1] ?? 1e6 }
@@ -233,6 +236,70 @@ export function questionsOf(read, cands) {
   const needsCandidates = x => x.kind === 'ref' || x.kind === 'head' || x.kind === 'object'
   return [...out.values()].filter(x => !needsCandidates(x) || cands.length).filter(x => x.kind !== 'ref' || before(x)).map((x, i) => ({...x, id: 'Q' + (i + 1)}))
 }
+// ---- the focus (owner, 2026-12-08): ask only where the text itself holds the answer and the rules struggle
+// An answer outside the line (a thing of an earlier turn) is the rules' job (a query with criteria, symbolic), and such
+// rows teach little. So a question is kept only when the line names a thing that can answer it, near it (its own
+// sentence before it, or the sentence before), and a pronoun the rules already linked is checked only when their choice
+// is uncertain (two or more things of the pronoun's number near it, or the chosen thing two or more sentences back): a
+// disagreement there is the most useful example (the rules were wrong).
+const SPEAKER_WORDS = new Set(['i', 'me', 'my', 'mine', 'myself', 'we', 'us', 'our', 'ours', 'you', 'your', 'yours', 'yourself'])
+const numberWanted = word => CRITERIA[lower(word ?? '')]?.find(([k]) => k === 'quantity')?.[1] ?? null
+const candNumber = c => c.name ? '1' : nounBase(c.head).plural ? 'several' : '1'
+/** The candidates near a question, before its word: its own sentence (before the pronoun when there is one) and the one before. */
+function nearBefore(x, cands, pieces) {
+  if (x.piece === null || x.piece === undefined || x.piece < 0) return cands
+  let at = 1e6
+  if (x.decision) { const toks = wordsOf(x.decision.piece).map(t => lower(t.text)).map((t, i) => t === lower(x.decision.word ?? '') ? i : -1).filter(i => i >= 0); at = toks[x.decision.n - 1] ?? 1e6 }
+  return cands.filter(c => c.piece === x.piece - 1 || c.piece === x.piece && (x.kind !== 'ref' || c.pos < at))
+}
+export const SCORE_BANDS = [['high', 6], ['middle', 3], ['low', 1]]
+export const bandOf = score => SCORE_BANDS.find(([, min]) => score >= min)?.[0] ?? 'none'
+/**
+ * The questions worth asking on a line, with the line's score: {questions (renumbered), score, band, signals: {name: n},
+ * dropped: {outside: n, certainBound: n}}. Signals and weights: an unresolved thing or a pronoun the rules left as the
+ * word, with a thing of its number near it (3); a pronoun the rules linked with an uncertain choice (2, +1 when three or
+ * more things fit or the chosen thing is two or more sentences back); a missing doer, object, or what a state is said
+ * of, with a thing near it (for a doer or a holder: a name or the subject of a clause, or "I", "we", "you") (2); a thing with no word, with a thing near it (2); a text of
+ * several sentences (1, when some question is kept). At most `max` questions a line, the heaviest kept (the score counts
+ * the kept ones only, the rules' links checked at most three times).
+ */
+export const MAX_QUESTIONS = 8
+export function focus(read, cands, questions, {max = MAX_QUESTIONS} = {}) {
+  const dropped = {outside: 0, certainBound: 0, overMax: 0}, found = []
+  const sig = (x, name, w) => found.push({x, name, w})
+  for (const x of questions) {
+    const near = nearBefore(x, cands, read.pieces)
+    if (x.chosen) {
+      const want = numberWanted(x.word), fit = near.filter(c => !want || candNumber(c) === want)
+      const distant = x.chosenPiece !== null && x.chosenPiece !== undefined && x.chosenPiece >= 0 && x.piece - x.chosenPiece >= 2
+      if (fit.length < 2 && !distant) { dropped.certainBound++; continue }
+      sig(x, 'bound-uncertain', fit.length >= 3 || distant ? 3 : 2); continue
+    }
+    if (x.kind === 'ref') {
+      const want = numberWanted(x.word), fit = near.filter(c => !want || candNumber(c) === want)
+      if (!fit.length) { dropped.outside++; continue }
+      sig(x, x.pronounWord ? 'pronoun-undecided' : 'thing-unresolved', 3); continue
+    }
+    // a doer (or what a state is said of): a name or the subject of a clause near it, or "I", "we", "you" there; an
+    // object or a thing with no word: any thing near it
+    const doerKind = x.kind === 'doer' || x.kind === 'holder'
+    const speaker = doerKind && [x.piece - 1, x.piece].some(k => k >= 0 && read.pieces[k] && wordsOf(read.pieces[k]).some(t => SPEAKER_WORDS.has(lower(t.text))))
+    if (!(doerKind ? near.some(c => c.name || c.subject) : near.length) && !speaker) { dropped.outside++; continue }
+    sig(x, x.kind === 'head' ? 'no-word' : 'missing-' + x.kind, 2)
+  }
+  // at most `max` questions a line (a long text with many pronouns): the heaviest, in their order
+  const keep = new Set([...found].sort((a, b) => b.w - a.w).slice(0, max))
+  dropped.overMax = found.length - keep.size
+  const kept = found.filter(f => keep.has(f)), signals = {}
+  let score = 0
+  // the rules' links checked count at most three times in the score, so lines where the rules left gaps are not pushed
+  // back by texts full of pronouns
+  let checks = 0
+  for (const f of kept) { signals[f.name] = (signals[f.name] ?? 0) + 1; if (f.name !== 'bound-uncertain' || ++checks <= 3) score += f.w }
+  if (kept.length && read.pieces.length > 1) { signals.long = 1; score += 1 }
+  return {questions: kept.map((f, i) => ({...f.x, id: 'Q' + (i + 1)})), score, band: bandOf(score), signals, dropped}
+}
+
 /** The gap kinds of the rules' goals of a line (checkComplete, own wires): {kind: count}. */
 export function gapCounts(goals) {
   const c = {}
@@ -359,7 +426,7 @@ export function fill(read, cands, answers) {
       const v = a.value, place = typeof v === 'object' ? (v.piece === x.piece ? 'same' : 'sentence') : v === 'none' ? 'none' : 'outside'
       const agreesRules = x.chosen ? typeof v === 'object' && lower(nounBase(lower(v.head)).lemma) === lower(nounBase(lower(x.chosen)).lemma) : v === 0 || v === 'none'
       refs.push({piece: x.decision.piece, kind: x.decision.kind, word: x.decision.word, n: x.decision.n, refers: place === 'sentence' ? 'outside' : place,
-        where: place, antecedent: place === 'same' ? v.head : null, means: typeof v === 'object' ? v.phrase : null, by: 'ask', rules: agreesRules ? 'agree' : 'differ'})
+        where: place, antecedent: place === 'same' ? v.head : null, means: typeof v === 'object' ? v.phrase : null, by: 'ask', rules: agreesRules ? 'agree' : 'differ', ...(x.chosen ? {checked: x.chosen} : {})})
     }
     for (const t of x.targets ?? []) {
       if (!byGoal.has(t.goal)) byGoal.set(t.goal, [])
