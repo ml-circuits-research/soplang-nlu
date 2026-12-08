@@ -98,7 +98,7 @@ How: a fresh 10% draw of the fresh pool (seed 897963032, 300 rows, `run-official
 brainVSS readings read by the current rules twice: without the head (base) and with it; only the goals that differ are
 judged, through pworker's `judge` (`judge-differing.mjs`, about 10 goals a request, judge rules `ce7ef15a1c83`, complete
 wires required, a store of its own). The rules give the same goals on a second base run (0 rows differ), so every
-difference is the head's.
+difference is the head's. Rules: commit 7f853b3 (goal rules of d7239f6); the later rule commits 4402df8 and dae9823 came after these readings.
 
 Variants (all `SOP_GOAL_IMPLICIT=on`, `MIN` 0.7):
 
