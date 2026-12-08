@@ -411,7 +411,7 @@ async function commitBatch(meta) {
   const git = (...a) => execFileSync('git', ['-C', DATASET, ...a], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']})
   const st = meta.store
   const msg = `semantic-goal/train: rewrite-rejected ${meta.run.replace(/.*-(b\d+)$/u, '$1')} (soplang-nlu tests/benchmark/semantic-goal/rewrite-rejected.mjs, ${st.rows} rows): ` +
-    `${st.accepted} of ${st.rewritten} rewrites of rejected goals accepted by the judge pool and stored in their rows (original kept in replaced_goals, written_by +<engine>-fix, ` +
+    `${st.accepted} of ${st.rows ? st.accepted + st.rejectedAgain + st.failedChecks + st.noAnswer + st.incomplete : 0} rejected goals rewritten and accepted by the judge (by round ${JSON.stringify(st.acceptedByRound ?? [])}, ${st.judgeCalls ?? '?'} judge verdicts) and stored in their rows (original kept in replaced_goals, written_by +<engine>-fix, ` +
     `accepted_by the judge engines), ${st.rejectedAgain} rejected again, ${st.failedChecks} failed the checks, ${st.noAnswer} unanswered, ${st.goalLevel} rejected as a whole (queued); ` +
     `${st.judgedOnly} goals not judged before: ${st.judgedAccepted} accepted, ${st.judgedRejected} rejected; writers ${JSON.stringify(st.writers)}, judges ${JSON.stringify(st.judges)}; verdicts of run ${meta.run}\n\n` +
     `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01VCvMG5a8E7rQ8Xiby4yw2k\n`
