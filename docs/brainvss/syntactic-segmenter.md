@@ -35,6 +35,12 @@ The three semantic-goal hint heads (owner decision 2026-12-06/07) sit on the fro
 the same pass that gives brainVSS its channel and add one small layer of their own (0.76 MB, `hints.pt`), so the syntax
 reading is unchanged. Results: [segmenter hints](../results/2026-12-07-segmenter-hints/README.md).
 
+Outside labels for the hint heads (2026-12-08, not used yet): `webmeet-dataset/corpus-annotations/` holds the human
+annotations of 16 public corpora mapped to our terms: goal types for the act head (735,752 labels in 673,788 rows), role
+spans with our role keys (1.06 million spans, 2.16 million words; a role head does not exist yet), and references
+(29,770 pronoun entries with their word, of them 9,042 with the antecedent in the same piece; the rest outside the piece
+or with no word marked). Its `eval/` folder (official test splits) is held out like every eval folder.
+
 Together these labels hold most of a circuit: rebuilt by code from the gold labels alone, 93.8% of circuits come out
 identical (real segments 85.8%).
 
