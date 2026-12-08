@@ -5,7 +5,8 @@ import {parseCircuit, validateSyntax, wordsOf} from '../../lib/syntax.mjs'
 import {degreeOf, grammarWord, isClass, isVerbLemma, knownLemma, nounBase, numberOf, one, rowOf, sequencesIn, tables, usageOf, verbBase, wordRows} from '../../lib/goal-words.mjs'
 import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {count, decide, get, has, node, put} from './decisions.mjs'
-import {kindAt} from './nounkind.mjs'
+import {kindAt, physicalAt, timeAt} from './nounkind.mjs'
+import {stackOn} from './switches.mjs'
 import {hintedLinkRole, hintedTime} from './rolehint.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
@@ -441,6 +442,14 @@ function positioned(ctx, wire, key) {
   const places = (ctx.pos.get(wire.id) ?? []).filter(p => p.key === key)
   return vals(wire, key).flatMap((text, i) => splitWords(text).map((word, k) => ({text: word, first: (places[i]?.first ?? -1) + (places[i] ? k : 0)})))
 }
+/** 2026-12-08 (rules stack): the word index of a nominal's head word (the first conjunct of a coordination), or null. */
+function headWordIndex(ctx, wire) {
+  if (wire?.type === 'syntax.coordination') wire = ctx.byId.get(refs(wire, 'conjunct')[0])
+  if (wire?.type !== 'syntax.nominal') return null
+  return positioned(ctx, wire, 'head').at(-1)?.first ?? null
+}
+/** Rules stack, switch timekind: the time class of the noun kind head reads the head word of a nominal as a time. */
+const timeKind = (ctx, wire) => timeAt(ctx.part, headWordIndex(ctx, wire)) === 'time'
 const splitWords = text => text.split(/\s+/u).map(w => w.replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’%+]+$/gu, '')).filter(Boolean)
 /** The lower-case words of a clause and of the nominals hanging on it (not of nested clauses), in text order. */
 function clauseWords(ctx, clause) {
@@ -498,7 +507,8 @@ function event(info) {
   })
   // Complements said beside the thing an action is done to that tell when ("this week", "tomorrow afternoon", "5 days
   // ago", "April 28th"): time.
-  const timeIds = new Set(nominal.filter((id, i) => timeLike(ctx, id, i, info) || hintedTime(ctx, id, i)))   // hintedTime: rolehint.mjs, SOP_GOAL_ROLEHINT
+  // hintedTime: rolehint.mjs, SOP_GOAL_ROLEHINT; timeKind (rules stack, timekind): a later complement the time class reads as a time
+  const timeIds = new Set(nominal.filter((id, i) => timeLike(ctx, id, i, info) || hintedTime(ctx, id, i) || i > 0 && timeKind(ctx, ctx.byId.get(id))))
   // Complements: two nominals are recipient and theme; a person with a clause is the recipient.
   const clauseLike = id => { const w = ctx.byId.get(id); return w?.type === 'syntax.clause' || w?.type === 'syntax.coordination' && refs(w, 'conjunct').every(c => ctx.byId.get(c)?.type === 'syntax.clause') }
   const clauseThemes = info.relations.filter(r => clauseLike(refs(r, 'to')[0]) && (!vals(r, 'marker').length || lower(vals(r, 'marker')[0]) === 'to'))
@@ -576,6 +586,19 @@ function timeLike(ctx, id, index, info) {
   if (index > 0 && (ctx.relsFrom.get(id) ?? []).some(r => !/['’]s$/u.test(vals(r, 'marker').join(' ')) && isClass(val(ctx.byId.get(refs(r, 'to')[0]) ?? {slots: []}, 'head') ?? '', 'time_adverb'))) return true
   return false
 }
+/** Rules stack (forpurpose): the head word of a nominal is an action word: the -ing form of a known verb, or a bare
+ * word the lexicon uses mostly as a verb. */
+function actionWord(ctx, wire) {
+  if (wire?.type === 'syntax.coordination') wire = ctx.byId.get(refs(wire, 'conjunct')[0])
+  if (wire?.type !== 'syntax.nominal') return false
+  const h = lower(splitWords(val(wire, 'head') ?? '').at(-1) ?? '')
+  if (!h) return false
+  const v = verbBase(h)
+  if (v.verified && v.form === 'ing') return true
+  // a bare word with no determiner or describing word that the lexicon uses mostly as a verb ("for review")
+  const use = usageOf(h)
+  return !vals(wire, 'dependent').length && (use.verb ?? 0) > Math.max(use.noun ?? 0, use.adjective ?? 0)
+}
 /** A nominal that says a time by its words: a deictic time word that is not a possessor ("tomorrow afternoon", not
  * "yesterday's reminder"), "ago", or an ordinal head with no article (a date: "April 28th"). */
 function timeWords(wire) {
@@ -609,7 +632,7 @@ function modifiersOf(info, n) {
   for (let i = 0; i < mods.length; i++) {
     const m = mods[i], w = lower(m.text)
     if (m.used) continue
-    const run = tables.sequences.find(r => (one(r, 'role') || one(r, 'mark') === 'silent' || NUANCE.some(k => one(r, k))) && r.words.every((x, k) => lower(mods[i + k]?.text) === x))
+    const run = tables.sequences.find(r => (one(r, 'role') || silentMark(r) || NUANCE.some(k => one(r, k))) && r.words.every((x, k) => lower(mods[i + k]?.text) === x))
     if (run) { if (one(run, 'role')) put(n, one(run, 'role'), {word: one(run, 'value')}); putNuance(n, run); i += run.words.length - 1; continue }
     if (ctx.scope.has(m.first) && mood === 'request') continue   // "from now on", "always" in a request: a standing rule
     if (ctx.scope.has(m.first) && !tables.linking.has(w) && !isClass(w, 'adverb') && !isClass(w, 'negation')) { put(n, 'frequency', {word: w}); continue }
@@ -789,7 +812,10 @@ function decorate(values, {relation, polarity} = {}) {
   })
 }
 
-const silentRun = words => tables.sequences.some(r => one(r, 'mark') === 'silent' && r.words.join(' ') === words)
+// mark=discourse (rules stack switch discourse, 2026-12-08): a discourse phrase that links the sentence to what was said
+// ("in this case", "on the other hand"): also nothing.
+const silentMark = r => one(r, 'mark') === 'silent' || one(r, 'mark') === 'discourse' && stackOn('discourse')
+const silentRun = words => tables.sequences.some(r => silentMark(r) && r.words.join(' ') === words)
 function relation(info, n, r) {
   const {ctx} = info
   const marker = r.repaired ? r.repaired.marker : vals(r, 'marker').join(' ')
@@ -800,6 +826,9 @@ function relation(info, n, r) {
   // "For instance", "for example", "in fact": a run of sequences.sop marked silent, read as a linking word and a
   // one-word nominal, becomes nothing (it is no beneficiary or location).
   if (marker && target.type === 'syntax.nominal' && !vals(target, 'dependent').length && silentRun(lower(marker) + ' ' + lower(val(target, 'head') ?? ''))) return
+  // with the switch: the nominal's own words too ("in this case", "on the other hand"), when it has no relations
+  if (marker && stackOn('discourse') && target.type === 'syntax.nominal' && vals(target, 'dependent').length && !(ctx.relsFrom.get(target.id) ?? []).length &&
+    silentRun([marker, ...vals(target, 'dependent'), val(target, 'head') ?? ''].flatMap(splitWords).map(lower).join(' '))) { count(ctx.memory, 'discourseRunsDropped'); return }
   const clauseTargets = target.type === 'syntax.coordination' && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause')
     ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : target.type === 'syntax.clause' ? [target] : null
   if (clauseTargets) {
@@ -825,7 +854,16 @@ function relation(info, n, r) {
   const facts = {event: n.kind === 'event' && !!n.concept, passive: info.passive, person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')),
     plain: !values.some(v => v.node && has(v.node, 'quantity')), quantity: values.some(v => v.node && has(v.node, 'quantity')),
     ...verbFacts(n), ...kindFacts(ctx, target, values)}
-  facts.time_point = facts.time_word || timeWords(target)
+  // Rules stack (timekind): a thing the time class reads as a time ("this weekend", "a year", "2-3 years") is a time point
+  // and a time value for the linking table (linking.sop: "for" + a time is the duration, "in"/"on" + a time the time).
+  // physical: the time class reads it as a place or a physical thing ("on the cheek": a place, not the topic).
+  const timeByKind = !facts.person && !facts.name && timeKind(ctx, target)
+  if (timeByKind) count(ctx.memory, 'timeKindLinked')
+  facts.physical = !timeByKind && physicalAt(ctx.part, headWordIndex(ctx, target))
+  // Rules stack (forpurpose): "for" + a thing is the purpose only when the thing is an action word (a gerund or a word
+  // used mostly as a verb: "for editing"); otherwise the row's first candidate (linking.sop condition thing_action).
+  facts.thing_action = !stackOn('forpurpose') || actionWord(ctx, target)
+  facts.time_point = facts.time_word || timeWords(target) || timeByKind
   facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   const out = {}
   const timeForced = values.some(v => v.word && isClass(v.word, 'time_adverb')) || timeWords(target) && !/^(?:from|to|until|till|since|before|after|by)$/u.test(lower(marker))
@@ -1027,7 +1065,16 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n]) {
   const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
     time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')), thing_host: !n.names.length, partitive: !n.concept && !n.names.length && has(n, 'quantity'),
     ...kindFacts(ctx, target, values)}
-  facts.time_point = facts.time_word || timeWords(target)
+  // Rules stack (timekind): a thing the time class reads as a time ("this weekend", "a year", "2-3 years") is a time point
+  // and a time value for the linking table (linking.sop: "for" + a time is the duration, "in"/"on" + a time the time).
+  // physical: the time class reads it as a place or a physical thing ("on the cheek": a place, not the topic).
+  const timeByKind = !facts.person && !facts.name && timeKind(ctx, target)
+  if (timeByKind) count(ctx.memory, 'timeKindLinked')
+  facts.physical = !timeByKind && physicalAt(ctx.part, headWordIndex(ctx, target))
+  // Rules stack (forpurpose): "for" + a thing is the purpose only when the thing is an action word (a gerund or a word
+  // used mostly as a verb: "for editing"); otherwise the row's first candidate (linking.sop condition thing_action).
+  facts.thing_action = !stackOn('forpurpose') || actionWord(ctx, target)
+  facts.time_point = facts.time_word || timeWords(target) || timeByKind
   facts.time_value = facts.time_point || values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   // "one of the cookies": the whole the one is taken from (partitive).
   const out = {}

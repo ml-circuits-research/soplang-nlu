@@ -345,6 +345,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const out = process.argv[3], lines = []
     const KIND = {person: 'person', animal: 'animal', organization: 'group', PER: 'person', ORG: 'group'}
     const KINDS = ['person', 'animal', 'group', 'thing']
+    const PHYSICAL = new Set(['place', 'object', 'substance', 'plant', 'FAC', 'LOC', 'GPE', 'VEH'])
     const PERSONAL = /^(he|she|him|her|his|hers|himself|herself|who|whom|whose)$/iu, THINGISH = /^(it|its|itself|which)$/iu
     const NOT_HEAD = /^(i|me|my|mine|you|your|yours|we|us|our|ours|myself|yourself|ourselves|yourselves|who|whom|whose|which|that|what|one|ones|there|here)$/iu
     const docOf = (src, r, o) => src === 'gap' ? r.source_id : o.doc
@@ -372,7 +373,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         const kind = KIND[m.entity] ?? 'thing'
         const c = m.chain != null ? chainSigns.get(o.doc + '|' + m.chain) : null
         if (c && (kind !== 'person' && c.personal || kind === 'person' && c.thingish && !c.personal)) { st.chainDropped++; continue }
-        spans.push({start: m.start, end: m.end, kind, name: m.mention_type === 'PROP'})
+        spans.push({start: m.start, end: m.end, kind, name: m.mention_type === 'PROP', time: m.entity === 'time' ? 1 : PHYSICAL.has(m.entity) ? 2 : 0})
       }
       if (!spans.length) continue
       let cursor = 0
@@ -382,19 +383,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         if (p.attachment) continue
         const {words, gaps} = readerInput(p.text), ws = wordsOf(p.text)
         if (!words.length || words.length > 160 || ws.length !== words.length) continue
-        const kind = new Array(words.length).fill(-1), conflict = new Set()
+        // time (2026-12-08, the time/physical classes of nounkind.py, field time): 1 at the head of a GUM mention of entity
+        // type time; 2 of a physical thing or place (GUM place, object, substance, plant; LitBank FAC, LOC, GPE, VEH); 0 at
+        // the head of every other labelled mention (abstract, event, person, organization, animal); -1 elsewhere
+        const kind = new Array(words.length).fill(-1), time = new Array(words.length).fill(-1), conflict = new Set()
         for (const sp of spans) {
           if (sp.start < at || sp.end > at + p.text.length) continue
           const i = headIndex(ws, sp.start - at, sp.end - at)
           if (i === null || pronounOf(words[i]) || NOT_HEAD.test(words[i]) || !/\p{L}/u.test(words[i])) continue
           const k = KINDS.indexOf(sp.kind)
           if (kind[i] >= 0 && kind[i] !== k) conflict.add(i); else kind[i] = k
+          if (time[i] > 0 && sp.time !== time[i]) conflict.add(i); else time[i] = sp.time ?? 0
         }
-        for (const i of conflict) kind[i] = -1
+        for (const i of conflict) { kind[i] = -1; time[i] = -1 }
         if (!kind.some(k => k >= 0)) continue
         for (const k of kind) if (k >= 0) st[split][KINDS[k]] = (st[split][KINDS[k]] ?? 0) + 1
         st.pieces[split]++
-        lines.push(JSON.stringify({text: p.text, words, gaps: gaps.map(g => g.slice(0, 3)), kind, src, sid: String(r.source_id).slice(0, 64), split}))
+        lines.push(JSON.stringify({text: p.text, words, gaps: gaps.map(g => g.slice(0, 3)), kind, time, src, sid: String(r.source_id).slice(0, 64), split}))
       }
     }
     writeFileSync(out, lines.join('\n') + '\n')

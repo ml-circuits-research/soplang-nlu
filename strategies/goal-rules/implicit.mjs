@@ -6,13 +6,18 @@
 // only when the head is sure (p >= MIN); "outside" and "none" leave the role open (never a guess; the refs-honest rule).
 // A filled value is marked `inferred=<key>` (form.md, "Said or inferred").
 //
-//   SOP_GOAL_IMPLICIT          unset or 'off': not used; 'on': the head is read for every piece (lib/goal-session.mjs)
+//   SOP_GOAL_IMPLICIT          'on': the head is read for every piece (lib/goal-session.mjs); 'off' or unset: as the
+//                              rules stack says (switches.mjs, SOP_GOAL_STACK)
 //   SOP_GOAL_IMPLICIT_PARTS    comma-separated, default 'doer,obj': which roles may be filled
 //   SOP_GOAL_IMPLICIT_SCOPE    'needed' (default): only a doer or object the verb needs (lexicon/en.valency);
 //                              'any': also a doer or object the verb does not need (the head decides)
-//   SOP_GOAL_IMPLICIT_MIN      the head's least probability (default 0.7; a fixed number, not fitted on a benchmark)
+//   SOP_GOAL_IMPLICIT_MIN      the head's least probability (default 0.9 since the rules stack, 2026-12-08: the head's
+//                              objects at p >= 0.9 were 87% right on held-out pieces, at 0.7 81%; a fixed number)
+//   SOP_GOAL_IMPLICIT_FIT      'on' (default): the noun kind at the pointed word must fit: a doer of a verb whose doer
+//                              is a person (verbs.sop agent=person) is not a word the noun kind head reads as a thing;
+//                              an object is not a word the time class reads as a time; 'off': no such check
 //   SOP_GOAL_IMPLICIT_GUARD    'same' (default), 'person', 'off': see fillImplicit
-//   SOP_GOAL_IMPLICIT_HEAD     the head (default local-data .../syntactic-segmenter/implicit/i1/implicit.pt)
+//   SOP_GOAL_IMPLICIT_HEAD     the head (default local-data .../syntactic-segmenter/implicit/i2/implicit.pt: i1 without the 13 TreeDST carry-over labels)
 // No word is named here.
 import {spawn} from 'node:child_process'
 import {existsSync} from 'node:fs'
@@ -22,16 +27,18 @@ import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
 import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 import {readerInput} from '../../lib/syntax.mjs'
-import {baseForms, rowOf} from '../../lib/goal-words.mjs'
+import {baseForms, rowOf, tables} from '../../lib/goal-words.mjs'
 import {count, has} from './decisions.mjs'
 import {missingArguments} from './fill.mjs'
+import {stackOn} from './switches.mjs'
+import {kindAt, timeAt} from './nounkind.mjs'
 
-export const implicitOn = () => process.env.SOP_GOAL_IMPLICIT === 'on'
+export const implicitOn = () => stackOn('implicit')
 const guard = () => process.env.SOP_GOAL_IMPLICIT_GUARD ?? 'same'   // 'same' | 'person' (both guards) | 'off'
 const parts = () => (process.env.SOP_GOAL_IMPLICIT_PARTS ?? 'doer,obj').split(',')
-const MIN = () => Number(process.env.SOP_GOAL_IMPLICIT_MIN ?? 0.7)
+const MIN = () => Number(process.env.SOP_GOAL_IMPLICIT_MIN ?? 0.9)
 const HERE = dirname(fileURLToPath(import.meta.url))
-const HEAD = () => process.env.SOP_GOAL_IMPLICIT_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/implicit/i1/implicit.pt')
+const HEAD = () => process.env.SOP_GOAL_IMPLICIT_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/implicit/i2/implicit.pt')
 const TRUNK = () => process.env.SOP_GOAL_NOUNKIND_TRUNK ?? join(LOCAL_DATA, 'brainvss/model/combvss-current')
 const python = () => process.env.SOP_NLU_BRAINVSS_PYTHON ?? (existsSync(join(homedir(), 'nlp-venv/bin/python')) ? join(homedir(), 'nlp-venv/bin/python') : 'python3')
 
@@ -142,6 +149,11 @@ export function fillImplicit(memory, text) {
       // "Is there a good way to compare credit cards?", so this guard costs gains); 'off' no guard.
       const same = v => n.slots.some(([, w]) => v.atom ? w.atom === v.atom : w.node === v.node || w.node?.target === v.node)
       if (guard() !== 'off' && same(value)) { count(memory, `implicit ${name}: guard (value already on the wire)`); continue }
+      if (process.env.SOP_GOAL_IMPLICIT_FIT !== 'off' && value.node && typeof target === 'number') {
+        const lemma = n.concept.split('-')[0], personVerb = (tables.verbs.get(lemma)?.attrs?.agent ?? []).includes('person')
+        if (name === 'doer' && personVerb && kindAt(part, target) === 'thing') { count(memory, `implicit ${name}: fit (a thing as the doer of a person's verb)`); continue }
+        if (name === 'obj' && timeAt(part, target) === 'time') { count(memory, `implicit ${name}: fit (a time as the object)`); continue }
+      }
       if (guard() === 'person' && value.atom && !reading.words.some(w => personOf(w) === value.atom)) { count(memory, `implicit ${name}: guard (no ${value.atom} word in the piece)`); continue }
       infer(n, key, value)
       count(memory, `implicit ${name}: filled (${value.atom ?? 'word'})`)

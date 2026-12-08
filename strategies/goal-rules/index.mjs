@@ -48,7 +48,9 @@ export const goalRules = {
         ...(piece.nounkind ? {nounkind: piece.nounkind} : {}),
         // the kind the head gives each word ([person|animal|group|thing, p]): whether a thing after "for" or "with" is
         // a living being or a group (beneficiary, accompanier) or a thing (purpose, instrument); clauses.mjs kindAt
-        ...(piece.nounkindKind ? {nounkindKind: piece.nounkindKind} : {})}
+        ...(piece.nounkindKind ? {nounkindKind: piece.nounkindKind} : {}),
+        // p(time), p(physical) per word (nounkind.mjs timeAt, physicalAt; rules stack switch timekind)
+        ...(piece.timekind ? {timekind: piece.timekind, physical: piece.physical} : {})}
       memory.parts.push(part)
       text.units.push(...convertPiece(memory, part, piece))
     }

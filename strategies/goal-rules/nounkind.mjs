@@ -20,6 +20,7 @@ import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
 import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 import {readerInput} from '../../lib/syntax.mjs'
+import {stackOn} from './switches.mjs'
 
 // Fixed thresholds (not fitted): a person when p(person) >= PERSON_MIN; no person when p(person) <= THING_MAX; between
 // them the head says nothing and the rules' own signs stay.
@@ -38,6 +39,10 @@ export const DEFAULT_PARTS = 'add,drop,it'
 export const nounPart = part => (process.env.SOP_GOAL_NOUNKIND_PARTS ?? DEFAULT_PARTS).split(',').includes(part)
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HEAD = () => process.env.SOP_GOAL_NOUNKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/nounkind/n1/nounkind.pt')
+// The time and physical classes (2026-12-08, rules stack switch `timekind`): a second small output of the same process
+// (nounkind.py --time), p(time) and p(physical) per word. Fixed thresholds, not fitted on the benchmark.
+const TIME_HEAD = () => process.env.SOP_GOAL_TIMEKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/timekind/t1/timekind.pt')
+export const TIME_MIN = 0.8, PHYSICAL_MIN = 0.7
 const TRUNK = () => process.env.SOP_GOAL_NOUNKIND_TRUNK ?? join(LOCAL_DATA, 'brainvss/model/combvss-current')
 const python = () => process.env.SOP_NLU_BRAINVSS_PYTHON ?? (existsSync(join(homedir(), 'nlp-venv/bin/python')) ? join(homedir(), 'nlp-venv/bin/python') : 'python3')
 
@@ -52,6 +57,7 @@ function start() {
   // the replay); read alone, those are things, and "girl", "lady", "husband" stay persons. SOP_GOAL_NOUNKIND_ALONE=0
   // (measurement) leaves this check out.
   if (process.env.SOP_GOAL_NOUNKIND_ALONE !== '0') args.push('--alone')
+  if (stackOn('timekind')) args.push('--time', TIME_HEAD())
   const child = spawn(python(), args, {stdio: ['pipe', 'pipe', 'inherit']})
   const waiting = new Map(), w = {child, waiting, next: 1, cache: new Map()}
   let ready
@@ -95,6 +101,7 @@ export async function annotatePieces(pieces) {
     if (nounKindOn() && r.person?.length) piece.nounkind = r.person.map((p, i) => knownOnly() && !r.known[i] ? null :
       r.alone && p >= PERSON_MIN && !(r.alone[i] >= 0.5) ? (PERSON_MIN + THING_MAX) / 2 : p)
     if (nounKindOn() && r.kind?.length) piece.nounkindKind = r.kind
+    if (r.time?.length) { piece.timekind = r.time; piece.physical = r.physical }
     if (process.env.SOP_GOAL_NOUNKIND_HINTS && !piece.hints?.length && r.hints) piece.hints = [r.hints]
   }
 }
@@ -108,6 +115,17 @@ export function kindAt(part, i, min = 0.6) {
   // 'alone' check failed, annotatePieces set the middle value): a living reading of the kind head is not trusted.
   if (k[0] !== 'thing' && part?.nounkind?.[i] === (PERSON_MIN + THING_MAX) / 2) return null
   return k[0] === 'thing' ? 'thing' : 'living'
+}
+
+/** The time class at word i of a part: 'time' when p(time) >= TIME_MIN, else null (also when the switch is off). */
+export function timeAt(part, i) {
+  const p = stackOn('timekind') ? part?.timekind?.[i ?? -1] : undefined
+  return p !== undefined && p !== null && p >= TIME_MIN ? 'time' : null
+}
+/** The physical class at word i of a part: true when p(physical) >= PHYSICAL_MIN (a place or a physical thing). */
+export function physicalAt(part, i) {
+  const p = stackOn('timekind') ? part?.physical?.[i ?? -1] : undefined
+  return p !== undefined && p !== null && p >= PHYSICAL_MIN
 }
 
 /** Stop the worker (tests; a long-running process may keep it). */

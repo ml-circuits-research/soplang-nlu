@@ -269,7 +269,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           const form = w.slots.find(([k]) => k === 'form')?.[1]
           if (form === 'imperative' && !w.slots.some(([k]) => k === 'subject')) { const i = verbAt(w); if (i >= 0) { doer[i] = ASSISTANT; st.imperative++ } }
         }
-        if (source === 'treedst' && clauses.length) {
+        // 2026-12-08: the carry-over labels are off by default (--carried yes keeps them): they sit on the first verb, not
+        // on the verb that takes the thing; the spot check judged 1 of 5 right (docs/results/2026-12-08-implicit-parts-head)
+        if (source === 'treedst' && clauses.length && named.carried === 'yes') {
           let orig; try { orig = JSON.parse(r[c('original')]) } catch { orig = null }
           const ctx = lower(context), here = lower(input)
           for (const path of orig?.added ?? []) {
