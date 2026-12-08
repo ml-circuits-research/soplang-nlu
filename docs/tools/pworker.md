@@ -21,7 +21,7 @@ LLM data processes run as pworker workflow jobs with batched model phases, never
 
 | File | What it is |
 | --- | --- |
-| [semantic-goal-rewrite.md](../../workflows/semantic-goal-rewrite.md) | Rewrites and judges semantic-goal training goals: write, check, judge, decide, store |
+| [pipeline.mjs](../../tests/benchmark/semantic-goal/pipeline.mjs) + [pworker/sg-goal.md](../../workflows/pworker/sg-goal.md) | The semantic-goal data pipeline: read, check, judge, repair wrong wires (fork/join), hard-case judge, store; `pipeline.mjs submit --rows N --source train\|fresh` |
 | [syntax-judge.md](../../workflows/syntax-judge.md) | The judging scheme for syntax circuits as one task |
 | [evaluate-brainvss.md](../../workflows/evaluate-brainvss.md) | A GPU workflow: evaluates a trained brainVSS run against the earlier one |
 | [pworker/sg-goal.md](../../workflows/pworker/sg-goal.md) | Semantic-goal training: one row's goal circuits, judged and rewritten |
