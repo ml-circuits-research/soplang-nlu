@@ -89,4 +89,4 @@ export function modelFor(role, env = process.env) {
   return env[r[0]] || r[1]
 }
 /** The role of a task kind (the x-pworker-task-kind a call sends: goal-judge, ref-judge, goal-write, precheck, ask). */
-export const roleOfKind = kind => ({'goal-judge': 'judge', 'ref-judge': 'judge', 'goal-write': 'writer', 'goal-repair': 'writer', 'goal-judge-strong': 'judge-strong', precheck: 'fast', ask: 'fast'})[kind] ?? null
+export const roleOfKind = kind => ({'goal-judge': 'judge', 'goal-judge-lines': 'judge', 'ref-judge': 'judge', 'goal-write': 'writer', 'goal-repair': 'writer', 'goal-judge-strong': 'judge-strong', precheck: 'fast', ask: 'fast'})[kind] ?? null

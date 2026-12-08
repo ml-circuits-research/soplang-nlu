@@ -41,7 +41,8 @@ Program checks (before any judge call):
 | dropped words | a content word of the goal's piece of the input that no goal of the row names (part of speech from the lexicon; the writer may list words it folded into a wire in `"absorbed"`); `lib/content-cover.mjs` |
 
 Virtual models only. The phases name tiers that `flow/engine.mjs` (`virtualModel`, by the request's `taskKind`) turns
-into virtual models: `goal-judge` → `judge`, `goal-write` → `writer`, `goal-repair` → `writer`, tier `medium-retry` →
+into virtual models: `goal-judge-lines` → `judge` (its own task kind: the compact line answer is not the per-wire
+answer format pworker checks for `goal-judge`, so engines are not switched off for it), `goal-write` → `writer`, `goal-repair` → `writer`, tier `medium-retry` →
 `writer-strong`, `goal-judge-strong` → `judge-strong`. Which engines serve them, their order, fallbacks, parallel calls
 and caps are pworker's configuration, never this file. With the `cloud` option every model phase is batched with about
 10 rows per call (`batching.<tier>.maxItems`); pworker sends several calls at once per engine, and a row without a valid
@@ -85,7 +86,7 @@ else { this.judgeAnswer = ''; this.next('recordJudge'); }
 ### request
 
 ```json
-{"taskKind": "goal-judge", "temperature": 0, "maxTokens": 2500, "retryCut": false}
+{"taskKind": "goal-judge-lines", "temperature": 0, "maxTokens": 2500, "retryCut": false}
 ```
 
 ### calibrate
@@ -304,7 +305,7 @@ else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks
 ### request
 
 ```json
-{"taskKind": "goal-judge", "temperature": 0, "maxTokens": 2500, "retryCut": false}
+{"taskKind": "goal-judge-lines", "temperature": 0, "maxTokens": 2500, "retryCut": false}
 ```
 
 ### calibrate

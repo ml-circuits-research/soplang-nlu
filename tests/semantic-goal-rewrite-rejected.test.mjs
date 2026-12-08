@@ -54,7 +54,7 @@ test('selection: rejected, rejected as a whole and not judged goals of filtered 
 test('a batch: rewrite (retry on writer-strong), judge, store in the row; queue; nothing asked twice', async () => {
   const meta = await R.batch({limit: 10, root})
   assert.deepEqual(seen.filter(s => s.model !== 'judge').map(s => [s.model, s.kind]), [['writer', 'goal-write'], ['writer-strong', 'goal-write']])
-  assert.ok(seen.some(s => s.model === 'judge' && s.kind === 'goal-judge'))
+  assert.ok(seen.some(s => s.model === 'judge' && s.kind === 'goal-judge-lines'))
   assert.equal(meta.store.accepted, 1); assert.equal(meta.store.goalLevel, 1); assert.equal(meta.store.judgedAccepted, 1)
   const [a, b, c] = read()
   assert.equal(a.goal1, RW)
