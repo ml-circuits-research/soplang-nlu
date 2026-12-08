@@ -138,3 +138,28 @@ Recommendation: Copilot Pro+ is worth paying for: cheap per goal, fast, scales w
 pass here. Devin Pro is not clearly worth it: its quota is not published, its calls are twice as slow, and the pool with
 it costs about what DeepSeek alone costs while scoring lower on this truth. The cheapest good setup is DeepSeek
 alone, or Copilot with DeepSeek as the second opinion on what Copilot rejects (Copilot's errors are false "wrong").
+
+## Devin Pro (2026-12-08 afternoon)
+
+After the owner moved Devin to Pro (`devin auth status` refreshed the plan), SWE-2, SWE-2 Flash and SWE-2.1 answer and are
+listed as free on Pro. Same 100 goals, same prompt and rules, response cache off.
+
+| Engine or scheme | Goals scored | Agreement | Wrong goals accepted | Good goals rejected | Seconds a call | Failed calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| SWE-2 (`swe-2-medium`) alone | 100 | 81% | 10 | 9 | 21 | 0 of 53 |
+| SWE-2 judges, Flash confirms its acceptances (`judge` pool) | 100 | 82% | 1 | 17 | about 21 + 36 | 0 |
+| SWE-2 high alone | 92 | 82% | 5 | 12 | 134 | 2 of 53 |
+| SWE-2.1 (`swe-2-1-medium`) alone | 73 | 75% | 0 | 18 | 207 | 8 of 53 (7 timeouts at 420 s, 1 error) |
+| Gemini 4 Hydrogen (agy), for the record only | 97 | 76% | 0 | 23 | - | 0 |
+
+- SWE-2.1 is stricter and much slower: it let no wrong goal through, but rejected 18 goals the truth calls fine, and one
+  call in seven ran past the 7-minute limit. Read by hand, its rejections point at real wire details (e.g. "butter is the
+  comparison standard, not the destination"), but they are stricter than the labelling convention. It does not beat
+  SWE-2, so SWE-2 stays the first judge; the SWE-2.1 lane stays off.
+- The `judge` pool (SWE-2 judges, Flash confirms) accepts one wrong goal in 100 against SWE-2's 10, at the cost of 8 more
+  good goals rejected. Those go to the rewrite queue, not lost.
+- Gemini 4 Hydrogen ran before the owner said not to calibrate it; it is the last engine of `judge` and answers only when
+  every other engine fails.
+- Quota: SWE-2 Flash answered "Your daily usage quota has been exhausted" again from 12:29 UTC on the trial proxy, on Pro;
+  the live proxy's Flash answered again from about 12:40 UTC. The parallel-levels test (1, 2, 3, 4, 8 at once) for Devin
+  did not run because of it. Lanes are set to 4 per engine.
