@@ -41,6 +41,10 @@ import {loadExcluded, norm} from './labels.mjs'
 import {loadEvalTexts} from '../cutter/eval-texts.mjs'
 import {DATASET, SG_EVAL, releasedNorms} from '../../lib/dataset-paths.mjs'
 import {RUNS} from '../../lib/local-paths.mjs'
+import {usableGoalsOf} from '../../lib/train-filter.mjs'
+// The DeepSeek training filter (lib/train-filter.mjs, docs/results/2026-12-08-train-ds-filter/): only goals DeepSeek
+// accepted (column ds_verdicts); rows made by asking give no goal (their judged refs stay). HINTS_TRAIN_FILTER=off: every goal.
+const TRAIN_FILTER = process.env.HINTS_TRAIN_FILTER !== 'off'
 
 export const ACTS = ['info', 'profile', 'preference', 'constraint', 'desire', 'intention', 'opinion', 'query', 'task', 'suggestion',
   'commitment', 'declaration', 'answer', 'correction', 'agreement', 'disagreement', 'acknowledgement', 'topic', 'expressive', 'attachment']
@@ -105,13 +109,13 @@ const keyOf = (wire, {said = false} = {}) => {
 const wordsOfKey = key => key.slice(2).split(' ')
 
 /** The goals of a row: [{type, wires (own, links not followed), all}] with the typed column read first. */
-function goalsOf(header, r) {
+function goalsOf(header, r, only = null) {
   let typed = {}
   const ti = header.indexOf('typed')
   if (ti >= 0 && r[ti]) { try { typed = JSON.parse(r[ti]) } catch {} }
   const out = []
   header.forEach((h, k) => {
-    if (!/^goal\d+$/u.test(h) || !r[k]?.trim()) return
+    if (!/^goal\d+$/u.test(h) || !r[k]?.trim() || only && !only.has(h)) return
     let wires
     try { wires = parseGoalCircuit(typed[h] ?? r[k]) } catch { return }
     if (!wires.length) return
@@ -206,7 +210,9 @@ function sameSentenceAntecedent(P, p, mine) {
   return fit.length === 1 ? fit[0].j : null
 }
 
-export function rowLabels({context = '', input, goals, refs = null}) {
+export function rowLabels({context = '', input, goals, refs = null, count = true}) {
+  // count false: some goals of the row were left out (training filter); counting the references of the remaining goals
+  // could give a wrong 'no referent' or a wrong antecedent, so only the judged refs label references
   // refs 'empty': the row has a refs column with no decision. Counting still finds antecedents there, but "nothing more
   // is referred to than said" is no sign of "no referent" in those goals (a hand check of 15 such labels found most
   // wrong: "split it", "reporting it", "if it's legitimate"), so the NONE label is left out.
@@ -305,7 +311,7 @@ export function rowLabels({context = '', input, goals, refs = null}) {
       allPron.push(...pron); pron.length = 0
     }
     for (const p of pron) {
-      if (mine.length === 0) continue
+      if (mine.length === 0 || !count) continue
       // a pronoun the goals keep as its own word (`concept="it"`, the form before 2026-12-07) or as an unresolved thing
       // with the pronoun's criteria (`quantity=1 animacy=nonhuman`): undecided, outside the piece
       if (mine.some(g => g.wires.some(w => valueOf(w, 'concept').some(c => lower(c) === p.w) || unresolvedFits(w, p.pr)))) { ref[p.i] = OUTSIDE; outsideFrom.set(p.i, 'unresolved in the circuit'); person[p.i] = PERSONS.indexOf(p.pr.plural ? 'group' : 'third'); continue }
@@ -377,7 +383,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const os = stats.byOrigin[origin] ??= {rows: 0, act: 0, actRare: 0, ref: 0, person: 0}
       os.rows++
       const split = parseInt(createHash('sha1').update(sid).digest('hex').slice(0, 8), 16) % 10 === 0 ? 'eval' : 'train'
-      for (const p of rowLabels({context, input, goals: goalsOf(header, r), refs: refsOf(header, r)})) {
+      const use = TRAIN_FILTER ? usableGoalsOf(header, r) : null
+      if (use) { const f = stats.filter ??= {rowsAll: 0, rowsPart: 0, rowsNone: 0}; f[use.all ? 'rowsAll' : use.cols.size ? 'rowsPart' : 'rowsNone']++ }
+      for (const p of rowLabels({context, input, goals: goalsOf(header, r, use?.cols), refs: refsOf(header, r), count: !use || use.all})) {
         stats.pieces++
         if (!p.words.length || p.words.length > 160) continue
         if (excluded.has(norm(p.text)) || evalTexts.excluded(p.text)) { stats.piecesExcluded++; continue }
