@@ -3,6 +3,10 @@
 // goals the filter did not judge are judged.
 //   node tests/benchmark/semantic-goal/rewrite-rejected.mjs batch [--limit 10] [--jobs 4] [--dry-run] [--rules f]
 //   node tests/benchmark/semantic-goal/rewrite-rejected.mjs status
+//   node tests/benchmark/semantic-goal/rewrite-rejected.mjs run [--size 100] [--jobs 8] [--commit] [--max-batches N]
+//     batches one after another until nothing is left (a batch that selects no row); --commit: after each batch, a commit
+//     in webmeet-dataset of semantic-goal/train and semantic-goal/verdicts (never pushed). Meant to run as a pworker job
+//     (pworker job run --purpose sop:semantic-train-judge -- node ... run --commit), waited for with pworker job wait.
 // Input: the rows of the filtered routes (R1-R5, R7); per goal column (the `typed` circuit first, as the hint data reads
 // it) its ds_verdicts entry: `rejected` with the hash of the goal as the row holds it now -> rewritten; no entry (or one
 // for an older circuit) -> judged only. A goal rejected as a whole (cause "goal merged|split|none") is not rewritten (the
@@ -42,7 +46,7 @@ import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), named = {}, words = []
-const FLAGS = new Set(['dry-run'])
+const FLAGS = new Set(['dry-run', 'commit'])
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) { const k = args[i].slice(2); named[k] = FLAGS.has(k) ? true : args[++i] } else words.push(args[i]) }
 const main = import.meta.url === `file://${process.argv[1]}`
 const DRY = main && !!named['dry-run']
@@ -324,9 +328,42 @@ export function status(root = SG_TRAIN) {
     attempts: attempts.length, outcomes, queue: q ? {goals: q.goals, byOutcome: q.byOutcome} : null, work: WORK, rules: RULES}
 }
 
+/** One commit in webmeet-dataset of the rows and verdicts a batch changed (paths semantic-goal/train and /verdicts only);
+ * tried again while another process holds the git index. -> true when a commit was made. */
+async function commitBatch(meta) {
+  const {DATASET} = await import('../../../lib/dataset-paths.mjs')
+  const {execFileSync} = await import('node:child_process')
+  const git = (...a) => execFileSync('git', ['-C', DATASET, ...a], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']})
+  const st = meta.store
+  const msg = `semantic-goal/train: rewrite-rejected ${meta.run.replace(/.*-(b\d+)$/u, '$1')} (soplang-nlu tests/benchmark/semantic-goal/rewrite-rejected.mjs, ${st.rows} rows): ` +
+    `${st.accepted} of ${st.rewritten} rewrites of rejected goals accepted by the judge pool and stored in their rows (original kept in replaced_goals, written_by +<engine>-fix, ` +
+    `accepted_by the judge engines), ${st.rejectedAgain} rejected again, ${st.failedChecks} failed the checks, ${st.noAnswer} unanswered, ${st.goalLevel} rejected as a whole (queued); ` +
+    `${st.judgedOnly} goals not judged before: ${st.judgedAccepted} accepted, ${st.judgedRejected} rejected; writers ${JSON.stringify(st.writers)}, judges ${JSON.stringify(st.judges)}; verdicts of run ${meta.run}\n\n` +
+    `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01VCvMG5a8E7rQ8Xiby4yw2k\n`
+  for (let i = 0; i < 10; i++) {
+    try {
+      git('add', '-A', 'semantic-goal/train', 'semantic-goal/verdicts')
+      if (!git('diff', '--cached', '--name-only').trim()) return false
+      git('commit', '-q', '-m', msg)
+      return true
+    } catch (e) { log(`commit: ${String(e.stderr ?? e.message).trim().split('\n')[0]}; again in 30 s`); await new Promise(r => setTimeout(r, 30000)) }
+  }
+  log('commit: given up after 10 tries (the rows stay written; commit them by hand)')
+  return false
+}
+
 if (main) {
   const step = words[0]
   if (step === 'batch') await batch({limit: Number(named.limit ?? 10), jobs: Number(named.jobs ?? 4)})
+  else if (step === 'run') {
+    const max = Number(named['max-batches'] ?? Infinity)
+    for (let k = 0; k < max; k++) {
+      const meta = await batch({limit: Number(named.size ?? 100), jobs: Number(named.jobs ?? 8)})
+      if (named.commit && !DRY && meta.store.rows) log(`commit: ${await commitBatch(meta) ? 'made' : 'nothing to commit'}`)
+      if (!meta.store.rows) break
+    }
+    console.log(JSON.stringify(status(), null, 1))
+  }
   else if (step === 'status') console.log(JSON.stringify(status(), null, 1))
   else { console.error('Usage: rewrite-rejected.mjs batch [--limit 10] [--jobs 4] [--dry-run] [--rules f] | status'); process.exit(2) }
 }
