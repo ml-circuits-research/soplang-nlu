@@ -32,21 +32,33 @@ export function resolved(value) {
 }
 
 /**
- * Choose among candidates [{label, weight?, value}] by the rule given: 'heaviest' (ties: the latest, that is the
- * last in the list), 'latest', 'first'. Logs the decision. Returns the chosen candidate or null when there is none.
+ * Choose among candidates [{label, weight?, value, level?, reasons?}] by the rule given: 'heaviest' (ties: the latest,
+ * that is the last in the list), 'latest', 'first'. A candidate may be demoted: level 1 or more, with the reasons
+ * (e.g. "number: singular noun for they"); the choice is made among the candidates of the lowest level present, so a
+ * demoted candidate is taken only when no better one is there, and never above the level `upTo` (it is then logged as
+ * a candidate that was not good enough). A candidate of level Infinity is excluded: it is never
+ * chosen, but it is logged with its reason (no silent removal). Logs the decision. Returns the chosen candidate or null
+ * when there is none.
  */
-export function decide(memory, kind, candidates, {rule = 'heaviest', chosen: forced, part, word} = {}) {
+export function decide(memory, kind, candidates, {rule = 'heaviest', chosen: forced, part, word, upTo = Infinity} = {}) {
   let choice = null
+  const open = candidates.filter(c => (c.level ?? 0) !== Infinity)
+  const low = Math.min(...open.map(c => c.level ?? 0))
+  const pool = low <= upTo ? open.filter(c => (c.level ?? 0) === low) : []
   if (forced !== undefined) choice = forced
-  else if (candidates.length) {
-    if (rule === 'latest') choice = candidates.at(-1)
-    else if (rule === 'first') choice = candidates[0]
-    else choice = candidates.reduce((best, c) => (c.weight ?? 0) >= (best.weight ?? 0) ? c : best, candidates[0])
+  else if (pool.length) {
+    if (rule === 'latest') choice = pool.at(-1)
+    else if (rule === 'first') choice = pool[0]
+    else choice = pool.reduce((best, c) => (c.weight ?? 0) >= (best.weight ?? 0) ? c : best, pool[0])
   }
-  memory.decisions.push({kind, count: candidates.length, labels: candidates.slice(-8).map(c => c.label),
+  const demoted = open.filter(c => c.level), excluded = candidates.filter(c => c.level === Infinity)
+  memory.decisions.push({kind, count: open.length, labels: open.slice(-8).map(c => c.label),
     chosen: choice?.label ?? null, part: part?.index ?? null,
     // for measurement only: the word deciding (a pronoun, "the X") and the part (piece) the chosen thing was said in
-    ...(word ? {word} : {}), at: choice?.value?.part ?? choice?.value?.node?.part ?? null})
+    ...(word ? {word} : {}), at: choice?.value?.part ?? choice?.value?.node?.part ?? null,
+    // why a candidate weighs less or is no candidate (the latest 8 of each)
+    ...(demoted.length ? {demoted: demoted.slice(-8).map(c => c.label + ' (' + c.reasons.join('; ') + ')')} : {}),
+    ...(excluded.length ? {excluded: excluded.slice(-8).map(c => c.label + ' (' + c.reasons.join('; ') + ')')} : {})})
   return choice
 }
 

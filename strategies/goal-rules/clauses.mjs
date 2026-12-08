@@ -984,6 +984,14 @@ function nominal(ctx, wire, role, owner, info) {
     const ref = node('ref', {refKind: one(pronoun, 'case') === 'reflexive' ? 'reflexive' : 'pronoun', word: h, number: one(pronoun, 'number') ?? 'plural',
       referent: one(pronoun, 'referent'), gender: one(pronoun, 'gender') ?? null, case: one(pronoun, 'case'), part: part.index, turn: part.turn, position, clause: owner?.uid, role})
     mention(ref, {number: ref.number, personLike: ref.referent === 'person'})
+    // 2026-12-08: a thing said with the pronoun with no linking word (apposition or a thing put before the clause:
+    // "Abraham Lincoln, he served as our 16th president"): the pronoun's first candidate (references.mjs).
+    for (const r of ctx.relsFrom.get(wire.id) ?? []) {
+      const target = ctx.byId.get(refs(r, 'to')[0])
+      if (vals(r, 'marker').length || target?.type !== 'syntax.nominal') continue
+      const t = convertArg(ctx, target.id, role, owner, info).find(v => v.node?.kind === 'thing')?.node
+      if (t) { ref.apposition = t; break }
+    }
     return [{node: ref}]
   }
   if (isClass(h, 'demonstrative') && !deps.length) {
@@ -1060,6 +1068,13 @@ function nominal(ctx, wire, role, owner, info) {
     const degree = rowOf(w, 'degree')
     if (degree && deps[i + 1]) { put(n, one(degree, 'key'), {word: lower(deps[i + 1].text)}); i++; continue }
     const value = numberOf(d.text)
+    // 2026-12-08: a number followed by a noun, before a head noun in its singular form, counts that noun, not the
+    // thing ("my 100 year old grandma", "a 5 year wedding anniversary", "the 2003 show program"; not "one big apple"):
+    // a describing word, no quantity, so the thing stays one (and "for my 100 year old grandma" is no duration). A noun:
+    // the word's main use in the lemma counts of lexicon/en.valency/pos.sop.
+    const nextUse = i < deps.length - 1 ? usageOf(lower(deps[i + 1].text)) : null
+    if (value && (value.kind === 'cardinal' || value.kind === 'numeral') && n.concept && !n.plural && nextUse &&
+      (nextUse.noun ?? 0) > 0 && (nextUse.noun ?? 0) >= (nextUse.adjective ?? 0) && !numberOf(deps[i + 1].text)) { put(n, 'property', {word: w}); continue }
     if (value && (value.kind === 'cardinal' || value.kind === 'numeral')) {
       const nextValue = deps[i + 1] && numberOf(deps[i + 1].text)
       if (['hundred', 'thousand', 'million', 'billion'].includes(lower(deps[i + 1]?.text))) { put(n, 'quantity', {num: value.value * nextValue.value}); i++ }

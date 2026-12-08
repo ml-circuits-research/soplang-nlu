@@ -9,13 +9,18 @@ const seen = new WeakMap()   // memory -> Map(piece|word -> uses so far)
 export function decide(memory, kind, candidates, opts = {}) {
   const choice = real.decide(memory, kind, candidates, opts)
   if (kind === 'reference') {
+    // 2026-12-08 (ref-filters): candidates of level Infinity are excluded by the rules (logged with a reason): they are
+    // recorded apart, as `dropped`, so `cands` stays the list the rules choose from.
+    const all = candidates
+    candidates = all.filter(c => c.level !== Infinity)
+    const dropped = all.filter(c => c.level === Infinity).map(c => ({label: c.label, reasons: c.reasons, part: c.value?.part ?? null, position: c.value?.position ?? null}))
     const parts = memory.parts ?? []
     const at = opts.part?.index ?? null
     globalThis.__refLog.push({word: opts.word ?? null, piece: parts[at]?.text ?? null, part: at, forced: opts.chosen !== undefined ? (opts.chosen?.label ?? null) : undefined,
-      chosen: choice?.label ?? null, chosenIndex: choice ? candidates.indexOf(choice) : -1,
+      dropped, chosen: choice?.label ?? null, chosenIndex: choice ? candidates.indexOf(choice) : -1,
       cands: candidates.map(c => {
         const m = c.value ?? {}, t = m.group ? null : real.resolved({node: m.node})?.node
-        return {label: c.label, weight: c.weight ?? 0, chain: c.chain ?? 0, person: !!c.person, role: m.role ?? null, part: m.part ?? null, position: m.position ?? null,
+        return {label: c.label, level: c.level ?? 0, reasons: c.reasons ?? [], weight: c.weight ?? 0, chain: c.chain ?? 0, person: !!c.person, role: m.role ?? null, part: m.part ?? null, position: m.position ?? null,
           piece: parts[m.part]?.text ?? null, number: m.group ? 'plural' : m.number ?? null, group: !!m.group, clause: m.clause === true, attachment: !!m.attachment,
           kind: kindOf(m.node), targetKind: kindOf(t), name: !!(t?.names?.length), personLike: !!m.personLike, turn: m.turn ?? null}
       }),

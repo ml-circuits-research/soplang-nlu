@@ -54,6 +54,11 @@ const CLAUSE = 100
 // Fix 6: a singular name may be "they" (an organisation, a system, a person of unstated gender): weighs this less.
 const SINGULAR_THEY = 40
 const CHAIN = 60
+const APPOSITION = 1000
+// Levels of a candidate (decide): FITS; DEMOTED, taken only when nothing fits; WEAK, taken only when nothing else is
+// there; EXCLUDED, never taken (logged with its reason).
+const FITS = 0, DEMOTED = 1, WEAK = 2, EXCLUDED = Infinity
+const NO_PERSON = 30
 /** Two personal pronouns of the same kind: person, number, gender and thing/person alike ("it", "its"; "she", "her"). */
 const sameKind = (a, b) => !!a.case && !!b.case && a.number === b.number && (a.gender ?? null) === (b.gender ?? null) && (a.referent ?? null) === (b.referent ?? null)
 const nameOf = n => n?.kind === 'thing' && n.names.length > 0
@@ -141,7 +146,14 @@ function bindName(memory, n) {
 }
 
 function bindPronoun(memory, ref) {
+  // Every earlier mention is logged as a candidate. One that cannot be meant is excluded (level EXCLUDED, with its
+  // reason); one that fits less well is demoted (decide() takes it only when no better candidate is there).
   const candidates = []
+  // The doers of the text: the agents of actions, and things a clause describes ("a lady who wants ...").
+  const doers = new Set()
+  for (const e of memory.events.values()) for (const [k, v] of e.slots) if (k === 'agent' && v.node) { doers.add(v.node); const t = resolved(v)?.node; if (t) doers.add(t) }
+  const actor = n => !!n && (doers.has(n) || n.kind === 'thing' && n.slots.some(([k, v]) => k === 'property' && v.node?.kind === 'event'))
+  const doer = m => m.role === 'subject' || actor(m.node) || actor(resolved({node: m.node})?.node)
   // The things said as a time of an action, with the things they hold ("at 10:30 in the morning"); a clause said as a
   // time ("when the change aligns …") is not one: its things stay candidates.
   const timeNodes = new Set()
@@ -150,48 +162,70 @@ function bindPronoun(memory, ref) {
   for (const m of memory.mentions) if (m.node?.kind === 'thing' && !m.node.names.length && /^\d/u.test(m.node.concept ?? '')) addTime(m.node)
   for (const m of memory.mentions) {
     if (m.node === ref || !before(m, ref)) continue
-    // A reference marked outside the text may be taken up again ("I tried this and it didn't help"): the same outside thing.
-    if (m.node && m.node.kind === 'ref' && !m.node.target && !m.node.outside) continue
     const target = m.group ? null : resolved({node: m.node})
+    const label = m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node)
+    const exclude = why => { candidates.push({label, weight: 0, value: m, level: EXCLUDED, reasons: [why]}) }
+    // A reference marked outside the text may be taken up again ("I tried this and it didn't help"): the same outside thing.
+    if (m.node && m.node.kind === 'ref' && !m.node.target && !m.node.outside) { exclude('an undecided reference'); continue }
     // Round 2, fix 8: an earlier personal pronoun left outside the text is taken up by a pronoun of the same kind
     // ("Could you tell me its genre and whether it was released": "it" is what "its" is; "She wanted to be a
     // detective like her dad"); any other undecided reference is no candidate.
-    if (target?.node?.kind === 'ref' && !target.node.target && !(target.node.outside && sameKind(target.node, ref))) continue
+    if (target?.node?.kind === 'ref' && !target.node.target && !(target.node.outside && sameKind(target.node, ref))) { exclude('an undecided reference'); continue }
+    // 2026-12-08: the thing said with the pronoun with no linking word ("Abraham Lincoln, he served") is what it means;
+    // no binding rule applies to it (it shares the pronoun's role).
+    if (ref.apposition && (m.node === ref.apposition || target?.node === ref.apposition)) {
+      candidates.push({label, weight: APPOSITION, value: m, person: !!(m.personLike || target?.node?.personEvidence), chain: 0, level: FITS, reasons: ['said with the pronoun (apposition)']})
+      continue
+    }
     // Principle B for pronouns: "he told him": "him" is not "he".
-    if (ref.refKind === 'pronoun' && ref.clause && m.clause === ref.clause && m.node?.kind === 'ref' && m.node.refKind === 'pronoun') continue
-    if (target?.node === ref) continue
-    if (ref.refKind === 'pronoun' && m.subjectOf && m.subjectOf === ref.clause) continue
+    if (ref.refKind === 'pronoun' && ref.clause && m.clause === ref.clause && m.node?.kind === 'ref' && m.node.refKind === 'pronoun') { exclude('binding: a pronoun of the same clause'); continue }
+    if (target?.node === ref) { exclude('the pronoun itself'); continue }
+    if (ref.refKind === 'pronoun' && m.subjectOf && m.subjectOf === ref.clause) { exclude('binding: the subject of its own clause'); continue }
     // Nor the subject its own clause takes from the clause above ("The principal wants to resolve this": not the principal).
-    if (ref.refKind === 'pronoun' && m.node && memory.events.get(ref.clause)?.slots.some(([k, v]) => k === 'agent' && v.node && (v.node === m.node || resolved(v)?.node === (target?.node ?? m.node)))) continue
-    if (m.node && m.node.uid === ref.clause) continue   // the thing the pronoun itself hangs on ("40% of them")
+    if (ref.refKind === 'pronoun' && m.node && memory.events.get(ref.clause)?.slots.some(([k, v]) => k === 'agent' && v.node && (v.node === m.node || resolved(v)?.node === (target?.node ?? m.node)))) { exclude('binding: the doer of its own clause'); continue }
+    if (m.node && m.node.uid === ref.clause) { exclude('the thing the pronoun hangs on'); continue }   // "40% of them"
     // A possessive never means the noun it stands on ("her condition": "her" is not the condition).
-    if (ref.host && (m.node === ref.host || target?.node === ref.host)) continue
-    if (ref.refKind === 'reflexive' && m.subjectOf !== ref.clause) continue
-    // Round 2, fix 2 (binding principle B, Chomsky 1981): a personal pronoun that is no possessive and no reflexive
-    // never means a thing of its own clause ("In which field is it used?": not the field; "Put the box on it": not
-    // the box). A possessive may ("Jake trips over his dog").
-    if (ref.refKind === 'pronoun' && ref.clause && m.clause === ref.clause && m.node?.kind === 'thing') continue
+    if (ref.host && (m.node === ref.host || target?.node === ref.host)) { exclude('the noun of the possessive'); continue }
+    if (ref.refKind === 'reflexive' && m.subjectOf !== ref.clause) { exclude('a reflexive takes the subject of its clause'); continue }
     // Round 2, fix 3: a time is no antecedent of a pronoun: a clock time, a date or a number written as a thing ("at
     // 10:45", "17:30", "the 7th of this month"), or a thing said as the time, duration or frequency of an action
     // ("until the 11th of March"), with the things they hold.
-    if (m.node?.kind === 'thing' && timeNodes.has(m.node)) continue
+    if (m.node?.kind === 'thing' && timeNodes.has(m.node)) { exclude('a time'); continue }
     // Round 2, fix 4 (principle B with the gap of a relative clause): a personal pronoun never means the thing its own
     // clause hangs on: the head of a relative clause, which fills a role of that clause ("all the litter they
     // collected": "they" is not the litter), or the noun whose content the clause tells ("the chance it will be a
     // peanut cluster": "it" is not the chance). A deeper clause may ("a puppy that must eat this food until it is
     // one year old": "it" is the puppy).
-    if (ref.refKind === 'pronoun' && ref.clause && m.node?.kind === 'thing' && m.node.slots.some(([, v]) => v.node?.kind === 'event' && v.node.uid === ref.clause)) continue
+    if (ref.refKind === 'pronoun' && ref.clause && m.node?.kind === 'thing' && m.node.slots.some(([, v]) => v.node?.kind === 'event' && v.node.uid === ref.clause)) { exclude('binding: the head of its own relative clause'); continue }
+    const reasons = []
+    let level = FITS
+    const demote = (why, to = DEMOTED) => { reasons.push(why); level = Math.max(level, to) }
+    // Round 2, fix 2 (binding principle B, Chomsky 1981): a personal pronoun that is no possessive and no reflexive
+    // does not mean a thing of its own clause ("In which field is it used?": not the field; "Put the box on it": not
+    // the box). A possessive may ("Jake trips over his dog"; "The gentlemen never offer their arms"). 2026-12-08: a
+    // weak candidate, not excluded: taken only when nothing else is there ("As for the Lion, he sniffed").
+    if (ref.refKind === 'pronoun' && ref.clause && m.clause === ref.clause && m.node?.kind === 'thing') demote('binding: a thing of its own clause', WEAK)
     const number = m.group ? 'plural' : m.node?.kind === 'ref' ? (m.node.target?.group ? 'plural' : m.number) : m.number
     const singularThey = ref.number === 'plural' && !ref.referent && number === 'singular' && nameOf(target?.node ?? m.node)
-    if (ref.number && number && ref.number !== number && !singularThey) continue
-    // The entity registry: gender agreement ("he" … "she" never the same entity) and person evidence.
+    // 2026-12-08: "they" may mean a singular noun said of a kind or a group ("a superintelligent dolphin … They have
+    // found", "The group began … their ideas", "A busy restaurant is counting how many customers they had") when that
+    // noun is a doer (a subject or the agent of an action): demoted, never above a plural candidate. Another singular
+    // noun stays excluded ("the decade … they", "a week … them": outside the text).
+    const kindThey = ref.number === 'plural' && !ref.referent && number === 'singular' && !singularThey && !m.group && m.node?.kind === 'thing' && !!(target?.node ?? m.node)?.concept
+    if (ref.number && number && ref.number !== number && !singularThey) {
+      if (kindThey && doer(m)) demote('number: a singular noun for they (a kind or a group)')
+      else { exclude('number: ' + number + ' for ' + ref.number); continue }
+    }
+    // The entity registry: gender agreement ("he" … "she" never the same entity) and person evidence. A gender the
+    // registry learned from an earlier binding may be wrong ("a lady … a gentleman's office … he … her"): demoted.
     const entity = memory.registry.entityOf(m.group ? m.group : target?.node ?? m.node)
-    if (entity?.gender && (ref.gender && ref.gender !== entity.gender || ref.referent === 'thing')) continue
-    // Round 3, fix 1d: the other way round, an entity taken up by "it" is a thing: "he" and "she" do not take it, and a
-    // person pronoun that nothing else fits is outside the text.
-    if (entity?.thingBy && !entity.person && ref.referent === 'person') continue
+    if (entity?.gender && ref.gender && ref.gender !== entity.gender) demote('gender: taken up before by a pronoun of the other gender')
+    if (entity?.gender && ref.referent === 'thing') demote('taken up before by he or she, not a thing', WEAK)
+    // Round 3, fix 1d: the other way round, an entity taken up by "it" is a thing: "he" and "she" take it only when no
+    // person fits.
+    if (entity?.thingBy && !entity.person && ref.referent === 'person') demote('taken up before by "' + entity.thingBy + '", a thing', WEAK)
     let weight = ROLE[m.role] ?? ROLE.other
-    if (singularThey) weight -= SINGULAR_THEY
+    if (singularThey || kindThey) weight -= SINGULAR_THEY
     const person = m.personLike || m.personHint || (m.group && m.group.every(personValue)) || !!entity?.person || !!(target?.node ?? m.node)?.personEvidence
     if (ref.referent === 'person' && person) weight += PERSON_CUE
     if (ref.referent === 'thing' && m.personLike) weight -= PERSON_CUE
@@ -206,15 +240,16 @@ function bindPronoun(memory, ref) {
     const chain = m.node?.kind === 'ref' && sameKind(m.node, ref) && !m.node.weakBinding ? CHAIN / 2 ** (ref.part - m.part) : 0
     weight /= 2 ** (ref.part - m.part)
     weight += chain
-    candidates.push({label: m.group ? m.group.map(v => v.word ?? (v.node ? describe(v.node) : v.atom)).join('+') : describe(m.node), weight, value: m, person: !!person, chain})
+    candidates.push({label, weight, value: m, person: !!person, chain, level, reasons})
   }
+  const fits = () => candidates.filter(c => !c.level)
   // Round 3, fix 1b: a chain from an earlier sentence does not override a fitting thing of the pronoun's own sentence
   // ("I would walk the bike and not ride it": the bike, not the tyre the earlier "it" meant). Only for "it" and "they"
   // said of things; fitting: a thing (no pronoun, no name, no sign of a person) of the same number that is the subject
   // or the object of a clause of the same sentence.
-  if (ref.referent === 'thing' && candidates.some(c => c.value.part === ref.part && !c.value.group && c.value.node?.kind === 'thing' &&
+  if (ref.referent === 'thing' && fits().some(c => c.value.part === ref.part && !c.value.group && c.value.node?.kind === 'thing' &&
     !c.person && c.value.number === ref.number && !c.value.node.names.length && (c.value.role === 'subject' || c.value.role === 'complement')))
-    for (const c of candidates) if (c.chain && c.value.part < ref.part) { c.weight -= c.chain; c.chain = 0 }
+    for (const c of fits()) if (c.chain && c.value.part < ref.part) { c.weight -= c.chain; c.chain = 0 }
   // Fix 5: the latest clause of the same turn before "this"/"that" said alone (not the clause it is in).
   const text0 = memory.currentText
   if (POINTING_ALONE.has(ref.word) && ref.number === 'singular' && text0 && ref.turn === text0.turn) {
@@ -229,9 +264,9 @@ function bindPronoun(memory, ref) {
   // fix 5: two sentences back, was one ("Sean played … Indira also played … Together they played"). (Role parallelism
   // of Lappin and Leass, +35 for a subject taking a subject, was tried on the training sample and dropped: it bound
   // "it" and "they" to names.)
-  if (ref.number === 'plural' && !ref.referent && ref.refKind !== 'reflexive' && !candidates.some(c => c.person && (c.value.group || c.value.number === 'plural'))) {
+  if (ref.number === 'plural' && !ref.referent && ref.refKind !== 'reflexive' && !fits().some(c => c.person && (c.value.group || c.value.number === 'plural'))) {
     const persons = [], seen = new Set()
-    for (const c of [...candidates].reverse()) {
+    for (const c of [...fits()].reverse()) {
       const t = c.value.group ? null : resolved({node: c.value.node})?.node
       if (!t || !c.person || c.value.number !== 'singular' || seen.has(t) || ref.part - c.value.part > 2) continue
       seen.add(t); persons.push({node: t})
@@ -240,24 +275,29 @@ function bindPronoun(memory, ref) {
     if (persons.length === 2) candidates.push({label: persons.map(v => describe(v.node)).reverse().join('+'), weight: ROLE.subject,
       value: {group: persons.reverse(), part: ref.part, turn: ref.turn, number: 'plural'}, person: true})
   }
-  // Fix 6: "he", "she" take only persons (names, the user's or the addressee's people, persons said before) when
-  // there is one; with none, every candidate stays, since rules may not name person nouns ("the villain ... he").
-  // (Measured 2026-12-07: leaving such a reference undecided lost 10 right bindings and gained none.)
+  // Fix 6: "he", "she" prefer persons (names, the user's or the addressee's people, persons said before); rules may
+  // not name person nouns ("the villain ... he"). 2026-12-08: a doer with no sign of a person is no longer removed
+  // when a person is there: it weighs NO_PERSON less and may still win ("a young rookie officer … She records"). A
+  // thing in another role is never taken by "he"/"she" when a person is there.
+  // Round 3, fix 1e: with no person, only a doer may be the person meant: a subject ("the villain laughed ... he"),
+  // the agent of an action, or a thing a clause describes ("a young man chatting with his hamster", "a lady who
+  // wants ..."). A thing in another role is no person; with no doer the person is outside the text. (Measured
+  // 2026-12-07: leaving such a reference undecided lost 10 right bindings and gained none.)
+  // (Measured 2026-12-08 on 6,136 pronoun decisions with Qwen's agreed answer: letting "he"/"she" take a thing that is
+  // no doer lost more than it gained, 48 against 99.)
   if (ref.referent === 'person' && ref.refKind !== 'reflexive') {
-    const persons = candidates.filter(c => c.person)
-    if (persons.length) candidates.splice(0, candidates.length, ...persons)
-    // Round 3, fix 1e: with no person, only a doer may be the person meant: a subject ("the villain laughed ... he"),
-    // the agent of an action, or a thing a clause describes ("a young man chatting with his hamster", "a lady who
-    // wants ..."). A thing in another role is no person; with no doer the person is outside the text.
-    else {
-      const doers = new Set()
-      for (const e of memory.events.values()) for (const [k, v] of e.slots) if (k === 'agent' && v.node) { doers.add(v.node); const t = resolved(v)?.node; if (t) doers.add(t) }
-      const actor = n => !!n && (doers.has(n) || n.kind === 'thing' && n.slots.some(([k, v]) => k === 'property' && v.node?.kind === 'event'))
-      candidates.splice(0, candidates.length, ...candidates.filter(c => c.value.role === 'subject' || actor(c.value.node) || actor(resolved({node: c.value.node})?.node)))
+    const persons = candidates.some(c => !c.level && c.person)
+    for (const c of candidates) {
+      if (c.level === EXCLUDED || c.person) continue
+      const isDoer = doer(c.value)
+      c.reasons.push(isDoer ? 'no sign of a person (a doer)' : 'no sign of a person, not a doer')
+      if (isDoer && persons) c.weight -= NO_PERSON
+      else c.level = Math.max(c.level ?? 0, isDoer ? DEMOTED : WEAK)
     }
   }
   // The segmenter's reference hint (hints.mjs; SOP_GOAL_HINTS): weights, or the decision when the hints decide alone.
-  const hinted = refHint(memory, ref, candidates)
+  const open = candidates.filter(c => c.level !== EXCLUDED)
+  const hinted = refHint(memory, ref, open)
   if (hinted?.none) {
     decide(memory, 'reference', candidates, {chosen: {label: 'no referent (hint)'}, part: {index: ref.part}, word: ref.word})
     ref.undecided = true; ref.none = true; return
@@ -277,20 +317,21 @@ function bindPronoun(memory, ref) {
   // (`possessor=assistant`).
   const text = memory.currentText
   const firstPiece = text && memory.parts.find(p => p.turn === text.turn)?.index === ref.part
-  if (text?.afterUnseenReply && ref.turn === text.turn && POINTING_ALONE.has(ref.word) && (!candidates.some(c => c.value.turn === text.turn) ||
-    firstPiece && !candidates.some(c => c.value.turn === text.turn && (c.value.clause || c.value.attachment || c.value.part !== ref.part)))) {
+  if (text?.afterUnseenReply && ref.turn === text.turn && POINTING_ALONE.has(ref.word) && (!open.some(c => c.value.turn === text.turn) ||
+    firstPiece && !open.some(c => c.value.turn === text.turn && (c.value.clause || c.value.attachment || c.value.part !== ref.part)))) {
     decide(memory, 'reference', candidates, {chosen: {label: 'the unseen reply'}, part: {index: ref.part}, word: ref.word})
     memory.decisions.at(-1).outside = true
     ref.undecided = true; ref.outside = true; ref.outsideOf = 'reply'; count(memory, 'outsideReferences')
     return
   }
-  const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word})
+  const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word, upTo: DEMOTED})
   // Nothing fits: the reference is outside the text (settled cases 10, 14, 17), and a later pronoun may take it up.
   if (!choice) { ref.undecided = true; ref.outside = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
   const m = choice.value
   // Round 3, fix 1a: a person pronoun that took a candidate with no sign of a person is a weak binding: it teaches the
-  // registry nothing and starts no chain.
-  if (ref.referent === 'person' && !choice.person && !m.group) ref.weakBinding = true
+  // registry nothing and starts no chain. 2026-12-08: so is a candidate taken although demoted for its gender, its
+  // clause or an earlier "it" (a demotion for number alone keeps the chain: "They … they" of a kind).
+  if (ref.referent === 'person' && !choice.person && !m.group || choice.level && !choice.reasons.every(r => r.startsWith('number:'))) ref.weakBinding = true
   // What the binding teaches the registry: "he"/"she" make the entity a person of that gender; "they" a group.
   if (!ref.weakBinding) {
     const t = m.group ? m.group : resolved({node: m.node})?.group ?? resolved({node: m.node})?.node

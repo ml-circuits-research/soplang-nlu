@@ -82,10 +82,11 @@ for (const d of dirs) {
         return {...c, outsideLike, gold: !goldOut && !c.group && !outsideLike && !!answer && (base(head) === base(String(answer).split(/\s+/u).at(-1)) || lower(c.label) === lower(answer)), words: loc.words, gaps: loc.gaps, index: loc.index}
       }
       const wide = (x.wide ?? []).map(mark)
+      const dropped = (x.dropped ?? []).map(c => ({...c, gold: !goldOut && !!answer && !chainOutside(c.label) && (base(String(c.label).split(/\s+/u).at(-1)) === base(String(answer).split(/\s+/u).at(-1)) || lower(c.label) === lower(answer))}))
       const reachable = goldOut || cands.some(c => c.gold)
       if (!reachable && wide.some(c => c.gold)) bump('gold only in the wide list')
       bump(goldOut ? 'gold outside/none' : reachable ? 'gold in list' : 'gold not in list')
-      rows.push({batch: d, text: line.text, piece: r.piece, word: r.word, n: r.n, where: r.where, answer, goldOut, reachable, chosenIndex: x.chosenIndex, wide,
+      rows.push({batch: d, text: line.text, piece: r.piece, word: r.word, n: r.n, where: r.where, answer, goldOut, reachable, chosenIndex: x.chosenIndex, wide, dropped,
         pronoun: {words: p.words, gaps: p.gaps, index: p.index}, cands})
     }
   }
