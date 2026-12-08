@@ -13,3 +13,13 @@ test('evaluation and legacy paths never reach training', () => {
   for (const path of [SYNTAX_TRAIN, SG_TRAIN, 'tests/benchmark/legacy-schemas/x.sop', 'syntax/train/general/evaluation/0001.csv']) assert.ok(!notForTraining(path), path)
   assert.equal(trainingOnly(SYNTAX_TRAIN), SYNTAX_TRAIN)
 })
+
+test('released texts (the old eval rows moved to training) never include a text still held out in the dataset', async () => {
+  const {releasedTexts, datasetEvalDirs, textsOfFile} = await import('../lib/dataset-paths.mjs')
+  const {readdirSync, statSync} = await import('node:fs')
+  const {join} = await import('node:path')
+  const released = releasedTexts()
+  if (!released.size) return   // a checkout without the dataset
+  const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p] })
+  for (const dir of datasetEvalDirs()) for (const f of walk(dir)) for (const t of textsOfFile(f)) assert.ok(!released.has(t), `${f}: ${t.slice(0, 60)}`)
+})

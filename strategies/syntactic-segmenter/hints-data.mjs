@@ -39,7 +39,7 @@ import {piecesOf} from '../goal-rules/pieces.mjs'
 import {messagesOf} from '../../lib/goal-session.mjs'
 import {loadExcluded, norm} from './labels.mjs'
 import {loadEvalTexts} from '../cutter/eval-texts.mjs'
-import {DATASET, SG_EVAL} from '../../lib/dataset-paths.mjs'
+import {DATASET, SG_EVAL, releasedNorms} from '../../lib/dataset-paths.mjs'
 import {RUNS} from '../../lib/local-paths.mjs'
 
 export const ACTS = ['info', 'profile', 'preference', 'constraint', 'desire', 'intention', 'opinion', 'query', 'task', 'suggestion',
@@ -277,6 +277,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const segDev = join(RUNS, '2026-12-04-real-segments-dev/segments.csv')
   if (existsSync(segDev)) { const [h, ...rows] = readCsv(readFileSync(segDev, 'utf8')); for (const r of rows) if (r.length > 1) excluded.add(norm(r[h.indexOf('text')])) }
+  for (const n of releasedNorms(norm)) excluded.delete(n)   // released texts (lib/dataset-paths.mjs releasedTexts: the old eval rows moved to training on 2026-12-08) are not excluded
   const stats = {rows: 0, rowsExcluded: 0, pieces: 0, piecesExcluded: 0, written: {train: 0, eval: 0}, act: {}, ref: {pointer: 0, none: 0, outside: 0}, person: {}, actWords: 0, refWords: 0, personWords: 0, byOrigin: {}}
   const lines = []
   for (const f of files(join(sg, 'train')).filter(f => f.endsWith('.csv')).sort()) {

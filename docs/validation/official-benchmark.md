@@ -74,7 +74,14 @@ Derived files (pairs, logs) go to `$SOP_NLU_LOCAL_DATA/official-v4/<run>/`; no v
 | --- | --- | --- |
 | [2026-12-07, seed 53835861](../results/2026-12-07-official-4-s53835861/README.md) (10% draw; brainVSS c24, combVSS with c23) | 90.9 / 96.9 / 97.4 / 97.9% | 85.9 / 80.3 / 87.9 / 87.1% |
 | [2026-12-06, seed 230325456](../results/2026-12-06-official-4-s230325456/README.md) (30% draw; brainVSS c22) | 92.3 / 95.4 / 95.9 / 96.7% | 87.7 / 82.9 / 85.2 / 88.4% |
-| v3 frozen sample, for comparison | 92.1 / 94.9 / 96.1 / 97.0% | 86.9 / 82.4 / 84.8 / 87.4% |
+| v3 frozen sample, for comparison (real pieces no longer held-out for models trained after 2026-12-08) | 92.1 / 94.9 / 96.1 / 97.0% | 86.9 / 82.4 / 84.8 / 87.4% |
+
+> **No longer held-out for models trained after 2026-12-08.** On 2026-12-08 the owner moved the 643 real turns with a
+> validated semantic goal to training ([Fresh evaluation pool](../semantic-goal/README.md#fresh-evaluation-pool)); their
+> pieces are training texts (`syntax/train/general/real-turns-from-eval/`, released from the run-folder exclusions by
+> `lib/dataset-paths.mjs` `releasedTexts`). Overlap with the training texts: official v3, 2,518 of its 5,250 real
+> pieces; v4 run seed 230325456, 775 of 1,577; v4 run seed 53835861, 270 of 499. Their NLU part is unchanged. Future
+> syntax decisions use v4 draws, which come from the 957 real turns left.
 
 ## Official v3 · owner decision of 2026-12-04: syntax judged per piece
 

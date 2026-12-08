@@ -11,7 +11,7 @@ import {join, relative} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
-import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
+import {heldOutPlaces, releasedNorms} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset'), syn = join(data, 'syntax/train')
 const args = process.argv.slice(2), sopt = n => args.find(a => a.startsWith(`--${n}=`))?.split('=')[1]
@@ -25,6 +25,7 @@ const addAll = content => { for (const m of content.matchAll(/"((?:[^"\\]|\\.)*)
 for (const d of heldOutPlaces().dirs)
   for (const f of files(d)) { if (!/\.(json|jsonl|csv|gz|tsv)$/u.test(f)) continue; let c = readFileSync(f); if (f.endsWith('.gz')) { try { c = gunzipSync(c) } catch { continue } } addAll(c.toString('utf8')); for (const row of readCsv(c.toString('utf8'))) excluded.add(norm(row[1] ?? '')), excluded.add(norm(row[0] ?? '')) }
 for (const f of ['measure.jsonl', 'dev.jsonl']) for (const l of readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean)) excluded.add(norm(JSON.parse(l).text))
+for (const n of releasedNorms(norm)) excluded.delete(n)   // released texts (lib/dataset-paths.mjs releasedTexts: the old eval rows moved to training on 2026-12-08) are not excluded
 const skip = new Set((sopt('skip') ?? '').split(',').filter(Boolean).flatMap(f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text))))
 
 const all = files(syn).filter(f => f.endsWith('.csv') && !/\/(long-texts|real-turns-pending)\//u.test(f))

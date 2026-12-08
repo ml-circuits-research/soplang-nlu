@@ -9,7 +9,7 @@ import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {readCsv} from '../../tests/benchmark/syntax/lib.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
-import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
+import {heldOutPlaces, releasedBy} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
 
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
 const args = process.argv.slice(2), opt = (n, d) => +(args.find(a => a.startsWith(`--${n}=`))?.split('=')[1] ?? d)
@@ -27,7 +27,8 @@ for (const d of excludedDirs) for (const f of files(d)) {
   bigs.push(norm(c.toString('utf8').replace(/\\"/gu, '"').replace(/""/gu, '"')))
 }
 const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
-const excluded = t => { const n = norm(t); return bigs.some(big => big.includes(n)) || e2e.some(x => x.includes(n) || n.includes(x)) }
+const released = releasedBy(norm)   // released texts (lib/dataset-paths.mjs releasedTexts: the old eval rows moved to training on 2026-12-08) are not excluded
+const excluded = t => { if (released(t)) return false; const n = norm(t); return bigs.some(big => big.includes(n)) || e2e.some(x => x.includes(n) || n.includes(x)) }
 
 // ---- the candidates ----
 const seg = join(data, 'syntax/train/general/real-segments')

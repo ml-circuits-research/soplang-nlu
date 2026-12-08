@@ -218,10 +218,14 @@ texts; `tools/layers.mjs check` fails when an input of it is a training input or
 (`semantic-goal/train/<source>/`, 100 `benchmark-1`, 573 `official-eval`, 87 `real-pending-eval`), and their 643
 real turns left the syntax benchmark pool (957 turns left) for `syntax/train/general/real-turns-from-eval/` (2,103
 pieces with an accepted reading); `tools/eval-to-train.mjs`. The 174 rows with nothing validated stay in
-`semantic-goal/eval/<source>/` (`--pool old`). **Open:** copies of these texts in the official run folders
-(`HELD_OUT_OUTSIDE`) still keep 743 of the 760 moved rows out of the hint data and the cutter's training data, and the
-moved syntax pieces out of the brainVSS and segmenter builders; releasing them means that the frozen official v3
-benchmark (2,518 of its 5,250 real pieces) and the official v4 runs so far no longer measure held-out text.
+`semantic-goal/eval/<source>/` (`--pool old`). **Released for training** (owner, 2026-12-08): copies of these texts
+in the old official run folders no longer keep them out: `lib/dataset-paths.mjs` `releasedTexts` (the moved inputs,
+contexts and their pieces, less anything still in an eval folder of the dataset) is skipped by every exclusion built
+from the held-out places (`heldOutTexts`, the segmenter's `loadExcluded`, the hint data, the cutter's evaluation texts and
+pools, the rVSS and brainVSS record filters). Checked: 752 of the 760 moved rows and 1,987 of the 2,103 moved pieces are
+now usable (the rest equal a text or piece still held out, such as a short reply also said in a remaining turn); all
+957 remaining real turns and all 3,000 fresh rows stay excluded. Official v3 and the v4 runs so far are therefore no
+longer held-out measures for models trained after 2026-12-08 ([official benchmark](../validation/official-benchmark.md)).
 
 ## Open points for the owner
 

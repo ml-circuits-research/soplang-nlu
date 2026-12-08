@@ -12,7 +12,7 @@ import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {readCsv, writeCsv} from '../../tests/benchmark/syntax/lib.mjs'
-import {heldOutPlaces} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
+import {heldOutPlaces, releasedBy} from '../../lib/dataset-paths.mjs'   // every eval folder of the dataset and the held-out run folders (SOP_NLU_RUNS)
 
 const [out, ...inputs] = process.argv.slice(2)
 const nlu = join(import.meta.dirname, '../..'), data = join(nlu, '../webmeet-dataset')
@@ -41,7 +41,9 @@ const maybeInside = n => grams(n).every(h => bits[h >>> 5] & (1 << (h & 31)))
 for (const big of bigs) for (let i = 0; i < big.length; i += 1 << 24) { const a = big.lastIndexOf(' ', i) + 1, b = big.indexOf(' ', Math.min(big.length, i + (1 << 24) + 200)); addGrams(big.slice(a, b < 0 ? big.length : b)) }
 for (const t of held.joined.split('\u0001')) addGrams(norm(t).trim())
 const e2e = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
+const released = releasedBy(norm)   // released texts (lib/dataset-paths.mjs releasedTexts: the old eval rows moved to training on 2026-12-08) are not excluded
 function evaluation(t) {
+  if (released(t)) return false
   const s = squash(t), n = norm(t), long = wordsOf(t).length >= 5
   if (held.all.has(s) || whole.has(n) || e2e.includes(n)) return true
   return long && (e2e.some(x => x.includes(n)) || (maybeInside(n) && (held.joined.includes(s) || bigs.some(big => big.includes(n)))))

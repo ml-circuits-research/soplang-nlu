@@ -19,7 +19,7 @@ import {createInterface} from 'node:readline'
 import {createHash} from 'node:crypto'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
-import {heldOutPlaces} from '../../../lib/dataset-paths.mjs'
+import {heldOutPlaces, releasedBy} from '../../../lib/dataset-paths.mjs'
 import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
 
 const nlu = join(import.meta.dirname, '../../..'), data = join(nlu, '../webmeet-dataset')
@@ -51,7 +51,9 @@ for (const big of bigParts) for (let i = 0; i < big.length; i += 1 << 24) { cons
 for (const t of held.joined.split('\u0001')) addGrams(norm(t).trim())
 const qa = ['measure.jsonl', 'dev.jsonl'].flatMap(f => readFileSync(join(RUNS, '2026-12-05-qa-formaliser', f), 'utf8').split('\n').filter(Boolean).map(l => norm(JSON.parse(l).text)))
 const qaSet = new Set(qa)
+const released = releasedBy(norm)   // released texts (lib/dataset-paths.mjs releasedTexts: the old eval rows moved to training on 2026-12-08) are not excluded
 function evaluation(t) {
+  if (released(t)) return null
   const s = squash(t), n = norm(t)
   if (held.all.has(s)) return 'held-out set (whole or sentence)'
   if (whole.has(n)) return 'official benchmark folder text'
