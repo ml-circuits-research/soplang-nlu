@@ -1,0 +1,173 @@
+// The engine of train-ask.mjs: the pworker workflow workflows/pworker/sg-ask.md (one task per syntax line: ask, ask again
+// in the reverse order, fill, judge the touched wires, record) in one Pworker library instance. Its host operations
+// (`sg.ask-*`) are this file's client-side runner: they read the answers (ask-lib.mjs parseAsk, agreed, fill), run the
+// checks and write the verdicts to the store (buffered; nothing with dryRun).
+import {join} from 'node:path'
+import {mkdirSync, writeFileSync, existsSync, readFileSync} from 'node:fs'
+import {Pworker, loadTask} from '../../../../../external/Ploinky-Worker/lib/pworker/task.mjs'
+import {LOCAL_DATA} from '../../../../lib/local-paths.mjs'
+import {appendJudged, goalRecord, readJudged, goalKey} from '../judged-store.mjs'
+import {ASK_PREFIX, ASK_QUESTION, agreed, answerWords, askItem, fill, parseAsk} from '../ask-lib.mjs'
+import {JUDGE_RULES_NAME, judgeItem, ownIds, parseJudge, writePrompts} from './packs.mjs'
+import {PACKED_JUDGE, batchingConfig, flowClient} from './engine.mjs'
+
+const flowDir = new URL('../../../../workflows/pworker/', import.meta.url).pathname
+export const ASK_PROMPTS = join(LOCAL_DATA, 'semantic-goal/train-ask/prompts')
+export const ASK_PURPOSE = 'sop:semantic-train-ask'
+/** The rules of the verdicts of this route: today's judge rules, on the touched wires only (the other wires are the rules' own, not judged here). */
+export const ASK_JUDGE_RULES = `${JUDGE_RULES_NAME} touched-wires`
+export const ASK_JUDGE = `${PACKED_JUDGE}, touched wires only`
+
+/** Writes the prompts of the workflow: the judge's (packs.mjs) and the questions' (ask.txt, ask.q.txt). */
+export function writeAskPrompts(dir = ASK_PROMPTS) {
+  writePrompts(dir)
+  for (const [name, text] of [['ask.txt', ASK_PREFIX], ['ask.q.txt', ASK_QUESTION]]) {
+    const f = join(dir, name)
+    if (!existsSync(f) || readFileSync(f, 'utf8') !== text) writeFileSync(f, text)
+  }
+  return dir
+}
+
+export class AskFlow {
+  /** client: a model client (default: pworker's proxy, thinking off); home: pworker's home (a scratch home for fake runs). */
+  constructor({run, source, dryRun = false, size = null, priority = '50', client = null, home = undefined, flushMs = 30000} = {}) {
+    Object.assign(this, {run, source, dryRun, priority})
+    this.client = client ?? flowClient({purpose: ASK_PURPOSE, priority})
+    this.items = new Map()
+    this.pending = []
+    this.answers = []
+    this.counts = {rows: 0, questions: 0, byKind: {}, answered: 0, agreed: 0, differ: 0, unanswerable: 0, failed: 0,
+      goalsChanged: 0, goalsChecked: 0, linesJudged: 0, goalsFailedChecks: 0, checkFindings: {}, inferredRoles: 0, judged: 0, accepted: 0, rejected: 0, refs: 0, refsAgreeRules: 0}
+    writeAskPrompts()
+    this.ready = (async () => {
+      this.task = await loadTask(join(flowDir, 'sg-ask.md'))
+      this.known = new Set(dryRun ? [] : readJudged({kind: 'goal'}).map(goalKey))
+      this.worker = new Pworker({client: this.client, config: batchingConfig(size, {batched: ['small', 'tiny']}), ...(home ? {home} : {}),
+        hostOps: {run: (op, args) => this.op(op, args)}})
+    })()
+    this.flusher = dryRun ? null : setInterval(() => this.flush(), flushMs)
+  }
+  write(records) { if (this.dryRun) this.answers.push(...records); else this.pending.push(...records) }
+  flush() { if (this.dryRun || !this.pending.length) return 0; return appendJudged(this.run, this.pending.splice(0), this.known) }
+  async close() { clearInterval(this.flusher); this.flush(); await this.worker?.settle?.() }
+  stats() { return {batch: this.worker?.batchStats, check: this.worker?.checkStats} }
+
+  /** items: [{row: {text, folder, …}, a: analyse() of ask-select.mjs}] -> the task results, when all are done. */
+  async runRows(items) {
+    await this.ready
+    const ids = [], opts = {currentWorkingDirectory: ASK_PROMPTS, tags: {purpose: ASK_PURPOSE, priority: this.priority}}
+    for (const {row, a} of items) {
+      if (!a.questions.length) continue
+      const id = `line${this.items.size}`
+      this.items.set(id, {row, a, result: null})
+      this.counts.rows++; this.counts.questions += a.questions.length
+      for (const x of a.questions) { const k = x.chosen ? 'bound' : x.kind; this.counts.byKind[k] = (this.counts.byKind[k] ?? 0) + 1 }
+      const state = {item: id, askItem: askItem(a.read.pieces, a.cands, a.questions, 'forward'), reverseItem: askItem(a.read.pieces, a.cands, a.questions, 'reverse'),
+        qCount: a.questions.length, nCands: a.cands.length, words: a.questions.map(answerWords)}
+      ids.push(this.worker.enqueue(this.task, state, {id, ...opts}))
+    }
+    const results = (await this.worker.flush()).filter(r => ids.includes(r.id))
+    for (const r of results) {
+      const it = this.items.get(r.id)
+      it.result = r
+      if (!r.ok) this.counts.failed++
+      else if (r.value?.unanswerable) this.counts.unanswerable++
+    }
+    return results
+  }
+
+  async op(op, args) {
+    const it = this.items.get(args.item)
+    if (!it) throw new Error(`unknown item ${args.item}`)
+    if (op === 'sg.ask-fill') return this.fillOp(it, args.forward, args.reverse)
+    if (op === 'sg.ask-record') return this.recordOp(it, args.answer)
+    throw new Error(`unknown host operation ${op}`)
+  }
+
+  fillOp(it, forward, reverse) {
+    const {a} = it, c = this.counts
+    const f = parseAsk(forward, a.questions, a.cands, 'forward'), r = parseAsk(reverse, a.questions, a.cands, 'reverse')
+    if (f && r) c.answered++
+    const {ok, differ} = agreed(a.questions, f, r)
+    c.agreed += ok.length; c.differ += differ.length
+    it.agreed = ok; it.differ = differ.map(x => x.id)
+    const filled = fill(a.read, a.cands, ok)
+    it.refs = filled.refs
+    c.refs += filled.refs.length; c.refsAgreeRules += filled.refs.filter(x => x.rules === 'agree').length
+    it.changed = filled.goals
+    c.goalsChanged += filled.goals.length
+    it.toJudge = []
+    for (const g of filled.goals) {
+      if (g.findings.length) { c.goalsFailedChecks++; (it.failedChecks ??= []).push(g); for (const x of g.findings) c.checkFindings[x.code] = (c.checkFindings[x.code] ?? 0) + 1; continue }
+      c.goalsChecked++; c.inferredRoles += g.inferred
+      const own = new Set(ownIds(g.sop)), ids = g.touched.filter(id => own.has(id))
+      if (ids.length) it.toJudge.push({...g, ids})
+    }
+    if (!it.toJudge.length) return {judgeCount: 0, outcome: {agreed: ok.length, differ: differ.length, refs: filled.refs.length, judged: 0}}
+    const row = {context: '', input: it.row.text}
+    c.linesJudged++
+    return {judgeCount: it.toJudge.length, judgeItem: judgeItem(row, it.toJudge.map(g => ({goal: g.sop, ids: g.ids}))), ids: it.toJudge.map(g => g.ids)}
+  }
+
+  recordOp(it, answer) {
+    const parsed = parseJudge(answer, it.toJudge.map(g => g.ids)), c = this.counts
+    const meta = {rules: ASK_JUDGE_RULES, date: this.run.slice(0, 10), run: this.run, source: this.source, judge: ASK_JUDGE}
+    it.toJudge.forEach((g, k) => {
+      const v = parsed?.[k]
+      if (!v) return
+      const rec = goalRecord({context: '', input: it.row.text, goal: g.sop, ...v}, meta)
+      this.write([rec])
+      g.verdict = rec
+      c.judged++
+      if (rec.verdict === 'accepted') c.accepted++; else if (rec.verdict === 'rejected') c.rejected++
+    })
+    return {outcome: {judged: it.toJudge.length, accepted: it.toJudge.filter(g => g.verdict?.verdict === 'accepted').length}}
+  }
+}
+
+/**
+ * A fake model client for offline tests (no Qwen): answers the ask requests from the request text (the nearest thing
+ * before the question's sentence; user for a doer in a sentence with "I", else assistant; a reversed list is answered
+ * by the same thing, except about one question in six, to exercise the disagreement path) and the judge requests
+ * (every wire ok, except one goal in five with its first wire `reference`). Batched (format lines) and single requests.
+ */
+export function fakeClient({log = null} = {}) {
+  const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h }
+  const answerAsk = (item, reverse) => {
+    const things = [...item.matchAll(/^(\d+)\. «(.*)» \(sentence (\d+)\)$/gmu)].map(m => ({n: Number(m[1]), phrase: m[2], s: Number(m[3])}))
+    const sentences = Object.fromEntries([...item.matchAll(/^\[sentence (\d+)\] (.*)$/gmu)].map(m => [Number(m[1]), m[2]]))
+    const qs = item.slice(item.indexOf('QUESTIONS (')).split('\n').slice(1).filter(l => /^\d+\. /u.test(l))
+    return qs.map(q => {
+      const s = Number(/In sentence (\d+)/u.exec(q)?.[1] ?? 1), allows = /\(([^)]*)\)$/u.exec(q)?.[1] ?? ''
+      // the same thing in both orders: chosen by phrase, numbered as listed
+      const pool = things.filter(t => t.s <= s).sort((x, y) => x.s - y.s || x.phrase.localeCompare(y.phrase))
+      let pick = pool.length ? pool[pool.length - 1] : null
+      if (reverse && hash(q + item.slice(0, 200)) % 6 === 0) pick = pool.length > 1 ? pool[0] : null
+      if (/user, assistant/u.test(allows)) return /\b(?:I|my|me)\b/u.test(sentences[s] ?? '') ? 'user' : pick && hash(q) % 3 === 0 ? String(pick.n) : 'assistant'
+      if (!pick) return '0'
+      if (/none/u.test(allows) && hash(q) % 11 === 0) return '0'
+      return String(pick.n)
+    }).join(' | ')
+  }
+  const answerJudge = item => item.split('\n').filter(l => /^--- goal \d+ \(wires to judge: /u.test(l)).map(l => {
+    const ids = /wires to judge: ([^)]*)\)/u.exec(l)[1].split(' ')
+    return hash(item + l) % 5 === 0 ? [ids[0] + ' reference', ...ids.slice(1).map(i => i + ' ok'), 'GOAL ok'].join(' ') : 'ok'
+  }).join(' | ')
+  const answer = (input, prompt) => input.includes('QUESTIONS (') ? answerAsk(input, prompt.includes('__REVERSE__') || isReverse(input)) : answerJudge(input)
+  // a reverse list: its first thing has the highest number of a sentence later than the last thing's
+  const isReverse = input => {
+    const sentences = Object.fromEntries([...input.matchAll(/^\[sentence (\d+)\] (.*)$/gmu)].map(m => [Number(m[1]), m[2].toLowerCase()]))
+    const t = [...input.matchAll(/^(\d+)\. «(.*)» \(sentence (\d+)\)$/gmu)].map(m => [Number(m[3]), (sentences[m[3]] ?? '').indexOf(m[2].split(' ').at(-1).toLowerCase())])
+    for (let i = 1; i < t.length; i++) { const d = t[i][0] - t[i - 1][0] || t[i][1] - t[i - 1][1]; if (d) return d < 0 }
+    return false
+  }
+  const calls = []
+  const chat = async o => {
+    const p = o.prompt ?? '', line = p.split('\n').find(l => l.startsWith('[{"id":'))
+    calls.push({batch: !!line, size: line ? JSON.parse(line).length : 1, tier: o.tier})
+    if (log) log(o)
+    if (line) return {ok: true, status: 200, text: JSON.parse(line).map(r => `${r.id} ${answer(r.input, p)}`).join('\n'), finish: 'stop', usage: {in: p.length / 4, out: 20}}
+    return {ok: true, status: 200, text: answer(p, p), finish: 'stop', usage: {in: p.length / 4, out: 10}}
+  }
+  return {chat, json: async o => ({ok: true, status: 200, json: null}), with() { return this }, calls}
+}

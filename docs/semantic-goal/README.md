@@ -87,6 +87,7 @@ verbs ("no", "actually", "I meant", "sounds good", "too"), the rules know to loo
 2. [Goals, examples, attachments and the session](goals.md): links between goals, what one goal circuit holds, more examples, attachments, the session API, the dataset format. *Reference.*
 3. [Checks and planned strategies](checks.md): what a program can check without a language model, and how goal circuits will be written. *Explanation.*
 4. [Research this follows, and what the layer leaves open](research.md). *Explanation.*
+5. [Training rows by asking](train-ask.md): the goal rules write, the local Qwen answers a few short questions where they left something open. *How-to.*
 
 The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schema of the project, with one line per wire type: [The schemas](../reference/schemas.md). The same sentences in both layers: [Syntax and semantic goals](../concepts/syntax-and-semantics.md).
 

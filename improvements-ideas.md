@@ -784,3 +784,11 @@ concept="amount". Measured in docs/semantic-goal/README.md. Next: infer the dime
 alone); the implicit-argument head of syntacticSegmenter needs labels that carry `inferred`.
 
 - 2026-12-08: the 37 eval circuits removed after a Qwen rejection of their unresolved-things conversion were rewritten by Claude Opus 5.5 in the current form and put back into `accepted_goals` (Qwen agreed on 24, rejected 12 whose rewrites were kept after review against form.md, gave no full verdict on 1); 33 Qwen-accepted conversions with clear errors fixed; `tools/convert-unresolved.mjs` now queues rejected conversions for a stronger rewrite and never removes them.
+
+## Semantic-goal rows by asking (owner idea, 2026-12-08)
+
+Built, offline only (Qwen busy): the goal rules read syntax-train lines from their judged circuits; the local Qwen answers
+a few one-line questions per line (pronoun, doer, object, vague thing; twice, things in two orders), the answers fill
+the rules' circuits, only touched wires are judged (docs/semantic-goal/train-ask.md). 214,384 candidate lines. Next:
+submit `workflows/scripts/semantic-train-ask-loop.sh` when Qwen is back, then measure the agreement rate of the two
+orders and the judge's acceptance on the first real batch before the loop runs long.
