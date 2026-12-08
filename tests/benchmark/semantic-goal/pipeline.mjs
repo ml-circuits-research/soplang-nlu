@@ -23,7 +23,13 @@
 //          (train-by-judging.mjs storeBatch), then one commit.
 // Eval texts are never trained on: a row from an /eval/ path writes verdicts only. --dry-run: verdicts go to a scratch
 // store in the run folder and no dataset file is written.
-// Output folder: $SOP_NLU_LOCAL_DATA/semantic-goal/pipeline/<run>/ (summary.json, outcomes.jsonl, the read chunks).
+// Output folder: $SOP_NLU_LOCAL_DATA/semantic-goal/pipeline/<run>/ (summary.json, outcomes.jsonl, fix-goals.jsonl, the read chunks).
+// outcomes.jsonl: one line per row stored, each goal with `origin` (preset: rejected before by the DeepSeek filter or
+// case 30, so its original is not judged again and `verdict` is null; checked-out; judged; unjudged) and `final`
+// (accepted, accepted rewrite (round N|hard), rejected..., failed checks: X, noAnswer/unjudged: asked again later);
+// then one line per row whose task failed after the retries ({unfinished: true, error}), selected again by the next run.
+// summary.json: rows = rowsStored + rowsUnfinished (`consistent`), goals by origin and by final, callSizes (calls and
+// items per call of each virtual model).
 import {spawn, spawnSync} from 'node:child_process'
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
@@ -41,7 +47,7 @@ const writeJsonl = (f, rows) => { mkdirSync(dirname(f), {recursive: true}); writ
 const textKey = (context, input) => JSON.stringify([context ?? '', input])
 const PWORKER = resolve(packageRoot, '../external/Ploinky-Worker/bin/pworker.mjs')
 const PURPOSE = 'sop:semantic-goal-pipeline'
-const TRAILER = '\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01VCvMG5a8E7rQ8Xiby4yw2k\n'
+const TRAILER = '\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01Sv5kD9QwRCshvWvNSZh4BV\n'
 
 const step = words[0], source = named.source ?? 'train', size = Number(named.rows ?? 100)
 if (!['train', 'fresh'].includes(source)) { console.error('--source train|fresh'); process.exit(2) }
@@ -70,7 +76,7 @@ if (DRY) process.env.SEMANTIC_GOAL_JUDGED = join(out, 'verdicts')
 // the judge's rules are set before the workflow's prompts are loaded: the filter's rules for train rows
 const R = source === 'train' ? await import('./rewrite-rejected.mjs') : null
 const T = source === 'fresh' ? await import('./train-by-judging.mjs') : null
-const {Flow} = await import('./flow/engine.mjs')
+const {Flow, FIX_FILE, RETRYABLE} = await import('./flow/engine.mjs')
 const {DATASET} = await import('../../../lib/dataset-paths.mjs')
 const started = new Date(), run = `${started.toISOString().slice(0, 10)}-sg-pipeline-${out.split('/').pop()}`
 const git = (...a) => spawnSync('git', ['-C', DATASET, ...a], {encoding: 'utf8'})
@@ -159,15 +165,29 @@ async function flushStore(final = false) {
   }
   if (sinceCommit && (R || final)) {
     if (await commit(`semantic-goal/train: pipeline ${run} (soplang-nlu tests/benchmark/semantic-goal/pipeline.mjs, source ${source}): ${storedRows} rows so far; accepted ${counts ? counts.accepted : '?'}, ` +
-      `by round ${counts ? JSON.stringify(counts.acceptedByRound) + ' + hard-case judge ' + counts.acceptedHard : ''}; original goals kept in replaced_goals; verdicts in the store`)) commits++
+      `by round ${counts ? JSON.stringify(counts.acceptedByRound) + ' + hard-case judge ' + counts.acceptedHard : ''}` +
+      `${counts ? `; rejected again ${counts.rejectedAgain}, failed checks ${counts.failedChecks}, without an answer ${counts.noAnswer + counts.unjudged} (asked again later)` : ''}; original goals kept in replaced_goals; verdicts in the store`)) commits++
     sinceCommit = 0
   }
 }
+// per goal of outcomes.jsonl: where it started (origin: `preset` = rejected before by the DeepSeek filter or case 30, so its
+// original is not judged again and `verdict` stays null; `checked-out` = failed the program checks; `judged` = judged here;
+// `unjudged` = asked, no verdict came back; `no-wires`) and how it ended (final)
+const originOf = g => g.checkedOut ? 'checked-out' : g.preset ? 'preset' : g.verdict ? 'judged' : g.problem === 'unjudged' ? 'unjudged' : g.ids?.length ? 'unjudged' : 'no-wires'
+const finalOf = g => g.acceptedRound != null ? `accepted rewrite (round ${g.acceptedRound})`
+  : RETRYABLE.has(g.problem) ? `${g.problem} (asked again in a later run)`
+  : g.rounds?.at(-1)?.round === 'hard' ? 'rejected (hard-case judge)'
+  : g.problem ? `failed checks: ${g.problem}`
+  : g.rounds?.length ? 'rejected'
+  : g.verdict?.verdict === 'accepted' ? 'accepted'
+  : g.verdict?.verdict === 'rejected' ? 'rejected (goal as a whole, queued)' : 'unknown'
+const finals = {}, origins = {}
 const unitOfRow = new Map(rows.map((r, k) => [r, units?.[k]]))
 async function onStore(it) {
   storedRows++; sinceCommit++
-  const goals = it.goals.map(g => ({sop: g.sop, preset: g.preset ?? null, verdict: g.verdict?.verdict ?? null, note: g.verdict?.note ?? null, checkedOut: !!g.checkedOut,
+  const goals = it.goals.map(g => ({sop: g.sop, origin: originOf(g), final: finalOf(g), preset: g.preset ?? null, verdict: g.verdict?.verdict ?? null, note: g.verdict?.note ?? null, checkedOut: !!g.checkedOut,
     rounds: g.rounds ?? [], acceptedRound: g.acceptedRound ?? null, problem: g.problem ?? null}))
+  for (const g of goals) { finals[g.final.split(/[:(]/u)[0].trim()] = (finals[g.final.split(/[:(]/u)[0].trim()] ?? 0) + 1; origins[g.origin] = (origins[g.origin] ?? 0) + 1 }
   appendFileSync(outcomes, JSON.stringify({context: it.row.context, input: it.row.input, goals}) + '\n')
   if (R) {
     const u = unitOfRow.get(it.row)
@@ -182,13 +202,18 @@ flow = new Flow({run, source: `sg-pipeline ${source} ${out.split('/').pop()}`, d
   rewriteIncomplete: false, reader, onStore})
 const t0 = Date.now()
 try { await flow.runRows(rows) } finally { await flow.close() }
+// rows whose task still failed after the driver's retries (an engine outage): never stored, so no attempt is written and the
+// next run selects them again; listed here, never counted as judged
+const unfinished = [...flow.items.values()].filter(it => it.kind === 'row' && !it.storedOnce).map(it => ({context: it.row.context, input: it.row.input, error: String(it.result?.error ?? 'not run').slice(0, 300)}))
+for (const u of unfinished) appendFileSync(outcomes, JSON.stringify({...u, unfinished: true}) + '\n')
+if (unfinished.length) log(`${unfinished.length} rows unfinished (asked again in a later run): ${[...new Set(unfinished.map(u => u.error.slice(0, 80)))].join('; ')}`)
 await flushStore(true)
 let fresh = null
 if (T && !verdictsOnly) {
   const base = rows.map(r => r.baseline ?? {context: r.context, input: r.input, goals: r.goals ?? [], decisions: []})
   const meta = {batch: batchN, run, started: started.toISOString(), engine: 'sg-pipeline (pworker workflow sg-goal.md, virtual models)', read: {rulesCommit: spawnSync('git', ['-C', packageRoot, 'rev-parse', '--short', 'HEAD'], {encoding: 'utf8'}).stdout.trim()}}
   const labels = {...T.JUDGE_LABELS, judge: 'qwen4-35b-a3b (local, wire by wire, batched lines)', rewrite: e => `qwen4-35b-a3b (local, wire by wire, batched lines, rewrite by ${e})`}
-  const stored = T.storeBatch(batchN, rows, base, meta, {fixFile: join(out, 'fix-goals.qwen.jsonl'), labels, metaFile: join(out, 'meta.json')})
+  const stored = T.storeBatch(batchN, rows, base, meta, {fixFile: join(out, FIX_FILE), labels, metaFile: join(out, 'meta.json')})
   fresh = stored.store
   if (await commit(`semantic-goal/train: pipeline ${run} (source fresh, train-by-judging batch ${batchN}): ${JSON.stringify(fresh).slice(0, 300)}`)) commits++
 }
@@ -197,11 +222,15 @@ if (T && !verdictsOnly) {
 const fx = flow.counts.fixes.goals, calls = {}
 for (const [k, n] of Object.entries(flow.client.tracker?.calls ?? {})) { const [model, engine] = k.split(' '); (calls[model] ??= {total: 0, byEngine: {}}); calls[model].total += n; calls[model].byEngine[engine] = (calls[model].byEngine[engine] ?? 0) + n }
 const queued = R ? counts.queuedCauses : (() => { const q = {}; for (const o of jsonl(outcomes)) for (const g of o.goals) { const rejected = g.acceptedRound == null && (g.verdict === 'rejected' || g.preset); if (rejected) { const c = g.rounds.at(-1)?.note ?? g.note ?? g.problem ?? g.preset ?? 'unjudged'; const k = String(c).split(/[«:]/u)[0].trim().slice(0, 40); q[k] = (q[k] ?? 0) + 1 } } return q })()
-const summary = {run, source, rows: rows.length, rowsStored: storedRows, verdictsOnly, evalRows, out,
+const sizes = Object.fromEntries(Object.entries(flow.callSizes).map(([m, e]) => [m, {...e, itemsPerCall: +(e.items / Math.max(1, e.calls)).toFixed(2)}]))
+const summary = {run, source, rows: rows.length, rowsStored: storedRows, rowsUnfinished: unfinished.length, consistent: storedRows + unfinished.length === rows.length, verdictsOnly, evalRows, out,
+  goalsByOrigin: origins, goalsByFinal: finals, callSizes: sizes, batching: flow.stats(),
   wiresJudged: flow.counts.wiresJudged, goals: flow.counts.goals, readRows: flow.counts.readRows,
   originals: {judged: flow.counts.judged, checkedOutBeforeJudge: fx.checkedOut},
   repairs: {toRewrite: fx.toRewrite, repairRounds: fx.repairs, acceptedByRound: fx.acceptedByRound, hardJudged: fx.hardJudged, hardAccepted: fx.hardAccepted,
-    failedChecks: {form: fx.formBad, incomplete: fx.incomplete, case30: fx.case30, dropped: fx.dropped, unchanged: fx.unchanged, typeChanged: fx.typeChanged}, noAnswer: fx.noAnswer},
+    hardAfterFailedRepair: fx.hardAfterFailedRepair, failedChecks: {form: fx.formBad, incomplete: fx.incomplete, case30: fx.case30, dropped: fx.dropped, unchanged: fx.unchanged, typeChanged: fx.typeChanged},
+    noAnswer: fx.noAnswer, repairNoAnswer: fx.repairNoAnswer, rewriteUnjudged: fx.rewriteUnjudged, hardUnjudged: fx.hardUnjudged, originalsUnjudged: flow.counts.judged.unjudged},
+  unfinished,
   stored: R ? counts : fresh, queued, callsPerVirtualModel: calls, failedTasks: flow.counts.failed, failures: flow.counts.failures,
   wallSeconds: +((Date.now() - t0) / 1000).toFixed(1), started: started.toISOString(), finished: new Date().toISOString(), commits}
 writeJson(join(out, 'summary.json'), summary)

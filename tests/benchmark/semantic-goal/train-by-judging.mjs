@@ -420,7 +420,7 @@ export function storeBatch(n, rows, baseline, meta, {fixFile, labels = JUDGE_LAB
   const f = finals()
   // accepted rewrites by the original goal: JSON [context, input, core of the original] -> [{rewrite, engine}]
   const rewrites = new Map()
-  for (const r of jsonl(fixFile)) for (const x of r.fixes ?? []) {
+  for (const r of [fixFile].flat().flatMap(f => jsonl(f))) for (const x of r.fixes ?? []) {   // fixFile: a file or a list (a folder's current and legacy names)
     const k = coreKey(r, x.original), e = f.get(coreKey(r, x.rewrite))?.final
     if (!k || e?.verdict !== 'accepted' || completeness(x.rewrite).length) continue
     if (!rewrites.has(k)) rewrites.set(k, {...x, judgeEngine: engineOfLabel(e.judge) ?? QWEN})

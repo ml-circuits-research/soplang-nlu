@@ -29,8 +29,15 @@ The semantic-goal data pipeline (owner 2026-12-08; `tests/benchmark/semantic-goa
 | check, rewriteAgain, checkAgain | the program checks; a failing rewrite goes once to `writer-strong` with the findings, then is checked again and dropped if it still fails |
 | judgeRewrite, recordRewrite | virtual model `judge` on the rewrites; accepted rewrites become training goals |
 | repairWire, joinRepair, mergeRepair | a rewrite the judge rejects: `this.fork` one child per wrong wire (a goal wrong as a whole: one child for the goal); each child asks `writer` "fix only wire X, cause Y; keep every other wire" (batched with the children of every row); the join merges each child's wire into the rewrite (`sg.merge-repair`; a failed child leaves its wire as it was), then check and judge again. At most `rounds` repair rounds (default 2) |
-| hardJudge, recordHard | a goal still rejected after the repair rounds: its newest rewrite goes once to `judge-strong` (the hard-case judge, capped in pworker's configuration); accepted, it is stored; else queued with the cause |
+| hardJudge, recordHard | a goal still rejected after the repair rounds, or whose repair failed the checks: its newest judged rewrite goes once to `judge-strong` (the hard-case judge, capped in pworker's configuration); accepted, it is stored; else queued with the cause |
 | store (`sg.store`) | the row's outcome to the driver (`onStore`): rows, verdicts, accepted circuits, the queue; the driver commits every N rows |
+
+No silent drops. A goal whose judge or writer gave no usable answer (an engine outage, an answer without its verdict, a
+repair whose children all failed) ends `unjudged` or `noAnswer`: never counted as judged or as failing the checks, and
+asked again in a later run (rewrite-rejected.mjs `attemptedKeys` skips such attempts). A row whose task still fails
+after the driver's retries is listed in the run's summary (`unfinished`) and selected again by the next run. A rewrite
+may change the goal's type only when a finding names that type as wrong (`g1 wrong type` of the judge, in a repair
+round its findings on the rewrite, or `g1: type` of the DeepSeek filter).
 
 Program checks (before any judge call):
 
@@ -45,8 +52,11 @@ into virtual models: `goal-judge-lines` → `judge` (its own task kind: the comp
 answer format pworker checks for `goal-judge`, so engines are not switched off for it), `goal-write` → `writer`, `goal-repair` → `writer`, tier `medium-retry` →
 `writer-strong`, `goal-judge-strong` → `judge-strong`. Which engines serve them, their order, fallbacks, parallel calls
 and caps are pworker's configuration, never this file. With the `cloud` option every model phase is batched with about
-10 rows per call (`batching.<tier>.maxItems`, and each batched phase's fill policy `minFill: 10`, `maxWaitMs: 60000`, 20000 for repairWire: a
-call waits up to a minute for 10 rows, and leaves earlier when no other row can still reach the phase); pworker sends several calls at once per engine, and a row without a valid
+10 rows per call (`batching.<tier>.maxItems`, and each batched phase's fill policy `minFill: 10`, `maxWaitMs: 600000`: a
+call waits up to ten minutes for 10 rows, longer than a model call with its queue wait, so the rows of the calls still
+running can join; it leaves earlier when no other row can still reach the phase, and when every row waits in some group
+the fullest group goes out at once, so the tail never waits for the deadline). A one-minute wait filled calls with 1-3
+rows on the run of 2026-12-08 (calls of about a minute, queue waits of minutes). pworker sends several calls at once per engine, and a row without a valid
 answer goes back alone (the batch never fails as a whole). The answering engine comes back in `x-pworker-upstream`
 and is recorded per verdict (`judge`) and per rewrite (`written_by`). One verdict of `judge` is final; `judge-strong`
 sees only goals still rejected after the repairs.
@@ -86,7 +96,7 @@ else { this.judgeAnswer = ''; this.next('recordJudge'); }
 
 ### minFill:10
 
-### maxWaitMs:60000
+### maxWaitMs:600000
 
 ### request
 
@@ -178,7 +188,7 @@ else { this.outcome = {outcome: result.verdicts}; this.next('store'); }
 
 ### minFill:10
 
-### maxWaitMs:60000
+### maxWaitMs:600000
 
 ### request
 
@@ -248,7 +258,7 @@ else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks
 
 ### minFill:10
 
-### maxWaitMs:60000
+### maxWaitMs:600000
 
 ### request
 
@@ -317,7 +327,7 @@ else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks
 
 ### minFill:10
 
-### maxWaitMs:60000
+### maxWaitMs:600000
 
 ### request
 
@@ -397,7 +407,7 @@ else { this.outcome = {outcome: this.verdicts, rewrites: result.accepted + ' of 
 
 ### minFill:10
 
-### maxWaitMs:20000
+### maxWaitMs:600000
 
 ### request
 
@@ -477,7 +487,7 @@ else { this.outcome = {outcome: this.verdicts, rewrites: 'none passed the checks
 
 ### minFill:10
 
-### maxWaitMs:60000
+### maxWaitMs:600000
 
 ### request
 

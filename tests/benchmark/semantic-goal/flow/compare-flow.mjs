@@ -14,7 +14,7 @@ import {finalGoals, readJudged, refKey} from '../judged-store.mjs'
 import {REF_RULES} from '../judge-rules.mjs'
 import {REF_FIX_RULES, syntaxMap} from '../fix-rejected.mjs'
 import {JUDGE_RULES_NAME} from './packs.mjs'
-import {Flow} from './engine.mjs'
+import {FIX_FILE, FIX_FILE_LEGACY, Flow} from './engine.mjs'
 import {work} from '../train-by-judging.mjs'
 
 const args = process.argv.slice(2), named = {}, files = []
@@ -45,7 +45,7 @@ const refsAll = readJudged({kind: 'reference'})
 const refNow = new Map(refsAll.filter(r => r.rules === REF_RULES).map(r => [refKey(r), r]))
 const fixNow = new Map(refsAll.filter(r => r.rules === REF_FIX_RULES).map(r => [refKey(r), r]))
 const rewritesNow = new Map()
-for (const [b] of parts) for (const r of jsonl(join(work, b, 'fix-goals.qwen.jsonl'))) for (const x of r.fixes ?? []) rewritesNow.set(JSON.stringify([r.context ?? '', r.input, coreOf(x.original)]), x)
+for (const [b] of parts) for (const r of [FIX_FILE_LEGACY, FIX_FILE].flatMap(f => jsonl(join(work, b, f)))) for (const x of r.fixes ?? []) rewritesNow.set(JSON.stringify([r.context ?? '', r.input, coreOf(x.original)]), x)
 
 const c = {rows: rows.length, seconds, goals: {both: 0, agree: 0, wiresAgree: 0, nowOnly: 0, flowOnly: 0, nowAccepted: 0, flowAccepted: 0, table: {}},
   where: {both: 0, agree: 0}, right: {both: 0, agree: 0, nowAccepted: 0, flowAccepted: 0},

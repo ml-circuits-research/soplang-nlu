@@ -31,6 +31,8 @@
 //            goal judged only: ds_verdicts of the column {verdict, sop, cause?, rules, judge, by: "rewrite-rejected judge"}.
 //   attempts every goal handled gets a line in attempts.jsonl (append-only), with its rounds; queue.json lists the goals
 //            still rejected (rejected again, failed checks, goal-level, no answer) with all their attempts. Never dropped.
+//            An attempt without a usable answer (judge or writer: noAnswer, unjudged, a judge-only goal left incomplete)
+//            is not final: attemptedKeys leaves its goal to do, so the next batch asks it again.
 // --dry-run: verdicts go to a scratch store, the work folder is <work>/dry-run/, the dataset is not written.
 // Calls: pworker (purpose sop:semantic-train-goal), the virtual models through SOP_LLM_URL's upstream (default
 // http://127.0.0.1:18080/u/qwen: the model name selects the pool); the engine that answered (x-pworker-upstream) names the
@@ -113,7 +115,15 @@ export function units(rows, done = new Set()) {
   return out.sort((a, b) => ((a.rank ?? RARE.length) - (b.rank ?? RARE.length)) || (sha(a.input + '\0' + a.context) < sha(b.input + '\0' + b.context) ? -1 : 1))
 }
 const keyOf = (u, g) => goalKeyOf(u.context, u.input, g.col, g.sop)
-export const attemptedKeys = () => new Set(jsonl(join(WORK, 'attempts.jsonl')).map(a => `${a.kind}|${a.key}`))
+/** Attempts that are not final: no usable answer of the judge or the writer (an engine outage). Their goals are selected
+ * again (never dropped, never counted as judged). */
+export const unfinishedAttempt = a => a.kind === 'judge' ? a.outcome === 'incomplete' || ['noAnswer', 'unjudged'].includes(a.rewriteOutcome) : ['noAnswer', 'unjudged', 'notJudged'].includes(a.outcome)
+/** The goals done: the newest attempt of each goal key and kind decides (an unfinished one leaves the goal to do). */
+export const attemptedKeys = () => {
+  const last = new Map()
+  for (const a of jsonl(join(WORK, 'attempts.jsonl'))) last.set(`${a.kind}|${a.key}`, a)
+  return new Set([...last].filter(([, a]) => !unfinishedAttempt(a)).map(([k]) => k))
+}
 
 // ---- rewriting
 // ---- storing in the rows
@@ -228,20 +238,21 @@ export async function batch({limit = 10, root = SG_TRAIN, perCall = 10, client =
 
 /** The counts of rowOutcome. */
 export function newCounts(rounds = 2, rows = 0) {
-  return {rows, rewritten: 0, accepted: 0, acceptedByRound: Array(rounds + 1).fill(0), acceptedHard: 0, judgeCalls: 0, rejectedAgain: 0, incomplete: 0, failedChecks: 0, noAnswer: 0,
+  return {rows, rewritten: 0, accepted: 0, acceptedByRound: Array(rounds + 1).fill(0), acceptedHard: 0, judgeCalls: 0, rejectedAgain: 0, incomplete: 0, failedChecks: 0, noAnswer: 0, unjudged: 0,
     goalLevel: 0, judgedOnly: 0, judgedAccepted: 0, judgedRejected: 0, judgedIncomplete: 0, judgedRewritten: 0, checkedOut: 0, judges: {}, writers: {}, failedChecksBy: {}, queuedCauses: {}}
 }
 /** The rewrite outcome of a workflow goal: {outcome, fin, last, h}. */
 function rewriteOutcome(fg) {
   const h = fg?.rounds ?? [], last = h.at(-1), fin = fg?.acceptedRound != null ? h.find(e => e.verdict === 'accepted' && e.round === fg.acceptedRound) ?? h.find(e => e.verdict === 'accepted') : null
-  const outcome = fin ? 'accepted' : last && fg.problem == null ? (last.verdict === 'rejected' ? 'rejectedAgain' : 'notJudged') : fg?.problem ?? 'noAnswer'
+  // a goal the hard-case judge rejected is rejected again, whatever failed before it (a repair that failed the checks)
+  const outcome = fin ? 'accepted' : last?.round === 'hard' ? 'rejectedAgain' : last && fg.problem == null ? (last.verdict === 'rejected' ? 'rejectedAgain' : 'notJudged') : fg?.problem ?? 'noAnswer'
   return {outcome, fin, last, h}
 }
 const causeKey = note => String(note ?? 'none').replace(/«[^»]*»/gu, '').replace(/^\S+:\s*/u, '').trim().split(/\s+/u)[0] || 'none'
 function tally(counts, fg, {outcome, fin, last, h}) {
   counts.judgeCalls += h.length
   if (h.length) counts.rewritten++
-  const k = outcome === 'accepted' ? 'accepted' : outcome === 'rejectedAgain' ? 'rejectedAgain' : outcome === 'notJudged' ? 'incomplete' : outcome === 'noAnswer' ? 'noAnswer' : 'failedChecks'
+  const k = outcome === 'accepted' ? 'accepted' : outcome === 'rejectedAgain' ? 'rejectedAgain' : outcome === 'notJudged' ? 'incomplete' : outcome === 'noAnswer' ? 'noAnswer' : outcome === 'unjudged' ? 'unjudged' : 'failedChecks'
   counts[k]++
   if (k === 'failedChecks') counts.failedChecksBy[outcome] = (counts.failedChecksBy[outcome] ?? 0) + 1
   if (k !== 'accepted') { const c = k === 'rejectedAgain' ? 'judge: ' + causeKey(last?.note) : k === 'failedChecks' ? 'check: ' + outcome : k; counts.queuedCauses[c] = (counts.queuedCauses[c] ?? 0) + 1 }

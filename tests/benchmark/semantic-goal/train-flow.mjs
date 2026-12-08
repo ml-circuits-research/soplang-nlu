@@ -17,13 +17,13 @@
 // Local Qwen only, through pworker (purposes sop:semantic-train-goal and sop:semantic-train-ref, priority SOP_LLM_PRIORITY, default low); no DeepSeek.
 // Rows: training side only (the pool of train-by-judging.mjs). A batch stopped half way continues where it stopped:
 // chunks already read are kept, verdicts in the store are never asked again, checked rewrites are in
-// fix-goals.qwen.jsonl of the batch folder.
+// fix-goals.jsonl of the batch folder (fix-goals.qwen.jsonl in folders of earlier runs: only a file name).
 import {spawn, spawnSync} from 'node:child_process'
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {basename, dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {syntaxMap} from './fix-rejected.mjs'
-import {Flow, PACKED_JUDGE} from './flow/engine.mjs'
+import {FIX_FILE, FIX_FILE_LEGACY, Flow, PACKED_JUDGE} from './flow/engine.mjs'
 import {JUDGE_LABELS, batchName, brainvssModel, buildPool, isPronounRow, progress, report, select, storeBatch, work} from './train-by-judging.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = resolve(here, '../../..'), dataRoot = resolve(packageRoot, '../webmeet-dataset')
@@ -121,7 +121,7 @@ function startBatch(n) {
     meta.deepseek = {status: 'not used (train-flow: local Qwen only)', usdTotal: 0}
     meta.fixes = {refs: flow.counts.fixes.refs, goals: flow.counts.fixes.goals, engine: 'qwen', usd: 0, status: 'done'}
     writeJson(metaFile, meta)
-    const out = storeBatch(n, rows, base, meta, {fixFile: join(dir, 'fix-goals.qwen.jsonl'), labels: LABELS})
+    const out = storeBatch(n, rows, base, meta, {fixFile: [FIX_FILE_LEGACY, FIX_FILE].map(f => join(dir, f)), labels: LABELS})
     const minutes = (Date.parse(out.finished) - Date.parse(meta.started)) / 60000
     log(`${name} stored: ${out.store.rowsWritten} rows written in ${minutes.toFixed(1)} min (${(out.store.rowsWritten / minutes).toFixed(1)} rows/min); ${JSON.stringify(meta.qwen.counts)}`)
     if (opt.commit) commit(name)

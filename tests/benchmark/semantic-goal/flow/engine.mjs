@@ -26,14 +26,23 @@ const flowDir = new URL('../../../../workflows/pworker/', import.meta.url).pathn
 export const PROMPTS = join(LOCAL_DATA, 'semantic-goal/train-flow/prompts', JUDGE_RULES_NAME.replace('judge-rules ', ''))
 export const PACKED_JUDGE = `${LOCAL_JUDGE}, batched, one line per request`
 export const PACKED_FIX_JUDGE = `${QWEN_FIX_JUDGE}, batched`
+/** The rewrites that passed the checks, one line per rewrite (in a run's or batch's folder); FIX_FILE_LEGACY is the name
+ * of earlier runs (only a name: the writer of each rewrite is in its `engine`), still read on resume. */
+export const FIX_FILE = 'fix-goals.jsonl', FIX_FILE_LEGACY = 'fix-goals.qwen.jsonl'
+/** Outcomes of a goal that are not final: the judge or the writer gave no usable answer (an engine outage, an answer
+ * that could not be read). Such a goal is not counted as judged and is asked again in a later run. */
+export const RETRYABLE = new Set(['noAnswer', 'unjudged'])
+/** Whether the findings of a goal name its goal wire's type as wrong (the judge's `g1 wrong type`, the DeepSeek
+ * filter's `g1: type «...»`): only then may a rewrite change the type of the goal. */
+export const typeFound = (findings, id) => (findings ?? []).some(f => new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?: wrong|:) type\\b`, 'u').test(String(f).replace(/^form:\s*/u, '')))
 const coreOf = sop => { try { return goalCore(sop) } catch { return null } }
 
 /** A Pworker client through the pworker proxy with thinking off (a phase's `request` cannot carry reasoning_effort).
  * Every answer is noted with the engine that answered (engine-tracker.mjs; client.tracker.of(answer, item)): the transport
  * copies x-pworker-upstream into the answer's body. Under node --test the library's own transport is kept (it never
  * reaches a real server there). Retries: the library's phases call with waitForCapacity (up to 8 tries on 5xx). */
-export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = engineTracker(), job = process.env.PWORKER_JOB ?? null} = {}) {
-  const add = o => virtualModel({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}})
+export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = engineTracker(), job = process.env.PWORKER_JOB ?? null, strict = false} = {}) {
+  const add = o => virtualModel({...o, extraBody: {reasoning_effort: 'none', ...(o.extraBody ?? {})}}, process.env, {strict})
   const wrap = c => ({...c, chat: o => c.chat(add(o)), json: o => c.json(add(o)), with: t => wrap(c.with(t))})
   const transport = process.env.NODE_TEST_CONTEXT && !process.env.PWORKER_URL ? {} :   // a test reaches a model only through its own stub (PWORKER_URL)
     {fetchImpl: upstreamInBody(httpFetch), autostart: !process.env.NODE_TEST_CONTEXT && process.env.PWORKER_AUTOSTART !== '0'}
@@ -45,8 +54,10 @@ export function flowClient({purpose = PURPOSE.goal, priority = 'low', tracker = 
  * rewriteAgain: the one retry after the checks failed) -> writer-retry (writer-strong). The call then goes to the
  * upstream of SOP_LLM_URL (/u/<name>, default qwen) with that model instead of the tier; a call with no known kind keeps
  * its tier. */
-export function virtualModel(o, env = process.env) {
+export function virtualModel(o, env = process.env, {strict = false} = {}) {
   const role = o.tier === 'medium-retry' ? 'writer-retry' : roleOfKind(o.taskKind)
+  // strict (the cloud runs): a call without a virtual model would go to a tier of the local Qwen: refused
+  if (!role && strict) throw new Error(`no virtual model for task kind ${o.taskKind ?? '(none)'} (tier ${o.tier ?? '-'}): cloud runs never call the Qwen tiers`)
   if (!role) return o
   const {tier, ...rest} = o
   const upstream = /\/u\/([^/]+)/u.exec(env.SOP_LLM_URL ?? '')?.[1] ?? 'qwen'
@@ -56,6 +67,15 @@ export function virtualModel(o, env = process.env) {
 export function withTracker(c, tracker = engineTracker()) {
   if (c.tracker) return c
   return {...trackingClient(c, tracker), tracker, ...(c.calls ? {calls: c.calls} : {}), ...(c.has ? {has: c.has} : {}), ...(c.saved ? {saved: c.saved} : {})}
+}
+/** A client whose model calls are counted per virtual model in `sizes` ({calls, items}; a batched call carries batchSize items). */
+export function countingClient(c, sizes) {
+  const note = o => {
+    const k = o.tier === 'medium-retry' ? 'writer-strong' : ({'writer-retry': 'writer-strong'})[roleOfKind(o.taskKind)] ?? roleOfKind(o.taskKind) ?? o.tier ?? '?'
+    const e = sizes[k] ??= {calls: 0, items: 0}
+    e.calls++; e.items += o.batchSize ?? 1
+  }
+  return {...c, chat: o => { note(o); return c.chat(o) }, json: o => { note(o); return c.json(o) }, ...(typeof c.with === 'function' ? {with: t => countingClient(c.with(t), sizes)} : {})}
 }
 /** The store's judge name for the engine that answered (the old Qwen name for qwen). */
 export const judgeFor = (label, engine) => engineLabel(label, engine ?? QWEN)
@@ -94,9 +114,10 @@ export class Flow {
    * the hard-case judge (virtual model judge-strong). */
   constructor({run, source, dir = null, dryRun = false, size = null, priority = 'low', flushMs = 30000, affinity = false, cache = null, batched = undefined, rounds = 2, cloud = false, client = null, rewriteIncomplete = true, reader = null, onStore = null, hard = true} = {}) {
     Object.assign(this, {run, source, dir, dryRun, rounds, rewriteIncomplete, reader, onStore, hard})
-    this.client = client ? withTracker(client) : flowClient({priority}); this.priority = priority
+    this.client = client ? withTracker(client) : flowClient({priority, strict: cloud}); this.priority = priority
     this.engine = (answer, item) => this.client.tracker.of(answer, item)
     this.items = new Map()
+    this.callSizes = {} // per virtual model: {calls, items} of the model calls the workflows sent (items: requests packed in a call)
     this.phaseOf = new Map() // task id -> the phase it is in (a failed task is asked again from there)
     this.pending = []
     this.known = {goal: new Set(), ref: new Set()}
@@ -105,11 +126,11 @@ export class Flow {
       judged: {accepted: 0, rejected: 0, unjudged: 0, stored: 0},
       fixes: {refs: {rejected: 0, asked: 0, qwenAnswered: 0, qwenAgree: 0, sameAsRules: 0, confirmed: 0, byClass: {}, alreadyStored: 0},
         goals: {toRewrite: 0, incompleteAccepted: 0, goalLevel: 0, answered: 0, formRetried: 0, formBad: 0, incomplete: 0, unchanged: 0, typeChanged: 0, case30: 0, dropped: 0, formOk: 0, withInferred: 0, inferredRoles: 0, noAnswer: 0, judged: 0, accepted: 0,
-        acceptedByRound: Array(rounds + 1).fill(0), repairs: 0, checkedOut: 0, hardJudged: 0, hardAccepted: 0}}, wiresJudged: 0, readRows: 0, stored: 0}
+        acceptedByRound: Array(rounds + 1).fill(0), repairs: 0, checkedOut: 0, hardJudged: 0, hardAccepted: 0, rewriteUnjudged: 0, hardUnjudged: 0, repairNoAnswer: 0, hardAfterFailedRepair: 0}}, wiresJudged: 0, readRows: 0, stored: 0}
     writePrompts(PROMPTS)
     this.ready = (async () => {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
-      this.worker = new Pworker({client: this.client, config: batchingConfig(size, {affinity, cache, batched, cloud}), hostOps: {run: (op, args) => this.op(op, args)},
+      this.worker = new Pworker({client: countingClient(this.client, this.callSizes), config: batchingConfig(size, {affinity, cache, batched, cloud}), hostOps: {run: (op, args) => this.op(op, args)},
         onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) }})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
       // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen, not the engines pworker routes the loops to) under the same rules: the known answers of the calibration
@@ -123,8 +144,7 @@ export class Flow {
       for (const e of this.storedGoals.values()) for (const r of [e.first, e.appeal].filter(Boolean)) this.known.goal.add(goalKey(r))
       // rewrites that passed the checks in an earlier run of this batch: original core -> fix
       this.doneFixes = new Map()
-      const ff = dir && join(dir, 'fix-goals.qwen.jsonl')
-      if (!dryRun && ff && existsSync(ff)) for (const l of readFileSync(ff, 'utf8').split('\n').filter(Boolean)) {
+      for (const ff of dir && !dryRun ? [FIX_FILE_LEGACY, FIX_FILE].map(f => join(dir, f)).filter(f => existsSync(f)) : []) for (const l of readFileSync(ff, 'utf8').split('\n').filter(Boolean)) {
         const r = JSON.parse(l)
         for (const x of r.fixes ?? []) this.doneFixes.set(JSON.stringify([r.context ?? '', r.input, coreOf(x.original)]), x)
       }
@@ -294,7 +314,7 @@ export class Flow {
     let accepted = 0
     it.hardSet.forEach((x, k) => {
       const v = parsed?.[k]
-      if (!v) return
+      if (!v) { c.hardUnjudged++; return }
       const rec = goalRecord({context: it.row.context, input: it.row.input, goal: x.goal, ...v}, this.metaBy(judge, {source: `${this.source} hard-case judge`}))
       this.write([rec])
       this.counts.wiresJudged += x.ids.length
@@ -332,7 +352,8 @@ export class Flow {
       else if (!g.ids.length) { rec = goalRecord({context: row.context, input: row.input, goal: g.sop, wires: [], goalOk: false, goalCause: 'form'}, this.meta()); this.write([rec]) }
       else {
         const v = parsed?.[it.ask.indexOf(g)]
-        if (!v) { c.unjudged++; g.verdict = null; continue }
+        // no verdict for this goal in a valid answer: not judged (never counted as judged; asked again in a later run)
+        if (!v) { c.unjudged++; g.verdict = null; g.problem = 'unjudged'; continue }
         rec = goalRecord({context: row.context, input: row.input, goal: g.sop, ...v}, meta)
         this.write([rec])
         this.counts.wiresJudged += g.ids.length
@@ -379,17 +400,22 @@ export class Flow {
   mergeRepair(it, answers) {
     const list = typeof answers === 'string' ? JSON.parse(answers) : answers
     const lines = sop => new Map(String(sop).split('\n').filter(l => /^@\S+/u.test(l.trim())).map(l => [/^@(\S+)/u.exec(l.trim())[1], l.trim()]))
-    const merged = new Map(it.rewrite.map(g => [g, {base: lines(g.retryInfo.rewrite), engines: [], absorbed: []}]))
+    const merged = new Map(it.rewrite.map(g => [g, {base: lines(g.retryInfo.rewrite), engines: [], absorbed: [], answered: 0}]))
     it.repairWires.forEach((w, k) => {
       const a = list?.[k]; if (a == null) return
       const got = parseRewrite(a, 1)?.get(0); if (!got) return
       const m = merged.get(w.g), child = lines(got)
+      m.answered++
       m.engines.push(this.engine(a, w.text))
       m.absorbed.push(...(parseAbsorbed(a).get(0) ?? []))
       if (w.wire === 'GOAL') { m.base = child; return }
       if (child.has(w.wire)) m.base.set(w.wire, child.get(w.wire)); else m.base.delete(w.wire)
       for (const [id, l] of child) if (!m.base.has(id) && !lines(w.g.retryInfo.rewrite).has(id)) m.base.set(id, l)
     })
+    // a goal none of whose children answered (an engine outage): no rewrite to check (it would come back 'unchanged');
+    // it stays unanswered and is asked again in a later run
+    for (const g of it.rewrite) if (!merged.get(g).answered) { g.problem = 'noAnswer'; this.counts.fixes.goals.repairNoAnswer++ }
+    it.rewrite = it.rewrite.filter(g => merged.get(g).answered)
     const answer = Object.fromEntries(it.rewrite.map((g, k) => [String(k + 1), [...merged.get(g).base.values()].join('\n')]))
     answer.absorbed = Object.fromEntries(it.rewrite.map((g, k) => [String(k + 1), merged.get(g).absorbed]))
     const writer = mergeEngines(...it.rewrite.flatMap(g => merged.get(g).engines).filter(Boolean)) || null
@@ -412,7 +438,7 @@ export class Flow {
       // straight back once (rewriteAgain, writer-strong) with the findings
       if (attempt === 1) { const form = this.programChecks(it, g, rw); if (form.length) { g.retryInfo = {rewrite: rw, form, label: "the program checks' findings on it (fix them; no judge has seen it)"}; retry.push(g); return } }
       const why = this.finalCheck(g, rw, it.row, writer, it)
-      if (why) { g.problem = why; g.lastRewrite = rw; return }
+      if (why) { g.problem = why; g.lastRewrite = rw; this.stillRejected(it, g); return }
       g.rewriteText = rw
       it.passed.push(g)
     })
@@ -426,6 +452,11 @@ export class Flow {
     return this.toJudge(it)
   }
 
+  /** A goal whose repair failed the checks is still rejected (its newest judged rewrite): once to the hard-case judge. */
+  stillRejected(it, g) {
+    if (!this.hard || !(g.rounds ?? []).length || g.rounds.at(-1).verdict !== 'rejected' || g.rounds.some(e => e.round === 'hard')) return
+    if (!(it.hardPending ??= []).includes(g)) { it.hardPending.push(g); this.counts.fixes.goals.hardAfterFailedRepair++ }
+  }
   /** The goals of the row with a rewrite in place of goal g, and its index (the dropped content word check reads them all). */
   rowGoals(it, g, rw) {
     const all = it.row.allGoals ?? it.goals.map(x => x.sop), i = all.indexOf(g.sop)
@@ -449,12 +480,13 @@ export class Flow {
     let o, n
     try { [o, n] = [parseGoalCircuit(g.sop)[0], parseGoalCircuit(rw)[0]] } catch { c.formBad++; return 'form' }
     // the goal stays the same goal: its type changes only when a judge found the type of the goal wire wrong
-    if (o.type !== n.type && !g.findings.some(f => f.startsWith(`${o.id} wrong type`))) { c.typeChanged++; return 'type changed' }
+    // (the findings of the first judgment or the filter, and in a repair round the judge's findings on the rewrite)
+    if (o.type !== n.type && !typeFound([...(g.findings ?? []), ...(g.retryInfo?.form ?? [])], o.id)) { c.typeChanged++; return 'type changed' }
     c.formOk++
     const inferred = inferredOf(rw)
     if (inferred.length) { c.withInferred++; c.inferredRoles += inferred.length }
     g.fix = {original: g.sop, rewrite: rw, engine: mergeEngines(writer), findings: g.findings, inferred, round: g.round ?? 0, ...(g.absorbed?.length ? {absorbed: g.absorbed} : {}), ...(g.incomplete ? {incomplete: true} : {})}
-    if (!this.dryRun && this.dir) appendFileSync(join(this.dir, 'fix-goals.qwen.jsonl'), JSON.stringify({context: row.context ?? '', input: row.input, goals: [rw], fixes: [g.fix]}) + '\n')
+    if (!this.dryRun && this.dir) appendFileSync(join(this.dir, FIX_FILE), JSON.stringify({context: row.context ?? '', input: row.input, goals: [rw], fixes: [g.fix]}) + '\n')
     return null
   }
 
@@ -464,7 +496,8 @@ export class Flow {
     const repair = []
     it.judgeSet.forEach((g, k) => {
       const v = parsed?.[k]
-      if (!v) return
+      // no verdict on this rewrite: not judged (not counted as rejected; the goal is asked again in a later run)
+      if (!v) { const orig = it.goals.find(x => x.core === g.core) ?? g; orig.problem = 'unjudged'; c.rewriteUnjudged++; return }
       const rec = goalRecord({context: it.row.context, input: it.row.input, goal: g.rewriteText, ...v}, this.metaBy(judge, {source: `${this.source} rewrite ${g.fix?.engine ?? QWEN}`}))
       this.write([rec])
       const orig = it.goals.find(x => x.core === g.core) ?? g
