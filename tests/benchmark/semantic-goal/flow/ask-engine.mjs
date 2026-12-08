@@ -107,7 +107,7 @@ export class AskFlow {
     c.goalsChanged += filled.goals.length
     it.toJudge = []
     for (const g of filled.goals) {
-      if (g.findings.length) { c.goalsFailedChecks++; (it.failedChecks ??= []).push(g); for (const x of g.findings) c.checkFindings[x.code] = (c.checkFindings[x.code] ?? 0) + 1; continue }
+      if (g.findings.length) { c.goalsFailedChecks++; (it.failedChecks ??= []).push(g); for (const x of g.findings) { const k = (x.touched ? 'touched ' : 'rules\' gap ') + x.code; c.checkFindings[k] = (c.checkFindings[k] ?? 0) + 1 }; continue }
       c.goalsChecked++; c.inferredRoles += g.inferred
       const own = new Set(ownIds(g.sop)), ids = g.touched.filter(id => own.has(id))
       if (ids.length) it.toJudge.push({...g, ids})
@@ -179,4 +179,51 @@ export function fakeClient({log = null} = {}) {
     return {ok: true, status: 200, text: answer(p, p), finish: 'stop', usage: {in: p.length / 4, out: 10}}
   }
   return {chat, json: async o => ({ok: true, status: 200, json: null}), with() { return this }, calls}
+}
+
+/**
+ * A client that answers from saved model calls (pworker's audit file, purpose sop:semantic-train-ask): a batch is
+ * recounted offline after a change of the questions or the filler, with no new model call. An asking request is
+ * answered question by question (the same text, the same list of things in the same order, the same question text); a
+ * judge request only when the same judge item was asked (else an answer that fails validation: the line is not judged).
+ * has(pieces, cands, question): whether both orders of a question have a saved answer.
+ */
+export function replayClient(auditFile, {purpose = ASK_PURPOSE} = {}) {
+  const records = readFileSync(auditFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(r => r.purpose === purpose && r.status === 200)
+  const textOf = r => (r.request?.messages ?? []).map(m => m.content).join('\n')
+  const answerOf = r => typeof r.response === 'string' ? r.response : r.response?.text ?? r.response?.content ?? ''
+  const keyOf = item => { const a = item.indexOf('TEXT, cut in sentences:'), b = item.indexOf('QUESTIONS ('); return a < 0 || b < 0 ? null : item.slice(a, b).trim() }
+  const questionLines = item => item.slice(item.indexOf('QUESTIONS (')).split('\n').slice(1).filter(l => /^\d+\. /u.test(l)).map(l => l.replace(/^\d+\. /u, ''))
+  const asks = new Map(), judges = []
+  // a batched request (pworker): a JSON list of {id, input}, answered one line per request: the id, then the answer
+  const units = r => {
+    const text = textOf(r), answer = answerOf(r).trim(), line = text.split('\n').find(l => l.startsWith('[{"id":'))
+    if (!line) return [{text, answer}]
+    let list; try { list = JSON.parse(line) } catch { return [] }
+    const byId = new Map(answer.split('\n').map(l => /^\s*"?([\w-]+)"?\s*[:.)]?\s+(.*)$/u.exec(l)).filter(Boolean).map(m => [m[1], m[2].trim()]))
+    return list.filter(x => byId.has(String(x.id))).map(x => ({text: x.input, answer: byId.get(String(x.id))}))
+  }
+  for (const {text, answer} of records.flatMap(units)) {
+    if (text.includes('QUESTIONS (')) {
+      const key = keyOf(text), qs = questionLines(text), parts = answer.split('|').map(x => x.trim())
+      if (!key || parts.length !== qs.length) continue
+      if (!asks.has(key)) asks.set(key, new Map())
+      qs.forEach((q, i) => asks.get(key).set(q, parts[i]))
+    } else judges.push({text, answer})
+  }
+  const answerAsk = item => { const m = asks.get(keyOf(item)); return questionLines(item).map(q => m?.get(q) ?? 'NO-SAVED-ANSWER').join(' | ') }
+  const answerJudge = item => judges.find(j => j.text.includes(item.trim()))?.answer ?? 'NO-SAVED-ANSWER'
+  const answer = input => input.includes('QUESTIONS (') ? answerAsk(input) : answerJudge(input)
+  const calls = []
+  const chat = async o => {
+    const p = o.prompt ?? '', line = p.split('\n').find(l => l.startsWith('[{"id":'))
+    calls.push({batch: !!line, size: line ? JSON.parse(line).length : 1, tier: o.tier})
+    if (line) return {ok: true, status: 200, text: JSON.parse(line).map(r => `${r.id} ${answer(r.input)}`).join('\n'), finish: 'stop', usage: {in: 0, out: 0}}
+    return {ok: true, status: 200, text: answer(p), finish: 'stop', usage: {in: 0, out: 0}}
+  }
+  const has = (pieces, cands, x) => ['forward', 'reverse'].every(order => {
+    const item = askItem(pieces, cands, [x], order), m = asks.get(keyOf(item))
+    return !!m?.has(questionLines(item)[0])
+  })
+  return {chat, json: async () => ({ok: true, status: 200, json: null}), with() { return this }, calls, has, saved: {asks: asks.size, judges: judges.length}}
 }

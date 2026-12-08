@@ -135,6 +135,23 @@ test('the workflow on a fake model: asked twice, filled, judged on the touched w
   } finally { rmSync(home, {recursive: true, force: true}) }
 })
 
+test('the rules\' link compared at the end of its chain; a thing is copied only from a thing wire', () => {
+  const read = {pieces: ['He sang.', 'Then he left.'], decisions: [], goals: []}
+  const x = {id: 'Q1', kind: 'ref', word: 'he', piece: 1, chosen: 'he', decision: {piece: 'Then he left.', word: 'he', n: 1, kind: 'reference'}, targets: []}
+  assert.equal(fill(read, [], [{question: x, value: 0}]).refs[0].rules, 'agree')            // "he" ... "he": both outside
+  const mary = {n: 1, phrase: 'Mistress Mary', head: 'Mary', piece: 0, name: true}
+  assert.equal(fill(read, [mary], [{question: {...x, chosen: 'Mistress Mary'}, value: mary}]).refs[0].rules, 'agree')
+  assert.equal(fill(read, [mary], [{question: {...x, chosen: 'lady'}, value: mary}]).refs[0].rules, 'differ')
+  // "martha" is the concept of a statement in another goal: the thing is a new query wire, not a copy of that statement
+  const r2 = {pieces: ['Her name was martha.', 'She left.'], decisions: [], goals: [
+    '@g1 semantic-goal.info concept="leave" tense=past agent=$q1\n@q1 semantic-goal.query quantity=1 animacy=human gender=female',
+    '@g1 semantic-goal.info concept="say" agent=user theme=$i1\n@i1 semantic-goal.info concept="martha" tense=past condition=$q2\n@q2 semantic-goal.query modality=possibility']}
+  const martha = {n: 1, phrase: 'martha', head: 'martha', piece: 0}
+  const [g] = fill(r2, [martha], [{question: {id: 'Q1', kind: 'ref', piece: 1, targets: [{goal: 0, wire: 'q1'}]}, value: martha}]).goals
+  assert.equal(g.sop, '@g1 semantic-goal.info concept="leave" tense=past agent=$q1\n@q1 semantic-goal.query concept="martha"')
+  assert.deepEqual(g.findings, [])
+})
+
 test('the folder of a stored row', () => {
   assert.equal(storeFolder('general/long-texts/oasst2', true), 'texts/long-texts-oasst2')
   assert.equal(storeFolder('general/clinc150', false), 'sentences/clinc150')

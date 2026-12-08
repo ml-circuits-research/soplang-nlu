@@ -263,6 +263,8 @@ export const bandOf = score => SCORE_BANDS.find(([, min]) => score >= min)?.[0] 
  * several sentences (1, when some question is kept). At most `max` questions a line, the heaviest kept (the score counts
  * the kept ones only, the rules' links checked at most three times).
  */
+/** A rules' choice that is itself a pronoun: its chain names no thing (the rules' label of a chain is its end). */
+export const chainOutside = chosen => PRONOUNS.has(lower(chosen ?? '')) || POINTING.has(lower(chosen ?? ''))
 export const MAX_QUESTIONS = 8
 export function focus(read, cands, questions, {max = MAX_QUESTIONS} = {}) {
   const dropped = {outside: 0, certainBound: 0, overMax: 0}, found = []
@@ -271,6 +273,9 @@ export function focus(read, cands, questions, {max = MAX_QUESTIONS} = {}) {
     const near = nearBefore(x, cands, read.pieces)
     if (x.chosen) {
       const want = numberWanted(x.word), fit = near.filter(c => !want || candNumber(c) === want)
+      // linked to an earlier pronoun whose chain names no thing: the rules say "outside"; asked only when the text names a
+      // thing of the pronoun's number near it (then the rules may have missed it)
+      if (chainOutside(x.chosen)) { if (!fit.length) { dropped.certainBound++; continue } sig(x, 'chain-outside', 2); continue }
       const distant = x.chosenPiece !== null && x.chosenPiece !== undefined && x.chosenPiece >= 0 && x.piece - x.chosenPiece >= 2
       if (fit.length < 2 && !distant) { dropped.certainBound++; continue }
       sig(x, 'bound-uncertain', fit.length >= 3 || distant ? 3 : 2); continue
@@ -295,7 +300,7 @@ export function focus(read, cands, questions, {max = MAX_QUESTIONS} = {}) {
   // the rules' links checked count at most three times in the score, so lines where the rules left gaps are not pushed
   // back by texts full of pronouns
   let checks = 0
-  for (const f of kept) { signals[f.name] = (signals[f.name] ?? 0) + 1; if (f.name !== 'bound-uncertain' || ++checks <= 3) score += f.w }
+  for (const f of kept) { signals[f.name] = (signals[f.name] ?? 0) + 1; if (!['bound-uncertain', 'chain-outside'].includes(f.name) || ++checks <= 3) score += f.w }
   if (kept.length && read.pieces.length > 1) { signals.long = 1; score += 1 }
   return {questions: kept.map((f, i) => ({...f.x, id: 'Q' + (i + 1)})), score, band: bandOf(score), signals, dropped}
 }
@@ -400,10 +405,11 @@ function thingWires(c, goals, fresh) {
   for (const sop of goals) {
     let wires; try { wires = parseGoalCircuit(sop) } catch { continue }
     const own = reachable(wires, wires[0].id, {links: false})
-    const hit = wires.find(w => own.has(w.id) && w !== wires[0] && valuesOf(w).some(([k, v]) => (k === 'concept' && [head, lemma].includes(lower(v))) || (k === 'name' && lower(v) === head)))
+    // only a thing wire (a query) is copied, never an event or a statement that merely has the noun as its concept
+    const hit = wires.find(w => own.has(w.id) && w !== wires[0] && w.type === 'semantic-goal.query' && valuesOf(w).some(([k, v]) => (k === 'concept' && [head, lemma].includes(lower(v))) || (k === 'name' && lower(v) === head)))
     if (!hit) continue
     const sub = reachable(wires, hit.id, {links: false}), byId = new Map(wires.map(w => [w.id, w])), ids = new Map()
-    for (const id of sub) if (id !== hit.id) ids.set(id, fresh(byId.get(id).type))
+    for (const id of sub) if (id !== hit.id && byId.get(id)?.type === 'semantic-goal.query') ids.set(id, fresh(byId.get(id).type))
     const map = slots => slots.map(([k, v]) => [k, v.startsWith('$') && ids.has(v.slice(1)) ? '$' + ids.get(v.slice(1)) : v]).filter(([, v]) => !v.startsWith('$') || [...ids.values()].includes(v.slice(1)))
     return {root: {type: hit.type, slots: map(hit.slots)}, rest: [...ids].map(([old, id]) => ({id, type: byId.get(old).type, slots: map(byId.get(old).slots)}))}
   }
@@ -424,7 +430,13 @@ export function fill(read, cands, answers) {
     const x = a.question
     if (x.decision) {
       const v = a.value, place = typeof v === 'object' ? (v.piece === x.piece ? 'same' : 'sentence') : v === 'none' ? 'none' : 'outside'
-      const agreesRules = x.chosen ? typeof v === 'object' && lower(nounBase(lower(v.head)).lemma) === lower(nounBase(lower(x.chosen)).lemma) : v === 0 || v === 'none'
+      // the rules' link compared at the end of its chain: a pronoun taken up from an earlier pronoun that itself names no
+      // thing ("he" ... "his" ... "him") ends outside the text, so an answer 0 agrees with it
+      const rulesEnd = x.chosen && !chainOutside(x.chosen) ? x.chosen : null
+      // the same thing: the same head (the rules' label is a concept or a name: "Mistress Mary" and the head "Mary")
+      const base = t => nounBase(lower(t)).lemma
+      const same = rulesEnd && typeof v === 'object' && (base(v.head) === base(rulesEnd.split(/\s+/u).at(-1)) || lower(v.phrase) === lower(rulesEnd))
+      const agreesRules = rulesEnd ? !!same : v === 0 || v === 'none' && !x.chosen
       refs.push({piece: x.decision.piece, kind: x.decision.kind, word: x.decision.word, n: x.decision.n, refers: place === 'sentence' ? 'outside' : place,
         where: place, antecedent: place === 'same' ? v.head : null, means: typeof v === 'object' ? v.phrase : null, by: 'ask', rules: agreesRules ? 'agree' : 'differ', ...(x.chosen ? {checked: x.chosen} : {})})
     }
@@ -459,6 +471,10 @@ export function fill(read, cands, answers) {
         // what the text says of the unresolved thing itself (a property, a role) stays on it; its criteria give way
         const said = w.slots.filter(([k]) => !['quantity', 'animacy', 'gender'].includes(k))
         const mine = typeof value === 'object' && !said.length ? ownThing(value) : null
+        // the answer names the thing that holds the unresolved one ("their" in "their ignorance" answered "their
+        // ignorance"): it cannot refer to itself; the answer is not applied
+        const holds = id => { const seen = new Set(), up = [id]; while (up.length) { const cur = up.pop(); if (seen.has(cur)) continue; seen.add(cur); for (const o of wires) if (o.slots.some(([, v]) => v === '$' + cur)) up.push(o.id) } return seen }
+        if (mine && holds(w.id).has(mine)) continue
         if (mine && mine !== w.id) {
           // the thing is said in this goal already: the roles that pointed at the unresolved wire point at it
           for (const o of wires) for (const s of o.slots) if (s[1] === '$' + w.id) { s[1] = '$' + mine; touched.add(o.id) }
@@ -469,7 +485,7 @@ export function fill(read, cands, answers) {
           touched.add(w.id); for (const r of t.rest) touched.add(r.id)
         } else if (value === 0 && x.pronounWord) {
           const crit = CRITERIA[lower(x.word ?? '')]
-          if (crit) { w.type = 'semantic-goal.query'; w.slots = [...crit, ...w.slots.filter(([k]) => k !== 'concept')]; touched.add(w.id) }
+          if (crit) { const rest = w.slots.filter(([k]) => k !== 'concept'); w.type = 'semantic-goal.query'; w.slots = [...crit.filter(([k]) => !rest.some(([r]) => r === k)), ...rest]; touched.add(w.id) }
         } else if (value === 'none' && ['it', 'its'].includes(lower(x.word ?? '')) && !said.length) {
           // "it" with no referent ("it rains", "it is easy to"): the roles that point at it are left out, and the wire
           for (const o of wires) { const n = o.slots.length; o.slots = o.slots.filter(([, v]) => v !== '$' + w.id); if (o.slots.length !== n) touched.add(o.id) }
@@ -490,8 +506,9 @@ export function fill(read, cands, answers) {
     if (!touched.size) continue
     const sop = render(wires)
     const findings = formFindings(sop)
-    out.push({goal: gi, original, sop, touched: [...touched].filter(id => wires.some(w => w.id === id)), answers: done, inferred,
-      findings: findings.length ? findings : completeness(sop)})
+    const kept = [...touched].filter(id => wires.some(w => w.id === id)), found = findings.length ? findings : completeness(sop)
+    // a finding on a wire the answers touched is the filler's; on another wire, a gap the rules left (not asked, or answered 0)
+    out.push({goal: gi, original, sop, touched: kept, answers: done, inferred, findings: found.map(f => ({...f, touched: !f.wire || kept.includes(f.wire)}))})
   }
   return {goals: out, refs}
 }

@@ -23,23 +23,23 @@
 // Local working files: $SOP_NLU_LOCAL_DATA/semantic-goal/train-ask/bNNNN/; report $SOP_NLU_RUNS/2026-12-08-train-ask/.
 import {spawn, spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs'
+import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {basename, dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {readCsv} from '../syntax/lib.mjs'
-import {SYNTAX_TRAIN, trainingOnly} from '../../../lib/dataset-paths.mjs'
+import {readCsv, writeCsv} from '../syntax/lib.mjs'
+import {SG_TRAIN, SG_VERDICTS, SYNTAX_TRAIN, trainingOnly} from '../../../lib/dataset-paths.mjs'
 import {norm} from '../../../strategies/cutter/eval-texts.mjs'
 import {goalRules} from '../../../strategies/goal-rules/index.mjs'
 import {storeTrainRows} from './train-rows.mjs'
 import {checkWrittenBy} from './train-by-judging.mjs'
 import {REPORT, WORK, analyse, semanticGoalTexts} from './ask-select.mjs'
 import {WRITER, splitGold} from './ask-lib.mjs'
-import {ASK_JUDGE, ASK_JUDGE_RULES, AskFlow, fakeClient} from './flow/ask-engine.mjs'
+import {ASK_JUDGE, ASK_JUDGE_RULES, AskFlow, fakeClient, replayClient} from './flow/ask-engine.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), packageRoot = resolve(here, '../../..'), dataRoot = resolve(packageRoot, '../webmeet-dataset')
 const args = process.argv.slice(2), named = {}, words = []
 for (let i = 0; i < args.length; i++) { if (!args[i].startsWith('--')) { words.push(args[i]); continue } const k = args[i].slice(2); if (['commit', 'dry-run', 'fake'].includes(k)) named[k] = true; else named[k] = args[++i] }
-const opt = {size: Number(named.size ?? 200), batch: named.batch ? Number(named.batch) : null, fake: !!named.fake, dryRun: !!named['dry-run'] || !!named.fake,
+const opt = {size: Number(named.size ?? 200), batch: named.batch ? Number(named.batch) : null, fake: !!named.fake, replay: named.replay ?? null, dryRun: !!named['dry-run'] || !!named.fake,
   readMissing: (named['read-missing'] ?? 'on') === 'on', commit: !!named.commit && !named['dry-run'] && !named.fake, priority: process.env.SOP_LLM_PRIORITY ?? '50', shards: Number(named.shards ?? 4)}
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a)
 const jsonl = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
@@ -73,7 +73,8 @@ export function pickLines(all, size) {
   return [...long.slice(0, size - nShort), ...short.slice(0, nShort)]
 }
 export function select(n, size) {
-  const file = join(BATCHES, batchName(n), 'rows.jsonl')
+  // --replay: the lines of the real batch that was asked (its answers are in the audit file)
+  const file = join(opt.replay ? WORK : BATCHES, batchName(n), 'rows.jsonl')
   if (existsSync(file)) return jsonl(file)
   // --pick unread (tests): only lines with a sentence the judged circuit could not be cut for
   const picked = pickLines(free().filter(r => named.pick !== 'unread' || r.unread), size)
@@ -155,12 +156,18 @@ async function batch(n) {
   const commit = git(packageRoot, 'rev-parse', '--short', 'HEAD').stdout.trim()
   const rulesDirty = !!git(packageRoot, 'status', '--porcelain', '--', 'strategies/goal-rules', 'lib/goal-session.mjs').stdout.trim()
   const source = `goal-rules train-ask ${name} (${commit}${rulesDirty ? ', uncommitted rules' : ''})`
-  const client = opt.fake ? fakeClient() : null
-  const flow = new AskFlow({run, source, dryRun: opt.dryRun, size: opt.batch ?? (opt.fake ? 8 : null), priority: opt.priority, client, home: opt.fake ? join(WORK, 'fake-pworker-home') : undefined})
+  const client = opt.fake ? fakeClient() : opt.replay ? replayClient(opt.replay) : null
+  if (opt.replay) {
+    // only the questions both orders of which were asked then (a question new since has no saved answer)
+    let missing = 0
+    for (const it of items) { const keep = it.a.questions.filter(x => client.has(it.a.read.pieces, it.a.cands, x)); missing += it.a.questions.length - keep.length; it.a.questions = keep.map((x, i) => ({...x, id: 'Q' + (i + 1)})) }
+    meta.replay = {audit: opt.replay, saved: client.saved, questionsWithoutSavedAnswer: missing}
+  }
+  const flow = new AskFlow({run, source, dryRun: opt.dryRun, size: opt.batch ?? (opt.fake || opt.replay ? 1 : null), priority: opt.priority, client, home: opt.fake || opt.replay ? join(WORK, 'fake-pworker-home') : undefined})
   const t1 = Date.now()
   await flow.runRows(items)
   await flow.close()
-  meta.qwen = {seconds: +((Date.now() - t1) / 1000).toFixed(1), counts: flow.counts, pworker: flow.stats(), ...(client ? {fakeCalls: client.calls.length, fakeBatched: client.calls.filter(c => c.batch).length} : {})}
+  meta.qwen = {seconds: +((Date.now() - t1) / 1000).toFixed(1), counts: flow.counts, pworker: flow.stats(), ...(client ? {[opt.replay ? 'replayCalls' : 'fakeCalls']: client.calls.length, fakeBatched: client.calls.filter(c => c.batch).length} : {})}
   // the rows
   const writtenBy = checkWrittenBy(`goal-rules-${commit}+${WRITER}`)
   const out = [], examples = []
@@ -217,6 +224,29 @@ function commitBatch(name) {
   git(dataRoot, 'commit', '-q', '-m', `Semantic-goal rows by asking, batch ${name}: syntax-train lines whose rule circuits were completed from short Qwen answers (asked twice, two orders), touched wires accepted by the Qwen judge; verdicts in the store${trailer}`, '--', 'semantic-goal/train', 'semantic-goal/verdicts')
 }
 
+// ---- unstore a batch: its rows (written_by ...+qwen-ask, input among the batch's lines) leave semantic-goal/train (a file
+// left with no row is removed) and its verdict lines (every judgment from "goal-rules train-ask <batch> (...)") leave the store
+export function unstore(name) {
+  const texts = new Set(jsonl(join(WORK, name, 'rows.jsonl')).map(r => r.text))
+  const out = {rows: 0, files: 0, removedFiles: 0, verdictLines: 0}
+  const walk = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : f.endsWith('.csv') ? [p] : [] })
+  for (const file of walk(SG_TRAIN)) {
+    const [h, ...rows] = readCsv(readFileSync(file, 'utf8')), wi = h.indexOf('written_by'), ii = h.indexOf('input')
+    if (wi < 0) continue
+    const keep = rows.filter(r => !(String(r[wi]).endsWith('+' + WRITER) && texts.has(r[ii])))
+    if (keep.length === rows.length) continue
+    out.rows += rows.length - keep.length; out.files++
+    if (keep.filter(r => r.length > 1).length) writeFileSync(file, writeCsv(h, keep)); else { rmSync(file); out.removedFiles++ }
+  }
+  const source = `goal-rules train-ask ${name} (`
+  for (const f of readdirSync(SG_VERDICTS).filter(f => f.endsWith('.jsonl'))) {
+    const lines = readFileSync(join(SG_VERDICTS, f), 'utf8').split('\n').filter(Boolean)
+    const keep = lines.filter(l => { const r = JSON.parse(l); return !(r.judgments?.length && r.judgments.every(j => String(j.source ?? '').startsWith(source))) })
+    if (keep.length !== lines.length) { out.verdictLines += lines.length - keep.length; writeFileSync(join(SG_VERDICTS, f), keep.map(l => l + '\n').join('')) }
+  }
+  return out
+}
+
 const stopFile = join(WORK, 'STOP')
 const nextBatch = () => { let n = 1; while (existsSync(join(BATCH_REPORTS, `${batchName(n)}.json`))) n++; return n }
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -228,7 +258,8 @@ else if (step === 'run') {
     const m = await batch(n)
     if (m.empty) { log('candidates used up'); break }
   }
-} else if (step === 'status') { const p = progress(); const left = free().length; console.log(JSON.stringify({...p, left})); process.exit(left ? 0 : 3) }
+} else if (step === 'unstore') console.log(JSON.stringify(unstore(batchName(Number(words[1])))))
+else if (step === 'status') { const p = progress(); const left = free().length; console.log(JSON.stringify({...p, left})); process.exit(left ? 0 : 3) }
 else { console.error('Usage: train-ask.mjs batch <N> | run [--batches 500] | status  [--size 200] [--batch k] [--dry-run] [--fake] [--read-missing on|off] [--commit]'); process.exit(2) }
 process.exit(0)
 }
