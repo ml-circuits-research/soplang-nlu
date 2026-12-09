@@ -33,6 +33,9 @@
 //   score    wires plausible, goals accepted, goal type accuracy on the rows with written labels (benchmark-1,
 //            type-accuracy.mjs), references and pronouns right, ms per turn, the route of every goal, by kind of row
 //            (short, long, with context), the causes of the rejected wires -> results.json
+//            also the three levels of the judged goals (levels.mjs, 2026-12-09): perfect (accepted), normal (one goal of
+//            the text, no wrong type, reference or invented word, nothing left out that the circuit lacks), flexible (a
+//            goal of the text with no wrong type), all and by kind, with what keeps goals below each level
 //   publish  every goal circuit of the drawn rows whose final verdict in the store is accepted and which is no label
 //            of its row yet is added to the column `accepted_goals` (JSON list of circuits) of its row in
 //            webmeet-dataset/semantic-goal/eval/<source>/, or eval/fresh/<source>/ for the fresh pool (old pool: a real
@@ -58,6 +61,7 @@
 // Left out of every part: a text with a credential or contact details (sample.mjs `unsafe`), and an input that is also an
 // input of the training side (semantic-goal/train/), compared by text.
 // Kinds of row: context (a non-empty context), long (no context, input of 100 words or more), short (the rest).
+import {levelCounts} from './levels.mjs'
 import {spawn, spawnSync} from 'node:child_process'
 import {createHash, randomInt} from 'node:crypto'
 import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
@@ -392,6 +396,10 @@ function score() {
       if (word && word.split(/\s+/u).length <= 3) { const wk = `${cause} «${word}»`; t.wordsByCause[wk] = (t.wordsByCause[wk] ?? 0) + 1 }
     }
   }
+  // Three levels (owner direction 2026-12-09, levels.mjs): perfect (accepted), normal, flexible, from the stored per-wire
+  // verdicts; a goal accepted with no record (a label) is perfect, an invalid circuit (route form) is below every level
+  const judgedRecords = gs => gs.filter(g => g.verdict).map(g => g.record ?? {verdict: g.verdict, sop: g.sop, wires: g.wires, goal_cause: g.route === 'form' ? 'form' : null})
+  t.levels = {all: levelCounts(judgedRecords(goals)), byKind: Object.fromEntries(kinds.map(k => [k, levelCounts(judgedRecords(goals.filter(g => g.kind === k)))]))}
   const finish = o => ({...o, acceptedPct: pct(o.accepted, o.judgedGoals), wiresOkPct: pct(o.wiresOk, o.wires)})
   t.all = finish(t.all); for (const k of kinds) t.byKind[k] = finish(t.byKind[k]); for (const k in t.byPronoun) t.byPronoun[k] = finish(t.byPronoun[k]); for (const k in t.byGoalType) t.byGoalType[k] = finish(t.byGoalType[k])
   const sortObj = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
@@ -434,6 +442,7 @@ function score() {
   const res = {run: runName, rules: RULES, completeness, referenceRules: REF_RULES, rows: rows.length, rowsWithGoals: rows.filter(b => b.goals.length).length,
     strategyFailures: rows.filter(b => b.error?.startsWith('strategy failed')).length, ...t, references: r, typeAccuracy: types, read: readJson(join(runDir, 'read.json'))}
   writeJson(join(runDir, 'results.json'), res)
+  log(`score: levels perfect ${t.levels.all.perfectPct}%, normal ${t.levels.all.normalPct}%, flexible ${t.levels.all.flexiblePct}% of ${t.levels.all.goals} judged goals`)
   log(`score: wires plausible ${t.all.wiresOkPct}% (${t.all.wiresOk}/${t.all.wires}), goals accepted ${t.all.acceptedPct}% (${t.all.accepted}/${t.all.judgedGoals}), routes ${JSON.stringify(t.routes)}, references right ${r.rightPct}%, pronouns ${r.pronounsRightPct}%, types ${types?.agreePct}%`)
 }
 
@@ -501,6 +510,12 @@ function report() {
   L.push(`| Rows | ${res.rows} | ` + ['short', 'long', 'context'].map(k => b.drawnByKind[k] ?? 0).join(' | ') + ' |')
   L.push('| **Wires plausible** | ' + cols(o => `${f(o.wiresOkPct)} (${n(o.wiresOk)} of ${n(o.wires)})`).join(' | ') + ' |')
   L.push('| Goals accepted (every wire and the goal as a whole) | ' + cols(o => `${f(o.acceptedPct)} (${n(o.accepted)} of ${n(o.judgedGoals)})`).join(' | ') + ' |')
+  if (res.levels) {
+    const LV = [res.levels.all, res.levels.byKind.short, res.levels.byKind.long, res.levels.byKind.context], lv = key => LV.map(o => `${f(o?.[key + 'Pct'])} (${n(o?.[key])} of ${n(o?.goals)})`).join(' | ')
+    L.push(`| **Goals perfect** (accepted by the judge) | ${lv('perfect')} |`)
+    L.push(`| **Goals normal** (one goal of the text; no wrong type, reference or invented word; nothing left out that the circuit lacks) | ${lv('normal')} |`)
+    L.push(`| **Goals flexible** (a goal of the text with the right types; the inside may be imperfect) | ${lv('flexible')} |`)
+  }
   const R = res.references, rk = k => R.byKind[k] ? `${f(R.byKind[k].rightPct)} (${R.byKind[k].right} of ${R.byKind[k].n})` : '-'
   L.push(`| References right | ${f(R.rightPct)} (${R.right} of ${R.judged}) | ${rk('short')} | ${rk('long')} | ${rk('context')} |`)
   L.push(`| Pronouns right | ${f(R.pronounsRightPct)} (${R.pronounsRight} of ${R.pronounsJudged}) | | | |`)
@@ -512,6 +527,11 @@ function report() {
   L.push(`| brainVSS ms per piece (CPU, one thread per process; wall time of the read step x processes / pieces, model loading included) | ${rd.msPerPieceRead ?? '-'} (${n(rd.piecesReadNow)} pieces read now, ${n(rd.piecesFromCache)} from the cache; model ${rd.model}) | | | |`)
   L.push('', `Judge rules: \`${res.rules}\`${res.completeness ? ' (with the rule of complete wires, 2026-12-07: not comparable with runs judged under judge-rules c0e2561f51ee)' : ''}. DeepSeek route: ${c?.deepseek?.status ?? '-'}.`)
   L.push('', 'Wires plausible counts the wires of each goal itself (copies of linked goals not counted). A goal whose circuit equals a label of its row counts every wire as plausible. Goals still open (no verdict) are left out of the percentages.', '')
+  if (res.levels) {
+    const A = res.levels.all, line = o => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'
+    L.push('## Three levels', '', 'Computed from the judge\'s stored per-wire verdicts, no LLM (tests/benchmark/semantic-goal/levels.mjs; owner direction 2026-12-09). **Perfect**: the judge accepted the goal. **Normal**: the goal is one goal of the text (not "no goal", not merged or split, right type), no wire has a wrong type, a wrong reference or an invented word, and no wire leaves out words that are absent from the circuit (a `missing` whose words are in the circuit is a matter of form); wrong roles, grammar, form and links are forgiven. **Flexible**: a goal of the text with no wrong type; anything inside may be imperfect.', '',
+      `What keeps goals from normal (they are flexible): ${line(A.belowNormal)}. What keeps goals below flexible: ${line(A.belowFlexible)}.`, '')
+  }
   L.push('## Route of each goal', '', 'Each distinct goal circuit of a row, by how its verdict was reached (owner\'s judging scheme):', '', ...head(['Route', 'All', 'Short', 'Long', 'With context']))
   const RK = res.routesByKind
   for (const [route, what] of [['label', 'equals a label of its row in the dataset (written label or accepted earlier): no LLM'], ['reuse', 'a verdict of an earlier run in the store: no LLM'],
