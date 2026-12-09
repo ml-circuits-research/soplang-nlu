@@ -44,7 +44,15 @@ export const BUGS = ['shownreply', 'timevalue', 'standing', 'copulaall', 'verbwo
 //                instead of the first; it never adds a role the row does not allow. On by default after the measurement
 //                (2026-12-09, results page): 3 fresh draws, 734 distinct rows, 101 -> 121 goals accepted among the differing
 //                goals, rows 32 better / 13 worse (p 0.007); held-out accuracy on the links answers 66.5% (first) -> 87.1%
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline']))}
+//   linkroles    the roles the links answers give often and linking.sop lacked, appended to may= (rows <id>.v2 with
+//                switch=linkroles: "on"/"with"/"for" + theme, "of" + unit, "as"/"like" + standard, "by" + agent, ...;
+//                docs/results/2026-12-09-linking-roles-table); "of" + unit turns "two slices of cake" into the cake with
+//                unit="slice"; "through" + a means keeps relation=through
+//                On by default after the measurement (2026-12-09): held-out share of all linking decisions right 56.7% ->
+//                71.8% (by text), 52.3% -> 64.6% (real-text-qa); 3 new fresh draws, 733 distinct rows: 60 -> 79 goals accepted
+//                among the differing goals, rows 27 / 12 (p 0.024). The installed scorer (model.json) is the one trained on
+//                the new lists (m2); with linkroles off it still chooses only among the old lists' roles.
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true

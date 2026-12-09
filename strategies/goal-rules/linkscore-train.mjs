@@ -46,7 +46,11 @@ function train(data) {
   return W
 }
 
-function measure(W, trainRows, testRows) {
+// testAll: every held-out labelled decision (any number of candidates, the label among them or not). The percentages are over the
+// usable ones (label among the candidates); `all` is the scorer's share right over every such row (a label outside the
+// candidates counts as wrong), comparable across tables with different candidate lists.
+function measure(W, trainRows, testAll) {
+  const testRows = testAll.filter(r => r.roles.includes(r.label))
   const major = new Map()
   for (const r of trainRows) { const k = r.w + '|' + r.roles.join(','); const m = major.get(k) ?? major.set(k, {}).get(k); m[r.label] = (m[r.label] ?? 0) + 1 }
   const res = {rows: testRows.length, first: 0, majority: 0, scorer: 0, byWord: {}}
@@ -58,17 +62,19 @@ function measure(W, trainRows, testRows) {
     b.rows++
   }
   const pct = x => Math.round(1000 * x / Math.max(1, testRows.length)) / 10
-  return {rows: res.rows, first: pct(res.first), majority: pct(res.majority), scorer: pct(res.scorer),
+  const all = x => Math.round(1000 * x / Math.max(1, testAll.length)) / 10
+  return {rows: res.rows, first: pct(res.first), majority: pct(res.majority), scorer: pct(res.scorer), rowsAll: testAll.length, firstAll: all(res.first), scorerAll: all(res.scorer),
     byWord: Object.fromEntries(Object.entries(res.byWord).sort((a, b) => b[1].rows - a[1].rows).map(([w, b]) => [w, {rows: b.rows, first: Math.round(1000 * b.first / b.rows) / 10, majority: Math.round(1000 * b.majority / b.rows) / 10, scorer: Math.round(1000 * b.scorer / b.rows) / 10}]))}
 }
 
 mkdirSync(outDir, {recursive: true})
 const report = {rows: rows.length, two_or_more_roles: rows.filter(r => r.roles.length >= 2).length, usable: usable.length,
   label_outside_roles: rows.filter(r => r.roles.length >= 2 && !r.roles.includes(r.label)).length, settings: {EPOCHS, LR, L2, MIN_COUNT}}
-const tr = usable.filter(r => bucket(r.text) !== 9), te = usable.filter(r => bucket(r.text) === 9)
+const many = rows   // every labelled decision (one candidate: that candidate is the choice)
+const tr = usable.filter(r => bucket(r.text) !== 9), te = many.filter(r => bucket(r.text) === 9)
 report.heldout_text = measure(train(tr), tr, te)
 console.log('held out by text', JSON.stringify({...report.heldout_text, byWord: undefined}))
-const trS = usable.filter(r => !r.src.includes('real-text-qa')), teS = usable.filter(r => r.src.includes('real-text-qa'))
+const trS = usable.filter(r => !r.src.includes('real-text-qa')), teS = many.filter(r => r.src.includes('real-text-qa'))
 if (teS.length) { report.heldout_source = measure(train(trS), trS, teS); console.log('held out real-text-qa', JSON.stringify({...report.heldout_source, byWord: undefined})) }
 const W = train(usable)
 const model = {made: new Date().toISOString(), data: dataFile, rows: usable.length, settings: report.settings, weights: W}

@@ -570,8 +570,10 @@ function event(info) {
   // Modifiers: question words, time words, descriptions of manner.
   modifiersOf(info, n)
   // Relations: a linking word gives a role by linking.sop or stays as its own key.
+  // linkroles: a theme given by a linking word ("spend on sneakers") does not stand for the amount "how much" asks
+  const themeBefore = has(n, 'theme')
   for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, n, r)
-  if (info.facts.quantity_asked && !has(n, 'theme') && !nominalHas(n, 'quantity')) {
+  if (info.facts.quantity_asked && !(stackOn('linkroles') ? themeBefore : has(n, 'theme')) && !nominalHas(n, 'quantity')) {
     // "How much will he spend?": what is measured is open; its head word is the amount asked (form.md, "Unresolved things").
     put(n, 'theme', {node: node('thing', {sign: 'new', concept: info.facts.amount_asked ? AMOUNT : null, slots: [['quantity', {atom: 'asked'}]], part: ctx.part.index, position: n.position})})
   }
@@ -753,7 +755,8 @@ function linkWordOf(marker) {
 const RELATION_ROLES = new Set(['time', 'location', 'destination'])
 /** The relation value (order or position) a linking word gives in a role, or null. */
 function relationOf(w, role, row) {
-  if (!RELATION_ROLES.has(role)) return null
+  // linkroles (2026-12-09): "through" + a means keeps its relation ("look through the logs": instrument, relation=through)
+  if (!RELATION_ROLES.has(role) && !(role === 'instrument' && stackOn('linkroles'))) return null
   return (row && one(row, 'relation')) ?? (tables.linking.get(w) ?? []).map(r => one(r, 'relation')).find(Boolean) ?? null
 }
 
@@ -815,6 +818,8 @@ function linkRole(ctx, marker, facts, out = {}, fallback = 'theme') {
 /** A linking-role decision among a row's open roles: the first (the table's order), or with the switch linkscore the
  * scorer's choice among the same candidates (linkscore.mjs). The relation wire is ctx.site (set by the caller). */
 function scoredDecision(ctx, w, options, facts) {
+  // linkroles: `unit` ("two slices of cake") only between two things; on an action it is no candidate
+  if (options.length > 1 && ctx.site?.host?.kind !== 'thing') options = options.filter(o => o.label !== 'unit')
   logLinkDecision(ctx, w, options.map(o => o.label), facts)
   const scored = stackOn('linkscore') ? chooseRole(ctx, w, options, facts) : undefined
   const d = decide(ctx.memory, 'linking-role', options, {rule: scored ? 'linkscore' : 'first', part: ctx.part, word: w, ...(scored ? {chosen: scored.choice} : {})})
@@ -1135,6 +1140,20 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n], rel = null) 
   ctx.site = {rel, target, host: n}
   let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out, 'topic')
   if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
+  // linkroles (form.md, settled case 23): "8 ounces of milk" is concept="milk" quantity=8 unit="ounce": the measured
+  // thing takes the place of the host, and the host's word becomes its unit
+  if (roleKey === 'unit' && hosts.length === 1 && n.kind === 'thing' && n.concept && !n.names.length) {
+    const t = values.length === 1 ? values[0].node : null
+    if (t && t.kind === 'thing' && t.concept && !t.target && !t.names.length) {
+      const unitWord = n.concept
+      n.concept = t.concept
+      n.slots.push(...t.slots)
+      t.target = {node: n}
+      put(n, 'unit', {word: unitWord})
+      count(ctx.memory, 'unitsTurned')
+      return
+    }
+  }
   if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
   if (!roleKey) return
   const decorated = decorate(values, out)

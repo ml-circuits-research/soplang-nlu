@@ -79,7 +79,8 @@ test('round 3, fix 1c: a name stays one thing whatever number stands before it (
 test('round 3, fix 1a: a person pronoun bound to a thing for want of a person does not make it a person', async () => {
   // "Her hand": no person before it, so "her" takes the box (a weak binding); the box stays a thing that "it" can take.
   const goals = (await goalsOf('The box sat on the shelf. Her hand reached for it.')).join('\n')
-  assert.match(goals, /concept="reach" [^\n]*beneficiary=\$(\w+)[\s\S]*@\1 semantic-goal\.\w+ concept="box"/u)
+  // the role of "for" is the linking-role scorer's choice (beneficiary, purpose, ...); the binding is what is tested
+  assert.match(goals, /concept="reach" [^\n]*(?:beneficiary|purpose|theme)=\$(\w+)[\s\S]*@\1 semantic-goal\.\w+ concept="box"/u)
 })
 
 test('round 3, fix 1d: a thing taken up by "it" is not taken by "she"; she takes no thing in another role', async () => {

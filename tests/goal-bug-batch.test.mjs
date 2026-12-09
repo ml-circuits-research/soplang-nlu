@@ -111,11 +111,14 @@ test("B2: after a shown reply a reaction points at the thing the reply gives, no
 test("B3: a counted thing is a time only when the time class reads it so", async () => {
   async function direct(text, timekind, on) {
     process.env.SOP_GOAL_TIMEVALUE = on ? "on" : "off"
+    // the time value only: the row's first role, not the linking-role scorer (with the noun kind head off here it
+    // lacks the "living" fact that sends "for 3 people" to beneficiary by the table)
+    process.env.SOP_GOAL_LINKSCORE = "off"
     try {
       const session = await createGoalSession({strategy: goalRules, reader})
       const goals = goalRules.read(session.memory, {role: "request", turn: 0, pieces: [{text, sop: SYNTAX.get(text), timekind, physical: timekind.map(() => 0)}]})
       return goals.map(g => g.sop).join("\n")
-    } finally { delete process.env.SOP_GOAL_TIMEVALUE }
+    } finally { delete process.env.SOP_GOAL_TIMEVALUE; delete process.env.SOP_GOAL_LINKSCORE }
   }
   const people = [0, 0, 0, 0, 0.1, 0.05]
   assert.match(await direct("Book a table for 3 people.", people, false), /duration=\$i1/u)

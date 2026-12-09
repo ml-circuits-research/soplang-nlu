@@ -144,8 +144,9 @@ test('rules: the seed circuits written exactly by goal-rules (25 of 41 with spaC
   const reference = session.memory.decisions.find(d => d.kind === 'reference')
   assert.ok(reference.count >= 2, 'a pronoun with several candidates')
   assert.equal(reference.chosen, 'laptop')
-  // "8 GB of memory": "of" has several candidate roles; the first is taken and the decision logged (no linking word is a key).
-  assert.ok(session.memory.decisions.some(d => d.kind === 'linking-role' && d.labels.includes('whole') && d.chosen === 'possessor'))
+  // "8 GB of memory": "of" has several candidate roles; the decision is logged (no linking word is a key). Since the
+  // linking-role scorer and linkroles (2026-12-09) the choice is unit (form.md: concept="memory" quantity=8 unit="gb").
+  assert.ok(session.memory.decisions.some(d => d.kind === 'linking-role' && d.labels.includes('whole') && ['possessor', 'unit'].includes(d.chosen)))
 })
 
 test('changed input: renaming a person throughout changes only that name', async () => {
