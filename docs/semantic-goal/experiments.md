@@ -34,28 +34,26 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
-### 2026-12-09 — Lost words (switch group `lost`) — IN PROGRESS
+### 2026-12-09 — Lost words (switch group `lost`)
 
 - **Question:** can rules cut the largest cause below the normal level, "a word the user said with meaning is lost"
   (174 goals on the paired 2026-12-08 draw)?
-- **Counting (evaluation data, classes only):** `lost-words.mjs judged` on the paired run (seed 126595970, store
-  `local-data/soplang-nlu-paired-2026-12-09/store-v1`, rules `judge-rules ce7ef15a1c83`): 160 content words in 174
-  goals (20 goals miss only grammar words). By what is lost around the word: a whole clause 96, a whole thing 32, one
-  word of a kept thing or clause 15, not in the syntax reading 32 (17 of them in parentheses or quotes), numbers 24.
-  Lost clauses by what holds them: nothing (piece root) 20, "of" 12, second of coordinated clauses 12, "to" 11, ...
-  Counts in `local-data/soplang-nlu-paired-2026-12-09/lost-words-classes.json`.
-- **Dev measure (no LLM):** `lost-words.mjs dev <dev.csv> <baseline.jsonl>`: content words of the input that no circuit
-  holds (validateGoals content-word-missing) while the accepted goals hold them. Readings in
-  `local-data/soplang-nlu/semantic-goal/goal-seg/lw-{a,b}/baseline.{off,on1}.jsonl` (syntax symlinked from syn-a/b).
-- **Fixes so far (default off, `SOP_GOAL_LOST=on`):** relcoord (a relative clause made of coordinated clauses),
-  thanksfor ("thanks for X": X is the topic), coordrel (a clause hanging on things joined by and/or), copulamod
-  ("Which statement is true?": the describing word is a property of the asked thing).
-- **Measured so far:** dev-a lost words 245 → 172, dev-b 319 → 168 (frame F1 58.0 → 58.6, segmentation unchanged).
-  Gold (300 turns): frame F1 58.9 → 59.2, references 53.3 → 54.6%, linking roles 52.0 → 52.4%, segmentation 49.3 =,
-  exact 6.7 → 6.6%. Outputs `goal-seg/lw-gold.{off,on1}.txt`.
-- **Remains:** per-switch dev numbers; the paired judged test (2026-12-08 draw read with `SOP_GOAL_LOST` off vs on,
-  `judge-devin`, `--rules judge-rules-ce7ef15a1c83.md`, only changed goals, a COPY of store-v1) at the normal level;
-  one fresh draw; then defaults and the results page `docs/results/2026-12-09-lost-words/`.
+- **How:** classes counted (only) on the paired run with `lost-words.mjs judged`; a program check with no LLM,
+  `lost-words.mjs dev` (content words no circuit holds while the accepted goals do), on dev-a (build) and dev-b
+  (check) and the gold set; the 2026-12-08 draw read with `SOP_GOAL_LOST` off and on at HEAD and judged by
+  `judge-devin` under judge rules `ce7ef15a1c83` against a copy of store-v1 (99 goals judged); one fresh draw (seed
+  369404992, 70 differing goals judged, rules v2); per-switch readings of both draws scored from the same verdicts.
+- **Finding:** words are mostly lost with their whole clause (96 of 160) or whole thing (32), seldom one at a time (15).
+- **Result:** dev-b lost content words 319 → 168 (relcoord alone 206), gold 319 → 290, gold frame F1 58.9 → 59.2,
+  references 53.3 → 54.6%. Judged normal level flat: paired 54.6 → 54.6% (rows 9 / 8), fresh changed goals 20 → 16
+  (rows 2 / 3); wrong references among changed goals rise (paired 142 → 147 in total, fresh 3 → 9): the kept clauses
+  bring pronouns the resolver binds wrongly. By switch, rows at normal over both draws: relcoord 3 / 6, thanksfor 0 / 3,
+  coordrel 4 / 2, copulamod 4 / 0. [Results](../results/2026-12-09-lost-words/README.md).
+- **Decision:** copulamod on; relcoord, coordrel, thanksfor off. Retry relcoord and coordrel after references inside
+  nested clauses improve.
+- **Weak points:** few changed goals (67 and 35 per side), within noise; copulamod's default rests on judged rows only
+  (gold and dev-b have no such sentence); the two draws use different judge rules (not mixed); labels omit small goals,
+  so the program check under-counts lost words of thanks and greetings.
 
 ### 2026-12-09 — Paired total: 2026-12-08 draw read with today's rules (seed 126595970)
 

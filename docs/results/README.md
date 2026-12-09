@@ -185,6 +185,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-09-goal-types | [README](2026-12-09-goal-types/README.md) |
 | 2026-12-09-learned-goal-split-type | [README](2026-12-09-learned-goal-split-type/README.md) |
 | 2026-12-09-paired-total | [README](2026-12-09-paired-total/README.md) |
+| 2026-12-09-lost-words | [README](2026-12-09-lost-words/README.md) |
 | 2026-12-08-implicit-parts-head | [README](2026-12-08-implicit-parts-head/README.md) |
 | 2026-12-08-semantic-goal-baseline-judge | [README](2026-12-08-semantic-goal-baseline-judge/README.md) |
 | 2026-12-08-segmenter-hints-h4 | [README](2026-12-08-segmenter-hints-h4/README.md) |

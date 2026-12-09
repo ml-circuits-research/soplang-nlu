@@ -29,6 +29,7 @@ references, nothing invented, not merged or split), perfect (every wire exact).
 | Goal segmentation (material, options, reactions, facts) | small, gold 47.4 → 47.6 | [results](../results/2026-12-09-goal-segmentation/README.md) |
 | Head words (phrasal verbs, "thanks") | small | [results](../results/2026-12-09-head-words/README.md) |
 | Goal types and non-goals | below-flexible 81 → 25 among changed goals, rows 30/13, p 0.014 | [results](../results/2026-12-09-goal-types/README.md) |
+| Lost words (switch group `lost`) | copulamod on (judged rows 4 / 0); relcoord/coordrel/thanksfor off: dev-b lost words 319 → 168 but judged normal flat, wrong references rise | [results](../results/2026-12-09-lost-words/README.md) |
 | Three-level score in run-official | `results.json` → `levels` | [measures.md](measures.md) |
 | Flexible type conventions (4 pairs accepted both ways) | judge rules v2 | [form.md](form.md) |
 | Training data: semantic-goal pipeline | ~1,500 new judged train rows (runs 2026-12-08/09) | `webmeet-dataset/semantic-goal/train` |
@@ -42,7 +43,6 @@ Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the
 
 | Work | Where |
 | --- | --- |
-| Normal level, lost words (agent; may stop at the pause) | WIP committed in soplang-nlu; its "in progress" entry in [experiments.md](experiments.md) says what remains; page `docs/results/2026-12-09-lost-words/` |
 | Pipeline batch, 1,000 train rows (pworker job `job-c82cd07b78d5`, started 16:48) | runs on its own in pworker; output `local-data/soplang-nlu/semantic-goal/pipeline/20261209-154812-train-1000/`; it commits rows to webmeet-dataset — **push webmeet-dataset when resuming** |
 
 ## Next steps, in order
@@ -51,10 +51,11 @@ Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the
    learned split/type model measured and OFF (the judge rejected it: training labels omit small goals like thanks and
    greetings, so it learned to drop them; next time take cut labels from judge verdicts). pworker `reload` and
    `stop --drain` are live (use `pworker reload` after config edits, no restarts).
-2. Resume: check pworker (`pworker status`), the 1,000-row batch summary, push webmeet-dataset; read the lost-words
-   agent's entry in experiments.md and finish it (paired method at the normal level).
+2. Resume: check pworker (`pworker status`), the 1,000-row batch summary, push webmeet-dataset. Lost words done
+   (copulamod on, the rest off; [results](../results/2026-12-09-lost-words/README.md)).
 3. Drive below-flexible errors toward 0% (owner priority): what remains of wrong types and non-goals.
-4. Normal level: lost words (largest), then references — train a pronoun/reference scorer on the coreference corpora in
+4. Normal level: references next — keeping lost clauses (relcoord, coordrel; dev-b lost words 319 → 168) waits on
+   them, since the kept clauses bring pronouns bound wrongly. Then retry relcoord/coordrel. Train a pronoun/reference scorer on the coreference corpora in
    `webmeet-dataset/corpus-annotations/train` (GUM, LitBank, GAP, WinoGrande) plus judged train rows.
 5. Retrain the segmenter act head for rare types with the new judged rows (its learning curve was still rising).
 6. Goal recall (goals the reader never wrote): measured on the gold set only; plan a dedicated step.

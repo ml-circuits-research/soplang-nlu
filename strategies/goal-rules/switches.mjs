@@ -130,8 +130,13 @@ const TYPES_ON = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typemark
 //   coordrel   a clause hanging on things joined by "and"/"or" ("courses or books which can help me") holds for each
 //              thing; with "or", a linking word + a thing too (before: both were lost)
 //   copulamod  "Which statement is true?": a describing word said of the asked thing is its property (before: lost)
+// Defaults after the measurement (2026-12-09, results page): copulamod on (judged rows at the normal level 4 better / 0
+// worse on two draws; gold unchanged); relcoord, coordrel, thanksfor off. relcoord and coordrel keep many more words
+// (dev-b lost content words 319 -> 206 and -> 286; gold frame F1 58.9 -> 59.2 with relcoord, references 53.3 -> 54.2%),
+// but the clauses they keep bring wrong references and the judged normal level does not rise (relcoord rows 3 / 6,
+// coordrel 4 / 2, thanksfor 0 / 3).
 export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, ...Object.fromEntries(LOST.map(b => [b, false]))}
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
