@@ -3,7 +3,7 @@
 # Semantic-goal: where we are and what comes next (resume here)
 
 This page: the current state of the semantic-goal reader, what is running, the decisions in force and the ordered list
-of next steps, so that work can resume after a restart. Kind: Reference. Updated 2026-12-09 15:30 (Europe/Rome);
+of next steps, so that work can resume after a restart. Kind: Reference. Updated 2026-12-09 17:00 (Europe/Rome), before a one-day pause of the Claude subscription;
 update it at every milestone. Every experiment, with its method, is in the [experiments log](experiments.md).
 
 ## Numbers
@@ -32,7 +32,9 @@ references, nothing invented, not merged or split), perfect (every wire exact).
 | Three-level score in run-official | `results.json` → `levels` | [measures.md](measures.md) |
 | Flexible type conventions (4 pairs accepted both ways) | judge rules v2 | [form.md](form.md) |
 | Training data: semantic-goal pipeline | ~1,500 new judged train rows (runs 2026-12-08/09) | `webmeet-dataset/semantic-goal/train` |
-| pworker: batch answers readable (r1..rn ids, tolerant parser), stuck queues move to free engines | items per request 3.5 → ~10 | Ploinky-Worker f86ad83, 6c83cc7 |
+| pworker: batch answers readable (r1..rn ids, tolerant parser), stuck queues move to free engines, hot `reload`, `stop --drain` | items per request 3.5 → ~10 | Ploinky-Worker 6c83cc7, f86ad83, ec1bf77 |
+| Paired total on the 2026-12-08 draw | see Numbers | [results](../results/2026-12-09-paired-total/README.md) |
+| Learned split/type model | measured, off (judge rejected) | [results](../results/2026-12-09-learned-goal-split-type/README.md) |
 
 Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the rules' decision points gain more.
 
@@ -40,14 +42,17 @@ Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the
 
 | Work | Where |
 | --- | --- |
-| Learned model for goal splitting and goal type (like the linking scorer) | agent; page `docs/results/2026-12-09-learned-goal-split-type/` |
-| pworker hot config reload (`pworker reload`, `stop --drain`) | agent in `external/Ploinky-Worker` |
+| Normal level, lost words (agent; may stop at the pause) | WIP committed in soplang-nlu; its "in progress" entry in [experiments.md](experiments.md) says what remains; page `docs/results/2026-12-09-lost-words/` |
+| Pipeline batch, 1,000 train rows (pworker job `job-c82cd07b78d5`, started 16:48) | runs on its own in pworker; output `local-data/soplang-nlu/semantic-goal/pipeline/20261209-154812-train-1000/`; it commits rows to webmeet-dataset — **push webmeet-dataset when resuming** |
 
 ## Next steps, in order
 
-1. Done: the paired total on the 2026-12-08 draw (flexible +2.4, perfect +2.8, normal +1.5, not significant). Fix the
-   link cycles it found (4 goals: `@w1 theme=$g1` with `@g1 given=$w1`; `goalCore` overflows the stack).
-2. Finish the learned split/type model; keep it if gold and judged draws agree.
+1. Done: paired total (flexible +2.4, perfect +2.8, normal +1.5 not significant); link cycles fixed (29322ce);
+   learned split/type model measured and OFF (the judge rejected it: training labels omit small goals like thanks and
+   greetings, so it learned to drop them; next time take cut labels from judge verdicts). pworker `reload` and
+   `stop --drain` are live (use `pworker reload` after config edits, no restarts).
+2. Resume: check pworker (`pworker status`), the 1,000-row batch summary, push webmeet-dataset; read the lost-words
+   agent's entry in experiments.md and finish it (paired method at the normal level).
 3. Drive below-flexible errors toward 0% (owner priority): what remains of wrong types and non-goals.
 4. Normal level: lost words (largest), then references — train a pronoun/reference scorer on the coreference corpora in
    `webmeet-dataset/corpus-annotations/train` (GUM, LitBank, GAP, WinoGrande) plus judged train rows.
@@ -65,3 +70,12 @@ Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the
   as last fallback; headline numbers judged by Devin only (`judge-devin`).
 - Don't waste free quotas: no restarts mid-work, reuse verdicts, gold metrics first, judge to confirm.
 - Never train on eval/, eval/fresh, eval/gold, corpus-annotations/eval, legacy/. Rules name function words only.
+
+## How to resume after a pause
+
+1. `export PWORKER_HOME=/home/salboaie/work/sopworlds/.pworker-home; node external/Ploinky-Worker/bin/pworker.mjs status`
+   (from `/home/salboaie/work/sopworlds`): which jobs finished or failed; engines and limits.
+2. Push all three repos after a secrets check (soplang-nlu, webmeet-dataset, external/Ploinky-Worker).
+3. Read this page, then the newest entries of [experiments.md](experiments.md) ("in progress" entries first).
+4. Gold metrics at HEAD (40 s, no LLM): `node tests/benchmark/semantic-goal/gold-metrics.mjs`.
+5. Continue with "Next steps"; record every experiment in experiments.md and update this page at each milestone.
