@@ -121,7 +121,17 @@ const TYPES_ON = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typemark
 //   goaltype    the type of a goal: a small learned model chooses among the types the kind table allows for the mood
 //               (request: task/query/constraint; question: query/task; statement: info/profile/opinion/intention/
 //               constraint; a thing alone: query/info), where the cue rules did not rebuild the goal
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false}
+// 2026-12-09 lost words (docs/results/2026-12-09-lost-words): words the user said with meaning that no goal holds (the
+// largest cause below the normal level). Group switch lost (SOP_GOAL_LOST=on/off); a single switch overrides it.
+//   relcoord   a relative or linked clause on a thing made of coordinated clauses ("a program that takes points and
+//              returns the path"): each clause hangs on the thing (before: both clauses were lost)
+//   thanksfor  "Thanks for the answer", "Thank you for helping me": the thing or action after "for" is the expression's
+//              topic (before: lost, and the topic was the reply to be found)
+//   coordrel   a clause hanging on things joined by "and"/"or" ("courses or books which can help me") holds for each
+//              thing; with "or", a linking word + a thing too (before: both were lost)
+//   copulamod  "Which statement is true?": a describing word said of the asked thing is its property (before: lost)
+export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, ...Object.fromEntries(LOST.map(b => [b, false]))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -141,6 +151,9 @@ export function stackOn(name) {
   if (TYPES.includes(name) && process.env.SOP_GOAL_TYPES === 'on') return true
   if (TYPES.includes(name) && process.env.SOP_GOAL_TYPES === 'off') return false
   if (TYPES.includes(name)) return STACK_DEFAULTS[name]
+  if (LOST.includes(name) && process.env.SOP_GOAL_LOST === 'on') return true
+  if (LOST.includes(name) && process.env.SOP_GOAL_LOST === 'off') return false
+  if (LOST.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false

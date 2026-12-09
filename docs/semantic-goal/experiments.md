@@ -34,6 +34,29 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-09 — Lost words (switch group `lost`) — IN PROGRESS
+
+- **Question:** can rules cut the largest cause below the normal level, "a word the user said with meaning is lost"
+  (174 goals on the paired 2026-12-08 draw)?
+- **Counting (evaluation data, classes only):** `lost-words.mjs judged` on the paired run (seed 126595970, store
+  `local-data/soplang-nlu-paired-2026-12-09/store-v1`, rules `judge-rules ce7ef15a1c83`): 160 content words in 174
+  goals (20 goals miss only grammar words). By what is lost around the word: a whole clause 96, a whole thing 32, one
+  word of a kept thing or clause 15, not in the syntax reading 32 (17 of them in parentheses or quotes), numbers 24.
+  Lost clauses by what holds them: nothing (piece root) 20, "of" 12, second of coordinated clauses 12, "to" 11, ...
+  Counts in `local-data/soplang-nlu-paired-2026-12-09/lost-words-classes.json`.
+- **Dev measure (no LLM):** `lost-words.mjs dev <dev.csv> <baseline.jsonl>`: content words of the input that no circuit
+  holds (validateGoals content-word-missing) while the accepted goals hold them. Readings in
+  `local-data/soplang-nlu/semantic-goal/goal-seg/lw-{a,b}/baseline.{off,on1}.jsonl` (syntax symlinked from syn-a/b).
+- **Fixes so far (default off, `SOP_GOAL_LOST=on`):** relcoord (a relative clause made of coordinated clauses),
+  thanksfor ("thanks for X": X is the topic), coordrel (a clause hanging on things joined by and/or), copulamod
+  ("Which statement is true?": the describing word is a property of the asked thing).
+- **Measured so far:** dev-a lost words 245 → 172, dev-b 319 → 168 (frame F1 58.0 → 58.6, segmentation unchanged).
+  Gold (300 turns): frame F1 58.9 → 59.2, references 53.3 → 54.6%, linking roles 52.0 → 52.4%, segmentation 49.3 =,
+  exact 6.7 → 6.6%. Outputs `goal-seg/lw-gold.{off,on1}.txt`.
+- **Remains:** per-switch dev numbers; the paired judged test (2026-12-08 draw read with `SOP_GOAL_LOST` off vs on,
+  `judge-devin`, `--rules judge-rules-ce7ef15a1c83.md`, only changed goals, a COPY of store-v1) at the normal level;
+  one fresh draw; then defaults and the results page `docs/results/2026-12-09-lost-words/`.
+
 ### 2026-12-09 — Paired total: 2026-12-08 draw read with today's rules (seed 126595970)
 
 - **Question:** did the changes of 2026-12-09 raise the total score, measured fairly (same draw, same judge, same

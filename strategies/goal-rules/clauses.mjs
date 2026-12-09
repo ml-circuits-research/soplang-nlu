@@ -223,10 +223,24 @@ function fromTable(rows, facts, match) {
 
 /** A clause as a unit of its own, and the expressive units of its discourse words. */
 function clauseUnit(ctx, clause, {inheritedSubject, extraRelations = []}) {
-  const result = convertClause(ctx, clause, {inheritedSubject, extraRelations})
   const discourse = vals(clause, 'discourse')
   const position = ctx.first.get(clause.id) ?? 0
-  discourseUnits(ctx, discourse, position)
+  // thanksfor: a clause of discourse words and "for" + what it is about, nothing else ("Thanks for the answer")
+  const forRels = stackOn('thanksfor') && discourse.length && !val(clause, 'verb') && !refs(clause, 'subject').length && !refs(clause, 'complement').length
+    ? (ctx.relsFrom.get(clause.id) ?? []).filter(r => lower(vals(r, 'marker').join(' ')) === 'for') : []
+  let result, made
+  if (forRels.length) {
+    const before = ctx.units.length
+    made = discourseUnits(ctx, discourse, position)
+    const unit = ctx.units.slice(before).filter(u => u.kind === 'expressive').at(-1)
+    if (unit) ctx.relsFrom.set(clause.id, (ctx.relsFrom.get(clause.id) ?? []).filter(r => !forRels.includes(r)))
+    result = convertClause(ctx, clause, {inheritedSubject, extraRelations})
+    if (unit) expressiveFor(ctx, forRels, unit)
+  } else {
+    result = convertClause(ctx, clause, {inheritedSubject, extraRelations})
+    made = discourseUnits(ctx, discourse, position)
+  }
+  void made
   if (result.mood === 'expressive' || !result.node) return result
   // "Also, …": a discourse word that adds or hedges puts its value on the clause (settled case 21).
   for (const w of discourse.flatMap(splitWords).map(lower)) { const row = nuanceRow(w); if (row && result.node.kind === 'event') putNuance(result.node, row) }
@@ -290,6 +304,22 @@ function commaRelative(ctx, info, n, r, target, marker) {
   clauseUnit(ctx, target, {inheritedSubject: refs(target, 'subject').length ? null : [{node: n}]})
   count(ctx.memory, 'commaRelativesAsGoals')
   return true
+}
+
+/** Lost words (switch thanksfor, 2026-12-09): "Thanks for the answer", "Thank you for helping me out": the thing or the
+ * action after "for" is what the expression is about, its topic (form.md, expressive; before: the words after "for"
+ * were lost and the topic was the reply to be found). */
+function expressiveFor(ctx, rels, unit) {
+  for (const r of rels) {
+    const target = ctx.byId.get(refs(r, 'to')[0])
+    if (!target) continue
+    const info = {ctx, clause: null, mood: 'statement', relations: [], repaired: [], complements: [], facts: {}}
+    const values = target.type === 'syntax.clause'
+      ? [convertClause(ctx, target, {nested: {mood: 'statement', controller: null, role: 'topic'}})].filter(x => x?.node).map(x => ({node: x.node}))
+      : convertArg(ctx, target.id, 'topic', unit.node, info)
+    for (const v of values) put(unit.node, 'topic', v)
+    if (values.length) { unit.node.ownTopic = true; count(ctx.memory, 'expressiveTopicsSaid') }
+  }
 }
 
 /** The expressive units of a clause's discourse words (silent words and adverbs alone give none). */
@@ -1114,6 +1144,13 @@ function copula(info) {
           else put(t, timeLike(ctx, c.id, i + 1, info) ? 'time' : 'property', v)
         }
       })
+      // Lost words (switch copulamod, 2026-12-09): "Which statement about Agile is true?": a describing word said of the
+      // asked thing is its property (before: a manner of the clause, dropped from a thing that had other slots).
+      if (stackOn('copulamod')) {
+        const said = info.modifiers.filter(m => describingWord(m.text) && !ctx.scope.has(m.first))
+        for (const m of said) { const d = degreeOf(m.text); if (d) put(t, d.degree, {word: d.lemma}); else put(t, 'property', {word: lower(m.text)}) }
+        if (said.length) { info.modifiers = info.modifiers.filter(m => !said.includes(m)); count(ctx.memory, 'copulaDescribingOnAsked') }
+      }
       return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
     }
   }
@@ -1223,6 +1260,7 @@ function convertArgOnce(ctx, id, role, owner, info) {
   if (wire.type === 'syntax.coordination') {
     const conjunction = lower(vals(wire, 'conjunction')[0])
     const parts = refs(wire, 'conjunct').flatMap(c => convertArg(ctx, c, role, owner, info))
+    if (stackOn('coordrel')) coordinationRelations(ctx, wire, parts, info, conjunction === 'or' || conjunction === 'nor')
     if (conjunction === 'or' || conjunction === 'nor') {
       const choice = node('thing', {sign: 'new', part: ctx.part.index, position: ctx.first.get(id) ?? 0})
       for (const v of parts) put(choice, 'either', v)
@@ -1313,6 +1351,39 @@ function shareAcrossConjuncts(ctx, wire, parts, info) {
     const values = convertArg(ctx, target.id, 'relation', first, info)
     thingRelation(ctx, first, marker, values, target, things, r)
     count(ctx.memory, 'sharedRelations')
+  }
+}
+
+/** Lost words (switch coordrel, 2026-12-09): a clause hanging on things joined by "and"/"or" ("courses or books which
+ * can help me", "theories and speculations surrounding his death") holds for each thing; before, it was lost. With
+ * "or" also a linking word + a thing ("books or films about Rome"), which shareAcrossConjuncts does for "and" only. */
+function coordinationRelations(ctx, wire, parts, info, either) {
+  const things = parts.filter(v => v.node?.kind === 'thing').map(v => v.node)
+  if (!things.length) return
+  for (const r of ctx.relsFrom.get(wire.id) ?? []) {
+    const marker = vals(r, 'marker').join(' '), target = ctx.byId.get(refs(r, 'to')[0])
+    if (!target || /^['’]s$/u.test(marker)) continue
+    const clauses = target.type === 'syntax.clause' ? [target]
+      : target.type === 'syntax.coordination' && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause') ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : null
+    if (clauses) {
+      for (const clause of clauses) {
+        const inner = convertClause(ctx, clause, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: things[0]}})
+        if (!inner?.node) continue
+        if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) for (const t of things) put(t, 'property', {node: inner.node})
+        else {
+          ctx.site = {rel: r, target: clause, host: things[0]}
+          const out = {}, role = linkRole(ctx, marker, {clause: true, clause_theme: false, thing_host: true}, out)
+          if (role) for (const v of decorate([{node: inner.node}], out)) for (const t of things) put(t, role, v)
+        }
+      }
+      count(ctx.memory, 'coordinationClauseRelations')
+      continue
+    }
+    if (either && marker && target.type === 'syntax.nominal') {
+      const values = convertArg(ctx, target.id, 'relation', things[0], info)
+      thingRelation(ctx, things[0], marker, values, target, things, r)
+      count(ctx.memory, 'coordinationEitherRelations')
+    }
   }
 }
 
@@ -1541,15 +1612,24 @@ function nominal(ctx, wire, role, owner, info) {
       const inner = convertArg(ctx, target.id, 'relation', n, info).find(v => v.node)?.node
       if (inner && inner.names.length && !inner.concept && !inner.slots.length) { n.names.push(marker, ...inner.names); inner.target = {node: n}; count(memory, 'titlesJoined'); continue }
     }
-    if (target.type === 'syntax.clause') {
-      if (commaRelative(ctx, info, n, r, target, marker)) continue
-      const inner = convertClause(ctx, target, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: n}})
-      if (!inner?.node) continue
-      if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
-      else {
-        ctx.site = {rel: r, target, host: n}
-        const out = {}, role = linkRole(ctx, marker, {clause: true, clause_theme: false, thing_host: true}, out)
-        if (role) for (const v of decorate([{node: inner.node}], out)) put(n, role, v)
+    // Lost words (switch relcoord, 2026-12-09): a relative or linked clause made of coordinated clauses ("a program
+    // that takes points and returns the path", "a lady who is in her 60s and wants to start up"): each clause hangs on
+    // the thing (before: the coordination was read as a thing and every word of both clauses was lost).
+    const clauseList = target.type === 'syntax.clause' ? [target]
+      : stackOn('relcoord') && target.type === 'syntax.coordination' && refs(target, 'conjunct').length && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause')
+        ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : null
+    if (clauseList) {
+      if (clauseList.length === 1 && commaRelative(ctx, info, n, r, target, marker)) continue
+      if (clauseList.length > 1) count(memory, 'coordinatedClausesOnThing')
+      for (const clause of clauseList) {
+        const inner = convertClause(ctx, clause, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: n}})
+        if (!inner?.node) continue
+        if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
+        else {
+          ctx.site = {rel: r, target: clause, host: n}
+          const out = {}, role = linkRole(ctx, marker, {clause: true, clause_theme: false, thing_host: true}, out)
+          if (role) for (const v of decorate([{node: inner.node}], out)) put(n, role, v)
+        }
       }
       continue
     }

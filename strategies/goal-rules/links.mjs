@@ -245,7 +245,8 @@ export function typeAndLink(memory, text) {
     memory.standing.push(c)
   }
   for (const goal of goals) {
-    if (goal.kind === 'expressive') { topicOf(memory, goal, text); continue }
+    // thanksfor (2026-12-09): an expression that says what it is about ("thanks for the answer") keeps that topic
+    if (goal.kind === 'expressive') { if (!goal.node.ownTopic) topicOf(memory, goal, text); continue }
     // A backward type: about the earlier turn it completes (acts.mjs).
     if (goal.back === 'unseen') put(goal.node, 'topic', {node: unseenReply(goal)})
     else if (goal.back === 'shown') put(goal.node, 'topic', {node: shownReply(memory, goal)})
