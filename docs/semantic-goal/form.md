@@ -304,6 +304,19 @@ the clause (`lexicon/en.goal/decisions.sop`).
 | Key `mood=hypothetical` | A clause in a piece that opens with "suppose", "imagine", "what if", "pretend", "assume". |
 | Key `speaker` | A statement whose verb is one of saying ("say", "tell", "claim", "state", "mention", "report", "write") and whose subject is not the user: the reported clause is the goal, with `speaker` = the one who said it (`speaker=$q1`, or `speaker=assistant` for "you said"). |
 
+### Conventions where both readings are correct
+
+Owner decision, 2026-12-09. For these pairs both types are right. The judge accepts either (judge rules v2), and the
+program metrics (`gold-metrics.mjs` act type, `goal-seg-dev.mjs types`) count them as agreeing. They also report how
+many goals agree only through such a pair. The rules reader still writes the type of the table above.
+
+| Case | Both accepted |
+| --- | --- |
+| "What about X?", "How about X?" | `suggestion` or `query` |
+| A request with a verb of rules or format next to another request ("add 3 …, then reverse", "Reply to this and be funny") | `constraint` or `task` |
+| "I would like to …" with the user's own action | `desire` or `info` |
+| A present statement about the user ("I don't get it", "I have heard …") | `profile` or `info` |
+
 ## Questions
 
 The question word disappears. `asked` stands where the answer is expected.

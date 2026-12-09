@@ -104,6 +104,12 @@ export function describe(sop) {
     cores: core ? new Set([core, ...(FAMILY[type] === 'request' && ['query', 'task'].includes(type) ? [core.replace(/^(@w1 )semantic-goal\.(query|task)/u, (a, b, t) => b + 'semantic-goal.' + (t === 'query' ? 'task' : 'query'))] : [])]) : new Set()}
 }
 const types = g => new Set(g.alts.flatMap(a => ['query', 'task'].includes(a.type) ? ['query', 'task'] : [a.type]))
+// Type pairs where both readings are correct (owner, 2026-12-09; form.md "Conventions where both readings are correct",
+// judge-rules.md v2): "What about X?" suggestion|query, a rule-verb request next to another request constraint|task, "I
+// would like to …" desire|info, a present statement about the user profile|info. Counted as agreement and flagged
+// (actType.flexible: the matched goals that agree only through one of these pairs).
+export const FLEX_TYPES = [['suggestion', 'query'], ['suggestion', 'task'], ['constraint', 'task'], ['constraint', 'query'], ['desire', 'info'], ['profile', 'info']]
+export const flexSame = (a, b) => FLEX_TYPES.some(([x, y]) => (a === x && b === y) || (a === y && b === x))
 
 /** Multiset intersection size of two lists. */
 function inter(a, b) { const m = new Map(); for (const x of b) m.set(x, (m.get(x) ?? 0) + 1); let n = 0; for (const x of a) { const c = m.get(x) ?? 0; if (c) { n++; m.set(x, c - 1) } } return n }
@@ -123,7 +129,7 @@ function match(gold, pred) {
   return pairs.sort((x, y) => x[0] - y[0])
 }
 
-const tally = () => ({turns: 0, gold: 0, pred: 0, matched: 0, missing: 0, spurious: 0, merged: 0, split: 0, invalidPred: 0, typeOk: 0,
+const tally = () => ({turns: 0, gold: 0, pred: 0, matched: 0, missing: 0, spurious: 0, merged: 0, split: 0, invalidPred: 0, typeOk: 0, typeFlex: 0,
   frameTp: 0, framePred: 0, frameGold: 0, linkTotal: 0, linkOk: 0, nuance: Object.fromEntries(NUANCES.map(k => [k, {tp: 0, pred: 0, gold: 0}])),
   refTotal: 0, refOk: 0, refAcrossTotal: 0, refAcrossOk: 0, infPred: 0, infOk: 0, infOnSaid: 0, infGold: 0, infFound: 0, linksTotal: 0, linksOk: 0,
   exact: 0, rowsExact: 0, overlapMatched: 0, overlapTest: 0, overlapGold: 0})
@@ -150,7 +156,9 @@ function scoreTurn(row, predSops, t) {
   let exactAll = pairs.length === gold.length && !spuriousP.length
   for (const [gi, pi] of pairs) {
     const g = gold[gi], p = pred[pi]
-    if (types(g).has(p.type)) t.typeOk++
+    const ts = types(g)
+    if (ts.has(p.type)) t.typeOk++
+    else if ([...ts].some(x => flexSame(x, p.type))) { t.typeOk++; t.typeFlex++ }
     // the variant that fits the prediction best (most frame triples in common)
     const best = g.alts.map(a => ({a, n: inter(p.triples, a.triples)})).sort((x, y) => y.n - x.n)[0].a
     t.frameTp += inter(p.triples, best.triples); t.framePred += p.triples.length; t.frameGold += best.triples.length
@@ -198,7 +206,7 @@ function summary(t) {
   const op = pc(t.overlapMatched, t.overlapTest), or = pc(t.overlapMatched, t.overlapGold)
   return {turns: t.turns, goldGoals: t.gold, predGoals: t.pred, invalidPred: t.invalidPred,
     segmentation: {precision: sp, recall: sr, f1: f1(sp, sr), matched: t.matched, missing: t.missing, spurious: t.spurious, merged: t.merged, split: t.split},
-    actType: {accuracy: pc(t.typeOk, t.matched), of: t.matched},
+    actType: {accuracy: pc(t.typeOk, t.matched), of: t.matched, flexible: t.typeFlex},
     frameRoles: {precision: fp, recall: fr, f1: f1(fp, fr), tp: t.frameTp, pred: t.framePred, gold: t.frameGold},
     overlapTurns: {precision: op, recall: or, f1: f1(op, or)},
     linkingRoles: {accuracy: pc(t.linkOk, t.linkTotal), of: t.linkTotal},
@@ -247,7 +255,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const a = res.all, line = (k, v) => console.log(k.padEnd(22) + v)
   console.log(`gold-metrics: ${source}; ${a.turns} turns, ${a.goldGoals} gold goals, ${a.predGoals} predicted; ${seconds} s`)
   line('segmentation', `P ${a.segmentation.precision} R ${a.segmentation.recall} F1 ${a.segmentation.f1} (missing ${a.segmentation.missing}, spurious ${a.segmentation.spurious}, merged ${a.segmentation.merged}, split ${a.segmentation.split})`)
-  line('act type', `${a.actType.accuracy}% of ${a.actType.of} matched`)
+  line('act type', `${a.actType.accuracy}% of ${a.actType.of} matched (${a.actType.flexible} through a flexible type pair)`)
   line('frame roles', `P ${a.frameRoles.precision} R ${a.frameRoles.recall} F1 ${a.frameRoles.f1}; Smatch overlap F1 ${a.overlapTurns.f1}`)
   line('linking-word roles', `${a.linkingRoles.accuracy}% of ${a.linkingRoles.of}`)
   line('nuances', NUANCES.map(k => `${k} P ${a.nuances[k].precision} R ${a.nuances[k].recall} (${a.nuances[k].gold})`).join('; '))

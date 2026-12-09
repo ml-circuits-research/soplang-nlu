@@ -2,7 +2,8 @@
 // settled cases on references. Its name in the store of judged circuits is "judge-rules <first 12 hex of its SHA-256>",
 // so a verdict is only reused under the same rules (judge-rules c0e2561f51ee: the twenty types, 2026-12-07; from
 // 2026-12-07 night the references text has UNRESOLVED THINGS (criteria queries, the reply, "be", "how much");
-// judge-rules 4391197806dc: the six types of step 1).
+// judge-rules 4391197806dc: the six types of step 1; v2 2026-12-09: four type pairs where both readings are correct,
+// judge-rules a759f96b313b with the complete wires, 0765404ae969 without).
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'

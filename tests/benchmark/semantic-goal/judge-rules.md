@@ -1,4 +1,4 @@
-THE SEMANTIC-GOAL FORM (draft 1). A goal circuit states ONE goal of the user (one thing the user stated or asked) in a
+THE SEMANTIC-GOAL FORM (draft 1, judge rules v2 2026-12-09). A goal circuit states ONE goal of the user (one thing the user stated or asked) in a
 standard form, without the grammar of English and with every reference decided, so that a later stage can handle it
 alone.
 
@@ -38,6 +38,11 @@ A request said as a wish ("I want you to write a poem") is the request (task or 
 linked by `given`. Keys, not types: `speaker` (who said it in reported speech), `mood=hypothetical` ("suppose",
 "imagine"). Where two of these types are both plausible (info or profile, opinion or agreement, expressive or
 acknowledgement), accept either.
+Conventions where both readings are correct (owner, 2026-12-09): never reject a goal only for choosing the other type
+of these pairs. "What about X?" (and "how about X?") may be `suggestion` or `query`. A request with a verb of rules or
+format ("add 3, then reverse", "use", "keep", "reply …") next to another request may be `constraint` or `task`. "I
+would like to …" with the user's own action may be `desire` or `info`. A present statement about the user ("I don't
+get it", "I have heard …") may be `profile` or `info`.
 
 Values. A value is ONE word in base form, a whole number, a standard value, or a reference `$id` to a wire of the
 circuit. Never several words (except `text`); a proper name of several words is several `name` values in order. Atoms:

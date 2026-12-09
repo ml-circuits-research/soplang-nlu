@@ -30,6 +30,11 @@ All three levels are computed from the same judge verdicts, wire by wire. No ext
 | **Normal** | Flexible, and also: no word the user said with meaning is lost, every pronoun and name points to the right thing, nothing is invented, and the goal is neither merged with another nor split. A value on a neighbouring role (place for topic), a form detail or a grammar word is forgiven. |
 | **Perfect** | The judge accepts every wire exactly as the schema ([form.md](form.md)) asks. |
 
+Four type pairs count as the same type (owner, 2026-12-09; [form.md](form.md), "Conventions where both readings are
+correct"): `suggestion`/`query` for "What about X?", `constraint`/`task` for a rule-verb request next to another
+request, `desire`/`info` for "I would like to …", `profile`/`info` for a present statement about the user. The judge
+rules (v2) accept either, and the program metrics count them as agreeing and report how many goals agree only that way.
+
 A "missing" verdict whose words are present in the circuit (for example a name written as a plain value instead of a
 `query` wire) is a form issue: it is forgiven at the normal level.
 
