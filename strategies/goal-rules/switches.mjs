@@ -39,7 +39,12 @@ export const BUGS = ['shownreply', 'timevalue', 'standing', 'copulaall', 'verbwo
 // Defaults after the measurement (2026-12-09, results page): every bug fix on except lastline (its kept last lines were
 // mostly answer options and "yes or no", read as goals the judge rejected). Fresh draws (3 x 270 rows) 49 -> 61 goals
 // accepted among the differing goals, rows 17 / 12 (p 0.46); 150 context rows with a shown reply 52 -> 66, rows 18 / 6 (p 0.02).
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline']))}
+// 2026-12-09 linking-role scorer (docs/results/2026-12-09-linking-role-scorer; linkscore.mjs):
+//   linkscore    where a linking.sop row leaves several roles open (may=), a small learned scorer chooses among them
+//                instead of the first; it never adds a role the row does not allow. On by default after the measurement
+//                (2026-12-09, results page): 3 fresh draws, 734 distinct rows, 101 -> 121 goals accepted among the differing
+//                goals, rows 32 better / 13 worse (p 0.007); held-out accuracy on the links answers 66.5% (first) -> 87.1%
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true

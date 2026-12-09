@@ -9,6 +9,7 @@ import {kindAt, physicalAt, timeAt} from './nounkind.mjs'
 import {stackOn} from './switches.mjs'
 import {unitGroups} from '../../lib/reader-units.mjs'
 import {hintedLinkRole, hintedTime} from './rolehint.mjs'
+import {chooseRole, logLinkDecision} from './linkscore.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
 const vals = (wire, key) => wire.slots.filter(([k]) => k === key).map(([, raw]) => JSON.parse(raw))
@@ -56,6 +57,7 @@ export function convertPiece(memory, part, piece) {
   ctx.titleCase = !!part.shoutedText && grammarOn()
   // Positions covered by a scope run ("from now on"): those words become nothing.
   const partWords = wordsOf(piece.text).map(w => lower(w.text))
+  ctx.partWords = partWords
   ctx.scope = new Set()
   for (const {row, at} of sequencesIn(partWords)) if (one(row, 'mark') === 'scope') for (let k = 0; k < row.words.length; k++) ctx.scope.add(at + k)
   const tied = new Set()
@@ -795,12 +797,12 @@ function linkRole(ctx, marker, facts, out = {}, fallback = 'theme') {
     if (row.attrs.when && row.attrs.when.every(c => holds(c, facts))) {
       if (one(row, 'role')) return finish(row, one(row, 'role'))
       const options = (row.attrs.may ?? []).map(role => ({label: role}))
-      return finish(row, decide(ctx.memory, 'linking-role', options, {rule: 'first', part: ctx.part}).label)
+      return finish(row, scoredDecision(ctx, w, options, facts).label)
     }
   }
   const open = rows.filter(row => !row.attrs.when && (row.attrs.may ?? []).length)
   const may = open.flatMap(row => row.attrs.may)
-  if (may.length) return finish(open[0], decide(ctx.memory, 'linking-role', may.map(role => ({label: role})), {rule: 'first', part: ctx.part}).label)
+  if (may.length) return finish(open[0], scoredDecision(ctx, w, may.map(role => ({label: role})), facts).label)
   ctx.memory.stats.droppedLinking ??= {}
   ctx.memory.stats.droppedLinking[w] = (ctx.memory.stats.droppedLinking[w] ?? 0) + 1
   // Bug batch B7 (switch keeplinking): a marker the table does not know keeps its phrase, as theme of an action
@@ -808,6 +810,16 @@ function linkRole(ctx, marker, facts, out = {}, fallback = 'theme') {
   if (stackOn('keeplinking') && fallback) return decide(ctx.memory, 'linking-role', [{label: fallback}], {rule: 'unknown linking word', part: ctx.part, word: w}).label
   count(ctx.memory, 'linkingWordsDropped')
   return null
+}
+
+/** A linking-role decision among a row's open roles: the first (the table's order), or with the switch linkscore the
+ * scorer's choice among the same candidates (linkscore.mjs). The relation wire is ctx.site (set by the caller). */
+function scoredDecision(ctx, w, options, facts) {
+  logLinkDecision(ctx, w, options.map(o => o.label), facts)
+  const scored = stackOn('linkscore') ? chooseRole(ctx, w, options, facts) : undefined
+  const d = decide(ctx.memory, 'linking-role', options, {rule: scored ? 'linkscore' : 'first', part: ctx.part, word: w, ...(scored ? {chosen: scored.choice} : {})})
+  if (scored) ctx.memory.decisions.at(-1).scores = scored.scores.map(x => x.role + ' ' + x.p.toFixed(2))
+  return d
 }
 
 /**
@@ -863,6 +875,7 @@ function relation(info, n, r) {
     // No marker, "that", or a question word opening the clause: the clause is what is said, known or asked: theme.
     const complementizer = !marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question') && !tables.linking.has(lower(w)))
     const out = {}
+    ctx.site = {rel: r, target, host: n}
     const role = complementizer ? 'theme' : linkRole(ctx, marker, facts, out)
     if (!role) return
     const controller = n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
@@ -897,6 +910,7 @@ function relation(info, n, r) {
   const out = {}
   const timeForced = values.some(v => v.word && isClass(v.word, 'time_adverb')) || timeWords(target) && !/^(?:from|to|until|till|since|before|after|by)$/u.test(lower(marker))
   const decisionsBefore = ctx.memory.decisions.length
+  ctx.site = {rel: r, target, host: n}
   // the corpus role hint chooses among the row's open roles (rolehint.mjs, SOP_GOAL_ROLEHINT; off by default)
   const role = hintedLinkRole(ctx, decisionsBefore, timeForced ? 'time' : linkRole(ctx, marker, facts, out), target, out, r => relationOf(linkWordOf(marker), r))
   if (!role) return
@@ -1097,7 +1111,7 @@ function convertArgOnce(ctx, id, role, owner, info) {
 
 /** A linking word that joins a thing (n) to other things (values, read from the syntax wire target): the role by
  * linking.sop, put on n. hosts: more things that get the same values ("the tone and intent of this response"). */
-function thingRelation(ctx, n, marker, values, target, hosts = [n]) {
+function thingRelation(ctx, n, marker, values, target, hosts = [n], rel = null) {
   const facts = {person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), plain: !has(n, 'quantity'), quantity: has(n, 'quantity'),
     time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')), thing_host: !n.names.length, partitive: !n.concept && !n.names.length && has(n, 'quantity'),
     ...kindFacts(ctx, target, values)}
@@ -1118,6 +1132,7 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n]) {
   facts.time_value = facts.time_point || !(stackOn('timevalue') && timeRead(ctx, target)) && values.some(v => v.node && v.node.concept && get(v.node, 'quantity')?.num !== undefined)
   // "one of the cookies": the whole the one is taken from (partitive).
   const out = {}
+  ctx.site = {rel, target, host: n}
   let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out, 'topic')
   if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
   if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
@@ -1150,7 +1165,7 @@ function shareAcrossConjuncts(ctx, wire, parts, info) {
     const marker = vals(r, 'marker').join(' '), target = ctx.byId.get(refs(r, 'to')[0])
     if (!marker || target?.type !== 'syntax.nominal' || /^['’]s$/u.test(marker)) continue
     const values = convertArg(ctx, target.id, 'relation', first, info)
-    thingRelation(ctx, first, marker, values, target, things)
+    thingRelation(ctx, first, marker, values, target, things, r)
     count(ctx.memory, 'sharedRelations')
   }
 }
@@ -1385,6 +1400,7 @@ function nominal(ctx, wire, role, owner, info) {
       if (!inner?.node) continue
       if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
       else {
+        ctx.site = {rel: r, target, host: n}
         const out = {}, role = linkRole(ctx, marker, {clause: true, clause_theme: false, thing_host: true}, out)
         if (role) for (const v of decorate([{node: inner.node}], out)) put(n, role, v)
       }
@@ -1400,7 +1416,7 @@ function nominal(ctx, wire, role, owner, info) {
       }
       continue
     }
-    thingRelation(ctx, n, marker, values, target)
+    thingRelation(ctx, n, marker, values, target, [n], r)
   }
   // A thing with a possessor and no article should already exist ("the catcher's mitt", "John's party").
   if (!n.sign && (has(n, 'possessor') || n.possessed)) n.sign = 'known'

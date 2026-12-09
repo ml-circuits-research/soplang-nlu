@@ -223,7 +223,8 @@ test("B14: grammar outcomes per goal; case 30 as a program check", () => {
 test("B16: a dotted word is one word; i.e. becomes nothing", async () => {
   const [off, on] = await pair("", "I made a sketch in p5.js yesterday.", "dotted")
   assert.match(off, /concept="p5.j" quantity=several/u)
-  assert.match(on, /location="p5.js"/u)
+  // the role after "in" is the linking-role scorer's choice (location or manner); the word stays whole
+  assert.match(on, /(?:location|manner)="p5.js"/u)
   const [off2, on2] = await pair("", "Write plain words, i.e. no jargon.", "dotted")
   assert.match(off2, /property="e"/u)
   assert.doesNotMatch(on2, /"e"|"i"/u)

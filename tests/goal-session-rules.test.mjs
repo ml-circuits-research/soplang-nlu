@@ -40,9 +40,10 @@ test('response: its "you" is the user and its "I" the assistant', async () => {
 test('correction: the new value takes the role of the old one; the goal corrected is shown as it was said', async () => {
   const {goals, session} = await run('correction')
   const c = goals.find(g => g.startsWith('@g1 semantic-goal.correction'))
-  assert.match(c, /^@g1 semantic-goal\.correction location="Tuesday" topic=\$g2\n@g2 semantic-goal\.query concept="book".*location="Monday"/u)
+  // "on Monday": time since the linking-role scorer (2026-12-09; before, the first role of "on", location)
+  assert.match(c, /^@g1 semantic-goal\.correction time="Tuesday" topic=\$g2\n@g2 semantic-goal\.query concept="book".*time="Monday"/u)
   const book = session.memory.goals.find(g => g.node.concept === 'book')
-  assert.ok(book.node.slots.some(([k, v]) => k === 'location' && (v.node?.names ?? []).includes('Tuesday')), 'memory holds the new value')
+  assert.ok(book.node.slots.some(([k, v]) => k === 'time' && (v.node?.names ?? []).includes('Tuesday')), 'memory holds the new value')
 })
 
 test('continuation: "And for tomorrow?" and "And a red one." re-use the last request, changing only what is said', async () => {
