@@ -51,7 +51,7 @@ const headOf = sop => { const first = sop.split('\n')[0], type = first.split(/\s
 // ---- semantic-goal: which rows move
 const moved = new Map()   // source -> [{cells}]
 const movedInputs = new Set()
-const evalFiles = csvFiles(SG_EVAL).filter(f => relative(SG_EVAL, f).split(/[\\/]/u)[0] !== 'fresh')
+const evalFiles = csvFiles(SG_EVAL).filter(f => !['fresh', 'gold'].includes(relative(SG_EVAL, f).split(/[\\/]/u)[0]))   // the fixed gold (eval/gold/) never moves
 const keepByFile = new Map()
 for (const f of evalFiles) {
   const t = table(f), at = n => t.header.indexOf(n), source = basename(dirname(f)), keep = []

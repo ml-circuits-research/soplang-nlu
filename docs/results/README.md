@@ -173,6 +173,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-08-engine-tasks | [README](2026-12-08-engine-tasks/README.md) |
 | 2026-12-08-ref-filters | [README](2026-12-08-ref-filters/README.md) |
 | 2026-12-08-nounkind-in-rules | [README](2026-12-08-nounkind-in-rules/README.md) |
+| 2026-12-08-gold-set | [README](2026-12-08-gold-set/README.md) |
 | 2026-12-08-rules-stack | [README](2026-12-08-rules-stack/README.md) |
 | 2026-12-08-goal-rules-roles-missing | [README](2026-12-08-goal-rules-roles-missing/README.md) |
 | 2026-12-08-corpus-labels-hints | [README](2026-12-08-corpus-labels-hints/README.md) |

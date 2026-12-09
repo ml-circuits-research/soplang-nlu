@@ -67,6 +67,7 @@ import {readCsv, writeCsv} from '../syntax/lib.mjs'
 import {drawShare} from '../syntax/official/official-lib.mjs'
 import {checkComplete, goalCore, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {unsafe, wordCount, rowKey} from './sample.mjs'
+import {goldKeys} from './gold-set.mjs'
 import {finalGoals, readJudged, refKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
 import {REAL_TURNS, SG_EVAL, SG_ROOT, SG_TRAIN} from '../../../lib/dataset-paths.mjs'
@@ -79,6 +80,9 @@ const REAL_POOL = REAL_TURNS
 const SOURCES = ['wildchat', 'mtbench', 'ifeval', 'ifeval-transfer', 'oasst2', 'gsm8k']
 const FRESH = join(SG_EVAL, 'fresh')
 const isFresh = f => relative(SG_EVAL, f).split(/[\\/]/u)[0] === 'fresh'
+// The fixed gold set (eval/gold/, gold-set.mjs, 2026-12-08) is never drawn: its rows left eval/fresh/, and any text of it
+// is skipped here as well, in both pools.
+const isGold = f => relative(SG_EVAL, f).split(/[\\/]/u)[0] === 'gold'
 const SHARE = Number(process.env.SOP_SG_SHARE ?? 0.1)
 const PARTS = 4
 const B = here
@@ -132,7 +136,7 @@ function readTable(file) {
 /** Every row of the eval pool (semantic-goal/eval/<source>/): Map textKey -> {table, row} */
 function homes() {
   const m = new Map()
-  for (const f of csvFiles(SG_EVAL)) {
+  for (const f of csvFiles(SG_EVAL).filter(f => !isGold(f))) {
     const t = readTable(f), ci = t.header.indexOf('context'), ii = t.header.indexOf('input')
     for (const row of t.rows) { const k = textKey(row[ci], row[ii]); if (!m.has(k)) m.set(k, {table: t, row}) }
   }
@@ -157,8 +161,10 @@ function poolRows(which) {
   const training = new Set(csvFiles(SG_TRAIN).flatMap(f => {
     const t = readTable(f), ii = t.header.indexOf('input'); return ii < 0 ? [] : t.rows.map(r => (r[ii] ?? '').trim())
   }))
-  const pool = [], seen = new Set(), left = {unsafe: 0, training: 0, duplicate: 0, source: 0}
+  const pool = [], seen = new Set(), left = {unsafe: 0, training: 0, duplicate: 0, source: 0, gold: 0}
+  const gold = goldKeys()
   const add = (r, part) => {
+    if (gold.has(rowKey(r.context, r.input))) { left.gold++; return }
     if (unsafe(r.input) || (r.context && unsafe(r.context))) { left.unsafe++; return }
     if (training.has(r.input.trim())) { left.training++; return }
     const k = textKey(r.context, r.input)
@@ -175,7 +181,7 @@ function poolRows(which) {
   }
   // the eval pool rows: those written as benchmark-1 first, then those taken from the real turns (column `origin`);
   // rows with origin official-eval come again below, as real turns
-  const evalRows = csvFiles(SG_EVAL).filter(f => !isFresh(f)).flatMap(f => { const t = readTable(f), at = n => t.header.indexOf(n)
+  const evalRows = csvFiles(SG_EVAL).filter(f => !isFresh(f) && !isGold(f)).flatMap(f => { const t = readTable(f), at = n => t.header.indexOf(n)
     return t.rows.map(r => ({context: r[at('context')], input: r[at('input')], source: basename(dirname(f)), source_id: r[at('source_id')], origin: r[at('origin')], home: relative(sgRoot, f)})) })
   for (const origin of ['benchmark-1', 'real-pending-eval']) for (const r of evalRows) if (r.origin === origin) add(r, origin)
   const turns = jsonl(REAL_POOL), first = new Map(turns.filter(t => t.turn === 1).map(t => [t.source + '\0' + t.source_id, t.text]))
