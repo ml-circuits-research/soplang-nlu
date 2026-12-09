@@ -52,7 +52,18 @@ export const BUGS = ['shownreply', 'timevalue', 'standing', 'copulaall', 'verbwo
 //                71.8% (by text), 52.3% -> 64.6% (real-text-qa); 3 new fresh draws, 733 distinct rows: 60 -> 79 goals accepted
 //                among the differing goals, rows 27 / 12 (p 0.024). The installed scorer (model.json) is the one trained on
 //                the new lists (m2); with linkroles off it still chooses only among the old lists' roles.
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline']))}
+// 2026-12-09 goal segmentation (docs/results/2026-12-09-goal-segmentation): how many goals a turn holds. One group
+// switch, goalseg (SOP_GOAL_GOALSEG=on/off), over the fixes below; a single switch overrides it.
+//   segfragment  a fragment with no thing that holds a clause ("What if Sam made his own CLU?") is that clause's goal
+//                (before: no goal); a piece of one describing word ("Nice!", "Funny.") is an expressive (before: none)
+//   segreaction  a fragment of discourse words only, tied to the clause after it ("Thank you, can you …?") gives its
+//                expressive goal (before: lost)
+//   segcrash     a repaired linking word ("put in …") no longer throws in the linking-role scorer (the whole clause was lost)
+//   segmaterial  pasted material: a colon with no space after it ("Rewrite in English:Dear …", "code :import os"),
+//                blocks of code found line by line and joined, a long text before a short closing instruction line
+//   segoptions   answer options labelled with letters ("A. …", "b) …") are a list like numbered ones
+export const SEG = ['segfragment', 'segreaction', 'segcrash', 'segmaterial', 'segoptions']
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, false]))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -60,6 +71,9 @@ export function stackOn(name) {
   // SOP_GOAL_BUGS=on/off: the switches of the 2026-12-09 bug batch together (a single switch overrides it)
   if (BUGS.includes(name) && process.env.SOP_GOAL_BUGS === 'on') return true
   if (BUGS.includes(name) && process.env.SOP_GOAL_BUGS === 'off') return false
+  if (SEG.includes(name) && process.env.SOP_GOAL_GOALSEG === 'on') return true
+  if (SEG.includes(name) && process.env.SOP_GOAL_GOALSEG === 'off') return false
+  if (SEG.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false

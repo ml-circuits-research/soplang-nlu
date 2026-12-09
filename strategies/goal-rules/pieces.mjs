@@ -42,14 +42,97 @@ function looksLikeCode(text) {
   const letters = (text.match(/\p{L}/gu) ?? []).length
   return codeMarks(text) >= 4 && codeMarks(text) > letters * 0.12
 }
-const isList = text => { const lines = text.split('\n').filter(l => l.trim()); return lines.length >= 2 && lines.every(l => /^\s*(?:[-*•]|\d+[.)])\s+/u.test(l)) }
+// Goal segmentation (switch segmaterial, 2026-12-09). Code found line by line: a line of code ends with ";", "{" or
+// "}", opens with a comment mark ("#", "//", "%", "/*"), assigns ("x = …", "dt = 0.01;"), imports a module
+// ("import os", "from x import y") or is a call or a header ending with a colon after brackets ("for i in range(3):").
+// The marks and words are those of programming languages (layout), never nouns of a particular thing.
+const CODE_LINE = [/[;{}]\s*$/u, /^\s*(?:#|\/\/|%|\/\*|\*\/)/u, /^\s*[\p{L}_][\w.[\]'"]*\s*[-+*/%]?=(?!=)\s*\S/u,
+  /^\s*import\s+[\w.]+(?:\s+as\s+\w+)?\s*;?\s*$/u, /^\s*from\s+[\w.]+\s+import\s/u, /\)\s*:?\s*$/u, /^\s*(?:def|class|function|return|var|let|const|public|private|elif|else)\b.*[(){}:;=]/u]
+export const codeLine = text => text.trim() !== '' && !/^\s*[-*•]\s/u.test(text) && CODE_LINE.some(r => r.test(text)) && !(/\)\s*$/u.test(text) && /[.!?]\s/u.test(text) && !/[=;{]/u.test(text))
+/** A block of code by its lines: at least two lines, most of them (60%) lines of code. */
+function codeBlock(text) {
+  const lines = text.split('\n').filter(l => l.trim())
+  return lines.length >= 2 && lines.filter(codeLine).length >= 0.6 * lines.length
+}
+/** A block of code by its lines with prose lines before or after it ("is it possible to … ?\nusing System;\n…"): the
+ * prose lines are a block of their own. */
+function splitCode(block) {
+  if (block.fenced || !codeBlock(block.text) && !looksLikeCode(block.text)) return [block]
+  const marked = l => { const m = codeMarks(l); return m >= 2 && m > (l.match(/\p{L}/gu) ?? []).length * 0.12 }
+  const lines = block.text.split('\n'), code = lines.map(l => !l.trim() || codeLine(l) || marked(l) || /^\s*[{}()[\]]/u.test(l) || /^\s{2,}\S/u.test(l))
+  const first = code.indexOf(true), last = code.lastIndexOf(true)
+  const head = lines.slice(0, first).join('\n'), tail = lines.slice(last + 1).join('\n')
+  return [head.trim() && {text: head}, {text: lines.slice(first, last + 1).join('\n')}, tail.trim() && {text: tail}].filter(Boolean)
+}
+/** Code blocks next to each other (an empty line between them) are one attachment; so is a short block between two
+ * code blocks or right after one whose lines are code or comments. */
+function joinCode(blocks) {
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i], prev = blocks[i - 1]
+    if (!b.cue && prev && /^code/u.test(prev.cue ?? '') && b.text.split('\n').filter(l => l.trim()).every(codeLine)) b.cue = 'code'
+    // a short line between two code blocks with no sentence end ("namespace HWID_FORM_VIEWER")
+    else if (!b.cue && prev?.cue === 'code' && blocks[i + 1] && (blocks[i + 1].cue === 'code' || codeBlock(blocks[i + 1].text)) && wordsIn(b.text).length <= 6 && !/[.!?]\s*$/u.test(b.text)) b.cue = 'code'
+  }
+  for (let i = blocks.length - 1; i > 0; i--) {
+    const b = blocks[i], prev = blocks[i - 1]
+    if (b.cue === 'code' && prev.cue === 'code' && !b.fenced && !prev.fenced) { prev.text += '\n\n' + b.text; blocks.splice(i, 1) }
+  }
+}
+/** The colon that introduces what follows: followed by a space or the end; with the switch also a colon with no space
+ * after it between a word and a letter ("english:Dear", "code :import"), never in "http://", a time or "C:\\". */
+function colonIn(text, atEnd = false) {
+  const spaced = (atEnd ? /:(?=\s|$)/u : /:(?=\s)/u).exec(text)
+  if (!stackOn('segmaterial')) return spaced
+  const tight = /(?<=\p{L}{2}\s?):(?=\p{L})|(?<=\p{L}\s?)：/u.exec(text)
+  return tight && (!spaced || tight.index < spaced.index) ? tight : spaced
+}
+// segoptions (goal segmentation, 2026-12-09): answer options labelled with letters ("A. a solar eclipse", "b) …") are a
+// list too, when the labels follow each other (A, B, C …)
+// Material before a closing instruction (switch segmaterial): a long text (60 words or more, three sentences or more,
+// no question) followed by a short last line or last sentence (15 words or fewer, no question) that opens with a verb
+// that works on a given text ("Correct the above text.", "cehck the grammar" after a pasted article is not caught: a
+// misspelled verb is no cue). The verbs are common verbs of editing, the openers politeness words.
+const EDIT = new Set(['rewrite', 'paraphrase', 'rephrase', 'reword', 'summarize', 'summarise', 'translate', 'correct', 'check', 'proofread',
+  'polish', 'improve', 'edit', 'revise', 'shorten', 'perfect', 'fix', 'simplify', 'expand', 'continue', 'analyze', 'analyse', 'explain'])
+const OPENERS = new Set(['please', 'now', 'can', 'could', 'would', 'will', 'you', 'kindly', 'pls', 'plz', 'and', 'then'])
+function closingMaterial(text) {
+  const t = text.trimEnd(), lineAt = t.lastIndexOf('\n') + 1
+  let at = lineAt, instruction = t.slice(lineAt)
+  if (!lineAt || wordsIn(instruction).length > 15) {
+    const sentences = sentencesOf(instruction), last = sentences.at(-1) ?? ''
+    if (sentences.length < 2) return null
+    at = lineAt + instruction.lastIndexOf(last); instruction = last
+  }
+  const words = wordsIn(instruction), verb = words.find(w => !OPENERS.has(w))
+  if (!words.length || words.length > 15 || /\?\s*$/u.test(instruction) || !EDIT.has(verb)) return null
+  const before = t.slice(0, at)
+  if (wordsIn(before).length < 60 || sentencesOf(before).length < 3 || /\?/u.test(before)) return null
+  return at
+}
+const isList = text => {
+  const lines = text.split('\n').filter(l => l.trim())
+  if (lines.length >= 2 && lines.every(l => /^\s*(?:[-*•]|\d+[.)])\s+/u.test(l))) return true
+  if (!stackOn('segoptions') || lines.length < 2) return false
+  const labels = lines.map(l => /^\s*\(?([A-Za-z])[.)]\s+\S/u.exec(l)?.[1]?.toLowerCase())
+  return labels.every((c, i) => c && c.charCodeAt(0) === labels[0].charCodeAt(0) + i)
+}
 const quotedWhole = text => /^\s*(?:"[^"]+"|“[^”]+”|'[^']+')\s*$/u.test(text)
 const unquote = text => text.trim().replace(/^(?:"([\s\S]*)"|“([\s\S]*)”|'([\s\S]*)')$/u, (m, a, b, c) => a ?? b ?? c)
 
 /** The pieces of a message, in order: [{text}] read by the syntax reader, or [{text, attachment: true, cue}]. Pasted
  * material found by layout (materialOf) is one attachment; the text around it is cut by blockPieces. */
 export function piecesOf(text) {
+  if (stackOn('segmaterial')) text = dedent(text)
   return markHeadings(text, examples(labels(cutPieces(text)), text))
+}
+/** segmaterial (2026-12-09): a message whose every line is indented alike (a template pasted with its indentation,
+ * "                            Do not use the words …") loses the common indentation; before, the indented lines
+ * looked like a block of code and the user's instructions became an attachment. */
+function dedent(text) {
+  const lines = text.split('\n'), filled = lines.filter(l => l.trim())
+  if (filled.length < 2) return text
+  const common = Math.min(...filled.map(l => /^[ \t]*/u.exec(l)[0].length))
+  return common ? lines.map(l => l.trim() ? l.slice(common) : '').join('\n') : text
 }
 
 // ---- list labels and examples (official semantic-goal run 2026-12-07: "b)" read as a thing of the goal; "such as:
@@ -85,6 +168,10 @@ export function examples(pieces, text = '') {
 }
 function cutPieces(text) {
   const material = materialOf(text)
+  if (!material && stackOn('segmaterial')) {
+    const closing = closingMaterial(text)
+    if (closing) return [{text: text.slice(0, closing).trim(), attachment: true, cue: 'before an instruction'}, ...blockPieces(text.slice(closing))]
+  }
   if (!material) return blockPieces(text)
   const {cut, start, end, cue} = material
   return [...blockPieces(text.slice(0, cut)), {text: text.slice(start, end).trim(), attachment: true, cue},
@@ -145,7 +232,14 @@ const isLong = text => text.includes('\n') && text.trim().split('\n').filter(l =
 function materialOf(text) {
   if (/```/u.test(text)) return null   // fenced blocks keep their own rule
   const lines = linesOf(text), filled = lines.filter(l => l.text.trim())
-  if (filled.length >= 6 && filled.filter(l => OPENS_LINE.test(l.text) || SPEAKER_LINE.test(l.text)).length >= filled.length * 0.6) return {cut: 0, start: 0, end: text.length, cue: 'script layout'}
+  const scriptLine = l => OPENS_LINE.test(l.text) || SPEAKER_LINE.test(l.text)
+  if (filled.length >= 6 && filled.filter(scriptLine).length >= filled.length * 0.6) {
+    // segmaterial (2026-12-09): the lines before the first line of the script ("Please polish the abstract below") are
+    // the user's own words, not the script
+    const first = stackOn('segmaterial') ? filled.findIndex(scriptLine) : 0
+    if (first > 0 && first <= 3) return {cut: filled[first].start, start: filled[first].start, end: text.length, cue: 'script layout'}
+    return {cut: 0, start: 0, end: text.length, cue: 'script layout'}
+  }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i], words = wordsIn(line.text)
     if (!words.length && !SEPARATOR.test(line.text)) continue
@@ -153,7 +247,7 @@ function materialOf(text) {
     const rank = filled.indexOf(line), blockEnd = !lines[i + 1]?.text.trim()
     const colonAtEnd = /:\s*$/u.test(line.text)
     const lastSentence = t => wordsIn(sentencesOf(t).at(-1) ?? '')
-    const colon = /:(?=\s)/u.exec(line.text)
+    const colon = colonIn(line.text)
     const inLine = colon && wordsIn(line.text.slice(colon.index)).length ? lastSentence(line.text.slice(0, colon.index)) : null
     let start = null
     if (SEPARATOR.test(line.text)) start = line.end
@@ -166,7 +260,7 @@ function materialOf(text) {
     if (start === null) continue
     // Short single-sentence instruction lines right after a lead that does not end with a colon stay instructions.
     let j = i + 1
-    if (!colonAtEnd && start === line.end) while (j < lines.length && lines[j].text.trim() && wordsIn(lines[j].text).length <= 12 && sentencesOf(lines[j].text).length === 1 && !OPENS_LINE.test(lines[j].text) && !/^\s*(?:[-*•]|\w[.)])\s/u.test(lines[j].text)) { start = lines[j].end; j++ }
+    if (!colonAtEnd && start === line.end) while (j < lines.length && lines[j].text.trim() && !(stackOn('segmaterial') && codeLine(lines[j].text)) && wordsIn(lines[j].text).length <= 12 && sentencesOf(lines[j].text).length === 1 && !OPENS_LINE.test(lines[j].text) && !/^\s*(?:[-*•]|\w[.)])\s/u.test(lines[j].text)) { start = lines[j].end; j++ }
     let end = text.length
     // A new lead inside the material ends it: a short line after an empty line, ending with a colon, that speaks to
     // the assistant or points forward ("My first task for you is:"); what follows is cut again.
@@ -196,20 +290,27 @@ function materialOf(text) {
 /** The pieces of a text without pasted material: blocks, their cues, and sentences. */
 function blockPieces(text) {
   if (!text.trim()) return []
-  const blocks = blocksOf(text)
+  const blocks = stackOn('segmaterial') ? blocksOf(text).flatMap(splitCode) : blocksOf(text)
   // Which blocks are attachments.
   blocks.forEach((block, i) => {
     if (block.fenced) block.cue = 'code block'
     else if (looksLikeCode(block.text)) block.cue = 'code'
+    else if (stackOn('segmaterial') && codeBlock(block.text)) block.cue = 'code'
     else if (quotedWhole(block.text) && wordsIn(block.text).length >= 6) block.cue = 'quotation'
     else if (isList(block.text) && i > 0 && /:\s*$/u.test(blocks[i - 1].text)) block.cue = 'list after a colon'
   })
   blocks.forEach((block, i) => {
     if (block.cue || wordsIn(block.text).length < LONG) return
-    const near = [blocks[i - 1], blocks[i + 1]].filter(b => b && !b.cue)
+    // segmaterial: a block of the user's questions (two or more) is no material handed over
+    if (stackOn('segmaterial') && (block.text.match(/\?(?=\s|$)/gu) ?? []).length >= 2) return
+    // segmaterial (2026-12-09): an instruction that ends with a colon points at what follows it, not at the block
+    // before it; one whose words ask to comply ("follow these guidelines:") introduces rules, not material
+    const seg = stackOn('segmaterial'), pointsHere = (b, after) => !seg || !(after && /:\s*$/u.test(b.text)) && !wordsIn(b.text).some(w => COMPLY.has(w))
+    const near = [[blocks[i - 1], false], [blocks[i + 1], true]].filter(([b, after]) => b && !b.cue && pointsHere(b, after)).map(([b]) => b)
     if (near.some(b => wordsIn(b.text).length <= SHORT && wordsIn(b.text).some(w => POINTING.has(w)))) block.cue = 'long block next to an instruction'
   })
   const pieces = []
+  if (stackOn('segmaterial')) joinCode(blocks)
   for (const block of blocks) {
     if (block.cue) { pieces.push({text: block.cue === 'quotation' ? unquote(block.text) : block.text, attachment: true, cue: block.cue}); continue }
     // A long quotation inside the block (QUOTED words or more): the words around it are read, the quotation is handed over.
@@ -234,13 +335,15 @@ function colonPieces(text) {
   return out
 }
 function splitAtColon(text) {
-  const colon = /:(?=\s|$)/u.exec(text)
+  const colon = stackOn('segmaterial') ? colonIn(text, true) : /:(?=\s|$)/u.exec(text)
   if (!colon) return [sentencesOf(text).map(s => ({text: s}))]
   const before = text.slice(0, colon.index), after = text.slice(colon.index + 1).trim()
   // Only the last sentence before the colon introduces what follows.
   const earlier = sentencesOf(before), lead = earlier.at(-1) ?? ''
   const leadWords = wordsIn(lead), afterWords = wordsIn(after)
   const forward = leadWords.some(w => FORWARD.has(w)) || EXAMPLE_LEAD.test(lead)
+  // segmaterial: a lead that asks to comply ("follow these guidelines:") introduces rules to read, not material
+  if (stackOn('segmaterial') && leadWords.some(w => COMPLY.has(w))) return [sentencesOf(text).map(s => ({text: s}))]
   const long = after.includes('\n') || sentencesOf(after).length > 1 || quotedWhole(after) || afterWords.length >= LONG
   if (!after || !leadWords.length || !afterWords.length || !(forward || long) || leadWords.length > SHORT && !forward) {
     return [sentencesOf(text).map(s => ({text: s}))]

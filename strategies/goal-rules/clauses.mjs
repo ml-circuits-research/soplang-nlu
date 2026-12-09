@@ -207,17 +207,37 @@ function clauseUnit(ctx, clause, {inheritedSubject, extraRelations = []}) {
   const result = convertClause(ctx, clause, {inheritedSubject, extraRelations})
   const discourse = vals(clause, 'discourse')
   const position = ctx.first.get(clause.id) ?? 0
-  for (const phrase of discourseGroups(discourse)) {
-    const words = phrase.split(/\s+/u).map(lower)
-    if (words.every(w => isClass(w, 'discourse', 'silent', 'yes') || isClass(w, 'adverb'))) continue
-    ctx.units.push({kind: 'expressive', node: expressiveNode(phrase), mood: 'expressive', form: 'fragment', flags: {}, part: ctx.part,
-      position: position + ctx.units.length * 1e-3 - 0.5})
-  }
+  discourseUnits(ctx, discourse, position)
   if (result.mood === 'expressive' || !result.node) return result
   // "Also, …": a discourse word that adds or hedges puts its value on the clause (settled case 21).
   for (const w of discourse.flatMap(splitWords).map(lower)) { const row = nuanceRow(w); if (row && result.node.kind === 'event') putNuance(result.node, row) }
   ctx.units.push({kind: result.mood === 'fragment' ? 'fragment' : 'clause', ...result, part: ctx.part, position})
   return result
+}
+
+/** The expressive units of a clause's discourse words (silent words and adverbs alone give none). */
+function discourseUnits(ctx, discourse, position) {
+  let n = 0
+  for (const phrase of discourseGroups(discourse)) {
+    const words = phrase.split(/\s+/u).map(lower)
+    if (words.every(w => isClass(w, 'discourse', 'silent', 'yes') || isClass(w, 'adverb'))) continue
+    ctx.units.push({kind: 'expressive', node: expressiveNode(phrase), mood: 'expressive', form: 'fragment', flags: {}, part: ctx.part,
+      position: position + ctx.units.length * 1e-3 - 0.5})
+    n++
+  }
+  return n
+}
+
+/** Goal segmentation (switch segreaction, 2026-12-09): a clause of discourse words only ("Thank you" in "Thank you, can
+ * you …?"), tied by a relation with no linking word to the clause it precedes, gives its expressive goals; before, it
+ * was read as a theme of that clause and lost. Returns whether it was such a clause. */
+function reactionClause(ctx, target, marker) {
+  if (marker || !stackOn('segreaction') || target.type !== 'syntax.clause' || formOf(target) !== 'fragment') return false
+  if (target.slots.some(([k]) => k !== 'form' && k !== 'discourse')) return false
+  const discourse = vals(target, 'discourse')
+  if (!discourse.length) return false
+  if (discourseUnits(ctx, discourse, ctx.first.get(target.id) ?? 0)) count(ctx.memory, 'reactionClausesAsGoals')
+  return true
 }
 
 /** The discourse words of a clause as expressions: a word joins the one before it when it is a pronoun ("thank
@@ -873,6 +893,7 @@ function relation(info, n, r) {
     silentRun([marker, ...vals(target, 'dependent'), val(target, 'head') ?? ''].flatMap(splitWords).map(lower).join(' '))) { count(ctx.memory, 'discourseRunsDropped'); return }
   const clauseTargets = target.type === 'syntax.coordination' && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause')
     ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : target.type === 'syntax.clause' ? [target] : null
+  if (clauseTargets?.length === 1 && reactionClause(ctx, target, marker)) return
   if (clauseTargets) {
     const otherTheme = n.slots.some(([k, v]) => k === 'theme' && !isPerson(v))
     const verbAt = info.clause ? (ctx.pos.get(info.clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1 : -1

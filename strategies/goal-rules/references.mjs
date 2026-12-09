@@ -21,7 +21,7 @@
 // Every choice among several candidates goes through decide() (decisions.mjs) and is logged.
 import {count, decide, get, node, put, resolved} from './decisions.mjs'
 import {createEntityRegistry} from '../../lib/goal-session.mjs'
-import {one, tables} from '../../lib/goal-words.mjs'
+import {isClass, one, tables} from '../../lib/goal-words.mjs'
 import {refHint} from './hints.mjs'
 import {nounPart, nounSign} from './nounkind.mjs'
 import {stackOn} from './switches.mjs'
@@ -433,6 +433,7 @@ function continueFragment(memory, unit, text) {
     // "And the museum?", "How about an Indian restaurant?": the thing said is the goal.
     const themes = host.slots.filter(([k, v]) => k === 'theme' && v.node?.kind === 'thing').map(([, v]) => v.node)
     const thing = themes[0] ?? host.slots.find(([k, v]) => (k === 'theme' || k === 'topic') && v.node)?.[1].node
+    if (!thing && stackOn('segfragment') && fragmentGoal(memory, unit, host)) return
     if (!thing) { unit.kind = 'dropped'; count(memory, 'fragmentsWithoutGoal'); return }
     unit.kind = 'thing'; unit.node = thing; unit.mood = 'fragment'
     // 2026-12-08: the speaker's nuance said with the fragment ("Also …": focus=addition) stays on the things.
@@ -454,6 +455,31 @@ function continueFragment(memory, unit, text) {
   copy.slots = [...source.slots.filter(([k]) => !given.has(k)), ...host.slots]
   unit.node = copy; unit.kind = 'clause'; unit.mood = g.mood; unit.flags = g.flags ?? {}; unit.continues = g
   if (unit.question && g.mood === 'statement') unit.mood = 'question'
+}
+
+/**
+ * Goal segmentation (switch segfragment, 2026-12-09): a fragment with no thing is not dropped when it still says
+ * something. A clause it holds ("What if Sam made his own CLU?": the "if" clause under a fragment "What") is the goal,
+ * asked when the piece asks (a question mark or a question word first). A piece of one word that holds no thing and no
+ * clause ("Nice!", "Funny.") is a reaction: an expressive with that word. Returns whether the unit became a goal.
+ */
+function fragmentGoal(memory, unit, host) {
+  const inner = host.slots.find(([, v]) => v.node?.kind === 'event' && v.node.concept)?.[1].node
+  const words = (unit.part.text.match(/[\p{L}\p{N}'’-]+/gu) ?? []).map(w => w.toLowerCase())
+  if (inner) {
+    const asks = unit.question || isClass(words[0] ?? '', 'question')
+    delete inner.nestedRole
+    unit.kind = 'clause'; unit.node = inner; unit.mood = asks ? 'question' : 'statement'; unit.flags = {}
+    count(memory, 'fragmentClausesAsGoals')
+    return true
+  }
+  if (words.length === 1 && !host.slots.some(([, v]) => v.node) && /\p{L}/u.test(words[0])) {
+    unit.kind = 'expressive'; unit.mood = 'expressive'; unit.flags = {}
+    unit.node = node('event', {concept: words[0], part: unit.part.index, position: unit.position})
+    count(memory, 'oneWordReactions')
+    return true
+  }
+  return false
 }
 
 export {get, put}

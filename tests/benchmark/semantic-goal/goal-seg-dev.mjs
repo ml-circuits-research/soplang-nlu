@@ -1,0 +1,121 @@
+// Development set of goal segmentation (how many goals a turn holds and where they start; 2026-12-09,
+// docs/results/2026-12-09-goal-segmentation). TRAINING rows only: never the gold, eval/ or legacy/.
+//   node tests/benchmark/semantic-goal/goal-seg-dev.mjs select <out-dir>
+//        judged training rows whose goals were written by another writer than the rules (Codex, the local Qwen with
+//        complete=1), from webmeet-dataset/semantic-goal/train/{oasst2,wildchat,gsm8k}; split by hash into two halves:
+//        <out>/dev-a.csv (analysis, rule development) and <out>/dev-b.csv (check); columns as the gold (gold-metrics.mjs)
+//   node tests/benchmark/semantic-goal/goal-seg-dev.mjs score <dev.csv> <baseline.jsonl> [--json out]
+//        the gold metrics (segmentation, act type, ...) of a rules reading against the accepted goals of the dev rows
+//   node tests/benchmark/semantic-goal/goal-seg-dev.mjs classify <dev.csv> <baseline.jsonl> [--show 3] [--out errors.jsonl]
+//        every segmentation error classed by the layout and function words around it (merged by "and", by a new sentence,
+//        a question plus a request, list items, discourse pieces as extra goals, ...), with counts and examples
+import {createHash} from 'node:crypto'
+import {mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs'
+import {join, resolve} from 'node:path'
+import {readCsv, writeCsv} from '../syntax/lib.mjs'
+import {SG_ROOT} from '../../../lib/dataset-paths.mjs'
+import {describe, loadGold, score} from './gold-metrics.mjs'
+import {goldKeys, kindOf} from './gold-set.mjs'
+import {rowKey} from './sample.mjs'
+
+const args = process.argv.slice(2), named = {}, files = []
+for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
+const [mode] = files
+const jsonl = f => readFileSync(resolve(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
+const csvFiles = dir => readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? csvFiles(p) : f.endsWith('.csv') ? [p] : [] })
+
+function select(out) {
+  const skip = goldKeys(), rows = [], seen = new Set()
+  for (const source of ['oasst2', 'wildchat', 'gsm8k']) for (const file of csvFiles(join(SG_ROOT, 'train', source))) {
+    const [header, ...body] = readCsv(readFileSync(file, 'utf8'))
+    for (const cells of body) {
+      const r = Object.fromEntries(header.map((h, i) => [h, cells[i] ?? '']))
+      if (!r.accepted_by || !r.input?.trim()) continue
+      const writer = r.written_by ?? ''
+      if (!(writer.startsWith('codex') || (writer === 'qwen-write' && r.complete === '1'))) continue
+      const key = rowKey(r.context, r.input)
+      if (skip.has(key) || seen.has(key)) continue
+      seen.add(key)
+      let typed = {}; try { typed = r.typed ? JSON.parse(r.typed) : {} } catch {}
+      const goals = Object.keys(r).filter(k => /^goal\d+$/u.test(k) && r[k].trim()).sort((a, b) => Number(a.slice(4)) - Number(b.slice(4))).map(k => typed[k] ?? r[k])
+      if (!goals.length) continue
+      const id = createHash('sha256').update(key).digest('hex').slice(0, 12)
+      rows.push({id, kind: kindOf(r.context, r.input), source, source_id: r.source_id, origin: writer, context: r.context, input: r.input, goals})
+    }
+  }
+  mkdirSync(out, {recursive: true})
+  const width = Math.max(...rows.map(r => r.goals.length))
+  const header = ['id', 'kind', 'source', 'source_id', 'origin', 'context', 'input', ...Array.from({length: width}, (_, i) => `goal${i + 1}`), 'variants']
+  for (const [name, part] of [['dev-a', rows.filter(r => parseInt(r.id[0], 16) < 8)], ['dev-b', rows.filter(r => parseInt(r.id[0], 16) >= 8)]]) {
+    writeFileSync(join(out, name + '.csv'), writeCsv(header, part.map(r => [r.id, r.kind, r.source, r.source_id, r.origin, r.context, r.input, ...Array.from({length: width}, (_, i) => r.goals[i] ?? ''), ''])))
+    writeFileSync(join(out, name + '.rows.jsonl'), part.map(r => JSON.stringify({context: r.context, input: r.input})).join('\n') + '\n')
+    console.log(`${name}: ${part.length} rows, ${part.reduce((n, r) => n + r.goals.length, 0)} goals; ` + Object.entries(Object.groupBy(part, r => r.kind)).map(([k, v]) => `${k} ${v.length}`).join(', '))
+  }
+}
+
+const predsOf = file => { const m = new Map(); for (const r of jsonl(file)) m.set(rowKey(r.context ?? '', r.input), r.goals ?? []); return m }
+
+function runScore(devFile, predFile) {
+  const gold = loadGold(resolve(devFile)), preds = predsOf(predFile)
+  const res = score(gold, r => preds.get(rowKey(r.context, r.input)))
+  const a = res.all, s = a.segmentation
+  console.log(`${devFile}: ${a.turns} turns, ${a.goldGoals} accepted goals, ${a.predGoals} predicted`)
+  console.log(`segmentation P ${s.precision} R ${s.recall} F1 ${s.f1} (missing ${s.missing}, spurious ${s.spurious}, merged ${s.merged}, split ${s.split}); act type ${a.actType.accuracy}%; frame F1 ${a.frameRoles.f1}; exact ${a.exact.goals}%`)
+  for (const [k, v] of Object.entries(res.byKind)) console.log(`  ${k.padEnd(8)} seg P ${v.segmentation.precision} R ${v.segmentation.recall} F1 ${v.segmentation.f1}, goals ${v.goldGoals} -> ${v.predGoals}`)
+  if (named.json) writeFileSync(resolve(named.json), JSON.stringify({dev: devFile, pred: predFile, ...a, byKind: res.byKind}, null, 1) + '\n')
+}
+
+// ---- classify: where a turn's goal count differs, what the text shows at the boundaries
+const AND = /\b(and|also|then|plus|as well)\b/iu
+const QUESTION = /\?/u
+const LIST = /(^|\n)\s*([-*•]|\d+[.)])\s+/u
+const DISCOURSE = /^(hi|hello|hey|thanks|thank you|please|ok|okay|so|well|yes|no|sure|great|cool|wow|oh|hmm|sorry|dear|greetings|good (morning|evening|afternoon))\b/iu
+const sentencesOf = text => text.split(/(?<=[.!?])\s+|\n+/u).map(s => s.trim()).filter(Boolean)
+
+function classify(devFile, predFile) {
+  const gold = loadGold(resolve(devFile)), preds = predsOf(predFile), classes = new Map(), out = []
+  const add = (cls, row, note) => { if (!classes.has(cls)) classes.set(cls, {n: 0, rows: new Set(), ex: []}); const c = classes.get(cls); c.n++; c.rows.add(row.id); if (c.ex.length < Number(named.show ?? 3)) c.ex.push({input: row.input.slice(0, 300), note}); out.push({id: row.id, cls, note}) }
+  let fewer = 0, more = 0, same = 0
+  for (const row of gold) {
+    const g = row.goals.map(x => describe(x.main)).filter(Boolean), p = (preds.get(rowKey(row.context, row.input)) ?? []).map(describe).filter(Boolean)
+    const sents = sentencesOf(row.input), list = LIST.test(row.input), q = QUESTION.test(row.input)
+    const gFam = g.map(x => x.family + ':' + x.type + ':' + x.head), pFam = p.map(x => x.family + ':' + x.type + ':' + x.head)
+    const note = `gold [${gFam.join(', ')}] pred [${pFam.join(', ')}]`
+    if (p.length === g.length) { same++; continue }
+    if (p.length < g.length) {
+      fewer++
+      const gHeads = new Set(g.map(x => x.head)), lost = g.filter(x => !p.some(y => y.head === x.head))
+      const inside = lost.filter(x => p.some(y => y.concepts.has(x.head)))
+      if (!p.length) add('merge: nothing predicted', row, note)
+      else if (list) add('merge: list items read as one goal', row, note)
+      else if (inside.length && sents.length === 1 && AND.test(row.input)) add('merge: two goals joined by and/also/then in one sentence', row, note)
+      else if (inside.length && sents.length === 1) add('merge: second goal kept as a part of the first (one sentence, no and)', row, note)
+      else if (sents.length > p.length) add('merge: a sentence gives no goal (several sentences)', row, note)
+      else if (inside.length) add('merge: other', row, note)
+      else add('fewer goals: head words differ', row, note)
+      void gHeads
+    } else {
+      more++
+      const extra = p.filter(x => !g.some(y => y.head === x.head))
+      const insideGold = extra.filter(x => g.some(y => y.concepts.has(x.head)))
+      if (extra.some(x => x.family === 'social') && sents.some(s => DISCOURSE.test(s))) add('split: discourse or politeness piece as an extra goal', row, note)
+      else if (extra.some(x => x.family === 'attachment') || /```|"/u.test(row.input) && extra.length) add('split: quoted or attached text split off', row, note)
+      else if (list) add('split: list items as separate goals where one goal', row, note)
+      else if (q && p.some(x => x.family === 'request') && insideGold.length && sents.length === 1) add('split: a part of one goal read as its own goal (one sentence)', row, note)
+      else if (insideGold.length && sents.length > 1) add('split: a sentence that is a part of another goal (several sentences)', row, note)
+      else if (insideGold.length) add('split: other part of a gold goal', row, note)
+      else add('more goals: head words differ', row, note)
+    }
+  }
+  console.log(`${gold.length} turns: same count ${same}, fewer predicted ${fewer}, more predicted ${more}`)
+  for (const [cls, c] of [...classes].sort((a, b) => b[1].n - a[1].n)) {
+    console.log(`\n${c.n}  ${cls}`)
+    for (const e of c.ex) console.log(`   - ${JSON.stringify(e.input)}\n     ${e.note}`)
+  }
+  if (named.out) writeFileSync(resolve(named.out), out.map(o => JSON.stringify(o)).join('\n') + '\n')
+}
+
+if (mode === 'select') select(resolve(files[1]))
+else if (mode === 'score') runScore(files[1], files[2])
+else if (mode === 'classify') classify(files[1], files[2])
+else { console.error('usage: goal-seg-dev.mjs select <out> | score <dev.csv> <baseline.jsonl> | classify <dev.csv> <baseline.jsonl>'); process.exit(2) }

@@ -20,6 +20,7 @@
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {LOCAL_DATA} from '../../lib/local-paths.mjs'
+import {stackOn} from './switches.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
 const vals = (wire, key) => wire.slots.filter(([k]) => k === key).map(([, raw]) => JSON.parse(raw))
@@ -46,7 +47,10 @@ export function linkFeatures(ctx, w, site = {}, facts = {}) {
   const {rel, target, host} = site
   const words = ctx.partWords ?? []
   const at = rel ? ctx.first.get(rel.id) ?? -1 : -1
-  const markerLen = rel ? vals(rel, 'marker').join(' ').split(/\s+/u).filter(Boolean).length : 1
+  // segcrash (goal segmentation, 2026-12-09): a repaired linking word ({repaired: {marker, to}}, "put in …") has no
+  // slots of its own; reading them threw and the whole clause was lost
+  const markerText = rel?.repaired && stackOn('segcrash') ? rel.repaired.marker ?? '' : rel ? vals(rel, 'marker').join(' ') : ''
+  const markerLen = rel ? markerText.split(/\s+/u).filter(Boolean).length : 1
   const tFirst = target ? ctx.first.get(target.id) ?? -1 : -1
   const head = standFor(ctx, target)
   const rawHead = target ? (vals(target.type === 'syntax.coordination' ? ctx.byId.get(refs(target, 'conjunct')[0]) ?? target : target, target.type === 'syntax.clause' ? 'verb' : 'head').at(-1) ?? '').split(/\s+/u).at(-1) : ''
