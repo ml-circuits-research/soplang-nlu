@@ -62,8 +62,12 @@ export const BUGS = ['shownreply', 'timevalue', 'standing', 'copulaall', 'verbwo
 //   segmaterial  pasted material: a colon with no space after it ("Rewrite in English:Dear …", "code :import os"),
 //                blocks of code found line by line and joined, a long text before a short closing instruction line
 //   segoptions   answer options labelled with letters ("A. …", "b) …") are a list like numbered ones
+// Defaults after the measurement (2026-12-09, results page): all on except segfragment. With segfragment off: gold
+// segmentation F1 47.4 -> 47.6; 3 fresh draws (736 distinct rows, 15 differ) 16 -> 29 goals accepted among the differing
+// goals, rows 8 better / 2 worse (p 0.11). segfragment alone: gold 47.4 -> 47.3 (5 more goals, none in the gold), judged
+// accepted 10 -> 10 (its new goals are single goals by the judge's goal verdict, 13 rows / 1, but most fail on a wire).
 export const SEG = ['segfragment', 'segreaction', 'segcrash', 'segmaterial', 'segoptions']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, false]))}
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true

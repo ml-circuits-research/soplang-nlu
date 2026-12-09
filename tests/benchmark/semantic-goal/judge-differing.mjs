@@ -26,13 +26,23 @@ const jsonl = f => readFileSync(resolve(f), 'utf8').split('\n').filter(Boolean).
 const core = s => { try { return goalCore(s) } catch { return null } }
 const rowKey = r => JSON.stringify([r.context ?? '', r.input])
 
+// --links ignore (compare only; 2026-12-09, goal segmentation): a goal differs only when its own wires differ, not when
+// only its given/depends links changed (a new statement before a request adds a given link to the request; judging
+// that request again measured the judge's variance, not the change)
+const ownCore = sop => {
+  let wires
+  try { wires = parseGoalCircuit(sop) } catch { return core(sop) }
+  const own = new Set(ownIds(wires))
+  return JSON.stringify(wires.filter(w => own.has(w.id)).map(w => [w.id, w.type, w.slots.filter(([k]) => k !== 'given' && k !== 'depends')]))
+}
 /** Per row of A: the goals of A not in B and of B not in A (by core). */
 function differing(aFile, bFile) {
   const b = new Map(jsonl(bFile).map(r => [rowKey(r), r])), out = []
+  const key = named.links === 'ignore' ? ownCore : core
   for (const ra of jsonl(aFile)) {
     const rb = b.get(rowKey(ra))
     if (!rb) continue
-    const ca = new Map(ra.goals.map(s => [core(s) ?? s, s])), cb = new Map(rb.goals.map(s => [core(s) ?? s, s]))
+    const ca = new Map(ra.goals.map(s => [key(s) ?? s, s])), cb = new Map(rb.goals.map(s => [key(s) ?? s, s]))
     const onlyA = [...ca].filter(([c]) => !cb.has(c)).map(([, s]) => s), onlyB = [...cb].filter(([c]) => !ca.has(c)).map(([, s]) => s)
     if (onlyA.length || onlyB.length) out.push({context: ra.context ?? '', input: ra.input, onlyA, onlyB})
   }
@@ -170,7 +180,10 @@ if (mode === 'compare') {
   const [, aFile, bFile] = files
   const finals = finalGoals(RULES_NAME)
   const verdict = (d, sop) => { const e = finals.get(JSON.stringify([d.context, d.input, core(sop)])); return e ? e.final.verdict : 'unjudged' }
-  const t = {rows: 0, goalsA: 0, goalsB: 0, acceptedA: 0, acceptedB: 0, open: 0, better: 0, worse: 0}
+  // rejectedA/B and betterNet/worseNet/pNet (2026-12-09, goal segmentation): a row's score is its accepted minus its
+  // rejected differing goals, so a version that drops wrong goals (a pasted text read as statements) is not counted
+  // only by what it adds
+  const t = {rows: 0, goalsA: 0, goalsB: 0, acceptedA: 0, acceptedB: 0, rejectedA: 0, rejectedB: 0, open: 0, better: 0, worse: 0, betterNet: 0, worseNet: 0}
   const examples = []
   for (const d of differing(aFile, bFile)) {
     t.rows++
@@ -180,14 +193,21 @@ if (mode === 'compare') {
     const a = va.filter(v => v === 'accepted').length, b = vb.filter(v => v === 'accepted').length
     t.acceptedA += a; t.acceptedB += b
     if (b > a) t.better++; if (a > b) t.worse++
+    const ra = va.filter(v => v === 'rejected').length, rb = vb.filter(v => v === 'rejected').length
+    t.rejectedA += ra; t.rejectedB += rb
+    if (b - rb > a - ra) t.betterNet++; if (a - ra > b - rb) t.worseNet++
     examples.push({input: d.input.slice(0, 200), A: d.onlyA.map((s, i) => `[${va[i]}] ${s}`), B: d.onlyB.map((s, i) => `[${vb[i]}] ${s}`), net: b - a})
   }
   // two-sided exact sign test over the rows that changed
-  const n = t.better + t.worse, k = Math.min(t.better, t.worse)
-  let p = 0
-  for (let i = 0; i <= k; i++) { let c = 1; for (let j = 0; j < i; j++) c = c * (n - j) / (j + 1); p += c / 2 ** n }
-  t.p = n ? Math.min(1, 2 * p) : 1
+  const sign = (up, down) => {
+    const n = up + down, k = Math.min(up, down)
+    let p = 0
+    for (let i = 0; i <= k; i++) { let c = 1; for (let j = 0; j < i; j++) c = c * (n - j) / (j + 1); p += c / 2 ** n }
+    return n ? Math.min(1, 2 * p) : 1
+  }
+  t.p = sign(t.better, t.worse)
+  t.pNet = sign(t.betterNet, t.worseNet)
   console.log(JSON.stringify(t))
   const show = Number(named.show ?? 0)
-  for (const e of examples.filter(e => e.net).slice(0, show)) console.log('\n' + JSON.stringify(e, null, 1))
+  for (const e of examples.filter(e => e.net || named.all === 'yes').slice(0, show)) console.log('\n' + JSON.stringify(e, null, 1))
 }
