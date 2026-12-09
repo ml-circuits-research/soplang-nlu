@@ -89,11 +89,11 @@ export const SEG2 = ['segcoord', 'segfacts', 'segif']
 //               modality=necessity; before: concept="need")
 //   headphrasal a linking word right after a phrasal verb's particle joins it ("come up with": "come-up-with"), what it
 //               links becomes the theme (before: "come-up" and a linked role)
-// Defaults after the measurement (2026-12-09, results page): headphrasal on; headthanks off (the goal checker reports
-// "thanks" for the words "thank you" as an invented word: it would make a checked seed row invalid); headwrap off (dev-b
-// down, act types against form.md).
+// Defaults after the measurement (2026-12-09, results page): headphrasal and headthanks on (headthanks since the goal
+// checker accepts a head word that is an inflected or derived form of a said word: "thanks" for "thank you");
+// headwrap off (dev-b down, act types against form.md).
 export const HEADS = ['headthanks', 'headwrap', 'headphrasal']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b === 'headphrasal']))}
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
