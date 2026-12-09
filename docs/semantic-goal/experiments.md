@@ -92,6 +92,14 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 - **Review points:** typeabsolute is on although the gold did not move (only dev-b and 4/0 rows). typemarker looks
   worse when counted by accepted goals because that run's judge accepted marker lines as goals.
 
+### 2026-12-09 — Learned goal segmentation and type (switches `goalsplit`, `goaltype`)
+
+- **How:** logistic models at the rules' cut/join points and type choices; decision-flip labels from 8,366 judged
+  train rows; dev-b, gold aggregate, 3 fresh draws (seeds 327186784, 773342610, 203906494) judged by `judge-devin`.
+- **Result:** program measures up (gold seg F1 49.2 → 50.0), judged flexible 310 → 99 accepted, rows 8/93.
+- **Decision:** both off. [Results](../results/2026-12-09-learned-goal-split-type/README.md)
+- **Review points:** flip labels against label goal counts reward dropping reactions the labels lack.
+
 ### 2026-12-09 — Bug: cycles in goal circuits made goalCore loop
 
 - **Found by:** the paired test of the 2026-12-08 draw (seed 126595970): 2 rows ("You are an international trade
@@ -107,7 +115,7 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
   with the reason logged (`reaches()`, count `cycleCandidatesExcluded`). goalCore now keeps the path while it sorts, so
   any link back ends in `^`. The desire's back link stays, as form.md asks.
 - **Test:** `tests/goal-cycles.test.mjs`. The 2 rows now give 27 circuits, all valid for goalCore; the second cycle (the
-  wish) was always written, only goalCore failed on it.
+  wish) was always written, only goalCore failed on it. Gold seg F1 49.2 → 49.3 after the fix.
 
 ### 2026-12-09 — Head words (switch group `heads`)
 
