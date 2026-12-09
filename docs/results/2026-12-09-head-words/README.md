@@ -37,7 +37,7 @@ So those labels were left as they are, and no rule was changed for them.
 
 | Switch | What it does | Default |
 | --- | --- | --- |
-| headthanks | "thank you" is `concept="thanks"` (form.md: a word that exists only in the plural keeps its form); `agent=user recipient=assistant` stay | on |
+| headthanks | "thank you" is `concept="thanks"` (form.md: a word that exists only in the plural keeps its form); `agent=user recipient=assistant` stay | off: the goal checker reports "thanks" as an invented word when the input says "thank you" |
 | headphrasal | A linking word right after a phrasal verb's particle joins the verb, and what it links becomes the theme: "come up with a title" gives `concept="come-up-with" theme=…` (settled case 3) | on |
 | headwrap | Wrapper rows marked `switch=headwrap` in `webmeet-dataset/lexicon/en.goal/wrappers.sop`. "need to" (only when "need" has no object of its own) gives `modality=necessity`. "wonder if/…" and "I mean …" also count. The clause inside becomes the goal. | off |
 
@@ -45,17 +45,17 @@ So those labels were left as they are, and no rule was changed for them.
 
 | Measure | before | headthanks | headphrasal | headwrap | defaults after |
 | --- | --- | --- | --- | --- | --- |
-| dev-a segmentation F1 | 67.3 | 68.3 | 67.4 | 67.5 | 68.4 |
-| dev-b segmentation F1 | 62.3 | 62.8 | 62.2 | 62.1 | 62.7 |
-| gold segmentation F1 | 47.6 | 47.7 | 47.8 | 47.7 | 47.9 |
-| gold frame-role F1 | 58.4 | 58.4 | 58.8 | 58.1 | 58.7 |
-| gold exact goals | 6.9% | 6.8% | 6.8% | 6.9% | 6.7% |
-| gold act type | 83.5% | 83.6% | 83.6% | 83.6% | 83.7% |
+| dev-a segmentation F1 | 67.3 | 68.3 | 67.4 | 67.5 | 67.4 |
+| dev-b segmentation F1 | 62.3 | 62.8 | 62.2 | 62.1 | 62.2 |
+| gold segmentation F1 | 47.6 | 47.7 | 47.8 | 47.7 | 47.8 |
+| gold frame-role F1 | 58.4 | 58.4 | 58.8 | 58.1 | 58.8 |
+| gold exact goals | 6.9% | 6.8% | 6.8% | 6.9% | 6.8% |
+| gold act type | 83.5% | 83.6% | 83.6% | 83.6% | 83.6% |
 | fresh draws: rows changed | | 2 | 33 | 30 | |
 | judged accepted among differing goals (links ignored) | | 2 -> 2 | 1 -> 3 | 4 -> 3 | |
 | judged rows better / worse (links ignored) | | 0 / 0 | 2 / 0 | 0 / 1 | |
 
-**Exact goals fall** (6.9% -> 6.7%, two gold goals) while the head-word pairing and the frame roles improve. One loss is a "thank you" goal: with the roles kept, it no longer equals its gold goal exactly. A first version of headthanks dropped the agent and recipient, as in the form.md example. It kept exact goals at 7.0%, but the judge rejected one of its two goals ("the thanking agent is user"). The second version keeps the roles, and the judge accepts both.
+**Exact goals fall** by one gold goal (6.9% -> 6.8%) with headphrasal, while the head-word pairing and the frame roles improve. headthanks alone also loses one exact goal: with the roles kept, it no longer equals its gold goal exactly. A first version of headthanks dropped the agent and recipient, as in the form.md example. It kept exact goals at 7.0%, but the judge rejected one of its two goals ("the thanking agent is user"). The second version keeps the roles, and the judge accepts both. It still stays off: the goal checker (`validateGoals`) reports "thanks" as an invented word when the input says "thank you", which makes seed row 20 ("Great, thank you!") fail the check. The 17 dev-a labels that write "thanks" for "thank you" fail it too. The owner should decide whether the checker accepts "thanks" for "thank you" or the convention stays "thank".
 
 **headwrap** helps dev-a and hurts dev-b. On the gold it lowers frame-role F1. On the draws it changes act types: "i need to prepare a tender" goes from desire to task, against form.md, where the user's "need" for their own action is a desire. It stays off.
 
@@ -71,6 +71,7 @@ So those labels were left as they are, and no rule was changed for them.
 
 | Item | Note |
 | --- | --- |
+| "thanks" for "thank you" | Checker and labels disagree; headthanks is ready behind its switch once decided. |
 | Labels without a concept | 76 dev-a pairs follow no settled case; the dataset should be corrected to case 27 (this also lowers the dev scores of rules that follow it). |
 | Verbs with a linking word but no particle | "look for", "expand on", "stand for": the labels join them, form.md does not say. Needs an owner decision before a rule. |
 | Framing verbs | "need to", "wonder if": the labels disagree among themselves and the act type changes; decide the convention first. |
