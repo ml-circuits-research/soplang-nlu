@@ -6,7 +6,7 @@
 //        -> <dir>/items.jsonl (the differing goals not judged yet), <dir>/requests.jsonl (one chat request per call)
 //   pworker job batch --model judge --kind goal-judge --in <dir>/requests.jsonl --out <dir>/answers.jsonl --purpose semantic-goal-judge
 //   node tests/benchmark/semantic-goal/judge-differing.mjs store <dir> <run name>     (answers -> verdict store)
-//   node tests/benchmark/semantic-goal/judge-differing.mjs compare <A baseline.jsonl> <B baseline.jsonl> [--show 5]
+//   node tests/benchmark/semantic-goal/judge-differing.mjs compare <A baseline.jsonl> <B baseline.jsonl> [--show 5] [--level flexible]
 // A goal differs when its core (goalCore) is in one version of a row and not in the other. compare: goals accepted only
 // in A's differing goals and only in B's; per row the net change (accepted in B's minus in A's); a two-sided exact sign
 // test over the rows whose net change is not zero.
@@ -16,6 +16,7 @@ import {checkComplete, goalCore, parseGoalCircuit} from '../../../lib/semantic-g
 import {messagesOf} from '../../../lib/goal-session.mjs'
 import {LOCAL_JUDGE, appendJudged, finalGoals, goalKey, goalRecord, readJudged} from './judged-store.mjs'
 import {judgeRules} from './judge-rules.mjs'
+import {levelOf} from './levels.mjs'
 import {engineLabel, mergeEngines} from '../llm-engine.mjs'
 
 const args = process.argv.slice(2), named = {}, files = []
@@ -179,7 +180,15 @@ if (mode === 'store') {
 if (mode === 'compare') {
   const [, aFile, bFile] = files
   const finals = finalGoals(RULES_NAME)
-  const verdict = (d, sop) => { const e = finals.get(JSON.stringify([d.context, d.input, core(sop)])); return e ? e.final.verdict : 'unjudged' }
+  // --level flexible|normal (2026-12-09, goal types): a goal counts as accepted when the judge's per-wire verdicts put it
+  // at that level or above (levels.mjs), rejected otherwise; default: the judge's whole verdict (perfect)
+  const ORDER = {perfect: 3, normal: 2, flexible: 1, below: 0}
+  const verdict = (d, sop) => {
+    const e = finals.get(JSON.stringify([d.context, d.input, core(sop)]))
+    if (!e) return 'unjudged'
+    if (!named.level || named.level === 'perfect' || !['accepted', 'rejected'].includes(e.final.verdict)) return e.final.verdict
+    return ORDER[levelOf(e.final).level] >= ORDER[named.level] ? 'accepted' : 'rejected'
+  }
   // rejectedA/B and betterNet/worseNet/pNet (2026-12-09, goal segmentation): a row's score is its accepted minus its
   // rejected differing goals, so a version that drops wrong goals (a pasted text read as statements) is not counted
   // only by what it adds

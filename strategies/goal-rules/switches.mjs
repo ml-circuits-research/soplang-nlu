@@ -109,7 +109,12 @@ export const HEADS = ['headthanks', 'headwrap', 'headphrasal']
 //   typewishrule  a wish whose wanted clause has a thing as its doer ("I want it to have few spoilers") is a constraint
 //   typerole      "Pretend you are an expert" beside another request is a constraint (a role given to the addressee)
 export const TYPES = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typebe', 'typerulemain', 'typefiller', 'typemarker', 'typewishrule', 'typerole']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, false]))}
+// Defaults after the measurement (2026-12-09, results page): typeasks, typething, typewish, typeabsolute and typemarker
+// on (gold segmentation F1 47.9 -> 48.9 with these, goal type agreement up; 3 fresh draws judged on the differing goals,
+// rows better / worse at the flexible level, accepted minus rejected: 41 / 12 for all ten); typebe, typerole, typefiller
+// changed 0-1 fresh rows (no evidence), typerulemain lowered the gold type agreement, typewishrule lost 2 rows / 0.
+const TYPES_ON = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typemarker']
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)]))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true

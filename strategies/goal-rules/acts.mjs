@@ -122,7 +122,7 @@ export function actOf(memory, text, unit, kind, firstOfTurn) {
       // typewish (2026-12-09, docs/results/2026-12-09-goal-types): "would like" (wish=conditional, verbs.sop) is a wish
       // like "want": "I would like to learn French" is a desire, "I would like a tea" / "I'd like you to summarize it"
       // the request said as a wish; before, a task with concept="like".
-      if (type === 'desire' || type === 'preference' && unit.flags?.wish_verb && unit.mood === 'request' && stackOn('typewish')) wish(memory, unit, n, kind, out)
+      if (type === 'desire' || type === 'preference' && unit.flags?.wish_verb && unit.mood === 'request' && one(tables.verbs.get(n.concept) ?? {attrs: {}}, 'wish') === 'conditional' && stackOn('typewish')) wish(memory, unit, n, kind, out)
       else if (type === 'preference' && (n.concept === 'prefer' || unit.mood === 'statement' && !n.modality)) out.kind = 'preference'
       else if (type === 'correction' && n.tense === 'past' && previous) out.kind = 'correction'
       else if (type === 'declaration' && unit.mood === 'statement' && n.tense === 'present' && !n.aspect && !n.modality && n.polarity !== 'negative') out.kind = 'declaration'
