@@ -43,10 +43,10 @@ function trainType(data) {
   return round(W)
 }
 const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : null
-function measureSeg(W, test) {
+function measureSeg(W, test, min = 0.5) {
   const by = {}, all = {n: 0, rule: 0, model: 0, gain: 0, changed: 0}
   for (const r of test) {
-    const p = segProb(r.features, W), cut = r.rule ? p >= 0.5 : p >= 0.5
+    const p = segProb(r.features, W), cut = r.rule ? !(1 - p >= min) : p >= min
     const b = by[r.point] ??= {n: 0, rule: 0, model: 0, changed: 0}
     for (const x of [b, all]) { x.n++; if (r.rule === r.label) x.rule++; if (cut === r.label) x.model++; if (cut !== r.rule) x.changed++ }
     if (cut !== r.rule) all.gain += r.label === cut ? Math.abs(r.delta) : -Math.abs(r.delta)
@@ -54,10 +54,11 @@ function measureSeg(W, test) {
   return {decisions: all.n, rule: pct(all.rule, all.n), model: pct(all.model, all.n), changed: all.changed, scoreGain: all.gain,
     byPoint: Object.fromEntries(Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([k, x]) => [k, {n: x.n, rule: pct(x.rule, x.n), model: pct(x.model, x.n), changed: x.changed}]))}
 }
-function measureType(W, test) {
+function measureType(W, test, margin = 0) {
   const by = {}, all = {n: 0, rule: 0, model: 0, changed: 0}
   for (const r of test) {
-    const s = scoreTypes(r.features, r.types, W), best = s.reduce((a, b) => b.p > a.p ? b : a).type
+    const s = scoreTypes(r.features, r.types, W), top = s.reduce((a, b) => b.p > a.p ? b : a), pr = s.find(x => x.type === r.rule)?.p ?? 0
+    const best = top.p - pr >= margin ? top.type : r.rule
     const b = by[r.rule] ??= {n: 0, rule: 0, model: 0, changed: 0}
     for (const x of [b, all]) { x.n++; if (r.rule === r.label) x.rule++; if (best === r.label) x.model++; if (best !== r.rule) x.changed++ }
   }
@@ -65,11 +66,21 @@ function measureType(W, test) {
     byRule: Object.fromEntries(Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([k, x]) => [k, {n: x.n, rule: pct(x.rule, x.n), model: pct(x.model, x.n), changed: x.changed}]))}
 }
 
-const seg = rows.filter(r => r.task === 'seg'), type = rows.filter(r => r.task === 'type' && r.types.includes(r.label))
+const seg = rows.filter(r => r.task === 'seg'), type = rows.filter(r => (r.task === 'type' || r.task === 'inner') && r.types.includes(r.label))
+const goalOnly = type.filter(r => r.task === 'type'), innerOnly = type.filter(r => r.task === 'inner')
 const report = {data: dataFiles, settings: {EPOCHS, LR, L2, MIN_COUNT}, seg: {rows: seg.length, ruleRight: seg.filter(r => r.rule === r.label).length},
   type: {rows: type.length, ruleRight: type.filter(r => r.rule === r.label).length}}
-report.seg.heldout = measureSeg(trainSeg(seg.filter(r => !held(r))), seg.filter(held))
-report.type.heldout = measureType(trainType(type.filter(r => !held(r))), type.filter(held))
+const Ws = trainSeg(seg.filter(r => !held(r)))
+report.seg.heldout = measureSeg(Ws, seg.filter(held))
+report.seg.byMin = Object.fromEntries([0.5, 0.6, 0.7, 0.8, 0.9].map(m => [m, (({decisions, rule, model, changed, scoreGain}) => ({decisions, rule, model, changed, scoreGain}))(measureSeg(Ws, seg.filter(held), m))]))
+console.log('seg by min', JSON.stringify(report.seg.byMin))
+const Wt = trainType(type.filter(r => !held(r)))
+report.type.heldout = measureType(Wt, goalOnly.filter(held))
+report.type.heldoutInner = measureType(Wt, innerOnly.filter(held))
+console.log('inner type held out', JSON.stringify(report.type.heldoutInner))
+const brief = ({decisions, rule, model, changed}) => ({decisions, rule, model, changed})
+report.type.byMargin = Object.fromEntries([0, 0.2, 0.4, 0.6].map(m => [m, {goal: brief(measureType(Wt, goalOnly.filter(held), m)), inner: brief(measureType(Wt, innerOnly.filter(held), m))}]))
+console.log('type by margin', JSON.stringify(report.type.byMargin))
 console.log('seg held out', JSON.stringify(report.seg.heldout))
 console.log('type held out', JSON.stringify(report.type.heldout))
 const model = {made: new Date().toISOString(), data: dataFiles, settings: report.settings, seg: trainSeg(seg), type: trainType(type)}

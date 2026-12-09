@@ -13,6 +13,7 @@ import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {createGoalSession, readerMessagesOf} from '../../lib/goal-session.mjs'
 import {describe, flexSame, loadGold, match} from '../../tests/benchmark/semantic-goal/gold-metrics.mjs'
+import {parseGoalCircuit} from '../../lib/semantic-goal.mjs'
 import {stackOn} from './switches.mjs'
 import {goalRules} from './index.mjs'
 import {setFlip} from './goalscore.mjs'
@@ -72,15 +73,23 @@ for (const [k, row] of gold.entries()) {
     lines.push(JSON.stringify({task: 'seg', id: row.id, point: d.point, features: d.features, rule: d.rule, label: delta > 0 ? !d.rule : d.rule, delta}))
   }
   const heads = g.flatMap(x => x.alts.slice(0, 1)).map(a => ({head: a.head, type: a.type}))
+  // inner wires of the accepted goals by their concept (or names): the types they have
+  const inner = []
+  for (const x of row.goals) { let ws = []; try { ws = parseGoalCircuit(x.main) } catch {}
+    for (const w of ws.slice(1)) {
+      const val = k => w.slots.filter(([q]) => q === k).map(([, r]) => { try { return String(JSON.parse(r)).toLowerCase() } catch { return r.toLowerCase() } })
+      const head = val('concept')[0] ?? val('name').join('_')
+      if (head) inner.push({head, type: w.type.replace('semantic-goal.', '')})
+    } }
   for (const d of base.type) {
     stats.type++
-    const same = heads.filter(h => h.head && h.head === d.head)
+    const same = (d.inner ? inner : heads).filter(h => h.head && h.head === d.head)
     if (!same.length) continue
     let label = same.some(h => sameType(h.type, d.rule)) ? d.rule : same.map(h => h.type).find(t => d.types.includes(t))
     if (!label) continue
     stats.typeLabelled++
     if (label !== d.rule) stats.typeChange++
-    lines.push(JSON.stringify({task: 'type', id: row.id, types: d.types, features: d.features, rule: d.rule, label}))
+    lines.push(JSON.stringify({task: d.inner ? 'inner' : 'type', id: row.id, types: d.types, features: d.features, rule: d.rule, label}))
   }
   if (stats.rows % 500 === 0) console.error(JSON.stringify(stats))
 }

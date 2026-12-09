@@ -14,7 +14,7 @@ import {nodesOf} from './references.mjs'
 import {actOf, STATEMENT_KINDS} from './acts.mjs'
 import {applySessionRules} from './session-rules.mjs'
 import {stackOn} from './switches.mjs'
-import {nodeFeatures, pieceFeatures, segDecide, typeDecide} from './goalscore.mjs'
+import {innerTypeDecide, nodeFeatures, pieceFeatures, segDecide, typeDecide} from './goalscore.mjs'
 
 /** The features of a goal decision of pass 3 (goalscore.mjs): the piece, the unit, its node, its place in the text and
  * the session. */
@@ -109,7 +109,7 @@ function exclamation(unit) {
 const DELIVERED = new Set(['theme', 'either'])
 const keepsTense = mood =>tables.moods.some(r => one(r, 'mood') === mood && one(r, 'tense') === 'yes')
 
-function typeNodes(goal) {
+function typeNodes(goal, memory = null) {
   const {node: root, kind} = goal
   root.type ??= kind
   if (root.kind === 'event' && !keepsTense(goal.mood)) root.tense = null
@@ -126,10 +126,18 @@ function typeNodes(goal) {
       if (c.kind === 'attachment') c.type = 'attachment'
       else if (c.kind === 'ref') c.type = 'query'   // an undecided reference: find it
       else if (c.kind === 'event') {
+        if (!c.type && memory) {
+          // the learned type scorer (goalscore.mjs, switch goaltype) at an action inside a goal
+          const rule = key === 'condition' ? 'query' : kind === 'expressive' || STATEMENT_KINDS.has(kind) ? 'info' : statedInside(c, kind) ?? (kind === 'task' ? partKind : kind)
+          c.type = innerTypeDecide(memory, {node: c, key, owner: n, goal, goalKind: kind, rule})
+        }
         c.type ??= key === 'condition' ? 'query' : kind === 'expressive' || STATEMENT_KINDS.has(kind) ? 'info' : statedInside(c, kind) ?? (kind === 'task' ? partKind : kind)
         // A finite clause inside a request keeps its tense: it states or asks a fact ("tell me how the room felt").
         if (key === 'condition' || !inheritedTense && !c.finite) c.tense = null
-      } else c.type ??= thingType(c, c.sign === 'bare' ? ownerKind : partKind)   // a bare noun in a request stays a thing to find
+      } else {
+        if (!c.type && memory) c.type = innerTypeDecide(memory, {node: c, key, owner: n, goal, goalKind: kind, rule: thingType(c, c.sign === 'bare' ? ownerKind : partKind)})
+        c.type ??= thingType(c, c.sign === 'bare' ? ownerKind : partKind)   // a bare noun in a request stays a thing to find
+      }
       // The things of an action take their type from that action's wire (a thing of a stated fact inside a request is
       // told, not made); the things of a thing from the action above it; the things of a condition are supposed, as
       // in a statement ("if he got it all in 20 dollar bills").
@@ -210,7 +218,7 @@ export function typeAndLink(memory, text) {
     applySessionRules(memory, text, goal)
     if (text.role !== 'request') root.speaker = text.role === 'response' ? 'assistant' : 'system'
     if (act.desire) { act.desire.home = goal; act.desire.isDesire = true }
-    typeNodes(goal)
+    typeNodes(goal, memory)
     // Fix 5 (step 3): a reaction said just before a request in the same sentence ("Ok, how long does it last?") is a
     // wire of the request, linked by given, not a goal of its own.
     const before = goals.at(-1)

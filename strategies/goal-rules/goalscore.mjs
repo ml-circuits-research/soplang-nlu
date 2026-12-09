@@ -26,7 +26,8 @@
 // only), weights in one JSON file of local data, scored in microseconds.
 //   SOP_GOAL_GOALSCORE_MODEL  the weights (default <local-data>/goal-rules/goalscore/model.json)
 //   SOP_GOAL_GOALSCORE_LOG=on keep every decision with its features in memory.segLog / memory.typeLog (training data)
-//   SOP_GOAL_SEGMIN           the probability of the other choice needed to leave the rules' choice (default 0.5)
+//   SOP_GOAL_SEGMIN           the probability of the other choice needed to leave the rules' choice (default: the model's
+//                             margins.seg, else 0.5); SOP_GOAL_TYPEMARGIN, SOP_GOAL_INNERMARGIN: see typeDecide
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {LOCAL_DATA} from '../../lib/local-paths.mjs'
@@ -129,7 +130,7 @@ export function segDecide(memory, point, feats, ruleCut) {
   if (flipAt === i) cut = !ruleCut
   else if (stackOn('goalsplit')) {
     p = segProb(features)
-    const min = Number(process.env.SOP_GOAL_SEGMIN ?? 0.5)
+    const min = Number(process.env.SOP_GOAL_SEGMIN ?? loadModel()?.margins?.seg ?? 0.5)
     if (p !== null) cut = ruleCut ? !(1 - p >= min) : p >= min
     memory.stats.goalsplit ??= {kept: 0, changed: 0}
     memory.stats.goalsplit[cut === ruleCut ? 'kept' : 'changed']++
@@ -139,6 +140,10 @@ export function segDecide(memory, point, feats, ruleCut) {
 }
 
 // ---- goal type
+// The scorer leaves the rules' type only when its best type is more probable than the rules' type by this margin
+// (SOP_GOAL_TYPEMARGIN for goal wires, SOP_GOAL_INNERMARGIN for inner wires; the model file may set its own defaults).
+const typeMargin = () => Number(process.env.SOP_GOAL_TYPEMARGIN ?? loadModel()?.margins?.type ?? 0)
+const innerMargin = () => Number(process.env.SOP_GOAL_INNERMARGIN ?? loadModel()?.margins?.inner ?? 0)
 const ALLOWED = {request: ['task', 'query', 'constraint'], question: ['query', 'task'], statement: ['info', 'profile', 'opinion', 'intention', 'constraint'],
   fragment: ['query', 'info']}
 /** The types the tables allow for a goal of this mood whose rules type is kind, or null (no choice). */
@@ -166,13 +171,41 @@ export function typeDecide(memory, {unit, root, kind, feats, head}) {
   if (stackOn('goaltype')) {
     scores = scoreTypes(features, types)
     if (scores) {
-      const best = scores.reduce((a, b) => b.p > a.p ? b : a)
-      const min = Number(process.env.SOP_GOAL_TYPEMIN ?? 0)
-      if (best.p >= min) chosen = best.type
+      const best = scores.reduce((a, b) => b.p > a.p ? b : a), pRule = scores.find(x => x.type === kind)?.p ?? 0
+      if (best.p - pRule >= typeMargin()) chosen = best.type
       memory.stats.goaltype ??= {kept: 0, changed: 0}
       memory.stats.goaltype[chosen === kind ? 'kept' : 'changed']++
     }
   }
   if (logging()) (memory.typeLog ??= []).push({types, features, rule: kind, chosen, head, turn: (memory.turns?.length ?? 1) - 1})
+  return chosen
+}
+
+// ---- the type of a wire inside a goal (switch goaltype): a thing known or new (query or info), or made by the task;
+// an action inside a request done (task), stated (info) or asked (query). The thing table (decisions.sop) allows these.
+export function innerAllowed(kind, rule) {
+  if (kind === 'thing') return rule === 'task' ? ['task', 'query', 'info'] : ['query', 'info'].includes(rule) ? ['query', 'info'] : null
+  if (kind === 'event') return ['task', 'info', 'query'].includes(rule) ? ['task', 'info', 'query'] : null
+  return null
+}
+/** The type of an inner wire: the rules' type (rule), or the scorer's choice among innerAllowed. */
+export function innerTypeDecide(memory, {node: n, key, owner, goal, goalKind, rule}) {
+  const types = innerAllowed(n.kind, rule)
+  if (!types) return rule
+  const feats = ['inner', 'key=' + key, 'owner=' + (owner?.kind ?? 'none'), 'ownerType=' + (owner?.type ?? 'none'), 'goal=' + goalKind, ...nodeFeatures(n),
+    ...(n.target || n.copiedFrom ? ['bound'] : []), ...(n.kind === 'ref' ? ['ref=' + (n.refKind ?? '')] : []),
+    ...pieceFeatures(goal?.unit?.part?.text ?? '').filter(f => !f.startsWith('fw='))]
+  const features = typeFeatureList(feats, rule).map(f => 'i:' + f)
+  let chosen = rule
+  if (stackOn('goaltype')) {
+    const scores = scoreTypes(features, types)
+    if (scores) {
+      const best = scores.reduce((a, b) => b.p > a.p ? b : a), pRule = scores.find(x => x.type === rule)?.p ?? 0
+      if (best.p - pRule >= innerMargin()) chosen = best.type
+      memory.stats.goaltypeInner ??= {kept: 0, changed: 0}
+      memory.stats.goaltypeInner[chosen === rule ? 'kept' : 'changed']++
+    }
+  }
+  if (logging()) (memory.typeLog ??= []).push({inner: true, types, features, rule, chosen, head: lower(n.concept ?? '') || (n.names ?? []).map(x => lower(String(x))).join('_'), turn: (memory.turns?.length ?? 1) - 1})
   return chosen
 }
