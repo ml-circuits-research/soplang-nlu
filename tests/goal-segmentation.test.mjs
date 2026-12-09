@@ -100,7 +100,7 @@ test("thanks tied to the request after it is a goal of its own", async () => {
   const on = await withSwitch("on", () => goals("Thank you, can you provide more information?"))
   assert.equal(off.length, 1)
   assert.equal(on.length, 2)
-  assert.match(on[0], /semantic-goal\.expressive concept="thank"/u)
+  assert.match(on[0], /semantic-goal\.expressive concept="thanks?"/u)
 })
 
 // Step 2 (switches segcoord, segfacts, group goalseg2): several goals inside one sentence.
