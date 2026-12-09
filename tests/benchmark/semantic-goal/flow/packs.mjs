@@ -101,7 +101,7 @@ cause is one of: ${CAUSES.join(', ')}.
 Examples, for one goal with wires g1 q1 q2: "g1 ok q1 reference q2 ok GOAL ok"; for two goals with wires g1 i1 and g1: "g1 type i1 ok GOAL ok | g1 ok GOAL none".
 `,
   rewrite: `
-Correct each circuit by itself, using the findings. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys, each corrected circuit as a string with its wires joined by \\n; optionally the key "absorbed" with the content words you left out on purpose, per goal number. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
+Correct each circuit by itself, using the findings. Answer with ONE line holding one JSON object, and nothing else (no prose, no code fences): the goal numbers as keys (the numbers of the "--- goal N" headers of this input: every input starts again at goal 1), each corrected circuit as a string with its wires joined by \\n; optionally the key "absorbed" with the content words you left out on purpose, per goal number. Example: {"1": "@g1 semantic-goal.task concept=\\"write\\" agent=assistant theme=$t1\\n@t1 semantic-goal.task concept=\\"poem\\""}
 `,
   where: `
 Answer with exactly one line:
