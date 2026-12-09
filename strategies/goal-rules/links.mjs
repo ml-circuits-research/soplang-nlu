@@ -41,16 +41,38 @@ export function expand(value) {
   return r ? [r] : []
 }
 
-function kindOf(unit, sameTextStatements, earlierRequest = false) {
+function kindOf(unit, sameTextStatements, earlierRequest = false, text = null) {
   if (unit.kind === 'attachment') return 'attachment'
   if (unit.kind === 'expressive') return 'expressive'
   // A known thing said alone ("the Jan the 19th please") asks for it; among statements of the same text it is told.
-  if (unit.kind === 'thing') return unit.question || unit.node.sign === 'known' && !sameTextStatements ? 'query' : 'info'
+  // typething (2026-12-09, docs/results/2026-12-09-goal-types): a thing that is the whole request text ("Python code
+  // for a rotating square", "best hiking trails near Denver") asks for it too, whatever its article.
+  if (unit.kind === 'thing') return unit.question || unit.node.sign === 'known' && !sameTextStatements || stackOn('typething') && text && thingAlone(text, unit) ? 'query' : 'info'
   // first_request: the first request of the text, whose verb is no verb of rules (verbs.sop rule=yes): the main request.
   const ruleVerb = one(tables.verbs.get(unit.node?.concept ?? '') ?? {attrs: {}}, 'rule') === 'yes'
   const facts = {...unit.flags, same_text_statements: sameTextStatements, first_request: !earlierRequest && !ruleVerb}
   const row = tables.kinds.find(r => one(r, 'mood') === unit.mood && (r.attrs.when ?? []).every(c => facts[c]) && !(r.attrs.unless ?? []).some(c => facts[c]))
   return row ? one(row, 'kind') : 'info'
+}
+/** typething: the unit is the only thing of a request text and nothing else in the text is a goal but reactions. */
+function thingAlone(text, unit) {
+  if (text.role !== 'request' || unit.part.heading) return false
+  const others = text.units.filter(u => u !== unit && u.kind !== 'dropped' && u.node && u.kind !== 'expressive' && !u.part.heading)
+  return !others.length && !!(unit.node.concept || unit.node.names?.length)
+}
+// typefiller: a hesitation sound ("hmm", "ahh", "mhmh", "erm") or a single letter said alone is no goal; typemarker: a
+// marker line in capitals ("—BEGIN RESPONSE—", "END OF TEXT") is no goal, and a heading of one word that is not used as
+// a verb ("Hypothetical :") is no goal even when the syntax reads it as a command.
+const HESITATION = /^(?:h+m+|h+m+h*m*|m+h+m*h*|m{2,}|a+h+|u+h+m*|u+m+|e+r+m*|e+h+|o+h+|a+r+g+h*|p+h+e+w+)$/u
+function noGoalPiece(unit) {
+  const words = (unit.part.text.match(/[\p{L}\p{N}'’]+/gu) ?? []).map(w => w.toLowerCase())
+  if (stackOn('typefiller') && (unit.kind === 'expressive' || unit.kind === 'thing') && words.length && words.length <= 2 && words.every(w => HESITATION.test(w) || w.length === 1 && /\p{L}/u.test(w))) return 'filler'
+  if (stackOn('typemarker') && unit.part.marker) return 'marker'
+  if (stackOn('typemarker') && unit.part.heading && words.length === 1 && unit.kind === 'clause' && unit.mood === 'request') {
+    const use = usageOf(words[0])
+    if ((use.verb ?? 0) <= Math.max(use.noun ?? 0, use.adjective ?? 0, use.adverb ?? 0)) return 'marker'
+  }
+  return null
 }
 /**
  * A short exclamation ("Oo!", "Wow!", "Interesting!"): a piece of at most three words that ends with "!", whose word is
@@ -129,8 +151,10 @@ export function typeAndLink(memory, text) {
     if (unit.kind === 'dropped' || !unit.node) continue
     // A heading or label with no verb ("Task:", "[Slide 3]") is no goal (settled case 7).
     if (unit.part.heading && (unit.kind === 'thing' || unit.kind === 'fragment' || unit.kind === 'expressive')) { count(memory, 'headingsDropped'); continue }
+    const none = noGoalPiece(unit)
+    if (none) { count(memory, none === 'filler' ? 'typeFillersDropped' : 'typeMarkersDropped'); continue }
     const sameText = goals.some(g => STATED.has(g.kind))
-    let kind = exclamation(unit) ? 'expressive' : kindOf(unit, sameText, goals.some(g => g.kind === 'task' || g.kind === 'query'))
+    let kind = exclamation(unit) ? 'expressive' : kindOf(unit, sameText, goals.some(g => g.kind === 'task' || g.kind === 'query'), text)
     // The types beyond the first six, by cue words and position (acts.mjs).
     const firstInPiece = !goals.some(g => g.unit.part === unit.part && g.unit.kind !== 'expressive')
     const firstOfTurn = !goals.some(g => g.kind !== 'expressive' && g.kind !== 'acknowledgement' && g.kind !== 'agreement')
@@ -297,6 +321,11 @@ function link(memory, goal, textGoals) {
 }
 
 const REQUEST_MOODS = new Set(['request', 'question'])
+const describingWord = word => { const use = usageOf((word ?? '').toLowerCase()); return (use.adjective ?? 0) > Math.max(use.noun ?? 0, use.verb ?? 0) }
+/** "be" + a describing word as a command, with no doer but the one addressed: how to answer. */
+const beManner = n => !!n && n.kind === 'event' && n.copula && describingWord(n.concept) &&
+  !n.slots.some(([k, v]) => (k === 'agent' || k === 'theme') && v.atom && v.atom !== 'assistant')
+const ruleLike = n => !!n && n.kind === 'event' && (one(tables.verbs.get(n.concept ?? '') ?? {attrs: {}}, 'rule') === 'yes' || stackOn('typebe') && beManner(n))
 function ruleAsCommand(text, unit, root, kind, goals, act) {
   if (text.role === 'response' || root.kind !== 'event' || act.desire || unit.kind !== 'clause') return false
   if (kind === 'info' && unit.mood === 'statement' && root.modality === 'necessity' && root.tense !== 'past' &&
@@ -304,7 +333,17 @@ function ruleAsCommand(text, unit, root, kind, goals, act) {
   if ((kind !== 'task' && kind !== 'query') || unit.mood !== 'request') return false
   // Another request in the same text, before or after this one.
   if (!text.units.some(u => u !== unit && u.kind === 'clause' && REQUEST_MOODS.has(u.mood))) return false
+  // typerulemain (2026-12-09): a request is a rule for ANOTHER request; when every other request of the text is itself
+  // a rule ("Reply to this message and be funny"), the request with the verb of rules is the main request.
+  if (stackOn('typerulemain') && !text.units.some(u => u !== unit && u.kind === 'clause' && REQUEST_MOODS.has(u.mood) && !ruleLike(u.node))) return false
   if (one(tables.verbs.get(root.concept ?? '') ?? {attrs: {}}, 'rule') === 'yes') return true
+  // typerole (2026-12-09): "Pretend you are an expert", "Imagine you are a pirate": a role given to the one addressed
+  // (form.md, constraint), when a request follows or comes before it.
+  if (stackOn('typerole') && root.hypothetical && root.slots.some(([k, v]) => k === 'theme' && (v.node?.copula || v.node?.kind === 'thing') &&
+    v.node.slots?.some(([q, x]) => (q === 'agent' || q === 'theme') && x.atom === 'assistant'))) return true
+  // typebe (2026-12-09): "Be concise and friendly", "be funny" beside another request says how to answer: a constraint
+  // (form.md: a request that says how to do it).
+  if (stackOn('typebe') && beManner(root)) return true
   const earlier = new Set(goals.filter(g => g.kind === 'task' || g.kind === 'query').flatMap(g => heldNodes(g.node)).map(n => n.concept).filter(Boolean))
   return root.slots.some(([k, v]) => k === 'theme' && v.node?.kind === 'thing' && earlier.has(v.node.concept) &&
     v.node.slots.some(([q, x]) => q === 'quantity' && x.atom === 'all'))

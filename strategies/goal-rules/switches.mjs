@@ -93,7 +93,23 @@ export const SEG2 = ['segcoord', 'segfacts', 'segif']
 // checker accepts a head word that is an inflected or derived form of a said word: "thanks" for "thank you");
 // headwrap off (dev-b down, act types against form.md).
 export const HEADS = ['headthanks', 'headwrap', 'headphrasal']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap']))}
+// 2026-12-09 goal types (docs/results/2026-12-09-goal-types): the goals below the flexible level (wrong type, or a
+// piece that is no goal). Group switch types (SOP_GOAL_TYPES=on/off); a single switch overrides it.
+//   typeasks      a piece that opens with a question word asks without a question mark ("how to bake bread"); a
+//                 declarative clause that opens such a piece and ends with "?" is a question (before: info)
+//   typething     a thing that is the whole request text ("Python code for a rotating square") asks for it: query
+//                 (before: info unless known)
+//   typewish      "would like" is a wish like "want": a desire, or the request said as a wish (before: task "like")
+//   typeabsolute  a nonfinite clause with its own subject ("1 being the worst") is a statement, not a request
+//   typebe        "be" + a describing word as a command beside another request ("Be concise") is a constraint
+//   typerulemain  a request with a verb of rules is a constraint only when another request of the text is no rule
+//   typefiller    a hesitation sound or a single letter said alone ("ahh", "mhmh", "k") is no goal
+//   typemarker    a marker line in capitals between dashes or other separator marks ("—BEGIN RESPONSE—") is a
+//                 heading of its own and no goal; a one-word heading that is no verb ("Hypothetical :") is no goal
+//   typewishrule  a wish whose wanted clause has a thing as its doer ("I want it to have few spoilers") is a constraint
+//   typerole      "Pretend you are an expert" beside another request is a constraint (a role given to the addressee)
+export const TYPES = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typebe', 'typerulemain', 'typefiller', 'typemarker', 'typewishrule', 'typerole']
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, false]))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -110,6 +126,9 @@ export function stackOn(name) {
   if (HEADS.includes(name) && process.env.SOP_GOAL_HEADS === 'on') return true
   if (HEADS.includes(name) && process.env.SOP_GOAL_HEADS === 'off') return false
   if (HEADS.includes(name)) return STACK_DEFAULTS[name]
+  if (TYPES.includes(name) && process.env.SOP_GOAL_TYPES === 'on') return true
+  if (TYPES.includes(name) && process.env.SOP_GOAL_TYPES === 'off') return false
+  if (TYPES.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false

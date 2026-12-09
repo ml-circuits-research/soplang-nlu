@@ -17,6 +17,7 @@ import {SG_ROOT} from '../../../lib/dataset-paths.mjs'
 import {describe, loadGold, score} from './gold-metrics.mjs'
 import {goldKeys, kindOf} from './gold-set.mjs'
 import {rowKey} from './sample.mjs'
+import {parseGoalCircuit, valuesOf} from '../../../lib/semantic-goal.mjs'
 
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
@@ -115,7 +116,64 @@ function classify(devFile, predFile) {
   if (named.out) writeFileSync(resolve(named.out), out.map(o => JSON.stringify(o)).join('\n') + '\n')
 }
 
+// ---- types: goal-type confusion and goals with no counterpart
+const wiresOf = sop => { try { return parseGoalCircuit(sop) } catch { return [] } }
+const tname = w => w.type.replace('semantic-goal.', '')
+const sameT = t => t === 'task' ? 'query' : t
+const content = w => new Set(valuesOf(w).filter(([k]) => k === 'concept' || k === 'name').map(([, v]) => v.toLowerCase()))
+function unpairedKind(sop, input) {
+  const ws = wiresOf(sop), g = ws[0]
+  if (!g) return 'invalid'
+  const c = content(g), vals = valuesOf(g)
+  const names = vals.filter(([k]) => k === 'name').map(([, v]) => v)
+  if (names.length && names.every(n => n === n.toUpperCase() && /\p{L}/u.test(n)) && !c.has('be')) return 'a marker or label in capitals'
+  if (!c.size) return 'no content word on the goal wire'
+  if (ws.length === 1 && vals.length <= 1) return 'one word alone'
+  return 'other: ' + tname(g)
+}
+function types(devFile, predFile) {
+  const gold = loadGold(resolve(devFile)), preds = predsOf(predFile), show = Number(named.show ?? 2)
+  const goal = {}, inner = {}, unp = {}, ex = {}
+  let paired = 0, agree = 0, accepted = 0, predicted = 0, innerPairs = 0, innerAgree = 0
+  const bump = (m, k, row, note) => { m[k] = (m[k] ?? 0) + 1; (ex[k] ??= []).length < show && ex[k].push(row.input.replace(/\s+/gu, ' ').slice(0, 140) + (note ? '  ||  ' + note : '')) }
+  for (const row of gold) {
+    const p = (preds.get(rowKey(row.context, row.input)) ?? []).map(sop => ({sop, ws: wiresOf(sop), used: false}))
+    p.forEach(x => { x.words = x.ws[0] ? content(x.ws[0]) : new Set(); x.type = x.ws[0] ? tname(x.ws[0]) : null })
+    predicted += p.length
+    for (const g of row.goals) {
+      const gw = wiresOf(g.main); if (!gw[0]) continue
+      accepted++
+      const mine = content(gw[0]), type = tname(gw[0])
+      if (!mine.size) continue
+      const match = p.filter(x => !x.used && [...mine].every(w => x.words.has(w)))
+      const pick = match.find(x => sameT(x.type) === sameT(type)) ?? match[0]
+      if (!pick) continue
+      pick.used = true; paired++
+      if (sameT(pick.type) === sameT(type)) agree++
+      else bump(goal, `goal: rules ${pick.type} -> accepted ${type}`, row, pick.sop.split('\n')[0].slice(0, 90))
+      // inner wires that share a concept (or name) in both goals
+      const byWord = ws => { const m = new Map(); for (const w of ws.slice(1)) for (const v of content(w)) if (!m.has(v)) m.set(v, tname(w)); return m }
+      const a = byWord(gw), b = byWord(pick.ws)
+      for (const [v, t] of a) if (b.has(v)) {
+        innerPairs++
+        if (sameT(b.get(v)) === sameT(t)) innerAgree++
+        else bump(inner, `inner: rules ${b.get(v)} -> accepted ${t}`, row, v)
+      }
+    }
+    for (const x of p.filter(x => !x.used)) bump(unp, 'unpaired: ' + unpairedKind(x.sop, row.input), row, x.sop.split('\n')[0].slice(0, 90))
+  }
+  const pc = (a, b) => b ? +(100 * a / b).toFixed(1) : null
+  const res = {dev: devFile, pred: predFile, accepted, predicted, paired, goalTypeAgree: pc(agree, paired), goalTypeWrong: paired - agree,
+    innerPairs, innerTypeAgree: pc(innerAgree, innerPairs), innerTypeWrong: innerPairs - innerAgree, unpaired: Object.values(unp).reduce((s, n) => s + n, 0),
+    goal: Object.fromEntries(Object.entries(goal).sort((x, y) => y[1] - x[1])), inner: Object.fromEntries(Object.entries(inner).sort((x, y) => y[1] - x[1])),
+    unpairedKinds: Object.fromEntries(Object.entries(unp).sort((x, y) => y[1] - x[1]))}
+  console.log(`${devFile}: ${accepted} accepted goals, ${predicted} predicted, ${paired} paired; goal type right ${res.goalTypeAgree}% (${res.goalTypeWrong} wrong); inner wires ${innerPairs}, type right ${res.innerTypeAgree}% (${res.innerTypeWrong} wrong); unpaired predicted ${res.unpaired}`)
+  for (const m of [goal, inner, unp]) for (const [k, v] of Object.entries(m).sort((x, y) => y[1] - x[1])) { console.log(`  ${v}  ${k}`); if (show) for (const e of ex[k]) console.log(`       - ${e}`) }
+  if (named.json) writeFileSync(resolve(named.json), JSON.stringify(res, null, 1) + '\n')
+}
+
 if (mode === 'select') select(resolve(files[1]))
 else if (mode === 'score') runScore(files[1], files[2])
 else if (mode === 'classify') classify(files[1], files[2])
+else if (mode === 'types') types(files[1], files[2])
 else { console.error('usage: goal-seg-dev.mjs select <out> | score <dev.csv> <baseline.jsonl> | classify <dev.csv> <baseline.jsonl>'); process.exit(2) }

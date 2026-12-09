@@ -23,6 +23,17 @@ const capitalised = word => /^\p{Lu}/u.test(word)
  * texts in capitals): SOP_GOAL_GRAMMAR=off reads as before them. */
 const grammarOn = () => process.env.SOP_GOAL_GRAMMAR !== 'off'
 const coordinationOn = () => process.env.SOP_GOAL_COORDINATION !== 'off'
+// Goal types (switch typeasks, 2026-12-09, docs/results/2026-12-09-goal-types): a piece that opens with a question word
+// asks even with no question mark ("how to bake bread at home", "what kanji looks like two swords"). Joining and
+// hesitation words before it are skipped; "what a …" (an exclamation) and a piece that ends with "!" do not ask.
+const LEAD = new Set(['and', 'so', 'but', 'ok', 'okay', 'oh', 'well', 'then', 'also', 'um', 'uh', 'hmm', 'now'])
+export function opensAsking(text) {
+  const words = (text.match(/[\p{L}\p{N}'’]+/gu) ?? []).map(lower)
+  let i = 0
+  while (i < words.length - 1 && LEAD.has(words[i])) i++
+  return isClass(words[i] ?? '', 'question') && !['a', 'an'].includes(words[i + 1]) && !/!\s*$/u.test(text)
+}
+const asksPiece = text => /\?\s*$/u.test(text) || stackOn('typeasks') && opensAsking(text)
 
 /** The units of one piece: [{kind, node, mood, form, flags, part, position}]. */
 export function convertPiece(memory, part, piece) {
@@ -190,7 +201,7 @@ function convertRoot(ctx, root) {
   const values = convertArg(ctx, root.id, 'subject', null, {mood: 'fragment'})
   const things = values.filter(v => v.node).map(v => v.node).slice(0, coordinationOn() ? undefined : 1), coordinated = things.length > 1 ? {} : undefined
   things.forEach((n, i) => ctx.units.push({kind: 'thing', node: n, mood: 'fragment', form: 'fragment', flags: {}, part: ctx.part,
-    position: (ctx.first.get(root.id) ?? 0) + i * 1e-3, question: /\?\s*$/u.test(ctx.part.text), coordinated}))
+    position: (ctx.first.get(root.id) ?? 0) + i * 1e-3, question: asksPiece(ctx.part.text), coordinated}))
   if (things.length > 1) count(ctx.memory, 'coordinatedThingsAsGoals', things.length - 1)
 }
 
@@ -410,7 +421,14 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
     be_verb: mainVerb(verbWord).lemma === 'be'
   }
   const moodRow = fromTable(tables.moods, facts, {form}) ?? {attrs: {mood: ['statement']}}
-  const mood = nested?.mood ?? one(moodRow, 'mood')
+  let mood = nested?.mood ?? one(moodRow, 'mood')
+  // typeasks: a declarative clause at the start of a piece that opens with a question word and ends with "?" asks
+  // ("why the dominance came to its end?"); before: a statement.
+  if (!nested && mood === 'statement' && form === 'declarative' && stackOn('typeasks') && /\?\s*$/u.test(ctx.part.text) && opensAsking(ctx.part.text) &&
+    (ctx.first.get(clause.id) ?? Infinity) <= Math.min(...[...ctx.first.values()])) { mood = 'question'; count(memory, 'typeAsksByWord') }
+  // typeabsolute: a nonfinite clause with a subject of its own ("1 being the worst and 5 being the best", "each
+  // weighing 5 ounces") states something; it is no request (before: a request, mood.2 of decisions.sop).
+  if (!nested && mood === 'request' && form === 'nonfinite' && subjectId && stackOn('typeabsolute')) { mood = 'statement'; count(memory, 'typeAbsolute') }
   if (mood === 'expressive') return {mood, node: null}
   if (mood === 'fragment' && !nested) return fragment(ctx, clause, {relations, modifiers, complements, subjectId, facts})
   let verb = mainVerb(verbWord)
@@ -1169,7 +1187,7 @@ function fragment(ctx, clause, {relations, modifiers, complements, subjectId, fa
   modifiersOf(info, host)
   for (const r of relations) relation(info, host, r)
   for (const id of [subjectId, ...complements].filter(Boolean)) for (const v of convertArg(ctx, id, 'complement', host, info)) put(host, 'theme', v)
-  return {node: host, mood: 'fragment', form: 'fragment', flags: facts, question: /\?\s*$/u.test(ctx.part.text)}
+  return {node: host, mood: 'fragment', form: 'fragment', flags: facts, question: asksPiece(ctx.part.text)}
 }
 
 // ---- arguments: nominals, coordinations, clauses

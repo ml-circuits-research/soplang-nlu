@@ -123,7 +123,26 @@ const unquote = text => text.trim().replace(/^(?:"([\s\S]*)"|“([\s\S]*)”|'([
  * material found by layout (materialOf) is one attachment; the text around it is cut by blockPieces. */
 export function piecesOf(text) {
   if (stackOn('segmaterial')) text = dedent(text)
+  if (stackOn('typemarker')) text = isolateMarkers(text)
   return markHeadings(text, examples(labels(cutPieces(text)), text))
+}
+/** typemarker (2026-12-09, docs/results/2026-12-09-goal-types): a marker in capitals between separator marks
+ * ("—BEGIN RESPONSE—", "=== END OF TEXT ===", "[INST]") is a block of its own, also when text follows it on its line;
+ * markHeadings marks it as a marker, and the rules make no goal of it. */
+const MARKER_MARK = '(?:[-—–=*#~_]+|\\[)'
+const MARKER_END = '(?:[-—–=*#~_]+|\\])'
+const MARKER_WORDS = "\\p{Lu}[\\p{Lu}\\d'’]*(?:[ \\t_]+[\\p{Lu}\\d][\\p{Lu}\\d'’]*)*"
+const MARKER = new RegExp(`(^|\\n|(?<=[.!?])[ \\t]+)[ \\t]*${MARKER_MARK}[ \\t]*(${MARKER_WORDS})[ \\t]*${MARKER_END}[ \\t]*`, 'gu')
+const MARKER_WHOLE = new RegExp(`^\\s*${MARKER_MARK}[ \\t]*(${MARKER_WORDS})[ \\t]*${MARKER_END}\\s*$`, 'u')
+const isMarker = text => { const m = MARKER_WHOLE.exec(text); return !!m && /\p{Lu}{3}/u.test(m[1]) }
+function isolateMarkers(text) {
+  const before = text
+  for (let i = 0; i < 8; i++) {
+    const next = text.replace(MARKER, (all, lead, words) => /\p{Lu}{3}/u.test(words) && !/^\n\n/u.test(all) ? `\n\n${all.slice(lead.length).trim()}\n\n` : all)
+    if (next === text) break
+    text = next
+  }
+  return text === before ? text : text.trim()
 }
 /** segmaterial (2026-12-09): a message whose every line is indented alike (a template pasted with its indentation,
  * "                            Do not use the words …") loses the common indentation; before, the indented lines
@@ -186,6 +205,7 @@ function markHeadings(text, pieces) {
   let from = 0
   return pieces.map(piece => {
     if (piece.attachment) return piece
+    if (stackOn('typemarker') && isMarker(piece.text)) return {...piece, heading: true, marker: true}
     const at = text.indexOf(piece.text, from)
     if (at < 0) return piece
     from = at + piece.text.length

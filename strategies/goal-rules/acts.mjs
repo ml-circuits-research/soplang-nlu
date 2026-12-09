@@ -119,7 +119,10 @@ export function actOf(memory, text, unit, kind, firstOfTurn) {
     // A verb of opinion in the progressive is an activity, not a judgement ("I am thinking of a number").
     if (verb && one(verb, 'type') && userSubject(n)) {
       const type = n.polarity === 'negative' && one(verb, 'negated') ? one(verb, 'negated') : one(verb, 'type')
-      if (type === 'desire') wish(memory, unit, n, kind, out)
+      // typewish (2026-12-09, docs/results/2026-12-09-goal-types): "would like" (wish=conditional, verbs.sop) is a wish
+      // like "want": "I would like to learn French" is a desire, "I would like a tea" / "I'd like you to summarize it"
+      // the request said as a wish; before, a task with concept="like".
+      if (type === 'desire' || type === 'preference' && unit.flags?.wish_verb && unit.mood === 'request' && stackOn('typewish')) wish(memory, unit, n, kind, out)
       else if (type === 'preference' && (n.concept === 'prefer' || unit.mood === 'statement' && !n.modality)) out.kind = 'preference'
       else if (type === 'correction' && n.tense === 'past' && previous) out.kind = 'correction'
       else if (type === 'declaration' && unit.mood === 'statement' && n.tense === 'present' && !n.aspect && !n.modality && n.polarity !== 'negative') out.kind = 'declaration'
@@ -178,6 +181,11 @@ function wish(memory, unit, n, kind, out) {
   // The request said as a wish.
   out.node = inner
   out.kind = asks || kind === 'query' ? 'query' : 'task'
+  // typewishrule (2026-12-09, docs/results/2026-12-09-goal-types): a wish about the result ("I want it to have as few
+  // spoilers as possible", "I would like it to be playful"): the wanted clause's doer is a thing, not the user or the
+  // one addressed; like "make sure the summary has …" (form.md, constraint) it is a rule on the answer.
+  if (stackOn('typewishrule') && inner.kind === 'event' && !asks && valuesOf(inner, 'agent').length &&
+    valuesOf(inner, 'agent').every(v => !v.atom && (v.node || v.word))) out.kind = 'constraint'
   if (innerAgentUser && asks) { drop(inner, 'agent'); put(inner, 'agent', {atom: 'assistant'}); put(inner, 'recipient', {atom: 'user'}) }
   if (inner.kind === 'event') inner.tense = null
   n.type = 'desire'
