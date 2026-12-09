@@ -15,7 +15,8 @@ references, nothing invented, not merged or split), perfect (every wire exact).
 | --- | --- | --- |
 | Official run 2026-12-08, judged by Devin SWE-2 | flexible 86.9%, normal 53.1%, perfect 33.6% | [baseline](../results/2026-12-08-semantic-goal-baseline-judge/README.md) |
 | Official run 2026-12-09 (seed 470183925), judged by agy | flexible 69.1%, normal 33.5%, perfect 20.3% — **not comparable**: agy is much stricter ("not a goal" 14% vs 4%) | run folder `runs/soplang-nlu/eval-results/2026-12-09-threelevels-…-s470183925` |
-| Same draw re-judged by Devin only (pool `judge-devin`), read before the type fixes | flexible 81.4%, normal 51.0%, perfect 32.8%; references 58.8% (54.1%), pronouns 45.2% (41.4%); different draw, so a paired test on the 2026-12-08 draw is running | `runs/…/2026-12-09-threelevels-devin-…-s470183925` |
+| Same draw re-judged by Devin only (pool `judge-devin`), read before the type fixes | flexible 81.4%, normal 51.0%, perfect 32.8%; references 58.8% (54.1%), pronouns 45.2% (41.4%); different draw, so the paired test on the 2026-12-08 draw is the row above | `runs/…/2026-12-09-threelevels-devin-…-s470183925` |
+| **Paired total, 2026-12-08 draw read with today's rules** (same judge Devin SWE-2, same judge rules ce7ef15a1c83, only changed goals judged) | flexible 86.9 → **89.3%** (rows 33/12, p 0.002), normal 53.1 → **54.6%** (33/23, p 0.23), perfect 33.6 → **36.4%** (37/19, p 0.02); below flexible 134 → 109; references 54.1 → 53.6% | [paired total](../results/2026-12-09-paired-total/README.md) |
 | Gold set (300 fixed turns, program metrics, no LLM) at 5e6c8e7 | segmentation F1 49.2 (morning 47.4), act type 83.9%, frame roles F1 58.9, linking roles 52%, references 52.8%, exact goals 6.7% | [gold set](../results/2026-12-08-gold-set/README.md); `node tests/benchmark/semantic-goal/gold-metrics.mjs` |
 
 ## Done on 2026-12-09 (all pushed)
@@ -39,13 +40,13 @@ Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the
 
 | Work | Where |
 | --- | --- |
-| Devin-only re-judge of the 2026-12-09 draw (comparable three levels) | pworker job `threelevels-devin`; then `run-official.mjs score` with env in the run's notes |
 | Learned model for goal splitting and goal type (like the linking scorer) | agent; page `docs/results/2026-12-09-learned-goal-split-type/` |
 | pworker hot config reload (`pworker reload`, `stop --drain`) | agent in `external/Ploinky-Worker` |
 
 ## Next steps, in order
 
-1. Read the Devin-only three levels; compare with 2026-12-08 at the same judge.
+1. Done: the paired total on the 2026-12-08 draw (flexible +2.4, perfect +2.8, normal +1.5, not significant). Fix the
+   link cycles it found (4 goals: `@w1 theme=$g1` with `@g1 given=$w1`; `goalCore` overflows the stack).
 2. Finish the learned split/type model; keep it if gold and judged draws agree.
 3. Drive below-flexible errors toward 0% (owner priority): what remains of wrong types and non-goals.
 4. Normal level: lost words (largest), then references — train a pronoun/reference scorer on the coreference corpora in

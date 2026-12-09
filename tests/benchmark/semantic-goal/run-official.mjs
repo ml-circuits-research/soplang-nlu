@@ -30,6 +30,8 @@
 //            are probed by the local Qwen judge (local-wire-judge.mjs refs). Verdicts go only to the store
 //            (semantic-goal/verdicts/, judged-store.mjs); cost.json holds DeepSeek's cost.
 //            --no-labels yes (judge and score): skip route (1), for comparisons of variants on one draw.
+//            --rules <file> (judge and score): judge and score under another text of judge-rules.md (an older version),
+//            for paired comparisons across a change of the judge's rules.
 //   score    wires plausible, goals accepted, goal type accuracy on the rows with written labels (benchmark-1,
 //            type-accuracy.mjs), references and pronouns right, ms per turn, the route of every goal, by kind of row
 //            (short, long, with context), the causes of the rejected wires -> results.json
@@ -92,16 +94,20 @@ const PARTS = 4
 const B = here
 // The judge's rules include complete wires since 2026-12-07 (judge-rules.mjs COMPLETENESS): scores of runs judged before
 // (judge-rules c0e2561f51ee) and after are not comparable.
-const RULES = judgeRules(undefined, {complete: true}).name
-const COMPLETE_ARGS = ['--completeness', 'on']
 const LLM_ENV = {SOP_LLM_URL: process.env.SOP_LLM_URL ?? 'http://127.0.0.1:18080/u/qwen', SOP_LLM_PURPOSE: process.env.SOP_LLM_PURPOSE ?? 'semantic-goal-judge',
   SOP_LLM_PRIORITY: process.env.SOP_LLM_PRIORITY ?? 'normal'}
 
 const args = process.argv.slice(2), named = {}, words = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else words.push(args[i]) }
 const step = words[0]
+// --rules <file> (judge, score): another text of judge-rules.md (an older version, e.g. `git show <commit>:tests/benchmark/
+// semantic-goal/judge-rules.md`), so that a run is judged and scored under the rules of an earlier run (paired comparisons
+// across a change of the rules: the store reuses only verdicts of the same rules name).
+const RULES_FILE = named.rules ? resolve(named.rules) : undefined
+const RULES = judgeRules(RULES_FILE, {complete: true}).name
+const COMPLETE_ARGS = ['--completeness', 'on', ...(RULES_FILE ? ['--rules', RULES_FILE] : [])]
 if (!['prepare', 'read', 'judge', 'score', 'publish', 'report', 'all'].includes(step)) {
-  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--pool fresh|old] [--seed S] [--date D] [--run dir] [--max-usd 5] [--hints hints.pt [--hint-mode with|alone]] [--no-labels yes]')
+  console.error('Usage: node tests/benchmark/semantic-goal/run-official.mjs <prepare|read|judge|score|publish|report|all> [--pool fresh|old] [--seed S] [--date D] [--run dir] [--max-usd 5] [--hints hints.pt [--hint-mode with|alone]] [--no-labels yes] [--rules judge-rules.md]')
   process.exit(2)
 }
 const log = (...a) => console.log(...a)

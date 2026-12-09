@@ -34,6 +34,28 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-09 — Paired total: 2026-12-08 draw read with today's rules (seed 126595970)
+
+- **Question:** did the changes of 2026-12-09 raise the total score, measured fairly (same draw, same judge, same
+  judge rules)?
+- **How:** the baseline draw (seed 126595970) was read again at HEAD 3aa8889 (all defaults, `SOP_GOAL_NOUNKIND=on`).
+  It was judged against a copy of the baseline store: 613 identical goals kept their verdicts, and the 404 new or
+  changed goals went to `judge-devin` (225 requests, all answered by Devin SWE-2). The judge rules were
+  `ce7ef15a1c83`, the baseline's version, through the new option `run-official.mjs --rules <file>` (the
+  `judge-rules.md` of e27f194^). The test is a sign test on rows: the share of goals at the level, yesterday vs today.
+- **Result:** flexible 86.9 → 89.3% (rows 33/12, p 0.002), normal 53.1 → 54.6% (33/23, p 0.23), perfect 33.6 →
+  36.4% (37/19, p 0.02). Below flexible 134 → 109 (wrong type 90 → 72, not a goal 43 → 33). Below normal: lost words
+  174 → 174, wrong references 127 → 138. References right 54.1 → 53.6%. In all, 40% of the goals changed (412 out,
+  408 in). [Results](../results/2026-12-09-paired-total/README.md).
+- **Decision:** the day's changes raise the total at the flexible and perfect levels; keep them. Normal is flat within
+  noise. The next gains are at the normal level: lost words and references.
+- **Defect found:** 4 goals in 2 rows have a cycle in their links (`@w1 theme=$g1` with `@g1 given=$w1`). `goalCore`
+  overflows the stack on them, so they count as invalid circuits. To fix in the rules reader, and `goalCore` should
+  reject cycles cleanly.
+- **Weak points:** a changed goal is judged again, so judge variance applies to the 404 judged goals only. The baseline
+  was judged through the `judge` pool (Devin SWE-2), today through `judge-devin`. This is one draw of 300 rows. Judge
+  rules v2 were not measured: it would mean judging both readings in full, about 450 Devin requests.
+
 ### 2026-12-09 — Same new draw re-judged by Devin only (seed 470183925)
 
 - **Question:** the three levels of the new draw with the same judge engine as the 2026-12-08 baseline.
