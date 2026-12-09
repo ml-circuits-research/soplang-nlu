@@ -17,7 +17,7 @@ import {REF_RULES} from '../judge-rules.mjs'
 import {REF_FIX_RULES, QWEN_FIX_JUDGE, allFindings, candidatesOf, completeness, findingsOf, fixEntry, formFindings, gapLine, inferredOf, rulesAnswers} from '../fix-rejected.mjs'
 import {QWEN, engineLabel, engineOfLabel, mergeEngines, modelFor, roleOfKind} from '../../llm-engine.mjs'
 import {httpFetch} from '../../../../../external/Ploinky-Worker/lib/http-fetch.mjs'
-import {engineTracker, trackingClient, upstreamInBody} from './engine-tracker.mjs'
+import {BODY_FIELD, engineTracker, trackingClient, upstreamInBody} from './engine-tracker.mjs'
 import {case30Finding, shownReplyStandIns} from '../../../../lib/train-filter.mjs'
 import {droppedFinding, droppedWords} from '../../../../lib/content-cover.mjs'
 import {JUDGE_RULES_NAME, chooseItem, judgeItem, wireItem, ownIds, parseAbsorbed, parseChoose, parseJudge, parseRewrite, parseRight, parseWhere, rewriteItem, rightItem, whereItem, writePrompts} from './packs.mjs'
@@ -131,7 +131,10 @@ export class Flow {
     this.ready = (async () => {
       this.tasks = {goal: await loadTask(join(flowDir, 'sg-goal.md')), ref: await loadTask(join(flowDir, 'sg-reference.md'))}
       this.worker = new Pworker({client: countingClient(this.client, this.callSizes), config: batchingConfig(size, {affinity, cache, batched, cloud}), hostOps: {run: (op, args) => this.op(op, args)},
-        onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) }})
+        onProgress: e => { if (e.phase) this.phaseOf.set(e.id, e.phase) },
+        // every batched reply, raw, with the engine that answered: <run folder>/batch-answers.jsonl (why batches split; re-parsed offline)
+        onBatchAnswer: dir && !dryRun ? a => appendFileSync(join(dir, 'batch-answers.jsonl'), JSON.stringify({t: new Date().toISOString(), engine: a.body?.[BODY_FIELD] ?? null,
+          phase: a.phase, size: a.size, ids: a.ids, problem: a.problem, missing: a.missing ?? null, invalid: a.invalid ?? null, cached: a.cached, text: a.text}) + '\n') : null})
       this.storedGoals = finalGoals(JUDGE_RULES_NAME)
       // verdicts of strong judges (DeepSeek, Opus, Codex: not the local Qwen, not the engines pworker routes the loops to) under the same rules: the known answers of the calibration
       this.strong = new Map()
