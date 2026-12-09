@@ -176,6 +176,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-08-rules-stack | [README](2026-12-08-rules-stack/README.md) |
 | 2026-12-08-goal-rules-roles-missing | [README](2026-12-08-goal-rules-roles-missing/README.md) |
 | 2026-12-08-corpus-labels-hints | [README](2026-12-08-corpus-labels-hints/README.md) |
+| 2026-12-09-agy-bug-batch | [README](2026-12-09-agy-bug-batch/README.md) |
 | 2026-12-08-implicit-parts-head | [README](2026-12-08-implicit-parts-head/README.md) |
 | 2026-12-08-semantic-goal-baseline-judge | [README](2026-12-08-semantic-goal-baseline-judge/README.md) |
 | 2026-12-08-segmenter-hints-h4 | [README](2026-12-08-segmenter-hints-h4/README.md) |

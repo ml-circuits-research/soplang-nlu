@@ -236,12 +236,14 @@ export function unseenReply(goal) {
 }
 
 /** The reply the session shows (settled case 30, owner 2026-12-08): the main thing it gives, with its head noun and
- * name as written in the reply (the theme, else the topic, of the first goal of the reply that has one), found (a query
- * of an earlier turn); when no goal of the reply has such a thing, the reply itself, `concept="reply"
- * possessor=assistant` with no inferred marks (the reply is said). */
+ * name as written in the reply, found (a query of an earlier turn), when the reply is one goal about one thing (its
+ * theme, else its topic); when the reply gives several things (the turn singles none out), the reply itself,
+ * `concept="reply" possessor=assistant` with no inferred marks (the reply is said). The first version took the first
+ * goal of any reply that had a thing ("Sure! … zonal marking … Want me to …?": "zonal marking"); the judge rejected
+ * most of those (results page). */
 export function shownReply(memory, goal) {
   const reply = memory.goals.filter(g => g.turn === goal.turn - 1 && g.role === 'response' && g.kind !== 'expressive' && g.kind !== 'attachment')
-  for (const r of reply) {
+  if (reply.length === 1) for (const r of reply) {
     const main = r.node.slots.filter(([k, v]) => (k === 'theme' || k === 'topic') && v.node?.kind === 'thing' && (v.node.concept || v.node.names.length))
       .sort(([a], [b]) => (a === 'theme' ? 0 : 1) - (b === 'theme' ? 0 : 1))[0]
     if (main) { count(memory, 'shownReplyThing'); return main[1].node }

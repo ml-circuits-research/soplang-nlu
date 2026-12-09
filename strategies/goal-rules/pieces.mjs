@@ -68,6 +68,8 @@ function labels(pieces) {
 const EXAMPLE_LEAD = /(?:\bsuch as|\be\.g\.|\bi\.e\.|\bfor example|\bfor instance|\blike)\s*[:,]?\s*$/iu
 // Bug batch B9 (switch examplelayout): only when the piece after the marker is set apart: quoted, a list item, or on a
 // line of its own ("I like it. It is quiet." is no example).
+// ("e.g.", "i.e.", "for example" introduce an example inline: unchanged.)
+const LOOSE_LEAD = /(?:\bsuch as|\blike)\s*[:,]?\s*$/iu
 const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)])\s+/u
 export function examples(pieces, text = '') {
   let from = 0
@@ -77,7 +79,7 @@ export function examples(pieces, text = '') {
     const before = pieces[i - 1]
     const apart = () => /^\s*["“'‘]/u.test(p.text) || LIST_ITEM.test(p.text) || at > 0 && /\n[ \t]*$/u.test(text.slice(0, at))
     return !p.attachment && before && !before.attachment && EXAMPLE_LEAD.test(before.text) && wordsIn(p.text).length < LONG &&
-      (!stackOn('examplelayout') || apart())
+      (!stackOn('examplelayout') || !LOOSE_LEAD.test(before.text) || apart())
       ? {text: p.text, attachment: true, cue: 'example'} : p
   })
 }

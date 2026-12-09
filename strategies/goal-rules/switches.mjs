@@ -12,7 +12,7 @@
 // goals accepted among the differing goals of 4 fresh draws, rows 17 better / 8 worse, p 0.11, +6 ms a turn); implicit
 // off (few rows, doubles the reading time); forpurpose off (95 -> 94, rows 13 / 15).
 // The 2026-12-09 bug batch (docs/results/2026-12-09-agy-bug-batch; bug numbers of semantic-goal-agy-proposal.md
-// section 3), default off until measured:
+// section 3):
 //   shownreply   B2: after a shown reply (a response text before the turn) a reaction points at the reply's main thing,
 //                or at concept="reply" possessor=assistant with no inferred marks (settled case 30)
 //   timevalue    B3: a counted thing ("3 people", "2 miles") is a time value only when it is a time point (time words,
@@ -36,7 +36,10 @@
 //                "e.g." become nothing
 export const BUGS = ['shownreply', 'timevalue', 'standing', 'copulaall', 'verbwords', 'keeplinking', 'lastline', 'examplelayout',
   'contextmerge', 'turndecay', 'possessordef', 'namesubset', 'dotted']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, ...Object.fromEntries(BUGS.map(b => [b, false]))}
+// Defaults after the measurement (2026-12-09, results page): every bug fix on except lastline (its kept last lines were
+// mostly answer options and "yes or no", read as goals the judge rejected). Fresh draws (3 x 270 rows) 49 -> 61 goals
+// accepted among the differing goals, rows 17 / 12 (p 0.46); 150 context rows with a shown reply 52 -> 66, rows 18 / 6 (p 0.02).
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
