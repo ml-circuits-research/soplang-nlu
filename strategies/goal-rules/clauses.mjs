@@ -314,6 +314,9 @@ function expressiveNode(phrase) {
   const content = words.filter(w => !isClass(w, 'pronoun') && !isClass(w, 'discourse', 'silent', 'yes') && !isClass(w, 'adverb'))
   const toYou = words.some(w => isClass(w, 'pronoun', 'person', 'assistant'))
   const n = node('event', {concept: toYou ? verbBase(content[0] ?? words[0]).lemma : lower(content[0] ?? words[0])})
+  // Head words (switch headthanks, 2026-12-09): "thank you" is the expression "thanks" (form.md: a word that exists
+  // only in the plural keeps its form); the doer and the one thanked stay (the judge asks for them).
+  if (toYou && n.concept === 'thank' && stackOn('headthanks')) n.concept = 'thanks'
   if (toYou) { put(n, 'agent', {atom: 'user'}); put(n, 'recipient', {atom: 'assistant'}) }
   else if (isClass(content[0] ?? '', 'greeting')) for (const w of content.slice(1)) put(n, 'recipient', {word: w})
   return n
@@ -429,6 +432,12 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
   if (nested && form === 'nonfinite') tense = null
   const polarity = facts.negation ? 'negative' : form === 'interrogative' && !questionWords.length && mood !== 'request' ? 'asked' : null
   if (particle) verb = {...verb, lemma: verb.lemma + '-' + lower(particle.text)}
+  // Head words (switch headphrasal, 2026-12-09): a linking word right after the particle belongs to the phrasal verb
+  // ("come up with a title": concept="come-up-with" theme=title; settled case 3); what it links is the theme.
+  if (particle && stackOn('headphrasal')) {
+    const next = relations.find(r => !r.repaired && ctx.first.get(r.id) === particle.first + 1 && splitWords(vals(r, 'marker').join(' ')).length === 1)
+    if (next) { verb = {...verb, lemma: verb.lemma + '-' + lower(vals(next, 'marker').join(' '))}; (ctx.absorbed ??= new Set()).add(next.id); count(memory, 'phrasalPrepositionsJoined') }
+  }
   const info = {ctx, clause, mood, facts, tense, aspect, modality, polarity, passive, relations, repaired, modifiers, complements, subjectId,
     subjectHead, inheritedSubject, nested, verb}
   const wrap = wrapperOf(info, auxRows)
@@ -477,6 +486,8 @@ function wrapperOf(info, auxRows) {
   const {ctx, verb, mood, modifiers, relations} = info
   for (const row of tables.wrappers) {
     if (one(row, 'verb') !== verb.lemma) continue
+    if (one(row, 'switch') && !stackOn(one(row, 'switch'))) continue
+    if (one(row, 'bare') === 'yes' && info.complements.length) continue
     if (one(row, 'form') === 'ing' && verb.form !== 'ing') continue
     if (one(row, 'form') === 'participle' && !(/participle|past/u.test(verb.form) && auxRows.some(r => one(r, 'chain') === 'be'))) continue
     if (one(row, 'mood') && one(row, 'mood') !== mood) continue
@@ -933,7 +944,7 @@ const silentMark = r => one(r, 'mark') === 'silent' || one(r, 'mark') === 'disco
 const silentRun = words => tables.sequences.some(r => silentMark(r) && r.words.join(' ') === words)
 function relation(info, n, r) {
   const {ctx} = info
-  const marker = r.repaired ? r.repaired.marker : vals(r, 'marker').join(' ')
+  const marker = r.repaired ? r.repaired.marker : ctx.absorbed?.has(r.id) ? '' : vals(r, 'marker').join(' ')
   const targetId = r.repaired ? r.repaired.to : refs(r, 'to')[0]
   const target = ctx.byId.get(targetId)
   if (!target) return

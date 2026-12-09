@@ -181,6 +181,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-09-linking-role-scorer | [README](2026-12-09-linking-role-scorer/README.md) |
 | 2026-12-09-linking-roles-table | [README](2026-12-09-linking-roles-table/README.md) |
 | 2026-12-09-goal-segmentation | [README](2026-12-09-goal-segmentation/README.md) |
+| 2026-12-09-head-words | [README](2026-12-09-head-words/README.md) |
 | 2026-12-08-implicit-parts-head | [README](2026-12-08-implicit-parts-head/README.md) |
 | 2026-12-08-semantic-goal-baseline-judge | [README](2026-12-08-semantic-goal-baseline-judge/README.md) |
 | 2026-12-08-segmenter-hints-h4 | [README](2026-12-08-segmenter-hints-h4/README.md) |

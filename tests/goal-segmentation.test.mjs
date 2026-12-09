@@ -148,3 +148,37 @@ test("two facts joined by while are two statements", async () => {
   assert.equal(on.length, 2)
   assert.match(on[1], /concept="make" .*agent="Agnes"/u)
 })
+
+// Head words (switches headthanks, headwrap, headphrasal, group heads): the concept of the goal wire.
+const withHeads = async (value, fn) => {
+  const old = process.env.SOP_GOAL_HEADS
+  process.env.SOP_GOAL_HEADS = value
+  try { return await fn() } finally { if (old === undefined) delete process.env.SOP_GOAL_HEADS; else process.env.SOP_GOAL_HEADS = old }
+}
+Object.assign(SOP, {
+  "Thank you.": `@x0 syntax.clause form=fragment discourse="Thank" discourse="you"`,
+  "Can you come up with a title?": `@x0 syntax.clause form=interrogative auxiliary="Can" verb="come" modifier="up" subject=$x1
+@x1 syntax.nominal head="you"
+@x2 syntax.relation marker="with" from=$x0 to=$x3
+@x3 syntax.nominal dependent="a" head="title"`,
+  "I need to buy a new one.": `@x0 syntax.nominal head="I"
+@x1 syntax.clause form=declarative verb="need" subject=$x0
+@x2 syntax.relation marker="to" from=$x1 to=$x3
+@x3 syntax.clause form=nonfinite verb="buy" complement=$x4
+@x4 syntax.nominal dependent="a" dependent="new" head="one"`
+})
+
+test("thank you is the expression thanks", async () => {
+  assert.match((await withHeads("off", () => goals("Thank you.")))[0], /concept="thank" agent=user/u)
+  assert.match((await withHeads("on", () => goals("Thank you.")))[0], /semantic-goal\.expressive concept="thanks" agent=user/u)
+})
+
+test("a linking word right after the particle joins the phrasal verb", async () => {
+  assert.match((await withHeads("off", () => goals("Can you come up with a title?")))[0], /concept="come-up"/u)
+  assert.match((await withHeads("on", () => goals("Can you come up with a title?")))[0], /concept="come-up-with" .*theme=/u)
+})
+
+test("need to frames the clause inside", async () => {
+  assert.match((await withHeads("off", () => goals("I need to buy a new one.")))[0], /concept="need"/u)
+  assert.match((await withHeads("on", () => goals("I need to buy a new one.")))[0], /concept="buy" .*modality=necessity|concept="buy"/u)
+})

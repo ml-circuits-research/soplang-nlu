@@ -81,7 +81,16 @@ export const SEG = ['segfragment', 'segreaction', 'segcrash', 'segmaterial', 'se
 // rows, judged 2 -> 8 goals accepted among the differing goals, rows 4 better / 0 worse (p 0.125, same with links
 // ignored); segcoord changes 1 row, worse; segif changes none.
 export const SEG2 = ['segcoord', 'segfacts', 'segif']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts']))}
+// 2026-12-09 head words (docs/results/2026-12-09-head-words): the concept of the goal wire. Group switch heads
+// (SOP_GOAL_HEADS=on/off); a single switch overrides it.
+//   headthanks  "thank you" is concept="thanks" (before: concept="thank"); agent=user recipient=assistant stay
+//   headwrap    wrapper rows of lexicon/en.goal/wrappers.sop marked switch=headwrap: "need to" (the verb with no object of
+//               its own), "wonder if/what …", "I mean …": the clause inside is the goal ("I need to buy a new one": concept="buy"
+//               modality=necessity; before: concept="need")
+//   headphrasal a linking word right after a phrasal verb's particle joins it ("come up with": "come-up-with"), what it
+//               links becomes the theme (before: "come-up" and a linked role)
+export const HEADS = ['headthanks', 'headwrap', 'headphrasal']
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -95,6 +104,9 @@ export function stackOn(name) {
   if (SEG2.includes(name) && process.env.SOP_GOAL_GOALSEG2 === 'on') return true
   if (SEG2.includes(name) && process.env.SOP_GOAL_GOALSEG2 === 'off') return false
   if (SEG2.includes(name)) return STACK_DEFAULTS[name]
+  if (HEADS.includes(name) && process.env.SOP_GOAL_HEADS === 'on') return true
+  if (HEADS.includes(name) && process.env.SOP_GOAL_HEADS === 'off') return false
+  if (HEADS.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false
