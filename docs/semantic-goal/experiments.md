@@ -34,6 +34,22 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-09 — Same new draw re-judged by Devin only (seed 470183925)
+
+- **Question:** the three levels of the new draw with the same judge engine as the 2026-12-08 baseline.
+- **How:** the reading of the entry below (read about 12:00, before the afternoon goal-type fixes), judged again by the
+  Devin-only pool `judge-devin` (1,167 requests, 136 min, Devin SWE-2 1,140, Flash 27), own empty store; scored with
+  judge rules `ce7ef15a1c83` (the version it was judged under).
+- **Result:** flexible 81.4%, normal 51.0%, perfect 32.8% (short 81.8 / 50.9 / 33.1, long 78.9 / 49.7 / 31.5, context
+  90.1 / 55.9 / 36.8). References right 58.8% (baseline 54.1%), pronouns 45.2% (41.4%). Below flexible: wrong type 112,
+  not a goal 68.
+- **Decision:** no conclusion about the total yet: a different draw moves the total by a few points, and the reading
+  predates the type fixes. A paired measurement (yesterday's draw, today's rules, same judge and judge rules, only
+  changed goals judged) is the right test and was started.
+- **Method errors found:** (1) the judge rules were bumped to v2 during the run; the first score read the store under
+  v2, matched no verdict and printed 0%. Scores must use the judge rules version the verdicts were made under. (2) The
+  agy-judged run above is not comparable (judge engine).
+
 ### 2026-12-09 — Three-level official run, new draw (seed 470183925)
 
 - **Question:** how far did the day's fixes move flexible / normal / perfect?
