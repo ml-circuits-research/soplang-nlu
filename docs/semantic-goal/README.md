@@ -90,6 +90,7 @@ verbs ("no", "actually", "I meant", "sounds good", "too"), the rules know to loo
 5. [Training rows by asking](train-ask.md): the goal rules write, the local Qwen answers a few short questions where they left something open. *How-to.*
 6. [How goals are counted: three levels](measures.md): flexible, normal and perfect, and which application needs which. *Explanation.*
 7. [Status and next steps (resume here)](status-and-next.md): numbers, running work, ordered next steps, decisions in force. *Reference.*
+8. [Experiments log](experiments.md): every experiment, how it was measured, the result, the decision and the weak points of its method. *Reference.*
 
 The schema file of this layer is `schemas/semantic-goal/schema.sop`; every schema of the project, with one line per wire type: [The schemas](../reference/schemas.md). The same sentences in both layers: [Syntax and semantic goals](../concepts/syntax-and-semantics.md).
 

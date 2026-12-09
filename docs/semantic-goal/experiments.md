@@ -1,0 +1,123 @@
+[Home](../README.md) › [Semantic-goal layer](README.md) › Experiments log
+
+# Semantic-goal experiments: what was tried, how, and what to check
+
+This page: one entry per experiment on the semantic-goal reader — the question, how it was measured, the result, the
+decision, and the weak points of the method — so that an experiment is not repeated by mistake and its method can be
+reviewed. Kind: Reference. Newest first. Add an entry for every experiment, including failed ones.
+
+## How experiments are measured (common method)
+
+| Part | What it is |
+| --- | --- |
+| Switch | Each change sits behind its own switch in `strategies/goal-rules/switches.mjs` (`SOP_GOAL_<NAME>`), so both sides run the same code. |
+| Fresh draws | 10% random draws (about 270-300 rows) of the held-out fresh pool (`webmeet-dataset/semantic-goal/eval/fresh`), a new seed per experiment. |
+| Judging | Only the goals that differ between switch off and on are judged (about 10 goals per request) by a pworker virtual model; the rest are identical on both sides. |
+| Statistic | Sign test on rows (a row is better when it has more accepted goals with the switch on). |
+| Gold set | 300 fixed turns, 1,040 decided goals; `gold-metrics.mjs` compares by program, no LLM, about 40 s. Aggregate numbers only; never tuned on example by example. |
+| Dev sets | dev-a (build rules) and dev-b (check only), 1,628 judged training rows split by hash (`local-data/soplang-nlu/semantic-goal/goal-seg/`). |
+| Default rule | A switch goes on by default when the gold set and the judged draws agree in direction. |
+
+**Known weak points of the common method** (check these when reviewing any entry below):
+
+- Judging only differing goals shows the gain of a change, not the total score.
+- The judge engine matters: Devin SWE-2 and agy (Gemini 4 Hydrogen) disagree a lot (agy marks "not a goal" 14% vs
+  4%). Before 2026-12-09 15:00 the `judge` pool fell back to other engines when Devin was rate limited, so some A/B
+  experiments mix judges (both sides equally, which adds noise but no bias). Headline numbers must use `judge-devin`.
+- A judged goal is rejected for any wrong wire, and a goal whose `given` link changes is judged again, so unrelated
+  wires can flip a verdict (judge variance). `judge-differing.mjs compare --links ignore` counts only goals whose own
+  wires changed.
+- Draws of one experiment can overlap (about 10% of rows); combined results count each row once.
+- Judge rules changed versions (ce7ef15a1c83, then v2 on 2026-12-09 with four type pairs accepted both ways); verdicts
+  of different versions are not mixed in one comparison.
+- The gold "exact" measure is much stricter than the judge; it moves little for real gains.
+
+## Entries
+
+### 2026-12-09 — Three-level official run, new draw (seed 470183925)
+
+- **Question:** how far did the day's fixes move flexible / normal / perfect?
+- **How:** `run-official.mjs` prepare/read/judge/score with today's defaults, own empty store, `--no-labels yes`,
+  `--max-usd 0`. The `judge` pool answered almost all goals with agy because Devin was rate limited.
+- **Result:** 69.1 / 33.5 / 20.3% — far below the 2026-12-08 baseline (86.9 / 53.1 / 33.6%, judged by Devin).
+- **Decision:** not comparable; the same draw is re-judged with `judge-devin` (Devin only).
+- **Method error found:** the headline run must pin the judge engine. Rule since: benchmark numbers use `judge-devin`.
+
+### 2026-12-09 — Goal types and non-goals (switch group `types`)
+
+- **Question:** can rules cut the goals below the flexible level (wrong type, no goal)?
+- **How:** classes counted on the 2026-12-08 store (counting only); fixes built on dev-a, checked on dev-b; gold
+  aggregate; 3 fresh draws (seeds 203798537, 519462477, 261236384) judged on differing goals at flexible and perfect.
+- **Result:** below-flexible 81 → 25 among changed goals, rows 30/13 (p 0.014); gold goal type any family 75.5 → 79.0%.
+- **Decision:** on: typeasks, typething, typewish, typeabsolute, typemarker; off: typebe, typerole, typefiller,
+  typewishrule, typerulemain.
+- **Review points:** typeabsolute is on although the gold did not move (only dev-b and 4/0 rows). typemarker looks
+  worse when counted by accepted goals because that run's judge accepted marker lines as goals.
+
+### 2026-12-09 — Head words (switch group `heads`)
+
+- **How:** dev-a classes, gold aggregate, 3 fresh draws (seeds 618204733, 904417251, 337560918).
+- **Result:** headphrasal: gold seg 47.6 → 47.8, draws 2/0 rows (not significant). headthanks neutral; headwrap 0/1.
+- **Decision:** headphrasal on; headthanks on after the checker accepted derived forms ("thanks" for "thank you");
+  headwrap off.
+- **Review points:** headphrasal's default rests on the gold only. The two largest classes (no concept on the goal wire,
+  copula) are label errors against form.md, not rule errors.
+
+### 2026-12-09 — Goal segmentation, steps 1 and 2 (groups `goalseg`, `goalseg2`)
+
+- **How:** dev-a/dev-b, gold aggregate, 3 + 3 fresh draws (seeds 418203957, 862019374, 150938276; 503118274,
+  771920463, 290447615).
+- **Result:** gold seg F1 47.4 → 47.6; draws 16 → 29 accepted, rows 8/2 (p 0.11). Step 2: only segfacts helped (4/0).
+- **Decision:** on: segmaterial, segcrash, segreaction, segoptions, segfacts. Off: segfragment, segcoord, segif.
+- **Review points:** the "merged" class was mostly labelling conventions, not "and"-joined requests (3 rows of 49).
+  Fresh text has few such cases, so judged evidence is thin.
+
+### 2026-12-09 — Missing linking roles added to `linking.sop` (switch `linkroles`)
+
+- **How:** a role is added to a `may=` row when the links answers give it in ≥ 5% of that row's decisions and ≥ 25
+  times; scorer retrained (`m2`); 3 new fresh draws (seeds 612094837, 185730264, 947215308), old table+scorer vs new.
+- **Result:** held-out choice accuracy 56.7 → 71.8% (by text), 52.3 → 64.6% (real-text-qa); draws 60 → 79 accepted,
+  rows 27/12 (p 0.024). Gold linking roles 49.7 → 51.5% (with the scorer).
+- **Decision:** on.
+- **Review points:** gold moved much less than the judge; the gold wants exact roles.
+
+### 2026-12-09 — Linking-role scorer (switch `linkscore`)
+
+- **How:** logistic regression over features of each open `linking.sop` decision; trained on 32,760 usable decisions
+  from links-column answers (eval folders and near-duplicates excluded); 3 fresh draws (seeds 384920175, 731056482,
+  259184637).
+- **Result:** held-out accuracy 66.5 → 87.1% (by text), 65.3 → 80.9% (real-text-qa); draws 101 → 121 accepted, rows
+  32/13 (p 0.007).
+- **Decision:** on. Model in `local-data/soplang-nlu/goal-rules/linkscore/model.json`.
+- **Finding:** in 32% of decisions the right role was not in the table (fixed by the entry above).
+
+### 2026-12-09 — agy bug batch B2-B16 (switch `SOP_GOAL_BUGS`)
+
+- **How:** 3 fresh draws (seeds 917263405, 528174936, 643019287) plus 150 shown-reply rows from
+  `train/synthetic-qwen` (the fresh pool has no `response:` texts).
+- **Result:** draws 49 → 61, rows 17/12 (p 0.46); shown-reply rows 52 → 66, rows 18/6 (p 0.02).
+- **Decision:** all on except B8 (short last line: its 5 new goals were all rejected).
+- **Review points:** B2 was measured against the old judge convention (judge rules lack case 30). One draw lost
+  (22 → 18) with no single fix to blame: fixes interact.
+
+### 2026-12-08 — Gold set and program metrics
+
+- **How:** 300 fresh-pool turns never drawn before; two writers plus the rules as candidates; `judge-strong` and
+  Claude by hand decided 1,040 goals; moved to `eval/gold/`.
+- **Result:** baseline at 1e4cb7f: segmentation F1 47.4, act type 83.6%, frame roles 57.8, references 51.5%, exact 7.0%.
+- **Review points:** 683 goals decided by Claude by hand (52 unsure), 69 by Devin Flash which was also a writer
+  (weakest part); DeepSeek answers discarded. Owner review list: 57 turns.
+
+### 2026-12-08 — Earlier experiments (one line each; see their pages)
+
+| Experiment | Result | Decision |
+| --- | --- | --- |
+| Segmenter hint heads h4/h5 in the rules | no gain on fresh rows (73.3% rules alone vs 72.9 / 72.1%) | off |
+| Hint heads trained with human corpus labels | no variant beats h4 | nothing saved |
+| Role head from corpus labels (`SOP_GOAL_ROLEHINT`) | 12 → 20 accepted, rows 11/3 (p 0.057), +0.3 points, doubles time | off |
+| Implicit-parts head | fewer "missing" complaints but wrong values | off |
+| Rules stack (linking-word roles, "and", grammar words) | 35 → 41, rows 17/8 (p 0.11) | on |
+| Judged baseline with the cloud judge | 33.6% goals accepted (Qwen judge had said 45%) | new baseline |
+
+Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) and the
+[results index](../results/README.md).

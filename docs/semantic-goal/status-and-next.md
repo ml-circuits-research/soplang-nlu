@@ -4,7 +4,7 @@
 
 This page: the current state of the semantic-goal reader, what is running, the decisions in force and the ordered list
 of next steps, so that work can resume after a restart. Kind: Reference. Updated 2026-12-09 15:30 (Europe/Rome);
-update it at every milestone.
+update it at every milestone. Every experiment, with its method, is in the [experiments log](experiments.md).
 
 ## Numbers
 
