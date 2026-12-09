@@ -92,6 +92,23 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 - **Review points:** typeabsolute is on although the gold did not move (only dev-b and 4/0 rows). typemarker looks
   worse when counted by accepted goals because that run's judge accepted marker lines as goals.
 
+### 2026-12-09 — Bug: cycles in goal circuits made goalCore loop
+
+- **Found by:** the paired test of the 2026-12-08 draw (seed 126595970): 2 rows ("You are an international trade
+  expert …", "I own a shop called sakiwistore …") gave 4 circuits on which `goalCore` threw "Maximum call stack size
+  exceeded".
+- **Cause 1 (rules, `references.mjs`):** a pronoun could be bound to a thing that holds the pronoun itself. "their" in
+  "the trade laws … to sell their products" was bound to the laws, so `@q1 law … topic=$q2`, …, `@q4 product
+  possessor=$q1` formed a loop.
+- **Cause 2 (`lib/semantic-goal.mjs` goalCore):** a link back to a wire above is part of the form. The desire wire of a
+  request said as a wish has `theme=$g1`, and the request has `given=$w1` (form.md). goalCore's cycle check lost the
+  path when it sorted several values of one key (`given=$w1 given=$g2 …`), and then it looped.
+- **Fix:** a reference or definite candidate that reaches the pronoun through its roles or earlier bindings is excluded,
+  with the reason logged (`reaches()`, count `cycleCandidatesExcluded`). goalCore now keeps the path while it sorts, so
+  any link back ends in `^`. The desire's back link stays, as form.md asks.
+- **Test:** `tests/goal-cycles.test.mjs`. The 2 rows now give 27 circuits, all valid for goalCore; the second cycle (the
+  wish) was always written, only goalCore failed on it.
+
 ### 2026-12-09 — Head words (switch group `heads`)
 
 - **How:** dev-a classes, gold aggregate, 3 fresh draws (seeds 618204733, 904417251, 337560918).

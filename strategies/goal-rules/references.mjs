@@ -358,6 +358,10 @@ function bindPronoun(memory, ref) {
     ref.undecided = true; ref.outside = true; ref.outsideOf = 'reply'; count(memory, 'outsideReferences')
     return
   }
+  // 2026-12-09 (cycle bug): a candidate that holds the reference itself, through its roles or earlier bindings ("their"
+  // in "the trade laws … to sell their products" bound to the laws), would make the goal circuit point back to itself
+  // and goalCore loop. It is excluded, logged with its reason.
+  for (const c of candidates) if (c.level !== EXCLUDED && (c.value.group ?? [c.value]).some(v => reaches(v.node, ref))) { c.level = EXCLUDED; c.reasons.push('holds the reference (a cycle)'); count(memory, 'cycleCandidatesExcluded') }
   const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word, upTo: DEMOTED})
   // Nothing fits: the reference is outside the text (settled cases 10, 14, 17), and a later pronoun may take it up.
   if (!choice) { ref.undecided = true; ref.outside = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
@@ -380,6 +384,20 @@ function bindPronoun(memory, ref) {
   ref.target = m.group ? {group: m.group} : (resolved({node: m.node}).group ? {group: resolved({node: m.node}).group} : {node: resolved({node: m.node}).node})
 }
 
+/** Whether the reference (or a node) can be reached from a node through its roles and the bindings already made. */
+export function reaches(root, target) {
+  const seen = new Set(), queue = [root]
+  while (queue.length) {
+    const n = queue.shift()
+    if (!n || seen.has(n)) continue
+    if (n === target) return true
+    seen.add(n)
+    if (n.target?.node) queue.push(n.target.node)
+    for (const g of n.target?.group ?? []) queue.push(g.node)
+    for (const [, v] of n.slots) { if (v.node) queue.push(v.node); for (const g of v.group ?? []) queue.push(g.node) }
+  }
+  return false
+}
 /** Whether a node holds the reference somewhere below it (the clause a pronoun stands in, through nested clauses). */
 function holds(root, ref) {
   return nodesOf(root).includes(ref)
@@ -393,7 +411,7 @@ function bindDefinite(memory, n, possessed = false) {
   if (possessed && !whose) return
   const candidates = memory.mentions.filter(m => m.node && m.node !== n && before(m, n)).map(m => resolved({node: m.node})?.node)
     .filter(t => t && t !== n && t.kind === 'thing' && t.concept === n.concept && own.every(d => descriptions(t).includes(d)) &&
-      (!possessed || possessorOf(t) === whose) && !(possessed && t.plural !== n.plural))
+      (!possessed || possessorOf(t) === whose) && !(possessed && t.plural !== n.plural) && !reaches(t, n))
   const unique = [...new Set(candidates)]
   if (!unique.length) return
   const choice = decide(memory, 'definite', unique.map(t => ({label: t.concept + (descriptions(t).length ? '[' + descriptions(t).join(',') + ']' : ''), value: t})), {rule: 'latest', part: {index: n.part}, word: n.concept})
