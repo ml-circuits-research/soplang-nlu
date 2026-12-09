@@ -7,6 +7,11 @@ import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {count, decide, get, has, node, put} from './decisions.mjs'
 import {kindAt, physicalAt, timeAt} from './nounkind.mjs'
 import {stackOn} from './switches.mjs'
+import {fw, nodeFeatures, pieceFeatures, segDecide} from './goalscore.mjs'
+/** The features of a segmentation point of pass 1 (goalscore.mjs): the piece, the mood of the clause, the linking word,
+ * the facts of the node it hangs on. */
+const segFeats = (ctx, info, word, n) => [...pieceFeatures(ctx.pieceText, {part: ctx.part, turnRole: ctx.part.role}), 'mood=' + (info?.mood ?? 'none'),
+  ...(word ? ['link=' + (fw(word) ?? '')] : []), ...(n ? nodeFeatures(n) : [])]
 import {unitGroups} from '../../lib/reader-units.mjs'
 import {hintedLinkRole, hintedTime} from './rolehint.mjs'
 import {chooseRole, logLinkDecision} from './linkscore.mjs'
@@ -199,7 +204,9 @@ function convertRoot(ctx, root) {
   // 2026-12-08: things joined by "and" said alone ("Also articles and tenses") are one goal each; before, only the
   // first was kept.
   const values = convertArg(ctx, root.id, 'subject', null, {mood: 'fragment'})
-  const things = values.filter(v => v.node).map(v => v.node).slice(0, coordinationOn() ? undefined : 1), coordinated = things.length > 1 ? {} : undefined
+  const all = values.filter(v => v.node).map(v => v.node)
+  const cutThings = all.length > 1 ? segDecide(ctx.memory, 'coord-things', segFeats(ctx, {mood: 'fragment'}, 'and', all[0]), coordinationOn()) : true
+  const things = all.slice(0, cutThings ? undefined : 1), coordinated = things.length > 1 ? {} : undefined
   things.forEach((n, i) => ctx.units.push({kind: 'thing', node: n, mood: 'fragment', form: 'fragment', flags: {}, part: ctx.part,
     position: (ctx.first.get(root.id) ?? 0) + i * 1e-3, question: asksPiece(ctx.part.text), coordinated}))
   if (things.length > 1) count(ctx.memory, 'coordinatedThingsAsGoals', things.length - 1)
@@ -254,14 +261,19 @@ function askedClause(ctx, clause) {
   return [...vals(clause, 'modifier'), ...heads].flatMap(splitWords).some(w => isClass(lower(w), 'question'))
 }
 function factClause(ctx, info, target, marker) {
-  if (!(stackOn('segfacts') || stackOn('segif')) || info.nested || !info.clause || target.type !== 'syntax.clause' || formOf(target) !== 'declarative') return false
+  // the learned scorer (goalscore.mjs, switch goalsplit) may cut or join at these points; without it the switches
+  // segfacts and segif decide, as before
+  const scored = stackOn('goalsplit')
+  if (!(scored || stackOn('segfacts') || stackOn('segif')) || info.nested || !info.clause || target.type !== 'syntax.clause' || formOf(target) !== 'declarative') return false
   if (!refs(target, 'subject').length) return false
   const m = lower(marker)
-  const joined = stackOn('segfacts') && FACT_LINKS.has(m) && info.mood === 'statement'
   const auxiliaries = vals(target, 'auxiliary').flatMap(splitWords).map(lower)
-  const plainIf = stackOn('segif') && m === 'if' && info.mood === 'question' && info.facts.quantity_asked && !auxiliaries.some(a => one(tables.auxiliaries.get(a) ?? {attrs: {}}, 'chain') === 'modal') &&
+  const whileOk = FACT_LINKS.has(m) && info.mood === 'statement'
+  const ifOk = m === 'if' && info.mood === 'question' && info.facts.quantity_asked && !auxiliaries.some(a => one(tables.auxiliaries.get(a) ?? {attrs: {}}, 'chain') === 'modal') &&
     !['were', 'had'].includes(lower(val(target, 'verb') ?? ''))
-  if (!joined && !plainIf) return false
+  if (!whileOk && !ifOk) return false
+  if (!segDecide(ctx.memory, whileOk ? 'fact-while' : 'fact-if', segFeats(ctx, info, m, null), stackOn(whileOk ? 'segfacts' : 'segif'))) return false
+  const joined = whileOk
   clauseUnit(ctx, target, {})
   count(ctx.memory, joined ? 'joinedFactsAsGoals' : 'conditionFactsAsGoals')
   return true
@@ -270,10 +282,11 @@ function factClause(ctx, info, target, marker) {
 /** segfacts: a relative clause set off by a comma (", which can fit 200 pairs", ", who pays $50") adds a fact about
  * the thing: a goal of its own, the thing as its subject when it has none. */
 function commaRelative(ctx, info, n, r, target, marker) {
-  if (!stackOn('segfacts') || info?.nested || !['statement', 'question'].includes(info?.mood) || formOf(target) !== 'declarative') return false
+  if (!(stackOn('segfacts') || stackOn('goalsplit')) || info?.nested || !['statement', 'question'].includes(info?.mood) || formOf(target) !== 'declarative') return false
   if (!/^(?:which|who)$/u.test(lower(marker))) return false
   const at = ctx.first.get(r.id), span = ctx.spans?.[at]
   if (!span || !/,\s*$/u.test(ctx.pieceText.slice(0, span.start))) return false
+  if (!segDecide(ctx.memory, 'comma-relative', segFeats(ctx, info, lower(marker), n), stackOn('segfacts'))) return false
   clauseUnit(ctx, target, {inheritedSubject: refs(target, 'subject').length ? null : [{node: n}]})
   count(ctx.memory, 'commaRelativesAsGoals')
   return true
@@ -285,6 +298,7 @@ function discourseUnits(ctx, discourse, position) {
   for (const phrase of discourseGroups(discourse)) {
     const words = phrase.split(/\s+/u).map(lower)
     if (words.every(w => isClass(w, 'discourse', 'silent', 'yes') || isClass(w, 'adverb'))) continue
+    if (!segDecide(ctx.memory, 'discourse', [...segFeats(ctx, {}, null, null), ...words.map(w => 'dw=' + (fw(w) ?? ''))], true)) continue
     ctx.units.push({kind: 'expressive', node: expressiveNode(phrase), mood: 'expressive', form: 'fragment', flags: {}, part: ctx.part,
       position: position + ctx.units.length * 1e-3 - 0.5})
     n++
@@ -989,13 +1003,15 @@ function relation(info, n, r) {
     if (!role) return
     const controller = n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
     const nestedMood = role === 'condition' ? 'condition' : info.mood
+    let splitAsked
     for (const t of clauseTargets) {
       const inner = convertClause(ctx, t, {nested: {mood: nestedMood, controller: controller.length ? controller : n.slots.filter(([k]) => k === 'agent').map(([, v]) => v), role}})
       if (inner?.node) { inner.node.nestedRole = role; if (out.polarity && inner.node.kind === 'event') inner.node.polarity ??= out.polarity; if (out.relation) put(inner.node, 'relation', {atom: out.relation}); put(n, role, {node: inner.node}) }
       // Goal segmentation (switch segcoord, 2026-12-09): asked things joined under one request or question verb
       // ("explain what X is, and how Y …", "describe X, why they exist, and which …") are one goal each.
+      // The learned scorer (goalscore.mjs, switch goalsplit) may cut or join here, the rules' choice being segcoord.
       if (inner?.node && clauseTargets.length > 1 && clauseTargets.every(c => askedClause(ctx, c)) && role === 'theme' && complementizer && !info.nested && n.kind === 'event' &&
-        (info.mood === 'request' || info.mood === 'question') && stackOn('segcoord')) { (n.splitThemes ??= []).push(inner.node) }
+        (info.mood === 'request' || info.mood === 'question') && (splitAsked ??= segDecide(ctx.memory, 'coord-asked', segFeats(ctx, info, 'and', n), stackOn('segcoord')))) { (n.splitThemes ??= []).push(inner.node) }
     }
     if (clauseTargets.length > 1) count(ctx.memory, 'coordinatedClausesInOneRole')
     return
@@ -1057,7 +1073,10 @@ function copula(info) {
   const asThing = values => values.find(v => v.node)?.node ?? (values[0]?.word ? node('thing', {concept: values[0].word, sign: 'known', part: ctx.part.index}) : null)
   // 2026-12-08: "What is the tone and intent of this response?": each thing joined by "and" is asked, one goal each
   // (before, only the first was kept). Only for a clause of its own, not one inside another.
-  const others = values => info.nested || !coordinationOn() ? [] : values.filter(v => v.node).map(v => v.node).slice(1)
+  const others = values => {
+    const rest = info.nested ? [] : values.filter(v => v.node).map(v => v.node).slice(1)
+    return rest.length && segDecide(ctx.memory, 'coord-copula', segFeats(ctx, info, 'and', null), coordinationOn()) ? rest : []
+  }
   const askEach = (things, result) => {
     if (!things.length) return result
     const coordinated = {}

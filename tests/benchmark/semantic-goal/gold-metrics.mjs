@@ -115,7 +115,7 @@ export const flexSame = (a, b) => FLEX_TYPES.some(([x, y]) => (a === x && b === 
 function inter(a, b) { const m = new Map(); for (const x of b) m.set(x, (m.get(x) ?? 0) + 1); let n = 0; for (const x of a) { const c = m.get(x) ?? 0; if (c) { n++; m.set(x, c - 1) } } return n }
 
 /** Matches gold goals ({alts: [described]}) and predicted goals (described) one to one by head + family. */
-function match(gold, pred) {
+export function match(gold, pred) {
   // every compatible pair (same head word and act family), best first by frame triples in common, then by order
   const cand = []
   gold.forEach((g, gi) => pred.forEach((p, pi) => {

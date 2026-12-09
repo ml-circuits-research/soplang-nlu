@@ -42,7 +42,7 @@ export const goalRules = {
       // A text all in capitals ("CREATE A GRAPHICAL REPRESENTATION"): read in small letters ("I" kept), as its capitals
       // tell neither names nor sentence starts.
       if (shoutedText === 'capitals' && piece.sop) piece = {...piece, text: smallLetters(piece.text), sop: piece.sop.replace(/"([^"]*)"/gu, (_, v) => `"${smallLetters(v)}"`)}
-      const part = {index: memory.parts.length, turn, role, text: piece.text, heading: !!piece.heading, shoutedText,
+      const part = {index: memory.parts.length, indexInTurn: memory.parts.filter(p => p.turn === turn).length, turn, role, text: piece.text, heading: !!piece.heading, shoutedText,
         ...(piece.hints?.length ? {hints: alignHints(piece.text, piece.hints)} : {}),
         // p(person) per word from the noun kind head (nounkind.mjs; SOP_GOAL_NOUNKIND=on), the words of wordsOf
         ...(piece.nounkind ? {nounkind: piece.nounkind} : {}),

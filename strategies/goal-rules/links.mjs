@@ -14,6 +14,22 @@ import {nodesOf} from './references.mjs'
 import {actOf, STATEMENT_KINDS} from './acts.mjs'
 import {applySessionRules} from './session-rules.mjs'
 import {stackOn} from './switches.mjs'
+import {nodeFeatures, pieceFeatures, segDecide, typeDecide} from './goalscore.mjs'
+
+/** The features of a goal decision of pass 3 (goalscore.mjs): the piece, the unit, its node, its place in the text and
+ * the session. */
+function unitFeatures(text, unit, goals, memory) {
+  const f = [...pieceFeatures(unit.part.text, {part: unit.part, turnRole: text.role}), 'uk=' + unit.kind, 'mood=' + unit.mood, 'form=' + (unit.form ?? 'none'),
+    ...nodeFeatures(unit.node)]
+  const units = text.units.filter(u => u.kind !== 'dropped' && u.node)
+  f.push('uidx=' + Math.min(units.indexOf(unit), 3), 'ulast=' + (units.at(-1) === unit), 'ucount=' + Math.min(units.length, 4))
+  f.push('before=' + (goals.at(-1)?.kind ?? 'none'), 'requestBefore=' + goals.some(g => g.kind === 'task' || g.kind === 'query'))
+  f.push('otherRequest=' + text.units.some(u => u !== unit && u.kind === 'clause' && REQUEST_MOODS.has(u.mood)))
+  f.push('samePiecePrev=' + (goals.at(-1)?.unit?.part === unit.part))
+  const previous = memory.turns[memory.turns.indexOf(text) - 1]
+  f.push('prevTurn=' + (previous?.role ?? 'none'), 'unseen=' + !!text.afterUnseenReply, 'coord=' + !!unit.coordinated)
+  return f
+}
 
 // What a request takes into account by `given` besides rules and attachments: what the user stated, about the world or
 // about themselves (schemas/semantic-goal/schema.sop, key given).
@@ -149,8 +165,11 @@ export function typeAndLink(memory, text) {
   const goals = []
   for (const unit of text.units) {
     if (unit.kind === 'dropped' || !unit.node) continue
-    // A heading or label with no verb ("Task:", "[Slide 3]") is no goal (settled case 7).
-    if (unit.part.heading && (unit.kind === 'thing' || unit.kind === 'fragment' || unit.kind === 'expressive')) { count(memory, 'headingsDropped'); continue }
+    // A heading or label with no verb ("Task:", "[Slide 3]") is no goal (settled case 7). The learned scorer
+    // (goalscore.mjs, switch goalsplit) may keep or drop any piece read as a thing, a fragment or an expressive.
+    if (unit.kind === 'thing' || unit.kind === 'fragment' || unit.kind === 'expressive') {
+      if (!segDecide(memory, 'piece-goal', unitFeatures(text, unit, goals, memory), !unit.part.heading)) { count(memory, unit.part.heading ? 'headingsDropped' : 'piecesDropped'); continue }
+    }
     const none = noGoalPiece(unit)
     if (none) { count(memory, none === 'filler' ? 'typeFillersDropped' : 'typeMarkersDropped'); continue }
     const sameText = goals.some(g => STATED.has(g.kind))
@@ -171,6 +190,10 @@ export function typeAndLink(memory, text) {
     const later = text.units.slice(text.units.indexOf(unit) + 1)
     const otherRequest = goals.some(g => g.kind === 'task' || g.kind === 'query') || later.some(u => u.kind === 'clause' && REQUEST_MOODS.has(u.mood))
     kind = actHint(memory, unit, root, kind, otherRequest)
+    // The learned type scorer (goalscore.mjs, switch goaltype): among the types the tables allow for the mood, only
+    // where the cue rules did not rebuild the goal.
+    if (root === unit.node && !act.desire && !act.topicWire && !act.reaction && !act.back && unit.kind !== 'attachment' && unit.kind !== 'expressive')
+      kind = typeDecide(memory, {unit, root, kind, feats: unitFeatures(text, unit, goals, memory), head: headWord(root)})
     if (act.topicWire) {
       // "By the way, …": a wire that switches the topic, about the goal that follows.
       const t = node('event', {concept: null, part: unit.part.index, position: unit.position - 0.1})
@@ -192,7 +215,8 @@ export function typeAndLink(memory, text) {
     // wire of the request, linked by given, not a goal of its own.
     const before = goals.at(-1)
     if ((goal.kind === 'task' || goal.kind === 'query') && before && (before.kind === 'acknowledgement' || before.kind === 'agreement') &&
-      before.unit.part === unit.part && (before.unit.kind === 'expressive' || before.unit.kind === 'thing') && !before.reaction) {
+      before.unit.part === unit.part && (before.unit.kind === 'expressive' || before.unit.kind === 'thing') && !before.reaction &&
+      !segDecide(memory, 'reaction-attach', [...unitFeatures(text, before.unit, goals.slice(0, -1), memory), 'rk=' + before.kind], false)) {
       goal.reaction = before; before.attachedTo = goal
     }
     if (act.reaction) {
@@ -347,4 +371,11 @@ function ruleAsCommand(text, unit, root, kind, goals, act) {
   const earlier = new Set(goals.filter(g => g.kind === 'task' || g.kind === 'query').flatMap(g => heldNodes(g.node)).map(n => n.concept).filter(Boolean))
   return root.slots.some(([k, v]) => k === 'theme' && v.node?.kind === 'thing' && earlier.has(v.node.concept) &&
     v.node.slots.some(([q, x]) => q === 'quantity' && x.atom === 'all'))
+}
+
+/** The head word of a goal node as the written goal will have it (gold-metrics.mjs headOf, roughly): its concept or names. */
+function headWord(n) {
+  if (n.concept) return n.concept.toLowerCase()
+  if (n.names?.length) return n.names.map(x => String(x).toLowerCase()).join('_')
+  return ''
 }

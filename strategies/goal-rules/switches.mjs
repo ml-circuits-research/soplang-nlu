@@ -114,7 +114,14 @@ export const TYPES = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'type
 // rows better / worse at the flexible level, accepted minus rejected: 41 / 12 for all ten); typebe, typerole, typefiller
 // changed 0-1 fresh rows (no evidence), typerulemain lowered the gold type agreement, typewishrule lost 2 rows / 0.
 const TYPES_ON = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typemarker']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)]))}
+// 2026-12-09 learned goal scorers (docs/results/2026-12-09-learned-goal-split-type; goalscore.mjs):
+//   goalsplit   at the rules' segmentation points (coordinated asked things, "while"/"if" facts, comma relatives,
+//               coordinated things, discourse words, pieces read as things/fragments/expressives, a reaction before a
+//               request) a small learned model cuts or joins, instead of the rules' fixed choice
+//   goaltype    the type of a goal: a small learned model chooses among the types the kind table allows for the mood
+//               (request: task/query/constraint; question: query/task; statement: info/profile/opinion/intention/
+//               constraint; a thing alone: query/info), where the cue rules did not rebuild the goal
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
