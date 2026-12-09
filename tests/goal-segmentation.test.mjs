@@ -102,3 +102,49 @@ test("thanks tied to the request after it is a goal of its own", async () => {
   assert.equal(on.length, 2)
   assert.match(on[0], /semantic-goal\.expressive concept="thank"/u)
 })
+
+// Step 2 (switches segcoord, segfacts, group goalseg2): several goals inside one sentence.
+const withSeg2 = async (value, fn) => {
+  const old = process.env.SOP_GOAL_GOALSEG2
+  process.env.SOP_GOAL_GOALSEG2 = value
+  try { return await fn() } finally { if (old === undefined) delete process.env.SOP_GOAL_GOALSEG2; else process.env.SOP_GOAL_GOALSEG2 = old }
+}
+Object.assign(SOP, {
+  "Will you explain to me what it is, and how that offers better performance?": `@x0 syntax.clause form=interrogative auxiliary="Will" verb="explain" subject=$x1
+@x1 syntax.nominal head="you"
+@x2 syntax.relation marker="to" from=$x0 to=$x3
+@x3 syntax.nominal head="me"
+@x4 syntax.nominal head="what"
+@x5 syntax.nominal head="it"
+@x7 syntax.clause form=declarative verb="is" subject=$x5 complement=$x4
+@x8 syntax.coordination conjunction="and" conjunct=$x7 conjunct=$x9
+@x9 syntax.clause form=declarative modifier="how" verb="offers" subject=$x10 complement=$x11
+@x10 syntax.nominal head="that"
+@x11 syntax.nominal dependent="better" head="performance"
+@x6 syntax.relation from=$x0 to=$x8`,
+  "Mila makes $10 an hour while Agnes makes $15 an hour.": `@x0 syntax.nominal head="Mila"
+@x1 syntax.clause form=declarative verb="makes" subject=$x0 complement=$x2 complement=$x3
+@x2 syntax.nominal dependent="$" head="10"
+@x3 syntax.nominal dependent="an" head="hour"
+@x4 syntax.relation marker="while" from=$x1 to=$x6
+@x5 syntax.nominal head="Agnes"
+@x6 syntax.clause form=declarative verb="makes" subject=$x5 complement=$x7 complement=$x8
+@x7 syntax.nominal dependent="$" head="15"
+@x8 syntax.nominal dependent="an" head="hour"`
+})
+
+test("asked things joined under one request verb are one goal each", async () => {
+  const text = "Will you explain to me what it is, and how that offers better performance?"
+  assert.equal((await withSeg2("off", () => goals(text))).length, 1)
+  const on = await withSeg2("on", () => goals(text))
+  assert.equal(on.length, 2)
+  assert.ok(on.every(g => /concept="explain"/u.test(g)), on.join(" | "))
+})
+
+test("two facts joined by while are two statements", async () => {
+  const text = "Mila makes $10 an hour while Agnes makes $15 an hour."
+  assert.equal((await withSeg2("off", () => goals(text))).length, 1)
+  const on = await withSeg2("on", () => goals(text))
+  assert.equal(on.length, 2)
+  assert.match(on[1], /concept="make" .*agent="Agnes"/u)
+})

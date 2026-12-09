@@ -67,7 +67,21 @@ export const BUGS = ['shownreply', 'timevalue', 'standing', 'copulaall', 'verbwo
 // goals, rows 8 better / 2 worse (p 0.11). segfragment alone: gold 47.4 -> 47.3 (5 more goals, none in the gold), judged
 // accepted 10 -> 10 (its new goals are single goals by the judge's goal verdict, 13 rows / 1, but most fail on a wire).
 export const SEG = ['segfragment', 'segreaction', 'segcrash', 'segmaterial', 'segoptions']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment']))}
+// 2026-12-09 goal segmentation, step 2 (same results page): several goals inside one sentence. Group switch goalseg2
+// (SOP_GOAL_GOALSEG2=on/off); a single switch overrides it.
+//   segcoord  asked things joined under one request or question verb ("explain what X is, and how Y …") are one goal
+//             each, the verb repeated (before: one goal holding all)
+//   segfacts  facts joined in one sentence: "while"/"whereas" between two statements, a relative clause after a comma
+//             (", which …", ", who …"); each is a statement goal of its own (before: a part of the other goal)
+//   segif     "if" + a plain fact (no modal, not "were"/"had") before a "how many"/"how much" question is a statement
+//             goal of its own, given to the question (before: the question's condition)
+// Defaults after the measurement (2026-12-09): segfacts on, segcoord and segif off. Gold segmentation F1 47.6 with each
+// (segfacts: one more predicted goal, none matched); dev-a 67.2 -> 67.3 (segfacts), 67.2 (segcoord), 66.9 (segif: the
+// dev labels mostly keep the "if" fact inside the question); 3 new fresh draws (733 distinct rows): segfacts changes 6
+// rows, judged 2 -> 8 goals accepted among the differing goals, rows 4 better / 0 worse (p 0.125, same with links
+// ignored); segcoord changes 1 row, worse; segif changes none.
+export const SEG2 = ['segcoord', 'segfacts', 'segif']
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -78,6 +92,9 @@ export function stackOn(name) {
   if (SEG.includes(name) && process.env.SOP_GOAL_GOALSEG === 'on') return true
   if (SEG.includes(name) && process.env.SOP_GOAL_GOALSEG === 'off') return false
   if (SEG.includes(name)) return STACK_DEFAULTS[name]
+  if (SEG2.includes(name) && process.env.SOP_GOAL_GOALSEG2 === 'on') return true
+  if (SEG2.includes(name) && process.env.SOP_GOAL_GOALSEG2 === 'off') return false
+  if (SEG2.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false

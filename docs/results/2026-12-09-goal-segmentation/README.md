@@ -137,6 +137,58 @@ single goals, so the split is right but the wires of those goals are not good en
 | segfragment | Its splits are right by the judge's goal verdict (13 rows / 1). It can be turned on once the wires of these new goals ("What if X": `mood=hypothetical` on the clause; the reaction word as `expressive`) are written as the gold writes them. |
 | Judge variance | `--links ignore` should be the default comparison for changes that add or remove goals. |
 
+## Step 2: several goals inside one sentence
+
+The first step left two classes open: several requests or questions in one sentence read as one goal, and word problems whose stated facts sit in one sentence. Same method: rules developed on dev-a, checked on dev-b, gold in aggregate only, 3 new fresh draws judged (seeds 503118274, 771920463, 290447615; 733 distinct rows).
+
+### What the merged rows are
+
+Looking at the dev-a rows with fewer predicted goals than labelled (one sentence, not a word problem), the "merged" class is mixed. Only a few rows are asked things joined under one verb ("Will you explain to me what commodity hardware is, and how that offers better performance …?", "Can you describe the different interpretations …, why they exist, and which are the most likely?", 3 rows). The rest are label conventions or other cases: describing words joined under "Be" ("Be sarcastic and confident": the labels give one goal per word), comma splices ("I like Python's syntax, which of the languages … are the most similar?"), quoted material as an attachment, head-word differences. Word problems (19 rows on dev-a with fewer goals) have facts joined by "while"/"whereas", relative clauses after a comma (", which can fit 200 pairs of jeans", ", who pays $50"), "if" + a fact before the question, and participle phrases ("each weighing 5 ounces").
+
+### Switches (group goalseg2, `SOP_GOAL_GOALSEG2=on/off`)
+
+| Switch | What it does |
+| --- | --- |
+| segcoord | Clauses joined by "and" under one request or question verb, each asking (a question word among its modifiers or the heads of its subject and complements), give one goal each: the verb is repeated with one asked thing as its theme. |
+| segfacts | A statement joined to another by "while"/"whereas", and a relative clause after a comma (", which …", ", who …"), is a statement goal of its own; the thing becomes its subject when it has none. |
+| segif | "if" + a plain fact (no modal, not "were"/"had") before a "how many"/"how much" question is a statement goal of its own, given to the question. |
+
+All three only look at function words ("and", "while", "whereas", "which", "who", "if", question words, "how many") and the syntax tree.
+
+### Results
+
+| Measure | off | segcoord | segfacts | segif |
+| --- | --- | --- | --- | --- |
+| dev-a segmentation F1 | 67.2 | 67.2 | 67.3 | 66.9 |
+| dev-b segmentation F1 | 62.3 | 62.3 | 62.3 | 61.8 |
+| gold segmentation F1 | 47.6 | 47.6 | 47.6 (one more goal, unmatched) | 47.6 |
+| fresh draws: rows changed | | 1 | 6 | 0 |
+| judged: goals accepted among the differing goals (off -> on) | | 1 -> 0 | 2 -> 8 | |
+| judged rows better / worse (sign test p) | | 0 / 1 | 4 / 0 (0.125) | |
+
+The judged numbers are the same with `--links ignore`. With all three on: 3 -> 8 accepted, rows 4 / 1 (p 0.375); by the judge's goal-level verdict (is this one goal of the turn) 10 -> 20 goals right, rows 7 / 0 (p 0.016).
+
+segif loses on both dev halves because the labels mostly keep the "if" fact inside the question as its condition (for example "If Randy got 16 votes, how many did Eliot get?": one goal in the label), although some labels split it. The fresh draws hold no such question, so the judge could not decide it.
+
+segcoord's first version also split "that" clauses ("Please mention that I'm a hard worker and I'm in love with mathematics"); the check for a question word removed those. On the fresh draws it changed one row ("justify why … and how …"), and the judge rejected both new goals.
+
+Defaults: segfacts on; segcoord and segif off. Gold does not move and the judged draws favour segfacts (4 / 0), with dev-a slightly up.
+
+### Examples (fresh draws)
+
+| Text | Change | Verdict |
+| --- | --- | --- |
+| "WhatsApp is generally considered secure due to its end-to-end encryption, which means that …" | the relative clause and the "while" clause become their own statements | 2 new goals accepted |
+| "Commander, who knows? Maybe she'll end up in command … - while you still are Number One …" | "while you still are Number One" split off as a constraint | rejected (the "while" here is time, and the clause was typed wrongly) |
+
+### Open
+
+| Item | Note |
+| --- | --- |
+| Few cases in fresh text | The two classes are rare in the fresh draws (7 of 733 rows changed); the judged evidence is small. |
+| "while" of time | "while I finish my last semester" is time, not a second fact; segfacts splits both. |
+| Conventions | Describing words joined under "Be", the "if" fact of word problems: the labels do not agree among themselves; a decision on the convention should come before more rules. |
+
 ## Files
 
 | File | Content |
@@ -145,6 +197,9 @@ single goals, so the split is right but the wires of those goals are not good en
 | `tests/benchmark/semantic-goal/goal-seg-dev.mjs` | the development set (select, score, classify) |
 | `tests/benchmark/semantic-goal/judge-differing.mjs` | `compare`: rejected counts, accepted minus rejected (`pNet`), `--links ignore`, `--all yes` |
 | `tests/goal-segmentation.test.mjs` | unit tests |
+| `local-data/soplang-nlu/semantic-goal/goal-seg/run-draw2.sh`, `seg2-dev.txt`, `judged/req2/`, `judged/union.s2*.jsonl` | step 2: draws, dev scores, judge requests and answers |
+| `local-data/soplang-nlu/semantic-goal/gold/metrics/seg2*.json` | step 2 gold metrics |
+| `$SOP_NLU_RUNS/2026-12-09-goalseg2-semantic-goal-official-fresh-s<seed>/goalseg2/` | step 2 readings `baseline.{off,on,segcoord,segfacts,segif}.jsonl` |
 | `local-data/soplang-nlu/semantic-goal/goal-seg/` | `dev-{a,b}.csv` and syntax readings `syn-{a,b}/`, baselines per version, `run-draw.sh`, `per-switch.sh`, `judged/` (requests, answers, `verdicts-store/`, `union.*.jsonl`), `tools/` |
 | `local-data/soplang-nlu/semantic-goal/gold/metrics/head-34c4ed5-goalseg-{off,on,final}.json` | gold metrics |
 | `$SOP_NLU_RUNS/2026-12-09-goalseg-semantic-goal-official-fresh-s<seed>/goalseg/` | readings `baseline.{off,on,final,<switch>}.jsonl` |

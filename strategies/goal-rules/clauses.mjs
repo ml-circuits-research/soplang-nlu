@@ -56,7 +56,8 @@ export function convertPiece(memory, part, piece) {
   // 2026-12-08: a piece written in title case ("I Found A Will In My Husband's Files"): capitals say nothing of names.
   ctx.titleCase = !!part.shoutedText && grammarOn()
   // Positions covered by a scope run ("from now on"): those words become nothing.
-  const partWords = wordsOf(piece.text).map(w => lower(w.text))
+  ctx.spans = wordsOf(piece.text); ctx.pieceText = piece.text
+  const partWords = ctx.spans.map(w => lower(w.text))
   ctx.partWords = partWords
   ctx.scope = new Set()
   for (const {row, at} of sequencesIn(partWords)) if (one(row, 'mark') === 'scope') for (let k = 0; k < row.words.length; k++) ctx.scope.add(at + k)
@@ -211,8 +212,60 @@ function clauseUnit(ctx, clause, {inheritedSubject, extraRelations = []}) {
   if (result.mood === 'expressive' || !result.node) return result
   // "Also, …": a discourse word that adds or hedges puts its value on the clause (settled case 21).
   for (const w of discourse.flatMap(splitWords).map(lower)) { const row = nuanceRow(w); if (row && result.node.kind === 'event') putNuance(result.node, row) }
+  const split = result.node.splitThemes
+  if (split?.length > 1) {
+    // segcoord: one goal per asked thing. The clause keeps its other themes and the first asked thing; each other
+    // asked thing gets a copy of the clause with that thing as its only theme.
+    const moved = split.slice(1)
+    moved.forEach((inner, i) => {
+      const copy = node(result.node.kind), uid = copy.uid
+      Object.assign(copy, result.node, {uid, splitThemes: null, slots: result.node.slots.filter(([k]) => k !== 'theme').concat([['theme', {node: inner}]])})
+      ctx.units.push({kind: 'clause', ...result, node: copy, part: ctx.part, position: position + (i + 1) * 1e-3})
+    })
+    result.node.slots = result.node.slots.filter(([k, v]) => !(k === 'theme' && moved.includes(v.node)))
+    result.node.splitThemes = null
+    count(ctx.memory, 'coordinatedClausesAsGoals', moved.length)
+  }
   ctx.units.push({kind: result.mood === 'fragment' ? 'fragment' : 'clause', ...result, part: ctx.part, position})
   return result
+}
+
+/** Goal segmentation (2026-12-09): a clause tied to a statement or a question by a linking word that adds a fact of
+ * its own is a goal of its own: "while"/"whereas" joining two statements ("Mila makes $10 an hour while Agnes makes
+ * $15", switch segfacts); "if" + a plain fact before a "how many"/"how much" question ("If each euro is worth two
+ * dollars, how much …?", switch segif). Returns whether the clause became a unit. */
+const FACT_LINKS = new Set(['while', 'whereas'])
+/** segcoord: a clause that asks (a question word among its modifiers or the heads of its subject and complements:
+ * "what X is", "how that offers …", "why they exist"). */
+function askedClause(ctx, clause) {
+  const heads = ['subject', 'complement'].flatMap(k => refs(clause, k)).map(id => ctx.byId.get(id)).filter(w => w?.type === 'syntax.nominal')
+    .flatMap(w => [...vals(w, 'head'), ...vals(w, 'dependent')])
+  return [...vals(clause, 'modifier'), ...heads].flatMap(splitWords).some(w => isClass(lower(w), 'question'))
+}
+function factClause(ctx, info, target, marker) {
+  if (!(stackOn('segfacts') || stackOn('segif')) || info.nested || !info.clause || target.type !== 'syntax.clause' || formOf(target) !== 'declarative') return false
+  if (!refs(target, 'subject').length) return false
+  const m = lower(marker)
+  const joined = stackOn('segfacts') && FACT_LINKS.has(m) && info.mood === 'statement'
+  const auxiliaries = vals(target, 'auxiliary').flatMap(splitWords).map(lower)
+  const plainIf = stackOn('segif') && m === 'if' && info.mood === 'question' && info.facts.quantity_asked && !auxiliaries.some(a => one(tables.auxiliaries.get(a) ?? {attrs: {}}, 'chain') === 'modal') &&
+    !['were', 'had'].includes(lower(val(target, 'verb') ?? ''))
+  if (!joined && !plainIf) return false
+  clauseUnit(ctx, target, {})
+  count(ctx.memory, joined ? 'joinedFactsAsGoals' : 'conditionFactsAsGoals')
+  return true
+}
+
+/** segfacts: a relative clause set off by a comma (", which can fit 200 pairs", ", who pays $50") adds a fact about
+ * the thing: a goal of its own, the thing as its subject when it has none. */
+function commaRelative(ctx, info, n, r, target, marker) {
+  if (!stackOn('segfacts') || info?.nested || !['statement', 'question'].includes(info?.mood) || formOf(target) !== 'declarative') return false
+  if (!/^(?:which|who)$/u.test(lower(marker))) return false
+  const at = ctx.first.get(r.id), span = ctx.spans?.[at]
+  if (!span || !/,\s*$/u.test(ctx.pieceText.slice(0, span.start))) return false
+  clauseUnit(ctx, target, {inheritedSubject: refs(target, 'subject').length ? null : [{node: n}]})
+  count(ctx.memory, 'commaRelativesAsGoals')
+  return true
 }
 
 /** The expressive units of a clause's discourse words (silent words and adverbs alone give none). */
@@ -894,6 +947,7 @@ function relation(info, n, r) {
   const clauseTargets = target.type === 'syntax.coordination' && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause')
     ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : target.type === 'syntax.clause' ? [target] : null
   if (clauseTargets?.length === 1 && reactionClause(ctx, target, marker)) return
+  if (clauseTargets?.length === 1 && factClause(ctx, info, target, marker)) return
   if (clauseTargets) {
     const otherTheme = n.slots.some(([k, v]) => k === 'theme' && !isPerson(v))
     const verbAt = info.clause ? (ctx.pos.get(info.clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1 : -1
@@ -909,6 +963,10 @@ function relation(info, n, r) {
     for (const t of clauseTargets) {
       const inner = convertClause(ctx, t, {nested: {mood: nestedMood, controller: controller.length ? controller : n.slots.filter(([k]) => k === 'agent').map(([, v]) => v), role}})
       if (inner?.node) { inner.node.nestedRole = role; if (out.polarity && inner.node.kind === 'event') inner.node.polarity ??= out.polarity; if (out.relation) put(inner.node, 'relation', {atom: out.relation}); put(n, role, {node: inner.node}) }
+      // Goal segmentation (switch segcoord, 2026-12-09): asked things joined under one request or question verb
+      // ("explain what X is, and how Y …", "describe X, why they exist, and which …") are one goal each.
+      if (inner?.node && clauseTargets.length > 1 && clauseTargets.every(c => askedClause(ctx, c)) && role === 'theme' && complementizer && !info.nested && n.kind === 'event' &&
+        (info.mood === 'request' || info.mood === 'question') && stackOn('segcoord')) { (n.splitThemes ??= []).push(inner.node) }
     }
     if (clauseTargets.length > 1) count(ctx.memory, 'coordinatedClausesInOneRole')
     return
@@ -1436,6 +1494,7 @@ function nominal(ctx, wire, role, owner, info) {
       if (inner && inner.names.length && !inner.concept && !inner.slots.length) { n.names.push(marker, ...inner.names); inner.target = {node: n}; count(memory, 'titlesJoined'); continue }
     }
     if (target.type === 'syntax.clause') {
+      if (commaRelative(ctx, info, n, r, target, marker)) continue
       const inner = convertClause(ctx, target, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: n}})
       if (!inner?.node) continue
       if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
