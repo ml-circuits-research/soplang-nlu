@@ -18,8 +18,11 @@ const {values: opts} = parseArgs({options: {
   seed: {type: 'string', default: 'portable-parity-2026-12-10-v1'},
   limit: {type: 'string'},
   case: {type: 'string', multiple: true},
+  'brain-beam': {type: 'string', default: '8'},
 }})
 const dataset = resolve(opts.dataset)
+const brainBeam = Number(opts['brain-beam'])
+if (!Number.isSafeInteger(brainBeam) || brainBeam < 1) throw Error('brainVSS beam must be a positive integer')
 const nativeReaders = {brainvss, rvss}
 if (opts.reader.some(name => !Object.hasOwn(nativeReaders, name))) throw Error('Specify --reader rvss or --reader brainvss')
 const limit = opts.limit === undefined ? Infinity : Number(opts.limit)
@@ -187,10 +190,11 @@ async function evaluate(row, readers, goalModelURL) {
       text: row.text, context: row.context,
       syntax: {native: reference.syntax, portable: actual.syntax},
       goals: {native: reference.goals, portable: actual.goals},
-      divergentGoalPieces: reference.goalPieces.flatMap((piece, i) => {
+      notableGoalPieces: reference.goalPieces.flatMap((piece, i) => {
         const other = actual.goalPieces[i]
-        if (isDeepStrictEqual(piece, other)) return []
-        return [{index: i, text: piece.text, native: captureSyntax(piece.reading), portable: other && captureSyntax(other.reading)}]
+        const exact = isDeepStrictEqual(piece, other)
+        if (exact && piece.reading.candidates?.length) return []
+        return [{index: i, text: piece.text, exact, native: captureSyntax(piece.reading), portable: other && captureSyntax(other.reading)}]
       }),
     }
   }
@@ -204,6 +208,7 @@ const metadata = {
   sourceRevision: execFileSync('git', ['rev-parse', 'HEAD'], {cwd: new URL('../../', import.meta.url), encoding: 'utf8'}).trim(),
   node: process.version,
   python: execFileSync(opts.python, ['--version'], {encoding: 'utf8'}).trim(),
+  brainBeam,
   strata,
   contextualPopulation: contextPool.length,
   contextualSample: contexts.length,
@@ -217,12 +222,13 @@ const save = () => writeFile(opts.output, JSON.stringify(report, null, 2) + '\n'
 try {
   for (const name of opts.reader) {
     const readings = name === 'brainvss' ? 3 : 1
-    const reference = await native.createReader({strategy: nativeReaders[name], readings, python: opts.python, device: 'cpu'})
+    const beam = name === 'brainvss' ? {beam: brainBeam} : {}
+    const reference = await native.createReader({strategy: nativeReaders[name], readings, python: opts.python, device: 'cpu', ...beam})
     let browser
     const results = report.results[name] = []
     try {
       browser = await portable.createReader({
-        strategy: portable[name], readings, modelURL: brainModel, modelUrl: rvssModel,
+        strategy: portable[name], readings, modelURL: brainModel, modelUrl: rvssModel, ...beam,
       })
       const readers = {native: reference, portable: browser}
       // Load both models and the lazy neural goal head before collecting wall times.

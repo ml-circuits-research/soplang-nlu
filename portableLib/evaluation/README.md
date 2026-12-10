@@ -25,8 +25,9 @@ before the turn under test.
 
 The benchmark runs Node and uses the actual browser bundle and model archives.
 It opens the public syntax reader on each side and uses the public semantic-goal
-API. brainVSS returns up to three readings, and rVSS uses the beam in its
-installed checkpoint. Syntax comparison checks the exact ordered candidates,
+API. brainVSS uses beam width eight and returns up to three readings. Pass
+`--brain-beam 1` for a separate greedy run. rVSS uses the beam in its installed
+checkpoint. Syntax comparison checks the exact ordered candidates,
 rejected circuits and error, and reports the normalized circuit comparison
 separately. Goal comparison checks ordered kinds and circuits plus errors.
 When goal readings differ and their input syntax or hints differ, the
@@ -35,7 +36,8 @@ difference.
 
 Paired wall time includes syntax segmentation and validation. Goal timings
 include all syntax inference and semantic processing invoked by the goal
-pipeline. The runner warms each model and uses a fixed row hash to choose side order. This describes steady execution in Node on the test host
+pipeline. The runner warms each model and uses a fixed row hash to choose
+side order. This measures steady execution in Node on the test host
 and excludes installation and archive download time. The raw JSON output can
 contain attributed source text and circuits for mismatches. It is kept outside
 the repository. Pass `--case <source-path>#<data-row>` to replay a particular
