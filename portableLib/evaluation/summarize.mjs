@@ -1,7 +1,14 @@
 import {readFile} from 'node:fs/promises'
+import {isDeepStrictEqual} from 'node:util'
 
 const report = JSON.parse(await readFile(process.argv[2] ?? '/tmp/portable-heldout.json', 'utf8'))
 const count = (rows, test) => rows.filter(test).length
+const normalizedError = error => error?.replace(/\b(?:RuntimeError|ValueError|TypeError): /gu, '') ?? null
+const syntaxContentMatch = row => row.syntax?.exact === true || Boolean(row.detail?.syntax?.native &&
+  isDeepStrictEqual(row.detail.syntax.native.candidates, row.detail.syntax.portable.candidates) &&
+  isDeepStrictEqual(row.detail.syntax.native.rejected, row.detail.syntax.portable.rejected))
+const goalContentMatch = row => row.goal.exact || Boolean(row.detail?.goals &&
+  isDeepStrictEqual(row.detail.goals.native.goals, row.detail.goals.portable.goals))
 
 function quantile(values, fraction) {
   if (!values.length) return null
@@ -31,6 +38,7 @@ for (const [name, rows] of Object.entries(report.results)) {
     console.log(JSON.stringify({
       stratum, n: group.length,
       syntaxExact: count(group, row => row.syntax?.exact),
+      syntaxContentExact: count(group, syntaxContentMatch),
       syntaxCanonical: count(group, row => row.syntax?.canonical),
       syntaxFirst: count(group, row => row.syntax?.first),
       syntaxFailures: {
@@ -38,6 +46,7 @@ for (const [name, rows] of Object.entries(report.results)) {
         portable: count(group, row => row.syntax && !row.syntax.portableCandidates),
       },
       goalExact: count(group, row => row.goal.exact),
+      goalContentExact: count(group, goalContentMatch),
       goalPiecesExact: count(group, row => row.goalPiecesExact),
       goalErrors: {
         native: count(group, row => row.goal.nativeError),
@@ -56,6 +65,9 @@ for (const [name, rows] of Object.entries(report.results)) {
     console.log(JSON.stringify({
       id: row.id, words: row.words, syntax: row.syntax?.exact, canonical: row.syntax?.canonical,
       goal: row.goal.exact, pieces: row.goalPiecesExact,
+      syntaxContent: syntaxContentMatch(row), goalContent: goalContentMatch(row),
+      normalizedErrorsMatch: normalizedError(row.syntax?.nativeError) === normalizedError(row.syntax?.portableError) &&
+        normalizedError(row.goal.nativeError) === normalizedError(row.goal.portableError),
       replayFromNativeExact: row.goal.replayFromNativeExact,
       nativeError: row.syntax?.nativeError ?? row.goal.nativeError,
       portableError: row.syntax?.portableError ?? row.goal.portableError,

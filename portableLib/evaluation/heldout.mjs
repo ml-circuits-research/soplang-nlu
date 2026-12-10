@@ -29,6 +29,7 @@ const limit = opts.limit === undefined ? Infinity : Number(opts.limit)
 if (!(limit === Infinity || Number.isSafeInteger(limit) && limit > 0)) throw Error('Case limit must be a positive integer')
 process.env.SOP_NLU_RVSS_PYTHON = opts.python
 process.env.SOP_NLU_BRAINVSS_PYTHON = opts.python
+process.env.SOP_GOAL_NOUNKIND_THREADS = '1'
 process.env.OPENBLAS_NUM_THREADS = '1'
 process.env.OMP_NUM_THREADS = '1'
 process.env.MKL_NUM_THREADS = '1'
@@ -209,6 +210,7 @@ const metadata = {
   node: process.version,
   python: execFileSync(opts.python, ['--version'], {encoding: 'utf8'}).trim(),
   brainBeam,
+  nounKindThreads: Number(process.env.SOP_GOAL_NOUNKIND_THREADS),
   strata,
   contextualPopulation: contextPool.length,
   contextualSample: contexts.length,
