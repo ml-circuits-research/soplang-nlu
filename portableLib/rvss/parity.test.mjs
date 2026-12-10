@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
+import {existsSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {join} from 'node:path'
 import {test} from 'node:test'
 import {readerInput} from '../../lib/syntax.mjs'
 import {stationPosteriors} from '../../lib/stations.mjs'
@@ -20,7 +23,9 @@ const inputs = [
 
 test('rVSS browser pilots match the native checkpoint and beam hypotheses', async t => {
   const model = await loadRvssModel(await readFile(archive))
-  const [reference, portable] = await Promise.all([openReference(), openPortable({model})])
+  const venv = join(homedir(), 'nlp-venv/bin/python')
+  const python = process.env.SOP_NLU_RVSS_PYTHON ?? process.env.SOP_PORTABLE_PYTHON ?? (existsSync(venv) ? venv : 'python3')
+  const [reference, portable] = await Promise.all([openReference({python}), openPortable({model})])
   t.after(async () => Promise.all([reference.close(), portable.close()]))
   for (const text of inputs) {
     const input = {...readerInput(text), stations: stationPosteriors(text).post, alts: true}

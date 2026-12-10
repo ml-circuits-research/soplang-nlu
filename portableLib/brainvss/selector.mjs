@@ -1,5 +1,7 @@
 import {seeded, wordStar} from './model/stars.mjs'
-import permutation from './selector-permutation.json' with {type: 'json'}
+import {asset} from 'portable:assets'
+
+const permutation = JSON.parse(asset('brainvss/selector-permutation'))
 
 const TAGS = ['clause.verb.declarative', 'clause.verb.imperative', 'clause.verb.interrogative', 'clause.verb.nonfinite',
   'clause.verb.fragment', 'clause.auxiliary', 'clause.negation', 'clause.modifier', 'clause.discourse',
@@ -14,7 +16,7 @@ function normalized(rows) {
   })
 }
 export function segmentScores(heads, labels) {
-  const headsByName = heads && Object.fromEntries(Object.entries(heads).map(([name, rows]) => [name, normalized(rows)]))
+  const headsByName = heads && Object.fromEntries(['tag', 'start', 'np', 'slot', 'tf', 'tt'].map(name => [name, normalized(heads[name])]))
   return labels.map(labels => {
     const scores = {segTag: 0, segStart: 0, segNp: 0, segSlot: 0, segTie: 0, segOk: 0}
     if (!headsByName || !labels) return scores

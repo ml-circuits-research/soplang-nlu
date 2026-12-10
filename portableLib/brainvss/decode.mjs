@@ -371,7 +371,7 @@ export class Decoder {
         const fresh = new Map()
         for (const input of inputs) if (!this.cache.scores.has(input.memoKey)) fresh.set(input.memoKey, input)
         if (fresh.size) {
-          const [keys, gates] = await this.message.score([...fresh.values()])
+          const [keys, gates] = this.message.score([...fresh.values()])
           let index = 0
           for (const key of fresh.keys()) {
             this.cache.scores.set(key, [keys[index], gates[index]])

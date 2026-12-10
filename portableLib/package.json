@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test parity.test.mjs"
+    "test": "node --test --test-concurrency=1 parity.test.mjs rvss/parity.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12"

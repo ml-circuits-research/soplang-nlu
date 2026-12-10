@@ -40,6 +40,7 @@ for (const model of ['goalscore', 'linkscore']) {
 const stations = process.env.SOP_STATIONS || 'webmeet-2026-11-27'
 if (!/^[\w.-]+$/u.test(stations)) throw Error('SOP_STATIONS must name a bundled station model')
 await addAsset(join(PACKAGE_ROOT, 'models', 'stations', stations, 'model.json'), 'stations/' + stations)
+await addAsset(join(PACKAGE_ROOT, 'tools/portable-build/selector-permutation.json'), 'brainvss/selector-permutation')
 const brainPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? join(LOCAL_DATA, 'brainvss/model/current')
 for (const filename of ['first-reading.json', 'first-reading-ens.json']) {
   await addAsset(join(brainPath, filename), 'brainvss/' + filename, true)
@@ -103,7 +104,7 @@ export function resolveStationModel(name = DEFAULT_STATION_MODEL) {
       "segmenter !== '.'")
     replace(/^export async function openWorker[\s\S]*?(?=^export const brainvss)/mu, '')
     replace(/^    const configuredPath = [\s\S]*?(?=^    const selector)/mu, '    const modelPath = options.modelURL ?? options.modelPath\n')
-    replace(/await openWorker\(\{\.\.\.options, modelPath, preload\}\)/u, 'await openWorker({...options, modelURL: modelPath})')
+    replace(/await openWorker\(\{\.\.\.options, modelPath, preload\}\)/u, `await openWorker({...options, modelURL: modelPath, branchAtoms: options.branchAtoms ?? env.SOP_NLU_BRAINVSS_BRANCH_ATOMS === '1'})`)
     replace(/import\('..\/rvss\/index.mjs'\)/u, "import('../../portableLib/rvss/index.mjs')")
     replace(/rvssWorker = await openRvss\(\{python:[\s\S]*?timeoutMs: options.timeoutMs \?\? 600000\}\)/u,
       'rvssWorker = await openRvss({modelUrl: options.rvssModel})')
@@ -140,8 +141,15 @@ export function readLexicon(...parts) {
       replace(/^\/\*\* Stop the worker[^\n]+\nexport function closeNounKind[^\n]+\n/mu, '')
     } else {
       replace(/^const HERE = [\s\S]*?^async function readPiece\(text\) \{[\s\S]*?^\}\n/mu, '')
+      replace(/^const byText = new Map\(\)[^\n]+\n/mu, '')
+      if (file.endsWith('/implicit.mjs')) replace(/byText\.get\(part\?\.text\)/u, 'part?.implicitHint')
+      else replace(/byText\.get\(part\?\.text\)/u, 'part?.roleHint')
       replace(/^export async function annotate(?:Implicit|RoleHints)\(pieces\) \{[\s\S]*?^\}\nexport function close(?:Implicit|RoleHint)[^\n]+\n/mu, '')
     }
+  }
+  if (file === 'strategies/goal-rules/index.mjs') {
+    replace(/        \.\.\.\(piece\.timekind[^\n]+/u, `        ...(piece.timekind ? {timekind: piece.timekind, physical: piece.physical} : {}),
+        roleHint: piece.roleHint, implicitHint: piece.implicitHint}`)
   }
   if (file === 'lib/goal-session.mjs') {
     source = "import {createGoalAnnotator} from '../portableLib/goals/annotate.mjs'\n" + source
@@ -183,6 +191,9 @@ export const asset = key => assets.get(key)`,
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
   /^(SOP_GOAL_|SOP_NLU_)/u.test(name) && !/(_MODEL|_HEAD|_TRUNK|_DATA|_PYTHON|_HINTS)$/u.test(name)))
+for (const name of ['SOP_NLU_SEGMENTER_HINTS', 'SOP_GOAL_NOUNKIND_HINTS']) {
+  if (process.env[name]) env[name] = 'bundled'
+}
 await mkdir(dist, {recursive: true})
 await writeFile(join(dist, 'soplang-nlu-assets.zip'), zipEntry('assets.json', JSON.stringify([...assets])))
 if (!process.argv.includes('--bundle-only')) {
@@ -193,10 +204,18 @@ if (!process.argv.includes('--bundle-only')) {
   const goalTrunk = process.env.SOP_GOAL_NOUNKIND_TRUNK ?? join(LOCAL_DATA, 'brainvss/model/combvss-current')
   const nounHead = process.env.SOP_GOAL_NOUNKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/nounkind/n1/nounkind.pt')
   const timeHead = process.env.SOP_GOAL_TIMEKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/timekind/t1/timekind.pt')
+  const goalArgs = ['noun=' + nounHead, 'time=' + timeHead]
+  if (process.env.SOP_GOAL_ROLEHINT === 'on') {
+    goalArgs.push('role=' + (process.env.SOP_GOAL_ROLEHINT_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/rolehint/r1/rolehint.pt')))
+  }
+  if (process.env.SOP_GOAL_IMPLICIT === 'on' || process.env.SOP_GOAL_STACK === 'on') {
+    goalArgs.push('implicit=' + (process.env.SOP_GOAL_IMPLICIT_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/implicit/i2/implicit.pt')))
+  }
+  if (process.env.SOP_GOAL_NOUNKIND_HINTS) goalArgs.push('hints=' + process.env.SOP_GOAL_NOUNKIND_HINTS)
   const commands = [
     [process.execPath, [join(here, 'brainvss/model/build.mjs')]],
     [python, [join(PACKAGE_ROOT, 'tools/portable-build/rvss.py'), rvssPath, dist]],
-    [python, [join(PACKAGE_ROOT, 'tools/portable-build/goal-heads.py'), goalTrunk, nounHead, timeHead, join(dist, 'goal-heads.zip')]]
+    [python, [join(PACKAGE_ROOT, 'tools/portable-build/goal-heads.py'), goalTrunk, join(dist, 'goal-heads.zip'), ...goalArgs]]
   ]
   for (const [program, args] of commands) {
     const {stdout, stderr} = await run(program, args, {cwd: PACKAGE_ROOT, env})

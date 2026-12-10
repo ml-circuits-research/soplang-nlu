@@ -2,6 +2,7 @@ import {openModel} from './model/index.mjs'
 import {Decoder} from './decode.mjs'
 import {segmentScores, starScores} from './selector.mjs'
 
+const wordKey = (words, gaps) => JSON.stringify([words, gaps.map(gap => Array.from(gap ?? '').slice(0, 3).join(''))])
 const elapsed = start => Math.round((performance.now() - start) * 10) / 10
 const errorText = error => error instanceof Error ? error.message : String(error)
 
@@ -15,7 +16,7 @@ export async function openWorker(options = {}) {
         const {words, gaps, labels} = request.seg
         let heads
         if (words.length) {
-          const key = JSON.stringify([words, gaps])
+          const key = wordKey(words, gaps)
           const current = prepared?.wordKey === key ? prepared.message : await model.prepare(words, gaps, [])
           heads = current.segmentHeads
         }
@@ -25,7 +26,7 @@ export async function openWorker(options = {}) {
       const {words, gaps, stations, greedy = true, beam = 0, nbest = 8, branch = 4, greedyBranch = 3} = request
       const key = JSON.stringify([words, gaps, stations])
       if (!request.reuse || prepared?.key !== key) prepared = {
-        key, wordKey: JSON.stringify([words, gaps]), message: await model.prepare(words, gaps, stations)
+        key, wordKey: wordKey(words, gaps), message: await model.prepare(words, gaps, stations)
       }
       const {message} = prepared
       async function decode(beamWidth, branchLimit, oracle) {

@@ -14,7 +14,7 @@ def checkpoint(path):
     return torch.load(path, map_location="cpu", weights_only=False)
 
 
-def export(trunk_folder, noun_path, time_path, file):
+def export(trunk_folder, file, head_paths):
     trunk_path = trunk_folder / "tagger.pt"
     trunk = checkpoint(trunk_path) if trunk_path.exists() else checkpoint(trunk_folder / "model.pt")["ctx_role"]
     trunk_hash = hashlib.sha1(b"".join(value.cpu().numpy().tobytes()
@@ -33,11 +33,11 @@ def export(trunk_folder, noun_path, time_path, file):
             contents.write(tensor.numpy().astype("<f4", copy=False).tobytes())
 
     add_tensors("seg.", trunk["state"])
-    for name, path in (("noun", noun_path), ("time", time_path)):
+    for name, path in head_paths.items():
         head = checkpoint(path)
         if head["trunk_sha"] != trunk_hash:
             raise ValueError(f"{name} head was trained with a different segmenter encoder")
-        metadata["heads"][name] = head["cfg"]
+        metadata["heads"][name] = {**head["cfg"], **{key: head[key] for key in ("acts", "persons") if key in head}}
         add_tensors(name + ".", head["state"])
     header = json.dumps(metadata, separators=(",", ":")).encode()
     header += b" " * (-len(header) % 4)
@@ -46,4 +46,6 @@ def export(trunk_folder, noun_path, time_path, file):
 
 
 if __name__ == "__main__":
-    export(*(Path(value) for value in sys.argv[1:]))
+    trunk_folder, out_file = map(Path, sys.argv[1:3])
+    heads = {name: Path(value) for name, value in (item.split("=", 1) for item in sys.argv[3:])}
+    export(trunk_folder, out_file, heads)
