@@ -34,6 +34,33 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-10 — Reference scorer (switch `refscore`) — IN PROGRESS
+
+- **Question:** can a learned scorer at the pronoun decision of `references.mjs` cut the second cause below the normal
+  level, wrong references (142 goals on the paired 2026-12-08 draw; references right about 54%, pronouns about 41%)?
+- **How (planned):** conditional logistic regression (`refscore.mjs`, CPU) choosing among the resolver's own options
+  (the candidates not excluded, and "outside the text"); features: role, level and reasons, distance, clause nesting,
+  number and person agreement, sentence position, function words around the pronoun, candidate kind, the rules' rank
+  and choice; no noun identities. Training rows (`refscore-data.mjs`): GUM, LitBank, GAP of `corpus-annotations/train`
+  (windows of up to 4 sentences, `refscore-corpus.mjs`; WinoGrande not used: a blank decided by noun knowledge) and the
+  accepted `refs` decisions of the judged semantic-goal train rows (goalscore-rows set: no texts/, gold, dev-b, eval).
+  Measures in order: held-out accuracy by text; `gold-metrics.mjs` references; paired 2026-12-08 draw (seed 126595970,
+  `judge-devin`, judge rules ce7ef15a1c83, copy of store-v1, only changed goals judged); one fresh draw; then `lost`
+  switches on top.
+- **Done so far:** code (switch off by default), corpus windows built (GUM 807, LitBank 2,440, GAP 2,453 texts),
+  brainVSS syntax read of the windows and the semantic-goal decisions started 2026-12-10 20:04.
+  Data: `local-data/soplang-nlu/goal-rules/refscore/` (`corpus/`, `read.sh`, `collect-sg.sh`).
+- **External failure cases** (nlu-demo, read only; regression suite `tests/benchmark/semantic-goal/external-fails/`,
+  evaluation only): two general rule fixes behind their own switches, off until measured: `strandedask` ("What is it a
+  school of?": the question word a stranded linking word points back to is asked there; the Zen case now gives
+  `query concept="school" theme="Zen" possessor=asked`, "it" bound to Zen across turns) and `pronounword` (a pronoun
+  with no possessive form before a head, "what us state", or joined with no linking word, "mercy mercy me", is a word,
+  not the user). Suite 0 → 5 of 48 cases pass with both (captured syntax).
+- **Checks so far:** gold with every new switch off unchanged (references 53.3%). sg decisions: 983 rows with refs,
+  791 labelled (`sg.jsonl`); a first model on them alone: held-out 45.3 → 57.3% of 75 decisions (too few to trust).
+- **Remains:** corpus syntax read (about 2.5 h from 20:04), corpus decisions (`refscore-data.mjs corpus`), training,
+  gold, paired judged run, fresh draw, `lost` switches on top.
+
 ### 2026-12-09 — Lost words (switch group `lost`)
 
 - **Question:** can rules cut the largest cause below the normal level, "a word the user said with meaning is lost"

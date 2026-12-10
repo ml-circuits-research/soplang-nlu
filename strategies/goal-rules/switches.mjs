@@ -136,7 +136,14 @@ const TYPES_ON = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typemark
 // but the clauses they keep bring wrong references and the judged normal level does not rise (relcoord rows 3 / 6,
 // coordrel 4 / 2, thanksfor 0 / 3).
 export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod']))}
+// 2026-12-10 reference scorer (docs/results/2026-12-09-reference-scorer; refscore.mjs):
+//   refscore   at a pronoun decision, a small learned scorer chooses among the rules' own options (the candidates not
+//              excluded, and "outside the text") instead of the heaviest; hard exclusions stay. Off until measured.
+//   strandedask "What is it a school of?": a question word a stranded linking word points back to is asked in that
+//              place ("it is a school of [asked]"), not the thing the subject is (external-fails case coqa-zen-school).
+//   pronounword a personal pronoun with no possessive form before a thing's head ("what us state") or joined to a thing
+//              with no linking word ("mercy mercy me") is a word of the thing, not the user or a reference.
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, refscore: false, strandedask: false, pronounword: false, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod']))}
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true

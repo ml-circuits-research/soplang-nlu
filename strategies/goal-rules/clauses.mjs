@@ -1081,11 +1081,21 @@ function relation(info, n, r) {
 const AMOUNT = 'amount'
 const verbAtOf = (ctx, clause) => (ctx.pos.get(clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1
 // ---- "is", "are": the description is the concept, or the question is the thing itself
+/** A personal pronoun none of whose rows is possessive ("us", "me", "them"; not "her", "his"). */
+const notPossessive = w => { const rows = wordRows(w).filter(r => one(r, 'class') === 'pronoun'); return rows.length > 0 && rows.every(r => one(r, 'case') !== 'possessive') }
+
 function copula(info) {
   const {ctx, clause, mood} = info
   const subject = info.subjectId && ctx.byId.get(info.subjectId)
-  const comps = info.complements.map(id => ctx.byId.get(id))
   const questionHead = w => w?.type === 'syntax.nominal' && isClass(val(w, 'head'), 'question')
+  // 2026-12-10 (switch strandedask): "What is it a school of?": a question word that a linking word left at the end
+  // points back to ("of" from "school" to "What") is asked in that place, not the thing the subject is: "it is a
+  // school of [asked]" (before: the subject alone was the goal and the description was lost).
+  if (stackOn('strandedask')) {
+    const stranded = info.complements.filter(id => questionHead(ctx.byId.get(id)) && info.complements.some(o => o !== id && (ctx.relsFrom.get(o) ?? []).some(r => refs(r, 'to')[0] === id)))
+    if (stranded.length) { info.complements = info.complements.filter(id => !stranded.includes(id)); count(ctx.memory, 'strandedQuestionWords') }
+  }
+  const comps = info.complements.map(id => ctx.byId.get(id))
   const questionDependent = w => w?.type === 'syntax.nominal' && vals(w, 'dependent').some(d => isClass(d, 'question'))
   // What the clause says besides the thing (its modifiers and linking words), read once and put on each thing asked.
   let hostSlots = null
@@ -1446,6 +1456,10 @@ function nominal(ctx, wire, role, owner, info) {
   }
   // Pronouns.
   const pronoun = rowOf(h, 'pronoun')
+  // 2026-12-10 (switch pronounword): a pronoun with no possessive form that a relation with no linking word joins to a
+  // thing before it ("mercy mercy me", "beam me up") is a word of that thing's name, not the user or a reference.
+  if (pronoun && !deps.length && stackOn('pronounword') && notPossessive(h) && ctx.wires.some(r => r.type === 'syntax.relation' && !vals(r, 'marker').length &&
+    refs(r, 'to')[0] === wire.id && ctx.byId.get(refs(r, 'from')[0])?.type === 'syntax.nominal')) { count(memory, 'pronounsAsWords'); return [{word: h}] }
   if (pronoun && !deps.length) {
     const person = one(pronoun, 'person')
     // "Remind me of what…": what hangs on the pronoun hangs on the action.
@@ -1527,6 +1541,9 @@ function nominal(ctx, wire, role, owner, info) {
     const demonstrative = rowOf(w, 'demonstrative')
     if (demonstrative) { n.sign = 'known'; n.demonstrative = w; if (one(demonstrative, 'number') === 'plural') n.plural = true; continue }
     const pronoun = rowOf(w, 'pronoun')
+    // 2026-12-10 (switch pronounword): a personal pronoun with no possessive form ("us", "me", "them") before the head
+    // of a thing does not stand for anyone: it is a word of the thing ("what us state": the US state, not the user's).
+    if (pronoun && stackOn('pronounword') && notPossessive(w) && d.first < (headAt ?? Infinity)) { put(n, 'property', {word: w}); count(memory, 'pronounsAsWords'); continue }
     if (pronoun) {
       n.sign = 'known'
       const person = one(pronoun, 'person')

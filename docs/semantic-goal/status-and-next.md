@@ -43,6 +43,7 @@ Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the
 
 | Work | Where |
 | --- | --- |
+| Reference scorer (switch `refscore`, off until measured): syntax of the coreference windows and training decisions being collected; see the in-progress entry of [experiments.md](experiments.md) | `local-data/soplang-nlu/goal-rules/refscore/` |
 | Pipeline batch, 1,000 train rows (pworker job `job-c82cd07b78d5`, started 16:48) | runs on its own in pworker; output `local-data/soplang-nlu/semantic-goal/pipeline/20261209-154812-train-1000/`; it commits rows to webmeet-dataset — **push webmeet-dataset when resuming** |
 
 ## Next steps, in order

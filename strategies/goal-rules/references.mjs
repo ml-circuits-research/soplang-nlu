@@ -25,6 +25,7 @@ import {isClass, one, tables} from '../../lib/goal-words.mjs'
 import {refHint} from './hints.mjs'
 import {nounPart, nounSign} from './nounkind.mjs'
 import {stackOn} from './switches.mjs'
+import {chooseReference, logReference} from './refscore.mjs'
 
 const ROLE = {subject: 80, attachment: 80, complement: 50, relation: 40, other: 30}
 const PERSON_CUE = 30
@@ -362,7 +363,16 @@ function bindPronoun(memory, ref) {
   // in "the trade laws … to sell their products" bound to the laws), would make the goal circuit point back to itself
   // and goalCore loop. It is excluded, logged with its reason.
   for (const c of candidates) if (c.level !== EXCLUDED && (c.value.group ?? [c.value]).some(v => reaches(v.node, ref))) { c.level = EXCLUDED; c.reasons.push('holds the reference (a cycle)'); count(memory, 'cycleCandidatesExcluded') }
-  const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word, upTo: DEMOTED})
+  // 2026-12-10 reference scorer (switch refscore, refscore.mjs): a learned scorer chooses among the same options (the
+  // candidates not excluded, and "outside the text"); the hard exclusions above stay.
+  if (!hinted?.chosen) logReference(memory, ref, candidates)
+  const scored = !hinted?.chosen && stackOn('refscore') ? chooseReference(memory, ref, candidates) : undefined
+  if (scored?.out) {
+    decide(memory, 'reference', candidates, {chosen: {label: 'outside the text (scorer)'}, part: {index: ref.part}, word: ref.word})
+    memory.decisions.at(-1).outside = true
+    ref.undecided = true; ref.outside = true; count(memory, 'undecidedReferences'); return
+  }
+  const choice = decide(memory, 'reference', candidates, {part: {index: ref.part}, word: ref.word, upTo: DEMOTED, ...(scored ? {chosen: scored.c} : {})})
   // Nothing fits: the reference is outside the text (settled cases 10, 14, 17), and a later pronoun may take it up.
   if (!choice) { ref.undecided = true; ref.outside = true; count(memory, 'undecidedReferences'); (memory.stats.undecidedWords ??= {})[ref.word] = (memory.stats.undecidedWords[ref.word] ?? 0) + 1; return }
   const m = choice.value
