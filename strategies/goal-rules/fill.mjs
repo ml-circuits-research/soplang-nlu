@@ -26,6 +26,7 @@ import {argumentsNeeded} from '../../lib/semantic-goal.mjs'
 import {framesOf} from '../../lib/goal-words.mjs'
 import {resolved} from './decisions.mjs'
 import {count, has, put} from './decisions.mjs'
+import {stackOn} from './switches.mjs'
 
 /** Put a value the rules inferred from the context (not said): the key is named in the wire's `inferred`. */
 const infer = (n, key, value) => { put(n, key, value); (n.inferred ??= new Set()).add(key) }
@@ -94,7 +95,10 @@ export function fillRoles(memory, text) {
       // A clause hanging on a thing whose verb needs an object: the thing.
       if (STEPS.has(1) && missing.includes('object') && !n.tense) {
         const host = (parents.get(n) ?? []).find(([p, key]) => p.kind === 'thing' && key !== 'property')?.[0]
-        if (host) { infer(n, 'theme', {node: host}); count(memory, 'filled: object from the thing it hangs on') }
+        // 2026-12-10 (switch rootgap): never the goal's own wire ("the first woman to be canonized": the woman is the
+        // goal; a role pointing back to it makes the circuit invalid, checker 'goal-referred'): the role stays open.
+        if (host && stackOn('rootgap') && host === unit.node) count(memory, 'gap of the goal wire left open')
+        else if (host) { infer(n, 'theme', {node: host}); count(memory, 'filled: object from the thing it hangs on') }
       }
     }
   }
