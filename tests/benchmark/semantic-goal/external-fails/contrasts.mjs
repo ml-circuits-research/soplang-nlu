@@ -1,0 +1,60 @@
+// Contrast sets of the external-fails suite (bulk remedy of nlu-demo/fail-proposal/semantic-goal.md and syntax.md):
+// held-out inputs written for this suite, NOT taken from the failure reports, that test each fix class beyond the
+// reported sentence: operator words between numbers and in their ordinary uses ("three times a week", "a plus side"),
+// title boundaries, relative-clause bindings, scope corrections, question scope, singular nouns, and syntax contrasts
+// (attachment, coordination, WH scope, quantification, name spans). build-cases.mjs reads them once with brainVSS and
+// stores the syntax. Checks: `checks` on the goals (checks.mjs), `syntax` on the syntax circuit (syntax-checks.mjs).
+// Evaluation cases: never train on them; never tune a rule on one of them alone.
+const Q = ['type', 'query', 'task']
+export const CONTRASTS = [
+  // operator words between numbers (paraphrases of the reported cases)
+  {id: 'c-op-plus', classes: ['operator'], input: 'What is 15 plus 27?', checks: [['valid'], Q, ['operation', ['add'], [15, 27]]], syntax: [['opLink', '15', '27', 'plus']]},
+  {id: 'c-op-minus-howmuch', classes: ['operator'], input: 'How much is 9 minus 4?', checks: [['valid'], Q, ['operation', ['subtract'], [9, 4]]], syntax: [['opLink', '9', '4', 'minus']]},
+  {id: 'c-op-times-request', classes: ['operator'], input: 'Calculate 6 times 8.', checks: [['valid'], Q, ['operation', ['multiply'], [6, 8]]], syntax: [['opLink', '6', '8', 'times']]},
+  {id: 'c-op-divided', classes: ['operator'], input: 'What is 20 divided by 5?', checks: [['valid'], Q, ['operation', ['divide'], [20, 5]]]},
+  {id: 'c-op-sign', classes: ['operator'], input: "What's 3 + 4?", checks: [['valid'], Q, ['operation', ['add'], [3, 4]]]},
+  {id: 'c-op-order', classes: ['operator'], input: 'What is 7 minus 22?', checks: [['valid'], Q, ['operation', ['subtract'], [7, 22]]], syntax: [['opLink', '7', '22', 'minus']]},
+  {id: 'c-op-words', classes: ['operator'], input: 'What is five times three?', checks: [['valid'], Q, ['operation', ['multiply'], [5, 3]]], syntax: [['opLink', 'five', 'three', 'times']]},
+  // operator words in their ordinary uses: no operation
+  {id: 'c-op-literal-frequency', classes: ['operator', 'literal'], input: 'I exercise three times a week.', checks: [['valid'], ['noWord', 'multiply']], syntax: [['noOpLink', 'times']]},
+  {id: 'c-op-literal-plusside', classes: ['operator', 'literal'], input: 'Is there a plus side to this plan?', checks: [['valid'], ['noWord', 'add']], syntax: [['noOpLink', 'plus']]},
+  {id: 'c-op-literal-minus-degrees', classes: ['operator', 'literal'], input: 'The temperature dropped to minus 5 degrees.', checks: [['valid'], ['noWord', 'subtract']]},
+  {id: 'c-op-literal-times', classes: ['operator', 'literal'], input: 'These are hard times for farmers.', checks: [['valid'], ['noWord', 'multiply']], syntax: [['noOpLink', 'times']]},
+  {id: 'c-op-literal-sum', classes: ['operator', 'literal', 'operands'], input: 'Find the sum of 3 and 4.', checks: [['valid'], Q, ['operation', ['sum', 'add'], [3, 4]]]},
+  // title boundaries: one work title vs. two people joined by "and"
+  {id: 'c-title-war-peace', classes: ['split', 'title'], input: 'Who wrote War and Peace?', checks: [['valid'], Q, ['link', 'write', 'agent', 'asked'], ['noLink', 'write', 'theme', 'war']], syntax: [['nameSpan', ['War', 'and', 'Peace']]]},
+  {id: 'c-title-read', classes: ['split', 'title'], input: 'Have you read Romeo and Juliet?', checks: [['valid'], Q, ['noLink', 'read', 'theme', 'romeo']]},
+  {id: 'c-title-control-people', classes: ['split', 'title', 'control'], input: 'Who invited Tom and Maria?', checks: [['valid'], Q, ['link', 'invite', 'theme', 'tom'], ['link', 'invite', 'theme', 'maria']], syntax: [['coord', 'and', ['Tom', 'Maria']]]},
+  {id: 'c-title-mona-lisa', classes: ['title'], input: 'Who painted the Mona Lisa?', checks: [['valid'], Q, ['link', 'paint', 'agent', 'asked'], ['word', 'mona']], syntax: [['nameSpan', ['Mona', 'Lisa']]]},
+  // relative-clause bindings: the thing that fills the gap is not the goal pointed back at
+  {id: 'c-rel-first-to-fly', classes: ['invalid', 'relative'], input: 'Who was the first woman to fly across the Atlantic?', checks: [['valid'], Q, ['word', 'fly']]},
+  {id: 'c-rel-last-to-score', classes: ['invalid', 'relative'], input: 'Who was the last player to score in the final?', checks: [['valid'], Q, ['word', 'score']]},
+  {id: 'c-rel-which-books', classes: ['relative', 'control'], input: 'Which books did Tolkien write?', checks: [['valid'], Q, ['root', 'book'], ['link', 'write', 'agent', 'tolkien']], syntax: [['wh', 'Which', 'write']]},
+  {id: 'c-rel-who-sold', classes: ['relative'], input: 'Find the man who sold the car.', checks: [['valid'], Q, ['link', 'sell', 'theme', 'car']]},
+  // scope corrections: the new scope replaces the earlier one
+  {id: 'c-scope-tomorrow', classes: ['scope', 'context'], context: ['Show the tasks for today.'], input: 'Show the tasks for tomorrow instead.', checks: [['valid'], Q, ['word', 'tomorrow'], ['noWord', 'today']]},
+  {id: 'c-scope-folder', classes: ['scope', 'context'], context: ['Search the docs folder.'], input: 'Search the notes folder instead.', checks: [['valid'], Q, ['word', 'note', 'notes'], ['noWord', 'docs', 'doc']]},
+  {id: 'c-scope-so-far', classes: ['scope'], input: 'Summarize the discussion so far.', checks: [['valid'], Q, ['noLink', '*', 'manner', 'far']]},
+  // questions without a question mark, in-situ question words, gaps to fill
+  {id: 'c-q-who-directed', classes: ['question'], input: 'who directed the godfather', checks: [['valid'], Q, ['link', 'direct', 'agent', 'asked']], syntax: [['wh', 'who', 'directed']]},
+  {id: 'c-q-in-which-year', classes: ['question'], input: 'in which year did the first world war end', checks: [['valid'], Q, ['asked']]},
+  {id: 'c-q-blank', classes: ['question'], input: 'the capital of france is ____', checks: [['valid'], Q, ['asked']]},
+  {id: 'c-q-insitu', classes: ['question'], input: 'the treaty was signed in which city', checks: [['valid'], Q, ['asked']]},
+  {id: 'c-q-statement-control', classes: ['question', 'control'], input: 'The treaty was signed in Paris.', checks: [['valid'], ['type', 'info'], ['noLink', '*', '*', 'asked']]},
+  {id: 'c-q-where-from', classes: ['question'], input: 'where does the rain in the desert come from', checks: [['valid'], Q, ['link', 'come', 'source', 'asked']]},
+  // singular nouns in -s and quantity from the determiner
+  {id: 'c-sing-bus', classes: ['singular'], input: 'What is a bus?', checks: [['valid'], Q, ['word', 'bus'], ['noLink', 'bus', 'quantity', 'several']]},
+  {id: 'c-sing-lens', classes: ['singular'], input: 'Do you know what a lens is?', checks: [['valid'], Q, ['word', 'lens'], ['noLink', 'lens', 'quantity', 'several']]},
+  {id: 'c-sing-alias', classes: ['singular'], input: 'I need an alias for this command.', checks: [['valid'], ['word', 'alias'], ['noWord', 'alia']]},
+  {id: 'c-sing-atlases', classes: ['singular', 'control'], input: 'We have two atlases at home.', checks: [['valid'], ['word', 'atlas'], ['link', 'atlas', 'quantity', '2']]},
+  {id: 'c-sing-analysis', classes: ['singular'], input: 'Can you write an analysis of this poem?', checks: [['valid'], Q, ['word', 'analysis'], ['noWord', 'analysi']]},
+  // operands of an aggregate
+  {id: 'c-agg-average', classes: ['operands'], input: 'What is the average of 4, 8 and 15?', checks: [['valid'], Q, ['operation', ['average', 'mean'], [4, 8, 15]]], syntax: [['coord', 'and', ['4', '8', '15']]]},
+  {id: 'c-agg-population', classes: ['operands', 'control'], input: 'The town has a population of 5000.', checks: [['valid'], ['word', 'population']]},
+  // follow-up fragment with an operation: nothing inherited
+  {id: 'c-frag-arith', classes: ['operator', 'context'], context: ['What is 4 plus 4?'], input: 'and 5 plus 6?', checks: [['valid'], Q, ['operation', ['add'], [5, 6]], ['noLink', '*', 'possessor', '4']]},
+  // syntax only: attachment and quantification
+  {id: 'c-syn-attach-of', classes: ['syntax'], input: 'What is the capital of Australia?', checks: [['valid'], Q, ['word', 'capital']], syntax: [['attach', 'of', 'capital', 'Australia']]},
+  {id: 'c-syn-quant-every', classes: ['syntax'], input: 'Every student passed the exam.', checks: [['valid'], ['word', 'student']], syntax: [['quant', 'Every', 'student']]},
+  {id: 'c-syn-quant-some', classes: ['syntax'], input: 'Some apples are rotten.', checks: [['valid'], ['word', 'apple']], syntax: [['quant', 'Some', 'apples']]},
+]

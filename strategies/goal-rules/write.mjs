@@ -4,6 +4,7 @@
 import {goalSchema} from '../../lib/semantic-goal.mjs'
 import {expand} from './links.mjs'
 import {count} from './decisions.mjs'
+import {stackOn} from './switches.mjs'
 
 const LETTER = {info: 'i', query: 'q', task: 't', constraint: 'c', expressive: 'e', attachment: 'a', profile: 'p', preference: 'f', desire: 'w',
   intention: 'n', opinion: 'o', suggestion: 's', commitment: 'm', declaration: 'd', answer: 'r', correction: 'x', agreement: 'y',
@@ -76,6 +77,14 @@ export function writeGoal(memory, goal) {
     else if (n.undecided && n.kind === 'thing' && !n.concept && !n.slots.some(([k]) => k === 'quantity')) slots.push(...criteriaOf(n).filter(([k]) => k === 'quantity'))
     for (const [key, value] of n.slots) for (const v of expand(value)) {
       const kinds = goalSchema.slots[key]?.kinds ?? []
+      // validwires (2026-12-10): a describing word is never an atom. "the lost dutchman's mine" read with "mine" as a
+      // pronoun: user/assistant is whose the thing is (possessor); `asked` there is left out (the question keeps its
+      // answer slot elsewhere, or the reader did not find one). Before: property=user, an invalid circuit.
+      if (v.atom && key === 'property' && stackOn('validwires') && ['user', 'assistant', 'asked'].includes(v.atom)) {
+        count(memory, 'atomPropertiesRepaired')
+        if (v.atom !== 'asked') slots.push(['possessor', v.atom])
+        continue
+      }
       if (v.atom) slots.push([key, v.atom])
       else if (v.num !== undefined) slots.push([key, kinds.includes('integer') ? String(v.num) : JSON.stringify(String(v.num))])
       else if (v.word) slots.push([key, JSON.stringify(v.word)])
@@ -120,7 +129,35 @@ export function writeGoal(memory, goal) {
     }
   }
   emit(goal.node, true)
+  const ownIds = new Set(lines.keys())
   for (const g of [...goal.given, ...goal.depends].sort((a, b) => a.index - b.index)) emit(g.node, false, false)
+  if (stackOn('validwires')) repairWires(memory, lines, ownIds, name(goal.node))
   // Wires in the order: the goal, its things, then each linked goal with its things.
-  return [...lines.values()].join('\n')
+  return [...lines.values()].filter(Boolean).join('\n')
+}
+
+/** validwires (2026-12-10): two forms the checker rejects, repaired after writing. A thing of the goal that points back
+ * at the goal ("the first woman to be canonized": the clause's gap filled with the goal itself) loses that slot: the
+ * gap's role is left out (settled case 2). A wire with nothing in it (a word the rules could not read) is left out, with
+ * the slots that point at it. Before: goal-referred, empty-wire. */
+function repairWires(memory, lines, ownIds, goalId) {
+  for (const [id, line] of lines) {
+    if (id === goalId || !ownIds.has(id) || !line) continue
+    const back = new RegExp(String.raw` (\w+)=\$${goalId}(?=\s|$)`, 'gu'), keys = [...line.matchAll(back)].map(m => m[1])
+    if (!keys.length) continue
+    let out = line.replace(back, '')
+    for (const k of keys) if (!new RegExp(String.raw` ${k}=`, 'u').test(out)) out = out.replace(new RegExp(String.raw` inferred=${k}(?=\s|$)`, 'u'), '')
+    lines.set(id, out); count(memory, 'backReferencesDropped')
+    // the clause that had the goal in its gap describes the goal's thing ("the first woman to be canonized"): property
+    const g = lines.get(goalId)
+    if (g) lines.set(goalId, g.replace(new RegExp(String.raw` purpose=\$${id}(?=\s|$)`, 'u'), ` property=$${id}`))
+  }
+  for (let changed = true; changed;) {
+    changed = false
+    for (const [id, line] of [...lines]) {
+      if (id === goalId || !line || / \S+=/u.test(line)) continue
+      lines.set(id, null); changed = true; count(memory, 'emptyWiresDropped')
+      for (const [other, l] of lines) if (l) lines.set(other, l.replace(new RegExp(String.raw` (\w+)=\$${id}(?=\s|$)`, 'gu'), ''))
+    }
+  }
 }

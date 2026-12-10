@@ -35,7 +35,8 @@ function blocksOf(text) {
 }
 const plainBlocks = text => text.split(/\n[ \t]*\n/u).map(b => b.replace(/^\s*\n|\s+$/gu, '')).filter(b => b.trim()).map(b => ({text: b}))
 
-const codeMarks = text => (text.match(/[{}()[\];=<>_#$\\|]/gu) ?? []).length
+// blank (2026-12-10): a gap to fill after a space ("the capital of france is ____") is no code mark
+const codeMarks = text => ((stackOn('blank') ? text.replace(/(^|\s)_{2,}(?=\s|[.?!]?$)/gu, '$1') : text).match(/[{}()[\];=<>_#$\\|]/gu) ?? []).length
 function looksLikeCode(text) {
   const lines = text.split('\n')
   if (lines.length > 1 && lines.slice(1).some(line => /^(?: {2,}|\t)\S/u.test(line))) return true
