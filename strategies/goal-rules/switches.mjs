@@ -168,7 +168,7 @@ export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false,
 //   blank      a gap to fill ("is called ____") is `asked`, and the statement around it asks; "the capital of france
 //              is ____": the thing itself is asked; a blank is no code mark (pieces.mjs)
 export const EXTFAIL = ['arithop', 'numargs', 'singular', 'whosubject', 'validwires', 'insitu', 'strandedend', 'blank']
-Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL.map(b => [b, false])))
+Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
