@@ -35,8 +35,8 @@ difference.
 
 Paired wall time includes syntax segmentation and validation. Goal timings
 include all syntax inference and semantic processing invoked by the goal
-pipeline. The runner warms each model and alternates side order by row before
-collecting timings. This describes steady execution in Node on the test host
+pipeline. The runner warms each model and uses a fixed row hash to choose side order. This describes steady execution in Node on the test host
 and excludes installation and archive download time. The raw JSON output can
 contain attributed source text and circuits for mismatches. It is kept outside
-the repository.
+the repository. Pass `--case <source-path>#<data-row>` to replay a particular
+case. Repeat the option to replay several cases.

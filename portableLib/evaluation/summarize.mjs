@@ -39,9 +39,13 @@ for (const [name, rows] of Object.entries(report.results)) {
       },
       goalExact: count(group, row => row.goal.exact),
       goalPiecesExact: count(group, row => row.goalPiecesExact),
-      goalFailures: {
+      goalErrors: {
         native: count(group, row => row.goal.nativeError),
         portable: count(group, row => row.goal.portableError),
+      },
+      emptyGoals: {
+        native: count(group, row => !row.goal.nativeCount),
+        portable: count(group, row => !row.goal.portableCount),
       },
       syntaxMs: pairTimes(group, 'syntaxMs'),
       goalsMs: pairTimes(group, 'goalsMs'),

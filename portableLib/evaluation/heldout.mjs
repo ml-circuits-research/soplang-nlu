@@ -17,6 +17,7 @@ const {values: opts} = parseArgs({options: {
   reader: {type: 'string', multiple: true, default: ['rvss', 'brainvss']},
   seed: {type: 'string', default: 'portable-parity-2026-12-10-v1'},
   limit: {type: 'string'},
+  case: {type: 'string', multiple: true},
 }})
 const dataset = resolve(opts.dataset)
 const nativeReaders = {brainvss, rvss}
@@ -79,17 +80,22 @@ async function collect(directory, type) {
 
 const population = await collect('syntax/eval/nlu', 'syntax')
 const contextPool = await collect('semantic-goal/eval/fresh', 'context')
+const selectedIds = new Set(opts.case ?? [])
+const availableIds = new Set([...population, ...contextPool].map(row => row.id))
+for (const id of selectedIds) {
+  if (!availableIds.has(id)) throw Error('Case outside the eligible held-out population: ' + id)
+}
 const sampled = []
 const strata = {}
 const randomOrder = values => values.map(row => [hash(opts.seed + '\0' + row.id), row])
   .sort(([a], [b]) => a.localeCompare(b)).map(([, row]) => row)
 for (const [min, max, quota] of bounds) {
   const candidates = population.filter(row => row.words >= min && row.words <= max)
-  const rows = randomOrder(candidates).slice(0, Math.min(quota, limit))
+  const rows = selectedIds.size ? candidates.filter(row => selectedIds.has(row.id)) : randomOrder(candidates).slice(0, Math.min(quota, limit))
   strata[stratum(min)] = {population: candidates.length, sampled: rows.length}
   sampled.push(...rows)
 }
-const contexts = randomOrder(contextPool).slice(0, Math.min(12, limit))
+const contexts = selectedIds.size ? contextPool.filter(row => selectedIds.has(row.id)) : randomOrder(contextPool).slice(0, Math.min(12, limit))
 
 const timed = async fn => {
   const start = performance.now()
