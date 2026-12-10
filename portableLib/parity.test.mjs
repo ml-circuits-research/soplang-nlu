@@ -58,3 +58,30 @@ test('browser brainVSS circuits and scores match the native greedy and beam read
   t.diagnostic('Median wall time, same five messages: ' + Math.round(median('native')) + ' ms native and ' +
     Math.round(median('portable')) + ' ms portable')
 })
+
+test('a terminal greedy brainVSS dead end preserves the native diagnostic and remaining goals', async t => {
+  // Banking77 test corpus (PolyAI, CC BY 4.0), WebMeet held-out record banking77/0006.csv data row 66.
+  const input = 'I would appreciate that someone let me know when there is an extra charge for payments. ' +
+    'I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.'
+  const [reference, portable] = await Promise.all([
+    node.createReader({strategy: referenceBrain, beam: 1}),
+    browser.createReader({strategy: browser.brainvss, beam: 1, modelURL: await binary('brainvss.zip')})
+  ])
+  t.after(async () => {
+    closeNounKind()
+    await Promise.all([reference.close(), portable.close()])
+  })
+  const expectedSyntax = await reference.propose(input)
+  const actualSyntax = await portable.propose(input)
+  assert.deepEqual(actualSyntax.candidates, expectedSyntax.candidates)
+  assert.equal(expectedSyntax.error, 'RuntimeError: no finished reading')
+  assert.equal(actualSyntax.error, expectedSyntax.error)
+
+  const expectedGoals = await node.goalsOf({input, strategy: node.goalRules, reader: reference})
+  const actualGoals = await browser.goalsOf({
+    input, strategy: browser.goalRules, reader: portable, goalModelURL: await binary('goal-heads.zip')
+  })
+  assert.ok(expectedGoals.goals.length > 0)
+  assert.match(expectedGoals.error, /RuntimeError: no finished reading$/u)
+  assert.deepEqual(actualGoals, expectedGoals)
+})

@@ -5,6 +5,11 @@ import {segmentScores, starScores} from './selector.mjs'
 const wordKey = (words, gaps) => JSON.stringify([words, gaps.map(gap => Array.from(gap ?? '').slice(0, 3).join(''))])
 const elapsed = start => Math.round((performance.now() - start) * 10) / 10
 const errorText = error => error instanceof Error ? error.message : String(error)
+function workerError(error) {
+  const message = errorText(error)
+  // The reference worker serializes the terminal decoder exception by Python type.
+  return message === 'no finished reading' ? 'RuntimeError: ' + message : message
+}
 
 export async function openWorker(options = {}) {
   const model = await openModel(options)
@@ -57,7 +62,7 @@ export async function openWorker(options = {}) {
           if (endGather) result.nbestEndGather = true
         } catch (error) {
           result.nbest = null
-          result.nbestError = errorText(error)
+          result.nbestError = workerError(error)
         }
         result.ms_beam = elapsed(started)
       }
@@ -66,12 +71,12 @@ export async function openWorker(options = {}) {
         try {
           const {paths, endGather} = await decode(1, greedyBranch)
           result.greedy = {...paths[0], ...(endGather && {endGather})}
-        } catch (error) { result.greedy = {error: errorText(error)} }
+        } catch (error) { result.greedy = {error: workerError(error)} }
         result.ms_greedy = elapsed(started)
       }
       if (request.hints && message.hints) result.hints = {words, ...message.hints}
       return result
-    } catch (error) { return {error: errorText(error)} }
+    } catch (error) { return {error: workerError(error)} }
   }
   return {
     ready: {ready: true, device: 'cpu', model: model.name ?? 'brainvss'},
