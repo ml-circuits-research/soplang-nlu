@@ -8,18 +8,10 @@ import {readerInput} from '../../lib/syntax.mjs'
 import {stationPosteriors} from '../../lib/stations.mjs'
 import {openWorker as openReference} from '../../strategies/rvss/index.mjs'
 import {loadRvssModel, openWorker as openPortable, rvss} from './index.mjs'
+import {inputs} from './fixtures.mjs'
 
 const archive = process.env.SOP_NLU_RVSS_PORTABLE_MODEL ?? new URL('../dist/rvss.zip', import.meta.url)
-const inputs = [
-  'Draw a red circle.',
-  'Move the meeting to Thursday.',
-  'The dog chased the ball.',
-  'Open the file and show its details.',
-  'They are ready because the clock is running.',
-  'Show sales over orders, by region as a column chart',
-  'Please book the Cedar Room at 10 am and email Marco when it is confirmed.',
-  'I need the report before noon. Could you send it to Sarah?',
-]
+
 
 test('rVSS browser pilots match the native checkpoint and beam hypotheses', async t => {
   const model = await loadRvssModel(await readFile(archive))
@@ -27,6 +19,7 @@ test('rVSS browser pilots match the native checkpoint and beam hypotheses', asyn
   const python = process.env.SOP_NLU_RVSS_PYTHON ?? process.env.SOP_PORTABLE_PYTHON ?? (existsSync(venv) ? venv : 'python3')
   const [reference, portable] = await Promise.all([openReference({python}), openPortable({model})])
   t.after(async () => Promise.all([reference.close(), portable.close()]))
+  let maximumScoreDelta = 0
   for (const text of inputs) {
     const input = {...readerInput(text), stations: stationPosteriors(text).post, alts: true}
     const [expected, actual] = await Promise.all([reference.ask(input), portable.ask(input)])
@@ -39,10 +32,13 @@ test('rVSS browser pilots match the native checkpoint and beam hypotheses', asyn
     for (const [i, {score, ...hypothesis}] of actual.alts.entries()) {
       const {score: expectedScore, ...expectedHypothesis} = expected.alts[i]
       assert.deepEqual(hypothesis, expectedHypothesis, text)
-      assert.ok(Math.abs(score - expectedScore) <= 0.00011, text)
+      const delta = Math.abs(score - expectedScore)
+      maximumScoreDelta = Math.max(maximumScoreDelta, delta)
+      assert.ok(delta <= 0.00011, text)
     }
   }
-  const strategy = await rvss.open({model})
+  t.diagnostic('Maximum rounded beam score delta: ' + maximumScoreDelta.toFixed(4))
+  const strategy = await rvss.open({model, readings: 3})
   t.after(() => strategy.close())
   assert.equal((await strategy.analyse(' ')).analysisDiagnostics.status, 'no-graph')
   const result = await strategy.propose(inputs[0])

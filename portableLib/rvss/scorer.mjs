@@ -1,4 +1,5 @@
 import {seeded, wordStar} from '../brainvss/model/stars.mjs'
+import {matrixKernel} from '../brainvss/model/matrix.mjs'
 import {bind, addScaled, dot, normalise} from './complex.mjs'
 import {NOFF, OFFCLIP} from './state.mjs'
 
@@ -29,6 +30,29 @@ function mix(logits, basis, width) {
   return out
 }
 
+function compilePrototypes(tables, width) {
+  let compile
+  try {
+    compile = matrixKernel()
+  } catch {
+    // The scalar path also supports hosts without WebAssembly SIMD.
+    return (table, start, count, vector) =>
+      Array.from({length: count}, (_, i) => dot(vector, tables[table], start + i * width))
+  }
+  const compiled = new Map()
+  return (table, start, count, vector) => {
+    const key = table + ':' + start
+    let rows = compiled.get(key)
+    if (!rows) {
+      const matrix = tables[table]
+      rows = compile(Array.from({length: count}, (_, i) =>
+        matrix.subarray(start + i * width, start + (i + 1) * width)))
+      compiled.set(key, rows)
+    }
+    return rows(vector)
+  }
+}
+
 export class Scorer {
   constructor(metadata, weights, wordCache) {
     this.config = metadata.config
@@ -40,6 +64,7 @@ export class Scorer {
     this.actPrototypes = metadata.tensors.Pr.shape[2]
     this.candPrototypes = metadata.tensors.G.shape[2]
     this.w = weights
+    this.prototypeDots = compilePrototypes(weights, this.width)
     this.atoms = new Map()
     this.atomIds = new Map()
     this.words = wordCache ?? new Map()
@@ -142,7 +167,7 @@ export class Scorer {
       for (const [part, vector] of parts.entries()) {
         const base = (label * parts.length + part) * count * width
         const beta = w.beta[part]
-        const scores = Array.from({length: count}, (_, p) => beta * dot(vector, w.Pr, base + p * width) / this.sqrtD)
+        const scores = this.prototypeDots('Pr', base, count, vector).map(score => beta * score / this.sqrtD)
         score += w.u[part] * logSumExp(scores) / beta
       }
       const n = kinds.length - 1
@@ -168,7 +193,7 @@ export class Scorer {
       for (const [part, vector] of parts.entries()) {
         const k = move * 3 + part
         const beta = w.betag[k]
-        const scores = Array.from({length: count}, (_, p) => beta * dot(vector, w.G, (k * count + p) * width) / this.sqrtD)
+        const scores = this.prototypeDots('G', k * count * width, count, vector).map(score => beta * score / this.sqrtD)
         score += w.ug[k] * logSumExp(scores) / beta
       }
       return score

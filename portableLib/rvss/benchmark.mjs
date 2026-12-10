@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {existsSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {join, resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {rvss as native} from '../../strategies/rvss/index.mjs'
+import {loadRvssModel, rvss} from './index.mjs'
+import {inputs} from './fixtures.mjs'
+
+const [baselineCheckout, archive, repeats = '5'] = process.argv.slice(2)
+const rounds = Number(repeats)
+if (!baselineCheckout || !archive || !Number.isSafeInteger(rounds) || rounds < 1) {
+  throw Error('Usage: node portableLib/rvss/benchmark.mjs <baseline checkout> <rvss.zip> [repeats]')
+}
+const baseline = await import(pathToFileURL(resolve(baselineCheckout, 'portableLib/rvss/index.mjs')))
+const venv = join(homedir(), 'nlp-venv/bin/python')
+const python = process.env.SOP_NLU_RVSS_PYTHON ?? (existsSync(venv) ? venv : 'python3')
+const bytes = await readFile(archive)
+const model = await loadRvssModel(bytes)
+
+const readers = {
+  native: await native.open({python, readings: 3}),
+  scalar: await baseline.rvss.open({model, readings: 3}),
+  simd: await rvss.open({model, readings: 3}),
+}
+const variants = Object.keys(readers)
+const expected = new Map()
+const timings = Object.fromEntries(variants.map(name => [name, []]))
+try {
+  for (const text of inputs) {
+    const reference = await readers.native.analyse(text)
+    assert.equal(reference.error, undefined, text)
+    expected.set(text, reference.analyses)
+    for (const name of variants.slice(1)) {
+      const warmup = await readers[name].analyse(text)
+      assert.deepEqual(warmup.analyses, reference.analyses, text)
+    }
+  }
+  for (let round = 0; round < rounds; round++) {
+    for (const [i, text] of inputs.entries()) {
+      const offset = (round + i) % variants.length
+      for (const name of [...variants.slice(offset), ...variants.slice(0, offset)]) {
+        const start = performance.now()
+        const result = await readers[name].analyse(text)
+        timings[name].push(performance.now() - start)
+        assert.deepEqual(result.analyses, expected.get(text), name + ': ' + text)
+      }
+    }
+  }
+} finally {
+  await Promise.all(Object.values(readers).map(reader => reader.close()))
+}
+const median = values => {
+  const sorted = [...values].sort((a, b) => a - b), mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+console.table(variants.map(name => ({reader: name, messages: timings[name].length, medianMs: median(timings[name]).toFixed(1)})))
