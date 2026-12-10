@@ -3,10 +3,11 @@ import {seeded} from './stars.mjs';
 import {segmentChannel} from './segment.mjs';
 import {kinds} from './kinds.mjs';
 import {createScorer} from './route.mjs';
-import {concat,linear,mix,oneHot,permute,plusInto,polar,product,scores,softmax,unit,vector,zeros} from './math.mjs';
+import {registerMatrices,concat,linear,mix,oneHot,permute,plusInto,polar,product,scores,softmax,unit,vector,zeros} from './math.mjs';
 
 export async function openModel({modelURL=new URL('./brainvss.zip',import.meta.url)}={}){
   const {meta,tables:t}=await loadTables(modelURL);
+  registerMatrices(t);
   const cfg=meta.args,d=cfg.D,wi=new Map(meta.words.map((w,i)=>[w,i]));
   return {name:'brainVSS c24', async prepare(words,gaps,post){
     const atoms=gaps.map(g=>Array.from(g??'').slice(0,3).join(''));

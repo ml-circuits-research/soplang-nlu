@@ -13,10 +13,26 @@ export function createScorer(t,cfg,z){
   const kernels=modelKernels.get(t);
   const sqrt=Math.sqrt(cfg.D),zero=zeros(2*cfg.D),zeroPi=zeros(t.KC.length),twConj=conjugate(t.T[4]);
   const bind=(...values)=>values.reduce(product);
+  // Adjacent hypotheses often ask the same association memory about the same
+  // complex star. Verify all bits before reusing its response. Each message
+  // owns its bounded cache, including the computed gate logits.
+  const cache=new Map();
   function memory(name,q,gate=false){
+    const bits=new Uint32Array(q.buffer,q.byteOffset,q.length);
+    let hash=0;
+    for(let i=0;i<bits.length;i+=61) hash=Math.imul(hash^bits[i],16777619);
+    const key=name+hash, hit=cache.get(key);
+    if(hit){
+      let same=true;
+      for(let i=0;i<bits.length;i++)if(bits[i]!==hit.bits[i]){same=false;break}
+      if(same)return hit.result;
+    }
     const weights=softmax(kernels[name].keys(q).map(v=>v*t[name+'.beta']/sqrt));
     const v=kernels[name].values(weights);
-    return gate?v:unit(v);
+    const result=gate?v:unit(v);
+    if(cache.size>=2048)cache.delete(cache.keys().next().value);
+    cache.set(key,{bits,result});
+    return result;
   }
   function route(c){
     const type=t.TX[c.xt],q=permute(c.ks,t.qperm),pos=z(c.dpos);
