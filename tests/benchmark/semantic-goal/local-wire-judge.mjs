@@ -86,15 +86,20 @@ async function askDeepSeek(prompt) {
   return stdout
 }
 
+// SOP_LLM_EFFORT: the reasoning effort asked (default none; low/medium for API judges that think, e.g. pworker's
+// anthropic-haiku or openai-luna); SOP_LLM_TOKENS_EXTRA: tokens added to max_tokens (their thinking counts against it).
+// The effort is part of the cache key and of the judge's name in the store when it is not none.
+const EFFORT = process.env.SOP_LLM_EFFORT || 'none', TOKENS_EXTRA = Number(process.env.SOP_LLM_TOKENS_EXTRA ?? 0)
+const effortLabel = label => EFFORT === 'none' ? label : label.replace('thinking off', `effort ${EFFORT}`)
 // One judge call: {content, engine} or null. engine: the engine that answered (pworker's x-pworker-upstream, llm-engine.mjs;
 // no header = the llama server = qwen), kept with the cached answer (an old cache entry without it was Qwen's).
 // kind: the x-pworker-task-kind (goal-judge, ref-judge); the model asked is the judge's virtual model (llm-engine.mjs
 // modelFor('judge'): SOP_LLM_MODEL_JUDGE, default judge; qwen4-35b-a3b restores the old behaviour).
 async function ask(prompt, maxTokens = 1200, kind = 'goal-judge') {
-  const file = join(cacheDir, createHash('sha256').update('v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
+  const file = join(cacheDir, createHash('sha256').update((EFFORT === 'none' ? '' : `effort ${EFFORT}\n`) + 'v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
   if (existsSync(file)) { const c = JSON.parse(readFileSync(file, 'utf8')); return {content: c.content, engine: mergeEngines(c.engine ?? QWEN), split: c.split ?? []} }
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const body = {model: modelFor('judge'), messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: 'none', max_tokens: maxTokens}
+    const body = {model: modelFor('judge'), messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: EFFORT, max_tokens: maxTokens + TOKENS_EXTRA}
     const started = Date.now()
     try {
       const res = await httpFetch(url, {method: 'POST', headers: localLlmHeaders(kind), body: JSON.stringify(body), signal: AbortSignal.timeout(1200 * 1000)})
@@ -239,7 +244,7 @@ if (mode === 'wires') {
     const got = DEEPSEEK ? await askDeepSeek(prompt) : await ask(prompt, 400 + 60 * batch.reduce((s, b) => s + b.ids.length + 1, 0))
     if (got === null) return
     // the judge recorded: DeepSeek's name on appeal, else the engine that answered (the old Qwen name for qwen)
-    const answer = DEEPSEEK ? got : got.content, m = DEEPSEEK ? meta : {...meta, judge: engineLabel(LOCAL_JUDGE, got.engine)}
+    const answer = DEEPSEEK ? got : got.content, m = DEEPSEEK ? meta : {...meta, judge: effortLabel(engineLabel(LOCAL_JUDGE, got.engine))}
     const split = new Set(DEEPSEEK ? [] : got.split ?? [])
     const records = readWires(answer, batch).map((v, k) => markSplit(goalRecord({context: row.context, input: row.input, goal: batch[k].goal, ...v}, m), split.has(k + 1)))
     goals += appendJudged(run, records, stored)
