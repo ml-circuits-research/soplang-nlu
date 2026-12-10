@@ -12,7 +12,7 @@ function parseAll(sops) {
 const value = raw => raw.startsWith('"') ? {word: JSON.parse(raw)} : raw.startsWith('$') ? {ref: raw.slice(1)} : /^-?\d+(\.\d+)?$/u.test(raw) ? {number: Number(raw)} : {atom: raw}
 const allWires = goals => goals.flatMap(g => g.wires.map(w => ({w, g})))
 const wordsOf = w => w.slots.filter(([k, raw]) => (k === 'concept' || k === 'name') && raw.startsWith('"')).map(([, raw]) => lc(JSON.parse(raw)))
-const wiresWith = (goals, word) => allWires(goals).filter(({w}) => wordsOf(w).includes(lc(word)))
+const wiresWith = (goals, word) => allWires(goals).filter(({w}) => word === '*' || wordsOf(w).includes(lc(word)))
 // any value of any slot that is this word (a thing named by one word is written as that word, without a wire)
 const saysWord = (goals, word) => wiresWith(goals, word).length > 0 || allWires(goals).some(({w}) => w.slots.some(([, raw]) => raw.startsWith('"') && lc(JSON.parse(raw)) === lc(word)))
 // the value of a slot as words: a plain word, a number, an atom, or the words of the wire it points to

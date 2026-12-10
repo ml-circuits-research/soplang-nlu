@@ -141,8 +141,17 @@ export function writeGoal(memory, goal) {
  * gap's role is left out (settled case 2). A wire with nothing in it (a word the rules could not read) is left out, with
  * the slots that point at it. Before: goal-referred, empty-wire. */
 function repairWires(memory, lines, ownIds, goalId) {
+  // the goal's own things: reached from the goal through slots other than given=/depends= (a wish wire beside the goal,
+  // "I want X", has the goal as theme by design; the checker does not count it either)
+  const own = new Set([goalId])
+  for (const queue = [goalId]; queue.length;) {
+    for (const m of (lines.get(queue.pop()) ?? '').matchAll(/ (\w+)=\$(\w+)/gu)) {
+      if (['given', 'depends'].includes(m[1]) || own.has(m[2]) || !ownIds.has(m[2])) continue
+      own.add(m[2]); queue.push(m[2])
+    }
+  }
   for (const [id, line] of lines) {
-    if (id === goalId || !ownIds.has(id) || !line) continue
+    if (id === goalId || !own.has(id) || !line) continue
     const back = new RegExp(String.raw` (\w+)=\$${goalId}(?=\s|$)`, 'gu'), keys = [...line.matchAll(back)].map(m => m[1])
     if (!keys.length) continue
     let out = line.replace(back, '')

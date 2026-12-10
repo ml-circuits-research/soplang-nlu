@@ -872,7 +872,7 @@ function modifiersOf(info, n) {
     // strandedend (2026-12-10): "where does the water … come from": a linking word left at the end of a question that opens with a
     // question word holds the answer slot, in its role (source for "from"), when the action has none yet
     if (stackOn('strandedend') && tables.linking.has(w) && n.kind === 'event' && !n.slots.some(([, v]) => v.atom === 'asked') && opensAsking(ctx.part.text) &&
-      m.first === Math.max(...(ctx.part.text.match(/[\p{L}\p{N}'’]+/gu) ?? []).map((_, k) => k))) {
+      new RegExp(String.raw`(?:^|\s)${w.replace(/[^\p{L}]/gu, '')}\s*[?.!]*\s*$`, 'iu').test(ctx.part.text)) {
       const role = linkRole(ctx, w, {event: true}, {})
       if (role && role !== 'theme') { put(n, role, {atom: 'asked'}); count(ctx.memory, 'strandedLinkingAsked'); continue }
     }
@@ -1107,13 +1107,36 @@ function operationNode(ctx, operation, operands, id) {
   count(ctx.memory, 'arithmeticOperations')
   return n
 }
+// Pure tests on the syntax wires (no conversion: converting registers mentions, so a wire is converted only once it is
+// known to be an operation or an operand).
+const isNumberWord = w => { const n = numberOf(w ?? ''); return !!n && ['numeral', 'cardinal'].includes(n.kind) }
+function looksOperation(ctx, id, depth = 0) {
+  const w = ctx.byId.get(id)
+  if (!w || depth > 6) return false
+  if (w.type === 'syntax.coordination') return !!operationOf(lower(vals(w, 'conjunction')[0])) && refs(w, 'conjunct').every(c => looksOperand(ctx, c, depth + 1))
+  if (w.type !== 'syntax.nominal') return false
+  const head = val(w, 'head') ?? '', deps = vals(w, 'dependent'), rels = ctx.relsFrom.get(w.id) ?? []
+  if (!deps.length && inlineExpression(head)) return true
+  if (operationOf(head) && deps.length === 1 && isNumberWord(deps[0])) return rels.some(r => !vals(r, 'marker').length && looksOperand(ctx, refs(r, 'to')[0], depth + 1))
+  if (!isNumberWord(head) || deps.length) return false
+  return rels.some(r => {
+    if (operationOf(vals(r, 'marker').join(' '))) return looksOperand(ctx, refs(r, 'to')[0], depth + 1)
+    const c = !vals(r, 'marker').length && ctx.byId.get(refs(r, 'to')[0])
+    const by = c?.type === 'syntax.clause' && (ctx.relsFrom.get(c.id) ?? []).find(x => lower(vals(x, 'marker').join(' ')) === 'by')
+    return !!by && !!operationOf(lower(val(c, 'verb') ?? '') + ' by') && looksOperand(ctx, refs(by, 'to')[0], depth + 1)
+  })
+}
+const looksOperand = (ctx, id, depth = 0) => {
+  const w = ctx.byId.get(id)
+  return !!w && (w.type === 'syntax.nominal' && isNumberWord(val(w, 'head')) && !vals(w, 'dependent').length || looksOperation(ctx, id, depth))
+}
 /** An operation said in one nominal: "1 + 1" written as one head; a number with an operator relation to another
  * ("92" minus "13"); an operator word read as the head with its first operand before it ("22 times" … "7"). */
 function nominalOperation(ctx, wire, headWords, deps, role, owner, info) {
   const head = val(wire, 'head') ?? '', rels = ctx.relsFrom.get(wire.id) ?? []
   const inline = !vals(wire, 'dependent').length && inlineExpression(head)
   if (inline) return operationNode(ctx, inline.operation, inline.operands.map(num => ({num})), wire.id)
-  const operandsOf = r => convertArg(ctx, refs(r, 'to')[0], role, owner, info)
+  const operandsOf = r => looksOperand(ctx, refs(r, 'to')[0]) ? convertArg(ctx, refs(r, 'to')[0], role, owner, info) : []
   const number = headWords.length === 1 && numberOf(head)
   if (number && ['numeral', 'cardinal'].includes(number.kind) && !deps.length) {
     for (const r of rels) {
@@ -1324,7 +1347,7 @@ function fragment(ctx, clause, {relations, modifiers, complements, subjectId, fa
   const info = {ctx, clause, mood: 'fragment', facts, relations, repaired: [], modifiers, complements, subjectId, passive: false}
   // arithop: a fragment that is only an operation ("but one plus two?") asks for it; it is complete by itself and takes
   // nothing from the earlier clause
-  if (stackOn('arithop') && !relations.length && [subjectId, ...complements].filter(Boolean).length === 1) {
+  if (stackOn('arithop') && !relations.length && [subjectId, ...complements].filter(Boolean).length === 1 && looksOperation(ctx, [subjectId, ...complements].find(Boolean))) {
     const values = convertArg(ctx, [subjectId, ...complements].find(Boolean), 'complement', null, info)
     if (values.length === 1 && values[0].node?.operation) { count(ctx.memory, 'operationFragments'); return {node: values[0].node, mood: 'question', form: 'fragment', flags: facts, collapsed: true} }
   }
@@ -1397,8 +1420,9 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n], rel = null) 
   let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out, 'topic')
   if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
   // numargs (2026-12-10): "the average of 7, 11 and 24", "the sum of 3 and 4": bare numbers after "of" are the
-  // arguments of the thing (its themes, in order), not its possessors
-  if (stackOn('numargs') && lower(marker) === 'of' && values.length && values.every(isOperand) && n.kind === 'thing' && n.concept && !numberOf(n.concept)) {
+  // arguments of the thing (its themes, in order), not its possessors; one number alone ("mid of 2024", "a population
+  // of 5000") is left as it was
+  if (stackOn('numargs') && lower(marker) === 'of' && (values.length > 1 || values[0]?.node?.operation) && values.every(isOperand) && n.kind === 'thing' && n.concept && !numberOf(n.concept)) {
     roleKey = 'theme'; delete out.relation; count(ctx.memory, 'numberArguments')
   }
   // linkroles (form.md, settled case 23): "8 ounces of milk" is concept="milk" quantity=8 unit="ounce": the measured
@@ -1426,6 +1450,8 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n], rel = null) 
  * noun as a plain value, and the question lost. ctx.insitu makes a statement around it a question. */
 function insituValues(ctx, values) {
   if (!stackOn('insitu') || values.length !== 1 || values[0].node?.kind !== 'thing' || !values[0].node.asked || !['which', 'what'].includes(values[0].node.asked)) return values
+  // "what if" is a supposition, not a question word ("the implications of a 'what if' scenario")
+  if (/\bwhat\s+if\b/iu.test(ctx.part.text ?? '')) return values
   ctx.insitu = true; count(ctx.memory, 'insituAsked')
   return [{atom: 'asked'}]
 }
@@ -1611,12 +1637,9 @@ function nominal(ctx, wire, role, owner, info) {
     if (nameLike) { n.names.push(...(multiName ? headWords : [head])); n.sign = 'known' }
     else {
       let base = nounBase(common ? h : head)
-      // singular (2026-12-10): "an atlas" is one atlas, not several "atla": a word with "a"/"an" right before it and no
-      // other quantity word keeps its form and is one; an unknown word in -as/-os whose shortened form is no known
-      // word is not taken for a plural
-      if (stackOn('singular') && base.plural && !base.verified && /[^s]s$/u.test(h) && /(?:as|os)$/u.test(h) && !knownLemma(h.slice(0, -1))) { base = {lemma: h, plural: false, verified: false}; count(memory, 'singularKept') }
-      if (stackOn('singular') && base.plural && !base.verified && /(?:as|us|is|os)es$/u.test(h)) { base = {lemma: h.slice(0, -2), plural: true, verified: false}; count(memory, 'pluralOfSWords') }
-      if (stackOn('singular') && base.plural && deps.some(d => ['a', 'an'].includes(lower(d.text))) && !deps.some(d => numberOf(d.text) || rowOf(lower(d.text), 'quantity') || rowOf(lower(d.text), 'demonstrative'))) { base = {lemma: h, plural: false, verified: base.verified}; count(memory, 'singularByArticle') }
+      // singular (2026-12-10): "an atlas" is one atlas, not several "atla": a word whose only dependent is "a"/"an"
+      // keeps its form and is one (only when the shortened form is no known word)
+      if (stackOn('singular') && base.plural && !base.verified && deps.length === 1 && ['a', 'an'].includes(lower(deps[0].text))) { base = {lemma: h, plural: false, verified: base.verified}; count(memory, 'singularByArticle') }
       let lemma = base.lemma
       // Bug batch B16 (switch dotted): a word joined by "." with no space ("p5.js", "node.js") is one name as written,
       // never a plural ("p5.j" quantity=several).

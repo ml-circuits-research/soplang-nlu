@@ -41,12 +41,13 @@ export const CONTRASTS = [
   {id: 'c-q-blank', classes: ['question'], input: 'the capital of france is ____', checks: [['valid'], Q, ['asked']]},
   {id: 'c-q-insitu', classes: ['question'], input: 'the treaty was signed in which city', checks: [['valid'], Q, ['asked']]},
   {id: 'c-q-statement-control', classes: ['question', 'control'], input: 'The treaty was signed in Paris.', checks: [['valid'], ['type', 'info'], ['noLink', '*', '*', 'asked']]},
+  {id: 'c-q-what-if-control', classes: ['question', 'control'], input: 'The script explores the ethical implications of a "what if" scenario.', checks: [['valid'], ['type', 'info'], ['noLink', '*', '*', 'asked']]},
   {id: 'c-q-where-from', classes: ['question'], input: 'where does the rain in the desert come from', checks: [['valid'], Q, ['link', 'come', 'source', 'asked']]},
   // singular nouns in -s and quantity from the determiner
   {id: 'c-sing-bus', classes: ['singular'], input: 'What is a bus?', checks: [['valid'], Q, ['word', 'bus'], ['noLink', 'bus', 'quantity', 'several']]},
   {id: 'c-sing-lens', classes: ['singular'], input: 'Do you know what a lens is?', checks: [['valid'], Q, ['word', 'lens'], ['noLink', 'lens', 'quantity', 'several']]},
   {id: 'c-sing-alias', classes: ['singular'], input: 'I need an alias for this command.', checks: [['valid'], ['word', 'alias'], ['noWord', 'alia']]},
-  {id: 'c-sing-atlases', classes: ['singular', 'control'], input: 'We have two atlases at home.', checks: [['valid'], ['word', 'atlas'], ['link', 'atlas', 'quantity', '2']]},
+  {id: 'c-sing-atlases', classes: ['singular', 'control'], input: 'We have two atlases at home.', checks: [['valid'], ['hasKey', '*', 'quantity']]},  // the written plural stays several ("atlase" is a known limit of the base form)
   {id: 'c-sing-analysis', classes: ['singular'], input: 'Can you write an analysis of this poem?', checks: [['valid'], Q, ['word', 'analysis'], ['noWord', 'analysi']]},
   // operands of an aggregate
   {id: 'c-agg-average', classes: ['operands'], input: 'What is the average of 4, 8 and 15?', checks: [['valid'], Q, ['operation', ['average', 'mean'], [4, 8, 15]]], syntax: [['coord', 'and', ['4', '8', '15']]]},

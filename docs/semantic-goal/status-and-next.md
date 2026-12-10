@@ -19,6 +19,15 @@ references, nothing invented, not merged or split), perfect (every wire exact).
 | **Paired total, 2026-12-08 draw read with today's rules** (same judge Devin SWE-2, same judge rules ce7ef15a1c83, only changed goals judged) | flexible 86.9 → **89.3%** (rows 33/12, p 0.002), normal 53.1 → **54.6%** (33/23, p 0.23), perfect 33.6 → **36.4%** (37/19, p 0.02); below flexible 134 → 109; references 54.1 → 53.6% | [paired total](../results/2026-12-09-paired-total/README.md) |
 | Gold set (300 fixed turns, program metrics, no LLM) at 5e6c8e7 | segmentation F1 49.2 (morning 47.4), act type 83.9%, frame roles F1 58.9, linking roles 52%, references 52.8%, exact goals 6.7% | [gold set](../results/2026-12-08-gold-set/README.md); `node tests/benchmark/semantic-goal/gold-metrics.mjs` |
 
+## Done on 2026-12-10
+
+| Work | Effect | Page |
+| --- | --- | --- |
+| External failure cases (nlu-demo reports): regression suite of 96 cases (55 reported, 14 of them open; 41 contrast), checked by program, plus manifest `sources.json` / `check-sources.mjs` | switch group `extfail` (8 rules), **off** until decided: reported cases 0 → 34 of 55, malformed 13 → 1; 17 goals in 10 rows change on the paired draw, all read; gold flat (validwires mixed) | [results](../results/2026-12-10-external-fails/README.md) |
+
+When nlu-demo adds reports: `SOP_NLU_DEMO=<checkout> node tests/benchmark/semantic-goal/external-fails/check-sources.mjs`
+lists new or changed files; add their cases with `build-cases.mjs`.
+
 ## Done on 2026-12-09 (all pushed)
 
 | Work | Effect | Page |

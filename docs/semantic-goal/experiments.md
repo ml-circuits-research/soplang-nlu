@@ -34,6 +34,25 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-10 — External failure cases (switch group `extfail`)
+
+- **Question:** the nlu-demo session reported failures of semantic goals and syntax (`fails/`, the diagnostics
+  captures, `fail-proposal/`). Can they become a regression suite checked by program, and be fixed by general rules?
+- **How:** suite `tests/benchmark/semantic-goal/external-fails/`: 55 reported cases (14 open), 41 authored contrast
+  cases, program checks of goals and syntax; each case gets one status (no-goal, malformed, wrong, pass); `sources.json`
+  plus `check-sources.mjs`. It is evaluation data, never trained on. Eight rule switches, each with a unit test:
+  `arithop`, `numargs`, `singular`, `whosubject`, `validwires`, `insitu`, `strandedend`, `blank`. The rules name
+  function words and operator words only.
+- **Result:** reported cases that pass 0 → 34 of 55 (36 with the other session's `strandedask` and `pronounword`);
+  malformed 13 → 1; contrast cases 22 → 37 of 41. On the paired 2026-12-08 draw, 17 goals in 10 of 300 rows change;
+  every change was read (7 rows are form repairs; 2 asked slots are now right; 1 operation). A first version made six
+  wrong changes; narrowing the rules fixed them, so no judge run was needed. Gold: only `validwires` moves it (exact
+  goals 6.7 → 6.8%, inferred precision 47.5 → 50%, linking-word roles 52.0 → 51.9%). dev-b: exact 7.1 → 7.2%, the
+  rest flat.
+- **Decision:** off by default until the owner decides. Open: 7 NQ fragments with no goal, references (nq-2729,
+  context/scope cases), syntax name spans ("Pride and Prejudice").
+- **Page:** [results](../results/2026-12-10-external-fails/README.md).
+
 ### 2026-12-10 — Reference scorer (switch `refscore`) — IN PROGRESS
 
 - **Question:** can a learned scorer at the pronoun decision of `references.mjs` cut the second cause below the normal

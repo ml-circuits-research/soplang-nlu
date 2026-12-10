@@ -151,18 +151,22 @@ export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false,
 //   arithop    "12 plus 37", "92 minus 13", "22 times 7", "1 + 1": the operation (concept add/subtract/multiply/divide)
 //              with its operands as ordered themes; "what is"/"how much is" an operation asks the operation; a
 //              fragment that is only an operation ("but one plus two?") takes nothing from the earlier clause
-//   numargs    "the average of 7, 11 and 24": bare numbers after "of" are the thing's ordered themes (before: possessors)
-//   singular   "an atlas": a noun with "a"/"an" and no other quantity word is one, in its written form (before:
-//              concept="atla" quantity=several); an unknown word in -as/-os is not shortened to a plural
+//   numargs    "the average of 7, 11 and 24": two or more bare numbers (or an operation) after "of" are the thing's
+//              ordered themes (before: possessors); one number alone ("mid of 2024") is left as it was
+//   singular   "an atlas": a noun whose only dependent is "a"/"an" is one, in its written form (before:
+//              concept="atla" quantity=several), when the shortened form is no known word
 //   whosubject a clause that opens the piece with a question word as its subject asks, with or without "?" ("who
 //              painted the night watch"; before: a statement)
 //   validwires no atom as a describing word (property=user/assistant becomes possessor, property=asked is left out); a
-//              thing that points back at its own goal loses that slot (settled case 2); an empty wire is left out
+//              thing that points back at its own goal loses that slot (settled case 2; a wish wire beside the goal,
+//              reached through given=, keeps its theme); an empty wire is left out with the slots pointing at it
 //   insitu     a thing asked by "which"/"what" and tied by a linking word ("in what year did …", "fixed to what molecule")
-//              is `asked` in that role, and a statement around it asks (before: the noun as a plain value)
+//              is `asked` in that role, and a statement around it asks (before: the noun as a plain value); not in a
+//              piece with "what if"
 //   strandedend a linking word left at the end of a wh-question ("where does the water … come from") holds `asked`
 //              in its role (source), when the action has no answer slot yet (before: dropped)
-//   blank      a gap to fill ("is called ____") is `asked`, and the statement around it asks
+//   blank      a gap to fill ("is called ____") is `asked`, and the statement around it asks; "the capital of france
+//              is ____": the thing itself is asked; a blank is no code mark (pieces.mjs)
 export const EXTFAIL = ['arithop', 'numargs', 'singular', 'whosubject', 'validwires', 'insitu', 'strandedend', 'blank']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL.map(b => [b, false])))
 export function stackOn(name) {
