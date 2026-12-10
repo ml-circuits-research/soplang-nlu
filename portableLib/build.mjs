@@ -31,7 +31,7 @@ for (const language of ['en.goal', 'en.forms', 'en.valency']) {
     await addAsset(join(folder, name), 'lexicon/' + language + '/' + name)
   }
 }
-for (const model of ['goalscore', 'linkscore']) {
+for (const model of ['goalscore', 'linkscore', 'refscore']) {
   const env = process.env['SOP_GOAL_' + model.toUpperCase() + '_MODEL']
   const bundled = join(LOCAL_DATA, 'goal-rules', model, 'model.json')
   await addAsset(env ?? bundled, 'model/' + model, !env)
@@ -125,12 +125,13 @@ export function readLexicon(...parts) {
     replace(/^import \{readFileSync\} from 'node:fs'$/mu, "import {asset} from 'portable:assets'")
     replace(/readFileSync\(new URL\('\.\.\/schemas\/([^/]+)\/schema\.sop', import\.meta\.url\), 'utf8'\)/u, "asset('schema/$1')")
   }
-  if (/^strategies\/goal-rules\/(goalscore|linkscore)\.mjs$/u.test(file)) {
+  if (/^strategies\/goal-rules\/(goalscore|linkscore|refscore)\.mjs$/u.test(file)) {
     replace(/^import \{existsSync, readFileSync\} from 'node:fs'\nimport \{join\} from 'node:path'\nimport \{LOCAL_DATA\} from '[^']+'$/mu,
       "import {asset} from 'portable:assets'")
     const name = file.split('/').at(-1).slice(0, -4)
     replace(/  const file = process\.env\.SOP_GOAL_[A-Z]+_MODEL[^\n]*\n  model = existsSync\(file\) \? JSON\.parse\(readFileSync\(file, 'utf8'\)\) : null/u,
-      `  const text = asset('model/${name}')
+      `  const file = 'bundled model/${name}'
+  const text = asset('model/${name}')
   model = text === undefined ? null : JSON.parse(text)`)
   }
   if (/^strategies\/goal-rules\/(nounkind|rolehint|implicit)\.mjs$/u.test(file)) {
