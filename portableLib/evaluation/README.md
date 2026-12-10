@@ -1,5 +1,7 @@
 # Held-out portable parity and speed
 
+See the [measured results](RESULTS.md) for both readers and the rVSS SIMD comparison.
+
 Build the archives and bundle as described in [Portable NLU](../README.md), then run the
 benchmark against the sibling WebMeet dataset checkout. The runner requires
 the same native Python environment, weights, selector and lexicon used for
