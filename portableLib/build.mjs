@@ -1,8 +1,14 @@
-import {mkdir, readdir, readFile} from 'node:fs/promises'
+import {execFile} from 'node:child_process'
+import {existsSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {promisify} from 'node:util'
+import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises'
 import {dirname, join, relative, resolve} from 'node:path'
 import {build} from 'esbuild'
+import {zipEntry} from '../tools/portable-build/zip.mjs'
 import {LOCAL_DATA, PACKAGE_ROOT} from '../lib/local-paths.mjs'
 
+const run = promisify(execFile)
 const here = import.meta.dirname
 const dist = join(here, 'dist')
 const assets = new Map()
@@ -31,6 +37,14 @@ for (const model of ['goalscore', 'linkscore']) {
   await addAsset(env ?? bundled, 'model/' + model, !env)
 }
 
+const stations = process.env.SOP_STATIONS || 'webmeet-2026-11-27'
+if (!/^[\w.-]+$/u.test(stations)) throw Error('SOP_STATIONS must name a bundled station model')
+await addAsset(join(PACKAGE_ROOT, 'models', 'stations', stations, 'model.json'), 'stations/' + stations)
+const brainPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? join(LOCAL_DATA, 'brainvss/model/current')
+for (const filename of ['first-reading.json', 'first-reading-ens.json']) {
+  await addAsset(join(brainPath, filename), 'brainvss/' + filename, true)
+}
+
 function replaceRequired(source, pattern, replacement, file) {
   if (!pattern.test(source)) throw Error('Browser build adapter no longer matches ' + file)
   return source.replace(pattern, replacement)
@@ -39,6 +53,60 @@ function replaceRequired(source, pattern, replacement, file) {
 function adaptSource(file, source) {
   const replace = (pattern, replacement) => {
     source = replaceRequired(source, pattern, replacement, file)
+  }
+  if (file === 'lib/stations.mjs') {
+    replace(/^import \{createReadStream, createWriteStream[^\n]+\n(?:import [^\n]+\n){4}/mu,
+      "import {asset} from 'portable:assets'\n")
+    replace(/^const repo = [\s\S]*?(?=^const opened = )/mu, `export const DEFAULT_STATION_MODEL = ${JSON.stringify(stations)}
+export function stationModelNames() { return [DEFAULT_STATION_MODEL] }
+export function resolveStationModel(name = DEFAULT_STATION_MODEL) {
+  if (name !== DEFAULT_STATION_MODEL) throw Error('Unknown bundled station model: ' + name)
+  return {name, file: 'stations/' + name}
+}
+`)
+    replace(/JSON\.parse\(readFileSync\(file, 'utf8'\)\)/u, 'JSON.parse(asset(file))')
+    replace(/^\/\*\* the command line: [\s\S]*$/mu, '')
+  }
+  if (file === 'tests/benchmark/syntax/lib.mjs') {
+    const start = source.indexOf('const PER_WORD')
+    const end = source.indexOf('// ---- the names of strategies')
+    if (start < 0 || end <= start) throw Error('Browser build adapter no longer matches ' + file)
+    return "import {validateSyntax, parseCircuit, writeCircuit, coreOf, schema} from '../../../lib/syntax.mjs'\n" + source.slice(start, end)
+  }
+  if (file === 'strategies/rvss/hierarchy-checks/v2/oracle2.mjs') {
+    replace(/^import \{writeFileSync\} from 'node:fs'\n[\s\S]*?(?=^export class Fail)/mu,
+      "import {parseCircuit, validateSyntax, coreOf, writeCircuit, wordsOf} from '../../../../lib/syntax.mjs'\n\n")
+    replace(/^if \(process\.argv\[1\] === new URL\(import\.meta\.url\)\.pathname\) \{[\s\S]*$/mu, '')
+  }
+  if (file === 'strategies/syntactic-segmenter/labels.mjs') {
+    replace(/^import \{readFileSync[^\n]+\n[\s\S]*?(?=^export const KINDS)/mu,
+      "import {readerInput, validateSyntax, parseCircuit} from '../../lib/syntax.mjs'\n" +
+      "import {cutFromCircuit, stripFlag} from '../cutter/cut-from-circuit.mjs'\n")
+    replace(/^\/\/ ---------- the reverse:[\s\S]*$/mu, '')
+  }
+  if (file === 'strategies/brainvss/index.mjs') {
+    replace(/^import \{spawn, spawnSync\}[^\n]+\n(?:import [^\n]+\n){5}/mu,
+      "import {asset} from 'portable:assets'\nimport {openWorker} from '../../portableLib/brainvss/worker.mjs'\n")
+    replace(/^import \{LOCAL_DATA\}[^\n]+$/mu, 'export {openWorker}')
+    replace(/^const workerPath = [\s\S]*?(?=^export const SELECTOR_FEATURES)/mu, 'export const inputOf = readerInput\n\n')
+    replace(/  const file = join\(modelPath, 'first-reading.json'\)\n  if \(!existsSync\(file\)\) return null\n  const json = JSON.parse\(readFileSync\(file, 'utf8'\)\)/u, `  const file = 'brainvss/first-reading.json'
+  const source = asset(file)
+  if (!source) return null
+  const json = JSON.parse(source)`)
+    replace(/  const file = join\(modelPath, 'first-reading-ens.json'\)\n  if \(!existsSync\(file\)\) throw Error\('brainvss: the ensemble needs ' \+ file\)\n  const json = JSON.parse\(readFileSync\(file, 'utf8'\)\)/u, `  const file = 'brainvss/first-reading-ens.json'
+  const source = asset(file)
+  if (!source) throw Error('brainvss: the ensemble needs ' + file)
+  const json = JSON.parse(source)`)
+    replace(/join\(modelPath, json.segmenter\)/u, 'json.segmenter')
+    replace(/join\(modelPath, json.segmenter\)/u, 'json.segmenter')
+    replace(/!\(segmenter && \(existsSync\(join\(segmenter, 'tagger.pt'\)\) \|\| existsSync\(join\(segmenter, 'model.pt'\)\)\)\)/u,
+      "segmenter !== '.'")
+    replace(/^export async function openWorker[\s\S]*?(?=^export const brainvss)/mu, '')
+    replace(/^    const configuredPath = [\s\S]*?(?=^    const selector)/mu, '    const modelPath = options.modelURL ?? options.modelPath\n')
+    replace(/await openWorker\(\{\.\.\.options, modelPath, preload\}\)/u, 'await openWorker({...options, modelURL: modelPath})')
+    replace(/import\('..\/rvss\/index.mjs'\)/u, "import('../../portableLib/rvss/index.mjs')")
+    replace(/rvssWorker = await openRvss\(\{python:[\s\S]*?timeoutMs: options.timeoutMs \?\? 600000\}\)/u,
+      'rvssWorker = await openRvss({modelUrl: options.rvssModel})')
   }
   if (file === 'lib/lexicon.mjs') {
     return `import {asset} from 'portable:assets'
@@ -76,11 +144,16 @@ export function readLexicon(...parts) {
     }
   }
   if (file === 'lib/goal-session.mjs') {
-    replace(/createGoalSession\(\{strategy, reader\}\)/u, 'createGoalSession({strategy, reader, annotatePieces})')
+    source = "import {createGoalAnnotator} from '../portableLib/goals/annotate.mjs'\n" + source
+    replace(/createGoalSession\(\{strategy, reader\}\)/u, 'createGoalSession({strategy, reader, annotatePieces, goalModelURL})')
     replace(/      \/\/ the noun kind head[\s\S]*?(?=      const goals = strategy\.read)/u,
-      '      await annotatePieces?.(pieces)\n')
-    replace(/goalsOf\(\{context, input, strategy, reader\}\)/u, 'goalsOf({context, input, strategy, reader, annotatePieces})')
-    replace(/await createGoalSession\(\{strategy, reader\}\)/u, 'await createGoalSession({strategy, reader, annotatePieces})')
+      `      if (annotatePieces !== false) {
+        annotatePieces ??= await createGoalAnnotator({goalModelURL}) ?? false
+        if (annotatePieces) await annotatePieces(pieces)
+      }
+`)
+    replace(/goalsOf\(\{context, input, strategy, reader\}\)/u, 'goalsOf({context, input, strategy, reader, annotatePieces, goalModelURL})')
+    replace(/await createGoalSession\(\{strategy, reader\}\)/u, 'await createGoalSession({strategy, reader, annotatePieces, goalModelURL})')
   }
   if (file === 'lib/reader.mjs') {
     replace(/^import \{createAnalysisValidator\}[^\n]+\n/mu, '')
@@ -95,8 +168,11 @@ const browserSources = {
   setup(bundler) {
     bundler.onResolve({filter: /^portable:assets$/}, args => ({path: args.path, namespace: 'portable'}))
     bundler.onLoad({filter: /^portable:assets$/, namespace: 'portable'}, () => ({
-      contents: `const assets = new Map(${JSON.stringify([...assets])})
-export const asset = key => assets.get(key)`
+      contents: `import {inflateArchive} from './archive.mjs'
+const archive = await inflateArchive(new URL('./soplang-nlu-assets.zip', import.meta.url))
+const assets = new Map(JSON.parse(new TextDecoder().decode(archive)))
+export const asset = key => assets.get(key)`,
+      resolveDir: here
     }))
     bundler.onLoad({filter: /\.mjs$/}, async args => {
       const file = relative(PACKAGE_ROOT, args.path)
@@ -108,6 +184,26 @@ export const asset = key => assets.get(key)`
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
   /^(SOP_GOAL_|SOP_NLU_)/u.test(name) && !/(_MODEL|_HEAD|_TRUNK|_DATA|_PYTHON|_HINTS)$/u.test(name)))
 await mkdir(dist, {recursive: true})
+await writeFile(join(dist, 'soplang-nlu-assets.zip'), zipEntry('assets.json', JSON.stringify([...assets])))
+if (!process.argv.includes('--bundle-only')) {
+  const venv = join(homedir(), 'nlp-venv/bin/python')
+  const python = process.env.SOP_PORTABLE_PYTHON ?? process.env.SOP_NLU_BRAINVSS_PYTHON ?? (existsSync(venv) ? venv : 'python3')
+  const env = {...process.env, SOP_NLU_BRAINVSS_PYTHON: python}
+  const rvssPath = process.env.SOP_NLU_RVSS_MODEL ?? join(LOCAL_DATA, 'rvss/model/current')
+  const goalTrunk = process.env.SOP_GOAL_NOUNKIND_TRUNK ?? join(LOCAL_DATA, 'brainvss/model/combvss-current')
+  const nounHead = process.env.SOP_GOAL_NOUNKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/nounkind/n1/nounkind.pt')
+  const timeHead = process.env.SOP_GOAL_TIMEKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/timekind/t1/timekind.pt')
+  const commands = [
+    [process.execPath, [join(here, 'brainvss/model/build.mjs')]],
+    [python, [join(PACKAGE_ROOT, 'tools/portable-build/rvss.py'), rvssPath, dist]],
+    [python, [join(PACKAGE_ROOT, 'tools/portable-build/goal-heads.py'), goalTrunk, nounHead, timeHead, join(dist, 'goal-heads.zip')]]
+  ]
+  for (const [program, args] of commands) {
+    const {stdout, stderr} = await run(program, args, {cwd: PACKAGE_ROOT, env})
+    if (stdout.trim()) console.log(stdout.trim())
+    if (stderr.trim()) console.error(stderr.trim())
+  }
+}
 await build({
   entryPoints: [resolve(here, 'index.mjs')],
   outfile: join(dist, 'soplang-nlu.mjs'),

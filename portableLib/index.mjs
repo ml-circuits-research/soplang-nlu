@@ -5,3 +5,6 @@ export {validateSyntax, writeCircuit, parseCircuit, wordsOf, coreOf, schema as s
 export {createGoalSession, messagesOf, goalsOf} from '../lib/goal-session.mjs'
 export {validateGoals, checkForm, goalCore, parseGoalCircuit, goalSchema} from '../lib/semantic-goal.mjs'
 export {goalRules} from '../strategies/goal-rules/index.mjs'
+export {brainvss} from "../strategies/brainvss/index.mjs"
+export {rvss} from "./rvss/index.mjs"
+export {stationPosteriors} from "../lib/stations.mjs"

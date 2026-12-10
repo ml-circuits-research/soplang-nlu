@@ -33,22 +33,11 @@ function gelu(x){
   const erf=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-a*a);
   return 0.5*x*(1+Math.sign(x)*erf);
 }
-const indices=new WeakMap();
-export function segmentChannel(words,gaps,t,meta){
-  if(!indices.has(meta))indices.set(meta,[meta.words,meta.gaps].map(xs=>new Map(xs.map((x,i)=>[x,i]))));
-  const [wi,gi]=indices.get(meta),{d,layers,heads:count}=meta.cfg, width=d/count;
-  const emb=(name,i)=>t['seg.'+name+'.weight'][i];
-  let hidden=words.map((word,i)=>{
-    const lw=word.toLowerCase(), ids=grams(lw);
-    const x=add(emb('word',wi.get(lw)??1),emb('shape',shape(word)));
-    const g=zeros(d);for(const id of ids)plusInto(g,emb('grams',id));
-    plusInto(x,g,1/ids.length);
-    plusInto(x,emb('gb',gi.get(gaps[i])??1));plusInto(x,emb('ga',gi.get(gaps[i+1])??1));
-    return plusInto(x,emb('pos',Math.min(i,255)));
-  });
+export function transformer(hidden,t,prefix,{d,layers,heads:count}){
+  const width=d/count;
   const norm=(x,k)=>normalize(x,t[k+'.weight'],t[k+'.bias']);
   for(let layer=0;layer<layers;layer++){
-    const key='seg.enc.layers.'+layer+'.';
+    const key=prefix+'enc.layers.'+layer+'.';
     const projections=hidden.map(x=>{
       const h=norm(x,key+'norm1');
       const matrix=t[key+'self_attn.in_proj_weight'],bias=t[key+'self_attn.in_proj_bias'];
@@ -58,14 +47,32 @@ export function segmentChannel(words,gaps,t,meta){
       const y=zeros(d);
       for(let head=0;head<count;head++){
         const offset=head*width,q=projections[i].subarray(offset,offset+width);
-        const weights=softmax(vector(words.length,j=>dot(q,projections[j].subarray(d+offset,d+offset+width))/Math.sqrt(width)));
+        const weights=softmax(vector(hidden.length,j=>dot(q,projections[j].subarray(d+offset,d+offset+width))/Math.sqrt(width)));
         y.set(mix(weights,projections.map(r=>r.subarray(2*d+offset,2*d+offset+width))),offset);
       }
       const h=add(x,linear(y,t,key+'self_attn.out_proj'));
       return add(h,linear(linear(norm(h,key+'norm2'),t,key+'linear1').map(gelu),t,key+'linear2'));
     });
   }
-  hidden=hidden.map(x=>norm(x,'seg.norm'));
+  return hidden.map(x=>norm(x,prefix+'norm'));
+}
+const indices=new WeakMap();
+export function encodeSegment(words,gaps,t,meta){
+  if(!indices.has(meta))indices.set(meta,[meta.words,meta.gaps].map(xs=>new Map(xs.map((x,i)=>[x,i]))));
+  const [wi,gi]=indices.get(meta),{d}=meta.cfg;
+  const emb=(name,i)=>t['seg.'+name+'.weight'][i];
+  const hidden=words.map((word,i)=>{
+    const lw=word.toLowerCase(), ids=grams(lw);
+    const x=add(emb('word',wi.get(lw)??1),emb('shape',shape(word)));
+    const g=zeros(d);for(const id of ids)plusInto(g,emb('grams',id));
+    plusInto(x,g,1/ids.length);
+    plusInto(x,emb('gb',gi.get(gaps[i])??1));plusInto(x,emb('ga',gi.get(gaps[i+1])??1));
+    return plusInto(x,emb('pos',Math.min(i,255)));
+  });
+  return transformer(hidden,t,'seg.',meta.cfg);
+}
+export function segmentChannel(words,gaps,t,meta){
+  const hidden=encodeSegment(words,gaps,t,meta);
   const heads={};
   for(const key of ['tag','start','np','slot','role','kind'])if(t['seg.'+key+'.weight'])heads[key]=hidden.map(x=>linear(x,t,'seg.'+key));
   if(t['seg.ptr.weight']){
