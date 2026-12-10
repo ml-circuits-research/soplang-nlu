@@ -1,6 +1,7 @@
 import {PilotState, legalMoves} from './state.mjs'
 import {Scorer, logSumExp} from './scorer.mjs'
 import {explicitNodes, openAtlas} from './readback.mjs'
+import {registerMatrices} from '../brainvss/model/math.mjs'
 
 function bestIndex(scores) {
   let best = 0
@@ -17,6 +18,13 @@ export async function openPilot(metadata, buffer, makeRoles, weightOffset = 0) {
         ? Array.from({length: shape[0]}, (_, i) => data.subarray(i * shape[1], (i + 1) * shape[1]))
         : data
     } else weights[key] = data
+  }
+  // Segment projections reuse the same SIMD kernel as the portable brainVSS
+  // model. The scalar math also works in browsers without SIMD.
+  if (typeof WebAssembly !== 'undefined') {
+    try { registerMatrices(segmentWeights) } catch (error) {
+      if (!(error instanceof WebAssembly.CompileError)) throw error
+    }
   }
   const scorer = new Scorer(metadata, weights)
   const atlas = await openAtlas(weights.atlasPermutation, scorer.D === weights.atlasPermutation.length ? word => scorer.word(word) : null)

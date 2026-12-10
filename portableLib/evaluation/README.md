@@ -1,6 +1,6 @@
 # Held-out portable parity and speed
 
-See the [measured results](RESULTS.md) for both readers and the rVSS SIMD comparison.
+See the [measured results](RESULTS.md) for the longer reader panels and the [bounded decision comparison](DECISIONS.md) for the disjoint beam-8 and segment projection results.
 
 Build the archives and bundle as described in [Portable NLU](../README.md), then run the
 benchmark against the sibling WebMeet dataset checkout. The runner requires

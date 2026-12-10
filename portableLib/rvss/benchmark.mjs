@@ -7,11 +7,12 @@ import {pathToFileURL} from 'node:url'
 import {rvss as native} from '../../strategies/rvss/index.mjs'
 import {loadRvssModel, rvss} from './index.mjs'
 import {inputs, lengthProbes} from './fixtures.mjs'
+import {frozenPanel} from '../evaluation/decision-panel.mjs'
 
 const [baselineCheckout, archive, repeats = '5', profile] = process.argv.slice(2)
 const rounds = Number(repeats)
-if (!baselineCheckout || !archive || !Number.isSafeInteger(rounds) || rounds < 1 || (profile !== undefined && profile !== '--lengths')) {
-  throw Error('Usage: node portableLib/rvss/benchmark.mjs <baseline checkout> <rvss.zip> [repeats] [--lengths]')
+if (!baselineCheckout || !archive || !Number.isSafeInteger(rounds) || rounds < 1 || (profile !== undefined && !['--lengths', '--panel'].includes(profile))) {
+  throw Error('Usage: node portableLib/rvss/benchmark.mjs <baseline checkout> <rvss.zip> [repeats] [--lengths|--panel]')
 }
 const baseline = await import(pathToFileURL(resolve(baselineCheckout, 'portableLib/rvss/index.mjs')))
 const venv = join(homedir(), 'nlp-venv/bin/python')
@@ -26,7 +27,10 @@ const readers = {
 }
 const variants = Object.keys(readers)
 const expected = new Map()
-const probes = profile ? lengthProbes : {parity: inputs}
+const probes = profile === '--panel' ? {
+  frozen: (await frozenPanel(resolve(process.env.SOP_NLU_PARITY_DATASET ?? join(import.meta.dirname, '../../../webmeet-dataset'))))
+    .rows.map(row => row.text),
+} : profile === '--lengths' ? lengthProbes : {parity: inputs}
 const timings = Object.fromEntries(Object.keys(probes).map(group => [group, []]))
 try {
   for (const text of Object.values(probes).flat()) {
@@ -60,7 +64,7 @@ const median = values => {
   const sorted = [...values].sort((a, b) => a - b), mid = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
-if (profile) timings.all = Object.values(timings).flat()
+if (profile === '--lengths') timings.all = Object.values(timings).flat()
 console.table(Object.entries(timings).map(([group, pairs]) => ({
   group,
   messages: pairs.length,
