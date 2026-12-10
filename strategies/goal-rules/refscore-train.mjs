@@ -4,7 +4,7 @@
 // antecedent is none of the options counting as wrong for every chooser. Measured: the rules' choice, the scorer, and
 // the scorer that changes the rules' choice only with a probability margin (SOP_GOAL_REFSCORE_MIN), by source and by
 // pronoun. Model: softmax over the options of the sum of their feature weights; several right options share the
-// target (the likelihood of any right option); AdaGrad, L2, features seen at least --min times. The final model is
+// target (the likelihood of any right option); weak rows (a set of options that holds the right one) train only; AdaGrad, L2, features seen at least --min times. The final model is
 // trained on every usable row.
 //   node strategies/goal-rules/refscore-train.mjs <out-dir> <data.jsonl>... [--epochs 6] [--lr 0.1] [--l2 1e-6] [--min 3] [--sgweight 1]
 import {createHash} from 'node:crypto'
@@ -79,8 +79,8 @@ function measure(W, test) {
 
 mkdirSync(resolve(outDir), {recursive: true})
 const report = {rows: rows.length, usable: usable.length, bySource: {}, settings: {EPOCHS, LR, L2, MIN_COUNT, SGW}}
-for (const r of rows) { const s = report.bySource[r.src] ??= {rows: 0, usable: 0}; s.rows++; if (r.gold.length) s.usable++ }
-const tr = usable.filter(r => bucket(r.group) !== 9), te = rows.filter(r => bucket(r.group) === 9)
+for (const r of rows) { const s = report.bySource[r.src] ??= {rows: 0, usable: 0, weak: 0}; s.rows++; if (r.gold.length) s.usable++; if (r.weak) s.weak++ }
+const tr = usable.filter(r => bucket(r.group) !== 9), te = rows.filter(r => bucket(r.group) === 9 && !r.weak)
 report.heldout = measure(train(tr), te)
 const show = m => Object.entries(m).filter(([k]) => !k.startsWith('word:')).map(([k, v]) => k + ' ' + JSON.stringify(v)).join('\n  ')
 console.log('held out by text:\n  ' + show(report.heldout))

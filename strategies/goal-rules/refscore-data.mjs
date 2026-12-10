@@ -10,8 +10,9 @@
 //           texts) with the accepted reference decisions of their `refs` column, matched by piece, word and n-th use.
 //           refers=same: the options whose label or head word (base form) is the antecedent's; refers=outside with
 //           where=outside, or refers=none: "outside the text". An antecedent in another sentence or message with no
-//           word given is no row.
-// Output, one line per decision: {src, group, word, rules, gold: [option indexes], options: [{features, cross}]};
+//           word given is a weak row (weak: true): any option in another sentence of the text, or in an earlier
+//           message, is right; trained on, never measured.
+// Output, one line per decision: {src, group, word, rules, gold: [option indexes], weak?, options: [{features, cross}]};
 // gold is empty when the right antecedent is none of the options (counted as wrong for every chooser).
 //   node strategies/goal-rules/refscore-data.mjs corpus <gold.jsonl> <syntax-dir> <out.jsonl> [--part i/n]
 //   node strategies/goal-rules/refscore-data.mjs sg <train.csv> <syntax-dir> <out.jsonl> [--part i/n]
@@ -59,7 +60,8 @@ const base = t => nounBase(lower(t)).lemma
 const stats = {texts: 0, read: 0, errors: 0, decisions: 0, labelled: 0, goldOut: 0, goldCand: 0, notAmong: 0, rulesRight: 0}
 const bump = k => { stats[k] = (stats[k] ?? 0) + 1 }
 const lines = []
-const emit = (src, group, ex, gold) => {
+const emit = (src, group, ex, gold, weak = false) => {
+  if (weak) { stats.weak = (stats.weak ?? 0) + 1; lines.push(JSON.stringify({src, group, word: lower(ex.word), rules: ex.rules, gold, weak: true, options: ex.options.map(o => ({features: o.features, ...(o.cross ? {cross: o.cross} : {})}))})); return }
   stats.labelled++
   if (!gold.length) stats.notAmong++
   else if (ex.options[gold[0]].out) stats.goldOut++
@@ -163,7 +165,15 @@ if (mode === 'corpus') {
       const outIndex = ex.options.length - 1
       if (ref.refers === 'none' || ref.refers === 'outside' && ref.where === 'outside') { emit('sg', key, ex, [outIndex]); continue }
       const answer = ref.refers === 'same' ? ref.antecedent : ref.means
-      if (!answer) { bump('outside, no word'); continue }
+      // No word given: the antecedent is in another sentence of the text (where=sentence) or in an earlier message
+      // (where=message). A weak label: any option there is right; trained on, never measured (weak: true).
+      if (!answer) {
+        const inTurn = o => !o.out && o.part !== ex.part && (memory.parts[o.part]?.turn === turn)
+        const before = o => !o.out && memory.parts[o.part] && memory.parts[o.part].turn !== turn
+        const gold = ex.options.map((o, i) => (ref.where === 'sentence' ? inTurn(o) : ref.where === 'message' ? before(o) : false) ? i : -1).filter(i => i >= 0)
+        if (!gold.length) { bump('outside, no word, no option there'); continue }
+        emit('sg', key, ex, gold, true); continue
+      }
       const aHead = base(String(answer).split(/[\s+]+/u).at(-1))
       const gold = ex.options.map((o, i) => !o.out && (lower(o.label) === lower(answer) || !o.group && !o.clause && base(String(o.label).split(/\s+/u).at(-1)) === aHead) ? i : -1).filter(i => i >= 0)
       emit('sg', key, ex, gold)

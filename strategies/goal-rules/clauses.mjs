@@ -15,6 +15,7 @@ const segFeats = (ctx, info, word, n) => [...pieceFeatures(ctx.pieceText, {part:
 import {unitGroups} from '../../lib/reader-units.mjs'
 import {hintedLinkRole, hintedTime} from './rolehint.mjs'
 import {chooseRole, logLinkDecision} from './linkscore.mjs'
+import {inlineExpression, isOperand, operationOf} from './arith.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
 const vals = (wire, key) => wire.slots.filter(([k]) => k === key).map(([, raw]) => JSON.parse(raw))
@@ -241,6 +242,9 @@ function clauseUnit(ctx, clause, {inheritedSubject, extraRelations = []}) {
     made = discourseUnits(ctx, discourse, position)
   }
   void made
+  // insitu: a statement holding an asked thing ("oppo is sponsor of which country's team") asks
+  if (ctx.insitu && result.mood === 'statement' && result.node) { result = {...result, mood: 'question'}; count(ctx.memory, 'insituQuestions') }
+  ctx.insitu = false
   if (result.mood === 'expressive' || !result.node) return result
   // "Also, …": a discourse word that adds or hedges puts its value on the clause (settled case 21).
   for (const w of discourse.flatMap(splitWords).map(lower)) { const row = nuanceRow(w); if (row && result.node.kind === 'event') putNuance(result.node, row) }
@@ -473,6 +477,14 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
   // typeabsolute: a nonfinite clause with a subject of its own ("1 being the worst and 5 being the best", "each
   // weighing 5 ounces") states something; it is no request (before: a request, mood.2 of decisions.sop).
   if (!nested && mood === 'request' && form === 'nonfinite' && subjectId && stackOn('typeabsolute')) { mood = 'statement'; count(memory, 'typeAbsolute') }
+  // whosubject (2026-12-10): a clause that opens the piece with a question word as its subject ("who painted the night
+  // watch", "who wrote the national anthem of south africa") asks, with or without "?": a subject question has the word
+  // order of a statement, so the reader may call it declarative or nonfinite (before: a statement)
+  if (!nested && stackOn('whosubject') && (mood === 'statement' || mood === 'request' && form === 'nonfinite') && subjectId && verbWord) {
+    const sw = ctx.byId.get(subjectId)
+    const asks = sw?.type === 'syntax.nominal' && (isClass(lower(val(sw, 'head') ?? ''), 'question') && !vals(sw, 'dependent').length || vals(sw, 'dependent').some(d => isClass(lower(d), 'question')))
+    if (asks && (ctx.first.get(subjectId) ?? Infinity) <= Math.min(...[...ctx.first.values()]) && opensAsking(ctx.part.text)) { mood = 'question'; count(memory, 'subjectQuestions') }
+  }
   if (mood === 'expressive') return {mood, node: null}
   if (mood === 'fragment' && !nested) return fragment(ctx, clause, {relations, modifiers, complements, subjectId, facts})
   let verb = mainVerb(verbWord)
@@ -715,6 +727,8 @@ function event(info) {
   }
   // Modifiers: question words, time words, descriptions of manner.
   modifiersOf(info, n)
+  // blank: a gap to fill said as a modifier of the action ("it was invented by ____" read so): the answer slot
+  if (stackOn('blank') && vals(clause, 'modifier').some(m => /^_{2,}$/u.test(m.trim()))) { put(n, 'theme', {atom: 'asked'}); ctx.insitu = true; count(ctx.memory, 'blankAsked') }
   // Relations: a linking word gives a role by linking.sop or stays as its own key.
   // linkroles: a theme given by a linking word ("spend on sneakers") does not stand for the amount "how much" asks
   const themeBefore = has(n, 'theme')
@@ -855,6 +869,13 @@ function modifiersOf(info, n) {
     if (mood === 'request' && isClass(w, 'adverb', 'silent', 'yes')) continue
     if (isClass(w, 'time_adverb')) { put(n, 'time', {word: w}); continue }
     if (isClass(w, 'adverb', 'silent', 'yes') || isClass(w, 'discourse', 'silent', 'yes')) continue
+    // strandedend (2026-12-10): "where does the water … come from": a linking word left at the end of a question that opens with a
+    // question word holds the answer slot, in its role (source for "from"), when the action has none yet
+    if (stackOn('strandedend') && tables.linking.has(w) && n.kind === 'event' && !n.slots.some(([, v]) => v.atom === 'asked') && opensAsking(ctx.part.text) &&
+      m.first === Math.max(...(ctx.part.text.match(/[\p{L}\p{N}'’]+/gu) ?? []).map((_, k) => k))) {
+      const role = linkRole(ctx, w, {event: true}, {})
+      if (role && role !== 'theme') { put(n, role, {atom: 'asked'}); count(ctx.memory, 'strandedLinkingAsked'); continue }
+    }
     if (tables.linking.has(w)) { count(ctx.memory, 'particlesDropped'); continue }
     const degree = rowOf(w, 'degree')
     if (degree && mods[i + 1]) { put(n, one(degree, 'key'), {word: lower(mods[i + 1].text)}); i++; continue }
@@ -1074,15 +1095,57 @@ function relation(info, n, r) {
   const role = hintedLinkRole(ctx, decisionsBefore, timeForced ? 'time' : linkRole(ctx, marker, facts, out), target, out, r => relationOf(linkWordOf(marker), r))
   if (!role) return
   if (timeForced) { const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
-  for (const v of decorate(values, out)) put(n, role, v)
+  for (const v of decorate(insituValues(ctx, values), out)) put(n, role, v)
 }
 
 // The head word of what "how much" asks when no noun says what is measured: the amount (form.md, "Unresolved things").
 const AMOUNT = 'amount'
+// Arithmetic (switch arithop, 2026-12-10; arith.mjs): the operation as one thing, its operands as ordered themes.
+function operationNode(ctx, operation, operands, id) {
+  const n = node('thing', {concept: operation, sign: 'new', operation: true, part: ctx.part.index, position: ctx.first.get(id) ?? 0})
+  for (const v of operands) put(n, 'theme', v.node ? v : {num: v.num ?? numberOf(v.word).value})
+  count(ctx.memory, 'arithmeticOperations')
+  return n
+}
+/** An operation said in one nominal: "1 + 1" written as one head; a number with an operator relation to another
+ * ("92" minus "13"); an operator word read as the head with its first operand before it ("22 times" … "7"). */
+function nominalOperation(ctx, wire, headWords, deps, role, owner, info) {
+  const head = val(wire, 'head') ?? '', rels = ctx.relsFrom.get(wire.id) ?? []
+  const inline = !vals(wire, 'dependent').length && inlineExpression(head)
+  if (inline) return operationNode(ctx, inline.operation, inline.operands.map(num => ({num})), wire.id)
+  const operandsOf = r => convertArg(ctx, refs(r, 'to')[0], role, owner, info)
+  const number = headWords.length === 1 && numberOf(head)
+  if (number && ['numeral', 'cardinal'].includes(number.kind) && !deps.length) {
+    for (const r of rels) {
+      const operation = operationOf(vals(r, 'marker').join(' '))
+      if (!operation) continue
+      const right = operandsOf(r)
+      if (right.length && right.every(isOperand)) return operationNode(ctx, operation, [{num: number.value}, ...right], wire.id)
+    }
+    // "8 divided by 2", "6 multiplied by 3": a participle clause with "by" + the second operand
+    for (const r of rels.filter(x => !vals(x, 'marker').length)) {
+      const c = ctx.byId.get(refs(r, 'to')[0])
+      if (c?.type !== 'syntax.clause') continue
+      const by = (ctx.relsFrom.get(c.id) ?? []).find(x => lower(vals(x, 'marker').join(' ')) === 'by')
+      const operation = by && operationOf(lower(val(c, 'verb') ?? '') + ' by')
+      const right = operation ? operandsOf(by) : []
+      if (right.length && right.every(isOperand)) return operationNode(ctx, operation, [{num: number.value}, ...right], wire.id)
+    }
+  }
+  const operation = headWords.length === 1 && operationOf(head)
+  const left = deps.length === 1 && numberOf(deps[0].text)
+  if (operation && left && ['numeral', 'cardinal'].includes(left.kind)) {
+    const r = rels.find(x => !vals(x, 'marker').length)
+    const right = r ? operandsOf(r) : []
+    if (right.length && right.every(isOperand)) return operationNode(ctx, operation, [{num: left.value}, ...right], wire.id)
+  }
+  return null
+}
 const verbAtOf = (ctx, clause) => (ctx.pos.get(clause.id) ?? []).find(p => p.key === 'verb')?.first ?? -1
 // ---- "is", "are": the description is the concept, or the question is the thing itself
-/** A personal pronoun none of whose rows is possessive ("us", "me", "them"; not "her", "his"). */
-const notPossessive = w => { const rows = wordRows(w).filter(r => one(r, 'class') === 'pronoun'); return rows.length > 0 && rows.every(r => one(r, 'case') !== 'possessive') }
+/** An object pronoun that is never a possessive ("us", "me", "him", "them"; not "her", which is both, nor "you"). */
+const OBJECT_AND_POSSESSIVE = new Set(['her'])
+const notPossessive = w => { const rows = wordRows(w).filter(r => one(r, 'class') === 'pronoun'); return rows.length > 0 && !OBJECT_AND_POSSESSIVE.has(lower(w)) && rows.every(r => one(r, 'case') === 'object') }
 
 function copula(info) {
   const {ctx, clause, mood} = info
@@ -1111,6 +1174,13 @@ function copula(info) {
     return target
   }
   const asThing = values => values.find(v => v.node)?.node ?? (values[0]?.word ? node('thing', {concept: values[0].word, sign: 'known', part: ctx.part.index}) : null)
+  // blank: "the capital of france is ____": the gap is the description asked; the thing itself is the question, as in
+  // "What is the capital of France?"
+  const blank = stackOn('blank') && subject && !comps.length && vals(clause, 'modifier').some(m => /^_{2,}$/u.test(m.trim()))
+  if (blank) {
+    const t = asThing(convertArg(ctx, subject.id, 'subject', null, info))
+    if (t) { count(ctx.memory, 'blankAsked'); return {node: moveOnto(t), mood: 'question', form: formOf(clause), flags: info.facts, collapsed: true} }
+  }
   // 2026-12-08: "What is the tone and intent of this response?": each thing joined by "and" is asked, one goal each
   // (before, only the first was kept). Only for a clause of its own, not one inside another.
   const others = values => {
@@ -1135,6 +1205,8 @@ function copula(info) {
   const much = info.modifiers.findIndex((m, i) => lower(m.text) === 'how' && lower(info.modifiers[i + 1]?.text) === 'much')
   if (much >= 0 && subject && !questionHead(subject) && !comps.length) {
     const t = asThing(convertArg(ctx, subject.id, 'subject', null, info))
+    // arithop: "how much is 1 + 1": the operation itself is asked
+    if (t?.operation) return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
     if (t) {
       const amount = node('thing', {sign: 'new', concept: AMOUNT, part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0})
       put(amount, 'quantity', {atom: 'asked'})
@@ -1250,6 +1322,12 @@ function copula(info) {
 function fragment(ctx, clause, {relations, modifiers, complements, subjectId, facts}) {
   const host = node('event', {concept: null, fragment: true, part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0})
   const info = {ctx, clause, mood: 'fragment', facts, relations, repaired: [], modifiers, complements, subjectId, passive: false}
+  // arithop: a fragment that is only an operation ("but one plus two?") asks for it; it is complete by itself and takes
+  // nothing from the earlier clause
+  if (stackOn('arithop') && !relations.length && [subjectId, ...complements].filter(Boolean).length === 1) {
+    const values = convertArg(ctx, [subjectId, ...complements].find(Boolean), 'complement', null, info)
+    if (values.length === 1 && values[0].node?.operation) { count(ctx.memory, 'operationFragments'); return {node: values[0].node, mood: 'question', form: 'fragment', flags: facts, collapsed: true} }
+  }
   modifiersOf(info, host)
   for (const r of relations) relation(info, host, r)
   for (const id of [subjectId, ...complements].filter(Boolean)) for (const v of convertArg(ctx, id, 'complement', host, info)) put(host, 'theme', v)
@@ -1270,6 +1348,9 @@ function convertArgOnce(ctx, id, role, owner, info) {
   if (wire.type === 'syntax.coordination') {
     const conjunction = lower(vals(wire, 'conjunction')[0])
     const parts = refs(wire, 'conjunct').flatMap(c => convertArg(ctx, c, role, owner, info))
+    // arithop: "12 plus 37" read as a coordination: the operation
+    const operation = stackOn('arithop') && operationOf(conjunction)
+    if (operation && parts.length >= 2 && parts.every(isOperand)) return [{node: operationNode(ctx, operation, parts, id)}]
     if (stackOn('coordrel')) coordinationRelations(ctx, wire, parts, info, conjunction === 'or' || conjunction === 'nor')
     if (conjunction === 'or' || conjunction === 'nor') {
       const choice = node('thing', {sign: 'new', part: ctx.part.index, position: ctx.first.get(id) ?? 0})
@@ -1315,6 +1396,11 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n], rel = null) 
   ctx.site = {rel, target, host: n}
   let roleKey = n.refKind === 'one' && lower(marker) === 'of' ? 'whole' : linkRole(ctx, marker, facts, out, 'topic')
   if (n.refKind === 'one' && roleKey === 'whole') n.partitive = values.find(v => v.node)?.node
+  // numargs (2026-12-10): "the average of 7, 11 and 24", "the sum of 3 and 4": bare numbers after "of" are the
+  // arguments of the thing (its themes, in order), not its possessors
+  if (stackOn('numargs') && lower(marker) === 'of' && values.length && values.every(isOperand) && n.kind === 'thing' && n.concept && !numberOf(n.concept)) {
+    roleKey = 'theme'; delete out.relation; count(ctx.memory, 'numberArguments')
+  }
   // linkroles (form.md, settled case 23): "8 ounces of milk" is concept="milk" quantity=8 unit="ounce": the measured
   // thing takes the place of the host, and the host's word becomes its unit
   if (roleKey === 'unit' && hosts.length === 1 && n.kind === 'thing' && n.concept && !n.names.length) {
@@ -1331,8 +1417,17 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n], rel = null) 
   }
   if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
   if (!roleKey) return
-  const decorated = decorate(values, out)
+  const decorated = decorate(insituValues(ctx, values), out)
   for (const h of hosts) for (const v of decorated) put(h, roleKey, v)
+}
+/** insitu (2026-12-10): a thing asked by "which"/"what" and tied by a linking word ("sponsor of which country's team",
+ * "fixed to what molecule", "in what year did …", "defected to which country") is the answer slot: `asked` in the role
+ * the linking word gives (the noun is a type constraint the schema cannot hold yet; recorded as a limit). Before: the
+ * noun as a plain value, and the question lost. ctx.insitu makes a statement around it a question. */
+function insituValues(ctx, values) {
+  if (!stackOn('insitu') || values.length !== 1 || values[0].node?.kind !== 'thing' || !values[0].node.asked || !['which', 'what'].includes(values[0].node.asked)) return values
+  ctx.insitu = true; count(ctx.memory, 'insituAsked')
+  return [{atom: 'asked'}]
 }
 
 /**
@@ -1441,6 +1536,10 @@ function nominal(ctx, wire, role, owner, info) {
   const h = lower(head)
   const mention = (n, extra = {}) => memory.mentions.push({node: n, part: part.index, turn: part.turn, position, role, clause: owner?.uid,
     subjectOf: role === 'subject' ? owner?.uid : null, ...extra})
+  // blank (2026-12-10): a gap to fill ("the first line of an http request is called ____") is the answer slot; the
+  // statement around it asks
+  if (stackOn('blank') && /^_{2,}$/u.test(val(wire, 'head') ?? '') && !deps.length) { ctx.insitu = true; count(memory, 'blankAsked'); return [{atom: 'asked'}] }
+  if (stackOn('arithop')) { const op = nominalOperation(ctx, wire, headWords, deps, role, owner, info); if (op) return [{node: op}] }
   // The relative pronoun of a relative clause is its gap: the thing that holds the clause (settled case 2).
   if (info?.nested?.relative && isClass(h, 'relative') && !deps.length) {
     // "the builder who …": the thing that holds a clause opened by "who" is a person (a hint of the entity registry).
@@ -1511,7 +1610,13 @@ function nominal(ctx, wire, role, owner, info) {
     const nameLike = !common && (multiName || capitalised(head) && !rowOf(h, 'article') && (!atStart || !knownLemma(h) || !deps.some(d => isClass(d.text, 'article') || isClass(d.text, 'pronoun')) && !nounBase(head).plural))
     if (nameLike) { n.names.push(...(multiName ? headWords : [head])); n.sign = 'known' }
     else {
-      const base = nounBase(common ? h : head)
+      let base = nounBase(common ? h : head)
+      // singular (2026-12-10): "an atlas" is one atlas, not several "atla": a word with "a"/"an" right before it and no
+      // other quantity word keeps its form and is one; an unknown word in -as/-os whose shortened form is no known
+      // word is not taken for a plural
+      if (stackOn('singular') && base.plural && !base.verified && /[^s]s$/u.test(h) && /(?:as|os)$/u.test(h) && !knownLemma(h.slice(0, -1))) { base = {lemma: h, plural: false, verified: false}; count(memory, 'singularKept') }
+      if (stackOn('singular') && base.plural && !base.verified && /(?:as|us|is|os)es$/u.test(h)) { base = {lemma: h.slice(0, -2), plural: true, verified: false}; count(memory, 'pluralOfSWords') }
+      if (stackOn('singular') && base.plural && deps.some(d => ['a', 'an'].includes(lower(d.text))) && !deps.some(d => numberOf(d.text) || rowOf(lower(d.text), 'quantity') || rowOf(lower(d.text), 'demonstrative'))) { base = {lemma: h, plural: false, verified: base.verified}; count(memory, 'singularByArticle') }
       let lemma = base.lemma
       // Bug batch B16 (switch dotted): a word joined by "." with no space ("p5.js", "node.js") is one name as written,
       // never a plural ("p5.j" quantity=several).

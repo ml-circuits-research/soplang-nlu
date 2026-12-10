@@ -141,9 +141,28 @@ export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
 //              excluded, and "outside the text") instead of the heaviest; hard exclusions stay. Off until measured.
 //   strandedask "What is it a school of?": a question word a stranded linking word points back to is asked in that
 //              place ("it is a school of [asked]"), not the thing the subject is (external-fails case coqa-zen-school).
-//   pronounword a personal pronoun with no possessive form before a thing's head ("what us state") or joined to a thing
+//   pronounword an object pronoun that is never possessive ("us", "me", "him", "them") before a thing's head ("what us state") or joined to a thing
 //              with no linking word ("mercy mercy me") is a word of the thing, not the user or a reference.
 export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, refscore: false, strandedask: false, pronounword: false, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod']))}
+// 2026-12-10 external fails (docs/results/2026-12-10-external-fails; tests/benchmark/semantic-goal/external-fails): the
+// failures the nlu-demo session reported. Group switch extfail (SOP_GOAL_EXTFAIL=on/off); a single switch overrides it.
+//   arithop    "12 plus 37", "92 minus 13", "22 times 7", "1 + 1": the operation (concept add/subtract/multiply/divide)
+//              with its operands as ordered themes; "what is"/"how much is" an operation asks the operation; a
+//              fragment that is only an operation ("but one plus two?") takes nothing from the earlier clause
+//   numargs    "the average of 7, 11 and 24": bare numbers after "of" are the thing's ordered themes (before: possessors)
+//   singular   "an atlas": a noun with "a"/"an" and no other quantity word is one, in its written form (before:
+//              concept="atla" quantity=several); an unknown word in -as/-os is not shortened to a plural
+//   whosubject a clause that opens the piece with a question word as its subject asks, with or without "?" ("who
+//              painted the night watch"; before: a statement)
+//   validwires no atom as a describing word (property=user/assistant becomes possessor, property=asked is left out); a
+//              thing that points back at its own goal loses that slot (settled case 2); an empty wire is left out
+//   insitu     a thing asked by "which"/"what" and tied by a linking word ("in what year did …", "fixed to what molecule")
+//              is `asked` in that role, and a statement around it asks (before: the noun as a plain value)
+//   strandedend a linking word left at the end of a wh-question ("where does the water … come from") holds `asked`
+//              in its role (source), when the action has no answer slot yet (before: dropped)
+//   blank      a gap to fill ("is called ____") is `asked`, and the statement around it asks
+export const EXTFAIL = ['arithop', 'numargs', 'singular', 'whosubject', 'validwires', 'insitu', 'strandedend', 'blank']
+Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL.map(b => [b, false])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -166,6 +185,9 @@ export function stackOn(name) {
   if (LOST.includes(name) && process.env.SOP_GOAL_LOST === 'on') return true
   if (LOST.includes(name) && process.env.SOP_GOAL_LOST === 'off') return false
   if (LOST.includes(name)) return STACK_DEFAULTS[name]
+  if (EXTFAIL.includes(name) && process.env.SOP_GOAL_EXTFAIL === 'on') return true
+  if (EXTFAIL.includes(name) && process.env.SOP_GOAL_EXTFAIL === 'off') return false
+  if (EXTFAIL.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false
