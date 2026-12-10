@@ -1,0 +1,7 @@
+export {createReader} from '../lib/reader.mjs'
+export {compareAlternatives} from '../lib/compare-alternatives.mjs'
+export {loadSchema, checkCircuit, checkSchema} from '../lib/schema.mjs'
+export {validateSyntax, writeCircuit, parseCircuit, wordsOf, coreOf, schema as syntaxSchema} from '../lib/syntax.mjs'
+export {createGoalSession, messagesOf, goalsOf} from '../lib/goal-session.mjs'
+export {validateGoals, checkForm, goalCore, parseGoalCircuit, goalSchema} from '../lib/semantic-goal.mjs'
+export {goalRules} from '../strategies/goal-rules/index.mjs'
