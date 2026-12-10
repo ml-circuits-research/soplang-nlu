@@ -6,12 +6,12 @@ import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {rvss as native} from '../../strategies/rvss/index.mjs'
 import {loadRvssModel, rvss} from './index.mjs'
-import {inputs} from './fixtures.mjs'
+import {inputs, lengthProbes} from './fixtures.mjs'
 
-const [baselineCheckout, archive, repeats = '5'] = process.argv.slice(2)
+const [baselineCheckout, archive, repeats = '5', profile] = process.argv.slice(2)
 const rounds = Number(repeats)
-if (!baselineCheckout || !archive || !Number.isSafeInteger(rounds) || rounds < 1) {
-  throw Error('Usage: node portableLib/rvss/benchmark.mjs <baseline checkout> <rvss.zip> [repeats]')
+if (!baselineCheckout || !archive || !Number.isSafeInteger(rounds) || rounds < 1 || (profile !== undefined && profile !== '--lengths')) {
+  throw Error('Usage: node portableLib/rvss/benchmark.mjs <baseline checkout> <rvss.zip> [repeats] [--lengths]')
 }
 const baseline = await import(pathToFileURL(resolve(baselineCheckout, 'portableLib/rvss/index.mjs')))
 const venv = join(homedir(), 'nlp-venv/bin/python')
@@ -20,15 +20,16 @@ const bytes = await readFile(archive)
 const model = await loadRvssModel(bytes)
 
 const readers = {
-  native: await native.open({python, readings: 3}),
-  scalar: await baseline.rvss.open({model, readings: 3}),
-  simd: await rvss.open({model, readings: 3}),
+  native: await native.open({python, device: 'cpu', readings: 3}),
+  baseline: await baseline.rvss.open({model, readings: 3}),
+  current: await rvss.open({model, readings: 3}),
 }
 const variants = Object.keys(readers)
 const expected = new Map()
-const timings = Object.fromEntries(variants.map(name => [name, []]))
+const probes = profile ? lengthProbes : {parity: inputs}
+const timings = Object.fromEntries(Object.keys(probes).map(group => [group, []]))
 try {
-  for (const text of inputs) {
+  for (const text of Object.values(probes).flat()) {
     const reference = await readers.native.analyse(text)
     assert.equal(reference.error, undefined, text)
     expected.set(text, reference.analyses)
@@ -38,13 +39,17 @@ try {
     }
   }
   for (let round = 0; round < rounds; round++) {
-    for (const [i, text] of inputs.entries()) {
-      const offset = (round + i) % variants.length
-      for (const name of [...variants.slice(offset), ...variants.slice(0, offset)]) {
-        const start = performance.now()
-        const result = await readers[name].analyse(text)
-        timings[name].push(performance.now() - start)
-        assert.deepEqual(result.analyses, expected.get(text), name + ': ' + text)
+    for (const [group, texts] of Object.entries(probes)) {
+      for (const [i, text] of texts.entries()) {
+        const offset = (round + i) % variants.length
+        const paired = {}
+        for (const name of [...variants.slice(offset), ...variants.slice(0, offset)]) {
+          const start = performance.now()
+          const result = await readers[name].analyse(text)
+          paired[name] = performance.now() - start
+          assert.deepEqual(result.analyses, expected.get(text), name + ': ' + text)
+        }
+        timings[group].push(paired)
       }
     }
   }
@@ -55,4 +60,11 @@ const median = values => {
   const sorted = [...values].sort((a, b) => a - b), mid = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
-console.table(variants.map(name => ({reader: name, messages: timings[name].length, medianMs: median(timings[name]).toFixed(1)})))
+if (profile) timings.all = Object.values(timings).flat()
+console.table(Object.entries(timings).map(([group, pairs]) => ({
+  group,
+  messages: pairs.length,
+  ...Object.fromEntries(variants.map(name => [name + 'Ms', median(pairs.map(pair => pair[name])).toFixed(1)])),
+  currentOverNative: median(pairs.map(pair => pair.current / pair.native)).toFixed(2),
+  currentOverBaseline: median(pairs.map(pair => pair.current / pair.baseline)).toFixed(2),
+})))

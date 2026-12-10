@@ -5,6 +5,7 @@ import {NOFF, OFFCLIP} from './state.mjs'
 
 const KINDS = ['claim', 'reopen', 'point', 'gather']
 const CANDIDATE = 7
+const CACHE_VECTOR_BYTES = 4 * 1024 * 1024
 const crcTable = Uint32Array.from({length: 256}, (_, i) => {
   for (let j = 0; j < 8; j++) i = (i >>> 1) ^ (i & 1 ? 0xedb88320 : 0)
   return i
@@ -59,6 +60,7 @@ export class Scorer {
     this.D = this.config.D
     this.width = 2 * this.D
     this.sqrtD = Math.sqrt(this.D)
+    this.cacheVectors = Math.floor(CACHE_VECTOR_BYTES / (this.width * Float32Array.BYTES_PER_ELEMENT))
     this.labels = metadata.labels.length
     this.parts = this.config.view >= 3 ? [0, 1, 2, 3, 4, 5, 6, 8, 9] : [0, 1, 2, 3, 4, 5, 6]
     this.actPrototypes = metadata.tensors.Pr.shape[2]
@@ -69,6 +71,7 @@ export class Scorer {
     this.atomIds = new Map()
     this.words = wordCache ?? new Map()
     this.named = new Map()
+    this.readCaches = new WeakMap()
   }
 
   namedStar(name) {
@@ -136,39 +139,93 @@ export class Scorer {
     return [...kinds, none]
   }
 
-  async bundle(kinds, terms) {
-    const vectors = Array.from({length: 10}, () => new Float32Array(this.width))
-    const counts = new Uint32Array(vectors.length)
-    const atoms = await Promise.all(terms.map(([, atom]) => this.atom(atom)))
-    for (const [i, [part, , offset, token]] of terms.entries()) {
-      let vector = atoms[i]
-      if (offset !== NOFF) {
-        const start = (offset + OFFCLIP) * this.width
-        vector = bind(vector, this.w.Zs.subarray(start, start + this.width))
+  readCache(kinds) {
+    // Nothing in this cache can escape the originating sequence of kind vectors.
+    let cache = this.readCaches.get(kinds)
+    if (!cache) {
+      cache = {bundles: new Map(), bound: new Map(), actions: new WeakMap(), contextual: new WeakMap(), contextualCount: 0}
+      this.readCaches.set(kinds, cache)
+    }
+    return cache
+  }
+
+  async bundlePart(kinds, terms, {bundles, bound}) {
+    const key = JSON.stringify(terms)
+    const memo = bundles.get(key)
+    if (memo) return memo
+    const out = new Float32Array(this.width)
+    for (const [atom, offset, token] of terms) {
+      const needsBinding = offset !== NOFF || token >= 0
+      const term = needsBinding && offset + ':' + token + ':' + atom
+      let vector = needsBinding ? bound.get(term) : undefined
+      if (!vector) {
+        vector = await this.atom(atom)
+        if (offset !== NOFF) {
+          const start = (offset + OFFCLIP) * this.width
+          vector = bind(vector, this.w.Zs.subarray(start, start + this.width))
+        }
+        if (token >= 0) vector = bind(vector, kinds[token])
+        if (needsBinding && bound.size < this.cacheVectors) bound.set(term, vector)
       }
-      if (token >= 0) vector = bind(vector, kinds[token])
-      addScaled(vectors[part], vector)
-      counts[part]++
+      addScaled(out, vector)
     }
-    for (let part = 0; part < vectors.length; part++) {
-      if (counts[part] < 2) continue
-      const divisor = Math.sqrt(counts[part])
-      for (let i = 0; i < this.width; i++) vectors[part][i] /= divisor
+    if (terms.length > 1) {
+      const divisor = Math.sqrt(terms.length)
+      for (let i = 0; i < this.width; i++) out[i] /= divisor
     }
-    return vectors
+    if (bundles.size < this.cacheVectors) bundles.set(key, out)
+    return out
   }
 
   async act(kinds, terms, word, legal, roles) {
-    const v = await this.bundle(kinds, terms)
-    const parts = [...this.parts.map(part => v[part]), ...[1, 2, 3].map(part => bind(v[part], kinds[word]))]
+    const cache = this.readCache(kinds)
+    const features = Array.from({length: 10}, () => [])
+    for (const [part, ...term] of terms) features[part].push(term)
+    const parts = await Promise.all(this.parts.map(part => this.bundlePart(kinds, features[part], cache)))
+    for (const part of [1, 2, 3]) {
+      const input = parts[part]
+      let byWord = cache.contextual.get(input)
+      if (!byWord) {
+        byWord = new Map()
+        cache.contextual.set(input, byWord)
+      }
+      let contextual = byWord.get(word)
+      if (!contextual) {
+        contextual = bind(input, kinds[word])
+        if (cache.contextualCount < this.cacheVectors) {
+          byWord.set(word, contextual)
+          cache.contextualCount++
+        }
+      }
+      parts.push(contextual)
+    }
     const {w, width, actPrototypes: count} = this
+    const scored = parts.map((vector, part) => {
+      let byPart = cache.actions.get(vector)
+      if (!byPart) {
+        byPart = new Map()
+        cache.actions.set(vector, byPart)
+      }
+      let values = byPart.get(part)
+      if (!values) {
+        values = new Float64Array(this.labels).fill(NaN)
+        byPart.set(part, values)
+      }
+      return values
+    })
     return legal.map(label => {
       let score = w.bias[label]
-      for (const [part, vector] of parts.entries()) {
-        const base = (label * parts.length + part) * count * width
-        const beta = w.beta[part]
-        const scores = this.prototypeDots('Pr', base, count, vector).map(score => beta * score / this.sqrtD)
-        score += w.u[part] * logSumExp(scores) / beta
+      for (let part = 0; part < parts.length; part++) {
+        const values = scored[part]
+        let weighted = values[label]
+        if (Number.isNaN(weighted)) {
+          const base = (label * parts.length + part) * count * width
+          const beta = w.beta[part]
+          const scores = this.prototypeDots('Pr', base, count, parts[part]).map(value => beta * value / this.sqrtD)
+          weighted = w.u[part] * logSumExp(scores) / beta
+          values[label] = weighted
+        }
+        score += weighted
       }
       const n = kinds.length - 1
       if (this.config.seg && word < n) {
@@ -186,8 +243,8 @@ export class Scorer {
     const move = KINDS.indexOf(kind)
     const {w, width, candPrototypes: count} = this
     return Promise.all(terms.map(async termsForCandidate => {
-      const vectors = await this.bundle(kinds, termsForCandidate)
-      const v = vectors[CANDIDATE]
+      const terms = termsForCandidate.filter(([part]) => part === CANDIDATE).map(([, ...term]) => term)
+      const v = await this.bundlePart(kinds, terms, this.readCache(kinds))
       const parts = [v, bind(v, kinds[top]), bind(v, kinds[word])]
       let score = w.biasg[move]
       for (const [part, vector] of parts.entries()) {

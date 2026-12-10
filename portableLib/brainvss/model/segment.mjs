@@ -71,6 +71,15 @@ export function encodeSegment(words,gaps,t,meta){
   });
   return transformer(hidden,t,'seg.',meta.cfg);
 }
+const channel = (tags, starts, width) => {
+  const crole=tags.map((row,i)=>concat(softmax(row),[softmax(starts[i])[1]]).map(halfRound));
+  crole.push(zeros(width));
+  return crole;
+};
+export function segmentRoles(words,gaps,t,meta){
+  const hidden=encodeSegment(words,gaps,t,meta);
+  return channel(hidden.map(x=>linear(x,t,'seg.tag')),hidden.map(x=>linear(x,t,'seg.start')),meta.tags.length+1);
+}
 export function segmentChannel(words,gaps,t,meta){
   const hidden=encodeSegment(words,gaps,t,meta);
   const heads={};
@@ -85,7 +94,6 @@ export function segmentChannel(words,gaps,t,meta){
       });
     }
   }
-  const crole=heads.tag.map((row,i)=>concat(softmax(row),[softmax(heads.start[i])[1]]).map(halfRound));
-  crole.push(zeros(meta.tags.length+1));
+  const crole=channel(heads.tag,heads.start,meta.tags.length+1);
   return {heads,crole,hidden};
 }

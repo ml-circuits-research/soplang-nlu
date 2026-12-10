@@ -1,7 +1,7 @@
 import {readerInput} from '../../lib/syntax.mjs'
 import {stationPosteriors} from '../../lib/stations.mjs'
 import {writeNodes} from '../../strategies/rvss/writer.mjs'
-import {segmentChannel} from '../brainvss/model/segment.mjs'
+import {segmentRoles} from '../brainvss/model/segment.mjs'
 import {openPilot} from './pilot.mjs'
 
 export async function loadRvssModel(source = new URL('./rvss.zip', import.meta.url)) {
@@ -35,7 +35,7 @@ export async function openWorker({modelUrl, model} = {}) {
   if (metadata.format !== 'rvss-browser-v1') throw Error('Unsupported portable rVSS model format')
   const pilot = await openPilot(metadata, buffer, (words, gaps, tables, meta) => {
     const gapAtoms = gaps.map(gap => Array.from(gap).slice(0, 3).join(''))
-    return segmentChannel(words, gapAtoms, tables, meta).crole
+    return segmentRoles(words, gapAtoms, tables, meta)
   }, weightOffset)
   let closed = false, id = 0
   return {

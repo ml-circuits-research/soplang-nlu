@@ -45,3 +45,38 @@ node --test portableLib/rvss/parity.test.mjs
 ```
 
 The ZIP used here has SHA-256 `96372719faaa5947e0b7ceed1b586066ec0d742c577202f0ff4d08f66c46c978`. Set `SOP_NLU_LOCAL_DATA` when the checkpoint and installed lexicon are outside the checkout's normal workspace paths.
+
+## Reusing scores across a beam
+
+The portable pilot reuses ordered feature bundles, rounded bound vectors, and
+the per-part action scores that beam hypotheses share. Each cache belongs to a
+single input. The calculation keeps the original floating-point operation
+order. The rVSS segmenter computes the two heads consumed by its pilot. The
+dedicated brainVSS path still computes its full segment output.
+
+A CPU profile of the previous SIMD revision put feature bundling first and
+prototype dots second, followed by segment projection and attention. The
+table reports six warm repetitions on nine independently written probes with
+three inputs per length group. Node v22.23.2 and the native NumPy worker shared
+one pinned NVIDIA GB10 CPU core. Each input ran through all three variants in
+rotating order while other host jobs were active.
+
+| Probe group | Native median | Previous SIMD median | Current median | Median paired current / native | Median paired current / previous |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short | 32.8 ms | 49.9 ms | 41.8 ms | 1.27 | 0.81 |
+| Medium | 59.7 ms | 107.8 ms | 81.8 ms | 1.30 | 0.77 |
+| Long | 181.0 ms | 346.4 ms | 208.2 ms | 1.17 | 0.62 |
+| All | 62.8 ms | 107.8 ms | 81.8 ms | 1.25 | 0.71 |
+
+The 54 selected circuits matched across all variants. A separate exact comparison
+against the previous portable revision matched all 17 probe and fixture replies,
+including 68 beam hypotheses and their rounded scores. The native parity suite
+matched beam hypotheses and retained a maximum rounded score delta of 0.0001.
+Current portable wall time remains 25% above native in the pooled paired
+measurement. The result reflects this checkpoint and probe set.
+
+```sh
+git worktree add --detach /tmp/rvss-previous f4ce9c1
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 taskset -c 19 \
+  node portableLib/rvss/benchmark.mjs /tmp/rvss-previous portableLib/dist/rvss.zip 6 --lengths
+```
