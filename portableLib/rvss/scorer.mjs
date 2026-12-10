@@ -1,0 +1,177 @@
+import {seeded, wordStar} from '../brainvss/model/stars.mjs'
+import {bind, addScaled, dot, normalise} from './complex.mjs'
+import {NOFF, OFFCLIP} from './state.mjs'
+
+const KINDS = ['claim', 'reopen', 'point', 'gather']
+const CANDIDATE = 7
+const crcTable = Uint32Array.from({length: 256}, (_, i) => {
+  for (let j = 0; j < 8; j++) i = (i >>> 1) ^ (i & 1 ? 0xedb88320 : 0)
+  return i
+})
+const encoder = new TextEncoder()
+function atomId(text) {
+  let crc = -1
+  for (const b of encoder.encode(text)) crc = crcTable[(crc ^ b) & 255] ^ (crc >>> 8)
+  return ~crc & ((1 << 20) - 1)
+}
+
+export function logSumExp(values) {
+  const max = Math.max(...values)
+  return max + Math.log(values.reduce((sum, v) => sum + Math.exp(v - max), 0))
+}
+
+function mix(logits, basis, width) {
+  const max = Math.max(...logits)
+  const weights = logits.map(x => Math.exp(x - max))
+  const total = weights.reduce((sum, v) => sum + v, 0)
+  const out = new Float32Array(width)
+  for (let r = 0; r < weights.length; r++) addScaled(out, basis.subarray(r * width, (r + 1) * width), weights[r] / total)
+  return out
+}
+
+export class Scorer {
+  constructor(metadata, weights, wordCache) {
+    this.config = metadata.config
+    this.D = this.config.D
+    this.width = 2 * this.D
+    this.sqrtD = Math.sqrt(this.D)
+    this.labels = metadata.labels.length
+    this.parts = this.config.view >= 3 ? [0, 1, 2, 3, 4, 5, 6, 8, 9] : [0, 1, 2, 3, 4, 5, 6]
+    this.actPrototypes = metadata.tensors.Pr.shape[2]
+    this.candPrototypes = metadata.tensors.G.shape[2]
+    this.w = weights
+    this.atoms = new Map()
+    this.atomIds = new Map()
+    this.words = wordCache ?? new Map()
+    this.named = new Map()
+  }
+
+  namedStar(name) {
+    if (!this.named.has(name)) this.named.set(name, seeded(name, this.D))
+    return this.named.get(name)
+  }
+
+  word(word) {
+    if (!this.words.has(word)) this.words.set(word, wordStar(word, this.D, name => this.namedStar(name)))
+    return this.words.get(word)
+  }
+
+  atom(atom) {
+    if (!this.atomIds.has(atom)) this.atomIds.set(atom, atomId(atom))
+    const id = this.atomIds.get(atom)
+    if (!this.atoms.has(id)) this.atoms.set(id, seeded('rvss-atom-id:' + id, this.D))
+    return this.atoms.get(id)
+  }
+
+  async kinds(words, stations, roles) {
+    const {config, D, width, w} = this
+    const vectors = await Promise.all(words.map(word => this.word(word)))
+    const stationVectors = config.hmm && stations.map(row => {
+      const out = new Float32Array(width)
+      for (const [index, p] of row) addScaled(out, w.Hs.subarray(index * width, (index + 1) * width), p)
+      return out
+    })
+    function windows(rows, basis, lambda, beta, extra) {
+      const size = basis.length / width
+      return rows.map((_, position) => {
+        const window = new Float32Array(width)
+        for (let j = 0; j < 7; j++) {
+          const q = position + j - 3
+          if (q < 0 || q >= rows.length) continue
+          const row = rows[q], station = extra ? stationVectors[q] : null
+          for (let i = 0; i < D; i++) {
+            const perm = 2 * w.rho[j * D + i]
+            for (let k = 0; k < 2; k++) {
+              window[2 * i + k] += lambda[j] * row[perm + k]
+              if (station) window[2 * i + k] += w.lamh[j] * station[perm + k]
+            }
+          }
+        }
+        normalise(window)
+        const logits = Array.from({length: size}, (_, r) => beta * dot(window, basis, r * width) / D)
+        if (extra && config.seg) {
+          const role = roles[position]
+          for (let k = 0; k < role.length; k++) {
+            for (let r = 0; r < size; r++) logits[r] += role[k] * w.TRC[k * size + r]
+          }
+        }
+        return mix(logits, basis, width)
+      })
+    }
+    const kinds = windows(vectors, w.K, w.lam, w.beta_k[0], true)
+    if (config.k2) {
+      const next = windows(kinds, w.K2, w.lam2, w.beta_k2[0], false)
+      for (let p = 0; p < kinds.length; p++) addScaled(kinds[p], next[p], w.g2[0])
+    }
+    if (config.lex && w.gam[0]) {
+      for (let p = 0; p < kinds.length; p++) addScaled(kinds[p], vectors[p], w.gam[0])
+    }
+    const none = new Float32Array(width)
+    for (let i = 0; i < width; i += 2) none[i] = 1
+    return [...kinds, none]
+  }
+
+  async bundle(kinds, terms) {
+    const vectors = Array.from({length: 10}, () => new Float32Array(this.width))
+    const counts = new Uint32Array(vectors.length)
+    const atoms = await Promise.all(terms.map(([, atom]) => this.atom(atom)))
+    for (const [i, [part, , offset, token]] of terms.entries()) {
+      let vector = atoms[i]
+      if (offset !== NOFF) {
+        const start = (offset + OFFCLIP) * this.width
+        vector = bind(vector, this.w.Zs.subarray(start, start + this.width))
+      }
+      if (token >= 0) vector = bind(vector, kinds[token])
+      addScaled(vectors[part], vector)
+      counts[part]++
+    }
+    for (let part = 0; part < vectors.length; part++) {
+      if (counts[part] < 2) continue
+      const divisor = Math.sqrt(counts[part])
+      for (let i = 0; i < this.width; i++) vectors[part][i] /= divisor
+    }
+    return vectors
+  }
+
+  async act(kinds, terms, word, legal, roles) {
+    const v = await this.bundle(kinds, terms)
+    const parts = [...this.parts.map(part => v[part]), ...[1, 2, 3].map(part => bind(v[part], kinds[word]))]
+    const {w, width, actPrototypes: count} = this
+    return legal.map(label => {
+      let score = w.bias[label]
+      for (const [part, vector] of parts.entries()) {
+        const base = (label * parts.length + part) * count * width
+        const beta = w.beta[part]
+        const scores = Array.from({length: count}, (_, p) => beta * dot(vector, w.Pr, base + p * width) / this.sqrtD)
+        score += w.u[part] * logSumExp(scores) / beta
+      }
+      const n = kinds.length - 1
+      if (this.config.seg && word < n) {
+        const next = Math.min(word + 1, n - 1)
+        for (let k = 0; k < this.config.seg; k++) {
+          score += roles[word][k] * w.TRA[k * this.labels + label]
+          score += roles[next][k] * w.TRA[(this.config.seg + k) * this.labels + label]
+        }
+      }
+      return score
+    })
+  }
+
+  async candidates(kinds, kind, terms, word, top) {
+    const move = KINDS.indexOf(kind)
+    const {w, width, candPrototypes: count} = this
+    return Promise.all(terms.map(async termsForCandidate => {
+      const vectors = await this.bundle(kinds, termsForCandidate)
+      const v = vectors[CANDIDATE]
+      const parts = [v, bind(v, kinds[top]), bind(v, kinds[word])]
+      let score = w.biasg[move]
+      for (const [part, vector] of parts.entries()) {
+        const k = move * 3 + part
+        const beta = w.betag[k]
+        const scores = Array.from({length: count}, (_, p) => beta * dot(vector, w.G, (k * count + p) * width) / this.sqrtD)
+        score += w.ug[k] * logSumExp(scores) / beta
+      }
+      return score
+    }))
+  }
+}
