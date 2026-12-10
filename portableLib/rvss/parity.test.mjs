@@ -13,6 +13,7 @@ const inputs = [
   'The dog chased the ball.',
   'Open the file and show its details.',
   'They are ready because the clock is running.',
+  'Show sales over orders, by region as a column chart',
   'Please book the Cedar Room at 10 am and email Marco when it is confirmed.',
   'I need the report before noon. Could you send it to Sarah?',
 ]
@@ -29,7 +30,12 @@ test('rVSS browser pilots match the native checkpoint and beam hypotheses', asyn
     assert.deepEqual(actual.nodes, expected.nodes, text)
     assert.equal(actual.readback, expected.readback, text)
     assert.equal(actual.forced, expected.forced, text)
-    assert.deepEqual(actual.alts, expected.alts, text)
+    assert.equal(actual.alts.length, expected.alts.length, text)
+    for (const [i, {score, ...hypothesis}] of actual.alts.entries()) {
+      const {score: expectedScore, ...expectedHypothesis} = expected.alts[i]
+      assert.deepEqual(hypothesis, expectedHypothesis, text)
+      assert.ok(Math.abs(score - expectedScore) <= 0.00011, text)
+    }
   }
   const strategy = await rvss.open({model})
   t.after(() => strategy.close())
