@@ -7,7 +7,7 @@ const normalizedError = error => error?.replace(/\b(?:RuntimeError|ValueError|Ty
 const syntaxContentMatch = row => row.syntax?.exact === true || Boolean(row.detail?.syntax?.native &&
   isDeepStrictEqual(row.detail.syntax.native.candidates, row.detail.syntax.portable.candidates) &&
   isDeepStrictEqual(row.detail.syntax.native.rejected, row.detail.syntax.portable.rejected))
-const goalContentMatch = row => row.goal.exact || Boolean(row.detail?.goals &&
+const goalContentMatch = row => row.goal?.exact || Boolean(row.detail?.goals &&
   isDeepStrictEqual(row.detail.goals.native.goals, row.detail.goals.portable.goals))
 
 function quantile(values, fraction) {
@@ -45,38 +45,38 @@ for (const [name, rows] of Object.entries(report.results)) {
         native: count(group, row => row.syntax && !row.syntax.nativeCandidates),
         portable: count(group, row => row.syntax && !row.syntax.portableCandidates),
       },
-      goalExact: count(group, row => row.goal.exact),
+      goalExact: count(group, row => row.goal?.exact),
       goalContentExact: count(group, goalContentMatch),
       goalPiecesExact: count(group, row => row.goalPiecesExact),
       goalErrors: {
-        native: count(group, row => row.goal.nativeError),
-        portable: count(group, row => row.goal.portableError),
+        native: count(group, row => row.goal?.nativeError),
+        portable: count(group, row => row.goal?.portableError),
       },
       emptyGoals: {
-        native: count(group, row => !row.goal.nativeCount),
-        portable: count(group, row => !row.goal.portableCount),
+        native: count(group, row => row.goal && !row.goal.nativeCount),
+        portable: count(group, row => row.goal && !row.goal.portableCount),
       },
       syntaxMs: pairTimes(group, 'syntaxMs'),
       goalsMs: pairTimes(group, 'goalsMs'),
     }))
   }
-  const kernelMismatches = rows.filter(row => !row.goal.exact)
-  for (const row of rows.filter(row => row.syntax?.exact === false || !row.goal.exact)) {
+  const kernelMismatches = rows.filter(row => row.goal?.exact === false)
+  for (const row of rows.filter(row => row.syntax?.exact === false || row.goal?.exact === false)) {
     console.log(JSON.stringify({
       id: row.id, words: row.words, syntax: row.syntax?.exact, canonical: row.syntax?.canonical,
-      goal: row.goal.exact, pieces: row.goalPiecesExact,
+      goal: row.goal?.exact, pieces: row.goalPiecesExact,
       syntaxContent: syntaxContentMatch(row), goalContent: goalContentMatch(row),
       normalizedErrorsMatch: normalizedError(row.syntax?.nativeError) === normalizedError(row.syntax?.portableError) &&
-        normalizedError(row.goal.nativeError) === normalizedError(row.goal.portableError),
-      replayFromNativeExact: row.goal.replayFromNativeExact,
-      nativeError: row.syntax?.nativeError ?? row.goal.nativeError,
-      portableError: row.syntax?.portableError ?? row.goal.portableError,
+        normalizedError(row.goal?.nativeError) === normalizedError(row.goal?.portableError),
+      replayFromNativeExact: row.goal?.replayFromNativeExact,
+      nativeError: row.syntax?.nativeError ?? row.goal?.nativeError,
+      portableError: row.syntax?.portableError ?? row.goal?.portableError,
     }))
   }
   console.log(JSON.stringify({
     cases: rows.length,
     goalDisagreements: kernelMismatches.length,
-    isolatedToReader: count(kernelMismatches, row => row.goal.replayFromNativeExact === true),
+    isolatedToReader: count(kernelMismatches, row => row.goal?.replayFromNativeExact === true),
     syntaxMs: pairTimes(rows, 'syntaxMs'),
     goalsMs: pairTimes(rows, 'goalsMs'),
   }))

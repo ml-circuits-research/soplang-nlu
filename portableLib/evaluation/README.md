@@ -41,4 +41,8 @@ side order. This measures steady execution in Node on the test host
 and excludes installation and archive download time. The raw JSON output can
 contain attributed source text and circuits for mismatches. It is kept outside
 the repository. Pass `--case <source-path>#<data-row>` to replay a particular
-case. Repeat the option to replay several cases.
+case. Repeat the option to replay several cases. Use `--dist` to compare an
+isolated set of compiled artifacts against the installed reference, and
+`--syntax-only` for the original 128 syntax cases without rerunning goals.
+The latter requires the selected reader and shared assets, and works for
+`--reader rvss` with an rVSS-only distribution.

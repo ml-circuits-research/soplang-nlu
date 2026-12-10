@@ -2,7 +2,8 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readdir, readFile, writeFile} from 'node:fs/promises'
 import {homedir} from 'node:os'
-import {join, relative, resolve} from 'node:path'
+import {join, relative, resolve, sep} from 'node:path'
+import {pathToFileURL} from 'node:url'
 import {isDeepStrictEqual, parseArgs} from 'node:util'
 import * as native from '../../lib/index.mjs'
 import {brainvss} from '../../strategies/brainvss/index.mjs'
@@ -19,6 +20,8 @@ const {values: opts} = parseArgs({options: {
   limit: {type: 'string'},
   case: {type: 'string', multiple: true},
   'brain-beam': {type: 'string', default: '8'},
+  dist: {type: 'string'},
+  'syntax-only': {type: 'boolean', default: false},
 }})
 const dataset = resolve(opts.dataset)
 const brainBeam = Number(opts['brain-beam'])
@@ -35,7 +38,7 @@ process.env.OMP_NUM_THREADS = '1'
 process.env.MKL_NUM_THREADS = '1'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
-const dist = new URL('../dist/', import.meta.url)
+const dist = opts.dist ? pathToFileURL(resolve(opts.dist) + sep) : new URL('../dist/', import.meta.url)
 const asset = name => new URL(name, dist)
 const binary = name => readFile(asset(name))
 const initialFetch = globalThis.fetch
@@ -99,7 +102,9 @@ for (const [min, max, quota] of bounds) {
   strata[stratum(min)] = {population: candidates.length, sampled: rows.length}
   sampled.push(...rows)
 }
-const contexts = selectedIds.size ? contextPool.filter(row => selectedIds.has(row.id)) : randomOrder(contextPool).slice(0, Math.min(12, limit))
+const contexts = opts['syntax-only'] ? [] : selectedIds.size
+  ? contextPool.filter(row => selectedIds.has(row.id))
+  : randomOrder(contextPool).slice(0, Math.min(12, limit))
 
 const timed = async fn => {
   const start = performance.now()
@@ -131,6 +136,7 @@ async function evaluate(row, readers, goalModelURL) {
       const {result: actual, ms} = await timed(() => reader.propose(row.text))
       captured[side] = {syntax: captureSyntax(actual), syntaxMs: ms}
     } else captured[side] = {}
+    if (opts['syntax-only']) continue
     const pieces = []
     const {result: goals, ms: goalsMs} = await timed(() => api.goalsOf({
       ...input,
@@ -150,7 +156,7 @@ async function evaluate(row, readers, goalModelURL) {
   const reference = captured.native
   const actual = captured.portable
   result.syntaxMs = row.type === 'syntax' ? {native: reference.syntaxMs, portable: actual.syntaxMs} : undefined
-  result.goalsMs = {native: reference.goalsMs, portable: actual.goalsMs}
+  if (!opts['syntax-only']) result.goalsMs = {native: reference.goalsMs, portable: actual.goalsMs}
   if (row.type === 'syntax') {
     result.syntax = {
       exact: isDeepStrictEqual(reference.syntax, actual.syntax),
@@ -164,6 +170,11 @@ async function evaluate(row, readers, goalModelURL) {
         actual.syntax.candidates.map(sop => native.coreOf(row.text, sop)),
       ),
     }
+  }
+  if (opts['syntax-only']) {
+    if (result.syntax?.exact === false || result.syntax?.nativeError || result.syntax?.portableError)
+      result.detail = {text: row.text, syntax: {native: reference.syntax, portable: actual.syntax}}
+    return result
   }
   result.goalPiecesExact = isDeepStrictEqual(reference.goalPieces, actual.goalPieces)
   result.goal = {
@@ -202,7 +213,11 @@ async function evaluate(row, readers, goalModelURL) {
   return result
 }
 
-const [goalModelURL, brainModel, rvssModel] = await Promise.all(['goal-heads.zip', 'brainvss.zip', 'rvss.zip'].map(binary))
+const [goalModelURL, brainModel, rvssModel] = await Promise.all([
+  opts['syntax-only'] ? undefined : binary('goal-heads.zip'),
+  opts.reader.includes('brainvss') ? binary('brainvss.zip') : undefined,
+  opts.reader.includes('rvss') ? binary('rvss.zip') : undefined,
+])
 const metadata = {
   seed: opts.seed,
   datasetRevision: execFileSync('git', ['-C', dataset, 'rev-parse', 'HEAD'], {encoding: 'utf8'}).trim(),
@@ -215,7 +230,9 @@ const metadata = {
   contextualPopulation: contextPool.length,
   contextualSample: contexts.length,
   sha256: {
-    brainvss: hash(brainModel), rvss: hash(rvssModel), goals: hash(goalModelURL),
+    ...(brainModel && {brainvss: hash(brainModel)}),
+    ...(rvssModel && {rvss: hash(rvssModel)}),
+    ...(goalModelURL && {goals: hash(goalModelURL)}),
     assets: hash(await binary('soplang-nlu-assets.zip')), module: hash(await binary('soplang-nlu.mjs')),
   },
 }
