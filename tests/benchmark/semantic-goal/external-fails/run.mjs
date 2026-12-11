@@ -1,4 +1,5 @@
-// The external-fails regression suite (cases.jsonl, built by build-cases.mjs from the nlu-demo failure reports):
+// The external-fails regression suite (cases.jsonl, built by build-cases.mjs from the nlu-demo failure reports and by
+// add-goal-to-tool-cases.mjs from the reader failures recorded in goal-to-tool):
 // every case is read by the current goal rules and checked by program (checks.mjs; no LLM).
 //   node tests/benchmark/semantic-goal/external-fails/run.mjs [--live] [--verbose] [--json <out>] [--only <id-substring>]
 // By default each text is read from the syntax captured in nlu-demo (the reader that made it: brainVSS or rVSS), so
@@ -33,7 +34,7 @@ for (const c of cases) {
   const malformed = sops.some(sop => checkForm(sop).length)
   const status = !sops.length ? 'no-goal' : malformed ? 'malformed' : checks.every(x => x.ok) ? 'pass' : 'wrong'
   const syntaxChecks = c.syntaxChecks?.length ? evaluateSyntax(c.syntaxChecks, liveSyntax ? await liveSyntax(c.input) : c.syntax) : []
-  results.push({id: c.id, classes: c.classes, contrast: !!c.contrast, control: !!c.control, open: c.open, status, pass: status === 'pass', checks, syntaxChecks, goals: sops, error})
+  results.push({id: c.id, repo: c.source?.repo ?? 'nlu-demo', classes: c.classes, contrast: !!c.contrast, control: !!c.control, open: c.open, status, pass: status === 'pass', checks, syntaxChecks, goals: sops, error})
 }
 await live?.close()
 
@@ -41,7 +42,8 @@ const classes = [...new Set(results.flatMap(r => r.classes))]
 const tally = rs => ['pass', 'wrong', 'malformed', 'no-goal'].map(s => rs.filter(r => r.status === s).length)
 console.log(`external-fails (${live ? 'live brainVSS' : 'captured syntax'}): ${results.length} cases`)
 console.log('group                      cases   pass  wrong  malformed  no-goal')
-for (const [name, rs] of [['reported (nlu-demo)', results.filter(r => !r.contrast)], ['  of which open', results.filter(r => r.open)], ['  of which controls', results.filter(r => r.control)], ['contrast sets (authored)', results.filter(r => r.contrast)]])
+const rep = repo => results.filter(r => !r.contrast && r.repo === repo)
+for (const [name, rs] of ['nlu-demo', 'goal-to-tool'].flatMap(repo => [[`reported (${repo})`, rep(repo)], ['  of which open', rep(repo).filter(r => r.open)], ['  of which controls', rep(repo).filter(r => r.control)]]).concat([['contrast sets (authored)', results.filter(r => r.contrast)]]))
   console.log(`${name.padEnd(26)} ${String(rs.length).padStart(5)} ${tally(rs).map((n, i) => String(n).padStart([6, 7, 11, 9][i])).join('')}`)
 console.log('\nclass       reported pass/cases   contrast pass/cases')
 for (const k of classes) {

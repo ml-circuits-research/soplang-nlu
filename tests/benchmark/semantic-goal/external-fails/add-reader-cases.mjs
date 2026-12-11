@@ -51,7 +51,8 @@ const notes = {
   'fail-proposal/schema-learning-v6': [NOT + ': schema-learning v6 frozen schema, library and outcomes (.sop)'],
   'fail-proposal/reader-cases.json': ['processed', 'the consolidated record: 14 open, 14 resolved, 7 controls; every case is linked to the suite case(s) of the same input and context (readerCases field of cases.jsonl); status "review" where expectedMeaning is null (no check guessed)']}
 const byId = new Map(src.files.map(f => [f.file, f]))
-for (const f of src.files) if (!existsSync(join(DEMO, f.file))) f.retired = `retired upstream at ${REV}`
+for (const f of src.files) if (f.repo) continue   // another repository's source (goal-to-tool: add-goal-to-tool-cases.mjs)
+  else if (!existsSync(join(DEMO, f.file))) f.retired = `retired upstream at ${REV}`
   else if (notes[f.file]) f.sha256 = sha(f.file)
 for (const [file, v] of Object.entries(notes)) {
   const [status, note] = Array.isArray(v) ? v : ['processed', v]
@@ -62,7 +63,7 @@ for (const [file, v] of Object.entries(notes)) {
 if (!existsSync(join(DEMO, 'fail-proposal/semantic-goal.md'))) throw Error('unexpected')
 const rcEntry = byId.get('fail-proposal/reader-cases.json')
 rcEntry.cases = [...new Set([...linked.values()].flat())]
-for (const f of src.files) if (f.retired) f.note = [f.note, f.retired].filter(Boolean).join('; ')
+for (const f of src.files) if (f.retired && !f.repo) f.note = [f.note, f.retired].filter(Boolean).join('; ')
 src.demoCommit = REV; src.built = new Date().toISOString().slice(0, 10)
 writeFileSync(join(here, 'sources.json'), JSON.stringify(src, null, 1) + '\n')
 console.log(`${linked.size} reader cases linked to ${rcEntry.cases.length} suite cases; ${src.files.filter(f => f.retired).length} retired sources kept`)
