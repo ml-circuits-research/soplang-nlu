@@ -22,7 +22,7 @@ import {engineLabel, mergeEngines} from '../llm-engine.mjs'
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const [mode] = files
-const {text: RULES, name: RULES_NAME} = judgeRules(named.rules, {complete: true})
+const {text: RULES, name: RULES_NAME, answer: ANSWER} = judgeRules(named.rules, {complete: true})
 const jsonl = f => readFileSync(resolve(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const core = s => { try { return goalCore(s) } catch { return null } }
 const rowKey = r => JSON.stringify([r.context ?? '', r.input])
@@ -75,6 +75,8 @@ const shortText = sop => sop.replace(/text=("(?:[^"\\]|\\.)*")/gu, (all, raw) =>
   let t; try { t = JSON.parse(raw) } catch { return all }
   return t.length < 120 ? all : `text=«${t.slice(0, 50).replace(/\n/gu, ' ')}…${t.slice(-40).replace(/\n/gu, ' ')}» (${t.length} characters)`
 })
+// The paragraph on how to judge of rules v2 and older; a complete rules file (judge-rules.mjs, v3) brings its own.
+const HOW_V2 = "HOW TO ANSWER. Judge each goal only against its own item (its session and input). Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or \"the X\". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on @g1 whether its given/depends links are right (cause link). Goals are judged each by itself."
 const CAUSES = ['type', 'role', 'reference', 'missing', 'invented', 'grammar', 'form', 'link']
 function prompt(groups) {
   let k = 0
@@ -91,7 +93,7 @@ ${g.goals.map(b => { k++; const c = checkerLines(b.goal, b.ids); return `--- goa
 
 RULES:
 ${RULES}
-HOW TO ANSWER. Judge each goal only against its own item (its session and input). Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or "the X". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on @g1 whether its given/depends links are right (cause link). Goals are judged each by itself.
+${ANSWER ? 'HOW TO ANSWER. Judge each goal only against its own item (its session and input). ' + ANSWER.replace(/^HOW TO ANSWER\.\s*/u, '') : HOW_V2}
 Answer with lines only, nothing else: no headings, and do not copy the wire, write only its id. Goals are numbered across the items. For goal <k>, one line per wire listed for it, in that order:
 <k> <wire> ok
 <k> <wire> wrong <cause> «<the words of the input concerned>» <at most 12 words why>

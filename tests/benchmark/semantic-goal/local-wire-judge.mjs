@@ -141,7 +141,7 @@ const contextBlock = context => {
 // text of the rules (as the six-type rules of step 1, to compare runs judged before).
 // --completeness on adds the rule of complete wires and shows the checker's completeness findings under each goal.
 const COMPLETE = named.completeness === 'on'
-const {text: RULES, name: RULES_NAME} = judgeRules(named.rules, {complete: COMPLETE})
+const {text: RULES, name: RULES_NAME, answer: ANSWER} = judgeRules(named.rules, {complete: COMPLETE})
 const GAP_TEXT = {fragment: 'holds no content word (a fragment)', 'no-verb': 'a statement or question with no verb', 'no-content': 'holds no content word',
   'missing-doer': 'its verb needs a doer and has none', 'missing-object': 'its verb needs an object and has none',
   'dangling-reference': 'refers to no wire', 'undecided-reference': 'a pronoun or pointing word left as the content word'}
@@ -169,12 +169,14 @@ const CAUSES = ['type', 'role', 'reference', 'missing', 'invented', 'grammar', '
 // One call holds the goals of one row that are not judged yet, at most PER_CALL of them (the rules, the session and the
 // input are sent once; the answer is still one line per wire).
 const PER_CALL = Number(named.per ?? 6)
+// The paragraph on how to judge of rules v2 and older; a complete rules file (judge-rules.mjs, v3) brings its own.
+const HOW_V2 = "HOW TO ANSWER. Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or \"the X\". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on @g1 whether its given/depends links are right (cause link). Goals are judged each by itself."
 function wirePrompt(row, batch) {
   return `You check goal circuits of the semantic-goal layer, WIRE BY WIRE. The RULES of the form come first (the same in every call), then the session, then the goal circuits written for the input.
 
 RULES:
 ${RULES}
-HOW TO ANSWER. Judge each wire of each goal by itself: is this wire a plausible part of what the user meant, under the RULES? Check its type, its concept, each key and value, and every reference: a $id, or a value that stands for a pronoun or "the X". A reference must be the thing the user meant; a thing the shown text does not hold must stay an undecided query, not be bound to something else. A linking word written as a key (for=, in=, of=, with=, …) is cause form. A reasonable reading is acceptable even if you would write it differently. Judge only what the wire itself says; a problem of another wire is reported on that wire. In a goal, the wires after its own wires are copies of linked goals: do not judge them, but judge on @g1 whether its given/depends links are right (cause link). Goals are judged each by itself.
+${ANSWER ?? HOW_V2}
 Answer with lines only, nothing else: no headings, and do not copy the wire, write only its id. For goal <k>, one line per wire listed for it, in that order:
 <k> <wire> ok
 <k> <wire> wrong <cause> «<the words of the input concerned>» <at most 12 words why>

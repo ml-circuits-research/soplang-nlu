@@ -13,7 +13,12 @@
 //           four-way level, Cohen's kappa, confusion of classes, by kind; parse failures; calls, tokens, cost, time
 //           <out>/disagree.<name>.jsonl: the goals whose level differs, with both judges' wire lines
 //   node tests/benchmark/semantic-goal/judge-agreement.mjs matrix <out dir> <name=store> … [--set all|sample] [--tag t]
-//        -> <out>/matrix[.t].json: pairwise agreement per level and kappa among the reference ("ref") and the judges
+//        [--ids ids.json] [--rules "judge-rules <hash>"] [--ref no] [--save dir]
+//        -> <out>/matrix[.t].json (or <save>/): pairwise agreement per level and kappa among the reference ("ref") and the judges,
+//           and agreement on the class (the cause, as compare); --ids keeps only the goals listed (JSON array of
+//           [context, input, sop] keys), --rules takes the stores' records judged under other rules (2026-12-11: rules v3),
+//           --ref no leaves the reference (the sample's first judge) out; a spec name=store#<hash> reads that store under
+//           "judge-rules <hash>"
 // Verdicts of the judge under test go to its own store (SEMANTIC_GOAL_JUDGED of local-wire-judge.mjs), never into the
 // reference store.
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
@@ -161,9 +166,16 @@ if (mode === 'compare') {
 // completely -> <out>/matrix.json
 if (mode === 'matrix') {
   const [, out, ...specs] = files
-  const goals = rd(join(out, named.set === 'sample' ? 'sample.jsonl' : 'all.jsonl'))
-  const judges = [['ref', new Map(goals.map(g => [goalId(g), g.ref]))]]
-  for (const s of specs) { const [name, store] = s.split('='); const m = new Map(); for (const r of await storeRecords(store)) if (r.rules === goals[0].ref.rules && !m.has(goalId(r))) m.set(goalId(r), r); judges.push([name, m]) }
+  const ids = named.ids ? new Set(JSON.parse(readFileSync(named.ids, 'utf8'))) : null
+  const goals = rd(join(out, named.set === 'sample' ? 'sample.jsonl' : 'all.jsonl')).filter(g => !ids || ids.has(goalId(g)))
+  const rules = named.rules ?? goals[0].ref.rules
+  const judges = named.ref === 'no' ? [] : [['ref', new Map(goals.map(g => [goalId(g), g.ref]))]]
+  // name=store#hash: that store's records judged under "judge-rules <hash>" (to set judges of two rule texts side by side)
+  for (const s of specs) {
+    const [name, spec] = s.split('='), [store, hash] = spec.split('#'), want = hash ? 'judge-rules ' + hash : rules, m = new Map()
+    for (const r of await storeRecords(store)) if (r.rules === want && !m.has(goalId(r))) m.set(goalId(r), r)
+    judges.push([name, m])
+  }
   const common = goals.filter(g => judges.every(([, m]) => m.get(goalId(g)) && m.get(goalId(g)).verdict !== 'incomplete'))
   const lv = (m, g) => levelOf(m.get(goalId(g))).level
   const res = {goals: common.length, set: named.set ?? 'all', pairs: {}, pct: {}}
@@ -176,10 +188,12 @@ if (mode === 'matrix') {
     }
     const a = common.map(g => lv(ma, g)), b = common.map(g => lv(mb, g))
     row.level = {agree: +(100 * a.filter((x, k) => x === b[k]).length / common.length).toFixed(1), kappa: kappa(a, b)}
+    const ca = common.map(g => classOf(ma.get(goalId(g))).cls), cb = common.map(g => classOf(mb.get(goalId(g))).cls)
+    row.class = {agree: +(100 * ca.filter((x, k) => x === cb[k]).length / common.length).toFixed(1), kappa: kappa(ca, cb)}
     res.pairs[`${na} ~ ${nb}`] = row
   }
-  writeFileSync(join(out, `matrix${named.tag ? '.' + named.tag : ''}.json`), JSON.stringify(res, null, 1) + '\n')
+  writeFileSync(join(named.save ?? out, `matrix${named.tag ? '.' + named.tag : ''}.json`), JSON.stringify(res, null, 1) + '\n')
   console.log(Object.entries(res.pct).map(([n, p]) => `${n}: flexible ${p.flexible} normal ${p.normal} perfect ${p.perfect}`).join('\n'))
-  for (const [k, r] of Object.entries(res.pairs)) console.log(k.padEnd(28), ['flexible', 'normal', 'perfect', 'level'].map(l => `${l} ${r[l].agree}% k${r[l].kappa}`).join(' | '))
+  for (const [k, r] of Object.entries(res.pairs)) console.log(k.padEnd(28), ['flexible', 'normal', 'perfect', 'level', 'class'].map(l => `${l} ${r[l].agree}% k${r[l].kappa}`).join(' | '))
   console.log('goals', res.goals)
 }

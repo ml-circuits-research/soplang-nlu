@@ -74,10 +74,22 @@ wire is not plausible.
   verdict (the program may miss a role filled another way).
 `
 
-/** {text, hash, name} of the judge's rules; file: another text of judge-rules.md (default: the one beside this file).
- * complete: add the rule of complete wires (COMPLETENESS). */
+// A complete rules file (judge rules v3, 2026-12-11: judge-rules-v3.md) holds a line "=== HOW TO ANSWER ===": the part
+// before it is the whole rules text (its own references and complete wires: nothing is appended), the part after it
+// replaces the judge prompt's "HOW TO ANSWER." paragraph (local-wire-judge.mjs, judge-differing.mjs). The hash is that
+// of the whole file. A file without the line is read as before (v2 and older: byte-identical prompts and names).
+export const ANSWER_MARK = '\n=== HOW TO ANSWER ===\n'
+
+/** {text, hash, name, answer} of the judge's rules; file: another text of judge-rules.md (default: the one beside this
+ * file). complete: add the rule of complete wires (COMPLETENESS). answer: null, or the paragraph of a complete file. */
 export function judgeRules(file, {complete = false} = {}) {
-  const text = readFileSync(file ? resolve(file) : join(here, 'judge-rules.md'), 'utf8') + REFERENCES + (complete ? COMPLETENESS : '')
+  const raw = readFileSync(file ? resolve(file) : join(here, 'judge-rules.md'), 'utf8')
+  const cut = raw.indexOf(ANSWER_MARK)
+  if (cut >= 0) {
+    const hash = createHash('sha256').update(raw).digest('hex').slice(0, 12)
+    return {text: raw.slice(0, cut + 1), hash, name: 'judge-rules ' + hash, answer: raw.slice(cut + ANSWER_MARK.length).trim()}
+  }
+  const text = raw + REFERENCES + (complete ? COMPLETENESS : '')
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 12)
-  return {text, hash, name: 'judge-rules ' + hash}
+  return {text, hash, name: 'judge-rules ' + hash, answer: null}
 }

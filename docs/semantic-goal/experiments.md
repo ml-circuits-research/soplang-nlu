@@ -34,6 +34,32 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — Judge rules v3: are the judge's rules open to interpretation?
+
+- **Question:** judges disagree a lot (Devin against itself kappa 0.53-0.63; same cause named 33-40% of the time). Is
+  it the rules text and the judge's request?
+- **How:** I read 49 goals of a 120-goal subset where the judges disagreed and wrote the verdict the form gives.
+  Seven gaps came out: pasted material written as goals, the type of inner wires, causes that overlap with no order,
+  causes never defined, what to quote (it decides the normal level), empty goals and fillers and goals from earlier
+  messages, and an untested "reasonable reading". New rules file `judge-rules-v3.md` (`judge-rules 646bdcccadfc`):
+  yes/no checks, the goal first, eight causes in a fixed order, a section on what is a goal of the input, three fixed
+  cases for inner-wire types, today's form changes. `judge-rules.mjs` reads a complete rules file (with its own "how to
+  answer" paragraph); v2 prompts are byte-identical (checked by replaying cached answers). Judged: Devin twice and
+  Luna low once under v3, and Devin twice under v2 with the same calls as a control; each run one `pworker job run`.
+- **Result:** Devin against itself, v2 → v3: kappa flexible 0.55 → 0.86, normal 0.64 → 0.71, perfect 0.56 → 0.70; same
+  cause 46% → 68%. Luna against Devin: flexible 0.37-0.40 → 0.59-0.68, normal 0.51-0.52 → 0.53-0.54, same cause 36% →
+  49-58%. v3 is much stricter: Devin flexible 78-85% → 68-72%, normal 36-44% → 22-24% on this subset (rich in long
+  rows), mostly because goals built from pasted material become "not a goal" (5-7 → 28-29 of 119), which I checked as
+  right. Against my 49 verdicts Devin moves from 45-47% to 73-78% same level. Cost: Luna $0.053; Devin free.
+- **Decision (recommended, owner to confirm):** make v3 the default after the owner settles: (1) whether a wrong type
+  on an inner wire costs flexible, (2) the type of indefinite or generic things in questions and rules, (3) dictated
+  plots and specifications as the user's goals versus text handed over as material. Then re-judge the baseline under
+  v3 with Devin. Open, not decided in v3: elliptical follow-ups, indirect questions, lost grammar values.
+- **Weak points:** 117 goals, one subset of one draw; my verdicts were read among disagreements and after seeing the
+  judges' answers. Residual: Devin does not always follow the order of causes on one wire; definite things in rules
+  still split; Luna at effort low misses some v3 rules.
+- **Page:** [results](../results/2026-12-11-judge-rules-v3/README.md).
+
 ### 2026-12-11 - Lost-words switches measured again (`relcoord`, `coordrel`, `thanksfor`)
 
 | Item | Result |
