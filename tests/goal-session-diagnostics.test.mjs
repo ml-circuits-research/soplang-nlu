@@ -2,7 +2,7 @@
 // no goal holds (P0 item 5), and a context can be given with explicit roles (bug B10).
 import test from "node:test"
 import assert from "node:assert/strict"
-import {createGoalSession, diagnose} from "../lib/goal-session.mjs"
+import {contextMessages, createGoalSession, diagnose, goalsOf, messagesOf, readerMessagesOf, structuredMessages} from "../lib/goal-session.mjs"
 
 const SOP = {
   complete: '@g1 semantic-goal.task concept="send" agent=assistant theme=$q1\n@q1 semantic-goal.query concept="report"',
@@ -32,4 +32,20 @@ test("a session's request answer carries the diagnostics; a response carries no 
   const r = await session.send({role: "request", text: "Send the report and call the doctor."})
   assert.equal(r.goals[0].status, "complete")
   assert.deepEqual(r.unresolved.map(u => u.word), ["call", "doctor"])
+})
+
+test("B10: the text format turns a second paragraph into a request; explicit roles keep it in the response", async () => {
+  const text = "response: Alice owns a red car.\n\nI prefer quiet places."
+  assert.deepEqual(readerMessagesOf(text, true).map(m => m.role), ["response", "request"], "the dataset format's limit, documented")
+  const messages = [{role: "assistant", content: "Alice owns a red car.\n\nI prefer quiet places."}]
+  assert.deepEqual(contextMessages(messages), [{role: "response", text: "Alice owns a red car.\n\nI prefer quiet places."}])
+  assert.deepEqual(messagesOf(JSON.stringify(messages)), contextMessages(messages), "the same list as JSON text")
+  assert.equal(structuredMessages("I prefer quiet places."), null)
+  assert.throws(() => contextMessages([{role: "narrator", text: "x"}]), /role/u)
+  const seen = []
+  await goalsOf({context: messages, input: "Suggest a restaurant.", strategy: stubStrategy([], seen), reader: noReader})
+  assert.deepEqual(seen.map(m => m.role), ["response", "request"])
+  const seenText = []
+  await goalsOf({context: text, input: "Suggest a restaurant.", strategy: stubStrategy([], seenText), reader: noReader})
+  assert.deepEqual(seenText.map(m => m.role), ["response", "request", "request"])
 })

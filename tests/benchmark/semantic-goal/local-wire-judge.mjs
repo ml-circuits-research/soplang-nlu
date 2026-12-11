@@ -41,7 +41,8 @@ import {fileURLToPath} from 'node:url'
 import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
 import {QWEN, RETRY_STATUS, engineLabel, engineOfHeaders, mergeEngines, modelFor} from '../llm-engine.mjs'
 import {checkComplete, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
-import {messagesOf} from '../../../lib/goal-session.mjs'
+import {contextMessages} from '../../../lib/goal-session.mjs'
+import {stackOn} from '../../../strategies/goal-rules/switches.mjs'
 import {LOCAL_JUDGE, appendJudged, goalRecord, readJudged, refRecord, verdictKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
@@ -145,7 +146,8 @@ async function pool(items, fn) {
 
 const clip = (t, n) => t.length > n ? t.slice(0, n * 0.6) + ' […] ' + t.slice(-n * 0.4) : t
 const contextBlock = context => {
-  const ms = messagesOf(context)
+  // the turns as the reader decoded them (lib/goal-session.mjs contextMessages, 2026-12-11: B10)
+  const ms = contextMessages(context, {merge: stackOn('contextmerge')})
   return ms.length ? ms.map((m, k) => `[message ${k + 1}, ${m.role === 'request' ? 'user' : m.role}] ${clip(m.text, 3000)}`).join('\n') : '(none: the input is the first message)'
 }
 // The rules of the form, then the settled cases on references (judge-rules.mjs). --rules <file> judges under another

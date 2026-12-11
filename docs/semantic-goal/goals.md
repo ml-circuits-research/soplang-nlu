@@ -87,6 +87,18 @@ await session.close()
 
 Each call returns only the goals of the new text, qualified by what was said before. The session keeps the earlier wires, as a language model keeps its context, so earlier text is read once.
 
+**Diagnostics (2026-12-11).** The goals of a request are checked before they are returned. Each goal keeps `kind` and `sop` and gets `status` and `issues`; the answer also holds `unresolved` and `coverage`.
+
+| Field | What it says |
+| --- | --- |
+| `status: complete` | No check finds anything and no wire has a gap. |
+| `status: partial` | A gap (a missing doer or object, a fragment), a grammar word of the goal not accounted, an invented or vague word, a constraint not named. |
+| `status: ambiguous` | The reader left a choice open: a pronoun kept as the content word, or a linking word kept as a key. |
+| `status: invalid` | The circuit breaks the form. |
+| `unresolved` | Words of the input that no goal holds: `[{word, at, kind}]`. They are open obligations, not dropped content. |
+
+**Context with roles.** `goalsOf({context, input, …})` takes the earlier messages best as a list with roles: `[{role: 'response', text: '…'}]` (`user` and `assistant` are accepted for `request` and `response`). A context written as one text is the dataset format below. That format cannot tell a response of two paragraphs from a response followed by a user message. `"response: Alice owns a red car.\n\nI prefer quiet places."` is read as a response and then a user request. Who sends the text format: the dataset's `context` column, read by the benchmarks and the judge. They decode it with one function (`contextMessages`), so the judge sees the turns the reader saw. nlu-demo sends each message with its role and never uses the text format.
+
 **The entity registry.** `session.entities()` lists every thing mentioned so far. Each has an id that lasts across
 turns (`e1`, `e2`, …), its number, whether it is a person or a group, its gender when "he" or "she" took it up, and
 the turn and sentence where it was first said, with all its mentions. References resolve against it by explainable
@@ -107,7 +119,7 @@ never guessed.
 
 ## The dataset
 
-`webmeet-dataset/semantic-goal/` holds CSV files with the columns `context`, `input`, `goal1` … `goalN`. `context` and `input` are plain text. Messages of the context are separated by an empty line; a message that starts with `system:` or `response:` has that role, every other message is a request. Each goal cell holds one circuit. The keys of a wire are written in the order of the schema.
+`webmeet-dataset/semantic-goal/` holds CSV files with the columns `context`, `input`, `goal1` … `goalN`. `context` and `input` are plain text. Messages of the context are separated by an empty line; a message that starts with `system:` or `response:` has that role, every other message is a request. A context with a response of several paragraphs is written as JSON instead: `[{"role": "response", "text": "…"}, {"role": "request", "text": "…"}]`. The roles and the limits of the messages are then explicit. Each goal cell holds one circuit. The keys of a wire are written in the order of the schema.
 
 ---
 
