@@ -645,3 +645,32 @@ Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) an
 - **Decision:** on by default.
 - **Open:** wire errors on the newly read rules (negation, "only", `constraint` typed `info`); wrapper leads ("Do the
   following") that are not headings; the gold's uneven copies.
+
+## 2026-12-11 Gold converted to the form of 2026-12-11 (gold-convert.mjs)
+
+- **Why:** the gold labels kept older forms of the settled cases changed on 2026-12-11 (`either`, decimals, dates,
+  relative-clause gaps, one referent one wire), so the gold counted correct new output as wrong. The owner wants
+  development measured on the gold and LLM judging once per release.
+- **What:** `tests/benchmark/semantic-goal/gold-convert.mjs` rewrites the gold by program into
+  `webmeet-dataset/semantic-goal/eval/gold/rows.form-2026-12-11.csv`, beside the old `rows.csv`, which stays. Columns
+  `form_version` and `conversion` record the form and the changes. It reads only the gold circuit and the turn's text.
+  - Goals changed per case: case 2: 45; case 32: 43; case 33: 5 merges; case 36: 10; case 37: 1; case 38: 2; an
+    attachment noun not said: 32; cases 6 and 35: none.
+  - Hand fixes: 17 goals and 1 drop, each with a one-line reason (`hand-fixes.form-2026-12-11.jsonl`). They are the
+    artifacts of the where-goals-are-lost and heads-and-pass1 pages.
+  - `gold-metrics.mjs` and `goal-loss.mjs` read the new gold by default; `--gold` reads another.
+  - Scorer: the exact match treats query/task alike on every wire (case 18), not only on the goal wire. No effect on
+    HEAD today.
+- **Result:** HEAD 2028620, old → new gold.
+  - Segmentation P / R / F1: 46.9 / 56.1 / 51.1 → 48.2 / 57.9 / 52.6.
+  - Frame F1: 58.4 → 58.8.
+  - Complete turns: 38.0 → 40.3%.
+  - Lost gold goals: 457 → 436 ("or" 9 → 3, attachment noun 32 → 26, wrapper 56 → 50).
+  - References: 56.8 → 54.5%, over 101 more references, mostly from the shared name wires (case 32).
+- **Open:**
+  - Case 12 vs case 27 on "are there";
+  - an `either` alternative made of two clauses joined by "and" (gold-200, held);
+  - possessive "have" in requests;
+  - heads that no word of the text says;
+  - about 70 relative clauses whose gap the word test cannot place.
+  - [Results page](../results/2026-12-11-gold-conversion/README.md).

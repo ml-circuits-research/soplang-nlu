@@ -187,6 +187,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-09-paired-total | [README](2026-12-09-paired-total/README.md) |
 | 2026-12-09-lost-words | [README](2026-12-09-lost-words/README.md) |
 | 2026-12-10-external-fails | [README](2026-12-10-external-fails/README.md) |
+| 2026-12-11-gold-conversion | [README](2026-12-11-gold-conversion/README.md) |
 | 2026-12-11-where-goals-are-lost | [README](2026-12-11-where-goals-are-lost/README.md) |
 | 2026-12-11-heads-and-pass1 | [README](2026-12-11-heads-and-pass1/README.md) |
 | 2026-12-11-evaluation-audit-fixes | [README](2026-12-11-evaluation-audit-fixes/README.md) |

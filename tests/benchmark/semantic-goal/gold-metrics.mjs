@@ -5,7 +5,8 @@
 // brainVSS syntax readings cached in $SOP_NLU_LOCAL_DATA/semantic-goal/gold/syntax/<model>/ (read once with
 // run-baseline.mjs read; a new reader model needs that read again, minutes on the CPU).
 // --pred: any system's circuits, one JSON line per turn {id | (context, input), goals: [sop]}.
-// The gold: webmeet-dataset/semantic-goal/eval/gold/rows.csv: goal1 … goalN per turn (the main circuit of each gold
+// The gold: webmeet-dataset/semantic-goal/eval/gold/rows.form-2026-12-11.csv (the gold converted to the current form by
+// gold-convert.mjs; rows.csv, the older form, with --gold): goal1 … goalN per turn (the main circuit of each gold
 // goal) and `variants` (JSON {goalK: [other acceptable circuits]}). Query and task are both right for a request goal
 // (settled case 18): every metric accepts either for the goal wire.
 //
@@ -44,7 +45,7 @@ import {basename, dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {goalCore, isLinkingWord, parseGoalCircuit, ROLE_KEYS, validateGoals} from '../../../lib/semantic-goal.mjs'
 import {overlap} from './overlap.mjs'
-import {goldRows, GOLD_ROWS} from './gold-set.mjs'
+import {CURRENT_GOLD, goldRows} from './gold-set.mjs'
 import {rulesOnGold} from './gold-rules-read.mjs'
 import {rowKey} from './sample.mjs'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
@@ -91,6 +92,12 @@ function ownWires(p) {
   while (queue.length) { const id = queue.shift(); if (keep.has(id) || !p.byId.has(id)) continue; keep.add(id); for (const [k, r] of p.byId.get(id).slots) if (!LINKS.has(k) && r.startsWith('$')) queue.push(r.slice(1)) }
   return p.wires.filter(w => keep.has(w.id))
 }
+/** The core with query and task written alike on every wire (2026-12-11, gold conversion): settled case 18 lets a
+ * request AND the thing it must deliver be either, and case 33 gives each alternative of an `either` goal its own type.
+ * Before, only the goal wire was swapped, so an exact goal whose deliverable or alternative had the other type counted
+ * as wrong. A `task` wire for a thing that should already exist (form.md: always `query`) is accepted too: the measure
+ * cannot tell a deliverable from a found thing by the circuit alone. */
+export const requestCore = core => core.replace(/semantic-goal\.task\b/gu, 'semantic-goal.query')
 /** Everything the metrics need of one circuit. */
 export function describe(sop) {
   const p = parse(sop)
@@ -116,7 +123,7 @@ export function describe(sop) {
   let core = null; try { core = goalCore(sop) } catch {}
   const type = kindOf(g.type)
   return {sop, type, family: FAMILY[type] ?? type, head: headOf(g, p.byId), triples, nuances, refs, fillers, inferred, said, concepts, links, core,
-    cores: core ? new Set([core, ...(FAMILY[type] === 'request' && ['query', 'task'].includes(type) ? [core.replace(/^(@w1 )semantic-goal\.(query|task)/u, (a, b, t) => b + 'semantic-goal.' + (t === 'query' ? 'task' : 'query'))] : [])]) : new Set()}
+    cores: core ? new Set([requestCore(core)]) : new Set()}
 }
 const types = g => new Set(g.alts.flatMap(a => ['query', 'task'].includes(a.type) ? ['query', 'task'] : [a.type]))
 // Type pairs where both readings are correct (owner, 2026-12-09; form.md "Conventions where both readings are correct",
@@ -176,7 +183,7 @@ export function match(gold, pred) {
   let top = 0
   gold.forEach((g, gi) => pred.forEach((p, pi) => {
     if (!p || !g.alts.some(a => a.head === p.head && a.family === p.family)) return
-    const same = Math.max(...g.alts.map(a => (a.core && p.core && a.cores.has(p.core) ? 1000 : 0) + inter(p.triples, a.triples)))
+    const same = Math.max(...g.alts.map(a => ([...p.cores].some(c => a.cores.has(c)) ? 1000 : 0) + inter(p.triples, a.triples)))
     cand[gi][pi] = {same, dist: Math.abs(gi - pi)}
     top = Math.max(top, same)
   }))
@@ -316,7 +323,7 @@ function summary(t) {
 }
 
 /** The gold of rows.csv: [{id, kind, context, input, goals: [{main, variants}]}]. */
-export function loadGold(file = GOLD_ROWS) {
+export function loadGold(file = CURRENT_GOLD()) {
   return goldRows(file).map(r => {
     const variants = r.variants ? JSON.parse(r.variants) : {}
     const goals = Object.keys(r).filter(k => /^goal\d+$/u.test(k) && r[k].trim()).sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)))
@@ -337,7 +344,7 @@ export function score(gold, predOf) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const t0 = Date.now(), gold = loadGold(named.gold ? resolve(named.gold) : GOLD_ROWS)
+  const t0 = Date.now(), goldFile = named.gold ? resolve(named.gold) : CURRENT_GOLD(), gold = loadGold(goldFile)
   let predOf, source
   if (named.pred) {
     const lines = readFileSync(resolve(named.pred), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
@@ -348,11 +355,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     predOf = r => preds.get(rowKey(r.context, r.input)); source = `goal-rules (HEAD), brainVSS ${model} syntax${notRead ? `, ${notRead} pieces not read` : ''}`
   }
   const res = score(gold, predOf), seconds = +((Date.now() - t0) / 1000).toFixed(1)
-  const out = {source, gold: named.gold ?? GOLD_ROWS, seconds, ...res.all, byKind: res.byKind}
+  const out = {source, gold: goldFile, seconds, ...res.all, byKind: res.byKind}
   if (named.json) writeFileSync(resolve(named.json), JSON.stringify(out, null, 1) + '\n')
   if (named.rows) writeFileSync(resolve(named.rows), res.perTurn.map(r => JSON.stringify(r)).join('\n') + '\n')
   const a = res.all, line = (k, v) => console.log(k.padEnd(22) + v)
-  console.log(`gold-metrics: ${source}; ${a.turns} turns, ${a.goldGoals} gold goals, ${a.predGoals} predicted; ${seconds} s`)
+  console.log(`gold-metrics: ${source}; gold ${basename(goldFile)}; ${a.turns} turns, ${a.goldGoals} gold goals, ${a.predGoals} predicted; ${seconds} s`)
   line('segmentation', `P ${a.segmentation.precision} R ${a.segmentation.recall} F1 ${a.segmentation.f1} (missing ${a.segmentation.missing}, spurious ${a.segmentation.spurious}, merged ${a.segmentation.merged}, split ${a.segmentation.split})`)
   line('act type', `${a.actType.accuracy}% of ${a.actType.of} matched (${a.actType.flexible} through a flexible type pair)`)
   line('frame roles', `P ${a.frameRoles.precision} R ${a.frameRoles.recall} F1 ${a.frameRoles.f1}; Smatch overlap F1 ${a.overlapTurns.f1}`)

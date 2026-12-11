@@ -39,6 +39,11 @@ import {RUNS} from '../../../lib/local-paths.mjs'
 export const FRESH = join(SG_EVAL, 'fresh')
 export const GOLD = join(SG_EVAL, 'gold')
 export const GOLD_ROWS = join(GOLD, 'rows.csv')
+/** The gold in the current form: rows.csv converted by gold-convert.mjs to form.md as of the date in its name (settled
+ * cases of 2026-12-11), with its own columns form_version and conversion. rows.csv stays as the gold of the older form.
+ * The metrics read this one when it exists (CURRENT_GOLD). */
+export const GOLD_ROWS_FORM = join(GOLD, 'rows.form-2026-12-11.csv')
+export const CURRENT_GOLD = () => existsSync(GOLD_ROWS_FORM) ? GOLD_ROWS_FORM : GOLD_ROWS
 export const GOLD_SEED = 'semantic-goal-gold-2026-12-08'
 export const GOLD_HEADER = ['id', 'kind', 'source', 'source_id', 'origin', 'context', 'input']
 export const kindOf = (context, input) => String(context ?? '').trim() ? 'context' : wordCount(input) >= 100 ? 'long' : 'short'

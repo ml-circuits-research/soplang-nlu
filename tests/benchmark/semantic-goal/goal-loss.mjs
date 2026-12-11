@@ -1,7 +1,8 @@
 // Where the gold goals are lost (2026-12-11, audit X1/X4/X6): for each gold goal with no matched prediction, the stage
 // that loses it, and how much lower-ranked syntax readings would give back.
 //   node tests/benchmark/semantic-goal/goal-loss.mjs read [--part i/n]          the gold pieces read with readings=3
-//   node tests/benchmark/semantic-goal/goal-loss.mjs analyse --out <dir>         classes, candidate recall, oracle
+//   node tests/benchmark/semantic-goal/goal-loss.mjs analyse --out <dir> [--gold <rows.csv>]   classes, candidate recall, oracle
+//        (the gold: gold-metrics.mjs loadGold, the converted gold by default)
 // Evaluation only: the gold set (webmeet-dataset/semantic-goal/eval/gold) is never trained on and no rule is written
 // from its texts. No LLM.
 //
@@ -72,7 +73,7 @@ async function analyse() {
   const k1 = readDir(k1Dir, 'syntax.brainvss.'), k3 = readDir(k3Dir, 'syntax.k3.')
   // the readings of a piece: k3 when read, else the cached first reading alone
   const readingsOf = text => k3.get(text)?.sops?.length ? k3.get(text).sops : k1.get(text)?.sop ? [k1.get(text).sop] : []
-  const gold = loadGold()
+  const gold = loadGold(named.gold ? resolve(named.gold) : undefined)
 
   /** One session over the row; pick(text) -> the circuit given for a piece (null: not read). */
   async function readRow(row, pick) {
@@ -297,7 +298,7 @@ if (phase === 'cutter') {
   const {stackOn} = await import('../../../strategies/goal-rules/switches.mjs')
   const {describe, match, loadGold} = await import('./gold-metrics.mjs')
   const ids = new Set(jsonl(join(out, 'lost-goals.jsonl')).filter(x => x.cls === 'a' && x.attachmentCue).map(x => x.id))
-  const rows = loadGold().filter(r => ids.has(r.id))
+  const rows = loadGold(named.gold ? resolve(named.gold) : undefined).filter(r => ids.has(r.id))
   const asText = input => goalRules.piecesOf(input).flatMap(p => p.attachment ? sentencesOf(p.text).map(text => ({text})) : [p])
   const k1 = readDir(k1Dir, 'syntax.brainvss.'), extraFile = join(k3Dir, 'syntax.cutter.jsonl'), extra = readDir(k3Dir, 'syntax.cutter')
   const need = [...new Set(rows.flatMap(r => asText(r.input).filter(p => !p.attachment).map(p => p.text)))].filter(t => !k1.has(t) && !extra.has(t))
@@ -361,7 +362,7 @@ if (phase === 'choices') {
   const reader = {async propose(text) { const sop = k1.get(text)?.sop; return sop ? {candidates: [{sop}], error: null} : {candidates: [], error: 'not read'} }}
   const low = s => String(s).toLowerCase()
   const t = {link: {gold: 0, held: 0, right: 0, wrong: 0, wrongInCand: 0, wrongNoDecision: 0}, ref: {gold: 0, right: 0, wrong: 0, wrongDecided: 0, wrongInCand: 0, noFiller: 0}}
-  for (const row of loadGold()) {
+  for (const row of loadGold(named.gold ? resolve(named.gold) : undefined)) {
     const s = await createGoalSession({strategy: goalRules, reader})
     for (const m of readerMessagesOf(row.context, stackOn('contextmerge'))) await s.send(m)
     const turn = s.memory.turns?.length ?? 0
