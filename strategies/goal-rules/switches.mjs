@@ -260,7 +260,10 @@ STACK_DEFAULTS.pairdoers = false
 //              33), not two goals as with "and"
 //   linkneg    B4: a negation on a linking word ("not to Alice") is polarity=negative on the thing of the link (settled
 //              case 34), never dropped and never put on the action
-export const MEANING = ['identity', 'goalor', 'linkneg']
+//   quantneg   B5: "not" before a quantifier ("not every") keeps the quantifier with polarity=negative on the thing's wire
+//              (settled case 35); the writer writes both of two different values of a one-value key and counts the
+//              conflict (valueConflicts) instead of keeping the first
+export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]

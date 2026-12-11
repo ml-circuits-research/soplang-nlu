@@ -122,12 +122,17 @@ export function writeGoal(memory, goal) {
       for (const g of goal.given) slots.push(['given', '$' + name(g.node)])
       for (const g of goal.depends) slots.push(['depends', '$' + name(g.node)])
     }
-    // A key that holds one value keeps the first one written.
-    const seen = new Set()
+    // A key that holds one value: the same value said twice is written once. Two different values are a conflict of
+    // meaning (meaning conservation B5, 2026-12-11; switch quantneg): both are written, so that the checker reports the
+    // repeated key, and the conflict is counted (valueConflicts); the writer never decides the meaning by keeping the
+    // first. Before, the first value was kept and the other dropped silently (repeatedValuesDropped).
+    const seen = new Map()
     const kept = slots.filter(([key, v]) => {
       if (goalSchema.slots[key]?.many) return true
-      if (seen.has(key)) { count(memory, 'repeatedValuesDropped'); return false }
-      seen.add(key); return true
+      if (!seen.has(key)) { seen.set(key, v); return true }
+      if (seen.get(key) === v) { count(memory, 'repeatedValuesSame'); return false }
+      if (stackOn('quantneg')) { count(memory, 'valueConflicts'); return true }
+      count(memory, 'repeatedValuesDropped'); return false
     })
     return [...kept.map((s, i) => [...s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).map(([k, v]) => [k, v]),
       ...inferredKeys.map(key => ['inferred', key])]

@@ -1931,6 +1931,12 @@ function nominal(ctx, wire, role, owner, info) {
       n.asked = w; continue
     }
     if (isClass(w, 'pointing')) { n.pointing = w; continue }
+    // quantneg (meaning conservation B5, 2026-12-11; form.md, settled case 35): "not" before a quantifier or a number
+    // ("not every student", "not all", "not many", "not 5") negates that quantifier: the quantity stays and the thing's wire
+    // gets polarity=negative ("not all students"). Before, "not" gave quantity=none and the writer dropped the
+    // quantifier, so "Not every student passed" read as "No student passed". "no", "not" alone stay none.
+    const nextWord = lower(deps[i + 1]?.text ?? '')
+    if (isClass(w, 'negation') && stackOn('quantneg') && nextWord && (rowOf(nextWord, 'quantity') || numberOf(nextWord))) { n.polarity = 'negative'; count(memory, 'negatedQuantifiers'); continue }
     if (isClass(w, 'negation')) { put(n, 'quantity', {atom: 'none'}); continue }
     const quantity = rowOf(w, 'quantity')
     if (quantity) { put(n, 'quantity', {atom: one(quantity, 'value')}); continue }
