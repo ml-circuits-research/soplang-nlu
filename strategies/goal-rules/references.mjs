@@ -294,6 +294,15 @@ function bindPronoun(memory, ref) {
     if (clause) candidates.push({label: 'clause:' + (clause.node.concept ?? '?'), weight: CLAUSE / 2 ** (ref.part - clause.part.index),
       value: {node: clause.node, part: clause.part.index, turn: clause.part.turn, clause: true}})
   }
+  // 2026-12-10 (switch afterstatement): after an unseen reply to a turn that only stated things ("The bridge
+  // collapsed." … "When did that happen?"), the reply was at most an acknowledgement and says nothing to point at:
+  // "this"/"that" said alone may mean the latest clause of that earlier turn, weighed as a clause one turn back.
+  const prevStated = statedTurnBefore(memory, ref)
+  if (prevStated && POINTING_ALONE.has(ref.word) && ref.number === 'singular') {
+    const unit = prevStated.units.filter(u => u.kind === 'clause' && u.node?.kind === 'event' && u.node.concept).at(-1)
+    if (unit && !candidates.some(c => c.value.node === unit.node)) candidates.push({label: 'clause:' + unit.node.concept, weight: CLAUSE / 2,
+      value: {node: unit.node, part: unit.part.index, turn: unit.part.turn, clause: true}, reasons: ['the clause of the stated turn before'], level: FITS})
+  }
   // Registry: "they" with no plural person said before may mean the two persons said last, in the same sentence or
   // the two before it ("Celestine explains …, they hit it off"): one group candidate, weighed as a subject. Round 2,
   // fix 5: two sentences back, was one ("Sean played … Indira also played … Together they played"). (Role parallelism
@@ -352,7 +361,7 @@ function bindPronoun(memory, ref) {
   // (`possessor=assistant`).
   const text = memory.currentText
   const firstPiece = text && memory.parts.find(p => p.turn === text.turn)?.index === ref.part
-  if (text?.afterUnseenReply && ref.turn === text.turn && POINTING_ALONE.has(ref.word) && (!open.some(c => c.value.turn === text.turn) ||
+  if (text?.afterUnseenReply && !prevStated && ref.turn === text.turn && POINTING_ALONE.has(ref.word) && (!open.some(c => c.value.turn === text.turn) ||
     firstPiece && !open.some(c => c.value.turn === text.turn && (c.value.clause || c.value.attachment || c.value.part !== ref.part)))) {
     decide(memory, 'reference', candidates, {chosen: {label: 'the unseen reply'}, part: {index: ref.part}, word: ref.word})
     memory.decisions.at(-1).outside = true
@@ -394,6 +403,16 @@ function bindPronoun(memory, ref) {
   ref.target = m.group ? {group: m.group} : (resolved({node: m.node}).group ? {group: resolved({node: m.node}).group} : {node: resolved({node: m.node}).node})
 }
 
+/** With switch afterstatement: the earlier user turn (a text of memory.turns) when the pronoun's turn follows it with
+ * an unseen reply and every goal of it is a statement; else null. */
+function statedTurnBefore(memory, ref) {
+  const text = memory.currentText
+  if (!stackOn('afterstatement') || !text?.afterUnseenReply || ref.turn !== text.turn) return null
+  const prev = (memory.turns ?? []).filter(t => t !== text && t.turn < text.turn).at(-1)
+  if (!prev || prev.role !== 'request') return null
+  const goals = (memory.goals ?? []).filter(g => g.turn === prev.turn)
+  return goals.length && goals.every(g => g.mood === 'statement') ? prev : null
+}
 /** Whether the reference (or a node) can be reached from a node through its roles and the bindings already made. */
 export function reaches(root, target) {
   const seen = new Set(), queue = [root]

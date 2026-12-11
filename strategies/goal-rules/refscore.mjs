@@ -8,7 +8,7 @@
 // The model is a conditional logistic regression (a softmax over the options of one decision) over sparse features of
 // each option: the candidate's syntactic role, its level and the rules' reasons, the distance in sentences and turns,
 // same clause, the words between, the rank of the rules' weight and the rules' own choice, number agreement, a person
-// sign, the noun kind sign, a chain of the same pronoun, whether the candidate is a name, a pronoun, definite or
+// sign, the noun kind sign, a chain of the same pronoun, who said the candidate (user, reply) and its possessor atom, whether the candidate is a name, a pronoun, definite or
 // possessed, the nesting of the pronoun's and the candidate's clauses, the place of the pronoun in its sentence, and the
 // function words around the pronoun. Every feature is also crossed with the pronoun word. No noun of the text is a
 // feature (no noun identities). Weights: {feature: weight}, a JSON file of local data, scored in microseconds.
@@ -68,6 +68,7 @@ export function refOptions(memory, ref, candidates) {
   const refNested = !!events.get(ref.clause)?.nestedRole
   const shared = [P, 'rn=' + (ref.number ?? '?'), 'rr=' + (ref.referent ?? '?'), 'rk=' + (ref.refKind ?? '?'), 'rrole=' + (ref.role ?? '?'),
     'rprev=' + fw(words[at - 1]?.text), 'rnext=' + fw(words[at + 1]?.text), 'rfirst=' + (at === 0), 'rnested=' + refNested,
+    'rrole2=' + (memory.parts?.[ref.part]?.role ?? '?'), 'afterreply=' + !!memory.currentText?.afterUnseenReply,
     'rpart=' + bucket(ref.part - (memory.parts?.findIndex(p => p?.turn === ref.turn) ?? ref.part), [0, 1, 3])]
   const options = []
   const latestOrder = [...open].sort((a, b) => (b.value.part - a.value.part) || ((b.value.position ?? 0) - (a.value.position ?? 0)))
@@ -101,6 +102,12 @@ export function refOptions(memory, ref, candidates) {
       add('plural', !!n.plural)
     }
     add('cfirst', (m.position ?? 0) === 0)
+    // who said the candidate (the user, the assistant's reply, a system text) and whether the pronoun's speaker did
+    const crole = memory.parts?.[m.part]?.role ?? '?'
+    add('crole', crole)
+    add('samespeaker', crole === (memory.parts?.[ref.part]?.role ?? '?'))
+    const poss = n?.kind === 'thing' ? n.slots.find(([k]) => k === 'possessor')?.[1]?.atom : null
+    if (poss) add('possatom', poss)
     add('cnested', !!events.get(m.clause)?.nestedRole)
     // every feature with the pronoun word, and the role with the pronoun's own role
     options.push({c, features: [...f, 'rrole|role=' + (ref.role ?? '?') + '|' + f[1]], cross: P})
