@@ -84,7 +84,7 @@ export function writeGoal(memory, goal) {
     for (const w of n.names) slots.push(['name', JSON.stringify(w)])
     if (n.kind === 'attachment') slots.push(['text', JSON.stringify(n.text)])
     if (n.tense) slots.push(['tense', n.tense])
-    if (n.aspect) slots.push(['aspect', n.aspect])
+    if (n.aspect) for (const a of n.aspect.split(' ')) slots.push(['aspect', a])   // "perfect progressive": both (B9)
     if (n.modality) slots.push(['modality', n.modality])
     if (n.polarity) slots.push(['polarity', n.polarity])
     if (n.speaker) slots.push(['speaker', n.speaker])

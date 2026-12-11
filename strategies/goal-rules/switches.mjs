@@ -263,7 +263,8 @@ STACK_DEFAULTS.pairdoers = false
 //   quantneg   B5: "not" before a quantifier ("not every") keeps the quantifier with polarity=negative on the thing's wire
 //              (settled case 35); the writer writes both of two different values of a one-value key and counts the
 //              conflict (valueConflicts) instead of keeping the first
-export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg']
+//   aspects    B9: the perfect progressive ("has been running") keeps aspect=perfect aspect=progressive (settled case 6)
+export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]

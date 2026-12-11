@@ -533,7 +533,10 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
   const participle = /participle|past/u.test(verb.form)
   const passive = hasBe && participle && verb.lemma !== 'be' && verb.form !== 'ing'
   if (verb.form === 'ing' && hasBe) aspect = 'progressive'
-  if (hasHave && (participle || auxRows.some(r => one(r, 'word') === 'been'))) aspect = 'perfect'   // "has been processed" too
+  // "has been processed" too. aspects (meaning conservation B9, 2026-12-11; settled case 6): the perfect progressive ("has
+  // been running") keeps both, perfect first, as one value of two words the writer splits; before, perfect replaced
+  // progressive.
+  if (hasHave && (participle || auxRows.some(r => one(r, 'word') === 'been'))) aspect = aspect === 'progressive' && stackOn('aspects') ? 'perfect progressive' : 'perfect'
   if (verb.modal && verb.modality && mood !== 'request') modality ??= verb.modality
   tense ??= /past/u.test(verb.form) && !auxRows.length ? 'past' : 'present'
   // A clause inside another without a finite verb ("to cancel", "making") has no tense of its own.
