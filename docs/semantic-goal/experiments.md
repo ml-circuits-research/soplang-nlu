@@ -34,6 +34,16 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 - Lost-words switches measured again (`relcoord`, `coordrel`, `thanksfor`)
+
+| Item | Result |
+| --- | --- |
+| Idea | after the four reference fixes, the kept clauses may no longer bring wrong pronouns |
+| Paired 2026-12-08 draw (judge-devin, only differing goals) | normal accepted: relcoord 17 to 11 (rows 3 / 5), coordrel 12 to 15 (4 / 1), thanksfor 2 to 0 (0 / 2) |
+| Flexible | relcoord 31 to 21, coordrel 22 to 21 (net flat), thanksfor flat |
+| Gold, controls | gold references up (53.3 to 54.6% all three), controls 14 / 14, external suite unchanged |
+| Decision | `coordrel` on; `relcoord` and `thanksfor` off. Details: [lost words](../results/2026-12-09-lost-words/README.md) |
+
 ### 2026-12-11 — The asked noun keeps its wire (switch `askedwire`, new key `identity`)
 
 - **Question:** "Published in what year?" gave `time=asked` and lost the word "year"; "Which city did she move to?" lost

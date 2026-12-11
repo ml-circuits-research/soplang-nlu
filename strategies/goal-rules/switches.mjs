@@ -135,6 +135,8 @@ const TYPES_ON = ['typeasks', 'typething', 'typewish', 'typeabsolute', 'typemark
 // (dev-b lost content words 319 -> 206 and -> 286; gold frame F1 58.9 -> 59.2 with relcoord, references 53.3 -> 54.2%),
 // but the clauses they keep bring wrong references and the judged normal level does not rise (relcoord rows 3 / 6,
 // coordrel 4 / 2, thanksfor 0 / 3).
+// Measured again 2026-12-11 on the new defaults (results page): coordrel on (judged normal rows 4 better / 1 worse, flexible
+// flat, gold references and linking roles up, controls 14 / 14); relcoord and thanksfor stay off.
 export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
 // 2026-12-10 reference scorer (docs/results/2026-12-09-reference-scorer; refscore.mjs):
 //   refscore   at a pronoun decision, a small learned scorer chooses among the rules' own options (the candidates not
@@ -149,7 +151,7 @@ export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
 //              happen?"), "this"/"that" alone may mean that turn's latest clause, not the reply (an acknowledgement)
 //   rootgap    fill.mjs never infers the object of a clause hanging on the goal's own wire as that wire ("the first
 //              woman to be canonized": theme=$g1 made the circuit invalid, goal-referred); the role stays open.
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, refscore: false, refscoretie: false, strandedask: true, pronounword: true, rootgap: true, afterstatement: true, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod']))}
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, refscore: false, refscoretie: false, strandedask: true, pronounword: true, rootgap: true, afterstatement: true, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod' || b === 'coordrel']))}
 // 2026-12-10 external fails (docs/results/2026-12-10-external-fails; tests/benchmark/semantic-goal/external-fails): the
 // failures the nlu-demo session reported. Group switch extfail (SOP_GOAL_EXTFAIL=on/off); a single switch overrides it.
 //   arithop    "12 plus 37", "92 minus 13", "22 times 7", "1 + 1": the operation (concept add/subtract/multiply/divide)

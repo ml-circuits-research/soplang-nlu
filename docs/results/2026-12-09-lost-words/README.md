@@ -130,6 +130,36 @@ Most changed goals come from long texts with several goals, where one changed cl
   under-counts words of greetings and thanks.
 - Per-switch judged numbers reuse verdicts of the group run; a few goals differ in combination only.
 
+## Measured again on the new defaults (2026-12-11)
+
+After the four reference rule fixes (strandedask, pronounword, rootgap, afterstatement) the three switches that were
+off were measured again, each alone and all three together. Paired 2026-12-08 draw (seed 126595970), only the goals
+that differ from the current defaults judged (Devin, rules ce7ef15a1c83, one pworker job `lost-retry-paired`).
+Accepted goals out of the differing ones, off to on; rows better / worse at the normal level.
+
+| Switch | Flexible | Normal | Rows (normal) | dev-b lost words | Gold references | Controls |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| `relcoord` | 31 to 21 of 37 | 17 to 11 of 37 | 3 / 5 | 314 to 201 | 53.3 to 54.2% | 14 / 14 |
+| `coordrel` | 22 to 21 of 24 | 12 to 15 of 24 | 4 / 1 | 314 to 281 | 53.3 to 53.7% | 14 / 14 |
+| `thanksfor` | 2 to 2 of 2 | 2 to 0 of 2 | 0 / 2 | 314 to 309 | unchanged | 14 / 14 |
+| all three | 55 to 44 of 63 | 31 to 26 of 63 | 7 / 8 | 314 to 163 | 53.3 to 54.6% | 14 / 14 |
+
+Gold frame F1 stays 58.9 to 59.2, gold linking roles 52.0 to 52.4%. Segmentation and the external suite (60 of 99
+reported, 74 of 78 contrast sets) do not move.
+
+What the changed goals look like (5 per switch read):
+- `coordrel`: better in the long texts with "X and Y that ..." (the trade-expert text and two Flux prompts, where a
+  goal that was rejected becomes accepted); worse in one messy pasted text. Flexible level is flat once rejected goals
+  are counted (accepted minus rejected 20 and 20); normal level 0 to 8.
+- `relcoord`: mixed. It fixes "words that start with a vowel and end with ..." but a long multi-request text turned into
+  10 goals the judge could not check, and two rows lost an accepted goal to a wrong reference.
+- `thanksfor`: worse. "Thanks for your help with the transition" gets a topic that the judge rejects; the old bare
+  "thanks" was accepted.
+
+Decision: `coordrel` goes on by default (normal level does not drop and rises on 4 of 5 changed rows, flexible flat,
+gold and controls do not drop; the sample is small, p 0.38). `relcoord` and `thanksfor` stay off.
+Data: `local-data/soplang-nlu/goal-rules/lost-retry/` (store, answers, gold and suite outputs), runs in `$SOP_NLU_RUNS/lr/`.
+
 ## Reproduce
 
 ```sh
