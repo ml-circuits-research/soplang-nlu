@@ -42,10 +42,16 @@
 # How many: a number, or all, some, none, several, more, less, asked (more and less: an amount with no stated
 # degree, as in "tell me more").
 @semantic-goal.wire.quantity core.slot of=semantic-goal.wire key=quantity kind=integer kind=atom
-# At least this many.
-@semantic-goal.wire.minimum core.slot of=semantic-goal.wire key=minimum kind=integer
-# At most this many.
-@semantic-goal.wire.maximum core.slot of=semantic-goal.wire key=maximum kind=integer
+# A measured amount that is no count (meaning conservation B8, 2026-12-11; docs/semantic-goal/form.md, settled case 36):
+# a number with a fractional part, in the unit the head word or `unit` names. "Use 2.5 liters": concept="liter"
+# measure=2.5; "0.5 kg of flour": concept="flour" measure=0.5 unit="kg". `quantity` stays the count (whole numbers and
+# the standard amounts); a whole number stays `quantity` also with a unit, as the rules cannot tell a unit from a counted
+# thing without naming nouns.
+@semantic-goal.wire.measure core.slot of=semantic-goal.wire key=measure kind=integer kind=decimal
+# At least this many, or this much (a decimal for a measure: "at least 2.5 liters").
+@semantic-goal.wire.minimum core.slot of=semantic-goal.wire key=minimum kind=integer kind=decimal
+# At most this many, or this much.
+@semantic-goal.wire.maximum core.slot of=semantic-goal.wire key=maximum kind=integer kind=decimal
 # Criteria of a thing the text does not identify (owner, 2026-12-07; docs/semantic-goal/form.md, "Unresolved things"):
 # a pronoun or pointing word that nothing in the text or the session fits is written as a query wire with no head word
 # that holds the criteria the text gives: its number (quantity=1 or several), and from the pronoun its animacy and its

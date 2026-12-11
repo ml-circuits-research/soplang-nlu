@@ -268,7 +268,9 @@ STACK_DEFAULTS.pairdoers = true
 //              (settled case 35); the writer writes both of two different values of a one-value key and counts the
 //              conflict (valueConflicts) instead of keeping the first
 //   aspects    B9: the perfect progressive ("has been running") keeps aspect=perfect aspect=progressive (settled case 6)
-export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects']
+//   measure    B8: a number with a fractional part is a measure (measure=2.5, settled case 36), not a describing word with
+//              quantity=several; minimum and maximum take decimals
+export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]

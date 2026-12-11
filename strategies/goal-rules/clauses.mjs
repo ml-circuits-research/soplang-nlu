@@ -997,6 +997,12 @@ function askedRun(w, next) {
   return row ? one(row, 'asked') : null
 }
 
+/** A number with a fractional part ("2.5", "0.5", ".75"): {value, kind: 'decimal'} or null (numberOf reads whole numbers). */
+function decimalOf(word) {
+  const w = String(word ?? '').replace(/,/gu, '')
+  return stackOn('measure') && /^\d*\.\d+$/u.test(w) ? {value: Number(w), kind: 'decimal'} : null
+}
+
 function isPerson(v) {
   if (v.atom === 'user' || v.atom === 'assistant') return true
   const n = v.node
@@ -1902,8 +1908,9 @@ function nominal(ctx, wire, role, owner, info) {
     const d = deps[i], w = lower(d.text)
     const seq = sequencesIn(deps.slice(i).map(x => lower(x.text))).find(s => s.at === 0)
     if (seq && one(seq.row, 'key')) {
-      const next = deps[i + seq.row.words.length], value = next && numberOf(next.text)
-      if (value) { put(n, one(seq.row, 'key'), {num: value.value}); i += seq.row.words.length; n.sign ??= 'new'; continue }
+      const next = deps[i + seq.row.words.length], value = next && (numberOf(next.text) ?? decimalOf(next.text))
+      // a decimal is a measure: "exactly 2.5" is measure=2.5, never a count (B8)
+      if (value) { put(n, value.kind === 'decimal' && one(seq.row, 'key') === 'quantity' ? 'measure' : one(seq.row, 'key'), {num: value.value}); i += seq.row.words.length; n.sign ??= 'new'; continue }
     }
     if (seq && one(seq.row, 'mark')) { i += seq.row.words.length - 1; continue }
     if (seq && one(seq.row, 'switch') === 'fillerwords' && one(seq.row, 'emphasis') && stackOn('fillerwords')) { putNuance(n, seq.row); i += seq.row.words.length - 1; continue }
@@ -1965,6 +1972,15 @@ function nominal(ctx, wire, role, owner, info) {
     if (value?.kind === 'ordinal') { put(n, 'property', {word: w}); continue }
     // A code of letters and digits ("HO347 flight"): the thing's name (settled case 13).
     if ((w.match(/\p{L}/gu) ?? []).length >= 2 && /\d/u.test(w) && !/^\d+(?:st|nd|rd|th|am|pm|s)$/u.test(w) && n.concept) { n.names.push(d.text); continue }
+    // measure (meaning conservation B8, 2026-12-11; settled case 36): a number with a fractional part is a measured
+    // amount, not a count: "Use 2.5 liters" is concept="liter" measure=2.5. Before, it was a describing word "2.5" and the
+    // plural gave quantity=several. Two of them are a range ("between 1.5 and 2.5"): minimum and maximum.
+    const decimal = decimalOf(w)
+    if (decimal && stackOn('measure')) {
+      if (has(n, 'measure')) { const low = get(n, 'measure').num; drop(n, 'measure'); put(n, 'minimum', {num: low}); put(n, 'maximum', {num: decimal.value}) }
+      else put(n, 'measure', {num: decimal.value})
+      n.sign ??= 'new'; count(memory, 'measures'); continue
+    }
     if (/^\d/u.test(w)) { put(n, 'property', {word: w}); count(memory, 'numbersNotWhole'); continue }
     if (capitalised(d.text) && n.names.length && !n.concept) { n.names.splice(n.names.length - 1, 0, d.text); continue }
     // Two or more capitalised words before a common noun: a name ("a George Chisholm tune").
@@ -2045,7 +2061,7 @@ function nominal(ctx, wire, role, owner, info) {
   if (!n.sign && (has(n, 'possessor') || n.possessed)) n.sign = 'known'
   // No article, number or quantity word: a bare noun (decisions.sop, thing table).
   n.sign ??= has(n, 'quantity') || n.plural ? 'new' : 'bare'
-  if (n.plural && !has(n, 'quantity') && !has(n, 'minimum') && !has(n, 'maximum')) n.pluralOnly = true
+  if (n.plural && !has(n, 'quantity') && !has(n, 'minimum') && !has(n, 'maximum') && !has(n, 'measure')) n.pluralOnly = true
   // A name is person-like. A thing is not person-like because a third person owns it ("her condition": "her" later
   // is not the condition); a thing of the speaker or the one addressed ("my daughter", "your friend") is a weak hint
   // for "he"/"she" only, never a reason to refuse it to "it" ("my laptop … it").

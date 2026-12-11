@@ -6,12 +6,13 @@ This page: the values a key may hold, what each part of English grammar becomes 
 
 ## Values
 
-A value is one of four things.
+A value is one of five things.
 
 | Value | Example |
 | --- | --- |
 | One word in base form | `concept="live"`, `location="Rome"` |
 | A whole number | `quantity=3` |
+| A decimal number (a measure, settled case 36) | `measure=2.5` |
 | A standard value (atom) | `tense=past`, `agent=user`, `location=asked` |
 | A reference to a wire of the same circuit | `agent=$q1` |
 
@@ -279,6 +280,7 @@ Each row settles one case met in [benchmark 1](../results/2026-12-04-semantic-go
 | 33. "or" between requests, questions or statements (meaning conservation B3, 2026-12-11) | One goal with no head word that lists the alternatives in `either`, like "or" between things (the grammar table); each alternative is a wire of its own with its type, doer and roles. The goal takes the type of the first alternative. "Open the door or close the window": `@g1 semantic-goal.task either=$t1 either=$t2`, `@t1 semantic-goal.task concept="open" agent=assistant theme=$q1`, `@q1 semantic-goal.query concept="door"`, `@t2 semantic-goal.task concept="close" agent=assistant theme=$q2`, `@q2 semantic-goal.query concept="window"`. "and" keeps one goal per request. "nor" is not "or" (it joins negated statements) and is unchanged. Before 2026-12-11 "or" gave two goals, the same as "and", so "do one" read as "do both". Switch `goalor`. |
 | 34. A negated linking word (meaning conservation B4, 2026-12-11) | "not" on a linking word negates the thing of the link, not the action: `polarity=negative` on the thing's wire, as "without" does (case 23). "Send the report not to Alice": `@g1 semantic-goal.task concept="send" agent=assistant theme=$q1 destination=$q2`, `@q2 semantic-goal.query name="Alice" polarity=negative` (send it, but not to Alice); "Don't send the report to Alice" stays `polarity=negative` on the goal. A thing that carries such a value keeps its wire even when one word names it. "not without" cancels out. A negated link to a clause ("not because it rains") has no wire to carry the negation and is still open (counted `linkNegationsOnClauses`). Before 2026-12-11 the negation was dropped. Switch `linkneg`. |
 | 35. A negated quantifier; two values for one key (meaning conservation B5, 2026-12-11) | "not" before a quantifier or a number ("not every", "not all", "not many", "not 5") negates the quantifier, not the action and not the thing: the quantity stays and the thing's wire gets `polarity=negative` (a polarity on a thing's wire negates its amount, as "without" does in case 23). "Not every student passed": `@g1 semantic-goal.info concept="pass" tense=past agent=$i1`, `@i1 semantic-goal.info concept="student" quantity=all polarity=negative` (some may have passed). "No student passed" stays `quantity=none` (none passed). A key that holds one value never silently keeps the first of two different values: the rules write both and the checker reports the repeated key, so that the conflict is seen (counted `valueConflicts`). Before 2026-12-11 "not" gave `quantity=none`, the writer dropped `all`, and the two sentences read the same. Known source of conflicts still open: multipliers read as counts ("5 times as many marbles": `quantity=5 quantity=several`; the form is case 13). Switch `quantneg`. |
+| 36. Counts and measures (meaning conservation B8, 2026-12-11) | `quantity` is a count: a whole number or a standard amount. A number with a fractional part is a measure: `measure` with the number written bare (value kind `decimal`), in the unit the head word or `unit` names. "Use 2.5 liters": `@t1 semantic-goal.task concept="liter" measure=2.5`; "Use 2 liters" stays `concept="liter" quantity=2`, because the rules cannot tell a unit from a counted thing without a list of nouns. A range takes decimals too: "between 1.5 and 2.5 liters" is `minimum=1.5 maximum=2.5`; "exactly 2.5" is `measure=2.5`. The step N+1 for a strict bound (case 5) is for whole counts only; a strict bound on a measure is written as said ("more than 2.5": `minimum=2.5`) and stays an open question. Before 2026-12-11 "2.5" was a describing word and the plural added `quantity=several`. Switch `measure`. |
 
 ### How each type is recognised
 

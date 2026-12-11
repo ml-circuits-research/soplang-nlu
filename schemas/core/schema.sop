@@ -6,6 +6,7 @@
 # Value kinds of a slot (kind=):
 #   string   a quoted value, "…"
 #   integer  a whole number, 12 or -3
+#   decimal  a number with a fractional part, 2.5 or -0.75 (2026-12-11: measures, docs/semantic-goal/form.md case 36)
 #   atom     a bare name, imperative or user
 #   ref      $id, a reference to another wire of the same circuit; type= lists the types it may point to
 # A slot with enum= values takes exactly one of them, written bare; it has no kind.
@@ -47,7 +48,7 @@
 @core.slot core.type of=core.slot closed=true
 @core.slot.of core.slot of=core.slot key=of kind=atom required=true present=true
 @core.slot.key core.slot of=core.slot key=key kind=atom required=true present=true
-@core.slot.kind core.slot of=core.slot key=kind enum=string enum=integer enum=atom enum=ref many=true
+@core.slot.kind core.slot of=core.slot key=kind enum=string enum=integer enum=decimal enum=atom enum=ref many=true
 @core.slot.type core.slot of=core.slot key=type kind=atom many=true
 @core.slot.enum core.slot of=core.slot key=enum kind=atom kind=integer many=true
 @core.slot.many core.slot of=core.slot key=many enum=true enum=false

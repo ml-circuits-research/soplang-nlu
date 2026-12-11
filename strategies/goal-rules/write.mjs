@@ -105,7 +105,7 @@ export function writeGoal(memory, goal) {
         continue
       }
       if (v.atom) slots.push([key, v.atom])
-      else if (v.num !== undefined) slots.push([key, kinds.includes('integer') ? String(v.num) : JSON.stringify(String(v.num))])
+      else if (v.num !== undefined) slots.push([key, kinds.includes(Number.isInteger(v.num) ? 'integer' : 'decimal') ? String(v.num) : JSON.stringify(String(v.num))])
       else if (v.word) slots.push([key, JSON.stringify(v.word)])
       else if (v.node) {
         if (v.node.kind === 'ref' && v.node.none) continue      // "it" with no referent (the segmenter's hint): no value
