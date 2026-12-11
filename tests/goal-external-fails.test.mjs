@@ -42,10 +42,14 @@ for (const [name, ids] of Object.entries(PAIRS)) for (const id of ids) {
     process.env.SOP_GOAL_EXTFAIL = 'on'
     // askedtime reads the time class, which the noun kind process gives (off for the rest of this file)
     if (name === 'askedtime') process.env.SOP_GOAL_NOUNKIND = 'on'
+    // validwires' cases nq-364 ("what us state") and nq-798 are also mended by pronounword and rootgap (on by default
+    // since 2026-12-11): off here, so that the pair shows validwires alone
+    const overlap = name === 'validwires' ? ['SOP_GOAL_PRONOUNWORD', 'SOP_GOAL_ROOTGAP'] : []
+    for (const v of overlap) process.env[v] = 'off'
     try {
       assert.equal(await passes(id, name, false), false)
       assert.equal(await passes(id, name, true), true)
-    } finally { delete process.env.SOP_GOAL_EXTFAIL; process.env.SOP_GOAL_NOUNKIND = 'off' }
+    } finally { delete process.env.SOP_GOAL_EXTFAIL; process.env.SOP_GOAL_NOUNKIND = 'off'; for (const v of overlap) delete process.env[v] }
   })
 }
 

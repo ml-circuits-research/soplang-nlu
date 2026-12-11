@@ -134,35 +134,22 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
   context/scope cases), syntax name spans ("Pride and Prejudice").
 - **Page:** [results](../results/2026-12-10-external-fails/README.md).
 
-### 2026-12-10 — Reference scorer (switch `refscore`) — IN PROGRESS
+### 2026-12-10 — Reference scorer (switch `refscore`) — scorer off; four rule fixes on
 
-- **Question:** can a learned scorer at the pronoun decision of `references.mjs` cut the second cause below the normal
-  level, wrong references (142 goals on the paired 2026-12-08 draw; references right about 54%, pronouns about 41%)?
-- **How (planned):** conditional logistic regression (`refscore.mjs`, CPU) choosing among the resolver's own options
-  (the candidates not excluded, and "outside the text"); features: role, level and reasons, distance, clause nesting,
-  number and person agreement, sentence position, function words around the pronoun, candidate kind, the rules' rank
-  and choice; no noun identities. Training rows (`refscore-data.mjs`): GUM, LitBank, GAP of `corpus-annotations/train`
-  (windows of up to 4 sentences, `refscore-corpus.mjs`; WinoGrande not used: a blank decided by noun knowledge) and the
-  accepted `refs` decisions of the judged semantic-goal train rows (goalscore-rows set: no texts/, gold, dev-b, eval).
-  Measures in order: held-out accuracy by text; `gold-metrics.mjs` references; paired 2026-12-08 draw (seed 126595970,
-  `judge-devin`, judge rules ce7ef15a1c83, copy of store-v1, only changed goals judged); one fresh draw; then `lost`
-  switches on top.
-- **Done so far (2026-12-11):** code (switch off by default); corpus windows (GUM 807, LitBank 2,440, GAP 2,453
-  texts) read with brainVSS; decisions collected (corpus about 11.6k labelled, semantic-goal train 1,626 lines with
-  weak rows). Data: `local-data/soplang-nlu/goal-rules/refscore/`. Labelling fixes on the way: head-word matching (not
-  phrase start), an earlier bound pronoun counts as its antecedent, a group is right when the smallest mention holding
-  all its members is of the chain, and (m4) no "outside the text" label when the chain was said before the window.
-- **Held-out (buckets 7-9, m3):** all 56.9 → 59.9% (margin 0.1: 60.2); GUM 40.7 → 47.8; LitBank 66.5 → 68.8; GAP
-  43.1 → 46.1; semantic-goal 48.6 → 49.8 (margin 0.2: 51.4). About 16% of decisions have no right option at all.
-- **Gold (m2):** references 53.3 → 53.7%, frame F1 58.9 → 59.4.
-- **External failure cases** (nlu-demo, read only; suite `tests/benchmark/semantic-goal/external-fails/`, evaluation
-  only). Rule fixes behind their own switches, off until measured: `strandedask` ("What is it a school of?" → Zen),
-  `pronounword` (object-case pronoun before a head, "what us state", is a word, not the user), `rootgap`,
-  `afterstatement` (a reply-less "what about it?" after a stated turn points to that statement). Suite: off 56/99
-  (controls 14/14), the four switches 60/99. Crash fix (mintaka-7ffb3a16, candidates without reasons) with a test.
-  The scorer m3 broke 5 cases (controls "they" → outside): the "outside" label was learned from windows cutting off
-  the antecedent; fixed in the labels for m4.
-- **Remains:** m4 check on the suite, gold, paired judged run, fresh draw, `lost` switches on top.
+- **Question:** can a learned scorer at the pronoun decision cut wrong references, the second cause below normal?
+- **How:** conditional logistic regression over the resolver's own options (`refscore.mjs`; scope `level`: only the
+  options at the rules' level). Trained on GUM, LitBank and GAP of `corpus-annotations/train`, plus judged
+  semantic-goal train rows. Results page: [2026-12-09-reference-scorer](../results/2026-12-09-reference-scorer/README.md).
+- **Result:**
+  - Held-out accuracy: 54.9 → 56.9% overall; semantic-goal rows 48.6 → 53.0%.
+  - Gold: references unchanged at 53.3%; frame F1 58.9 → 59.2.
+  - Paired 2026-12-08 draw: normal 55.0 → 56.4%; wrong-reference goals 138 → 123; rows 14 better, 9 worse (p 0.41);
+    flexible 89.9 → 89.7%.
+  - External suite: loses 5 controls ("they" after "Mira and Theo …" → Theo).
+- **Decision:** the scorer stays **off**: gold and judged results do not agree firmly, and it breaks controls.
+  - The rule fixes `strandedask`, `pronounword`, `rootgap` and `afterstatement` go **on**. Gold is identical, the paired
+    draw unchanged, the external suite 56 → 60 of 99, live reference cases 2 → 4 of 10.
+  - Fresh draw read but not judged. `lost` on top not run.
 
 ### 2026-12-09 — Lost words (switch group `lost`)
 
