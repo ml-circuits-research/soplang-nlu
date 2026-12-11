@@ -375,7 +375,7 @@ function bindPronoun(memory, ref) {
   // 2026-12-10 reference scorer (switch refscore, refscore.mjs): a learned scorer chooses among the same options (the
   // candidates not excluded, and "outside the text"); the hard exclusions above stay.
   if (!hinted?.chosen) logReference(memory, ref, candidates)
-  const scored = !hinted?.chosen && stackOn('refscore') ? chooseReference(memory, ref, candidates) : undefined
+  const scored = !hinted?.chosen && (stackOn('refscore') || stackOn('refscoretie')) ? chooseReference(memory, ref, candidates, !stackOn('refscore')) : undefined
   if (scored?.out) {
     decide(memory, 'reference', candidates, {chosen: {label: 'outside the text (scorer)'}, part: {index: ref.part}, word: ref.word})
     memory.decisions.at(-1).outside = true

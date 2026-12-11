@@ -139,6 +139,8 @@ export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
 // 2026-12-10 reference scorer (docs/results/2026-12-09-reference-scorer; refscore.mjs):
 //   refscore   at a pronoun decision, a small learned scorer chooses among the rules' own options (the candidates not
 //              excluded, and "outside the text") instead of the heaviest; hard exclusions stay. Off until measured.
+//   refscoretie  like refscore, but the scorer only breaks ties: it decides among options that stand equal in the rules
+//              (same level and weight as the rules' choice), never overrides a reason, never says "outside the text".
 //   strandedask "What is it a school of?": a question word a stranded linking word points back to is asked in that
 //              place ("it is a school of [asked]"), not the thing the subject is (external-fails case coqa-zen-school).
 //   pronounword an object pronoun that is never possessive ("us", "me", "him", "them") before a thing's head ("what us state") or joined to a thing
@@ -147,7 +149,7 @@ export const LOST = ['relcoord', 'thanksfor', 'coordrel', 'copulamod']
 //              happen?"), "this"/"that" alone may mean that turn's latest clause, not the reply (an acknowledgement)
 //   rootgap    fill.mjs never infers the object of a clause hanging on the goal's own wire as that wire ("the first
 //              woman to be canonized": theme=$g1 made the circuit invalid, goal-referred); the role stays open.
-export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, refscore: false, strandedask: true, pronounword: true, rootgap: true, afterstatement: true, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod']))}
+export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false, forpurpose: false, linkscore: true, linkroles: true, ...Object.fromEntries(BUGS.map(b => [b, b !== 'lastline'])), ...Object.fromEntries(SEG.map(b => [b, b !== 'segfragment'])), ...Object.fromEntries(SEG2.map(b => [b, b === 'segfacts'])), ...Object.fromEntries(HEADS.map(b => [b, b !== 'headwrap'])), ...Object.fromEntries(TYPES.map(b => [b, TYPES_ON.includes(b)])), goalsplit: false, goaltype: false, refscore: false, refscoretie: false, strandedask: true, pronounword: true, rootgap: true, afterstatement: true, ...Object.fromEntries(LOST.map(b => [b, b === 'copulamod']))}
 // 2026-12-10 external fails (docs/results/2026-12-10-external-fails; tests/benchmark/semantic-goal/external-fails): the
 // failures the nlu-demo session reported. Group switch extfail (SOP_GOAL_EXTFAIL=on/off); a single switch overrides it.
 //   arithop    "12 plus 37", "92 minus 13", "22 times 7", "1 + 1": the operation (concept add/subtract/multiply/divide)

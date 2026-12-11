@@ -162,13 +162,23 @@ export function allowedOptions(options, rulesAt, scope = process.env.SOP_GOAL_RE
   return options.map((o, i) => i).filter(i => i === out ? !fits : lvl(options[i]) === at)
 }
 
-export function chooseReference(memory, ref, candidates) {
+export function chooseReference(memory, ref, candidates, tie = false) {
   const weights = loadModel()?.weights
   if (!weights) return undefined
   const {options, pick} = refOptions(memory, ref, candidates)
   const p = scoreOptions(options, weights)
   const rulesAt = pick ? options.findIndex(o => o.c === pick) : options.length - 1
-  const allowed = allowedOptions(options, rulesAt)
+  let allowed = allowedOptions(options, rulesAt)
+  // tie mode (switch refscoretie): the rules win unless several options stand equal (same level, same weight, both groups or both single, both persons or both not) with
+  // the rules' choice; the scorer then picks among those only, and never takes "outside the text".
+  if (tie) {
+    if (!options[rulesAt]?.c) return undefined
+    const top = options[rulesAt].c, w = c => c.weight ?? 0
+    allowed = options.map((o, i) => i).filter(i => options[i].c && (options[i].c.level ?? 0) === (top.level ?? 0) && w(options[i].c) === w(top) && !options[i].c.value.group === !top.value.group && !options[i].c.person === !top.person)
+    const stats = memory.stats.refscore ??= {kept: 0, changed: 0, unsure: 0}
+    stats.tied = (stats.tied ?? 0) + (allowed.length > 1 ? 1 : 0)
+    if (allowed.length < 2) return undefined
+  }
   const best = allowed.reduce((b, i) => p[i] > p[b] ? i : b, allowed[0])
   const stats = memory.stats.refscore ??= {kept: 0, changed: 0, unsure: 0}
   if (best === rulesAt) { stats.kept++; return undefined }

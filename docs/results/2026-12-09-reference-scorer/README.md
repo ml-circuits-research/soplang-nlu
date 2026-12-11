@@ -61,6 +61,27 @@ fix the controls.
 | Crash in bindPronoun (mintaka-7ffb3a16: a candidate without a reasons list) | `references.mjs`, test `tests/references-reasons.test.mjs` |
 | Corpus labels: matched by head word, not phrase start; earlier bound pronoun counts as its antecedent; group rule; no "outside" label when the window cut off the antecedent | `refscore-data.mjs`, `refscore-corpus.mjs` |
 
+## Tie-breaking mode (switch `refscoretie`, 2026-12-11)
+
+The scorer decides only when the rules have no reason to prefer one candidate: the options that stand equal with the
+rules' choice (same level, same weight, both groups or both single, both persons or both not). It never takes "outside
+the text". Otherwise the rules win. `refscore` is unchanged. Code: `chooseReference(..., tie)` in `refscore.mjs`.
+
+| Measure | Off | `refscoretie` | `refscore` |
+| --- | --- | --- | --- |
+| External fails: controls | 14 / 14 | 14 / 14 | 10 / 14 |
+| External fails: reported passing (99) | 67 | 67 | 64 |
+| Contrast sets passing (78) | 74 | 74 | 74 |
+| Gold references / frame F1 | 53.3% / same | 53.3% / same | 53.3% |
+| ref-cases.mjs (10, live brainVSS) | 4 | 4 | 4 |
+| Paired 2026-12-08 draw: rows with a different goal | | 7 | |
+| Differing goals accepted at normal (14 goals) | 3 | 2 | |
+
+A first version (equal weight only) still broke the "Mira and Theo packed a tent" control: "it" went to Theo, a person
+tied in weight with the tent. Requiring the same group and person standing fixed it. Only 10 goals of the draw changed
+(judged by Devin with the same rules, one pworker job, rows 1 better / 2 worse, p 1), so the mode does almost nothing:
+ties are rare because the rules' weights seldom tie. Decision: stays **off**; the judged normal level did not rise.
+
 ## Not done
 
 | Item | State |

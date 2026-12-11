@@ -333,6 +333,16 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 - **Review points:** 683 goals decided by Claude by hand (52 unsure), 69 by Devin Flash which was also a writer
   (weakest part); DeepSeek answers discarded. Owner review list: 57 turns.
 
+### 2026-12-11 — Reference scorer as a tie-breaker (`refscoretie`)
+
+| Item | Result |
+| --- | --- |
+| Idea | the learned scorer decides only among options the rules rate equal; rules win otherwise |
+| Controls of the external suite | 14 / 14 (the full scorer: 10 / 14) |
+| Gold references, ref-cases | unchanged (53.3%, 4 of 10) |
+| Paired 2026-12-08 draw | 10 goals changed; judged normal 3 -> 2 of 14, rows 1 better / 2 worse |
+| Decision | off: nearly no effect, no gain. Details: [reference scorer](../results/2026-12-09-reference-scorer/README.md) |
+
 ### 2026-12-08 — Earlier experiments (one line each; see their pages)
 
 | Experiment | Result | Decision |

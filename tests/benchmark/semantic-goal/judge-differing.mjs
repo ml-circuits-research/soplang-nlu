@@ -2,7 +2,7 @@
 // virtual model `judge` as one `pworker job batch` (many goals of several rows in one call), with the official rules of
 // complete wires (judge-rules.mjs, as run-official.mjs judge). Verdicts go to the store of judged circuits
 // (judged-store.mjs; set SEMANTIC_GOAL_JUDGED to a store of the experiment's own).
-//   node tests/benchmark/semantic-goal/judge-differing.mjs prepare <A baseline.jsonl> <B baseline.jsonl> <dir> [--per 10] [--chars 24000]
+//   node tests/benchmark/semantic-goal/judge-differing.mjs prepare <A baseline.jsonl> <B baseline.jsonl> <dir> [--per 10] [--chars 24000]  [--rules <judge-rules file>]
 //        -> <dir>/items.jsonl (the differing goals not judged yet), <dir>/requests.jsonl (one chat request per call)
 //   pworker job batch --model judge --kind goal-judge --in <dir>/requests.jsonl --out <dir>/answers.jsonl --purpose semantic-goal-judge
 //   node tests/benchmark/semantic-goal/judge-differing.mjs store <dir> <run name>     (answers -> verdict store)
@@ -22,7 +22,7 @@ import {engineLabel, mergeEngines} from '../llm-engine.mjs'
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const [mode] = files
-const {text: RULES, name: RULES_NAME} = judgeRules(undefined, {complete: true})
+const {text: RULES, name: RULES_NAME} = judgeRules(named.rules, {complete: true})
 const jsonl = f => readFileSync(resolve(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const core = s => { try { return goalCore(s) } catch { return null } }
 const rowKey = r => JSON.stringify([r.context ?? '', r.input])
