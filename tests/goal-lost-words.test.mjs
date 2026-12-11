@@ -71,3 +71,15 @@ test("copulamod: a describing word said of the asked thing is its property", asy
   assert.doesNotMatch(off, /"true"/u)
   assert.match(on, /concept="statement" property="true"/u)
 })
+
+// 2026-12-11 missing words: particular (focus=particular, on by default)
+const PARTICULAR = stubReader(new Map([["I like pasta, especially carbonara.", `@x0 syntax.clause form=declarative subject=$x1 verb="like" complement=$x2
+@x1 syntax.nominal head="I"
+@x2 syntax.nominal head="pasta"
+@x3 syntax.relation from=$x2 to=$x4
+@x4 syntax.nominal dependent="especially" head="carbonara"`]]))
+test("particular: especially is the particularizing focus; off, the word stays as before", async () => {
+  const run = async v => { process.env.SOP_GOAL_PARTICULAR = v; try { return (await goalsOf({context: "", input: "I like pasta, especially carbonara.", strategy: goalRules, reader: PARTICULAR})).goals.map(g => g.sop).join("\n") } finally { delete process.env.SOP_GOAL_PARTICULAR } }
+  assert.ok(!/focus=particular/.test(await run("off")))
+  assert.ok(/focus=particular/.test(await run("on")))
+})

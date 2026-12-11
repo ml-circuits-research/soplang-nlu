@@ -385,3 +385,25 @@ Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) an
   keeps "etc" as a property. Suite 67 of 99, controls 14 of 14.
 - **Decision:** hearer and timespan on; fillerwords off. Open: "within an hour" still reads as a place in one case
   (the time class is below its threshold).
+
+## 2026-12-11 Missing words: classes, indefhead, particular
+
+- **Why:** "missing" is the judge's second most common cause (561 wires in 286 of 1,428 goals, paired 2026-12-08 draw).
+  Each wire was put in a class from the judge's words (a small script kept outside the repo), then the draw was read
+  again with the current defaults to see which goals are still the same.
+- **Classes (all 561 / goal unchanged by the current defaults):** wire holds no content or head word 152 / 76; doer
+  or agent left out 149 / 78; lost negation, modality, degree, quantity or focus 95 / 67; other lost phrase or clause
+  79 / 40; required role (theme, object) left out 73 / 45; number or unit 10 / 5; known name kept as a plain value 3 / 3.
+  The other 247 wires sit in goals the defaults changed; that does not mean they are fixed.
+  About 51 of the 561 wires are only a quantity ("everything", "all", "something else"). Many "doer left out"
+  wires are the gap of a relative clause ("a consultancy that has supported"): the form leaves that role out by design
+  (settled case 2), so that part is a disagreement with the judge, not a bug.
+- **What:** `indefhead`: "everything", "someone" give the wire the head the word says (lexicon `head=thing|person`,
+  `concept="thing"`). `particular`: "especially", "particularly" are `focus=particular` (the particularizing focus
+  particle, Quirk et al.; schema, form.md key table and case 21).
+- **Result (judged accepted among the differing goals, flexible / normal, off to on):** indefhead 47 to 42 of 59 and
+  17 to 18 (rows 1 better, 4 worse flexible); particular 11 to 17 of 18 and 2 to 6 (rows 1 / 0). Gold: particular
+  identical, indefhead frame F1 short 55.3 to 55.6. Controls 14 of 14 both. dev-a/dev-b: indefhead 24 and 22 rows
+  changed (readings look right), particular 1 and 4 rows (all read "especially" right).
+- **Decision:** particular on; indefhead off (flexible drops). "within an hour" is not changed: a rule with no noun
+  list cannot tell "an hour" from "a mile"; the time class threshold decides.

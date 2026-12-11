@@ -837,7 +837,8 @@ const drop = (n, key) => { n.slots = n.slots.filter(([k]) => k !== key) }
 const NUANCE = ['focus', 'certainty', 'emphasis', 'attitude']
 /** The degree a degree word gives (words.sop, degree=V: "very" high, "slightly" low, "too" excess), or null. */
 const degreeValue = w => wordRows(w).map(r => one(r, 'degree')).find(Boolean) ?? null
-const nuanceRow = w => wordRows(w).find(r => NUANCE.some(k => one(r, k)))
+// particular (2026-12-11): "especially", "particularly" are focus=particular only with the switch; without it they stay words as before
+const nuanceRow = w => wordRows(w).find(r => NUANCE.some(k => one(r, k)) && (one(r, 'focus') !== 'particular' || stackOn('particular')))
 const emphasisRow = w => tables.sequences.find(r => one(r, 'switch') === 'fillerwords' && one(r, 'emphasis') && r.words.length === 1 && r.words[0] === w)
 function putNuance(n, row) {
   for (const k of NUANCE) if (one(row, k) && !has(n, k)) put(n, k, {atom: one(row, k)})
@@ -1795,7 +1796,11 @@ function nominal(ctx, wire, role, owner, info) {
   const quantityHead = rowOf(h, 'quantity') ?? (rowOf(h, 'article')?.attrs.value ? rowOf(h, 'article') : null)
   if (substitute) { n.refKind = 'one'; n.number = one(substitute, 'number') }
   else if (quantityHead && !multiName) { put(n, 'quantity', {atom: one(quantityHead, 'value')}); n.sign = 'new' }
-  else if (indefinite) put(n, 'quantity', {atom: one(indefinite, 'value')})
+  else if (indefinite) {
+    put(n, 'quantity', {atom: one(indefinite, 'value')})
+    // indefhead (2026-12-11): "everything", "someone" say the kind of thing themselves (lexicon head=V): the wire holds a head word
+    if (stackOn('indefhead') && one(indefinite, 'head')) n.concept = one(indefinite, 'head')
+  }
   else if (number && number.kind === 'ordinal') n.concept = h
   else {
     const atStart = position === 0

@@ -230,6 +230,15 @@ export const ROLES_SW = ['hearer', 'timespan', 'fillerwords']
 // differing goals, flexible 28 -> 29 of 31 and 26 -> 28 of 29-30, normal 12 -> 13 and 12 -> 14, rows 1/1 and 2/1 flexible,
 // 1/0 and 2/0 normal; gold identical; controls hold); fillerwords stays off (flexible 46 -> 43 of 51, rows 1/2: "etc" and
 // "truly" are fine, but the intensifier rows changed wires the judge then rejected).
+// 2026-12-11 missing words (docs/semantic-goal/experiments.md, classes of the judge's "missing" wires): single switches
+//   indefhead   "everything", "something else", "someone": the wire has the head the compound word says (concept="thing"
+//               / "person", lexicon head=V) instead of a bare quantity the judge calls a wire with no head word
+//   particular  "especially", "particularly" are focus=particular (particularizing focus particle) on the wire they bear
+//               on, not a property word
+export const MISSING_SW = ['indefhead', 'particular']
+// Measured 2026-12-11 (paired draw, judged accepted among the differing goals): particular on (flexible 11 -> 17 of 18, normal
+// 2 -> 6, rows 1 / 0; gold and controls identical); indefhead stays off (flexible 47 -> 42 of 59, rows 1 / 4; normal 17 -> 18).
+STACK_DEFAULTS.particular = true
 STACK_DEFAULTS.hearer = true
 STACK_DEFAULTS.timespan = true
 export function stackOn(name) {
