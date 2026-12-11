@@ -339,3 +339,22 @@ export function stackOn(name) {
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false
 }
+// 2026-12-11 heads of form and pass 1 (docs/results/2026-12-11-heads-and-pass1): goals produced under another head word
+// than form.md gives, and clauses pass 1 folds into another. Single switches, off until measured:
+//   causehave  the causative "have" of a request ("Have the story start with …"): the clause inside, with a subject of its
+//              own, is the request (settled case 7; wrappers.sop row have_cause)
+//   semimodal  periphrastic modals as wrappers, like "have to": "X needs to …" when X is not the user, "be required
+//              to", "it is possible to" give the clause inside modality=necessity/possibility (wrappers.sop rows)
+//   whatis     "What is a X?", "what are Xs", "what is X" with no definite word ("the", "my", "this") before X: a
+//              query with no head word and the thing in `topic` (settled case 1); "What is the capital of Australia?"
+//              stays the thing, found by its description
+//   existbe    "there is/are X": concept="be" with X as theme (settled case 27), also for one thing (before: X itself,
+//              or "be" only for several things)
+//   coordsplit a clause with a subject of its own joined by "and"/"but" to a clause that is the argument of another
+//              ("what bothers me is these accusations and i feel …"): a statement of its own, not a part of that argument
+export const HEADFORM = ['causehave', 'semimodal', 'whatis', 'existbe', 'coordsplit']
+// Defaults after the measurement (2026-12-11, docs/results/2026-12-11-heads-and-pass1): causehave, semimodal, whatis and
+// existbe on (gold recall 50.6 -> 52.6 and precision 47.2 -> 49.1 together, ownlists off, each alone up in both; controls hold; dev
+// changes read as right); coordsplit off (gold recall +1 goal but precision 47.2 -> 47.0: the split statements of long
+// texts are mostly not gold goals).
+Object.assign(STACK_DEFAULTS, {causehave: true, semimodal: true, whatis: true, existbe: true, coordsplit: false})

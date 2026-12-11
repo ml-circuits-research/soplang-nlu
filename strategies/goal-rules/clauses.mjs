@@ -620,6 +620,11 @@ function wrapperOf(info, auxRows) {
     if (one(row, 'mood') && one(row, 'mood') !== mood) continue
     if ((one(row, 'negation') === 'yes') !== (info.polarity === 'negative') && (one(row, 'negation') === 'yes' || one(row, 'certainty') || one(row, 'emphasis'))) continue
     if (one(row, 'speaker') && lower(val(ctx.byId.get(info.subjectId) ?? {slots: []}, 'head') ?? '') !== one(row, 'speaker')) continue
+    // nonspeaker=yes (2026-12-11, switch semimodal): the wrapper's subject is not the speaker ("The letter needs to …",
+    // "You need to …"; the user's own "I need to …" stays a wish, form.md type table)
+    // ("How many cans would be needed to feed …": the passive "be needed" is no semi-modal)
+    if (one(row, 'nonspeaker') === 'yes' && (!info.subjectId || info.passive || isClass(info.subjectHead ?? '', 'pronoun', 'person', 'user'))) continue
+    if (one(row, 'person') === 'yes' && !isClass(info.subjectHead ?? '', 'pronoun', 'case', 'subject')) continue
     const modifier = one(row, 'modifier') ? modifiers.find(m => lower(m.text) === one(row, 'modifier')) : null
     if (one(row, 'modifier') && !modifier) continue
     const object = row.attrs.object ? info.complements.find(id => row.attrs.object.includes(lower(val(ctx.byId.get(id), 'head') ?? ''))) : null
@@ -629,6 +634,9 @@ function wrapperOf(info, auxRows) {
     const relation = relations.find(r => {
       const target = ctx.byId.get(refs(r, 'to')[0]), words = splitWords(vals(r, 'marker').join(' ')).map(lower)
       if (target?.type !== 'syntax.clause' || one(row, 'place') !== 'any' && (ctx.first.get(target.id) ?? Infinity) < verbAt) return false
+      // inner=subject (2026-12-11, switch causehave): the clause inside has a subject of its own ("Have the story start
+      // …": the causative; "have fun learning" is no wrapper)
+      if (one(row, 'inner') === 'subject' && !refs(target, 'subject').length) return false
       return marker === 'none' ? words.every(w => isClass(w, 'relative')) : words.join(' ') === marker
     })
     if (relation) return {row, relation, modifier, object, target: ctx.byId.get(refs(relation, 'to')[0])}
@@ -642,8 +650,10 @@ function unwrap(info, {row, relation: wrapping, modifier, object, target}) {
   const {ctx, mood} = info
   count(ctx.memory, 'wrappersRemoved')
   if (object) info.complements = info.complements.filter(id => id !== object)
-  let subject = one(row, 'subject') === 'we' ? [{atom: 'user'}, {atom: 'assistant'}] : info.inheritedSubject
-  if (!subject?.length && info.subjectId) subject = info.facts.assistant_subject && mood === 'request' ? [{atom: 'assistant'}] : convertArg(ctx, info.subjectId, 'subject', null, info)
+  // subject=none (switch semimodal): the wrapper's subject is the "it" that announces the clause ("Is it possible to
+  // run X?"); it gives the clause inside no doer
+  let subject = one(row, 'subject') === 'we' ? [{atom: 'user'}, {atom: 'assistant'}] : one(row, 'subject') === 'none' ? [] : info.inheritedSubject
+  if (!subject?.length && info.subjectId && one(row, 'subject') !== 'none') subject = info.facts.assistant_subject && mood === 'request' ? [{atom: 'assistant'}] : convertArg(ctx, info.subjectId, 'subject', null, info)
   if (!subject?.length && mood === 'request') subject = [{atom: 'assistant'}]
   const inner = convertClause(ctx, target, {nested: {mood: info.nested?.mood ?? mood, controller: subject ?? [], role: null, wrapped: true}})
   if (!inner?.node) return {mood, node: null}
@@ -1199,7 +1209,15 @@ function relation(info, n, r) {
     const controller = control === 'subject' && framed ? [] : n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
     const nestedMood = role === 'condition' ? 'condition' : info.mood
     let splitAsked
-    for (const t of clauseTargets) {
+    // coordsplit (2026-12-11): finite clauses with subjects of their own joined by "and"/"but" with no linking word to
+    // the clause they hang on ("what bothers me is these accusations and i feel like they are made up"): only the first
+    // is that clause's argument; each later one is a statement of its own (before: all were folded into the argument)
+    const conj = target.type === 'syntax.coordination' ? lower(vals(target, 'conjunction')[0] ?? '') : ''
+    const ownLater = stackOn('coordsplit') && !marker && !info.nested && clauseTargets.length > 1 && (conj === 'and' || conj === 'but') &&
+      clauseTargets.every(c => /^(?:declarative|interrogative)$/u.test(formOf(c) ?? '') && refs(c, 'subject').length) &&
+      !clauseTargets.slice(1).some(c => askedClause(ctx, c))   // "explain what it is, and how that offers …": asked clauses stay inside
+    if (ownLater) for (const t of clauseTargets.slice(1)) { clauseUnit(ctx, t, {}); count(ctx.memory, 'coordinatedClausesSplit') }
+    for (const t of ownLater ? clauseTargets.slice(0, 1) : clauseTargets) {
       const inner = convertClause(ctx, t, {nested: {mood: nestedMood, controller: controller.length ? controller : n.slots.filter(([k]) => k === 'agent').map(([, v]) => v), role}})
       if (inner?.node) { inner.node.nestedRole = role; if (out.polarity && inner.node.kind === 'event') inner.node.polarity ??= out.polarity; if (out.relation) put(inner.node, 'relation', {atom: out.relation}); put(n, role, {node: inner.node}) }
       // Goal segmentation (switch segcoord, 2026-12-09): asked things joined under one request or question verb
@@ -1455,6 +1473,20 @@ function copula(info) {
   // Bug batch B5 (switch copulaall): several things ("there are pros and cons") go on to "be" with each as theme
   // (settled case 27).
   const thereValues = info.subjectHead === 'there' && comps.length && stackOn('copulaall') ? comps.flatMap(w => convertArg(ctx, w.id, 'complement', null, info)) : null
+  // existbe (settled case 27): "there is/are X" says that X exists: concept="be" with X as theme, for one thing too
+  // (before: X itself was the goal unless several things were said).
+  // A thing asked ("How many days are there in February?", "which …") stays the goal (form.md, Questions).
+  if (stackOn('existbe') && info.subjectHead === 'there' && comps.length && !info.facts.quantity_asked && !comps.some(c => questionHead(c) || questionDependent(c))) {
+    const e = node('event', {concept: null, copula: true, mood, form: formOf(clause), part: ctx.part.index, position: ctx.first.get(clause.id) ?? 0, finite: !!info.nested && /^(?:declarative|interrogative)$/u.test(formOf(clause) ?? ''),
+      tense: info.tense, aspect: info.aspect, modality: info.modality, polarity: info.polarity, flags: info.facts})
+    ctx.memory.events.set(e.uid, e)
+    // without copulaall only the first thing, as before B5
+    for (const v of thereValues ?? convertArg(ctx, comps[0].id, 'complement', null, info).slice(0, 1)) put(e, 'theme', v)
+    modifiersOf(info, e)
+    for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, e, r)
+    count(ctx.memory, 'existentialBe')
+    return {node: e, mood, form: formOf(clause), flags: info.facts}
+  }
   if (info.subjectHead === 'there' && comps.length && !(thereValues?.length > 1)) {
     const t = asThing(convertArg(ctx, comps[0].id, 'complement', null, info))
     if (t) return {node: moveOnto(t), mood, form: formOf(clause), flags: info.facts, collapsed: true}
@@ -1464,6 +1496,21 @@ function copula(info) {
   if (q && subject && !questionHead(subject)) {
     const subjectValues = convertArg(ctx, subject.id, 'subject', null, info)
     const t = asThing(subjectValues)
+    if (t && stackOn('whatis') && definitionAsked(ctx, info, q, subject, t)) {
+      // whatis (settled case 1): "What is a language model?" asks what the thing is: a query with no head word and the
+      // thing in `topic`; each thing joined by "and" is asked the same way.
+      const asking = thing => {
+        const w = node('event', {concept: null, mood, form: formOf(clause), part: ctx.part.index, position: thing.position ?? ctx.first.get(clause.id) ?? 0, flags: info.facts})
+        ctx.memory.events.set(w.uid, w)
+        moveOnto(w); put(w, 'topic', {node: thing})
+        return w
+      }
+      count(ctx.memory, 'definitionQuestions')
+      const rest = others(subjectValues), coordinated = rest.length ? {} : undefined
+      rest.forEach((o, i) => ctx.units.push({kind: 'clause', node: asking(o), mood, form: formOf(clause), flags: info.facts, collapsed: true,
+        part: ctx.part, position: (ctx.first.get(clause.id) ?? 0) + (i + 1) * 1e-3, coordinated}))
+      return {node: asking(t), mood, form: formOf(clause), flags: info.facts, collapsed: true, coordinated}
+    }
     if (t) {
       if (questionDependent(q)) {
         const noun = nounBase(val(q, 'head')).lemma
@@ -1533,6 +1580,33 @@ function copula(info) {
   modifiersOf(info, e)
   for (const r of [...info.relations, ...info.repaired.map(x => ({repaired: x}))]) relation(info, e, r)
   return {node: e, mood, form: formOf(clause), flags: info.facts}
+}
+
+/** whatis (settled case 1): whether "what" + "be" + the subject asks what the thing is (a definition), not which thing
+ * a description finds. The question word alone is the description; the subject is a thing said with no definite word
+ * ("the", a possessive, a pointing word, "'s") and no other question word; a question of its own in the present. */
+function definitionAsked(ctx, info, q, subject, t) {
+  if (info.nested || info.mood !== 'question' || info.tense && info.tense !== 'present' || info.modality) return false
+  if (q.type !== 'syntax.nominal' || lower(val(q, 'head')) !== 'what' || vals(q, 'dependent').length) return false
+  if ([...info.relations, ...(ctx.relsFrom.get(q.id) ?? [])].some(r => refs(r, 'to')[0] === q.id || lower(vals(r, 'marker').join(' ')) === 'like')) return false
+  if (t.operation || t.asked) return false
+  const nominals = subject.type === 'syntax.coordination' ? refs(subject, 'conjunct').map(id => ctx.byId.get(id)) : [subject]
+  return nominals.every(w => {
+    if (w?.type !== 'syntax.nominal') return false
+    const head = lower(val(w, 'head') ?? ''), deps = vals(w, 'dependent').flatMap(splitWords).map(lower)
+    if (!head || isClass(head, 'pronoun') || isClass(head, 'demonstrative') || isClass(head, 'question') || isClass(head, 'quantity') || rowOf(head, 'article')) return false
+    if (deps.some(d => one(rowOf(d, 'article') ?? {attrs: {}}, 'sign') === 'known' || isClass(d, 'demonstrative') || isClass(d, 'question') ||
+      isClass(d, 'pronoun', 'case', 'possessive'))) return false
+    // Words that pick instances out of the kind ask for those instances, not for what the kind is: a quantifier or a
+    // number ("What are some good X?"), a superlative or "-est" word ("what is latest X", "most"), a relative clause
+    // ("What are X that I can cook?").
+    if (deps.some(d => one(rowOf(d, 'article') ?? {attrs: {}}, 'value') || isClass(d, 'quantity') || numberOf(d) != null || /^\d/u.test(d) ||
+      degreeOf(d)?.degree === 'most' || d === 'most')) return false
+    // A describing word ("good ideas", "a cheap laptop") asks for instances that fit it; the rules cannot tell a
+    // classifying adjective ("renewable energy") from an evaluating one without a list, so either keeps the thing.
+    if (deps.some(d => describingWord(d))) return false
+    return !(ctx.relsFrom.get(w.id) ?? []).some(r => ["'s", '’s'].includes(lower(vals(r, 'marker').join(' '))) || ctx.byId.get(refs(r, 'to')[0])?.type === 'syntax.clause')
+  })
 }
 
 // ---- a fragment: its pieces, for pass 2 to complete from the earlier clause

@@ -34,6 +34,34 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — Heads of form and pass 1 (switches `causehave`, `semimodal`, `whatis`, `existbe`, `coordsplit`)
+
+- **Question:** of the gold goals lost under another head word (class d, 143) or dropped by the rules (class c, 89),
+  which are real form errors against form.md, and can one general rule per group fix them? Why does pass 1 fold
+  clauses away?
+- **How:** five switches, each measured alone and the first four together. `causehave` (case 7): the causative "have"
+  of a request is a wrapper when the clause inside has its own subject. `semimodal`: "X needs to" (X not the user, not
+  passive), "you are required to", "it is possible to" give the clause `modality`. `whatis` (case 1): "what is X" with
+  no definite word, quantifier, superlative, describing word or relative clause is `query topic=…`. `existbe` (case 27):
+  "there is/are X" is `concept="be"` with X as theme, also for one thing, not when X is asked. `coordsplit`: finite
+  clauses with their own subjects joined by "and"/"but" with no linking word to the clause they hang on become clauses
+  of their own. Wrapper rows in `webmeet-dataset/lexicon/en.goal/wrappers.sop`. Measures: gold-metrics, external fails,
+  goal tests (new `tests/goal-heads-pass1.test.mjs`), dev-a/dev-b (changed rows read), the paired 2026-12-08 draw with
+  the changed goals judged once by `openai-luna` (rules ce7ef15a1c83, own store; a development check, Luna is stricter
+  than Devin).
+- **Result:** gold recall 50.6 → 52.6% and precision 47.2 → 49.1% with the four on (causehave +10, whatis +5,
+  semimodal +3, existbe +3 goals, each with precision up); complete turns 35.7 → 38.0%; whole message 92.8% unchanged.
+  `coordsplit`: +1 goal, precision 47.0%. Controls 14 of 14 and all suite statuses unchanged; 217 goal tests pass.
+  Judged changed goals (flexible, off → on): causehave 17 → 14 of 20 (one story prompt; normal 3 → 4), semimodal 7 → 7,
+  whatis 2 → 2, existbe 10 → 10, coordsplit 2 → 3; no difference significant.
+- **Decision:** `causehave`, `semimodal`, `whatis`, `existbe` on by default; `coordsplit` off (precision drops).
+- **Review points:** causehave's gain is one prompt copied 7 times in the gold; `whatis` first lost 7 goals
+  ("What are some good X?" asks for instances) and was narrowed; most of class (c) is not a pass-1 mechanism
+  (syntax misreadings, prepositional verbs whose form is not settled, cutter, references). 17 lost gold goals in 11
+  turns are gold-convention artifacts (case 33 "or", the wish around a request, case 7, case 27, case 2, case 1),
+  listed on the results page for the gold conversion. The attachment nouns (d-attach) need references.mjs and the cutter.
+- **Page:** [results](../results/2026-12-11-heads-and-pass1/README.md).
+
 ### 2026-12-11 — Where are the gold goals lost? (audit X1, X4, X6, D1)
 
 - **Question:** after the evaluation fixes, about half the gold goals have no matched prediction (act type 48.9% of
