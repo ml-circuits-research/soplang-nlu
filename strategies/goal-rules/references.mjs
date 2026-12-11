@@ -144,10 +144,30 @@ function bindAttachment(memory, text, unit) {
   else count(memory, 'attachmentsWithoutName')
 }
 
+/** The numbers said with a name, its version or model ("Windows 95": 95, "Windows 3.1": "3.1", "XEV 9e": "9e"): a number,
+ * or a word or bare thing with a digit, under property. Describing words ("the new X", "a sophisticated X") are left out:
+ * the same thing is often described anew. */
+const nameNumbers = n => n.slots.filter(([k]) => k === 'property').map(([, v]) => v.num != null ? String(v.num)
+  : typeof v.word === 'string' ? v.word : v.node && !v.node.slots.length && !v.node.names.length ? v.node.concept : null)
+  .filter(w => typeof w === 'string' && /\d/u.test(w)).map(w => w.toLowerCase())
+/** 2026-12-11 (switch namevalues): a name said with a number is the earlier same name only when its numbers are the
+ * earlier name's ("Windows 3.1" after "Windows 95" is another thing; "Windows 95" again is the same). Before, with
+ * namesubset, any name with slots bound to the first name with the same words. */
+const namesAgree = (later, earlier) => !stackOn('namevalues') || nameNumbers(later).every(w => nameNumbers(earlier).includes(w))
+
 function bindName(memory, n) {
   const key = n.names.join(' ')
   const on = stackOn('namesubset')
-  if (memory.names.has(key) && memory.names.get(key) !== n && (n.slots.length === 0 || on)) { n.target = {node: memory.names.get(key)}; return }
+  if (memory.names.has(key) && memory.names.get(key) !== n && (n.slots.length === 0 || on)) {
+    const earlier = memory.names.get(key)
+    if (namesAgree(n, earlier)) { n.target = {node: earlier}; return }
+    // another thing with the same name words: the latest one that agrees, if one was said ("Windows 3.1" … "Windows 3.1")
+    const same = (memory.namesAll?.get(key) ?? []).filter(t => t !== n && namesAgree(n, t)).at(-1)
+    if (same) { n.target = {node: same}; return }
+    ;(memory.namesAll ??= new Map()).set(key, [...(memory.namesAll.get(key) ?? []), n])
+    count(memory, 'nameValuesKeptApart')
+    return
+  }
   // Bug batch B13 (switch namesubset): "Anna" after "Anna Smith": a name whose words are all words of one earlier
   // name (a first or last name of it) is that entity, when only one earlier name fits.
   if (on && !memory.names.has(key)) {
@@ -313,6 +333,10 @@ function bindPronoun(memory, ref) {
     for (const c of [...fits()].reverse()) {
       const t = c.value.group ? null : resolved({node: c.value.node})?.node
       if (!t || !c.person || c.value.number !== 'singular' || seen.has(t) || ref.part - c.value.part > 2) continue
+      // 2026-12-11 (switch pairdoers): the two persons of the pair are doers (a subject, the agent of an action, a thing
+      // a clause describes): a name said as a place or a companion ("selling in the US", "compete with Tesla") is no
+      // person who acts, and "they" is not that pair
+      if (stackOn('pairdoers') && !doer(c.value)) continue
       seen.add(t); persons.push({node: t})
       if (persons.length === 2) break
     }

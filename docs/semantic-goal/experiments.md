@@ -463,3 +463,42 @@ Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) an
   judged levels and the controls would allow it: turn on with `STACK_DEFAULTS.relgap = true` once the gold labels
   follow case 2. Suite note: the nlu-demo proposal semantic-goal-contract-version.md (toolkit pinned to a schema
   without `identity`) is recorded as not ours (consumer adaptation).
+
+## 2026-12-11 Why wrong references rose in the paired total (switches namevalues, pairdoers)
+
+- **Question:** in the paired total of 2026-12-11 (docs/results/2026-12-11-paired-total) the goals rejected for a wrong
+  reference rose from 127 to 149. Which switches caused it?
+- **How:** the 2026-12-08 draw was read again with each switch of 2026-12-09 to 2026-12-11 turned off (26 readings). For
+  each goal judged "wrong reference" on one day only (92 now, 70 before), we noted which readings drop it and compared
+  the wire the judge named with the same goal read with that switch off. Data:
+  `local-data/soplang-nlu-refdiff-2026-12-11` (attrib.json, relgap-diff.txt).
+- **What we found:**
+  - About 76 of the 92 goals keep a binding that was already there on 2026-12-08. A switch changed another wire of the
+    goal, so the judge saw a new circuit and judged the same binding again. On the 2026-12-08 side, 70 goals look the
+    same. Some of these bindings were accepted before and rejected now, for example "smartphone is a must when running"
+    (runner = smartphone) and "Windows 98 … than Windows 95". This is judge variance, not a new error.
+  - 12 goals are rejected because of the relgap back-pointer itself. In 5, the syntax hung the clause on the wrong noun
+    ("an American … who has had a career": the clause hangs on "background"). 5 show defects of relgap in clauses.mjs and
+    write.mjs:
+    - a past participle ("a witch named Steven", "based on") gets `agent` where it should get `theme`;
+    - a gerund after "of" ("the costs of bringing the action") is treated as a relative clause;
+    - a clause inside a quoted relative clause gets the gap;
+    - a copula noun ("is a skeleton wearing …") gets a second, duplicate wire.
+    In 2, the pointer follows form.md case 2 and the judge still rejects it ("What kind of plans do young people
+    make?": theme=$g1, and $g1 is "kind").
+  - 1 goal comes from a rule fix that binds wrongly. With namesubset, "Windows 3.1" was bound to "Windows 95".
+  - 3 goals come from pronounword exposing an old rule. "US" became a name, and "they" took the pair "US + Tesla". The
+    2026-12-08 reading was also wrong there (they = features).
+  - coordrel, hearer, timespan, particular, askedwire and the other switches of 2026-12-11 only changed other wires of
+    goals whose binding was already wrong.
+- **Fixes (references.mjs, on by default):**
+  - `namevalues`: a name said with a number binds an earlier same name only when its numbers match, so "Windows 3.1" is
+    not "Windows 95". Describing words do not count, so "the new Smeshariki" is still the earlier Smeshariki.
+  - `pairdoers`: the "they = the two persons said last" rule takes only doers, so names said as a place, a companion or
+    a marker are left out.
+- **Result:** the paired draw changes in 3 rows. Judged with judge-devin, rules ce7ef15a1c83 (job
+  refdiff-namevalues-pairdoers-judge): flexible stays at 12 of 12, normal goes from 4 to 7 of 12, rows 2 better and
+  0 worse. The suite is unchanged (53/85 reported, 14/14 controls), and the gold metrics are identical. The goal tests
+  show no new failure. "fill 1" also fails with the switches off.
+- **For others:** the relgap defects listed above belong to clauses.mjs and write.mjs. The judge-rules work should
+  state that a relative-clause back-pointer (case 2) is not a wrong reference.

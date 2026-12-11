@@ -245,12 +245,16 @@ STACK_DEFAULTS.timespan = true
 // supported X") points back to the thing that holds the clause, as agent, theme or the linking word's role (settled case 2).
 STACK_DEFAULTS.relgap = true
 // 2026-12-11 wrong references of the paired total (docs/semantic-goal/experiments.md): single switches in references.mjs
-//   namevalues  a name said with describing words binds an earlier same name only when they agree ("Windows 3.1" after
-//               "Windows 95" is another thing; namesubset had bound every name with slots)
+//   namevalues  a name said with a number (a version or model: "Windows 95", "Windows 3.1") binds an earlier same name
+//               only when its numbers are the earlier name's; namesubset had bound every name with slots to the first
+//               one ("compared to Windows 3.1" became Windows 95). Describing words do not count ("the new X" is X).
 //   pairdoers   "they" as the two persons said last takes only doers (a subject, an agent, a thing a clause describes),
-//               not names said as a place or a companion ("selling in the US", "compete with Tesla")
-STACK_DEFAULTS.namevalues = false
-STACK_DEFAULTS.pairdoers = false
+//               not names said as a place, a companion or a marker ("selling in the US", "compete with Tesla",
+//               "END RESPONSE … BEGIN QUESTION")
+// On by default after the measurement (2026-12-11): paired 2026-12-08 draw, 3 rows change, judged (judge-devin, rules
+// ce7ef15a1c83) flexible 12 -> 12 of 12, normal 4 -> 7, rows 2 better / 0 worse; gold and the suite identical.
+STACK_DEFAULTS.namevalues = true
+STACK_DEFAULTS.pairdoers = true
 // 2026-12-11 meaning conservation (independent audit; docs/results/2026-12-11-meaning-conservation): fixes of meaning the
 // conversion lost with a correct syntax reading. Group switch meaning (SOP_GOAL_MEANING=on/off); a single switch overrides
 // it. All on by default: they keep what the text says, and stay on unless a judged dip shows a real new error.
