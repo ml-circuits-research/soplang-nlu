@@ -114,19 +114,62 @@ export const flexSame = (a, b) => FLEX_TYPES.some(([x, y]) => (a === x && b === 
 /** Multiset intersection size of two lists. */
 function inter(a, b) { const m = new Map(); for (const x of b) m.set(x, (m.get(x) ?? 0) + 1); let n = 0; for (const x of a) { const c = m.get(x) ?? 0; if (c) { n++; m.set(x, c - 1) } } return n }
 
-/** Matches gold goals ({alts: [described]}) and predicted goals (described) one to one by head + family. */
+/** A maximum-weight assignment of a rows x cols weight matrix (Hungarian method, O(n^2 m)); weight <= 0 = no pair.
+ * -> [[row, col]] of the pairs with a positive weight. */
+export function maxWeightPairs(weight) {
+  const n = weight.length, m = n ? weight[0].length : 0
+  if (!n || !m) return []
+  // the method minimises cost over n <= m; transpose when there are more rows than columns
+  const T = n > m, R = T ? m : n, C = T ? n : m, w = (i, j) => T ? weight[j][i] : weight[i][j]
+  let max = 0
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) max = Math.max(max, w(i, j))
+  const cost = (i, j) => max - Math.max(0, w(i, j))
+  const u = new Array(R + 1).fill(0), v = new Array(C + 1).fill(0), p = new Array(C + 1).fill(0), way = new Array(C + 1).fill(0)
+  for (let i = 1; i <= R; i++) {
+    p[0] = i
+    let j0 = 0
+    const minv = new Array(C + 1).fill(Infinity), used = new Array(C + 1).fill(false)
+    do {
+      used[j0] = true
+      const i0 = p[j0]
+      let delta = Infinity, j1 = 0
+      for (let j = 1; j <= C; j++) if (!used[j]) {
+        const cur = cost(i0 - 1, j - 1) - u[i0] - v[j]
+        if (cur < minv[j]) { minv[j] = cur; way[j] = j0 }
+        if (minv[j] < delta) { delta = minv[j]; j1 = j }
+      }
+      for (let j = 0; j <= C; j++) if (used[j]) { u[p[j]] += delta; v[j] -= delta } else minv[j] -= delta
+      j0 = j1
+    } while (p[j0] !== 0)
+    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1 } while (j0)
+  }
+  const pairs = []
+  for (let j = 1; j <= C; j++) if (p[j]) {
+    const [r, c] = T ? [j - 1, p[j] - 1] : [p[j] - 1, j - 1]
+    if (weight[r][c] > 0) pairs.push([r, c])
+  }
+  return pairs
+}
+
+/** Matches gold goals ({alts: [described]}) and predicted goals (described) one to one by head + family: a bipartite
+ * matching of maximum cardinality among the compatible pairs (the same head word and act family as the gold or one of
+ * its variants), then of maximum score (frame triples in common, an exact core counting 1000), then of the least
+ * distance in position. Before 2026-12-11 (evaluation audit M5) the pairs were taken greedily by score, which could
+ * leave a gold goal unmatched when another assignment matched both. */
 export function match(gold, pred) {
-  // every compatible pair (same head word and act family), best first by frame triples in common, then by order
-  const cand = []
+  const cand = gold.map(() => pred.map(() => null))
+  let top = 0
   gold.forEach((g, gi) => pred.forEach((p, pi) => {
     if (!p || !g.alts.some(a => a.head === p.head && a.family === p.family)) return
     const same = Math.max(...g.alts.map(a => (a.core && p.core && a.cores.has(p.core) ? 1000 : 0) + inter(p.triples, a.triples)))
-    cand.push({gi, pi, same, dist: Math.abs(gi - pi)})
+    cand[gi][pi] = {same, dist: Math.abs(gi - pi)}
+    top = Math.max(top, same)
   }))
-  cand.sort((x, y) => y.same - x.same || x.dist - y.dist)
-  const pairs = [], usedG = new Set(), usedP = new Set()
-  for (const c of cand) if (!usedG.has(c.gi) && !usedP.has(c.pi)) { pairs.push([c.gi, c.pi]); usedG.add(c.gi); usedP.add(c.pi) }
-  return pairs.sort((x, y) => x[0] - y[0])
+  // weight = cardinality first (BIG exceeds every sum of the lower parts), then score, then nearness
+  const D = gold.length + pred.length + 1, pairsMax = Math.min(gold.length, pred.length) + 1
+  const BIG = (top + 1) * D * pairsMax
+  const weight = cand.map(row => row.map(c => c ? BIG + c.same * D + (D - 1 - c.dist) : 0))
+  return maxWeightPairs(weight).sort((x, y) => x[0] - y[0])
 }
 
 const tally = () => ({turns: 0, gold: 0, pred: 0, matched: 0, missing: 0, spurious: 0, merged: 0, split: 0, invalidPred: 0, typeOk: 0, typeFlex: 0,
@@ -141,6 +184,8 @@ function afterLinking(input) {
   return out
 }
 
+// Smatch overlaps of a turn, by gold row and by the predicted circuits (2026-12-11, audit M5: keyed by the row alone, a
+// second prediction for the same row got the first one's overlap)
 const overlapCache = new WeakMap()
 function scoreTurn(row, predSops, t) {
   const gold = row.goals.map(g => ({alts: [g.main, ...g.variants].map(describe).filter(Boolean)})).filter(g => g.alts.length)
@@ -187,13 +232,14 @@ function scoreTurn(row, predSops, t) {
   if (exactAll && gold.length) t.rowsExact++
   // Smatch-style overlap (overlap.mjs) per matched goal against the gold's main circuit; unmatched goals count in the
   // denominators only (a whole long turn as one graph took minutes)
-  let o = overlapCache.get(row)
+  const byPred = overlapCache.get(row) ?? overlapCache.set(row, new Map()).get(row), predKey = JSON.stringify(predSops)
+  let o = byPred.get(predKey)
   if (!o) {
     o = {matched: 0, test: 0, gold: 0}
     for (const [gi, pi] of pairs) { const x = overlap([predSops[pi]], [row.goals[gi].main], {restarts: 1}); o.matched += x.matched; o.test += x.testTriples; o.gold += x.goldTriples }
     for (const pi of spuriousP) o.test += overlap([predSops[pi]], [predSops[pi]], {restarts: 0}).testTriples
     for (const gi of missingG) o.gold += overlap([row.goals[gi].main], [row.goals[gi].main], {restarts: 0}).goldTriples
-    overlapCache.set(row, o)
+    byPred.set(predKey, o)
   }
   t.overlapMatched += o.matched; t.overlapTest += o.test; t.overlapGold += o.gold
   return {id: row.id, kind: row.kind, gold: gold.length, pred: pred.length, matched: pairs.length, exact: exactAll}

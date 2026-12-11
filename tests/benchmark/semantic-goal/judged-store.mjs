@@ -6,8 +6,13 @@
 //   kind "reference": {kind, context, input, piece, word, decision, chosen, chosen_at, where, means, verdict, note,
 //                      judge, rules, date, run, source}
 // (`core` is computed again with goalCore; `judge` and `run` are given back by their full names.)
-// A goal is the same when (context, input, sop, rules) are equal; a reference when (context, input, decision, word,
-// piece, chosen, rules) are. A judgment already in the cache is never written again (appendJudged skips it).
+// A goal is the same when (context, input, sop, rules) are equal (goalKey); a reference when (context, input, decision,
+// word, piece, chosen, rules) are (refKey): the keys of what was judged, used by the tools that look a verdict up by
+// its goal. A judgment is the same when the judge is the same too (2026-12-11, evaluation audit M5): the key of the
+// cache (verdictKey) adds the judge's identity, `judge_pool` (what was asked: the pworker lane or endpoint and the
+// model, as local-wire-judge.mjs names it) or, for a judgment written before that field, `judge` (the engine that
+// answered). A judgment already in the cache is never written again (appendJudged skips it); another judge's judgment
+// of the same goal is written beside it. finalGoals takes the verdicts of every judge unless `judges` is given.
 // Appeal (owner's judging scheme): a goal the local judge did not accept goes once to a second judge (DeepSeek); its
 // judgment has `appeal: true`, comes after the first one, and counts: for a goal the newest judgment counts.
 import {CORE_VERSION, goalCore} from '../../../lib/semantic-goal.mjs'
@@ -17,9 +22,14 @@ import {SHARDS, appendJudgments, readCache, judgeId, judgeName, splitRun, fullRu
 export const storeDir = process.env.SEMANTIC_GOAL_JUDGED ?? SG_VERDICTS
 export const LOCAL_JUDGE = 'qwen4-35b-a3b (local llama.cpp, thinking off, temperature 0)'
 
+/** The identity of the judge of a record: what was asked (judge_pool), else the judge that answered (older records). */
+export const judgeIdentity = r => r.judge_pool ?? (r.judge ? judgeName(r.judge) : null)
 export const goalKey = r => JSON.stringify([r.context ?? '', r.input, r.sop, r.rules, ...(r.appeal ? ['appeal'] : [])])
 export const refKey = r => JSON.stringify([r.context ?? '', r.input, r.decision, r.word ?? null, r.piece, r.chosen ?? null, r.rules])
-const keyOf = r => r.kind === 'reference' ? refKey(r) : goalKey(r)
+const contentKeyOf = r => r.kind === 'reference' ? refKey(r) : goalKey(r)
+/** The key of a judgment in the cache: what was judged and by whom (judgeIdentity). */
+export const verdictKey = r => JSON.stringify([contentKeyOf(r), judgeIdentity(r)])
+const keyOf = verdictKey
 
 /** A judgment of the cache as a record (the shape the tools read). */
 const recordOf = (line, j) => {
@@ -36,13 +46,16 @@ export function readJudged({kind, inputs = null} = {}) {
   return out
 }
 
-/** Adds records to the cache (run: the run's name; its date prefix goes to `date`); a record the cache already holds is skipped. -> written count */
+/** Adds records to the cache (run: the run's name; its date prefix goes to `date`); a record the cache already holds
+ * (verdictKey: the same goal or reference judged by the same judge) is skipped. -> written count
+ * known: a Set the caller keeps across calls; it may hold verdict keys, or (tools written before 2026-12-11) goal and
+ * reference keys, which also skip a record whose goal is there, whatever judged it. */
 export function appendJudged(run, records, known = null) {
   const seen = known ?? new Set(readJudged().map(keyOf))
   const entries = []
   for (const r of records) {
     const k = keyOf(r)
-    if (seen.has(k)) continue
+    if (seen.has(k) || known && known.has(contentKeyOf(r))) continue
     seen.add(k)
     const {context, input, core, core_version, judge, run: _r, date, ...rest} = r
     const {date: d, run: short} = splitRun(r.run ?? run, date)
@@ -58,7 +71,7 @@ const safeCore = sop => { try { return goalCore(sop) } catch { return null } }
 export const coreOfRecord = r => r.core && r.core_version === CORE_VERSION ? r.core : r.sop ? safeCore(r.sop) : null
 
 /** A goal verdict of the wire judge (local-wire-judge.mjs) as a store record. */
-export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, appeal = false}) {
+export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, pool = null, appeal = false}) {
   const judged = (v.wires ?? []).filter(w => w.ok !== null)
   const complete = judged.length === (v.wires ?? []).length && v.goalOk !== null && v.goalOk !== undefined
   const wrong = (v.wires ?? []).find(w => w.ok === false)
@@ -68,16 +81,17 @@ export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, ap
   const note = accepted ? null : wrong ? `${wrong.id}: ${wrong.cause ?? 'other'}${wrong.words ? ` «${wrong.words}»` : ''}${wrong.why ? ' ' + wrong.why : ''}`
     : v.goalOk === false ? `goal ${v.goalCause ?? 'wrong'}` : 'the judge did not answer for every wire'
   return {kind: 'goal', context: v.context ?? '', input: v.input, sop: v.goal, core: safeCore(v.goal), core_version: CORE_VERSION, verdict, grade, note,
-    wires: v.wires ?? [], goal_ok: v.goalOk ?? null, goal_cause: v.goalCause ?? null, judge, rules, date, run, source, ...(appeal ? {appeal: true} : {})}
+    wires: v.wires ?? [], goal_ok: v.goalOk ?? null, goal_cause: v.goalCause ?? null, judge, ...(pool ? {judge_pool: pool} : {}), rules, date, run, source, ...(appeal ? {appeal: true} : {})}
 }
 
-/** The verdict that counts for each goal under `rules`, by context, input and core: the newest judgment (the latest
+/** The verdict that counts for each goal under `rules` (and, when given, of the `judges`), by context, input and core: the newest judgment (the latest
  * date, then the later one; an appeal comes after the first verdict). Map key = JSON [context, input, core] ->
  * {first, appeal, final}: `first` the first verdict that is no appeal, `appeal` the first appeal, `final` the newest. */
-export function finalGoals(rules, records = readJudged({kind: 'goal'})) {
+export function finalGoals(rules, records = readJudged({kind: 'goal'}), {judges = null} = {}) {
   const m = new Map()
   for (const r of records) {
-    const core = r.rules === rules ? coreOfRecord(r) : null
+    // judges (optional): a Set of judge identities (judgeIdentity) whose verdicts alone count
+    const core = r.rules === rules && (!judges || judges.has(judgeIdentity(r))) ? coreOfRecord(r) : null
     if (!core) continue
     const k = JSON.stringify([r.context ?? '', r.input, core])
     const e = m.get(k) ?? {first: null, appeal: null, all: []}
@@ -90,11 +104,11 @@ export function finalGoals(rules, records = readJudged({kind: 'goal'})) {
 }
 
 /** A reference probe (local-wire-judge.mjs refs) as a store record. */
-export function refRecord(d, {rules, date, run, source, judge = LOCAL_JUDGE}) {
+export function refRecord(d, {rules, date, run, source, judge = LOCAL_JUDGE, pool = null}) {
   return {kind: 'reference', context: d.context ?? '', input: d.input, piece: d.piece, word: d.word ?? null, decision: d.kind,
     chosen: d.chosen ?? null, chosen_at: d.at ?? null, count: d.count ?? null, where: d.where ?? null, means: d.means ?? null,
     verdict: d.right === true ? 'accepted' : d.right === false ? 'rejected' : 'incomplete', note: d.why ?? null,
-    judge, rules, date, run, source}
+    judge, ...(pool ? {judge_pool: pool} : {}), rules, date, run, source}
 }
 
 /** The store records back in the shapes the measuring tools read: wires.<tag>.jsonl and refs.<tag>.jsonl lines. */

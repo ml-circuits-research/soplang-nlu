@@ -16,8 +16,13 @@
 //        calls: WHERE (blind: what the word points to: the same sentence, another sentence of the input, an earlier
 //        message, outside the shown text, or no reference) and RIGHT (the rules' choice shown: is it the thing meant?).
 //        Record: kind "reference", `rules` = "reference-probe v1".
-// Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the prompt in $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge
-// (a cache only: a question asked before is never asked again). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
+// Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the judge's identity and the prompt in
+// $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge (a cache only: a question asked before of the same judge is never asked
+// again; key v2 since 2026-12-11, evaluation audit M5: before, the key was the prompt alone, so another model or endpoint
+// got the first one's answer). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
+// The judge's identity (JUDGE_POOL, recorded as `judge_pool` with every verdict): the endpoint (the pworker lane, e.g.
+// u/judge-devin, or host:port), the model asked and the effort; DeepSeek's name for an appeal. A goal or reference is
+// not judged again when the store holds a judgment of it by the same judge under the same rules (verdictKey).
 // Model: pworker's virtual model judge (SOP_LLM_MODEL_JUDGE; qwen4-35b-a3b restores the old behaviour), task kind
 // goal-judge or ref-judge. The judge recorded in the store is the engine that answered (header x-pworker-upstream, kept
 // with the cached answer; none = qwen): the old Qwen name for qwen, else e.g. "devin-flash (pworker, thinking off, temperature 0)".
@@ -37,7 +42,7 @@ import {localLlmUrl, localLlmHeaders} from '../local-llm-endpoint.mjs'
 import {QWEN, RETRY_STATUS, engineLabel, engineOfHeaders, mergeEngines, modelFor} from '../llm-engine.mjs'
 import {checkComplete, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../lib/goal-session.mjs'
-import {LOCAL_JUDGE, appendJudged, goalRecord, readJudged, refRecord, goalKey, refKey} from './judged-store.mjs'
+import {LOCAL_JUDGE, appendJudged, goalRecord, readJudged, refRecord, verdictKey} from './judged-store.mjs'
 import {judgeRules, REF_RULES} from './judge-rules.mjs'
 import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
@@ -57,7 +62,7 @@ const maxUsd = Number(named['max-usd'] ?? 5), spent = {calls: 0, input: 0, cache
 
 /** One DeepSeek call through Vibe, asynchronous; the answer is cached like the local ones (key prefix "deepseek"). */
 async function askDeepSeek(prompt) {
-  const file = join(cacheDir, createHash('sha256').update('deepseek v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
+  const file = join(cacheDir, createHash('sha256').update(`deepseek v2 ${DEEPSEEK_MODEL}\n` + prompt).digest('hex').slice(0, 24) + '.json')
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).content
   if (spent.usd >= maxUsd) { spent.stoppedByCap++; return null }
   const dir = join(cacheDir, '.vibe-' + process.pid + '-' + createHash('sha256').update(prompt).digest('hex').slice(0, 12))
@@ -91,12 +96,16 @@ async function askDeepSeek(prompt) {
 // The effort is part of the cache key and of the judge's name in the store when it is not none.
 const EFFORT = process.env.SOP_LLM_EFFORT || 'none', TOKENS_EXTRA = Number(process.env.SOP_LLM_TOKENS_EXTRA ?? 0)
 const effortLabel = label => EFFORT === 'none' ? label : label.replace('thinking off', `effort ${EFFORT}`)
+// The identity of the judge asked (2026-12-11): the endpoint without scheme (a pworker lane: host/u/<lane>), the model
+// asked and the effort; for an appeal, DeepSeek's name.
+const endpointOf = u => u.replace(/^\w+:\/\//u, '').replace(/\/v1\/chat\/completions$/u, '')
+const JUDGE_POOL = DEEPSEEK ? DEEPSEEK_JUDGE : `${endpointOf(url)} model=${modelFor('judge')}${EFFORT === 'none' ? '' : ' effort=' + EFFORT}`
 // One judge call: {content, engine} or null. engine: the engine that answered (pworker's x-pworker-upstream, llm-engine.mjs;
 // no header = the llama server = qwen), kept with the cached answer (an old cache entry without it was Qwen's).
 // kind: the x-pworker-task-kind (goal-judge, ref-judge); the model asked is the judge's virtual model (llm-engine.mjs
 // modelFor('judge'): SOP_LLM_MODEL_JUDGE, default judge; qwen4-35b-a3b restores the old behaviour).
 async function ask(prompt, maxTokens = 1200, kind = 'goal-judge') {
-  const file = join(cacheDir, createHash('sha256').update((EFFORT === 'none' ? '' : `effort ${EFFORT}\n`) + 'v1\n' + prompt).digest('hex').slice(0, 24) + '.json')
+  const file = join(cacheDir, createHash('sha256').update(`v2\n${JUDGE_POOL}\n` + prompt).digest('hex').slice(0, 24) + '.json')
   if (existsSync(file)) { const c = JSON.parse(readFileSync(file, 'utf8')); return {content: c.content, engine: mergeEngines(c.engine ?? QWEN), split: c.split ?? []} }
   for (let attempt = 1; attempt <= 3; attempt++) {
     const body = {model: modelFor('judge'), messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: EFFORT, max_tokens: maxTokens + TOKENS_EXTRA}
@@ -222,16 +231,16 @@ const source = named.source ?? 'goal-rules ' + (inFile.match(/baseline\.([^/]+)\
 if (!run) throw new Error('Give the run: the name of the store file (webmeet-dataset/semantic-goal/verdicts/ (run <run>)).')
 
 if (mode === 'wires') {
-  // A goal judged once under the same rules (same context, input and circuit) is not judged again, whatever wrote it.
-  const stored = new Set(readJudged({kind: 'goal'}).map(goalKey))
-  const meta = {rules: RULES_NAME, date, run, source, ...(DEEPSEEK ? {judge: DEEPSEEK_JUDGE, appeal: true} : {})}
+  // A goal judged once by this judge under the same rules (same context, input and circuit) is not judged again.
+  const stored = new Set(readJudged({kind: 'goal'}).map(verdictKey))
+  const meta = {rules: RULES_NAME, date, run, source, pool: JUDGE_POOL, ...(DEEPSEEK ? {judge: DEEPSEEK_JUDGE, appeal: true} : {})}
   const calls = []
   let reused = 0
   rows.forEach((row, r) => {
     if (only && !only.has(r)) return
     const todo = []
     for (const goal of [...new Set(row.goals)]) {
-      if (stored.has(goalKey({context: row.context, input: row.input, sop: goal, rules: RULES_NAME, appeal: DEEPSEEK}))) { reused++; continue }
+      if (stored.has(verdictKey({kind: 'goal', context: row.context, input: row.input, sop: goal, rules: RULES_NAME, judge_pool: JUDGE_POOL, appeal: DEEPSEEK}))) { reused++; continue }
       let wires
       try { wires = parseGoalCircuit(goal) } catch { wires = [] }
       const ids = ownIds(wires)
@@ -308,8 +317,8 @@ RIGHT no | <at most 12 words: what it really means>
 if (mode === 'refs') {
   const items = []
   rows.forEach((row, r) => { if (!only || only.has(r)) for (const d of row.decisions ?? []) if (KINDS.has(d.kind) && !(d.kind === 'fragment' && !d.count) && d.piece && row.pieces?.includes(d.piece)) items.push({row, d}) })
-  const stored = new Set(readJudged({kind: 'reference'}).map(refKey)), meta = {rules: REF_RULES, date, run, source}
-  const todo = items.filter(({row, d}) => !stored.has(refKey({context: row.context, input: row.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_RULES})))
+  const stored = new Set(readJudged({kind: 'reference'}).map(verdictKey)), meta = {rules: REF_RULES, date, run, source, pool: JUDGE_POOL}
+  const todo = items.filter(({row, d}) => !stored.has(verdictKey({kind: 'reference', context: row.context, input: row.input, decision: d.kind, word: d.word ?? null, piece: d.piece, chosen: d.chosen ?? null, rules: REF_RULES, judge_pool: JUDGE_POOL})))
   let n = 0
   await pool(todo, async ({row, d}) => {
     const [wa, ra] = [await ask(wherePrompt(row, d), 200, 'ref-judge'), await ask(rightPrompt(row, d), 200, 'ref-judge')]
