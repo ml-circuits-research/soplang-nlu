@@ -96,6 +96,8 @@ export function refOptions(memory, ref, candidates) {
     add('chain', !!c.chain)
     add('kind', n?.kind ?? (m.group ? 'group' : '?'))
     // a group: whether every member is a name or a person ("Mira and Theo"), or a mix of things
+    // a group said as one coordinated phrase ("Mira and Theo packed") or the registry's pair of two persons said apart
+    if (m.group) add('gsource', m.pair ? 'pair' : 'coord')
     if (m.group) add('gmembers', m.group.every(v => v.node?.names?.length || v.atom === 'user' || v.atom === 'assistant') ? 'names' : m.group.every(v => v.node?.personEvidence || v.node?.personLike) ? 'persons' : 'mixed')
     if (n?.kind === 'ref') add('cword', (n.word ?? '?').toLowerCase())
     if (n?.kind === 'thing') {
@@ -146,13 +148,28 @@ export function scoreOptions(options, weights) {
  * The scorer's choice: {c} (a candidate) or {out: true}, or undefined to keep the rules' decision (no model, or a
  * margin below SOP_GOAL_REFSCORE_MIN).
  */
+/** The options the scorer may take (SOP_GOAL_REFSCORE_SCOPE). 'level' (default): only the options at the level of the
+ * rules' choice (the scorer orders what the rules left tied by weight, never overrides an exclusion or a demotion), and
+ * "outside the text" only when no option fits (level 0). 'all': every option. Options are {features} (lvl=N among them,
+ * the last one is "outside the text"); rulesAt is the index of the rules' choice. */
+export function allowedOptions(options, rulesAt, scope = process.env.SOP_GOAL_REFSCORE_SCOPE ?? 'level') {
+  const n = options.length, out = n - 1
+  if (scope === 'all') return options.map((_, i) => i)
+  const lvl = o => Number((o.features.find(f => f.startsWith('lvl=')) ?? 'lvl=0').slice(4))
+  const fits = options.slice(0, out).some(o => lvl(o) === 0)
+  if (rulesAt === out) return fits ? [out] : options.map((_, i) => i)
+  const at = lvl(options[rulesAt])
+  return options.map((o, i) => i).filter(i => i === out ? !fits : lvl(options[i]) === at)
+}
+
 export function chooseReference(memory, ref, candidates) {
   const weights = loadModel()?.weights
   if (!weights) return undefined
   const {options, pick} = refOptions(memory, ref, candidates)
   const p = scoreOptions(options, weights)
-  const best = p.indexOf(Math.max(...p))
   const rulesAt = pick ? options.findIndex(o => o.c === pick) : options.length - 1
+  const allowed = allowedOptions(options, rulesAt)
+  const best = allowed.reduce((b, i) => p[i] > p[b] ? i : b, allowed[0])
   const stats = memory.stats.refscore ??= {kept: 0, changed: 0, unsure: 0}
   if (best === rulesAt) { stats.kept++; return undefined }
   if (p[best] - p[rulesAt] < Number(process.env.SOP_GOAL_REFSCORE_MIN ?? 0)) { stats.unsure++; return undefined }

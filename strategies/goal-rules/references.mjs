@@ -317,7 +317,7 @@ function bindPronoun(memory, ref) {
       if (persons.length === 2) break
     }
     if (persons.length === 2) candidates.push({label: persons.map(v => describe(v.node)).reverse().join('+'), weight: ROLE.subject,
-      value: {group: persons.reverse(), part: ref.part, turn: ref.turn, number: 'plural'}, person: true})
+      value: {group: persons.reverse(), part: ref.part, turn: ref.turn, number: 'plural', pair: true}, person: true})
   }
   // Fix 6: "he", "she" prefer persons (names, the user's or the addressee's people, persons said before); rules may
   // not name person nouns ("the villain ... he"). 2026-12-08: a doer with no sign of a person is no longer removed
