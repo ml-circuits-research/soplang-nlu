@@ -216,6 +216,22 @@ Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL3.map(b => [b, true])))
 //              identity=asked`) instead of a bare `asked` that lost the noun; a noun that only names the role ("what
 //              time", "which place") keeps `asked`
 STACK_DEFAULTS.askedwire = true
+// 2026-12-11 role errors (docs/results/2026-12-10-external-fails, section "role errors"): the three most common classes of
+// the judge's role verdicts. Group switch roles (SOP_GOAL_ROLES=on/off); a single switch overrides it. Off until measured.
+//   hearer      the one person after a verb of telling, giving or showing (verbs.sop hearer=yes: "I can tell you that
+//               …", "tell me about X", "send them") is the recipient, not the theme
+//   timespan    a thing the time class reads as a time ("the end of the lease", "seconds", "a week", "the life of the
+//               vehicle") after at/in/within/over/during/for/after/before/until is time, not location; "in terms of" is
+//               the topic (linking.sop row, read whole)
+//   fillerwords "etc", "and so on" are dropped; an intensifier kept as a describing word or manner ("truly",
+//               "indeed", "especially") is emphasis=strong on the wire, never a property
+export const ROLES_SW = ['hearer', 'timespan', 'fillerwords']
+// Defaults after the measurement (2026-12-11, results page): hearer and timespan on (paired draw, judged accepted among the
+// differing goals, flexible 28 -> 29 of 31 and 26 -> 28 of 29-30, normal 12 -> 13 and 12 -> 14, rows 1/1 and 2/1 flexible,
+// 1/0 and 2/0 normal; gold identical; controls hold); fillerwords stays off (flexible 46 -> 43 of 51, rows 1/2: "etc" and
+// "truly" are fine, but the intensifier rows changed wires the judge then rejected).
+STACK_DEFAULTS.hearer = true
+STACK_DEFAULTS.timespan = true
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -247,6 +263,9 @@ export function stackOn(name) {
   if (EXTFAIL3.includes(name) && process.env.SOP_GOAL_EXTFAIL3 === 'on') return true
   if (EXTFAIL3.includes(name) && process.env.SOP_GOAL_EXTFAIL3 === 'off') return false
   if (EXTFAIL3.includes(name)) return STACK_DEFAULTS[name]
+  if (ROLES_SW.includes(name) && process.env.SOP_GOAL_ROLES === 'on') return true
+  if (ROLES_SW.includes(name) && process.env.SOP_GOAL_ROLES === 'off') return false
+  if (ROLES_SW.includes(name)) return STACK_DEFAULTS[name] ?? false
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false

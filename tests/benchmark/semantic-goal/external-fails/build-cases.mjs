@@ -233,7 +233,8 @@ const NOT_OURS = {'fail-proposal/downstream.md': 'not ours: goal-to-tool and cli
   'fail-proposal/missing-data.md': 'not ours: knowledge ingestion and source owners (missing data)',
   'fail-proposal/planning-hypotheses.md': 'not ours: downstream planning and investigation with a correct goal (goal-to-tool)',
   'fail-proposal/opaque-query-obligations.md': 'not ours: downstream planning proposal (query obligations of the planner)',
-  'fail-proposal/planner-iteration-handoff.md': 'not ours: downstream planning proposal (planner iteration handoff)'}
+  'fail-proposal/planner-iteration-handoff.md': 'not ours: downstream planning proposal (planner iteration handoff)',
+  'fail-proposal/source-contract-evidence-gaps.md': 'not ours: downstream source contracts and planning (the file says it is not a semantic-goal error)'}
 const files = ['fails', 'fail-proposal'].flatMap(dir => readdirSync(join(DEMO, dir)).sort().map(f => `${dir}/${f}`))
 const used = [...new Set(cases.map(c => c.source.file).filter(f => f.startsWith(D)))].sort()
 const caseIds = rel => cases.filter(c => c.source.file === rel || c.source.via === rel || rel === 'fail-proposal/syntax.md' && c.syntaxChecks?.length ||

@@ -366,3 +366,22 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) and the
 [results index](../results/README.md).
+
+## 2026-12-11 Role errors: hearer, timespan, fillerwords
+
+- **Why:** the judge's most common cause of rejection on the paired 2026-12-08 draw is a wrong role (304 of 1,428 goals).
+  Three general classes, each behind its own switch (group `roles`, `SOP_GOAL_ROLES`).
+- **What:** `hearer`: the one person after a verb of telling, giving or showing (`verbs.sop hearer=yes`) is the
+  recipient, not the theme ("tell me about X", "I can tell you that ..."). `timespan`: "over" + a time is a duration;
+  "in terms of X" is a topic (read whole from `linking.sop`, also when the syntax splits it into "in", "terms", "of").
+  `fillerwords`: "etc", "and so on" dropped; "truly", "indeed", "genuinely" become `emphasis=strong`.
+  Dropped on purpose: nothing else. "especially" was left out (it is focus, not emphasis; the schema has no key for it).
+- **How:** the external-fails suite, gold, dev-a/dev-b (changed goals read), the paired draw read only and the
+  differing goals judged (pworker job `roles-errors-paired-judge`, judge-devin, rules ce7ef15a1c83). 15 authored
+  contrasts added.
+- **Result:** gold identical for each. Judged accepted among differing goals, flexible / normal, off to on: hearer
+  28 to 29 / 12 to 13 of 31; timespan 26 to 28 / 12 to 14 of 29-30; fillerwords 46 to 43 / 22 to 21 of 51 (rows 1/2).
+  dev: hearer 9 rows, all right; timespan 4 rows (3 right); fillerwords 7 rows, "etc" right, one list case still
+  keeps "etc" as a property. Suite 67 of 99, controls 14 of 14.
+- **Decision:** hearer and timespan on; fillerwords off. Open: "within an hour" still reads as a place in one case
+  (the time class is below its threshold).

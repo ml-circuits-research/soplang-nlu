@@ -529,8 +529,14 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
   const assigned = assignedTask(info)
   if (assigned) return assigned
   if (verb.lemma === 'be' && !auxRows.some(r => one(r, 'chain') !== 'be' && one(r, 'chain') !== 'do' && one(r, 'chain') !== 'modal') && (complements.length || modifiers.length || repaired.length || subjectHead === 'there')) {
+    // fillerwords (2026-12-11): an intensifier before the described word ("was truly transformative") is emphasis, not the thing described
+    let emph = null
+    if (stackOn('fillerwords') && info.modifiers.length > 1) {
+      const row = info.modifiers.map(m => emphasisRow(lower(m.text))).find(Boolean)
+      if (row) { emph = row; info.modifiers = info.modifiers.filter(m => !emphasisRow(lower(m.text))) }
+    }
     const collapsed = copula(info)
-    if (collapsed) return collapsed
+    if (collapsed) { if (emph && collapsed.node) putNuance(collapsed.node, emph); return collapsed }
   }
   return event(info)
 }
@@ -734,7 +740,9 @@ function event(info) {
   })
   const personComplement = compValues.length === 1 && compValues[0].values.every(isPerson)
   compValues.forEach(({values}, i) => {
-    const role = compValues.length >= 2 && i === 0 ? 'recipient' : compValues.length === 1 && clauseThemes.length && personComplement ? 'recipient' : 'theme'
+    // hearer (2026-12-11): the one person after a verb of telling, giving or showing (verbs.sop hearer=yes) is its recipient
+    const hearer = stackOn('hearer') && compValues.length === 1 && personComplement && one(tables.verbs.get(verb.lemma) ?? {attrs: {}}, 'hearer') === 'yes'
+    const role = compValues.length >= 2 && i === 0 ? 'recipient' : compValues.length === 1 && (clauseThemes.length || hearer) && personComplement ? 'recipient' : 'theme'
     for (const v of values) put(n, role, v)
   })
   // A describing word after the thing ("make the stairs red"): the state the thing is brought to.
@@ -830,6 +838,7 @@ const NUANCE = ['focus', 'certainty', 'emphasis', 'attitude']
 /** The degree a degree word gives (words.sop, degree=V: "very" high, "slightly" low, "too" excess), or null. */
 const degreeValue = w => wordRows(w).map(r => one(r, 'degree')).find(Boolean) ?? null
 const nuanceRow = w => wordRows(w).find(r => NUANCE.some(k => one(r, k)))
+const emphasisRow = w => tables.sequences.find(r => one(r, 'switch') === 'fillerwords' && one(r, 'emphasis') && r.words.length === 1 && r.words[0] === w)
 function putNuance(n, row) {
   for (const k of NUANCE) if (one(row, k) && !has(n, k)) put(n, k, {atom: one(row, k)})
 }
@@ -844,6 +853,9 @@ function soFarIsTime(info, last) {
   return !next || !(tables.linking.has(next) || isClass(next, 'particle'))
 }
 
+/** fillerwords (2026-12-11): a conjunct that is only a trailer of sequences.sop ("etc", "and so on"; mark=silent, switch=fillerwords). */
+const trailerConjunct = w => !!w && w.type === 'syntax.nominal' && stackOn('fillerwords') && !vals(w, 'dependent').length &&
+  tables.sequences.some(r => one(r, 'switch') === 'fillerwords' && silentMark(r) && r.words.length === 1 && r.words[0] === lower((val(w, 'head') ?? '').replace(/\.$/u, '')))
 function modifiersOf(info, n) {
   const {ctx, mood} = info
   const mods = info.modifiers
@@ -1070,6 +1082,13 @@ function relation(info, n, r) {
   const targetId = r.repaired ? r.repaired.to : refs(r, 'to')[0]
   const target = ctx.byId.get(targetId)
   if (!target) return
+  // timespan (2026-12-11): a fixed expression of linking.sop said as a linking word, a bare noun and "of" ("in terms of X")
+  // is read whole, as the row's word, with what follows "of"
+  if (!r.repaired && marker && stackOn('timespan') && target.type === 'syntax.nominal' && !vals(target, 'dependent').length) {
+    const ofRel = (ctx.relsFrom.get(target.id) ?? []).find(x => lower(vals(x, 'marker').join(' ')) === 'of' && !ctx.absorbed?.has(x.id))
+    const whole = lower(`${marker} ${val(target, 'head') ?? ''} of`)
+    if (ofRel && tables.linking.has(whole)) { (ctx.absorbed ??= new Set()).add(ofRel.id); count(ctx.memory, 'fixedLinkingWords'); return relation(info, n, {repaired: {marker: whole, to: refs(ofRel, 'to')[0]}}) }
+  }
   if (!r.repaired && ctx.scope.has(ctx.first.get(r.id) ?? -1)) return   // "From now on": the run becomes nothing
   // "For instance", "for example", "in fact": a run of sequences.sop marked silent, read as a linking word and a
   // one-word nominal, becomes nothing (it is no beneficiary or location).
@@ -1474,7 +1493,7 @@ function convertArgOnce(ctx, id, role, owner, info) {
   if (!wire) return []
   if (wire.type === 'syntax.coordination') {
     const conjunction = lower(vals(wire, 'conjunction')[0])
-    const parts = refs(wire, 'conjunct').flatMap(c => convertArg(ctx, c, role, owner, info))
+    const parts = refs(wire, 'conjunct').filter(c => !trailerConjunct(ctx.byId.get(c))).flatMap(c => convertArg(ctx, c, role, owner, info))
     // arithop: "12 plus 37" read as a coordination: the operation
     const operation = stackOn('arithop') && operationOf(conjunction)
     if (operation && parts.length >= 2 && parts.every(isOperand)) return [{node: operationNode(ctx, operation, parts, id)}]
@@ -1815,6 +1834,7 @@ function nominal(ctx, wire, role, owner, info) {
       if (value) { put(n, one(seq.row, 'key'), {num: value.value}); i += seq.row.words.length; n.sign ??= 'new'; continue }
     }
     if (seq && one(seq.row, 'mark')) { i += seq.row.words.length - 1; continue }
+    if (seq && one(seq.row, 'switch') === 'fillerwords' && one(seq.row, 'emphasis') && stackOn('fillerwords')) { putNuance(n, seq.row); i += seq.row.words.length - 1; continue }
     const article = rowOf(w, 'article')
     // "the saga The Quantum Thief": a capitalised article inside the text opens the name.
     if (article && capitalised(d.text) && d.first > 0 && i === 0 && (multiName || n.names.length || capitalised(head)) && deps.slice(1).every(x => capitalised(x.text))) { titleArticle = d.text; continue }
