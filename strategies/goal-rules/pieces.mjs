@@ -8,7 +8,10 @@
 //   a long block (40 words or more) next to a short instruction that says "this", "it", "these", "the following",
 //   "below" or "above".
 // The rule is meant to be flexible and will sometimes be wrong (see the page).
+// With the switch ownlists (2026-12-11, settled case 39) the user's own lists and rules after a colon or a lead are not
+// attachments: they are read item by item (ownContent below).
 import {readerInput, wordsOf} from '../../lib/syntax.mjs'
+import {grammarWord, isVerbLemma, knownLemma, nounBase, usageOf, verbBase} from '../../lib/goal-words.mjs'
 import {stackOn} from './switches.mjs'
 
 const POINTING = new Set(['following', 'below', 'above', 'this', 'these', 'it', 'them', 'that', 'those'])
@@ -125,6 +128,8 @@ const unquote = text => text.trim().replace(/^(?:"([\s\S]*)"|“([\s\S]*)”|'([
 export function piecesOf(text) {
   if (stackOn('segmaterial')) text = dedent(text)
   if (stackOn('typemarker')) text = isolateMarkers(text)
+  afterMaterial = false
+  roleGiven = stackOn('ownlists') && ROLE.test(sentencesOf(text)[0] ?? '')
   return markHeadings(text, examples(labels(cutPieces(text)), text))
 }
 /** typemarker (2026-12-09, docs/results/2026-12-09-goal-types): a marker in capitals between separator marks
@@ -193,9 +198,13 @@ function cutPieces(text) {
     if (closing) return [{text: text.slice(0, closing).trim(), attachment: true, cue: 'before an instruction'}, ...blockPieces(text.slice(closing))]
   }
   if (!material) return blockPieces(text)
-  const {cut, start, end, cue} = material
-  return [...blockPieces(text.slice(0, cut)), {text: text.slice(start, end).trim(), attachment: true, cue},
-    ...cutPieces(text.slice(end))]
+  const {cut, start, end, cue, lead} = material
+  // ownlists: after a lead, the user's own instructions or rules are read item by item, not handed over
+  const before = blockPieces(text.slice(0, cut))
+  if (cue === 'lead' && ownContent(lead, text.slice(start, end))) return [...before, ...ownPieces(text.slice(start, end)), ...cutPieces(text.slice(end))]
+  // a lead that hands material over to be worked on: the lists and rules later in the message belong to that material
+  if (cue === 'lead' && stackOn('ownlists') && editLead(lead)) afterMaterial = true
+  return [...before, {text: text.slice(start, end).trim(), attachment: true, cue}, ...cutPieces(text.slice(end))]
 }
 
 // ---- headings and labels (fix 4). A piece of at most HEADING words with no closing punctuation that stands before a
@@ -205,7 +214,7 @@ const HEADING = 5
 function markHeadings(text, pieces) {
   let from = 0
   return pieces.map(piece => {
-    if (piece.attachment) return piece
+    if (piece.attachment || piece.own) return piece
     if (stackOn('typemarker') && isMarker(piece.text)) return {...piece, heading: true, marker: true}
     const at = text.indexOf(piece.text, from)
     if (at < 0) return piece
@@ -303,7 +312,8 @@ function materialOf(text) {
     // The colon that ends the lead is a mark of the cut, not a word of the lead.
     const lineColon = colonAtEnd ? line.start + line.text.lastIndexOf(':') : null
     const cut = text[start - 1] === ':' ? start - 1 : start === line.end && lineColon !== null ? lineColon : start
-    return {cut, start, end, cue: SEPARATOR.test(line.text) ? 'separator' : 'lead'}
+    const lead = inLine && start === line.start + colon.index + 1 ? line.text.slice(0, colon.index) : line.text
+    return {cut, start, end, cue: SEPARATOR.test(line.text) ? 'separator' : 'lead', lead}
   }
   return null
 }
@@ -318,7 +328,10 @@ function blockPieces(text) {
     else if (looksLikeCode(block.text)) block.cue = 'code'
     else if (stackOn('segmaterial') && codeBlock(block.text)) block.cue = 'code'
     else if (quotedWhole(block.text) && wordsIn(block.text).length >= 6) block.cue = 'quotation'
-    else if (isList(block.text) && i > 0 && /:\s*$/u.test(blocks[i - 1].text)) block.cue = 'list after a colon'
+    else if (isList(block.text) && i > 0 && /:\s*$/u.test(blocks[i - 1].text)) {
+      if (ownContent(blocks[i - 1].text, block.text)) block.own = true
+      else block.cue = 'list after a colon'
+    }
   })
   blocks.forEach((block, i) => {
     if (block.cue || wordsIn(block.text).length < LONG) return
@@ -328,12 +341,15 @@ function blockPieces(text) {
     // before it; one whose words ask to comply ("follow these guidelines:") introduces rules, not material
     const seg = stackOn('segmaterial'), pointsHere = (b, after) => !seg || !(after && /:\s*$/u.test(b.text)) && !wordsIn(b.text).some(w => COMPLY.has(w))
     const near = [[blocks[i - 1], false], [blocks[i + 1], true]].filter(([b, after]) => b && !b.cue && pointsHere(b, after)).map(([b]) => b)
-    if (near.some(b => wordsIn(b.text).length <= SHORT && wordsIn(b.text).some(w => POINTING.has(w)))) block.cue = 'long block next to an instruction'
+    const leads = near.filter(b => wordsIn(b.text).length <= SHORT && wordsIn(b.text).some(w => POINTING.has(w)))
+    if (leads.length && ownContent(leads.map(b => b.text).join('\n'), block.text)) block.own = true
+    else if (leads.length) block.cue = 'long block next to an instruction'
   })
   const pieces = []
   if (stackOn('segmaterial')) joinCode(blocks)
   for (const block of blocks) {
     if (block.cue) { pieces.push({text: block.cue === 'quotation' ? unquote(block.text) : block.text, attachment: true, cue: block.cue}); continue }
+    if (block.own) { pieces.push(...ownPieces(block.text)); continue }
     // A long quotation inside the block (QUOTED words or more): the words around it are read, the quotation is handed over.
     const quote = /(?:"([^"]+)"|“([^”]+)”)/u.exec(block.text)
     const inner = quote && (quote[1] ?? quote[2])
@@ -356,7 +372,9 @@ function colonPieces(text) {
   return out
 }
 function splitAtColon(text) {
-  const colon = stackOn('segmaterial') ? colonIn(text, true) : /:(?=\s|$)/u.exec(text)
+  // ownlists: a colon inside a quotation ("a guide on “Day 5: Enjoy …”") introduces nothing
+  const masked = stackOn('ownlists') ? maskQuotes(text) : text
+  const colon = stackOn('segmaterial') ? colonIn(masked, true) : /:(?=\s|$)/u.exec(masked)
   if (!colon) return [sentencesOf(text).map(s => ({text: s}))]
   const before = text.slice(0, colon.index), after = text.slice(colon.index + 1).trim()
   // Only the last sentence before the colon introduces what follows.
@@ -369,5 +387,234 @@ function splitAtColon(text) {
   if (!after || !leadWords.length || !afterWords.length || !(forward || long) || leadWords.length > SHORT && !forward) {
     return [sentencesOf(text).map(s => ({text: s}))]
   }
+  if (ownContent(earlier.slice(-3).join(' '), after)) return [earlier.map(s => ({text: s})), ownPieces(after)]
   return [earlier.map(s => ({text: s})), [{text: quotedWhole(after) ? unquote(after) : after, attachment: true, cue: 'colon'}]]
+}
+
+
+// ---- the user's own content (switch ownlists, 2026-12-11; form.md settled case 39). Text the user writes to say what
+// they want (a numbered list of instructions, rules for the assistant, a specification) is the user's own content: each
+// item or rule is read as a piece of its own. Text given to be processed (to improve, translate, summarise, check, or
+// quoted or pasted) is material and stays one attachment (settled cases 8 and 25). The cues are layout, function words
+// and common verbs, never nouns:
+//   material: the lead (the words before the colon or the line that points forward) holds a verb that works on a given
+//     text (PROCESS: "improve", "translate", "summarize", "check", "rewrite", "what does this mean") and does not say
+//     "as follows"; or the lead asks a question with a question word ("which of these …:"); or the block is quoted,
+//     fenced or code;
+//   own content: otherwise, when at least half of the block's items (list items with their markers dropped, lines,
+//     sentences) speak to the assistant: an imperative (the first word a verb used mostly as a verb, or a verb before a
+//     determiner or a particle: "Center the …"), a rule ("You are …", "Your …", "Always …", "Never …", "Only …",
+//     "Don't …", "No …", a sentence with "must", "should" or "shall"), or a question;
+//   a list whose items are only noun phrases ("1. Apples 2. Pears") is no goal of its own: it stays one attachment, a
+//     theme of the request before the colon.
+const PROCESS = new Set([...EDIT, 'clean', 'tidy', 'choose', 'pick', 'select', 'review', 'evaluate', 'assess', 'grade', 'classify', 'categorize', 'categorise', 'extract', 'convert',
+  'reformat', 'interpret', 'mean', 'critique', 'debug', 'refactor', 'optimize', 'optimise', 'respond', 'reply', 'compare', 'parse',
+  'transcribe', 'transform', 'restate', 'grammar-check'])
+const WH = new Set(['what', 'which', 'who', 'whom', 'whose', 'why', 'how', 'where', 'when', 'whether'])
+const ITEM_OPENERS = new Set(['please', 'also', 'then', 'and', 'now', 'just', 'kindly', 'first', 'next', 'finally', 'lastly',
+  'additionally', 'so', 'but', 'or', 'pls', 'plz', 'firstly', 'secondly', 'thirdly'])
+const RULE_OPENERS = new Set(['always', 'never', 'only', 'let'])
+// "you"/"your" with a present or future verb is a rule to the assistant ("You are a tutor", "Your role is to …", "You will
+// answer …"); in the past it is a story ("Your right-hand man was …")
+const HEARER = new Set(['you', 'your', 'yourself'])
+const NOW_VERBS = new Set(['are', 'is', 'will', "'ll", "'re", 'can', 'need', 'have', 'should', 'must', 'shall', 'may'])
+const PAST_VERBS = new Set(['was', 'were', 'had', 'did'])
+const TITLE_SMALL = new Set(['and', 'the', 'for', 'with', 'from', 'nor', 'but', 'into', 'onto', 'over', 'than', 'via'])
+const RULE_MODALS = new Set(['must', 'should', 'shall'])
+// what may follow an imperative verb: a determiner, a pronoun, a particle or a linking word
+const AFTER_VERB = new Set(['the', 'a', 'an', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'its', 'our', 'their',
+  'it', 'them', 'me', 'us', 'him', 'all', 'every', 'each', 'some', 'any', 'no', 'more', 'less', 'up', 'out', 'down', 'off',
+  'in', 'on', 'to', 'with', 'for', 'about', 'into', 'over', 'back', 'away', 'as', 'at', 'from', 'what', 'how', 'why', 'if', 'whether', 'only', 'not'])
+const LIST_MARK = /^\s*(?:[-*•–]|\(?\d{1,2}[.)]|\(?[a-zA-Z][)]|[a-z][.])\s+/u
+// The sentences of the lead that may say what the block is: its last sentence, and those that point forward ("what does
+// it mean the following message? they can …? I hope …"). A lead before a colon inside a block is its last three sentences.
+const POINTS_ON = new Set(['following', 'follows', 'below', 'this', 'these', 'here', 'above'])
+const leadSentences = lead => { const ss = sentencesOf(lead); return ss.filter((x, i) => i === ss.length - 1 || wordsIn(x).some(w => POINTS_ON.has(w))) }
+/** The lead points at material to work on: a verb of processing (not "as follows"), "make" with a degree ("make it
+ * shorter and more effective"), a text presented ("here is", "below is"), "of" + a pointing word, or a question word. */
+const materialLead = lead => leadSentences(lead).some(materialSentence)
+function materialSentence(lead) {
+  const words = wordsIn(lead)
+  if (words.includes('follows') || words.some(w => COMPLY.has(w))) return false
+  if (words.some(w => PROCESS.has(w) || PROCESS.has(verbBase(w).lemma))) return true
+  if (words.some(w => verbBase(w).lemma === 'make') && words.some(w => DEGREE.has(w))) return true
+  if (keepsAs(words)) return true
+  // "based on this/these …": the text is a source to work from
+  if (/\bbased?\s+(?:up)?on\s+(?:the\s+following|this|these|that|those)\b/iu.test(lead)) return true
+  // a lead in another language ("oversett til norsk:", "请协助修改英文文法:") says what to do with the text after it
+  if (foreign(lead)) return true
+  // a lead that ends with a linking word ("along the lines of:", "like:"): the block is its object, an example
+  if (['of', 'like', 'as'].includes(words.at(-1))) return true
+  if (words.includes('here') || words.includes('re') || /\b(?:below|above)\s+(?:is|are)\b/iu.test(lead)) return true
+  // a text the speaker got or hands over: "I am getting this error", "I received the following", "I will give you …"
+  const speaker = words.some(w => w === 'i' || w === 'we')
+  if (speaker && words.some(w => POINTS_ON.has(w)) && words.some(w => GOT.has(verbBase(w).lemma))) return true
+  if (speaker && words.some((w, k) => HAND.has(verbBase(w).lemma) && words[k + 1] === 'you')) return true
+  // the pointing words as the complement of a noun ("a summary of the following", "the meaning of these"): the text is
+  // what that noun is made from; not after a quantifier ("all of the following", "one of these")
+  const of = /([\p{L}\d]+)\s+of\s+(?:the\s+following|this|these|that|those)\b/iu.exec(lead)
+  if (of && !QUANT.has(of[1].toLowerCase()) && !/^\d+$/u.test(of[1])) return true
+  // the pointing words as the object of a verb that writes out ("write in code the following article", "write this
+  // as a poem"): the text is handed over to be written out again; not through a linking word ("with the following
+  // plot") and not "make" ("make these changes")
+  const at = words.findIndex(w => POINTS_ON.has(w) && w !== 'follows' && w !== 'here')
+  if (at > 0 && !LINKING_BEFORE.has(words[at - 1]) && !(words[at - 1] === 'the' && LINKING_BEFORE.has(words[at - 2])) &&
+    words.slice(0, at).some(w => CREATE.has(w) && w !== 'make' && w !== 'plan')) return true
+  const first = words.find(w => !ITEM_OPENERS.has(w))
+  return WH.has(first)
+}
+const DEGREE = new Set(['more', 'less', 'better', 'worse'])
+// "make this concise", "keep it casual": a verb of making or keeping, a pointing word, a describing word (mostly an
+// adjective in the lexicon): the text pointed at is to be edited
+const keepsAs = words => words.some((w, k) => ['make', 'keep', 'get', 'turn'].includes(verbBase(w).lemma) && ['this', 'these', 'it', 'that'].includes(words[k + 1]) &&
+  words[k + 2] && (usageOf(words[k + 2]).adjective ?? 0) > (usageOf(words[k + 2]).noun ?? 0))
+/** A lead with words but few English ones (a lexicon lemma, a grammar word or a regular form of one). */
+function foreign(lead) {
+  const last = sentencesOf(lead).at(-1) ?? lead
+  if (!/\S/u.test(last)) return false
+  const words = wordsOf(last).map(w => w.text.toLowerCase()).filter(w => /\p{L}/u.test(w))
+  if (!words.length) return /[^\p{P}\p{S}\s\d]/u.test(last)
+  const known = words.filter(w => /^[a-z'’-]+$/u.test(w) && (knownLemma(w) || grammarWord(w) || verbBase(w).verified || nounBase(w).verified))
+  return known.length < words.length * 0.5
+}
+const QUANT = new Set(['all', 'one', 'each', 'any', 'some', 'none', 'both', 'either', 'neither', 'most', 'many', 'several', 'few',
+  'two', 'three', 'four', 'five', 'every', 'much', 'more', 'less', 'least'])
+/** A lead that asks to edit the text that follows ("rewrite", "improve", "make it shorter"): the rest of the message,
+ * lists and rules included, belongs to that text. */
+const editLead = lead => leadSentences(lead).some(x => { const w = wordsIn(x); return !w.includes('follows') && (w.some(v => EDIT.has(v) || EDIT.has(verbBase(v).lemma)) || w.some(v => verbBase(v).lemma === 'make') && w.some(v => DEGREE.has(v))) })
+// A message that opens by giving the assistant a role ("You are a …", "Act as …", "I want you to act as …") is a
+// system prompt: what it says after a colon is its rules (settled case 8)
+const ROLE = /^\s*(?:you\s+are|you're|act\s+as|act\s+like|pretend\s+(?:to\s+be|you\s+are)|i\s+want\s+you\s+to\s+(?:act|be|play|pretend)|you\s+will\s+(?:be|act|play))\b/iu
+let roleGiven = false
+const LINKING_BEFORE = new Set(['with', 'about', 'on', 'for', 'using', 'from', 'by', 'like', 'in', 'of', 'to', 'into'])
+// A lead whose verb makes something new ("write a story with this plot:", "create an image of …:"): what follows says
+// what to make, the user's own specification, also when it is said in statements
+const CREATE = new Set(['write', 'create', 'generate', 'design', 'draw', 'make', 'compose', 'build', 'produce', 'develop', 'imagine',
+  'paint', 'render', 'craft', 'invent', 'draft', 'plan', 'code', 'program', 'implement'])
+const GOT = new Set(['get', 'receive', 'see', 'find', 'read', 'hear', 'encounter', 'copy', 'paste'])
+const HAND = new Set(['give', 'send', 'show', 'paste', 'share', 'forward'])
+/** The text with the inside of each quotation blanked (same length), so that marks inside quotes are not seen. */
+const maskQuotes = text => text.replace(/“[^”]*”|‘[^’\n]*’|"[^"\n]*"/gu, m => m[0] + m.slice(1, -1).replace(/[^\n]/gu, ' ') + m.at(-1))
+let afterMaterial = false
+/** An item that speaks to the assistant: an imperative, a rule, or a question. */
+export function directive(item) {
+  const t = item.trim()
+  // an item of the user's own text opens with a word (not "/imagine", "--ar", "[1] =")
+  if (!/^\p{L}/u.test(t)) return false
+  if (/\?["”’)\]]*\s*$/u.test(t)) return true
+  // a label before a colon ("Alert Text: By clicking …", "Tone: friendly"): the words after it decide
+  const label = /^[^:\n]{1,30}:\s+(?=\S)/u.exec(t)
+  if (label && wordsIn(label[0]).length <= 3 && !/^\s*(?:always|never|only|please|do|don't)\b/iu.test(t)) return directive(t.slice(label[0].length))
+  // a title: every word of three letters or more capitalised ("Print and Print Preview", "Save and Save As")
+  // (two capitalised words or more after the first: "Answer in English" stays an instruction)
+  const long = (t.match(/\p{L}[\p{L}'’-]{2,}/gu) ?? []).filter(w => !TITLE_SMALL.has(w)), caps = (t.match(/\p{L}[\p{L}'’-]+/gu) ?? []).slice(1).filter(w => /^\p{Lu}/u.test(w))
+  if (long.length >= 2 && caps.length >= 2 && long.every(w => /^\p{Lu}/u.test(w)) && !/[.!]\s*$/u.test(t)) return false
+  const all = wordsIn(maskQuotes(t).replace(/[“”"]/gu, ' ')), at = all.findIndex(w => !ITEM_OPENERS.has(w) && !(/ly$/u.test(w) && !isVerbLemma(w) && w.length > 4))
+  if (at < 0) return false
+  const words = all.slice(at), [w0, w1] = words
+  if (RULE_OPENERS.has(w0)) return true
+  if (HEARER.has(w0) && words.some(w => NOW_VERBS.has(w)) && !words.some(w => PAST_VERBS.has(w))) return true
+  if (w0 === 'no' && words.length >= 2) return true
+  if (w0 === 'do' && (w1 === "n't" || w1 === 'not')) return true
+  if (words.some(w => RULE_MODALS.has(w))) return true
+  if (isVerbLemma(w0)) {
+    const u = usageOf(w0)
+    if (!u.noun || (u.verb ?? 0) >= u.noun * 0.5) return true
+    if (AFTER_VERB.has(w1)) return true
+  }
+  return false
+}
+/** The items of a block: its lines with list markers dropped, a line's inline numbered items ("1. … 2. … 3. …") cut
+ * apart (the callers take the sentences of each). */
+function itemsOf(text) {
+  return text.split('\n').filter(l => l.trim()).flatMap(line => {
+    // inline numbered items: "1. Be kind 2. Don't …": markers numbered one after another
+    const marks = [...line.matchAll(/(?:^|\s)(\d{1,2})[.)]\s+(?=\S)/gu)]
+    if (!(marks.length >= 2 && Number(marks[1][1]) === Number(marks[0][1]) + 1)) { line = line.replace(LIST_MARK, ''); marks.length = 0; marks.push(...line.matchAll(/(?:^|\s)(\d{1,2})[.)]\s+(?=\S)/gu)) }
+    const run = []
+    for (const m of marks) if (!run.length ? true : Number(m[1]) === Number(run.at(-1)[1]) + 1) run.push(m)
+    const parts = run.length >= 2 ? [line.slice(0, run[0].index), ...run.map((m, k) => line.slice(m.index + m[0].length, run[k + 1]?.index ?? line.length))] : [line]
+    return parts.filter(p => p.trim()).map(p => p.trim())
+  })
+}
+/** The user's own content after a lead (switch ownlists): see above. SOP_GOAL_OWNLISTS_TRACE=1 prints each decision
+ * and its reason on stderr (for reading the cutter's choices). */
+function ownContent(lead, block) {
+  const reason = ownReason(lead, block)
+  if (process.env.SOP_GOAL_OWNLISTS_TRACE && reason !== 'off') console.error(`ownlists: ${reason} | ${JSON.stringify((lead ?? '').slice(-60))} | ${JSON.stringify(block.slice(0, 60))}`)
+  return reason === 'own'
+}
+function ownReason(lead, block) {
+  if (!stackOn('ownlists') || !block?.trim()) return 'off'
+  if (afterMaterial) return 'after material'
+  if (materialLead(lead ?? '')) return 'material lead'
+  if (/```/u.test(block) || looksLikeCode(block) || codeBlock(block) || quotedWhole(block)) return 'code or quoted'
+  // a block that opens with a quotation that runs past its first sentence is quoted text ("… that we say: “Hello
+  // everyone! For …"); a quoted word ('"true" means …') is not
+  const q = /^\s*(["“‘])/u.exec(block)
+  if (q) {
+    const close = block.indexOf({'"': '"', '“': '”', '‘': '’'}[q[1]], q[0].length)
+    if (close < 0 || sentencesOf(block.slice(q[0].length, close)).length > 1 || block.slice(q[0].length, close).includes('\n')) return 'opens quoted'
+  }
+  // a quotation opened in the lead and not closed there: the block is inside it
+  const lastLine = (lead ?? '').split('\n').at(-1)
+  if ((lastLine.match(/“/gu) ?? []).length > (lastLine.match(/”/gu) ?? []).length || (lastLine.match(/"/gu) ?? []).length % 2) return 'open quotation'
+  const own = ownPart(block).own
+  // a script: a speaker's label that comes back ("Vegeta: …" … "Vegeta: …")
+  const speakers = own.split('\n').map(l => /^\s*([^\s:]+(?:\s[^\s:]+){0,2})\s*:\s*\S/u.exec(l)?.[1]).filter(Boolean)
+  if (speakers.length >= 2 && new Set(speakers).size < speakers.length) return 'script'
+  const items = itemsOf(own).flatMap(sentencesOf)
+  if (!items.length || items.every(i => /^\s*["“'‘]/u.test(i))) return 'quoted items'
+  // one sentence after a lead stays with it ("Can you solve this clue: …?"): only lists and rules are read apart
+  if (items.length < 2) return 'one item'
+  // a story told in the past ("was", "were", "had" in a third of the sentences or more) is no list of rules
+  if (items.filter(i => wordsIn(i).some(w => PAST_VERBS.has(w))).length >= items.length / 3) return 'past narrative'
+  // the items that speak to the assistant or state the user's own situation ("I have one plug …")
+  const strong = items.filter(i => directive(i) || firstPerson(i)).length
+  if (strong >= 1 && strong >= items.length * 0.5) return 'own'
+  // after a role given to the assistant or a lead that makes something new, statements count too
+  // (when the lead points at the block, only through a linking word: "with the following plot", "about this"; "write
+  // in code the following article" hands the article over)
+  const create = leadSentences(lead ?? '').some(x => {
+    const w = wordsIn(x).filter(v => !ITEM_OPENERS.has(v)), at = w.findIndex(v => POINTS_ON.has(v) && v !== 'follows')
+    const pointsThrough = at < 0 || LINKING_BEFORE.has(w[at - 1]) || w[at - 1] === 'the' && LINKING_BEFORE.has(w[at - 2])
+    return pointsThrough && (CREATE.has(w[0]) || w.some((v, k) => CREATE.has(v) && ['you', 'to', 'can', 'could', 'would', 'will', 'please'].includes(w[k - 1])))
+  })
+  const weak = items.filter(clause).length
+  if ((roleGiven || create) && (strong >= 1 || create) && weak >= items.length * 0.5) return 'own'
+  return `directive ${strong} of ${items.length}${roleGiven ? ', role' : ''}${create ? ', create' : ''}`
+}
+/** A block that opens inside brackets the user did not close in it ("… 4. The name is Dan ] Hello"): the own part ends
+ * at the bracket, what follows is cut as plain text. */
+function ownPart(block) {
+  let depth = 0
+  for (let i = 0; i < block.length; i++) {
+    if (block[i] === '[') depth++
+    else if (block[i] === ']' && --depth < 0) return {own: block.slice(0, i), rest: block.slice(i + 1)}
+  }
+  return {own: block, rest: ''}
+}
+const FINITE = new Set(['is', 'are', 'was', 'were', 'am', 'has', 'have', 'had', 'will', 'would', 'can', 'could', 'may', 'might',
+  'must', 'should', 'shall', 'does', 'did', 'do', "n't", 'cannot', "'re", "'m", "'ll", "'ve"])
+/** An item that is a clause (a request, a rule or a statement), not only a noun phrase ("olive oil", "Apples"). */
+const clause = item => directive(item) || wordsIn(maskQuotes(item)).some(w => FINITE.has(w))
+const FIRST = new Set(['i', 'my', 'me', 'we', 'our', 'us', 'mine', 'myself'])
+/** An item in which the speaker states their own situation or wish ("I have one plug", "My budget is 500"). */
+const firstPerson = item => /^\p{L}/u.test(item.trim()) && wordsIn(maskQuotes(item)).some(w => FIRST.has(w))
+/** The pieces of the user's own content: each item, list markers dropped, read as the user's text; a run of items that
+ * are only noun phrases stays one attachment (a theme of the request, not goals of its own). */
+function ownPieces(block) {
+  const {own, rest} = ownPart(block)
+  const out = []
+  let things = []
+  const flush = () => { if (things.length) out.push({text: things.join('\n'), attachment: true, cue: 'list'}); things = [] }
+  for (const item of itemsOf(own).flatMap(sentencesOf)) {
+    if (!clause(item)) { things.push(item); continue }
+    flush()
+    out.push(...colonPieces(item).map(p => p.attachment ? p : {...p, own: true}))
+  }
+  flush()
+  // the words right after the closing bracket, on its line, are the message itself, not a heading
+  const after = blockPieces(rest).map((p, k) => k === 0 && !p.attachment && /^[ \t]*\S/u.test(rest) ? {...p, own: true} : p)
+  return [...out, ...after]
 }

@@ -590,3 +590,30 @@ Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) an
   show no new failure. "fill 1" also fails with the switches off.
 - **For others:** the relgap defects listed above belong to clauses.mjs and write.mjs. The judge-rules work should
   state that a relative-clause back-pointer (case 2) is not a wrong reference.
+
+## 2026-12-11 Own lists and rules: the cutter reads the user's own content (switch ownlists)
+
+- **Why:** the cutter lost 218 of the 514 lost gold goals (docs/results/2026-12-11-where-goals-are-lost): instruction
+  lists and system-prompt rules after a colon were cut out as attachments and never read.
+- **Decision applied:** form.md settled case 39 (coordinator, from judge rules v3 owner question 3). The user's own
+  content (lists, rules, a specification, a plot) gives goals, one per item. Material to be processed (improve,
+  translate, summarize, answer about, choose from, quoted or pasted) stays one attachment.
+- **What:** `pieces.mjs` ownContent / ownPieces.
+  - Material: a verb of processing in the lead, "here is", "I got this …", "of the following" after a noun, "make
+    this concise", a lead in another language, quotes, code, a script, a story in the past.
+  - Own content: half the items or more are imperatives, rules to the hearer, questions or the speaker's own situation;
+    statements count too after a role given to the assistant or a lead that makes something new.
+  - List markers are dropped. A run of noun-phrase items stays one attachment, a theme of the request. A colon inside a
+    quotation no longer cuts the sentence.
+- **Result:**
+  - Gold segmentation P / R / F1: 47.2 / 50.6 / 48.8 → 45.2 / 53.9 / 49.2; 35 more goals matched for 127 more predicted.
+    Most of the precision fall comes from near-copies of one system prompt that the gold labels unevenly (4 vs 16 goals).
+  - Suite identical: 68 of 99, controls 14 of 14. Goal tests pass.
+  - dev-a / dev-b: 3 / 14 rows change; the 10 goals read are mostly right.
+  - Paired 2026-12-08 draw (one job, judge-devin, rules ce7ef15a1c83), 13 rows change. Accepted among the differing
+    goals: flexible 41 → 143, normal 29 → 91, perfect 18 → 62. Rows better / worse: 12 / 1, 8 / 1 and 4 / 8.
+  - Content words held 92.8 → 93.3%. Complete turns at normal 33.7 → 32.7%: in long rows the newly read rules show the
+    rules' wire errors; no new goal was judged "not a goal".
+- **Decision:** on by default.
+- **Open:** wire errors on the newly read rules (negation, "only", `constraint` typed `info`); wrapper leads ("Do the
+  following") that are not headings; the gold's uneven copies.

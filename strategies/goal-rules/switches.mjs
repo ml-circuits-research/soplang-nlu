@@ -288,6 +288,16 @@ STACK_DEFAULTS.pairdoers = true
 //              thing of a copula's description keeps one wire (what pointed at it points at the copula's wire)
 export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure', 'frames', 'dates', 'relgapfix']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
+// 2026-12-11 own lists (docs/results/2026-12-11-own-lists; form.md settled case 39; pieces.mjs ownContent):
+//   ownlists   after a colon or a lead that points forward, the user's own instructions, rules and specification (most
+//              items an imperative, a rule to the assistant or a question; no verb of processing in the lead) are read
+//              item by item, list markers dropped; material to be processed (improve, translate, summarize, check, …;
+//              quoted, fenced or code) and lists of noun phrases stay one attachment
+// On by default after the measurement (2026-12-11, results page): gold segmentation recall 50.6 -> 53.9, precision 47.2
+// -> 45.2 (F1 48.8 -> 49.2); paired 2026-12-08 draw, 13 rows change, goals accepted among the differing goals flexible
+// 41 -> 143, normal 29 -> 91, perfect 18 -> 62 (judge-devin, rules ce7ef15a1c83); content words held 92.8 -> 93.3%;
+// controls 14 of 14.
+STACK_DEFAULTS.ownlists = true
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
