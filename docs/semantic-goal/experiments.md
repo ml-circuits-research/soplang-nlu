@@ -410,6 +410,11 @@ Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) an
 
 ## 2026-12-11 Relative-clause gap role (switch relgap)
 
+- **Coordinator decision (2026-12-11, later):** relgap is ON by default. The judged gain is large: normal 74 → 101 of 220
+  differing goals accepted, rows 26 better / 7 worse, p 0.001. The 1-point drop in gold frame-role F1 comes from the gold
+  labels, which still use the old form of case 2 (gap role left out); converting the gold labels to case 2 is a next
+  step. The repair-fork test failure ("copilot" vs "devin-flash") also fails at earlier commits, so relgap did not cause it.
+
 - **Why:** the judge rejects "doer left out" for the clause of "a consultancy that has supported X" (149 missing wires
   in the paired 2026-12-08 draw, 78 in goals the defaults left unchanged). Settled case 2 left the gap role out, which
   conflicts with the owner rule of 2026-12-07 (every wire has its verb, doer and required roles).

@@ -243,7 +243,7 @@ STACK_DEFAULTS.hearer = true
 STACK_DEFAULTS.timespan = true
 // 2026-12-11 relative gap (docs/semantic-goal/experiments.md): the role of a relative clause's gap ("a consultancy that has
 // supported X") points back to the thing that holds the clause, as agent, theme or the linking word's role (settled case 2).
-STACK_DEFAULTS.relgap = false
+STACK_DEFAULTS.relgap = true
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
