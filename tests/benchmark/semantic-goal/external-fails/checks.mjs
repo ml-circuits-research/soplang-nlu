@@ -43,6 +43,9 @@ const KINDS = {
   operation: (goals, concepts, ops) => { const hits = concepts.flatMap(c => wiresWith(goals, c)); const got = hits.map(({w, g}) => operands(g, w)); return [got.some(o => o.join(',') === ops.join(',')), hits.length ? `operands ${JSON.stringify(got)}` : `no ${concepts.join('|')} wire`] },
   // some wire with word `from` has `key` holding `to` (a word, a number, an atom, or a wire with that word); key '*' = any role
   link: (goals, from, key, to) => { const ok = wiresWith(goals, from).some(({w, g}) => w.slots.some(([k, raw]) => (key === '*' ? !['concept', 'name', 'property', 'tense', 'polarity', 'quantity', 'inferred'].includes(k) : k === key) && slotWords(g, raw).includes(lc(to)))); return [ok, `${from} ${key} ${to}`] },
+  // the asked noun keeps its wire (owner, 2026-12-11, form.md case 31): a wire with word `from` has `key` holding a wire
+  // with concept `noun` and identity=asked; noun '' = the bare atom `asked` (the noun names the role itself)
+  askedWire: (goals, from, key, noun) => { const ok = wiresWith(goals, from).some(({w, g}) => w.slots.some(([k, raw]) => k === key && (noun === '' ? raw === 'asked' : raw.startsWith('$') && g.wires.some(x => x.id === raw.slice(1) && x.slots.some(([a, r]) => a === 'concept' && r === JSON.stringify(noun)) && x.slots.some(([a, r]) => a === 'identity' && r === 'asked'))))); return [ok, `${from} ${key} asked ${noun}`] },
   // no wire with word `from` (or any wire, from='*') has `key` holding `to`
   noLink: (goals, from, key, to) => { const ws = from === '*' ? allWires(goals) : wiresWith(goals, from); const bad = ws.filter(({w, g}) => w.slots.some(([k, raw]) => (key === '*' || k === key) && slotWords(g, raw).includes(lc(to)))); return [!bad.length, `${from} ${key} ${to}`] },
   // some wire with word `from` holds the key
@@ -97,7 +100,7 @@ export const CHECKS = {
   'passage-0-brainvss': {classes: ['question', 'split'], checks: [['valid'], Q, ['goals', 1], ['word', 'acknowledge'], ['word', 'apologize'], ['asked']]},
   'passage-1-brainvss': {classes: ['split'], checks: [['valid'], Q, ['goals', 1], ['word', 'reason'], ['word', 'justification']]},
   'passage-3-brainvss': {classes: ['question'], checks: [['valid'], Q, ['root', 'contribute'], ['word', 'look']]},
-  'passage-5-brainvss': {classes: ['question'], checks: [['valid'], Q, ['word', 'defect'], ['noLink', 'defect', 'destination', 'country'], ['asked']]},
+  'passage-5-brainvss': {classes: ['question'], checks: [['valid'], Q, ['word', 'defect'], ['askedWire', 'defect', 'destination', 'country']]},
   'nq-364': {classes: ['invalid'], checks: [['valid'], Q]},
   'nq-798': {classes: ['invalid'], checks: [['valid'], Q]},
   'nq-850': {classes: ['invalid'], checks: [['valid'], Q]},
@@ -119,16 +122,16 @@ export const CHECKS = {
   'nq-3188': {classes: ['nogoal'], checks: [['some'], ['valid'], Q]},
   'nq-3489': {classes: ['nogoal'], checks: [['some'], ['valid']]},
   'nq-3490': {classes: ['nogoal'], checks: [['some'], ['valid']]},
-  'nq-562': {classes: ['question'], checks: [['valid'], Q, ['asked'], ['noLink', '*', 'possessor', 'country']]},
-  'nq-2725': {classes: ['question'], checks: [['valid'], Q, ['asked'], ['noLink', '*', 'destination', 'molecule']]},
+  'nq-562': {classes: ['question'], checks: [['valid'], Q, ['askedWire', 'team', 'possessor', 'country']]},
+  'nq-2725': {classes: ['question'], checks: [['valid'], Q, ['askedWire', 'fix', 'destination', 'molecule']]},
   'nq-2866': {classes: ['question', 'context'], checks: [['valid'], Q, ['noLink', '*', 'possessor', 'user']]},
   // 2026-12-11. New classes: asked (a "what"/"which" noun in a role is the asked value of that role, not a literal),
   // reference (which earlier thing a pronoun or "that" points to; the reference-scorer work), temporal (a follow-up
   // question about order keeps the earlier statement with its before/after edge), connective (if, unless, because,
   // although), title (a name kept whole), relative (who does what in a relative or time clause).
   // fails/convquestions-role-loss.json
-  'convq-7072-t3': {classes: ['asked'], checks: [['valid'], Q, ['link', 'publish', 'time', 'asked'], ['noLink', 'publish', 'time', 'year']]},
-  'convq-7707-t3': {classes: ['asked', 'reference'], checks: [['valid'], Q, ['link', 'operate', 'source', 'asked'], ['noLink', 'operate', 'source', 'country'], ['link', 'operate', 'agent', 'fifa']]},
+  'convq-7072-t3': {classes: ['asked'], checks: [['valid'], Q, ['askedWire', 'publish', 'time', 'year']]},
+  'convq-7707-t3': {classes: ['asked', 'reference'], checks: [['valid'], Q, ['askedWire', 'operate', 'source', 'country'], ['link', 'operate', 'agent', 'fifa']]},
   'convq-7930-t3': {classes: ['reference'], checks: [['valid'], Q, ['link', 'be', 'source', 'asked'], ['noLink', 'be', 'agent', 'simpsons']]},
   // fails/inherited-scope-and-tentative-source.json
   ...Object.fromEntries(['rvss', 'brainvss'].flatMap(r => [

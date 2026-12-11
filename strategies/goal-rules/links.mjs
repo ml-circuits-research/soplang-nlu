@@ -147,7 +147,7 @@ function typeNodes(goal, memory = null) {
   root.home ??= goal
   visit(root, kind, keepsTense(goal.mood))
 }
-const ASKED_KEYS = n => n.polarity === 'asked' || n.slots.some(([, v]) => v.atom === 'asked')
+const ASKED_KEYS = n => n.polarity === 'asked' || n.slots.some(([, v]) => v.atom === 'asked' || v.node?.slots?.some(([k, x]) => k === 'identity' && x.atom === 'asked'))
 /**
  * Inner wires (official run 2026-12-07: 67 of 111 wrong types were inner wires): a finite clause inside a request
  * (task, query, constraint) is no work to do. Said in the past, or with the user as its doer or subject ("the time you

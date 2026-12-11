@@ -97,6 +97,7 @@ The other keys of a wire:
 | `aspect` | `progressive` (ongoing), `perfect` (completed, with a result that still holds); both for the perfect progressive. |
 | `modality` | `possibility` ("can", "may", "might"), `necessity` ("must", "should", "have to"). |
 | `polarity` | `negative`: said not to hold. `asked`: the user asks whether it holds (a yes-or-no question). |
+| `identity` | `asked`: the user asks which one it is. On the query wire of a noun that a question word asks about ("what year", "which city"); a definite thing ("the year") has none and is resolved from the context. |
 | `focus` | `addition` ("also", "too", "as well"), `only` ("only", "just" meaning only), `even` ("even"). |
 | `certainty` | `uncertain` ("I think", "maybe", "probably"), `sure` ("definitely", "certainly", "of course"). |
 | `emphasis` | `strong`: insistence ("make sure", "really", "do not forget to"). |
@@ -272,6 +273,7 @@ Each row settles one case met in [benchmark 1](../results/2026-12-04-semantic-go
 | 28. "how much" with no noun (owner, 2026-12-07) | The asked amount is the answer slot on a wire whose head is the dimension: the context's word with `inferred=concept` when the context says it, else `concept="amount"`; the measured thing is its own wire ([Unresolved things](#unresolved-things)). |
 | 29. Unresolved things (owner, 2026-12-07) | A thing the text and the session do not identify is a query wire with the criteria the text gives, never the pronoun word: [Unresolved things](#unresolved-things). Replaces the undecided reference `concept="it"` of cases 10, 14 and 17. |
 | 30. The shown reply (owner, 2026-12-08) | When the assistant's reply IS in the session (a `response` text before the turn), a reaction or a pointer ("thanks, that's great", "Nah", "Can you explain this?") points at what that reply says, not at a reply to be found: its `topic` (or `theme`) is a query wire for the main thing the reply gives, with the head noun and name as written in the reply, and no `inferred` mark, since the reply is said: `user: Can you recommend a book about Rome?` / `response: Try "SPQR" by Mary Beard.` / `user: Thanks, that's great!` gives `@g1 semantic-goal.expressive concept="thanks" topic=$q1` and `@q1 semantic-goal.query concept="book" name="SPQR"`. When the reply gives several things and the turn singles none out, the topic is `@q1 semantic-goal.query concept="reply" possessor=assistant` with no `inferred` marks. Settled case 24 (the unseen reply, marked inferred) applies only when no reply text is in the session. |
+| 31. The asked noun keeps its wire (owner, 2026-12-11) | "Published in what year?", "Which city did she move to?", "What country does it operate from?": the role holds a query wire with the noun as head and `identity=asked` (`time=$q1`, `@q1 semantic-goal.query concept="year" identity=asked`), never the bare `time=asked`, which dropped the noun. Which-questions ask which one it is, so the key is `identity`; it tells the asked noun from a definite one ("the year"), which stays a plain query wire resolved from context. When the noun only names the role ("what time", "which place", "when") the bare `asked` stays (the role already says it). "How many X" stays `quantity=asked`; "how much" stays as in case 28. A schema that cannot express a nuance is extended, not left to drop it. |
 
 ### How each type is recognised
 
@@ -328,8 +330,12 @@ The question word disappears. `asked` stands where the answer is expected.
 | "How many days are there in February?" | `concept="day" quantity=asked time="February"` |
 | "What is the capital of Australia?" | `concept="capital" possessor="Australia"` |
 | "What time is my first meeting?" | `concept="meeting" property="first" possessor=user time=asked` |
+| "Published in what year?" | `concept="publish" tense=past time=$q1`, `@q1 semantic-goal.query concept="year" identity=asked` |
+| "Which city did she move to?" | `concept="move" tense=past agent=$q1 destination=$q2`, `@q2 semantic-goal.query concept="city" identity=asked` |
 
 In the fourth one the question is the described thing itself: a query for the capital. In the last one the noun after the question word names a standard role ("what time", "which place"), so `asked` stands in that role.
+
+When the noun after the question word names something else ("what year", "which city", "what country"), the noun is kept: the role holds a query wire with the noun as its head and `identity=asked` ([settled case 31](#settled-cases)). `time=asked` alone would lose the type of the answer. "Which one is it?" with no noun stays a bare `asked`. "How many X" stays `quantity=asked`.
 
 **Query or task.** A question is a `query` when its answer is to be found: in the session, in memory or in the world. It is a `task` when the answer has to be worked out from statements given with it, as in "Mara earns 12 euros an hour. Yesterday she worked for 3 hours. How much did she earn?".
 

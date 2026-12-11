@@ -206,6 +206,12 @@ Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL2.map(b => [b, true])))
 // accepted of 5, the changed goal itself rejected both ways.
 export const EXTFAIL3 = ['phrasaltime', 'sofar', 'fragsearch', 'titleowner']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL3.map(b => [b, true])))
+// 2026-12-11, owner decision (form.md, settled case 31): single switch askedwire (SOP_GOAL_ASKEDWIRE=on/off)
+//   askedwire  a noun a question word asks about ("Published in what year?", "which city did she move to") is a query
+//              wire with `identity=asked` in its role (`time=$q1`, `@q1 semantic-goal.query concept="year"
+//              identity=asked`) instead of a bare `asked` that lost the noun; a noun that only names the role ("what
+//              time", "which place") keeps `asked`
+STACK_DEFAULTS.askedwire = true
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true

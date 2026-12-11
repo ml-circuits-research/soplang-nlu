@@ -193,7 +193,7 @@ function wish(memory, unit, n, kind, out) {
   count(memory, 'indirectRequests')
 }
 
-const asking = g => g.mood === 'question' || g.kind === 'query' && g.node.slots.some(([, v]) => v.atom === 'asked')
+const asking = g => g.mood === 'question' || g.kind === 'query' && g.node.slots.some(([, v]) => v.atom === 'asked' || v.node?.slots?.some(([k, x]) => k === 'identity' && x.atom === 'asked'))
 /** The earlier turn a backward type completes, as `topic`. */
 function finish(memory, text, unit, out, reply, previous) {
   if (!BACKWARD.has(out.kind) && !(out.kind === 'opinion' && out.back)) return out

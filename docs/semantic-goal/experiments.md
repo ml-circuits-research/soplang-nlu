@@ -34,6 +34,30 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — The asked noun keeps its wire (switch `askedwire`, new key `identity`)
+
+- **Question:** "Published in what year?" gave `time=asked` and lost the word "year"; "Which city did she move to?" lost
+  "city". The owner decided that the schema is extended when it cannot hold a nuance. What is the smallest form that keeps the noun?
+- **How:** new key `identity=asked` (schema, `form.md` settled case 31). A noun that a question word asks about becomes a
+  query wire with the noun as head, in its role: `time=$q1`, `@q1 semantic-goal.query concept="year" identity=asked`.
+  A noun that only names the role ("what time", "which place") keeps the bare `asked`; "how many" stays `quantity=asked`.
+  The rules (`insitu`, `askedtime`) write the wire; after a passive ("What year was X published?") the time class only
+  has to be a likely reading, because it reads the fronted "year" low. Session rules treat an asked noun like an asked
+  slot, so "Which day?" … "Tuesday" still gives `answer time="Tuesday"`. Measured: the suite, the goal tests, the gold
+  metrics, dev-a/dev-b, the paired 2026-12-08 draw (`run-official.mjs read` only).
+- **Result:** suite 170 -> 177 cases (7 new authored contrasts); reported 67 of 99 unchanged (two reported cases now
+  check the new form: they pass), contrasts 66 of 71 -> 74 of 78, nothing older regressed; gold identical in every
+  number; paired draw: 2 of 300 rows change (a "which universe" slot gets its noun; "in what way" keeps the noun but was
+  already in the wrong role); dev-a 5 of 810 and dev-b 7 of 818 rows change. Read 10 of the changed goals: 6 are right
+  in the new form ("what key", "which version of python", "which programming language", "what climate zone", "what
+  categories", "what kind of strategies"); 4 were already wrong before (the asked slot came from a wrong reading: a
+  statement read as a question, "what walter white is like") and are wrong in the same way. None was right before and worse now.
+- **Decision:** on by default. No judged paired comparison: only 2 draw rows change, both read by hand.
+- **Review points:** the judge's rules text does not yet name `identity`; adding a line changes the rules hash and drops
+  all stored verdicts, so it waits for the next judged run. Role-less wh-nouns ("what way" read as time) and wrongly read
+  statements are unchanged limits of other rules.
+
+
 ### 2026-12-11 — External failure cases, third batch (switch group `extfail3`)
 
 - **Question:** can general rules fix the open failure classes of the external-fails suite that are not reference

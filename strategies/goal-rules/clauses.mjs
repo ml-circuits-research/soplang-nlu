@@ -638,6 +638,9 @@ function headWordIndex(ctx, wire) {
   return positioned(ctx, wire, 'head').at(-1)?.first ?? null
 }
 /** Rules stack, switch timekind: the time class of the noun kind head reads the head word of a nominal as a time. */
+/** askedwire: after a passive ("What year was The Hobbit published?") the question noun left over is an adjunct, and the
+ * time class, which reads the fronted noun low (0.28 for "year"), only has to be a likely reading. */
+const timeLoose = (ctx, wire) => (ctx.part?.timekind?.[headWordIndex(ctx, wire) ?? -1] ?? 0) >= 0.2
 const timeKind = (ctx, wire) => timeAt(ctx.part, headWordIndex(ctx, wire)) === 'time'
 /** Whether the time class has read the head word of a nominal at all (the head ran and the switch timekind is on). */
 const timeRead = (ctx, wire) => stackOn('timekind') && typeof ctx.part?.timekind?.[headWordIndex(ctx, wire) ?? -1] === 'number'
@@ -698,8 +701,8 @@ function event(info) {
     // place for the type of an asked value.
     // Only "what"/"which": "how many hours" asks a number (quantity=asked), not a time.
     if (noun && stackOn('askedtime') && !has(n, 'time') && vals(wire, 'dependent').flatMap(splitWords).map(lower).some(d => d === 'what' || d === 'which') &&
-      !vals(wire, 'dependent').flatMap(splitWords).map(lower).some(d => d === 'how') && timeKind(ctx, wire) && !/\bwhat\s+if\b/iu.test(ctx.part.text ?? '')) {
-      put(n, 'time', {atom: 'asked'}); ctx.insitu = true; count(ctx.memory, 'askedTimeNoun')
+      !vals(wire, 'dependent').flatMap(splitWords).map(lower).some(d => d === 'how') && (timeKind(ctx, wire) || passive && stackOn('askedwire') && timeLoose(ctx, wire)) && !/\bwhat\s+if\b/iu.test(ctx.part.text ?? '')) {
+      put(n, 'time', askedValue(ctx, wire, noun)); ctx.insitu = true; count(ctx.memory, 'askedTimeNoun')
       return false
     }
     if (!noun || !goalSchema.slots[noun] || ['concept', 'name', 'text'].includes(noun) || !ROLES.has(noun)) return true
@@ -1554,7 +1557,24 @@ function insituValues(ctx, values) {
   // "what if" is a supposition, not a question word ("the implications of a 'what if' scenario")
   if (/\bwhat\s+if\b/iu.test(ctx.part.text ?? '')) return values
   ctx.insitu = true; count(ctx.memory, 'insituAsked')
+  const thing = values[0].node
+  if (stackOn('askedwire') && thing.concept && !NAMES_ROLE.has(thing.concept)) return [{node: askedThing(thing)}]
   return [{atom: 'asked'}]
+}
+/** askedwire (2026-12-11): a noun that only names the standard role ("what time", "which place") keeps the bare `asked`. */
+const NAMES_ROLE = new Set([...ROLES, 'time', 'place', 'moment'])
+/** The thing a question word asks about, as a query wire that keeps its noun: `identity=asked` (form.md, case 31). */
+function askedThing(thing) {
+  thing.asked = null; thing.type = 'query'
+  if (!thing.slots.some(([k]) => k === 'identity')) put(thing, 'identity', {atom: 'asked'})
+  return thing
+}
+/** The value of a role a question noun fills ("what year", "which city"): the bare `asked` for a noun that names the role
+ * itself, else (switch askedwire) the query wire of the noun. */
+function askedValue(ctx, wire, noun) {
+  if (!stackOn('askedwire') || NAMES_ROLE.has(noun)) return {atom: 'asked'}
+  const thing = node('thing', {sign: 'new', concept: noun, part: ctx.part.index, position: ctx.first.get(wire) ?? 0})
+  return {node: askedThing(thing)}
 }
 
 /**

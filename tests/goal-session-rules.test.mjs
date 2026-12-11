@@ -28,7 +28,7 @@ test('answer: a short turn after a question of the response points at that quest
   const day = (await run('answer')).goals[0]
   // askedtime (2026-12-11): "Which day …?" has time=asked, so the answer takes the time role (form.md, `answer`:
   // "Which day?" … "Tuesday": time="Tuesday"); with the switch off the reply is the day itself and the answer a name
-  assert.match(day, /^@g1 semantic-goal\.answer (?:time="Tuesday" topic=\$g2\n@g2 semantic-goal\.query concept="want".*time=asked|name="Tuesday" topic=\$g2\n@g2 semantic-goal\.query concept="day")/u)
+  assert.match(day, /^@g1 semantic-goal\.answer (?:time="Tuesday" topic=\$g2\n@g2 semantic-goal\.query concept="want".*time=(?:asked|\$q1)|name="Tuesday" topic=\$g2\n@g2 semantic-goal\.query concept="day")/u)
   const no = (await run('answerYes')).goals[0]
   assert.match(no, /^@g1 semantic-goal\.answer polarity=negative topic=\$g2\n@g2 semantic-goal\.query concept="want".*polarity=asked/u)
 })

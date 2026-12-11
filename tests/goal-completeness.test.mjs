@@ -47,6 +47,11 @@ test('goal layer: a fragment, a missing doer, a missing object and an undecided 
   // Dialogue acts need no verb; "one of the actors" holds its whole.
   assert.deepEqual(gaps('@g1 semantic-goal.agreement topic=$q1\n@q1 semantic-goal.query possessor=assistant concept="offer"'), [])
   assert.deepEqual(gaps('@g1 semantic-goal.query concept="call" tense=past agent=$q1 theme=user\n@q1 semantic-goal.query quantity=1 whole=$q2\n@q2 semantic-goal.query concept="actor" quantity=several'), [])
+  // identity=asked (form.md, case 31): the asked noun is a query wire with its word, complete and a valid form
+  const asked = '@g1 semantic-goal.query concept="publish" tense=past theme="hobbit" time=$q1\n@q1 semantic-goal.query concept="year" identity=asked'
+  assert.deepEqual(gaps(asked), [])
+  assert.deepEqual(checkForm(asked), [])
+  assert.notDeepEqual(checkForm(asked.replace('identity=asked', 'identity=user')), [])
   // The form check is unchanged: a fragment is still a valid circuit there.
   assert.deepEqual(checkForm('@g1 semantic-goal.info concept="buy" tense=past agent="Kim" theme=$i1\n@i1 semantic-goal.info quantity=some'), [])
 })

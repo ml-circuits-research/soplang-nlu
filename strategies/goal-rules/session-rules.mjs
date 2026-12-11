@@ -48,6 +48,8 @@ function slotsOf(root) {
   return out
 }
 
+/** A role value that is a noun asked about (identity=asked, form.md case 31): "Which day?" asks the role of its wire. */
+export const askedNoun = value => !!value?.node?.slots?.some(([k, v]) => k === 'identity' && v.atom === 'asked')
 /** The open question of a goal: the first slot whose value is `asked` (or polarity=asked). */
 function askedSlot(root) {
   const queue = [root], seen = new Set()
@@ -56,7 +58,7 @@ function askedSlot(root) {
     if (!n || seen.has(n)) continue
     seen.add(n)
     for (const [index, [key, value]] of n.slots.entries()) {
-      if (value.atom === 'asked') return {owner: n, index, key}
+      if (value.atom === 'asked' || askedNoun(value)) return {owner: n, index, key}
       const r = resolved(value)
       if (r?.node) queue.push(r.node)
     }

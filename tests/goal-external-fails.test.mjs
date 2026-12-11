@@ -34,6 +34,8 @@ const PAIRS = {
   phrasaltime: ['c-phrasal-time-clause', 'c-phrasal-time-until', 'c-order-did-last'],
   sofar: ['c-scope-so-far', 'c-scope-so-far-fronted', 'c-scope-so-far-asked', 'dialogue-workspace-inspection-3-brainvss'],
   fragsearch: ['nq-358', 'nq-3188', 'nq-3489', 'nq-3490'],
+  // 2026-12-11, owner decision (form.md case 31): the asked noun keeps its wire with identity=asked
+  askedwire: ['convq-7072-t3', 'c-ask-released-year', 'c-ask-year-insitu', 'c-ask-year-fronted', 'c-ask-wire-city-moved', 'c-ask-wire-from-city', 'c-ask-wire-in-which-country', 'nq-562'],
   titleowner: ['mintaka-005ecb8d', 'c-title-owner-children', 'c-title-owner-teacher'],
 }
 for (const [name, ids] of Object.entries(PAIRS)) for (const id of ids) {
@@ -41,7 +43,7 @@ for (const [name, ids] of Object.entries(PAIRS)) for (const id of ids) {
     // the other switches of the group on, so that each pair shows only its own switch
     process.env.SOP_GOAL_EXTFAIL = 'on'
     // askedtime reads the time class, which the noun kind process gives (off for the rest of this file)
-    if (name === 'askedtime') process.env.SOP_GOAL_NOUNKIND = 'on'
+    if (name === 'askedtime' || name === 'askedwire') process.env.SOP_GOAL_NOUNKIND = 'on'
     // validwires' cases nq-364 ("what us state") and nq-798 are also mended by pronounword and rootgap (on by default
     // since 2026-12-11): off here, so that the pair shows validwires alone
     const overlap = name === 'validwires' ? ['SOP_GOAL_PRONOUNWORD', 'SOP_GOAL_ROOTGAP'] : []
@@ -57,6 +59,12 @@ test('askedtime and ordergiven: the controls stay right with the switches on', a
   process.env.SOP_GOAL_EXTFAIL2 = 'on'; process.env.SOP_GOAL_NOUNKIND = 'on'
   try { for (const id of ['c-ask-control-which-book', 'c-ask-control-color', 'c-ask-control-how-many-hours', 'c-ask-control-that-year', 'c-ask-control-year-kept', 'c-order-control-step', 'c-order-control-no-edge']) assert.equal(await passes(id, 'askedtime', true), true, id) }
   finally { delete process.env.SOP_GOAL_EXTFAIL2; process.env.SOP_GOAL_NOUNKIND = 'off' }
+})
+
+test('askedwire: the controls stay right with the switch on', async () => {
+  process.env.SOP_GOAL_NOUNKIND = 'on'
+  try { for (const id of ['c-ask-wire-bare-time', 'c-ask-wire-bare-place', 'c-ask-wire-how-many', 'c-ask-wire-definite-year', 'c-ask-control-which-book', 'c-ask-control-how-many-hours', 'c-ask-control-that-year']) assert.equal(await passes(id, 'askedwire', true), true, id) }
+  finally { process.env.SOP_GOAL_NOUNKIND = 'off' }
 })
 
 test('phrasaltime, sofar, titleowner: the controls stay right with the switches on', async () => {
