@@ -18,7 +18,7 @@
 //           and agreement on the class (the cause, as compare); --ids keeps only the goals listed (JSON array of
 //           [context, input, sop] keys), --rules takes the stores' records judged under other rules (2026-12-11: rules v3),
 //           --ref no leaves the reference (the sample's first judge) out; a spec name=store#<hash> reads that store under
-//           "judge-rules <hash>"
+//           "judge-rules <hash>"; --levels 1 counts the levels with levels.mjs version 1 (before 2026-12-11 afternoon)
 // Verdicts of the judge under test go to its own store (SEMANTIC_GOAL_JUDGED of local-wire-judge.mjs), never into the
 // reference store.
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
@@ -29,6 +29,8 @@ import {levelOf} from './levels.mjs'
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
 const [mode] = files
+// --levels <version>: the version of levels.mjs to count with (default: the current LEVELS_VERSION)
+const LEVELS = named.levels ? {version: Number(named.levels)} : {}
 const rd = p => readFileSync(p, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
 const textKey = (c, i) => JSON.stringify([c ?? '', i])
 const goalId = r => JSON.stringify([r.context ?? '', r.input, r.sop])
@@ -41,7 +43,7 @@ async function storeRecords(store) {
 }
 /** The class of a judged goal: accepted, or the reason of its level (levels.mjs), or for a normal goal the first wrong cause. */
 function classOf(r) {
-  const {level, reason} = levelOf(r)
+  const {level, reason} = levelOf(r, LEVELS)
   if (level === 'perfect') return {level, cls: 'accepted'}
   if (level === 'normal') return {level, cls: 'normal: ' + (r.grade?.startsWith('goal-') ? r.grade : (r.wires ?? []).find(w => w.ok === false)?.cause ?? r.grade ?? 'other')}
   return {level, cls: `${level}: ${reason}`}
@@ -177,7 +179,7 @@ if (mode === 'matrix') {
     judges.push([name, m])
   }
   const common = goals.filter(g => judges.every(([, m]) => m.get(goalId(g)) && m.get(goalId(g)).verdict !== 'incomplete'))
-  const lv = (m, g) => levelOf(m.get(goalId(g))).level
+  const lv = (m, g) => levelOf(m.get(goalId(g)), LEVELS).level
   const res = {goals: common.length, set: named.set ?? 'all', pairs: {}, pct: {}}
   for (const [n, m] of judges) res.pct[n] = Object.fromEntries(['flexible', 'normal', 'perfect'].map(l => [l, +(100 * common.filter(g => ORDER.indexOf(lv(m, g)) >= ORDER.indexOf(l)).length / common.length).toFixed(1)]))
   for (let i = 0; i < judges.length; i++) for (let j = i + 1; j < judges.length; j++) {

@@ -133,11 +133,40 @@ right there.
 - The normal level fell most: v3 asks for the gap of a relative clause and for complete roles explicitly, so more
   goals lose normal for a role left out (quoted words not in the circuit).
 
+## Claude Haiku under v3 (added 2026-12-11 afternoon)
+
+Is Claude Haiku as close to Devin as Luna is? Haiku (`anthropic-haiku`, effort low) judged the same 120 goals under
+the same v3 text as the runs above (`judge-rules 646bdcccadfc`, so the comparison is fair; the default v3 now holds the
+owner's decisions and has another hash), same calls: pworker job `job-9bd257b6b0ab`, 61 calls (66 requests, 2 empty
+answers cut by the length limit were asked again), 4.4 minutes, $0.12. All 120 goals have a verdict of all four runs.
+Levels counted as above (levels version 1).
+
+| Pair, v3 (120 goals) | Flexible | Normal | Perfect | Level | Same class |
+| --- | --- | --- | --- | --- | --- |
+| Devin A ~ Devin B | 0.86 (94%) | 0.73 (90%) | 0.69 (94%) | 0.72 | 68% |
+| Luna ~ Devin A / B | 0.60 / 0.69 | 0.56 / 0.57 | 0.38 / 0.56 | 0.47 / 0.56 | 49% / 59% |
+| **Haiku ~ Devin A / B** | **0.77 / 0.72** | **0.63 / 0.54** | **0.51 / 0.50** | **0.63 / 0.58** | **58% / 53%** |
+| Haiku ~ Luna | 0.57 | 0.66 | 0.56 | 0.56 | 56% |
+
+Share at each level on this subset: Haiku flexible 63%, normal 19%, perfect 9% (Devin 68-72 / 23-25 / 9-12, Luna 56
+/ 20 / 8). Against my 49 verdicts (same level): Haiku 69% (34), Luna 73%, Devin 73% and 78%; Haiku is the strictest
+(9 stricter, 6 more lenient).
+
+**Answer.** Haiku is at least as close to Devin as Luna: closer at flexible (kappa 0.72-0.77 against 0.60-0.69) and on
+the four-way level (0.58-0.63 against 0.47-0.56), about the same at normal, perfect and on the cause (53-58% against
+49-59%). Against my reading it is a little below Luna (69% against 73%, a difference of 2 goals of 49). It costs about
+twice as much as Luna ($0.12 against $0.05 per 120 goals) and is as fast. Read where Haiku differs from both Devin
+runs (19 goals, 7 of them flexible → below): "the settings" typed `constraint` in a rule (Haiku `type`, as the form
+says; both Devin runs accepted it), a length target written as `destination` ("to 150 words", Haiku `role`), and a
+goal that holds a whole story plot (Haiku `other`, below normal). The differences are mostly Haiku applying the
+written rule more literally. Under levels version 2 (inner-wire types cost normal only) every pair agrees more at
+flexible (Haiku ~ Devin 0.78-0.83, Luna ~ Devin 0.77-0.87), the other levels are unchanged.
+
 ## Recommendation
 
 | Question | Recommendation |
 | --- | --- |
-| Make v3 the default? | **Yes, after the owner settles decisions 1-3** (they set how strict the lowest level is). Then change `judge-rules.mjs`'s default, re-judge the 2026-12-08 baseline under v3 with `judge-devin` (about 1,000 goals, 260 calls, free, about 40 minutes at four calls at a time) and report new baseline levels. Do not switch while a paired job judges under v2 (one ran today), and never compare v2 with v3 numbers. |
+| Make v3 the default? | **Done (2026-12-11 afternoon)**: the owner settled decisions 1-3; v3 with them (`judge-rules 432d785bd2e9`) is the default, levels version 2; see [baseline under v3](../2026-12-11-baseline-v3/README.md). Before: **yes, after the owner settles decisions 1-3** (they set how strict the lowest level is). Then change `judge-rules.mjs`'s default, re-judge the 2026-12-08 baseline under v3 with `judge-devin` (about 1,000 goals, 260 calls, free, about 40 minutes at four calls at a time) and report new baseline levels. Do not switch while a paired job judges under v2 (one ran today), and never compare v2 with v3 numbers. |
 | Why | Devin's self-agreement reaches kappa 0.71-0.86 by level (v2: 0.55-0.64), which is the ceiling of any other judge; Luna's agreement with Devin rises at flexible and on causes. The stricter numbers are mostly right (pasted material). |
 | Before that | Small v3 edits that do not need the owner: say twice that the order of causes holds on every wire; give the "the settings" example under constraint; one line for Luna that `none` covers empty goals. Each edit changes the rules hash, so measure once more on the same 120 goals (Devin twice, free). |
 | Luna | Still not for headline numbers. Under v3 it is closer to Devin at flexible (kappa 0.59-0.68) but not at normal or perfect. |
@@ -151,5 +180,6 @@ right there.
 | `…/store-devin-a`, `store-devin-b`, `store-luna-low`, `ld-*` | Verdicts and raw answers of the three v3 runs |
 | `…/store-v2ctl-devin-a`, `store-v2ctl-devin-b` | The v2 control: Devin twice under v2 with the v3 runs' calls |
 | `…/verdicts-in.tsv`, `my-verdicts.jsonl`, `my-verdicts.mjs` | My 49 verdicts and the check of each judge against them |
+| `…/store-haiku-low`, `ld-haiku-low`, `judge-v3-wt.sh`, `matrix-haiku-levels1/`, `matrix-haiku-levels2/` | Haiku under v3 (run from a clean worktree of 3adec1d) and the four-run matrices (`judge-agreement.mjs matrix … --levels 1` or `2`); `LEVELS_VERSION=1 node my-verdicts.mjs check …` |
 | `…/matrix.v2-subset120.json`, `matrix.v2-v3.json`, `disagree-mine.mjs` | The agreement numbers (`judge-agreement.mjs matrix`, new options `--ids`, `--rules`, `--ref no`, `--save`, `name=store#hash`, and class agreement) |
 | pworker jobs `job-e8409d7648a8` (Devin A), `job-8f967a660f8a` (Devin B), `job-5ce9ceefab53` (Luna low, $0.053), `job-ea42f25b6fe4`, `job-172d596b8cae` (v2 control) | The runs: 61 calls each, 6.5-7 minutes; Devin free |
