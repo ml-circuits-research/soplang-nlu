@@ -34,6 +34,30 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — Evaluation audit fixes: does the evaluator hide errors?
+
+- **Question:** an independent audit (2026-12-11) found evaluator defects. Ordered operands were sorted in the core;
+  incomplete judgments counted as normal; "not" was found inside "notice"; the judge was missing from the cache keys;
+  the overlap cache ignored the prediction; matching was greedy. It also found that the levels reward leaving a goal
+  out. How much do the 2026-12-11 numbers change when this is fixed?
+- **How:** fixes in the evaluator (M1, M5), new measures beside the levels (whole-message recall, clause recall,
+  complete turns, executable goals; gold: of all gold goals, reference identity), session diagnostics, an explicit
+  context boundary (B10), and per-goal filtering with partial-label masking for the goalscore data (D1/D2). Then the
+  2026-12-08 / 2026-12-11 paired draw was scored again from the stored verdicts. The gold metrics were run with the old
+  and the new evaluator on the same predictions. No verdict was invalidated, so there was no new judging.
+- **Result:**
+  - The levels barely move: now 90.2 / 56.2 / 37.2 (old evaluator 90.3 / 56.0 / 37.2).
+  - Content words held: 89.2% → 91.3% (rows 31 / 17, p 0.06).
+  - Complete turns at normal: 33.7% → 34.3% (12 / 10, p 0.83). By the levels alone they would go from 36.7% to 40.3%.
+  - Executable goals: 35.2% → 38.4%.
+  - Gold: act type of all gold goals 48.9% (96.8% on pairs); frame F1 of all gold 29.3 (58.7 on pairs); reference
+    identity 52.5% (55.2% by head).
+- **Decision:** report the new measures beside the levels in every official run. Judge a change by complete turns and
+  content words held as well as by the levels. The recent gains are in goals, not yet in whole turns.
+- **Weak points:** one draw; content-word coverage is a base-form check; the executable measure relies on the judge's
+  causes; the gold is mostly model-adjudicated.
+- **Page:** [results](../results/2026-12-11-evaluation-audit-fixes/README.md).
+
 ### 2026-12-11 — Judge rules v3: are the judge's rules open to interpretation?
 
 - **Question:** judges disagree a lot (Devin against itself kappa 0.53-0.63; same cause named 33-40% of the time). Is

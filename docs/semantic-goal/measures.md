@@ -45,6 +45,62 @@ here. That is measured on the fixed gold set ([gold set results](../results/2026
 recall: "did we find everything the user asked?" Both questions are needed: "is what we wrote understood?" and "did we
 find all of it?".
 
+## Measures beside the levels (2026-12-11)
+
+An independent audit of the evaluation (2026-12-11) showed that the levels can reward leaving content out. Two goals,
+one accepted and one rejected, give normal 50%. Drop the rejected goal and normal becomes 100%, though nothing was
+fixed. The levels keep their meaning. These measures are reported beside them, in `run-official.mjs score` and in
+`gold-metrics.mjs`:
+
+| Measure | What it counts |
+| --- | --- |
+| Content words held | Recall over the whole input: the content words some goal holds (`validateGoals` coverage). A dropped goal lowers it. |
+| Clauses held | The clauses of the syntax reading whose content word some goal holds (`clauseCoverage`). |
+| Complete turns, per level | Turns with at least one goal, every goal at that level, and no content word left out. An unjudged goal fails the turn. |
+| Executable goals | See the next section. |
+| Gold: of all gold goals | Act type, frame roles and references with the unmatched gold goals counted as wrong. Before, they counted only matched pairs. |
+| Gold: reference identity | The filler must be the same entity: same head and same name words. "author Alice" and "author Bob" share a head but are different entities. |
+
+A judgment that is incomplete (the judge did not answer for every wire) is `unknown`: counted, at no level. Before
+2026-12-11 it counted as normal.
+
+## Executable semantics (proposal and first measure, 2026-12-11)
+
+**Why.** `normal` forgives a wrong role, a grammar word, a form detail and a wrong link. If the agent and the
+recipient are swapped, the judge's cause is `role`, and the goal is still normal. A program that acts on the goal would
+send the message to the wrong person. Normal is right for finding what the user talks about. It does not show that a
+goal is correct enough to execute.
+
+**Criterion.** A goal is executable when these parts are exact:
+
+- the actor;
+- the object;
+- the recipient;
+- the polarity (a negation and its scope);
+- the conditions (`given`, `depends`, time and place limits);
+- the alternatives (`either`);
+- the order of operations and of ordered operands ("12 minus 37").
+
+**Measure now (cheap, no new judging).** The judge already names a cause for each wrong wire. A goal is executable
+when the judge accepted it, or when every wrong wire has cause `grammar` (a grammar word kept as a value, which no
+agent reads differently). Every other cause breaks it:
+
+| Cause | Why it is not executable |
+| --- | --- |
+| `role` | Actor, object or recipient is wrong. |
+| `reference` | The wrong thing. |
+| `missing` | Even when the words are in the circuit: a "not" on the wrong wire changes the scope. |
+| `invented` | A value the user did not say. |
+| `type` | The wrong kind of goal. |
+| `form` | A linking word as a key: the role is undecided. |
+| `link` | A wrong `given` or `depends`: conditions and order. |
+
+A fault of the goal as a whole also breaks it. Code: `levels.mjs` `executableOf`.
+
+**Next step (not done).** Checks without a judge, run on small tasks with a deterministic result: arithmetic, filters,
+recipients, conditions and order (the audit's experiment X8). An action that is extra or missing counts as an error.
+Then the judge-based measure above can be checked against execution.
+
 ## First numbers
 
 Recomputed from the judged baseline of 2026-12-08 (seed 126595970, 1,024 goals; see
