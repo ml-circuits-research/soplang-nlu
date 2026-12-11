@@ -45,7 +45,11 @@ const pair = async (input, name) => [await read(input, name, false), await read(
 
 test("relcoord: a relative clause of coordinated clauses hangs on the thing", async () => {
   const [off, on] = await pair("Write a Python program that takes a sequence of points and returns the shortest path.", "relcoord")
-  assert.doesNotMatch(off, /concept="return"/u)
+  // Since the guard fix of 2026-12-11 (meaning conservation B1) the clauses are kept with the switch off too, as a topic
+  // of the program (the linking word "that" read by the fallback); before, the false cycle dropped them.
+  assert.match(off, /concept="return"/u)
+  assert.doesNotMatch(off, /property=\$/u)
+  assert.match(on, /concept="program"[^\n]* property=\$/u)
   assert.match(on, /concept="take"/u)
   assert.match(on, /concept="return"/u)
   assert.match(on, /concept="path"/u)

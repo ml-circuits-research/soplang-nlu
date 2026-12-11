@@ -384,10 +384,23 @@ function expressiveNode(phrase) {
 
 // ---- a clause
 function convertClause(ctx, clause, options) {
-  ctx.visiting ??= new Set()
-  if (ctx.visiting.has(clause.id)) { count(ctx.memory, 'syntaxCycles'); return {mood: 'statement', node: null} }
-  ctx.visiting.add(clause.id)
-  try { return convertClauseOnce(ctx, clause, options) } finally { ctx.visiting.delete(clause.id) }
+  return enterWire(ctx, clause.id, {mood: 'statement', node: null}, () => convertClauseOnce(ctx, clause, options))
+}
+/**
+ * The one guard for entering a syntax wire (meaning conservation B1, audit 2026-12-11). Three cases are kept apart:
+ * an active traversal (the wire is being converted: entering it again from inside is a real cycle, cut and counted as
+ * syntaxCycles), a wire already converted before (a shared subgraph, as the thing of "buy and sell stocks": converted
+ * again and counted as syntaxShared, never taken for a cycle), and a first visit. Each entry has one owner: convertArg
+ * for a wire met as an argument, convertClause for a clause met elsewhere; convertArgOnce, already inside the guard,
+ * converts a clause with convertClauseOnce. Before 2026-12-11 both convertArg and convertClause guarded the same id,
+ * so every clause met as an argument ("John enjoys singing and dancing") was dropped as a false cycle.
+ */
+function enterWire(ctx, id, onCycle, convert) {
+  ctx.activeWires ??= new Set(); ctx.convertedWires ??= new Set()
+  if (ctx.activeWires.has(id)) { count(ctx.memory, 'syntaxCycles'); return onCycle }
+  if (ctx.convertedWires.has(id)) count(ctx.memory, 'syntaxShared')
+  ctx.activeWires.add(id)
+  try { return convert() } finally { ctx.activeWires.delete(id); ctx.convertedWires.add(id) }
 }
 function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations = [], nested = null}) {
   const {memory} = ctx
@@ -1492,10 +1505,8 @@ function searchFragment(ctx, host, modifiers, facts) {
 // ---- arguments: nominals, coordinations, clauses
 /** The values a syntax wire stands for in a role: [{atom}|{num}|{word}|{node}]. Registers the mentions. */
 export function convertArg(ctx, id, role, owner, info) {
-  ctx.visiting ??= new Set()
-  if (ctx.visiting.has(id)) { count(ctx.memory, 'syntaxCycles'); return [] }   // a wire that holds itself through a relation
-  ctx.visiting.add(id)
-  try { return convertArgOnce(ctx, id, role, owner, info) } finally { ctx.visiting.delete(id) }
+  // a wire that holds itself through a relation is a real cycle: no values (enterWire)
+  return enterWire(ctx, id, [], () => convertArgOnce(ctx, id, role, owner, info))
 }
 function convertArgOnce(ctx, id, role, owner, info) {
   const wire = ctx.byId.get(id)
@@ -1518,7 +1529,8 @@ function convertArgOnce(ctx, id, role, owner, info) {
     return parts
   }
   if (wire.type === 'syntax.clause') {
-    const inner = convertClause(ctx, wire, {nested: {mood: info?.mood ?? 'statement', controller: null}})
+    // inside the guard of convertArg already (B1): the clause itself, not convertClause
+    const inner = convertClauseOnce(ctx, wire, {nested: {mood: info?.mood ?? 'statement', controller: null}})
     return inner?.node ? [{node: inner.node}] : []
   }
   if (wire.type === 'syntax.relation') return []
