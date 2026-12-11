@@ -258,7 +258,9 @@ STACK_DEFAULTS.pairdoers = false
 //              itself"), never two copies of its word; a thing referred to once may still be written as its word
 //   goalor     B3: requests, questions or statements joined by "or" are one goal listing them in `either` (settled case
 //              33), not two goals as with "and"
-export const MEANING = ['identity', 'goalor']
+//   linkneg    B4: a negation on a linking word ("not to Alice") is polarity=negative on the thing of the link (settled
+//              case 34), never dropped and never put on the action
+export const MEANING = ['identity', 'goalor', 'linkneg']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]

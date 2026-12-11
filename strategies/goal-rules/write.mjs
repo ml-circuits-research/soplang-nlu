@@ -33,6 +33,9 @@ const needsBe = n => n.kind === 'event' && (n.copula || n.be) && !n.names.length
 export function oneWord(n) {
   if (n.isGoal || n.kind !== 'thing' || n.slots.length) return null
   if (n.undecided) return null
+  // A value the thing's wire would carry besides its word ("not to Alice", "without sugar": polarity=negative) keeps the
+  // wire (meaning conservation B4, 2026-12-11); before, the word was written alone and the value lost.
+  if (stackOn('linkneg') && (n.polarity || n.tense || n.aspect || n.modality || n.speaker || n.speakerValue || n.hypothetical)) return null
   // "the X", "this X", "that X": a thing that should already exist gets a query wire even when one word names it
   // (docs/semantic-goal/form.md, settled case 20).
   if (n.demonstrative || n.definite) return null

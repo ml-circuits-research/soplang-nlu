@@ -1152,6 +1152,9 @@ function relation(info, n, r) {
     ctx.site = {rel: r, target, host: n}
     const role = complementizer ? 'theme' : linkRole(ctx, marker, facts, out)
     if (!role) return
+    // linkneg: "not because …" negates the link to a clause, which has no wire of its own to carry it: counted, still
+    // open (settled case 34)
+    if (vals(r, 'negation').length) count(ctx.memory, 'linkNegationsOnClauses')
     const controller = n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
     const nestedMood = role === 'condition' ? 'condition' : info.mood
     let splitAsked
@@ -1195,7 +1198,22 @@ function relation(info, n, r) {
   const role = hintedLinkRole(ctx, decisionsBefore, timeForced ? 'time' : linkRole(ctx, marker, facts, out), target, out, r => relationOf(linkWordOf(marker), r))
   if (!role) return
   if (timeForced) { const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
+  negatedLink(ctx, r, out)
   for (const v of decorate(insituValues(ctx, values), out)) put(n, role, v)
+}
+
+/**
+ * linkneg (meaning conservation B4, 2026-12-11; form.md, settled case 34): a negation the syntax puts on a linking word
+ * ("Send the report not to Alice": syntax.relation marker="to" negation="not") negates the thing of that link, not the
+ * action: polarity=negative on the thing's wire, as "without" does (settled case 23). A row that already gives
+ * polarity=negative ("not without sugar") is negated back. Before, the negation was dropped and the sentence read as
+ * "Send the report to Alice". r: the syntax relation (none for a repaired link); out: what decorate() puts on the thing.
+ */
+function negatedLink(ctx, r, out) {
+  if (!r?.slots || !vals(r, 'negation').length || !stackOn('linkneg')) return
+  if (out.polarity === 'negative') delete out.polarity
+  else out.polarity = 'negative'
+  count(ctx.memory, 'linkNegations')
 }
 
 // The head word of what "how much" asks when no noun says what is measured: the amount (form.md, "Unresolved things").
@@ -1605,6 +1623,7 @@ function thingRelation(ctx, n, marker, values, target, hosts = [n], rel = null) 
   }
   if (values.some(v => v.word && isClass(v.word, 'time_adverb'))) { roleKey = 'time'; delete out.relation; const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
   if (!roleKey) return
+  negatedLink(ctx, rel, out)
   const decorated = decorate(insituValues(ctx, values), out)
   for (const h of hosts) for (const v of decorated) put(h, roleKey, v)
 }

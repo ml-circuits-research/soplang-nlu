@@ -122,7 +122,7 @@ async function read(input, {switches = {}, syntax = CASES[input], validate = tru
   } finally { for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v }
 }
 // The defects not fixed yet run as todo tests (reported, not failing); each fix removes its name from this list.
-const OPEN = new Set(['B4', 'B5', 'B6', 'B7', 'B8', 'B9'])
+const OPEN = new Set(['B5', 'B6', 'B7', 'B8', 'B9'])
 /** A test of the defects named at the start of its title ("B1/B6: …"): todo while one of them is open. */
 const check = (title, fn) => {
   const open = title.split(':')[0].split('/').filter(b => OPEN.has(b))
