@@ -24,6 +24,7 @@ references, nothing invented, not merged or split), perfect (every wire exact).
 | Work | Effect | Page |
 | --- | --- | --- |
 | External failure cases (nlu-demo reports): regression suite of 96 cases (55 reported, 14 of them open; 41 contrast), checked by program, plus manifest `sources.json` / `check-sources.mjs` | switch group `extfail` (8 rules), **off** until decided: reported cases 0 → 34 of 55, malformed 13 → 1; 17 goals in 10 rows change on the paired draw, all read; gold flat (validwires mixed) | [results](../results/2026-12-10-external-fails/README.md) |
+| Judge agreement: Claude Haiku 5.5 and GPT-6 Luna (pworker API) against Devin SWE-2 on 1,213 Devin-judged goals (stratified 396), same prompt and rules | both much stricter (flexible 69-73% vs 87%), kappa with Devin 0.29-0.50 vs Devin with itself 0.53-0.63; their accepts as reliable as Devin's (precision 75%). Not for headline numbers; Luna low ($0.26 per 1,000 goals) fits the bulk `judge` pool as a late member. Spent $1.40 | [results](../results/2026-12-10-judge-agreement/README.md) |
 
 When nlu-demo adds reports: `SOP_NLU_DEMO=<checkout> node tests/benchmark/semantic-goal/external-fails/check-sources.mjs`
 lists new or changed files; add their cases with `build-cases.mjs`.
@@ -69,7 +70,8 @@ Lesson: hand-written rule fixes now gain 1-2 points each; learned scorers at the
    `webmeet-dataset/corpus-annotations/train` (GUM, LitBank, GAP, WinoGrande) plus judged train rows.
 5. Retrain the segmenter act head for rare types with the new judged rows (its learning curve was still rising).
 6. Goal recall (goals the reader never wrote): measured on the gold set only; plan a dedicated step.
-7. 2026-12-10: Codex resets — use GPT-6 Luna as a second judge on a sample to measure judge agreement (not bulk).
+7. Done 2026-12-10: judge agreement ([results](../results/2026-12-10-judge-agreement/README.md)). Owner to decide:
+   Luna low as a late member of `judge`; whether a wrong inner-thing type should cost the flexible level.
 8. Owner review list: `webmeet-dataset/semantic-goal/eval/gold/owner-review.md` (57 turns) and open conventions
    ("Be X and Y" one goal or one per word; "if" condition in word problems).
 

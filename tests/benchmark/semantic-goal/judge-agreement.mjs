@@ -12,6 +12,8 @@
 //        -> <out>/compare.<name>.json: agreement per level (flexible/normal/perfect: same side of the level), the
 //           four-way level, Cohen's kappa, confusion of classes, by kind; parse failures; calls, tokens, cost, time
 //           <out>/disagree.<name>.jsonl: the goals whose level differs, with both judges' wire lines
+//   node tests/benchmark/semantic-goal/judge-agreement.mjs matrix <out dir> <name=store> … [--set all|sample] [--tag t]
+//        -> <out>/matrix[.t].json: pairwise agreement per level and kappa among the reference ("ref") and the judges
 // Verdicts of the judge under test go to its own store (SEMANTIC_GOAL_JUDGED of local-wire-judge.mjs), never into the
 // reference store.
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
@@ -152,4 +154,32 @@ if (mode === 'compare') {
     context: p.g.context.slice(0, 600), input: p.g.input.length > 1500 ? p.g.input.slice(0, 1000) + ' […] ' + p.g.input.slice(-400) : p.g.input, sop: p.g.sop,
     refLines: lines(p.g.ref), newLines: lines(p.r)})).join('\n') + '\n')
   console.log(JSON.stringify({...result, classConfusion: undefined}, null, 1))
+}
+
+// matrix <out dir> <name=store> [<name=store> …] [--set all|sample]: pairwise agreement per level and kappa among the
+// reference (name "ref": the reference record of the sample) and the judges given, on the goals every one of them judged
+// completely -> <out>/matrix.json
+if (mode === 'matrix') {
+  const [, out, ...specs] = files
+  const goals = rd(join(out, named.set === 'sample' ? 'sample.jsonl' : 'all.jsonl'))
+  const judges = [['ref', new Map(goals.map(g => [goalId(g), g.ref]))]]
+  for (const s of specs) { const [name, store] = s.split('='); const m = new Map(); for (const r of await storeRecords(store)) if (r.rules === goals[0].ref.rules && !m.has(goalId(r))) m.set(goalId(r), r); judges.push([name, m]) }
+  const common = goals.filter(g => judges.every(([, m]) => m.get(goalId(g)) && m.get(goalId(g)).verdict !== 'incomplete'))
+  const lv = (m, g) => levelOf(m.get(goalId(g))).level
+  const res = {goals: common.length, set: named.set ?? 'all', pairs: {}, pct: {}}
+  for (const [n, m] of judges) res.pct[n] = Object.fromEntries(['flexible', 'normal', 'perfect'].map(l => [l, +(100 * common.filter(g => ORDER.indexOf(lv(m, g)) >= ORDER.indexOf(l)).length / common.length).toFixed(1)]))
+  for (let i = 0; i < judges.length; i++) for (let j = i + 1; j < judges.length; j++) {
+    const [na, ma] = judges[i], [nb, mb] = judges[j], row = {}
+    for (const l of ['flexible', 'normal', 'perfect']) {
+      const a = common.map(g => ORDER.indexOf(lv(ma, g)) >= ORDER.indexOf(l)), b = common.map(g => ORDER.indexOf(lv(mb, g)) >= ORDER.indexOf(l))
+      row[l] = {agree: +(100 * a.filter((x, k) => x === b[k]).length / common.length).toFixed(1), kappa: kappa(a, b)}
+    }
+    const a = common.map(g => lv(ma, g)), b = common.map(g => lv(mb, g))
+    row.level = {agree: +(100 * a.filter((x, k) => x === b[k]).length / common.length).toFixed(1), kappa: kappa(a, b)}
+    res.pairs[`${na} ~ ${nb}`] = row
+  }
+  writeFileSync(join(out, `matrix${named.tag ? '.' + named.tag : ''}.json`), JSON.stringify(res, null, 1) + '\n')
+  console.log(Object.entries(res.pct).map(([n, p]) => `${n}: flexible ${p.flexible} normal ${p.normal} perfect ${p.perfect}`).join('\n'))
+  for (const [k, r] of Object.entries(res.pairs)) console.log(k.padEnd(28), ['flexible', 'normal', 'perfect', 'level'].map(l => `${l} ${r[l].agree}% k${r[l].kappa}`).join(' | '))
+  console.log('goals', res.goals)
 }

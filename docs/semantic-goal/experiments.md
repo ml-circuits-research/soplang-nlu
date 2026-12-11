@@ -34,6 +34,35 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-10 — Judge agreement: Claude Haiku 5.5 and GPT-6 Luna against Devin SWE-2
+
+- **Question:** can cheap paid API judges (pworker `anthropic-haiku`, `openai-luna`) judge semantic goals like Devin
+  SWE-2, the judge of the headline numbers, and for which uses?
+- **How:** 1,213 goals of 194 rows of the 2026-12-08 draw that Devin had judged (store-v1, rules ce7ef15a1c83), with a
+  stratified sample of 396 by Devin's class (accepted, each cause) and kind (short, long, context). The official judge
+  path with byte-identical prompts (`local-wire-judge.mjs wires --completeness on --rules …`, one call per row, at most
+  6 goals, 3.9 on average). Effort low; Luna medium and Devin a second time on a 60-row slice (406 goals). Each judge
+  wrote to its own store. Agreement per level (`levels.mjs`), Cohen's kappa, confusion of causes, precision and recall
+  of each level against Devin; disagreements read (10 random and 6 "Devin accepted, judge below flexible" per judge).
+  Tool: `judge-agreement.mjs`.
+- **Result:** both are much stricter than Devin. On all goals of the rows: flexible 68.5% (Haiku) and 72.6% (Luna)
+  against 86.8%; normal 34.1% and 37.4% against 50.6%; perfect 18.3% and 16.5% against 29.8%. Kappa with Devin
+  0.29-0.50 by level, while Devin against itself gets 0.53-0.63 (agreement 80-88%). Their accepts are as reliable as
+  Devin's: of what they accept, Devin's first run accepts 75%, the same as Devin's second run. But they find only
+  37-44% of Devin's accepts, against 71% for Devin's second run. In the readings, Haiku was mostly right where it
+  differed (pasted material written as a goal; inner wire types read literally from the rules); Luna was right in 2 of
+  10, Devin in 6. Effort medium makes Luna stricter, not closer to Devin, at 2.6 times the cost. Cost: $1.40 in all
+  (Haiku $0.82, Luna low $0.32, Luna medium $0.27). Luna low costs $0.26 per 1,000 goals and leaves 0.4% of goals
+  incomplete; Haiku leaves 1.8% (it drops the GOAL line). Devin asked twice moves a fixed set of goals by 2-4 points
+  per level.
+- **Decision (recommended, owner to confirm):** neither joins `judge-devin`, and judges are never mixed across the
+  sides of a comparison. Luna low may join `judge` as a late paid member for the bulk pipeline. Open: should a wrong
+  type on an inner thing drop a goal below flexible? That is where judges differ most.
+- **Weak points:** one draw (2026-12-08) and one rules version (ce7ef15a1c83); "right" in the readings is my reading
+  of the rules, not a label. Long rows were batched a little differently from Devin's calls. The Devin repeat covers
+  60 rows only. The two full runs were plain scripts calling the proxy, not pworker jobs.
+- **Page:** [results](../results/2026-12-10-judge-agreement/README.md).
+
 ### 2026-12-10 — External failure cases (switch group `extfail`)
 
 - **Question:** the nlu-demo session reported failures of semantic goals and syntax (`fails/`, the diagnostics
