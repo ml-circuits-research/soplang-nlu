@@ -187,6 +187,7 @@ rewrites its links for this place). The scripts of past runs that live workflows
 | 2026-12-09-paired-total | [README](2026-12-09-paired-total/README.md) |
 | 2026-12-09-lost-words | [README](2026-12-09-lost-words/README.md) |
 | 2026-12-10-external-fails | [README](2026-12-10-external-fails/README.md) |
+| 2026-12-11-paired-total | [README](2026-12-11-paired-total/README.md) |
 | 2026-12-10-judge-agreement | [README](2026-12-10-judge-agreement/README.md) |
 | 2026-12-08-implicit-parts-head | [README](2026-12-08-implicit-parts-head/README.md) |
 | 2026-12-08-semantic-goal-baseline-judge | [README](2026-12-08-semantic-goal-baseline-judge/README.md) |
