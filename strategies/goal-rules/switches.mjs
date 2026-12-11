@@ -256,7 +256,9 @@ STACK_DEFAULTS.pairdoers = false
 // it. All on by default: they keep what the text says, and stay on unless a judged dip shows a real new error.
 //   identity   B2: a thing referred to more than once in a circuit keeps one wire (agent=$i1 theme=$i1 for "A dog bit
 //              itself"), never two copies of its word; a thing referred to once may still be written as its word
-export const MEANING = ['identity']
+//   goalor     B3: requests, questions or statements joined by "or" are one goal listing them in `either` (settled case
+//              33), not two goals as with "and"
+export const MEANING = ['identity', 'goalor']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]

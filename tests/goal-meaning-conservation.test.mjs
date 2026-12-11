@@ -122,7 +122,7 @@ async function read(input, {switches = {}, syntax = CASES[input], validate = tru
   } finally { for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v }
 }
 // The defects not fixed yet run as todo tests (reported, not failing); each fix removes its name from this list.
-const OPEN = new Set(['B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'])
+const OPEN = new Set(['B4', 'B5', 'B6', 'B7', 'B8', 'B9'])
 /** A test of the defects named at the start of its title ("B1/B6: …"): todo while one of them is open. */
 const check = (title, fn) => {
   const open = title.split(':')[0].split('/').filter(b => OPEN.has(b))
@@ -180,9 +180,14 @@ check('B2: a thing referred to twice stays one wire; two mentions of the same co
 check('B3: "or" between two requests keeps the alternative; "and" does not', async () => {
   await differ('Open the door and close the window.', 'Open the door or close the window.')
   const or = await read('Open the door or close the window.'), and = await read('Open the door and close the window.')
-  assert.equal(or.goals.length, 2)
-  assert.ok(or.goals.some(g => /^@g1 [^\n]* alternative=\$g2/mu.test(g)), or.text)
-  assert.doesNotMatch(and.text, /alternative=/u)
+  // one goal that lists the two requests as alternatives (settled case 33), as "or" between things does
+  assert.equal(or.goals.length, 1)
+  const [, a, b] = or.text.match(/^@g1 semantic-goal\.task either=\$(\w+) either=\$(\w+)$/mu) ?? []
+  assert.ok(a && b, or.text)
+  assert.match(line(or.text, a), /semantic-goal\.task concept="open" agent=assistant/u)
+  assert.match(line(or.text, b), /semantic-goal\.task concept="close" agent=assistant/u)
+  assert.equal(and.goals.length, 2)
+  assert.doesNotMatch(and.text, /either=/u)
   formOk(or.goals)
 })
 

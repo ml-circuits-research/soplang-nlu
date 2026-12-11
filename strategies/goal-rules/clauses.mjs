@@ -194,10 +194,12 @@ function convertRoot(ctx, root) {
     const conjuncts = refs(root, 'conjunct').map(id => ctx.byId.get(id))
     if (conjuncts.every(c => c?.type === 'syntax.clause')) {
       let subject = null
+      const before = ctx.units.length
       for (const c of conjuncts) {
         const unit = clauseUnit(ctx, c, {inheritedSubject: refs(c, 'subject').length || formOf(c) === 'imperative' ? null : subject, extraRelations: ctx.relsFrom.get(root.id) ?? []})
         subject = unit?.subjectValues ?? subject
       }
+      if (stackOn('goalor') && lower(vals(root, 'conjunction')[0] ?? '') === 'or') alternativeGoals(ctx, before)
       return
     }
   }
@@ -212,6 +214,24 @@ function convertRoot(ctx, root) {
   things.forEach((n, i) => ctx.units.push({kind: 'thing', node: n, mood: 'fragment', form: 'fragment', flags: {}, part: ctx.part,
     position: (ctx.first.get(root.id) ?? 0) + i * 1e-3, question: asksPiece(ctx.part.text), coordinated}))
   if (things.length > 1) count(ctx.memory, 'coordinatedThingsAsGoals', things.length - 1)
+}
+
+/**
+ * goalor (meaning conservation B3, 2026-12-11; form.md, settled case 33): requests, questions or statements joined by
+ * "or" are one goal that lists them as alternatives in `either`, as "or" between things does: "Open the door or close
+ * the window" is `@g1 semantic-goal.task either=$t1 either=$t2` with the two actions as its wires. Before, they were two
+ * goals, the same as with "and", and a consumer could not tell "do both" from "do one". The clause units made since
+ * `before` become one unit whose node holds them.
+ */
+function alternativeGoals(ctx, before) {
+  const made = ctx.units.slice(before)
+  const clauses = made.filter(u => u.kind === 'clause' && u.node)
+  if (clauses.length < 2) return
+  const first = clauses[0]
+  const choice = node('event', {concept: null, mood: first.mood, part: ctx.part.index, position: first.position})
+  for (const u of clauses) put(choice, 'either', {node: u.node})
+  ctx.units.splice(before, made.length, ...made.filter(u => !clauses.includes(u)), {...first, node: choice})
+  count(ctx.memory, 'alternativeGoals', clauses.length)
 }
 
 // ---- conditions of the decision tables (lexicon/en.goal/decisions.sop and linking.sop)

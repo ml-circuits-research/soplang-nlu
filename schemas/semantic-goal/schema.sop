@@ -60,7 +60,9 @@
 # The unit each quantity is counted against ("per", "a", "an", "each"): "12 euros an hour" is concept="euro"
 # quantity=12 rate="hour".
 @semantic-goal.wire.rate core.slot of=semantic-goal.wire key=rate kind=string kind=integer kind=ref type=semantic-goal.wire many=true
-# Alternatives: one of the values is meant ("tea or coffee").
+# Alternatives: one of the values is meant ("tea or coffee"). On a goal wire with no head word, the alternatives are
+# requests, questions or statements joined by "or", each a wire of its own (docs/semantic-goal/form.md, settled case 33):
+# "Open the door or close the window" is @g1 semantic-goal.task either=$t1 either=$t2.
 @semantic-goal.wire.either core.slot of=semantic-goal.wire key=either kind=string kind=integer kind=atom kind=ref type=semantic-goal.wire many=true
 # How the thing stands to what it is said of, in order or position (owner, 2026-12-04): the relation words are never
 # keys; the role stays standard and this value goes on the wire of the thing. "Keep it until Friday": time=$i1,
