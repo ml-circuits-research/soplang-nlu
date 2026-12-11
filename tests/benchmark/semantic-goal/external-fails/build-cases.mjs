@@ -1,3 +1,4 @@
+// NOTE (nlu-demo 3627681): the fails/ files this script reads were retired upstream; cases.jsonl is now extended by add-reader-cases.mjs. Rebuild only against the commit in sources.json history.
 // Builds cases.jsonl of the external-fails regression suite from the failure reports of the nlu-demo session
 // (read only: <demo>/fails, <demo>/fail-proposal and <demo>/benchmarks/diagnostics). One case per observed
 // reading: input, context, the syntax as captured, the goal observed in nlu-demo, the reviewed meaning (expected,

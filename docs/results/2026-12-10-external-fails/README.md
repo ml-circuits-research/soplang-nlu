@@ -442,3 +442,5 @@ node tests/benchmark/semantic-goal/goal-seg-dev.mjs score $G/dev-b.csv $G/lw-b/b
 | 2026-12-11 dev readings | `local-data/soplang-nlu/semantic-goal/goal-seg/lw-{a,b}/baseline.ef2-{off,on,on2}.jsonl` (on: first version, on2: final) |
 
 Up: [Results](../README.md).
+
+Update 2026-12-11 (nlu-demo 3627681): fails/ was retired upstream; all 19 retired sources stay in the suite with their sha. The 35 cases of fail-proposal/reader-cases.json (14 open, 14 resolved, 7 controls) all match existing cases and are linked (`readerCases` in cases.jsonl, add-reader-cases.mjs); counts unchanged (99 reported: 68 pass, 28 wrong, 3 no-goal).
