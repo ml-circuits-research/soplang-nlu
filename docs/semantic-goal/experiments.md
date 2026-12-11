@@ -34,6 +34,45 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — Where are the gold goals lost? (audit X1, X4, X6, D1)
+
+- **Question:** after the evaluation fixes, about half the gold goals have no matched prediction (act type 48.9% of
+  all gold goals, 96.8% of matched pairs). At which stage is each one lost: the cutter, the syntax, the goal rules, a
+  convention difference, or the gold? Would lower-ranked syntax readings or the rules' other options give them back?
+  Is the gold complete?
+- **How:** `tests/benchmark/semantic-goal/goal-loss.mjs`, no LLM. The HEAD rules (017c3e1) run on the cached readings.
+  - Each unmatched gold goal gets a class from a fixed order of word tests: the syntax reading, the pass-1 units, the
+    goals and the written circuits.
+  - The gold pieces are read again with readings=3, with an oracle and a union over readings.
+  - Each `segDecide` decision is flipped alone.
+  - Candidate recall at the linking-role and reference decisions.
+  - A cutter counterfactual: the attachments of the affected turns read as text.
+  - Samples were read against form.md, and 20 gold turns were checked for completeness.
+- **Result:** 514 of 1,040 gold goals are lost.
+  - By stage: cutter 218, syntax 38, rules 89, produced under another head or act family 143, gold head not in the
+    input 26.
+  - The cutter keeps instruction lists, system-prompt rules and the user's own statements as attachments.
+    - 197 goals in 28 turns, 80 of them in 7 copies of one prompt.
+    - Read as text: +110 matched goals, recall 50.6 → 61.2%. Predicted goals in those turns: 107 → 552.
+  - k=3 oracle: 50.6 → 51.7% (union 51.9%); complete turns 35.7 → 36.7%. Segmentation flips: +1 goal.
+  - Right option among the candidates:
+    - act type: 7 of 30;
+    - linking roles: 26 of 84 wrong;
+    - references: 7 of 25 traced; 136 references have no filler.
+  - The gold is complete in 19 of 20 sampled turns (at most 2 of 52 goals arguable).
+  - About 30 lost goals are evaluation artifacts (settled case 33 "or", descriptions, inferred attachment nouns).
+- **Decision:** the next fixes, in order:
+  1. the cutter (user's own lists after a colon or lead read as text, pasted material kept whole);
+  2. head words of form (wrappers, causative "have", "be", wishes, "what is X", attachment nouns);
+  3. pass-1 clause conversion;
+  4. act-type tables.
+
+  No syntax reranker and no goal-split scorer for now (ceilings +1.2 and +0.1 points). Convert the gold to case 33.
+- **Weak points:** classes from word tests, about 15 of the (d) goals paired with an unrelated prediction. The
+  artifact shares come from samples I read, not from a judge. The cutter counterfactual chose its turns with the gold
+  (an upper bound). k=3 at delta 1. One reader model.
+- **Page:** [results](../results/2026-12-11-where-goals-are-lost/README.md).
+
 ### 2026-12-11 — Meaning conservation: are the audit's conversion defects fixed?
 
 - **Question:** the independent audit of 2026-12-11 showed that the conversion from a correct syntax reading to goals
