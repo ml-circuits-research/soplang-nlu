@@ -15,7 +15,7 @@ import {mkdirSync, readFileSync, existsSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {checkComplete, parseGoalCircuit} from '../../../../lib/semantic-goal.mjs'
 import {messagesOf} from '../../../../lib/goal-session.mjs'
-import {judgeRules} from '../judge-rules.mjs'
+import {judgeRules, V2_RULES_FILE} from '../judge-rules.mjs'
 import {goalHead} from '../fix-rejected.mjs'
 
 export const CAUSES = ['type', 'role', 'reference', 'missing', 'invented', 'grammar', 'form', 'link']
@@ -73,7 +73,10 @@ CONTENT WORDS. Every content word (noun, verb, adjective, adverb, name, number) 
 // pworker's `### question`): the layout of today's prompts (local-wire-judge.mjs, fix-rejected.mjs), case first and the
 // question last; only the answer is compact (one line per request).
 // SG_JUDGE_RULES: another rules file for the judge (rewrite-rejected.mjs: the training filter's judge-rules-filter.md)
-const RULES = judgeRules(process.env.SG_JUDGE_RULES || undefined, {complete: true})
+// The flow's judge has its own compact check paragraph (HOW TO CHECK below), not the answer part of a complete rules
+// file, so it stays on v2 (V2_RULES_FILE) when the judge's default moved to v3 (2026-12-11): its prompts and verdict
+// names are unchanged until the flow is adapted to v3.
+const RULES = judgeRules(process.env.SG_JUDGE_RULES || V2_RULES_FILE, {complete: true})
 export const JUDGE_RULES_NAME = RULES.name
 export const PREFIX = {
   judge: `You check goal circuits of the semantic-goal layer, WIRE BY WIRE. The RULES of the form come first (the same in every call), then the session, then the goal circuits written for the input.

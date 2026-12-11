@@ -80,10 +80,19 @@ wire is not plausible.
 // of the whole file. A file without the line is read as before (v2 and older: byte-identical prompts and names).
 export const ANSWER_MARK = '\n=== HOW TO ANSWER ===\n'
 
-/** {text, hash, name, answer} of the judge's rules; file: another text of judge-rules.md (default: the one beside this
- * file). complete: add the rule of complete wires (COMPLETENESS). answer: null, or the paragraph of a complete file. */
+// The default rules of the judge (owner, 2026-12-11): judge rules v3 (judge-rules-v3.md, with the owner's decisions of
+// 2026-12-11). v2 and older stay selectable with --rules <file> (V2_RULES_FILE is judge-rules.md beside this file; the
+// rules of complete wires are added to it as before). The store and the LLM response cache key by the rules name, so
+// verdicts and answers under v2 and v3 never mix.
+export const V3_RULES_FILE = join(here, 'judge-rules-v3.md')
+export const V2_RULES_FILE = join(here, 'judge-rules.md')
+export const DEFAULT_RULES_FILE = V3_RULES_FILE
+
+/** {text, hash, name, answer} of the judge's rules; file: another rules file (default: DEFAULT_RULES_FILE, v3).
+ * complete: add the rule of complete wires (COMPLETENESS) to a v2 or older file (a complete file brings its own).
+ * answer: null, or the paragraph of a complete file. */
 export function judgeRules(file, {complete = false} = {}) {
-  const raw = readFileSync(file ? resolve(file) : join(here, 'judge-rules.md'), 'utf8')
+  const raw = readFileSync(file ? resolve(file) : DEFAULT_RULES_FILE, 'utf8')
   const cut = raw.indexOf(ANSWER_MARK)
   if (cut >= 0) {
     const hash = createHash('sha256').update(raw).digest('hex').slice(0, 12)

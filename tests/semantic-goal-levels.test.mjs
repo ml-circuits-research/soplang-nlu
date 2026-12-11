@@ -20,6 +20,20 @@ test("perfect, normal, flexible and below", () => {
   assert.equal(levelOf({verdict: "rejected", sop, goal_cause: "none", wires: [wire("g1")]}).level, "below")
 })
 
+// Levels v2 (owner, 2026-12-11): a wrong type on an inner wire costs normal and keeps flexible
+test("a wrong inner-wire type keeps flexible in levels v2, falls below in v1; a wrong @g1 type stays below", () => {
+  const sop = '@g1 semantic-goal.constraint concept="use" agent=assistant theme=$t1\n@t1 semantic-goal.query concept="tone" property="formal"'
+  const inner = {verdict: "rejected", sop, wires: [wire("g1"), wire("t1", "type")]}
+  assert.deepEqual(levelOf(inner), {level: "flexible", reason: "wire: type (inner wire)"})
+  assert.equal(levelOf(inner, {version: 1}).level, "below")
+  assert.equal(levelOf({verdict: "rejected", sop, wires: [wire("g1", "type"), wire("t1")]}).level, "below")
+  assert.equal(levelOf({verdict: "rejected", sop, goal_cause: "type", wires: [wire("g1"), wire("t1", "type")]}).level, "below")
+  assert.equal(levelOf({verdict: "rejected", sop, goal_cause: "none", wires: [wire("g1"), wire("t1", "type")]}).level, "below")
+  assert.equal(levelOf({verdict: "rejected", sop, wires: [{ok: false, cause: "type"}]}).level, "below")
+  assert.equal(executableOf(inner).executable, false)
+  assert.equal(levelCounts([inner]).levelsVersion, 2)
+})
+
 // Evaluation audit M5 (2026-12-11)
 test("an incomplete judgment is unknown, never normal, and counts at no level", () => {
   assert.equal(levelOf({verdict: "incomplete", wires: []}).level, "unknown")
@@ -46,12 +60,16 @@ const STORE = join(WORKSPACE, "local-data", "soplang-nlu-judge-baseline-2026-12-
 test("the 2026-12-08 baseline at three levels", {skip: !existsSync(STORE) && "baseline store not on this machine"}, () => {
   const records = readdirSync(STORE).flatMap(f => readFileSync(join(STORE, f), "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)))
     .flatMap(r => r.judgments.filter(j => j.kind === "goal"))
-  const c = levelCounts(records)
+  const c = levelCounts(records, {version: 1})
   assert.equal(c.goals, 1024)
   assert.equal(c.perfectPct, 33.6)
   assert.ok(Math.abs(c.normalPct - 53.0) <= 0.2, `normal ${c.normalPct}`)
   assert.equal(c.flexiblePct, 86.9)
   assert.equal(c.unknown, 1)
+  // levels v2 (2026-12-11): goals whose only wrong type is on an inner wire rise from below to flexible; normal and
+  // perfect do not move
+  const v2 = levelCounts(records)
+  assert.equal(v2.normal, c.normal); assert.equal(v2.perfect, c.perfect); assert.ok(v2.flexible > c.flexible)
 })
 
 // Evaluation audit M2/M3 (2026-12-11)

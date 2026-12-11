@@ -30,7 +30,8 @@
 //            are probed by the local Qwen judge (local-wire-judge.mjs refs). Verdicts go only to the store
 //            (semantic-goal/verdicts/, judged-store.mjs); cost.json holds DeepSeek's cost.
 //            --no-labels yes (judge and score): skip route (1), for comparisons of variants on one draw.
-//            --rules <file> (judge and score): judge and score under another text of judge-rules.md (an older version),
+//            --rules <file> (judge and score): judge and score under another rules file (default: judge rules v3,
+//            judge-rules-v3.md, since 2026-12-11; v2 is judge-rules.md, older versions from git),
 //            for paired comparisons across a change of the judge's rules.
 //   score    wires plausible, goals accepted, goal type accuracy on the rows with written labels (benchmark-1,
 //            type-accuracy.mjs), references and pronouns right, ms per turn, the route of every goal, by kind of row

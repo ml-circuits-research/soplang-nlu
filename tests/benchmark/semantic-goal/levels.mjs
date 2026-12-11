@@ -5,18 +5,26 @@
 //             a wrong reference or an invented word, and no wire misses words that are absent from the circuit (a
 //             'missing' whose words ARE in the circuit is a matter of form and is forgiven); wrong roles, grammar,
 //             form and links are forgiven
-//   flexible  the goal is a goal of the text (goal_cause not none) and no type is wrong (wire or goal); anything inside
-//             may be imperfect
+//   flexible  the goal is a goal of the text (goal_cause not none) and its own type is right (the goal as a whole and
+//             its @g1 wire); anything inside may be imperfect, a wrong type on an inner wire too (levels v2)
 //   unknown   (2026-12-11, evaluation audit M5) the judgment is incomplete (the judge did not answer for every wire or
 //             for the goal) or there is none: the goal is at no level, never counted as normal; it stays in the count of
 //             goals (an emitted goal that was not verified is no success)
-// levelOf(record) -> 'perfect' | 'normal' | 'flexible' | 'below' | 'unknown'; the reason a goal is below normal or
-// below flexible, or why it is unknown.
+// levelOf(record, {version}) -> 'perfect' | 'normal' | 'flexible' | 'below' | 'unknown'; the reason a goal is below
+// normal or below flexible, or why it is unknown.
+// Versions (LEVELS_VERSION; the version is part of every result that counts levels):
+//   1  2026-12-09 to 2026-12-11: a wrong type on any wire puts the goal below flexible.
+//   2  owner, 2026-12-11 (docs/semantic-goal/measures.md; judge rules v3): a wrong type on an INNER wire (a thing or a
+//      clause, not @g1), inside a goal whose own type and intent are right, costs the normal level and keeps flexible
+//      (reason 'wire: type (inner wire)'); a wrong type of @g1 or of the goal as a whole still puts it below flexible.
+//      A wire with no id counts as @g1 (the strict reading).
 
 import {circuitOutcomes} from '../../../lib/semantic-goal.mjs'
 import {grammarWord} from '../../../lib/goal-words.mjs'
 
+export const LEVELS_VERSION = 2
 const HARD = new Set(['type', 'reference', 'invented'])
+const isGoalWire = w => !w.id || /^@?g1$/u.test(w.id)
 const words = text => (text ?? '').toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []
 /** The words the values of a circuit hold: every quoted value, number and atom, cut at anything that is not a letter, a
  * digit or an apostrophe (hyphen parts too). Keys, wire ids and types are no words of the circuit. */
@@ -49,18 +57,18 @@ export function wordsInCircuit(missing, sop) {
   }).filter(Boolean)
   return want.length > 0 && want.every(x => x.found())
 }
-export function levelOf(record) {
+export function levelOf(record, {version = LEVELS_VERSION} = {}) {
   if (record.verdict === 'accepted') return {level: 'perfect'}
   if (record.verdict !== 'rejected') return {level: 'unknown', reason: record.verdict ? `judgment ${record.verdict}` : 'not judged'}
   const gc = record.goal_cause ?? null, ws = record.wires ?? []
   if (gc === 'none') return {level: 'below', reason: 'goal: not a goal of the text'}
   if (gc === 'form') return {level: 'below', reason: 'goal: not a valid circuit'}
   if (gc === 'type') return {level: 'below', reason: 'goal: type'}
-  const typeWire = ws.find(w => w.cause === 'type')
+  const typeWire = ws.find(w => w.cause === 'type' && (version < 2 || isGoalWire(w)))
   if (typeWire) return {level: 'below', reason: 'wire: type'}
   if (gc === 'merged' || gc === 'split') return {level: 'flexible', reason: `goal: ${gc}`}
   const hard = ws.find(w => HARD.has(w.cause))
-  if (hard) return {level: 'flexible', reason: `wire: ${hard.cause}`}
+  if (hard) return {level: 'flexible', reason: hard.cause === 'type' ? 'wire: type (inner wire)' : `wire: ${hard.cause}`}
   if (ws.some(w => w.cause === 'missing' && !wordsInCircuit(w.words, record.sop))) return {level: 'flexible', reason: 'wire: missing words not in the circuit'}
   return {level: 'normal'}
 }
@@ -86,12 +94,12 @@ export function executableOf(record) {
 }
 /** Counts of the goals at or above each level, with percentages and the reasons that keep goals below. An unknown goal
  * (incomplete judgment) counts in `goals` and in `unknown`, at no level. */
-export function levelCounts(records) {
+export function levelCounts(records, {version = LEVELS_VERSION} = {}) {
   const n = records.length, at = {perfect: 0, normal: 0, flexible: 0}, belowNormal = {}, belowFlexible = {}
   let unknown = 0, executable = 0
   const notExecutable = {}
   for (const r of records) {
-    const {level, reason} = levelOf(r), k = ORDER[level], x = executableOf(r)
+    const {level, reason} = levelOf(r, {version}), k = ORDER[level], x = executableOf(r)
     if (level === 'unknown') unknown++
     if (x.executable) executable++; else notExecutable[x.reason] = (notExecutable[x.reason] ?? 0) + 1
     if (k >= 3) at.perfect++
@@ -102,7 +110,7 @@ export function levelCounts(records) {
   }
   const pct = x => n ? +(100 * x / n).toFixed(1) : null
   const sort = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
-  return {goals: n, perfect: at.perfect, normal: at.normal, flexible: at.flexible, unknown, perfectPct: pct(at.perfect), normalPct: pct(at.normal),
+  return {levelsVersion: version, goals: n, perfect: at.perfect, normal: at.normal, flexible: at.flexible, unknown, perfectPct: pct(at.perfect), normalPct: pct(at.normal),
     flexiblePct: pct(at.flexible), belowNormal: sort(belowNormal), belowFlexible: sort(belowFlexible),
     executable, executablePct: pct(executable), notExecutable: sort(notExecutable)}
 }

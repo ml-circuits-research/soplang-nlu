@@ -26,14 +26,22 @@ All three levels are computed from the same judge verdicts, wire by wire. No ext
 
 | Level | A goal counts as right when |
 | --- | --- |
-| **Flexible** | It is a real goal of the message (not a piece that asks or states nothing), and its type is right (request, question, statement, …). Inside it, roles, words or references may be wrong. |
-| **Normal** | Flexible, and also: no word the user said with meaning is lost, every pronoun and name points to the right thing, nothing is invented, and the goal is neither merged with another nor split. A value on a neighbouring role (place for topic), a form detail or a grammar word is forgiven. |
+| **Flexible** | It is a real goal of the message (not a piece that asks or states nothing), and the goal's own type is right (request, question, statement, …). Inside it, roles, words, references and the type of an inner thing or clause may be wrong. |
+| **Normal** | Flexible, and also: every inner wire has the right type, no word the user said with meaning is lost, every pronoun and name points to the right thing, nothing is invented, and the goal is neither merged with another nor split. A value on a neighbouring role (place for topic), a form detail or a grammar word is forgiven. |
 | **Perfect** | The judge accepts every wire exactly as the schema ([form.md](form.md)) asks. |
 
 Four type pairs count as the same type (owner, 2026-12-09; [form.md](form.md), "Conventions where both readings are
 correct"): `suggestion`/`query` for "What about X?", `constraint`/`task` for a rule-verb request next to another
 request, `desire`/`info` for "I would like to …", `profile`/`info` for a present statement about the user. The judge
 rules (v2) accept either, and the program metrics count them as agreeing and report how many goals agree only that way.
+
+**Inner-wire types (owner, 2026-12-11; levels version 2).** A wrong type on an inner wire (a thing or a clause inside
+the goal, not `@g1`), inside a goal whose own type and intent are right, costs the normal level and keeps flexible.
+Example: "Always use a formal tone" as a `constraint` whose "formal tone" wire is a `query` (it only describes, so v3
+says `info`) is flexible, not below. These distinctions are hard to call, and a later stage still knows what kind of
+goal it has. A wrong type of `@g1` or of the goal as a whole still puts the goal below flexible. Version 1 (2026-12-09 to
+2026-12-11) put every wrong wire type below flexible; numbers under version 1 and version 2 are not comparable
+(`levels.mjs` `LEVELS_VERSION`; `levelOf(record, {version: 1})` gives the old count).
 
 A "missing" verdict whose words are present in the circuit (for example a name written as a plain value instead of a
 `query` wire) is a form issue: it is forgiven at the normal level.
@@ -102,6 +110,9 @@ recipients, conditions and order (the audit's experiment X8). An action that is 
 Then the judge-based measure above can be checked against execution.
 
 ## First numbers
+
+These are the first numbers (judge rules v1, levels version 1). The current headline is judge rules v3 with levels
+version 2: [baseline under v3](../results/2026-12-11-baseline-v3/README.md).
 
 Recomputed from the judged baseline of 2026-12-08 (seed 126595970, 1,024 goals; see
 [the baseline](../results/2026-12-08-semantic-goal-baseline-judge/README.md)):

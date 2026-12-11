@@ -7,7 +7,7 @@
 // Every verdict goes to the dataset's store of judged circuits (judged-store.mjs:
 // webmeet-dataset/semantic-goal/verdicts/ (run <run>)); nothing is written beside the baseline. A goal (or a
 // reference decision) the store already holds under the same rules is not judged again.
-// wires: one call per row holds up to --per 6 goal circuits not judged yet (the rules of judge-rules.md and the settled
+// wires: one call per row holds up to --per 6 goal circuits not judged yet (the judge's rules, judge-rules.mjs, and the settled
 //        reference cases first, the same in every call so the server can reuse the prefix; then context, input,
 //        circuits). The model answers one line per wire of each goal itself (copies of the goals it names in
 //        given/depends are shown but not judged) and one line per goal as a whole. Record: kind "goal" with the
@@ -150,8 +150,9 @@ const contextBlock = context => {
   const ms = contextMessages(context, {merge: stackOn('contextmerge')})
   return ms.length ? ms.map((m, k) => `[message ${k + 1}, ${m.role === 'request' ? 'user' : m.role}] ${clip(m.text, 3000)}`).join('\n') : '(none: the input is the first message)'
 }
-// The rules of the form, then the settled cases on references (judge-rules.mjs). --rules <file> judges under another
-// text of the rules (as the six-type rules of step 1, to compare runs judged before).
+// The rules of the judge (judge-rules.mjs): by default judge rules v3 (judge-rules-v3.md, since 2026-12-11), a complete
+// file with its own way to answer. --rules <file> judges under another text of the rules (v2: judge-rules.md, with the
+// settled cases on references; or an older text, to compare runs judged before).
 // --completeness on adds the rule of complete wires and shows the checker's completeness findings under each goal.
 const COMPLETE = named.completeness === 'on'
 const {text: RULES, name: RULES_NAME, answer: ANSWER} = judgeRules(named.rules, {complete: COMPLETE})

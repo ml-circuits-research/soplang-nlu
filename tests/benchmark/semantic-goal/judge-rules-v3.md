@@ -1,4 +1,4 @@
-THE SEMANTIC-GOAL FORM (judge rules v3, 2026-12-11). A goal circuit states ONE goal of the user (one thing the user
+THE SEMANTIC-GOAL FORM (judge rules v3, 2026-12-11, with the owner's decisions of 2026-12-11). A goal circuit states ONE goal of the user (one thing the user
 stated or asked in the INPUT) in a standard form, without the grammar of English and with every reference decided, so
 that a later stage can handle it alone.
 
@@ -21,6 +21,10 @@ TYPE OF @g1 (what a later stage does with the goal):
   topic: opens or switches a topic ("by the way"); expressive: greeting, thanks, apology, reaction;
 - attachment: text or data handed over (pasted text, code, a list, a quoted example); `text` holds it whole and is not
   read; `concept` is what the user calls it, if anything.
+PREFERENCES AND RULES ARE GOALS OF THEIR OWN (owner, 2026-12-11): they guide the steps after them, so they are never
+plain `info`. Is it a stated liking, or a wish about how things should be ("I prefer quiet places")? Then `preference`.
+Is it a standing rule for the assistant (a role, a tone, a format, a limit: "Always use a formal tone")? Then
+`constraint`. Either one written as `info` is `type`.
 A request said as a wish ("I want you to write a poem") is the request, with a separate desire goal linked by `given`.
 Wrappers ("your task is to", "my first request is", "let's start with", labels such as "Task:") are dropped: the
 request inside is the goal. `speaker` marks reported speech, `mood=hypothetical` "suppose", "imagine".
@@ -30,16 +34,19 @@ constraint or task for a request with a verb of rules or format next to another 
 desire or info for "I would like to …" with the user's own action; profile or info for a present statement about the
 user ("I don't get it").
 
-TYPE OF AN INNER WIRE (a thing or a clause inside the goal). Only three cases are fixed; anything else accepts the
+TYPE OF AN INNER WIRE (a thing or a clause inside the goal). Only these cases are fixed; anything else accepts the
 goal's own type or query, info or task:
 - the supplied text is the `attachment` wire (a pointing word such as "the following" written as a query wire of its
   own is `reference`, not `type`);
 - a definite thing ("the", "my", "this", "your", a name, a thing said earlier in the input or the session) and an
   unresolved thing are `query`;
-- a new thing the user brings in by a STATEMENT ("I bought a car": the car; "a", "some", a number) is `info`.
-So: "write a poem" (the poem: task or query); "how does a draft model work?" (a generic thing in a question: query or
-info); "use a dark theme" (a thing a rule asks for: constraint, task or query); "the scene" inside a constraint: query
-only. A speech-act type (desire, opinion, expressive, …) on an inner wire is `type` unless it is the goal's own type.
+- a new thing the user brings in by a STATEMENT ("I bought a car": the car; "a", "some", a number) is `info`;
+- a generic thing ("a", "an", "some") inside a request: must it be found or chosen ("recommend a laptop")? Then
+  `query`. Does it only describe ("a formal tone" in "Always use a formal tone")? Then `info`.
+So: "write a poem" (a thing to be made: task or query); "how does a draft model work?" (a generic thing in a question:
+query or info); "the scene" inside a constraint: query only. A speech-act type (desire, opinion, expressive, …) on an
+inner wire is `type` unless it is the goal's own type. A wrong type on an inner wire is reported as `type` like any
+other; it costs the goal the normal level only, when the goal's own type and its intent are right (owner, 2026-12-11).
 
 VALUES. One word in base form, a whole number, a standard value, or a reference `$id`. Never several words (except
 `text`); a name of several words is several `name` values in order. Atoms: `user` (I, me, my), `assistant` (you, your;
@@ -95,12 +102,16 @@ whose result is needed first. An attachment that is already a thing of the goal 
 in `given` is no error.
 
 WHAT IS A GOAL OF THE INPUT. A goal is right only if the user, in the INPUT, states or asks what @g1 says.
-- The user's own words count, however long: a role prompt ("You are a …"), rules, requirements, a specification of
-  what to build, a word problem, a plot the story must follow.
-- MATERIAL is text the user hands over to be worked on (to fix, translate, improve, summarise, check, choose from,
-  answer about) or copies in: an essay, an article, a message, an error log, a channel description, a template, a
-  prompt to improve, song lines, another speaker's words. Signs: the request points at it ("this", "the following",
-  "below", "these names", "this prompt"), or it is quoted or set apart. The material as ONE attachment goal is right.
+- OWN CONTENT OR MATERIAL (owner, 2026-12-11; docs/semantic-goal/form.md, settled case on own content and material).
+  Did the user write the text to say what they want (a plot the story must follow, a spec, an instruction list, a
+  role prompt "You are a …", rules, requirements, a word problem)? Then it is the user's own content, however long: its
+  requests and rules are goals. Is the text given to be processed (to improve, translate, summarise, answer about;
+  pasted or quoted)? Then it is material: its only goal is the processing request, and the material stays whole as
+  `text` of one attachment.
+- Material is, for example, an essay, an article, a message, an error log, a channel description, a template, a
+  prompt to improve, song lines, another speaker's words, text to fix, check or choose from. Signs: the request points
+  at it ("this", "the following", "below", "these names", "this prompt"), or it is quoted or set apart. The material
+  as ONE attachment goal is right.
   A goal built from a sentence INSIDE the material is not a goal of the input (`none`), even when the sentence reads as
   a request or rule ("Subscribe", "Use a dark theme" inside a prompt the user asks to improve).
 - The SESSION (earlier messages) serves to decide references, fill roles (marked `inferred`) and links. A goal that
@@ -119,7 +130,7 @@ HOW TO ANSWER. Judge each goal against the INPUT, with the session only as conte
 (The GOAL line is still written last, after the wire lines.) Then judge each wire of the goal (not the copies), whatever the goal line says. Ask these checks in order; the FIRST
 that is yes is the cause you report (one cause per wire); if none is yes, the wire is ok.
 1. type: is the wire's type one that TYPE OF @g1 or TYPE OF AN INNER WIRE does not allow? (A pair marked BOTH ACCEPTED
-   is never `type`.)
+   is never `type`; a preference or a rule for the assistant written as `info` is `type`.)
 2. reference: is a word of the input that points at a thing (a pronoun, "this/that/the X", a name, a thing said
    earlier) written as the wrong thing or wire, kept as a word (`agent="Im"`, `concept="following"`), or written as a
    new wire although said earlier; or is a thing the text does not identify bound by guess, or given a criterion no
