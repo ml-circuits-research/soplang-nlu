@@ -148,6 +148,83 @@ const CASES = {
 @x6 syntax.coordination conjunction="and" conjunct=$x5 conjunct=$x7
 @x7 syntax.nominal head="2021-04-01"
 @x2 syntax.relation from=$x1 to=$x3`,
+  // relgap defects (reference diagnosis 2026-12-11; syntax as brainVSS v24 reads it)
+  "Guess a video game where one of the main characters is a skeleton wearing a blue jacket.": `@x0 syntax.clause form=imperative verb="Guess" complement=$x1
+@x1 syntax.nominal dependent="a" dependent="video" head="game"
+@x2 syntax.relation marker="where" from=$x1 to=$x6
+@x3 syntax.nominal head="one"
+@x4 syntax.relation marker="of" from=$x3 to=$x5
+@x5 syntax.nominal dependent="the" dependent="main" head="characters"
+@x6 syntax.clause form=declarative verb="is" subject=$x3 complement=$x7
+@x7 syntax.nominal dependent="a" head="skeleton"
+@x9 syntax.clause form=nonfinite verb="wearing" complement=$x10
+@x10 syntax.nominal dependent="a" dependent="blue" head="jacket"
+@x8 syntax.relation from=$x7 to=$x9`,
+  "I met a witch named Steven.": `@x0 syntax.nominal head="I"
+@x1 syntax.clause form=declarative verb="met" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent="a" head="witch"
+@x4 syntax.clause form=nonfinite verb="named" complement=$x5
+@x5 syntax.nominal head="Steven"
+@x3 syntax.relation from=$x2 to=$x4`,
+  "How likely is someone to win against someone else based on their elo?": `@x0 syntax.clause form=interrogative modifier="How" modifier="likely" verb="is" subject=$x1
+@x1 syntax.nominal head="someone"
+@x2 syntax.relation marker="to" from=$x1 to=$x3
+@x3 syntax.clause form=nonfinite verb="win"
+@x4 syntax.relation marker="against" from=$x3 to=$x5
+@x5 syntax.nominal head="someone" dependent="else"
+@x7 syntax.clause form=nonfinite verb="based"
+@x8 syntax.relation marker="on" from=$x7 to=$x9
+@x9 syntax.nominal dependent="their" head="elo"
+@x6 syntax.relation from=$x5 to=$x7`,
+  "I'm a little confused about your advice to do something good for myself.": `@x0 syntax.nominal head="I"
+@x1 syntax.clause form=declarative verb="'m" modifier="a" modifier="little" modifier="confused" subject=$x0
+@x2 syntax.relation marker="about" from=$x1 to=$x3
+@x3 syntax.nominal dependent="your" head="advice"
+@x4 syntax.relation marker="to" from=$x3 to=$x5
+@x5 syntax.clause form=nonfinite verb="do" complement=$x6
+@x6 syntax.nominal head="something" dependent="good"
+@x7 syntax.relation marker="for" from=$x5 to=$x8
+@x8 syntax.nominal head="myself"`,
+  "Help me find an article which has a line like this \"if you get criticized on hacker news you are doing something right\"": `@x0 syntax.clause form=imperative verb="Help" complement=$x1
+@x1 syntax.nominal head="me"
+@x3 syntax.clause form=nonfinite verb="find" complement=$x4
+@x4 syntax.nominal dependent="an" head="article"
+@x5 syntax.relation marker="which" from=$x4 to=$x6
+@x6 syntax.clause form=declarative verb="has" complement=$x7
+@x7 syntax.nominal dependent="a" head="line"
+@x8 syntax.relation marker="like" from=$x6 to=$x9
+@x9 syntax.nominal head="this"
+@x10 syntax.relation marker="if" from=$x4 to=$x12
+@x11 syntax.nominal head="you"
+@x12 syntax.clause form=declarative auxiliary="get" verb="criticized" subject=$x11
+@x13 syntax.relation marker="on" from=$x12 to=$x14
+@x14 syntax.nominal dependent="hacker" head="news"
+@x15 syntax.nominal head="you"
+@x17 syntax.clause form=declarative auxiliary="are" verb="doing" modifier="right" subject=$x15 complement=$x18
+@x18 syntax.nominal head="something"
+@x2 syntax.relation from=$x0 to=$x3
+@x16 syntax.relation from=$x14 to=$x17`,
+  "He buys a sandwich to eat now.": `@x0 syntax.nominal head="He"
+@x1 syntax.clause form=declarative verb="buys" modifier="now" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent="a" head="sandwich"
+@x3 syntax.relation marker="to" from=$x2 to=$x4
+@x4 syntax.clause form=nonfinite verb="eat"`,
+  "Explain the effect of using solar panels.": `@x0 syntax.clause form=imperative verb="Explain" complement=$x1
+@x1 syntax.nominal dependent="the" head="effect"
+@x2 syntax.relation marker="of" from=$x1 to=$x3
+@x3 syntax.clause form=nonfinite verb="using" complement=$x4
+@x4 syntax.nominal dependent="solar" head="panels"`,
+  "Recommend a book that explains physics.": `@x0 syntax.clause form=imperative verb="Recommend" complement=$x1
+@x1 syntax.nominal dependent="a" head="book"
+@x2 syntax.relation marker="that" from=$x1 to=$x3
+@x3 syntax.clause form=declarative verb="explains" complement=$x4
+@x4 syntax.nominal head="physics"`,
+  "My uncle is a teacher who loves chess.": `@x0 syntax.nominal dependent="My" head="uncle"
+@x1 syntax.clause form=declarative verb="is" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent="a" head="teacher"
+@x3 syntax.relation marker="who" from=$x2 to=$x4
+@x4 syntax.clause form=declarative verb="loves" complement=$x5
+@x5 syntax.nominal head="chess"`,
   // B1, the three guard cases: a nominal shared by two clauses (a shared subgraph, no cycle).
   'Buy and sell stocks.': `@x0 syntax.coordination conjunction="and" conjunct=$x1 conjunct=$x2
 @x1 syntax.clause form=imperative verb="Buy" complement=$x3
@@ -347,4 +424,28 @@ check('B12: precision stays: a year alone is a year, a month with its year a mon
 
 check('B12: a real subtraction stays a subtraction (negative control)', async () => {
   assert.match((await read('What is 2020 - 1?')).text, /concept="subtract" theme=2020 theme=1/u)
+})
+
+check('relgap: a past participle takes its thing as theme, never as doer', async () => {
+  assert.doesNotMatch((await read('I met a witch named Steven.')).text, /concept="name" [^\n]*agent=/u)
+  const based = (await read('How likely is someone to win against someone else based on their elo?')).text
+  assert.doesNotMatch(based, /concept="base" [^\n]*agent=/u)
+})
+
+check('relgap: a clause after a linking word has no gap that is the thing', async () => {
+  assert.doesNotMatch((await read('Explain the effect of using solar panels.')).text, /concept="use" [^\n]*agent=\$q1/u)
+  assert.doesNotMatch((await read("I'm a little confused about your advice to do something good for myself.")).text, /concept="do" [^\n]*agent=\$q1/u)
+  assert.doesNotMatch((await read('He buys a sandwich to eat now.')).text, /concept="eat" [^\n]*agent=\$i1/u)
+  // the inner clause of a quotation after "if"
+  assert.doesNotMatch((await read('Help me find an article which has a line like this "if you get criticized on hacker news you are doing something right"')).text, /concept="criticize" [^\n]*theme=\$t2/u)
+  // a relative clause keeps its gap (settled case 2)
+  assert.match((await read('Recommend a book that explains physics.')).text, /concept="explain" tense=present agent=\$t1 theme="physics"/u)
+})
+
+check('relgap: the description of a copula keeps one wire; its relative clause points at it', async () => {
+  const uncle = (await read('My uncle is a teacher who loves chess.')).text
+  assert.equal(uncle.match(/concept="teacher"/gu).length, 1, uncle)
+  assert.match(uncle, /concept="love" tense=present agent=\$g1/u)
+  const skeleton = (await read('Guess a video game where one of the main characters is a skeleton wearing a blue jacket.')).text
+  assert.equal(skeleton.match(/concept="skeleton"/gu).length, 1, skeleton)
 })

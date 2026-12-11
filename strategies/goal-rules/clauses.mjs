@@ -814,6 +814,14 @@ function event(info) {
   }
   // relgap, a gap with no pronoun word in the clause (the syntax made the "that" a marker): no subject of its own = the subject is
   // the gap; a subject but no theme = the object is the gap ("the book that Tolkien wrote": theme=$q1).
+  // relgapfix: a past participle with no auxiliary and no linking word ("a chicken breast baked in oil", "a witch named
+  // Steven", "based on their elo") is a passive: the thing is what is done to (theme), never the doer; with a theme of its
+  // own already, no gap is filled.
+  const participle = stackOn('relgapfix') && formOf(clause) === 'nonfinite' && !info.subjectId && /participle|past/u.test(verb.form ?? '') && verb.form !== 'ing'
+  if (stackOn('relgap') && info.nested?.relative && !info.nested.gapFilled && verb.lemma !== 'be' && n.kind === 'event' && participle) {
+    if (!has(n, 'theme') && !has(n, 'agent')) put(n, 'theme', {node: info.nested.relative})
+    count(ctx.memory, 'participleGaps')
+  } else
   if (stackOn('relgap') && info.nested?.relative && !info.nested.gapFilled && verb.lemma !== 'be' && n.kind === 'event') {
     if (!info.subjectId && !has(n, 'agent') && !has(n, 'theme')) put(n, passive ? 'theme' : 'agent', {node: info.nested.relative})
     else if (!info.subjectId && !has(n, 'agent')) put(n, 'agent', {node: info.nested.relative})
@@ -1510,7 +1518,9 @@ function copula(info) {
     // writer"): the verb "be" with each as theme and the subject as agent (settled case 27), none dropped.
     if (stackOn('copulaall') && values.length > 1) { e.several = true; for (const v of values) put(e, 'theme', v); count(ctx.memory, 'copulaSeveral') }
     else
-    if (c && c.kind === 'thing' && c.concept) { e.concept = c.concept; e.names = c.names; e.slots.push(...c.slots) }
+    // relgapfix: the description thing is merged into the copula's wire; what pointed at it (the gap of its relative
+    // clause: "a teacher who loves chess") now points at that wire, not at a copy written as a second wire
+    if (c && c.kind === 'thing' && c.concept) { e.concept = c.concept; e.names = c.names; e.slots.push(...c.slots); if (stackOn('relgapfix')) c.target = {node: e} }
     else if (c && c.kind === 'thing' && !c.names.length) e.slots.push(...c.slots)   // "That's all I need": what is said of all
     else if (values[0]?.word) e.concept = values[0].word
     else if (values[0]) put(e, 'theme', values[0])
@@ -1754,6 +1764,18 @@ function shareAcrossConjuncts(ctx, wire, parts, info) {
 /** Lost words (switch coordrel, 2026-12-09): a clause hanging on things joined by "and"/"or" ("courses or books which
  * can help me", "theories and speculations surrounding his death") holds for each thing; before, it was lost. With
  * "or" also a linking word + a thing ("books or films about Rome"), which shareAcrossConjuncts does for "and" only. */
+/**
+ * relgapfix (meaning conservation, 2026-12-11; settled case 2): the thing a clause hanging on it may point back to, as
+ * the clause's gap: only for a relative clause, said with no linking word ("a skeleton wearing a jacket") or with a
+ * relative or question word ("that", "which", "who", "where"). A clause after a linking word ("the effect of using
+ * X", "your advice to do X", "a sandwich to eat", "if you get criticized") has no gap that is the thing: null. Before,
+ * relgap gave every such clause the thing as its doer.
+ */
+function relativeHost(marker, thing) {
+  if (!stackOn('relgapfix')) return thing
+  return !marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question')) ? thing : null
+}
+
 function coordinationRelations(ctx, wire, parts, info, either) {
   const things = parts.filter(v => v.node?.kind === 'thing').map(v => v.node)
   if (!things.length) return
@@ -1764,7 +1786,7 @@ function coordinationRelations(ctx, wire, parts, info, either) {
       : target.type === 'syntax.coordination' && refs(target, 'conjunct').every(id => ctx.byId.get(id)?.type === 'syntax.clause') ? refs(target, 'conjunct').map(id => ctx.byId.get(id)) : null
     if (clauses) {
       for (const clause of clauses) {
-        const inner = convertClause(ctx, clause, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: things[0]}})
+        const inner = convertClause(ctx, clause, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: relativeHost(marker, things[0])}})
         if (!inner?.node) continue
         if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) for (const t of things) put(t, 'property', {node: inner.node})
         else {
@@ -2093,7 +2115,7 @@ function nominal(ctx, wire, role, owner, info) {
       if (clauseList.length === 1 && commaRelative(ctx, info, n, r, target, marker)) continue
       if (clauseList.length > 1) count(memory, 'coordinatedClausesOnThing')
       for (const clause of clauseList) {
-        const inner = convertClause(ctx, clause, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: n}})
+        const inner = convertClause(ctx, clause, {nested: {mood: info?.mood ?? 'statement', controller: null, relative: relativeHost(marker, n)}})
         if (!inner?.node) continue
         if (!marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question'))) { put(n, 'property', {node: inner.node}); count(memory, 'relativeClauses') }
         else {

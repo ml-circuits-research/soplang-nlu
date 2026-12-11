@@ -276,7 +276,11 @@ STACK_DEFAULTS.pairdoers = true
 //   dates      B12: a calendar date is one wire concept="date" with the said parts year, month, day (ISO 8601; settled case
 //              38), with its relation kept; a date that does not exist is kept as written (a query wire with its name);
 //              arithop never reads a date token as a subtraction
-export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure', 'frames', 'dates']
+//   relgapfix  relgap defects (reference diagnosis 2026-12-11): the gap goes back to the thing only for a relative clause
+//              (no linking word, or a relative or question word), never after "of", "to", "if", "like", ...; a bare past
+//              participle ("baked in oil", "named Steven", "based on") takes the thing as theme, never as doer; the
+//              thing of a copula's description keeps one wire (what pointed at it points at the copula's wire)
+export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure', 'frames', 'dates', 'relgapfix']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
