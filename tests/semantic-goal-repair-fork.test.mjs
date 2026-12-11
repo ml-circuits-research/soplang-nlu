@@ -42,5 +42,8 @@ test('repair fork: one child per wrong wire, merged, judged again and accepted',
   const g = stored[0].goals[0]
   assert.equal(g.acceptedRound, 1)
   assert.equal(g.rounds.at(-1).rewrite, BOTH)
-  assert.equal(g.rounds.at(-1).writer, 'devin-flash')   // one batched call answers both children
+  // one batched call answers both children, and a call has ONE upstream header: the engine of the first answered child
+  // (the fake keeps the first item's upstream), whatever order the children are sent in
+  const firstWire = /fix only wire (\w+)/u.exec(fake.seen.filter(s => s.model === 'writer')[1].prompt)[1]
+  assert.equal(g.rounds.at(-1).writer, firstWire === 'q1' ? 'devin-flash' : 'copilot')
 })
