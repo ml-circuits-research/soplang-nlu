@@ -27,6 +27,7 @@ import {join} from 'node:path'
 import {LOCAL_DATA} from '../../lib/local-paths.mjs'
 import {isLinkingWord} from '../../lib/semantic-goal.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
+import {resolved} from './decisions.mjs'
 
 const DEMOTED = 1
 // Function words around the pronoun that may tell its use (conjunctions, auxiliaries, "to", relative words).
@@ -166,6 +167,9 @@ export function logReference(memory, ref, candidates) {
     rules: pick ? options.findIndex(o => o.c === pick) : options.length - 1,
     options: options.map(o => o.c ? {label: o.c.label, part: o.c.value.part, position: o.c.value.position ?? null, group: !!o.c.value.group, clause: o.c.value.clause === true,
       groupAt: o.c.value.group ? o.c.value.group.map(v => [v.node?.part ?? null, v.node?.position ?? null]) : undefined,
-      nodeAt: o.c.value.node && !o.c.value.group ? [o.c.value.node.part ?? null, o.c.value.node.position ?? null] : undefined, features: o.features, cross: o.cross}
+      nodeAt: o.c.value.node && !o.c.value.group ? [o.c.value.node.part ?? null, o.c.value.node.position ?? null] : undefined,
+      // where the thing the option binds to was said (an earlier pronoun's own binding followed), for the corpus labels
+      at: (() => { const t = !o.c.value.group && o.c.value.node ? resolved({node: o.c.value.node})?.node : null; return t && !t.target && t.part !== undefined ? [t.part, t.position ?? null] : null })(),
+      features: o.features, cross: o.cross}
       : {out: true, features: o.features})})
 }

@@ -80,7 +80,8 @@ function measure(W, test) {
 mkdirSync(resolve(outDir), {recursive: true})
 const report = {rows: rows.length, usable: usable.length, bySource: {}, settings: {EPOCHS, LR, L2, MIN_COUNT, SGW}}
 for (const r of rows) { const s = report.bySource[r.src] ??= {rows: 0, usable: 0, weak: 0}; s.rows++; if (r.gold.length) s.usable++; if (r.weak) s.weak++ }
-const tr = usable.filter(r => bucket(r.group) !== 9), te = rows.filter(r => bucket(r.group) === 9 && !r.weak)
+const HELD = (named.heldout ?? "9").split(",").map(Number)
+const tr = usable.filter(r => !HELD.includes(bucket(r.group))), te = rows.filter(r => HELD.includes(bucket(r.group)) && !r.weak)
 report.heldout = measure(train(tr), te)
 const show = m => Object.entries(m).filter(([k]) => !k.startsWith('word:')).map(([k, v]) => k + ' ' + JSON.stringify(v)).join('\n  ')
 console.log('held out by text:\n  ' + show(report.heldout))

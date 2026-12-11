@@ -334,7 +334,7 @@ function bindPronoun(memory, ref) {
     for (const c of candidates) {
       if (c.level === EXCLUDED || c.person) continue
       const isDoer = doer(c.value)
-      c.reasons.push(isDoer ? 'no sign of a person (a doer)' : 'no sign of a person, not a doer')
+      (c.reasons ??= []).push(isDoer ? 'no sign of a person (a doer)' : 'no sign of a person, not a doer')
       if (isDoer && persons && !(c.sign === 'thing' && nounPart('thingdemote'))) c.weight -= NO_PERSON
       else c.level = Math.max(c.level ?? 0, isDoer ? DEMOTED : WEAK)
     }
@@ -371,7 +371,7 @@ function bindPronoun(memory, ref) {
   // 2026-12-09 (cycle bug): a candidate that holds the reference itself, through its roles or earlier bindings ("their"
   // in "the trade laws … to sell their products" bound to the laws), would make the goal circuit point back to itself
   // and goalCore loop. It is excluded, logged with its reason.
-  for (const c of candidates) if (c.level !== EXCLUDED && (c.value.group ?? [c.value]).some(v => reaches(v.node, ref))) { c.level = EXCLUDED; c.reasons.push('holds the reference (a cycle)'); count(memory, 'cycleCandidatesExcluded') }
+  for (const c of candidates) if (c.level !== EXCLUDED && (c.value.group ?? [c.value]).some(v => reaches(v.node, ref))) { c.level = EXCLUDED; (c.reasons ??= []).push('holds the reference (a cycle)'); count(memory, 'cycleCandidatesExcluded') }
   // 2026-12-10 reference scorer (switch refscore, refscore.mjs): a learned scorer chooses among the same options (the
   // candidates not excluded, and "outside the text"); the hard exclusions above stay.
   if (!hinted?.chosen) logReference(memory, ref, candidates)
@@ -388,7 +388,7 @@ function bindPronoun(memory, ref) {
   // Round 3, fix 1a: a person pronoun that took a candidate with no sign of a person is a weak binding: it teaches the
   // registry nothing and starts no chain. 2026-12-08: so is a candidate taken although demoted for its gender, its
   // clause or an earlier "it" (a demotion for number alone keeps the chain: "They … they" of a kind).
-  if (ref.referent === 'person' && !choice.person && !m.group || choice.level && !choice.reasons.every(r => r.startsWith('number:'))) ref.weakBinding = true
+  if (ref.referent === 'person' && !choice.person && !m.group || choice.level && !(choice.reasons ?? []).every(r => r.startsWith('number:'))) ref.weakBinding = true
   // What the binding teaches the registry: "he"/"she" make the entity a person of that gender; "they" a group.
   if (!ref.weakBinding) {
     const t = m.group ? m.group : resolved({node: m.node})?.group ?? resolved({node: m.node})?.node

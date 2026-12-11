@@ -16,6 +16,7 @@
 // gold is empty when the right antecedent is none of the options (counted as wrong for every chooser).
 //   node strategies/goal-rules/refscore-data.mjs corpus <gold.jsonl> <syntax-dir> <out.jsonl> [--part i/n]
 //   node strategies/goal-rules/refscore-data.mjs sg <train.csv> <syntax-dir> <out.jsonl> [--part i/n]
+// --show N prints the first N labelled decisions (piece, pronoun, the rules' choice, the right options) for checking.
 import {createHash} from 'node:crypto'
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
@@ -60,6 +61,7 @@ const base = t => nounBase(lower(t)).lemma
 const stats = {texts: 0, read: 0, errors: 0, decisions: 0, labelled: 0, goldOut: 0, goldCand: 0, notAmong: 0, rulesRight: 0}
 const bump = k => { stats[k] = (stats[k] ?? 0) + 1 }
 const lines = []
+const SHOW = Number(named.show ?? 0); let shown = 0
 const emit = (src, group, ex, gold, weak = false) => {
   if (weak) { stats.weak = (stats.weak ?? 0) + 1; lines.push(JSON.stringify({src, group, word: lower(ex.word), rules: ex.rules, gold, weak: true, options: ex.options.map(o => ({features: o.features, ...(o.cross ? {cross: o.cross} : {})}))})); return }
   stats.labelled++
@@ -67,6 +69,7 @@ const emit = (src, group, ex, gold, weak = false) => {
   else if (ex.options[gold[0]].out) stats.goldOut++
   else stats.goldCand++
   if (gold.includes(ex.rules)) stats.rulesRight++
+  if (shown < SHOW) { shown++; console.log(JSON.stringify({src, piece: ex.piece, word: ex.word, rules: ex.options[ex.rules]?.label ?? 'outside', gold: gold.map(i => ex.options[i].out ? 'outside' : ex.options[i].label), options: ex.options.map(o => o.out ? 'outside' : o.label)})) }
   lines.push(JSON.stringify({src, group, word: lower(ex.word), rules: ex.rules, gold, options: ex.options.map(o => ({features: o.features, ...(o.cross ? {cross: o.cross} : {})}))}))
 }
 /** Character offset of each part of the turn in the input text (parts are pieces of it, in order). */
@@ -87,6 +90,15 @@ const charAt = (memory, offs, partIndex, position) => {
   return w ? o + w.start : null
 }
 const smallest = (mentions, c) => mentions.filter(m => m.s <= c && c < m.e).sort((a, b) => (a.e - a.s) - (b.e - b.s))[0] ?? null
+// the head word of a candidate phrase: from its first word, the first word that begins as the label's last word ("mind"
+// in "Her mind", so that the phrase is not taken for the pronoun before it); the first word when none does
+function headChar(memory, offs, partIndex, position, label) {
+  const p = memory.parts[partIndex]
+  if (!p || position === null || position === undefined) return null
+  const words = wordsOf(p.text), w0 = Math.floor(position), key = lower(String(label ?? '').split(/\s+/u).at(-1)).slice(0, 4)
+  if (key) for (let j = w0; j < Math.min(words.length, w0 + 9); j++) if (lower(words[j].text).startsWith(key)) return charAt(memory, offs, partIndex, j)
+  return charAt(memory, offs, partIndex, position)
+}
 
 if (mode === 'corpus') {
   const golds = readFileSync(resolve(inFile), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
@@ -103,7 +115,9 @@ if (mode === 'corpus') {
       stats.decisions++
       const at = charAt(memory, offs, ex.part, ex.position)
       if (at === null) { bump('pronoun not placed'); continue }
-      const optAt = o => o.out || o.group || o.clause ? null : charAt(memory, offs, o.part, o.position)
+      // an option that is an earlier pronoun counts as what that pronoun was bound to (o.at), so a chain that follows a
+      // wrong earlier binding is not right
+      const optAt = o => o.out || o.group || o.clause ? null : o.at ? headChar(memory, offs, o.at[0], o.at[1], o.label) : headChar(memory, offs, o.part, o.position, o.label)
       if (g.src === 'gap') {
         if (at !== g.gap.at) continue
         const right = g.gap.A.coref ? g.gap.A : g.gap.B.coref ? g.gap.B : null
