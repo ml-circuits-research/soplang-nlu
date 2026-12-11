@@ -244,6 +244,12 @@ STACK_DEFAULTS.timespan = true
 // 2026-12-11 relative gap (docs/semantic-goal/experiments.md): the role of a relative clause's gap ("a consultancy that has
 // supported X") points back to the thing that holds the clause, as agent, theme or the linking word's role (settled case 2).
 STACK_DEFAULTS.relgap = true
+// 2026-12-11 meaning conservation B6 (docs/results/2026-12-11-meaning-conservation): with the guard fixed (B1) the clauses of a
+// relative clause made of coordinated clauses are kept with relcoord off too, but as a `topic` of the thing (the fallback for
+// the linking word "that"); relcoord puts them under `property` with the gap role (settled case 2). Factorial guard x
+// relcoord x relgap on dev-a/dev-b and gold: clause recall identical (dev-a 90.6%, on a thing 97.2%), gold frame F1 and
+// references identical within 0.1; 25 dev rows change, all in the form of case 2. relcoord on.
+STACK_DEFAULTS.relcoord = true
 // 2026-12-11 wrong references of the paired total (docs/semantic-goal/experiments.md): single switches in references.mjs
 //   namevalues  a name said with a number (a version or model: "Windows 95", "Windows 3.1") binds an earlier same name
 //               only when its numbers are the earlier name's; namesubset had bound every name with slots to the first

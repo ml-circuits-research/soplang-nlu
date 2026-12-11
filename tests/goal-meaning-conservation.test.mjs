@@ -247,7 +247,7 @@ async function read(input, {switches = {}, syntax = CASES[input], validate = tru
   } finally { for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v }
 }
 // The defects not fixed yet run as todo tests (reported, not failing); each fix removes its name from this list.
-const OPEN = new Set(['B6'])
+const OPEN = new Set([])
 /** A test of the defects named at the start of its title ("B1/B6: …"): todo while one of them is open. */
 const check = (title, fn) => {
   const open = title.split(':')[0].split('/').filter(b => OPEN.has(b))
@@ -290,6 +290,11 @@ check('B1/B6: the relative clauses of "a program that takes … and returns …"
   assert.match(r.text, /concept="take"/u)
   assert.match(r.text, /concept="return"/u)
   assert.equal(r.stats.syntaxCycles ?? 0, 0)
+  // B6: relcoord on by default: each clause is a property of the program and its gap points back to it (settled case 2)
+  const program = wireOf(r.text, /concept="program"/u)
+  assert.match(line(r.text, program), /property=\$\w+ property=\$\w+/u)
+  assert.match(r.text, new RegExp(`concept="take" tense=present agent=\\$${program}`, 'u'))
+  assert.match(r.text, new RegExp(`concept="return" tense=present agent=\\$${program}`, 'u'))
 })
 
 check('B2: a thing referred to twice stays one wire; two mentions of the same concept stay two', async () => {
