@@ -46,6 +46,8 @@ const notes = {
   'fail-proposal/schema-learning-experiment-review.md': [NOT + ': schema-learning experiment review (first frozen experiment negative, 0/40)'],
   'fail-proposal/schema-learning-handoff.md': [NOT + ': schema-learning review handoff (intuition and deterministic feedback)'],
   'fail-proposal/schema-learning-v3': [NOT + ': schema-learning v3 frozen schema, library and outcomes (.sop)'],
+  'fail-proposal/schema-learning-v4': [NOT + ': schema-learning v4 frozen schema, library and outcomes (.sop)'],
+  'fail-proposal/schema-learning-v5': [NOT + ': schema-learning v5 frozen schema, library and outcomes (.sop)'],
   'fail-proposal/reader-cases.json': ['processed', 'the consolidated record: 14 open, 14 resolved, 7 controls; every case is linked to the suite case(s) of the same input and context (readerCases field of cases.jsonl); status "review" where expectedMeaning is null (no check guessed)']}
 const byId = new Map(src.files.map(f => [f.file, f]))
 for (const f of src.files) if (!existsSync(join(DEMO, f.file))) f.retired = `retired upstream at ${REV}`
