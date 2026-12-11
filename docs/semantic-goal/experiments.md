@@ -34,6 +34,31 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — Meaning conservation: are the audit's conversion defects fixed?
+
+- **Question:** the independent audit of 2026-12-11 showed that the conversion from a correct syntax reading to goals
+  loses or changes meaning (B1-B9): false cycles drop clauses, the writer merges a thing said twice into two words,
+  "or" between requests reads as "and", "not" on a link and "not every" are lost or reversed, control verbs get the
+  wrong doer, decimals and the perfect progressive are mangled. Dates (B12, nlu-demo) and five relgap defects were
+  added. Can each be fixed with a rule, and what does that do to the measures?
+- **How:** one switch per defect in the group `meaning` (all on), a permanent probe test with captured syntax and no
+  LLM, verb frames as lexicon data, seven settled form cases (32-38). A factorial guard × relcoord × relgap for B6.
+  Measured on the goal tests, external fails, gold, dev-a/dev-b, and the 2026-12-08 paired draw (changed goals judged,
+  judge-devin, rules ce7ef15a1c83).
+- **Result:**
+  - Every contrast pair of the audit now differs; all goal tests pass (the failing "fill 1" was a relgap defect).
+  - False cycles: dev-a 44 → 8, dev-b 77 → 9. Clause recall on things: dev-a 92.3 → 97.2, dev-b 85.3 → 94.9.
+  - Gold frame F1 58.0 → 58.6, references 54.2% → 55.2%; segmentation 49.3 → 48.8 (gold labels keep "or" as two
+    goals).
+  - Paired draw, changed goals: flexible 217/242 → 206/237 (rows 9 / 11, p 0.82); normal 101 → 103 (19 / 21, p 0.87);
+    perfect 48 → 55 (13 / 6, p 0.17). 7 of the 11 flexible losses are one row whose repeated given goal the judge
+    rejected for unchanged wires.
+- **Decision:** keep all fixes on and relcoord on. Convert the gold labels to the new forms (names, "or", decimals,
+  dates, aspects).
+- **Weak points:** one draw; before verdicts from earlier calls; the after reading includes other agents' commits (an
+  `off` reading separates them: 82 of 84 changed rows are this work's).
+- **Page:** [results](../results/2026-12-11-meaning-conservation/README.md).
+
 ### 2026-12-11 — Evaluation audit fixes: does the evaluator hide errors?
 
 - **Question:** an independent audit (2026-12-11) found evaluator defects. Ordered operands were sorted in the core;
