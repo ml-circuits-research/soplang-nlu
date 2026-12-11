@@ -774,11 +774,18 @@ function event(info) {
     }
     return true
   })
-  const personComplement = compValues.length === 1 && compValues[0].values.every(isPerson)
+  const personComplement = compValues.length === 1 && compValues[0].values.every(v => personLike(ctx, v))
+  // frames (B7): object control ("told Mary to leave", "persuaded the woman to leave") makes the one thing before the
+  // "to" clause the recipient whatever its kind; an object predicative ("elected John president") makes the second thing
+  // the result of the first, not a theme after a recipient.
+  const objectControl = compValues.length === 1 && clauseThemes.length > 0 && frameOf(verb.lemma, 'control') === 'object'
+  const predicative = compValues.length === 2 && frameOf(verb.lemma, 'predicative') === 'object'
+  if (objectControl || predicative) count(ctx.memory, 'verbFrames')
   compValues.forEach(({values}, i) => {
     // hearer (2026-12-11): the one person after a verb of telling, giving or showing (verbs.sop hearer=yes) is its recipient
     const hearer = stackOn('hearer') && compValues.length === 1 && personComplement && one(tables.verbs.get(verb.lemma) ?? {attrs: {}}, 'hearer') === 'yes'
-    const role = compValues.length >= 2 && i === 0 ? 'recipient' : compValues.length === 1 && (clauseThemes.length || hearer) && personComplement ? 'recipient' : 'theme'
+    const role = predicative ? (i === 0 ? 'theme' : 'result') : objectControl ? 'recipient'
+      : compValues.length >= 2 && i === 0 ? 'recipient' : compValues.length === 1 && (clauseThemes.length || hearer) && personComplement ? 'recipient' : 'theme'
     for (const v of values) put(n, role, v)
   })
   // A describing word after the thing ("make the stairs red"): the state the thing is brought to.
@@ -1010,6 +1017,18 @@ function isPerson(v) {
   return n.kind === 'ref' && n.referent === 'person'
 }
 const isName = v => !!v.node && v.node.kind === 'thing' && v.node.names.length > 0 && !v.node.concept
+/** frames (meaning conservation B7, 2026-12-11): a column of the verb's row in lexicon/en.goal/verbs.sop (control=object|
+ * subject, predicative=object), or null when the switch is off. Declarative data: the rules name no verb. */
+const frameOf = (lemma, column) => stackOn('frames') && lemma ? one(tables.verbs.get(lemma.split('-')[0]) ?? {attrs: {}}, column) ?? null : null
+/** A person for the choice of recipient: the user, the assistant, a person pronoun, and with frames on also a name or a
+ * common noun the noun-kind head reads as living ("Mary", "the woman"). isPerson stays the narrow test elsewhere. */
+function personLike(ctx, v) {
+  if (isPerson(v)) return true
+  if (!stackOn('frames')) return false
+  if (isName(v)) return true
+  const t = v.node
+  return !!t && t.kind === 'thing' && t.head !== undefined && kindAt(ctx.part, t.head) === 'living'
+}
 
 /** The linking word of a marker that linking.sop knows: a marker of several words ("out of", "based on") is read by
  * its first word when that word has rows, otherwise by its last linking word. */
@@ -1159,12 +1178,16 @@ function relation(info, n, r) {
     const complementizer = !marker || splitWords(marker).every(w => isClass(w, 'relative') || isClass(w, 'question') && !tables.linking.has(lower(w)))
     const out = {}
     ctx.site = {rel: r, target, host: n}
-    const role = complementizer ? 'theme' : linkRole(ctx, marker, facts, out)
+    // frames (B7): the "to" infinitive of a verb with control= is what is told or promised: its theme
+    const control = n.kind === 'event' ? frameOf(n.concept, 'control') : null
+    const framed = control && lower(marker) === 'to' && clauseTargets.every(c => formOf(c) === 'nonfinite')
+    const role = complementizer || framed ? 'theme' : linkRole(ctx, marker, facts, out)
     if (!role) return
     // linkneg: "not because …" negates the link to a clause, which has no wire of its own to carry it: counted, still
     // open (settled case 34)
     if (vals(r, 'negation').length) count(ctx.memory, 'linkNegationsOnClauses')
-    const controller = n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
+    // the controller: the recipient, else the doer; with control=subject in verbs.sop ("promised Mary to leave") the doer
+    const controller = control === 'subject' && framed ? [] : n.slots.filter(([k]) => k === 'recipient').map(([, v]) => v)
     const nestedMood = role === 'condition' ? 'condition' : info.mood
     let splitAsked
     for (const t of clauseTargets) {

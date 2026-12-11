@@ -270,7 +270,10 @@ STACK_DEFAULTS.pairdoers = true
 //   aspects    B9: the perfect progressive ("has been running") keeps aspect=perfect aspect=progressive (settled case 6)
 //   measure    B8: a number with a fractional part is a measure (measure=2.5, settled case 36), not a describing word with
 //              quantity=several; minimum and maximum take decimals
-export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure']
+//   frames     B7: verb frames of lexicon/en.goal/verbs.sop: control=object ("told Mary to leave": Mary leaves; Mary is the
+//              recipient, the infinitive the theme), control=subject ("promised"), predicative=object ("elected John
+//              president": theme John, result president); a name or a living noun counts as a person for the recipient
+export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure', 'frames']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
