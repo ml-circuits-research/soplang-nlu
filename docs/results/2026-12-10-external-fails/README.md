@@ -15,6 +15,12 @@ The gold set is almost flat: one switch (`validwires`) moves it, with exact goal
 47.5 → 50%, but linking-word roles 52.0 → 51.9%. on dev-b, segmentation F1 (64.0), act type (99%) and frame F1 (58) do not move, and exact goals go 7.1 → 7.2%. The switches stay **off** until the owner decides
 (see "Decision").
 
+**2026-12-11.** Six new nlu-demo files added 44 reported cases (14 controls) and 17 contrasts (157 cases in all). Two
+new switches, `askedtime` and `ordergiven`, fix the order questions after a before/after statement and the time
+question words without a linking word; they are on by default. The reported literal values ("Published in what
+year?") were already fixed by `insitu`. 16 reported cases are reference decisions, left for the reference-scorer work.
+See [the 2026-12-11 section](#2026-12-11-new-nlu-demo-reports-and-two-more-switches-group-extfail2).
+
 ## The suite
 
 `tests/benchmark/semantic-goal/external-fails/` holds the suite. All of it is evaluation data: never train on it.
@@ -176,6 +182,135 @@ change. My recommendation: turn on the seven switches that leave gold unchanged 
 `whosubject`, `insitu`, `strandedend`, `blank`). Also turn on `validwires`, because a circuit the checker rejects is
 worse than a lost slot that pointed at nothing. The owner or coordinator decides.
 
+## 2026-12-11: new nlu-demo reports and two more switches (group `extfail2`)
+
+nlu-demo added six failure files after the suite was built (`fails/convquestions-role-loss.json`,
+`fails/discourse-reference-and-scope.json`, `fails/inherited-scope-and-tentative-source.json`,
+`fails/mintaka-role-and-title-loss.json`, `fails/mintaka-reference-exception.json`,
+`fails/proper-name-numeral-loss.json`) and new paragraphs in
+`fail-proposal/semantic-goal.md`, plus two proposals (`semantic-reference-guidance.md`, `planning-hypotheses.md`).
+All of them are now in `sources.json` (nlu-demo fd8ec7c); `check-sources.mjs` reports nothing new.
+
+### The new cases
+
+| Source | Cases | What they test |
+| --- | ---: | --- |
+| ConvQuestions role loss | 3 | "Published in what year?", "It operates from what country?": the asked value of a role; "Where is he from?" after a reply naming a person |
+| Dialogue references and connective scope | 14 + 14 controls | 7 dialogues read with the syntax of both readers (rVSS, brainVSS): "When did that happen?" after "The bridge collapsed.", the returner in a loan dialogue, "the latter"/"the former", "Where did she go next?" with two people, and "Which event happened first?" after a before/after statement. The 7 controls per reader (a group, a possessor, if, unless, because, although) were right in nlu-demo and must stay right. |
+| Inherited scope and tentative source | 4 | "When were they born?" after a reply that names a possible source: the person keeps `location="school"` from the earlier question, or "they" binds to the source title |
+| Mintaka role and title loss | 6 (2 open) | award and song titles cut, "when he was executed" bound to the country, a relative clause with "born" |
+| Mintaka reference exception | 1 | "Who was the Vietnamese general that led North Vietnam in their attack of Saigon in 1975?": the pronoun binder throws (`bindPronoun`, a candidate with no `reasons` list); reproduced here, no goal |
+| Proper-name numeral | 2 | "Amenhotep I": the numeral dropped or read as the user |
+| Authored contrasts | 17 | 12 for the asked value of a role ("Released in what year?", "The Hobbit was published what year?", "What day does the shop open?"; controls "Which book did she read?", "What color is the car?", "How many hours does the drive to Boston take?", "It was published in that year.") and 5 for order questions after a before/after statement (2 controls) |
+
+Each case keeps its source file, index, both syntax readings as captured in nlu-demo, and the reviewed proposal. The
+context replies of the ConvQuestions cases and the authored contrasts were read once with brainVSS v24-ka-c24-slim.
+`build-cases.mjs` now keeps the stored syntax of a text read before, so a rebuild does not read older cases again.
+
+New case classes: `asked` (a "what"/"which" noun in a role), `temporal` (order questions after a before/after
+statement), `reference` (which earlier thing a pronoun or "that" points to), `connective`, `title`, `relative`.
+
+### Status of the new cases (captured syntax)
+
+| Group | Cases | Pass before | Pass after (`extfail2` on) | Wrong before → after |
+| --- | ---: | ---: | ---: | ---: |
+| reported, new | 44 | 17 | 21 | 26 → 22 |
+| of which controls | 14 | 14 | 14 | 0 → 0 |
+| contrasts, new | 17 | 11 | 15 | 6 → 2 |
+| all 96 older cases | 96 | 71 | 71 | unchanged |
+
+No new case is malformed; one has no goal (the Mintaka exception, a crash in the reference code). Per class
+(reported / contrasts, before → after): asked 1/3 → 1/3 and 9/12 → 11/12; temporal 0/4 → 4/4 and 2/5 → 4/5;
+reference 8/23 (unchanged; not ours to fix here); connective 8/8. The whole suite (157 cases): reported 51 → 55 of
+99, contrasts 48 → 52 of 58.
+
+### What the asked-value cases show
+
+Both reported literal values ("Published in what year?": `time="year"`; "operates from what country": `source="country"`)
+are already read right by the `insitu` switch of 2026-12-10 (`time=asked`, `source=asked`). The ConvQuestions
+captures were made with an older nlu-demo bundle. The one reported asked case that still fails (convq-7707) fails on
+its doer: "It" binds to "question" in the system reply, a reference decision.
+
+The contrasts found a related gap: a "what"/"which" time noun with no linking word ("What day does the shop open?",
+"The Hobbit was published what year?") became the goal itself with the action as its property, or a statement.
+
+**The type of the asked value is not kept.** The schema has no place for it: a role holds a word, a number, an atom
+or a wire, and `asked` is an atom with nothing attached. Writing `time=$t1` with a wire `concept="year"` would say "in
+the year (to be found)" and lose the answer slot. So "year" and "country" are dropped, as the `insitu` comment
+already records. The type matters to the planner ("the answer should be expressed as a year"). This needs an owner
+decision on the schema, for example a key on the goal wire that names the type of the asked value.
+
+### The switches (group `extfail2`, `SOP_GOAL_EXTFAIL2=on/off`)
+
+| Switch | Rule | Example (before → after) |
+| --- | --- | --- |
+| `askedtime` | A noun after "what"/"which" (not "how many") that is a complement of the clause and that the time class of the noun kind head reads as a time is `asked` in the time role, like "what time" (form.md). A statement around it asks. Not in a piece with "what if". Code: `clauses.mjs`. | "The Hobbit was published what year?": `info concept="year" property=$i1` → `query concept="publish" … time=asked` |
+| `ordergiven` | A question whose action carries a word of order (first, last, earlier, later, earliest, latest, sooner, before, after) keeps, by `given`, the user's latest earlier statement that holds a before/after edge. Code: `links.mjs` (the `given` links, not the reference code). | "The bell rang before the gate opened." … "Which event happened first?": the question alone → `given=$g2` with `open relation=before` |
+
+The rules name function words only: question words, words of order, before/after. The time class comes from the
+learned noun kind head, not from a word list.
+
+Limits found:
+
+- "What year was The Hobbit published?" (fronted) is not changed: the time head reads "year" there with p = 0.28 (the
+  same word after the verb: 0.96). It keeps the older reading, "year" as the goal with "publish" as its property,
+  which at least keeps the noun.
+- "Did the music stop last?" after "The lights went out after the music stopped." fails for another reason:
+  `headphrasal` joins "after" to the phrasal verb ("go-out-after"), so the edge is lost in the first sentence.
+- "Anna arrived after Ben left.": brainVSS ties "after" to "Ben" and reads "left" as a manner word; the edge reaches
+  the question, but on the wrong wire.
+
+### Measures
+
+| Measure | Off | `extfail2` on |
+| --- | --- | --- |
+| Suite, reported (99) | 51 pass, 39 wrong, 1 malformed, 8 no goal | 55 pass, 35 wrong, 1 malformed, 8 no goal |
+| Suite, contrasts (58) | 48 pass | 52 pass |
+| Suite, live brainVSS (`--live`, before the last two cases were added) | reported 52 of 98, contrasts 47 of 57 | reported 56, contrasts 51 (the same 8 cases change) |
+| Gold set (`gold-metrics.mjs`, 300 turns) | seg F1 49.3, act type 96.8%, frame F1 58.9, linking roles 51.9%, references 53.3%, exact goals 6.8% | identical in every number |
+| Paired 2026-12-08 draw (seed 126595970, 300 rows, `run-official.mjs read` only) | — | 0 goals change |
+| dev-a / dev-b (`run-baseline.mjs goals`, 810 / 818 rows) | — | first version: 8 goals change, all worse; final version: 0 change |
+| Goal tests (`node --test tests/goal-*.test.mjs`) | 144 / 144 | 143 / 144 before the test update below, then 144 / 144 |
+
+The first version of `askedtime` also took "how many hours", "how many days", "how many mg" as a time (the time head
+reads those nouns as times): on dev-a/dev-b it changed 8 goals, every one for the worse (`concept="hour"
+quantity=asked` lost, `time=asked` added). The rule now needs "what" or "which" and no "how"; the dev sets then do
+not change, and a control was added ("How many hours does the drive to Boston take?").
+
+No judged comparison was made: no goal of the paired draw changes, so there is nothing to judge (no pworker job).
+Question words with a time noun and order questions are rare in the fresh pool (one "what age" question in 3,000
+texts; no order follow-up).
+
+The goal test that changed: `goal-session-rules.test.mjs`, the answer "Tuesday." after the reply "Which day do you
+want to fly?". With `askedtime` the reply has `time=asked`, and "Tuesday." becomes `answer time="Tuesday"` instead of
+`answer name="Tuesday"` pointing at a goal `concept="day"`. This is the form form.md gives for exactly this example
+("Which day?" … "Tuesday": `time="Tuesday"` when the question has `time=asked`). The test now accepts that form.
+
+### Decision (2026-12-11)
+
+Both switches are **on** by default (`switches.mjs`, `EXTFAIL2`). The suite improves (reported 51 → 55, contrasts
+48 → 52; the 96 older cases and the 14 controls unchanged), the gold set is identical, dev-a, dev-b and the paired draw
+do not change, and the goal tests pass. The evidence on normal text is thin: these questions are rare there.
+
+### Reference cases left for the reference-scorer work
+
+These cases are about which antecedent a pronoun or "that" binds to. They are in the suite; their code
+(`references.mjs`, `refscore.mjs`) is another session's, so nothing was changed for them here:
+
+| Case | Failure now |
+| --- | --- |
+| discourse-event-rvss, -brainvss | "When did that happen?" after "The bridge collapsed." binds to `concept="reply" possessor=assistant` (there is no reply) |
+| discourse-answer-ref-brainvss | "When did he return it?": the lender Nora, not the borrower Max (rVSS is right) |
+| discourse-latter-item-*, discourse-former-item-* (4) | "the latter"/"the former" stay words; "he" is the lender Mira, not Theo |
+| discourse-ambiguous-rvss, -brainvss | "Where did she go next?": Mira only; the proposal wants an open human doer (Mira or Lena) |
+| tentative-164390-rvss | "they" keeps `location="school"` from the earlier question (rVSS ties "at school" to the name) |
+| tentative-164390-brainvss, tentative-239672-rvss, -brainvss | "they" binds to the possible source title (`concept="source" property="possible"`) |
+| convq-7707-t3 | "It operates from what country?": "It" binds to "question" in the system reply, not FIFA |
+| popqa-name-numeral-brainvss | "Amenhotep I": "I" read as the user (also a name-span matter) |
+| mintaka-7ffb3a16 | the session throws in `bindPronoun` (references.mjs): a candidate with no `reasons` list in the cycle-exclusion branch; no goal |
+
+convq-7930-t3 ("Where is he from?" after the reply "Justin Timberlake") already passes with the current rules.
+
 ## Reproduce
 
 ```sh
@@ -184,6 +319,7 @@ node tests/benchmark/semantic-goal/external-fails/run.mjs                      #
 SOP_GOAL_EXTFAIL=on node tests/benchmark/semantic-goal/external-fails/run.mjs  # add --live for brainVSS
 SOP_NLU_DEMO=<nlu-demo checkout> node tests/benchmark/semantic-goal/external-fails/check-sources.mjs
 node --test tests/goal-external-fails.test.mjs
+SOP_GOAL_EXTFAIL2=off node tests/benchmark/semantic-goal/external-fails/run.mjs  # 2026-12-11 switches off (on by default)
 SOP_GOAL_EXTFAIL=on node tests/benchmark/semantic-goal/gold-metrics.mjs
 G=$SOP_NLU_LOCAL_DATA/semantic-goal/goal-seg
 SOP_GOAL_EXTFAIL=on node tests/benchmark/semantic-goal/run-baseline.mjs goals $G/dev-b.rows.jsonl $G/lw-b --reader brainvss --tag ef-on
@@ -194,5 +330,7 @@ node tests/benchmark/semantic-goal/goal-seg-dev.mjs score $G/dev-b.csv $G/lw-b/b
 | --- | --- |
 | Paired readings (off, on) | `$SOP_NLU_RUNS/2026-12-10-extfail-{off,on}-semantic-goal-official-fresh-s126595970` |
 | dev-b readings | `local-data/soplang-nlu/semantic-goal/goal-seg/lw-b/baseline.ef-{off,on}.jsonl` |
+| 2026-12-11 paired readings | `$SOP_NLU_RUNS/2026-12-11-extfail2-{off,on}-semantic-goal-official-fresh-s126595970` |
+| 2026-12-11 dev readings | `local-data/soplang-nlu/semantic-goal/goal-seg/lw-{a,b}/baseline.ef2-{off,on,on2}.jsonl` (on: first version, on2: final) |
 
 Up: [Results](../README.md).

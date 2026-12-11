@@ -311,6 +311,11 @@ export function shownReply(memory, goal) {
   return n
 }
 
+// ordergiven: the words of order an action can carry ("happened first", "arrived last", "left earlier") and the edges
+// of an earlier statement they ask about
+const ORDER_WORDS = new Set(['first', 'last', 'earlier', 'later', 'earliest', 'latest', 'sooner', 'before', 'after'])
+const ORDER_EDGES = new Set(['before', 'after'])
+const orderAsked = root => heldNodes(root).some(n => n.kind === 'event' && n.slots.some(([k, v]) => (k === 'manner' || k === 'time') && ORDER_WORDS.has(String(v?.word ?? '').toLowerCase())))
 function link(memory, goal, textGoals) {
   const held = new Set(heldNodes(goal.node))
   const given = new Set(), depends = new Set()
@@ -341,6 +346,12 @@ function link(memory, goal, textGoals) {
       if (nodes.some(n => shared.has(n))) { given.add(s); bearing.push(s); nodes.forEach(n => shared.add(n)); grown = true }
     }
   }
+  // ordergiven (2026-12-11): "The bell rang before the gate opened." … "Which event happened first?": a question about
+  // order (an order word on its action) with nothing shared keeps the user's latest earlier statement that holds a
+  // before/after edge, so that the edge reaches the question (before: the question stood alone).
+  const ordered = stackOn('ordergiven') && (goal.kind === 'query' || goal.kind === 'task') && orderAsked(goal.node)
+    && statements.filter(s => s.turn < goal.turn && !given.has(s) && heldNodes(s.node).some(n => n.slots.some(([k, v]) => k === 'relation' && ORDER_EDGES.has(v.atom)))).at(-1)
+  if (ordered) { given.add(ordered); count(memory, 'orderGiven') }
   // The statements made before it in the same text.
   for (const g of textGoals) if (g.index < goal.index && STATED.has(g.kind)) given.add(g)
   decide(memory, 'bearing', statements.map(s => ({label: s.node.concept ?? '?', value: s})), {chosen: {label: [...given].filter(g => STATED.has(g.kind)).map(g => g.node.concept).join('+') || 'none'}, part: goal.unit.part})

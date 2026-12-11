@@ -682,6 +682,16 @@ function event(info) {
   // A complement asked by "what"/"which" with a noun that names a role ("what time"): asked in that role.
   const nominal = info.complements.filter(id => {
     const wire = ctx.byId.get(id), noun = wire?.type === 'syntax.nominal' && vals(wire, 'dependent').some(d => isClass(d, 'question')) && nounBase(val(wire, 'head') ?? '').lemma
+    // askedtime (2026-12-11): "what day does the shop open", "it was published what year?": a question noun the time
+    // class reads as a time names the time role like "what time" (form.md, case 27 table); before: the noun became the
+    // goal with the action as its property, or a statement about it. The noun itself is not kept: the schema has no
+    // place for the type of an asked value.
+    // Only "what"/"which": "how many hours" asks a number (quantity=asked), not a time.
+    if (noun && stackOn('askedtime') && !has(n, 'time') && vals(wire, 'dependent').flatMap(splitWords).map(lower).some(d => d === 'what' || d === 'which') &&
+      !vals(wire, 'dependent').flatMap(splitWords).map(lower).some(d => d === 'how') && timeKind(ctx, wire) && !/\bwhat\s+if\b/iu.test(ctx.part.text ?? '')) {
+      put(n, 'time', {atom: 'asked'}); ctx.insitu = true; count(ctx.memory, 'askedTimeNoun')
+      return false
+    }
     if (!noun || !goalSchema.slots[noun] || ['concept', 'name', 'text'].includes(noun) || !ROLES.has(noun)) return true
     put(n, noun, {atom: 'asked'})
     return false

@@ -54,6 +54,69 @@ const add = c => cases.push({id: c.id, classes: [], context: [], syntax: null, o
     reader: r.reader, input: f.input, syntax: r.syntax, observed: r.semanticGoal, expected: f.expected, finding: f.observed, proposed: f.proposedExpectedSemanticGoals}))
 }
 
+// ---- fails/convquestions-role-loss.json (2026-12-11): three ConvQuestions turns read by rVSS, with the system replies
+// shown before them (those replies are read too: a pronoun may point into them)
+{
+  const f = json('fails/convquestions-role-loss.json')
+  f.cases.forEach((e, i) => add({id: `convq-${e.dialogueId}-t${e.turn}`, source: {file: 'fails/convquestions-role-loss.json', field: 'cases', index: i, corpus: f.source, dialogue: e.dialogueId, turn: e.turn, demoRevision: f.demoRevision},
+    reader: e.reader, context: e.precedingDialogue.flatMap(t => [{role: 'request', text: t.question}, {role: 'response', text: t.answer}]), readResponses: true,
+    input: e.spelling ?? e.question, syntax: e.syntax, observed: e.semanticGoal, expected: e.preservedConstraint, finding: e.failure, proposed: [e.proposedSemanticGoal]}))
+}
+// The two dialogue files of 2026-12-11 hold the syntax of every turn, piece by piece, for both readers.
+const turnsOf = (context, input, syntaxByTurn) => {
+  const msgs = [...context.map(m => ({role: m.role, text: m.text})), {role: 'request', text: input}]
+  if (syntaxByTurn.length !== msgs.length) throw Error(`turns ${syntaxByTurn.length} != messages ${msgs.length} for "${input}"`)
+  msgs.forEach((m, i) => { m.pieces = syntaxByTurn[i].map(p => ({text: p.text, sop: p.syntax})) })
+  const last = msgs.pop()
+  return {context: msgs, syntax: last.pieces.length === 1 ? last.pieces[0].sop : null, pieces: last.pieces}
+}
+// ---- fails/discourse-reference-and-scope.json: 7 authored dialogues that fail, 7 controls that must stay right
+{
+  const f = json('fails/discourse-reference-and-scope.json')
+  for (const [field, prefix] of [['cases', 'discourse'], ['controls', 'discourse-control']]) f[field].forEach((e, i) => {
+    for (const [reader, o] of Object.entries(e.observations)) {
+      add({id: `${prefix}-${e.id}-${reader}`, source: {file: 'fails/discourse-reference-and-scope.json', field, index: i, case: e.id, bundleRevision: f.bundleRevision, researchGoalRulesRevision: f.researchGoalRulesRevision},
+        reader, ...turnsOf(e.context, e.input, o.syntaxByTurn), input: e.input, observed: o.bundledGoalsByTurn.at(-1).goals.join('\n\n'),
+        expected: e.expectedMeaning ?? e.checkedRelation, finding: e.observedIssue ?? (field === 'controls' ? 'control: right in nlu-demo, must stay right' : null),
+        proposed: e.proposedSemanticGoal ? [e.proposedSemanticGoal] : [], limit: e.unresolved ?? null, control: field === 'controls'})
+    }
+  })
+}
+// ---- fails/inherited-scope-and-tentative-source.json: two dialogues, the independent probes of both readers
+{
+  const f = json('fails/inherited-scope-and-tentative-source.json')
+  f.cases.forEach((e, i) => {
+    for (const [reader, o] of Object.entries(e.independentReaderProbes)) {
+      add({id: `tentative-${e.id}-${reader}`, source: {file: 'fails/inherited-scope-and-tentative-source.json', field: 'cases', index: i, case: e.id, probe: 'research', bundleRevision: f.bundleRevision, researchGoalRulesRevision: f.researchGoalRulesRevision},
+        reader, ...turnsOf(e.context, e.input, o.syntaxByTurn), input: e.input, observed: o.research.at(-1).goals.join('\n\n'),
+        expected: e.issue, finding: e.secondaryIssue, proposed: [e.proposedSemanticGoal], limit: e.remainingUncertainty})
+    }
+  })
+}
+// ---- fails/mintaka-role-and-title-loss.json: six Mintaka questions read by rVSS (independent replay)
+{
+  const f = json('fails/mintaka-role-and-title-loss.json')
+  f.cases.forEach((e, i) => add({id: `mintaka-${e.id}`, source: {file: 'fails/mintaka-role-and-title-loss.json', field: 'cases', index: i, corpus: `${f.source.name} ${f.source.split} (${f.source.license})`, family: e.family, nlu: f.nlu},
+    reader: e.actualNode?.reader ?? 'rvss', input: e.input, syntax: e.independentReplay.syntax.map(s => s.detail).join('\n'), observed: e.independentReplay.semanticGoals.join('\n\n'),
+    expected: e.meaning, finding: e.family, proposed: e.proposed ? [e.proposed] : []}))
+}
+// ---- fails/mintaka-reference-exception.json: a question on which the pronoun binder throws (no syntax captured: read
+// here with brainVSS)
+{
+  const f = json('fails/mintaka-reference-exception.json')
+  f.cases.forEach((e, i) => add({id: `mintaka-${e.id}`, source: {file: 'fails/mintaka-reference-exception.json', field: 'cases', index: i, corpus: `${f.source.name} ${f.source.split} (${f.source.license})`, family: e.family, readerPackage: e.actual?.readerPackage},
+    reader: 'brainvss', input: e.input, observed: e.actual?.probes?.map(p => `${p.reader}: ${p.error?.name}: ${p.error?.message}`).join('\n') ?? null,
+    expected: e.meaning, finding: e.location?.detail ?? e.reproduction, proposed: e.proposed ? [e.proposed] : []}))
+}
+// ---- fails/proper-name-numeral-loss.json: one PopQA question, both readers (independent probes)
+{
+  const f = json('fails/proper-name-numeral-loss.json')
+  for (const [reader, o] of Object.entries(f.independentReaderProbes))
+    add({id: `popqa-name-numeral-${reader}`, source: {file: 'fails/proper-name-numeral-loss.json', probe: 'research', corpus: f.source, researchGoalRulesRevision: f.researchGoalRulesRevision},
+      reader, ...turnsOf(f.context, f.input, o.syntaxByTurn), input: f.input, observed: o.research.at(-1).goals.join('\n\n'),
+      expected: f.expectedMeaning, finding: f.issue, proposed: [f.proposedSemanticGoal]})
+}
+
 // ---- the 33 observations of fails/confirmed-formalizations.md, with fails/expected-semantic-proposals.json
 const proposals = json('fails/expected-semantic-proposals.json').proposals
 const proposalOf = (capture, field, index) => proposals.find(p => p.capture.endsWith(capture) && p.field === field && p.indices.includes(index)) ?? {}
@@ -121,7 +184,7 @@ const D = 'benchmarks/diagnostics/'
 
 // ---- the contrast sets (contrasts.mjs): held-out inputs written for this suite, read below with brainVSS
 for (const k of CONTRASTS) add({id: k.id, source: {file: 'contrasts.mjs', origin: 'authored contrast set (fail-proposal bulk remedy)'}, reader: 'brainvss',
-  context: (k.context ?? []).map(text => ({role: 'request', text})), input: k.input, expected: null, finding: null, classes: k.classes, checks: k.checks, syntaxChecks: k.syntax ?? [], contrast: true})
+  context: (k.context ?? []).map(m => typeof m === 'string' ? {role: 'request', text: m} : {...m}), readResponses: true, input: k.input, expected: null, finding: null, classes: k.classes, checks: k.checks, syntaxChecks: k.syntax ?? [], contrast: true})
 
 // ---- checks (checks.mjs, by case id), classes, open status; then syntax for texts that have none
 for (const c of cases) {
@@ -131,9 +194,23 @@ for (const c of cases) {
     c.classes = spec.classes; c.checks = spec.checks; c.syntaxChecks = SYNTAX[c.id] ?? []
   }
   // open: the reviewed meaning has no circuit (a limit, or no proposal at all); kept and checked, never dropped
-  c.open = !c.contrast && !c.proposed.length
+  c.open = !c.contrast && !c.control && !c.proposed.length
 }
-const missing = [...cases.flatMap(c => c.context.filter(m => m.role === 'request' && !m.syntax)), ...cases.filter(c => !c.syntax).map(c => ({text: c.input, inputOf: c}))]
+const missing = [...cases.flatMap(c => c.context.filter(m => (m.role === 'request' || c.readResponses) && !m.syntax && !m.pieces)), ...cases.filter(c => !c.syntax && !c.pieces).map(c => ({text: c.input, inputOf: c}))]
+// A text read before (the cases.jsonl being replaced) keeps its stored syntax: a rebuild does not read old texts again
+// with a newer brainVSS model, so adding cases changes no earlier case.
+const stored = new Map()
+try {
+  for (const old of readFileSync(join(here, 'cases.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)))
+    for (const m of [...old.context, {text: old.input, pieces: old.pieces, syntaxSource: old.syntaxSource}]) if (m.pieces && m.syntaxSource) stored.set(m.text, {pieces: m.pieces, syntaxSource: m.syntaxSource})
+} catch {}
+for (let i = missing.length - 1; i >= 0; i--) {
+  const m = missing[i], s = stored.get(m.text)
+  if (!s) continue
+  m.pieces = s.pieces; m.syntaxSource = s.syntaxSource
+  if (m.inputOf) { m.inputOf.pieces = s.pieces; m.inputOf.syntax = s.pieces.length === 1 ? s.pieces[0].sop : null; m.inputOf.syntaxSource = s.syntaxSource; delete m.inputOf }
+  missing.splice(i, 1)
+}
 if (missing.length) {
   const {createReader} = await import('../../../../lib/index.mjs')
   const {brainvss} = await import('../../../../strategies/brainvss/index.mjs')
@@ -153,14 +230,16 @@ writeFileSync(join(here, 'cases.jsonl'), cases.map(c => JSON.stringify({...c, de
 // ---- sources.json: every file of nlu-demo/fails and nlu-demo/fail-proposal with its sha256 and the cases it gave
 // (check-sources.mjs reports new, changed and unprocessed files)
 const NOT_OURS = {'fail-proposal/downstream.md': 'not ours: goal-to-tool and client presentation (downstream); its cited goals reviewed in the results page',
-  'fail-proposal/missing-data.md': 'not ours: knowledge ingestion and source owners (missing data)'}
+  'fail-proposal/missing-data.md': 'not ours: knowledge ingestion and source owners (missing data)',
+  'fail-proposal/planning-hypotheses.md': 'not ours: downstream planning and investigation with a correct goal (goal-to-tool)'}
 const files = ['fails', 'fail-proposal'].flatMap(dir => readdirSync(join(DEMO, dir)).sort().map(f => `${dir}/${f}`))
 const used = [...new Set(cases.map(c => c.source.file).filter(f => f.startsWith(D)))].sort()
 const caseIds = rel => cases.filter(c => c.source.file === rel || c.source.via === rel || rel === 'fail-proposal/syntax.md' && c.syntaxChecks?.length ||
   ['fails/confirmed-formalizations.md', 'fails/expected-semantic-proposals.json'].includes(rel) && c.source.file.startsWith(D) && !c.source.via).map(c => c.id)
 const note = {'fails/README.md': 'index of the fixtures', 'fail-proposal/README.md': 'index of the proposals',
   'fail-proposal/syntax.md': 'ours (syntax boundary): operator syntax checks on the reported cases (checks.mjs SYNTAX) and syntax contrast sets (contrasts.mjs)',
-  'fail-proposal/semantic-goal.md': 'ours: the 7 no-goal NQ requests (nq-358 …), status classes no-goal/malformed/wrong, circuit validator, contrast sets (contrasts.mjs)'}
+  'fail-proposal/semantic-goal.md': 'ours: the 7 no-goal NQ requests (nq-358 …), status classes no-goal/malformed/wrong, circuit validator, contrast sets (contrasts.mjs); 2026-12-11 paragraphs: ConvQuestions, dialogue references, inherited scope, Mintaka, proper-name numeral (their fails/ files)',
+  'fail-proposal/semantic-reference-guidance.md': 'ours (reference binding): guidance for the reference-scorer work (references.mjs, refscore.mjs); its cases are those of fails/discourse-reference-and-scope.json and fails/inherited-scope-and-tentative-source.json'}
 const sources = {demoCommit: demoRev, built: new Date().toISOString().slice(0, 10),
   files: [...files, ...used].map(rel => ({file: rel, sha256: sha(readFileSync(join(DEMO, rel))), status: NOT_OURS[rel] ?? 'processed',
     ...(note[rel] ? {note: note[rel]} : {}), cases: NOT_OURS[rel] ? [] : caseIds(rel)}))}

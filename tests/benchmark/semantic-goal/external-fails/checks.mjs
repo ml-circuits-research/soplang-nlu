@@ -122,6 +122,46 @@ export const CHECKS = {
   'nq-562': {classes: ['question'], checks: [['valid'], Q, ['asked'], ['noLink', '*', 'possessor', 'country']]},
   'nq-2725': {classes: ['question'], checks: [['valid'], Q, ['asked'], ['noLink', '*', 'destination', 'molecule']]},
   'nq-2866': {classes: ['question', 'context'], checks: [['valid'], Q, ['noLink', '*', 'possessor', 'user']]},
+  // 2026-12-11. New classes: asked (a "what"/"which" noun in a role is the asked value of that role, not a literal),
+  // reference (which earlier thing a pronoun or "that" points to; the reference-scorer work), temporal (a follow-up
+  // question about order keeps the earlier statement with its before/after edge), connective (if, unless, because,
+  // although), title (a name kept whole), relative (who does what in a relative or time clause).
+  // fails/convquestions-role-loss.json
+  'convq-7072-t3': {classes: ['asked'], checks: [['valid'], Q, ['link', 'publish', 'time', 'asked'], ['noLink', 'publish', 'time', 'year']]},
+  'convq-7707-t3': {classes: ['asked', 'reference'], checks: [['valid'], Q, ['link', 'operate', 'source', 'asked'], ['noLink', 'operate', 'source', 'country'], ['link', 'operate', 'agent', 'fifa']]},
+  'convq-7930-t3': {classes: ['reference'], checks: [['valid'], Q, ['link', 'be', 'source', 'asked'], ['noLink', 'be', 'agent', 'simpsons']]},
+  // fails/inherited-scope-and-tentative-source.json
+  ...Object.fromEntries(['rvss', 'brainvss'].flatMap(r => [
+    [`tentative-164390-${r}`, {classes: ['reference', 'scope'], checks: [['valid'], Q, ['link', 'bear', 'time', 'asked'], ['link', 'bear', 'theme', 'hurt'], ['noLink', '*', 'location', 'school'], ['noLink', '*', 'property', 'possible']]}],
+    [`tentative-239672-${r}`, {classes: ['reference', 'scope'], checks: [['valid'], Q, ['link', 'bear', 'time', 'asked'], ['link', 'bear', 'theme', 'lucius'], ['noLink', '*', 'location', 'school'], ['noLink', '*', 'property', 'possible']]}],
+    // fails/discourse-reference-and-scope.json: the failing dialogues
+    [`discourse-event-${r}`, {classes: ['reference'], checks: [['valid'], Q, ['asked'], ['noWord', 'reply'], ['word', 'collapse']]}],
+    [`discourse-answer-ref-${r}`, {classes: ['reference'], checks: [['valid'], Q, ['link', 'return', 'agent', 'max'], ['link', 'return', 'theme', 'compass'], ['noLink', 'return', 'agent', 'nora']]}],
+    [`discourse-latter-item-${r}`, {classes: ['reference'], checks: [['valid'], Q, ['link', 'return', 'theme', 'compass'], ['noLink', 'return', 'theme', 'latter'], ['noLink', 'return', 'agent', 'mira']]}],
+    [`discourse-former-item-${r}`, {classes: ['reference'], checks: [['valid'], Q, ['link', 'return', 'theme', 'map'], ['noLink', 'return', 'theme', 'former'], ['noLink', 'return', 'agent', 'mira']]}],
+    [`discourse-ambiguous-${r}`, {classes: ['reference'], checks: [['valid'], Q, ['link', 'go', 'location', 'asked'], ['noLink', 'go', 'agent', 'mira']]}],
+    [`discourse-before-${r}`, {classes: ['temporal'], checks: [['valid'], Q, ['link', '*', 'given', 'ring'], ['link', 'open', 'relation', 'before']]}],
+    [`discourse-after-${r}`, {classes: ['temporal'], checks: [['valid'], Q, ['link', '*', 'given', 'ring'], ['link', 'open', 'relation', 'after']]}],
+    // the controls: right in nlu-demo, must stay right
+    [`discourse-control-pair-${r}`, {classes: ['control', 'reference'], checks: [['valid'], Q, ['link', 'take', 'agent', 'mira'], ['link', 'take', 'agent', 'theo'], ['link', 'take', 'theme', 'tent'], ['link', 'take', 'location', 'asked']]}],
+    [`discourse-control-role-${r}`, {classes: ['control', 'reference'], checks: [['valid'], Q, ['link', 'deliver', 'agent', 'mira'], ['link', 'deliver', 'agent', 'theo'], ['link', 'deliver', 'theme', 'parcel'], ['link', 'deliver', 'time', 'asked']]}],
+    [`discourse-control-possessor-${r}`, {classes: ['control', 'reference'], checks: [['valid'], Q, ['link', 'bicycle', 'possessor', 'mira'], ['link', 'bicycle', 'property', 'color']]}],
+    [`discourse-control-if-${r}`, {classes: ['control', 'connective'], checks: [['valid'], Q, ['link', 'close', 'condition', 'ring'], ['noLink', 'ring', 'polarity', 'negative']]}],
+    [`discourse-control-unless-${r}`, {classes: ['control', 'connective'], checks: [['valid'], Q, ['link', 'close', 'condition', 'ring'], ['link', 'ring', 'polarity', 'negative']]}],
+    [`discourse-control-because-${r}`, {classes: ['control', 'connective'], checks: [['valid'], Q, ['link', 'stop', 'cause', 'fail']]}],
+    [`discourse-control-contrast-${r}`, {classes: ['control', 'connective'], checks: [['valid'], Q, ['link', 'leave', 'concession', 'close']]}],
+    // fails/proper-name-numeral-loss.json
+    [`popqa-name-numeral-${r}`, {classes: ['title'], checks: [['valid'], Q, ['link', 'mother', 'possessor', 'i'], ['noLink', '*', 'possessor', 'user'], ['noLink', '*', 'property', 'user']]}],
+  ])),
+  // fails/mintaka-role-and-title-loss.json (rVSS)
+  'mintaka-005ecb8d': {classes: ['title', 'asked'], checks: [['valid'], Q, ['link', 'choice', 'quantity', 'asked'], ['noWord', 'person']]},
+  'mintaka-0501b70a': {classes: ['title'], checks: [['valid'], Q, ['noLink', '*', 'agent', 'user'], ['noWord', 'want']]},
+  'mintaka-113d3038': {classes: ['relative'], checks: [['valid'], Q, ['link', 'execute', 'theme', 'king'], ['noLink', 'execute', 'theme', 'france']]},
+  'mintaka-61bfab8c': {classes: ['relative'], checks: [['valid'], Q, ['link', 'die', 'agent', 'president'], ['noLink', 'die', 'agent', 'states']]},
+  'mintaka-c34aac93': {classes: ['relative'], checks: [['valid'], Q, ['root', 'bear'], ['link', 'bear', 'time', 'asked'], ['link', 'write', 'theme', 'potter'], ['noWord', 'born']]},
+  // fails/mintaka-reference-exception.json: the pronoun binder threw (a crash gives no goal)
+  'mintaka-7ffb3a16': {classes: ['reference', 'nogoal'], checks: [['some'], ['valid'], Q, ['word', 'general'], ['noLink', '*', '*', 'user']]},
+  'mintaka-d653484b': {classes: ['relative'], checks: [['valid'], Q, ['noLink', 'found', 'agent', 'kobe'], ['noLink', 'be', 'agent', 'kobe']]},
 }
 
 // Syntax checks of the reported cases (syntax-checks.mjs; fail-proposal/syntax.md): the operator between the numbers.

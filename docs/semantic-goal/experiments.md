@@ -34,6 +34,30 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — External failure cases, second batch (switch group `extfail2`)
+
+- **Question:** nlu-demo reported new failures: literal values in a role the user asks for ("Published in what
+  year?"), dialogue references, order questions after a before/after statement, inherited scope, titles and a
+  name numeral. Which belong to the semantic-goal rules, and can general rules fix them?
+- **How:** 44 reported cases (14 of them controls that must stay right) and 17 authored contrasts added to
+  `tests/benchmark/semantic-goal/external-fails/` (157 cases in all), with `sources.json` at nlu-demo fd8ec7c. Two
+  switches, off by default until measured: `askedtime` (a "what"/"which" noun the time class reads as a time is
+  `asked` in the time role) and `ordergiven` (a question with a word of order keeps the user's latest earlier
+  statement with a before/after edge by `given`). Measures: the suite (captured and live syntax), the gold set,
+  dev-a/dev-b, the paired 2026-12-08 draw (`run-official.mjs read` only), the goal tests.
+- **Result:** new reported cases 17 → 21 of 44 pass, new contrasts 11 → 15 of 17; the 96 older cases and all 14
+  controls unchanged. Gold identical in every number. Paired draw: 0 goals change (no judge run, nothing to judge).
+  dev-a/dev-b: the first `askedtime` took "how many hours" as a time and changed 8 goals, all worse; narrowed to
+  "what"/"which", 0 change. One goal test expectation changed to the form form.md gives ("Which day?" … "Tuesday":
+  `answer time="Tuesday"`).
+- **Decision:** both on by default (suite up, gold identical, dev sets and paired draw unchanged, tests pass).
+- **Review points:** the reported literal values were already fixed by `insitu` (2026-12-10); the type of an asked
+  value ("year", "country") is dropped because the schema has no place for it (owner decision needed). The fronted
+  "What year was X published?" is not changed (the time head reads "year" low there). Order questions and time
+  question words are rare in the fresh pool, so the evidence is the suite and the read changes, not a judged draw.
+  Reference cases (16 reported, one a crash in `bindPronoun`) are left for the reference-scorer work, listed on the results page.
+- **Page:** [results](../results/2026-12-10-external-fails/README.md#2026-12-11-new-nlu-demo-reports-and-two-more-switches-group-extfail2).
+
 ### 2026-12-10 — Judge agreement: Claude Haiku 5.5 and GPT-6 Luna against Devin SWE-2
 
 - **Question:** can cheap paid API judges (pworker `anthropic-haiku`, `openai-luna`) judge semantic goals like Devin

@@ -27,17 +27,28 @@ const PAIRS = {
   insitu: ['nq-562', 'nq-2725', 'passage-5-brainvss'],
   strandedend: ['nq-2213'],
   blank: ['nq-1550', 'c-q-blank'],
+  // 2026-12-11 (group extfail2)
+  askedtime: ['c-ask-year-insitu', 'c-ask-day-fronted'],
+  ordergiven: ['discourse-before-brainvss', 'discourse-after-rvss', 'c-order-which-first'],
 }
 for (const [name, ids] of Object.entries(PAIRS)) for (const id of ids) {
   test(`${name}: ${id} fails off, passes on`, async () => {
     // the other switches of the group on, so that each pair shows only its own switch
     process.env.SOP_GOAL_EXTFAIL = 'on'
+    // askedtime reads the time class, which the noun kind process gives (off for the rest of this file)
+    if (name === 'askedtime') process.env.SOP_GOAL_NOUNKIND = 'on'
     try {
       assert.equal(await passes(id, name, false), false)
       assert.equal(await passes(id, name, true), true)
-    } finally { delete process.env.SOP_GOAL_EXTFAIL }
+    } finally { delete process.env.SOP_GOAL_EXTFAIL; process.env.SOP_GOAL_NOUNKIND = 'off' }
   })
 }
+
+test('askedtime and ordergiven: the controls stay right with the switches on', async () => {
+  process.env.SOP_GOAL_EXTFAIL2 = 'on'; process.env.SOP_GOAL_NOUNKIND = 'on'
+  try { for (const id of ['c-ask-control-which-book', 'c-ask-control-color', 'c-ask-control-how-many-hours', 'c-ask-control-that-year', 'c-ask-control-year-kept', 'c-order-control-step', 'c-order-control-no-edge']) assert.equal(await passes(id, 'askedtime', true), true, id) }
+  finally { delete process.env.SOP_GOAL_EXTFAIL2; process.env.SOP_GOAL_NOUNKIND = 'off' }
+})
 
 test('arithop: ordinary uses of operator words stay what they are', async () => {
   process.env.SOP_GOAL_EXTFAIL = 'on'

@@ -4,7 +4,7 @@
 // By default each text is read from the syntax captured in nlu-demo (the reader that made it: brainVSS or rVSS), so
 // only the semantic-goal step is tested; --live reads every text again with brainVSS (CPU). The SOP_GOAL_* switches
 // apply. A case passes when all its checks pass; "open" cases (a limit and no proposed circuit) are counted apart and
-// never dropped. Evaluation cases: never train on them.
+// never dropped; "controls" are reported cases nlu-demo read right, which must stay right. Evaluation cases: never train on them.
 import {writeFileSync} from 'node:fs'
 import {capturedReader, loadCases, readCase} from './read-case.mjs'
 import {evaluate} from './checks.mjs'
@@ -33,7 +33,7 @@ for (const c of cases) {
   const malformed = sops.some(sop => checkForm(sop).length)
   const status = !sops.length ? 'no-goal' : malformed ? 'malformed' : checks.every(x => x.ok) ? 'pass' : 'wrong'
   const syntaxChecks = c.syntaxChecks?.length ? evaluateSyntax(c.syntaxChecks, liveSyntax ? await liveSyntax(c.input) : c.syntax) : []
-  results.push({id: c.id, classes: c.classes, contrast: !!c.contrast, open: c.open, status, pass: status === 'pass', checks, syntaxChecks, goals: sops, error})
+  results.push({id: c.id, classes: c.classes, contrast: !!c.contrast, control: !!c.control, open: c.open, status, pass: status === 'pass', checks, syntaxChecks, goals: sops, error})
 }
 await live?.close()
 
@@ -41,7 +41,7 @@ const classes = [...new Set(results.flatMap(r => r.classes))]
 const tally = rs => ['pass', 'wrong', 'malformed', 'no-goal'].map(s => rs.filter(r => r.status === s).length)
 console.log(`external-fails (${live ? 'live brainVSS' : 'captured syntax'}): ${results.length} cases`)
 console.log('group                      cases   pass  wrong  malformed  no-goal')
-for (const [name, rs] of [['reported (nlu-demo)', results.filter(r => !r.contrast)], ['  of which open', results.filter(r => r.open)], ['contrast sets (authored)', results.filter(r => r.contrast)]])
+for (const [name, rs] of [['reported (nlu-demo)', results.filter(r => !r.contrast)], ['  of which open', results.filter(r => r.open)], ['  of which controls', results.filter(r => r.control)], ['contrast sets (authored)', results.filter(r => r.contrast)]])
   console.log(`${name.padEnd(26)} ${String(rs.length).padStart(5)} ${tally(rs).map((n, i) => String(n).padStart([6, 7, 11, 9][i])).join('')}`)
 console.log('\nclass       reported pass/cases   contrast pass/cases')
 for (const k of classes) {

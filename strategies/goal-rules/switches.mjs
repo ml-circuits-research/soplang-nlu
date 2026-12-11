@@ -171,6 +171,19 @@ export const STACK_DEFAULTS = {timekind: true, discourse: true, implicit: false,
 //              is ____": the thing itself is asked; a blank is no code mark (pieces.mjs)
 export const EXTFAIL = ['arithop', 'numargs', 'singular', 'whosubject', 'validwires', 'insitu', 'strandedend', 'blank']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL.map(b => [b, true])))
+// 2026-12-11 external fails, second batch (docs/results/2026-12-10-external-fails, section 2026-12-11): group switch
+// extfail2 (SOP_GOAL_EXTFAIL2=on/off); a single switch overrides it.
+//   askedtime  "What day does the shop open?", "It was published what year?": a "what"/"which" noun that the time class
+//              (nounkind.mjs timeAt) reads as a time is `asked` in the time role, like "what time"; a statement around it
+//              asks (before: the noun became the goal with the action as its property, or a statement)
+//   ordergiven "The bell rang before the gate opened." … "Which event happened first?": a question whose action carries
+//              a word of order (first, last, earlier, later, …) and shares nothing with the context keeps, by `given`,
+//              the user's latest earlier statement with a before/after edge (before: the edge was lost)
+// On by default after the measurement (2026-12-11, results page): suite reported 51 -> 55 of 99, contrasts 48 -> 52 of
+// 58, older cases unchanged; gold identical; dev-a, dev-b and the paired 2026-12-08 draw unchanged (the first askedtime
+// also took "how many hours" as a time: 8 dev goals worse, now excluded).
+export const EXTFAIL2 = ['askedtime', 'ordergiven']
+Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL2.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -196,6 +209,9 @@ export function stackOn(name) {
   if (EXTFAIL.includes(name) && process.env.SOP_GOAL_EXTFAIL === 'on') return true
   if (EXTFAIL.includes(name) && process.env.SOP_GOAL_EXTFAIL === 'off') return false
   if (EXTFAIL.includes(name)) return STACK_DEFAULTS[name]
+  if (EXTFAIL2.includes(name) && process.env.SOP_GOAL_EXTFAIL2 === 'on') return true
+  if (EXTFAIL2.includes(name) && process.env.SOP_GOAL_EXTFAIL2 === 'off') return false
+  if (EXTFAIL2.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false

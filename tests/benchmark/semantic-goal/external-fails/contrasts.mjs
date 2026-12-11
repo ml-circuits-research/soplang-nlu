@@ -54,6 +54,25 @@ export const CONTRASTS = [
   {id: 'c-agg-population', classes: ['operands', 'control'], input: 'The town has a population of 5000.', checks: [['valid'], ['word', 'population']]},
   // follow-up fragment with an operation: nothing inherited
   {id: 'c-frag-arith', classes: ['operator', 'context'], context: ['What is 4 plus 4?'], input: 'and 5 plus 6?', checks: [['valid'], Q, ['operation', ['add'], [5, 6]], ['noLink', '*', 'possessor', '4']]},
+  // 2026-12-11 asked role: a "what"/"which" noun after a linking word is the asked value of that role (convquestions)
+  {id: 'c-ask-released-year', classes: ['asked'], input: 'Released in what year?', checks: [['valid'], Q, ['link', 'release', 'time', 'asked'], ['noLink', 'release', 'time', 'year']]},
+  {id: 'c-ask-from-country', classes: ['asked'], input: 'She comes from which country?', checks: [['valid'], Q, ['asked'], ['noLink', 'come', '*', 'country']]},
+  {id: 'c-ask-on-day', classes: ['asked'], input: 'The meeting is on what day?', checks: [['valid'], Q, ['asked'], ['noLink', '*', 'time', 'day']]},
+  {id: 'c-ask-for-company', classes: ['asked'], input: 'He works for which company?', checks: [['valid'], Q, ['asked'], ['noLink', 'work', '*', 'company']]},
+  {id: 'c-ask-year-fronted', classes: ['asked'], input: 'What year was The Hobbit published?', checks: [['valid'], Q, ['root', 'publish'], ['link', 'publish', 'time', 'asked']]},
+  {id: 'c-ask-year-insitu', classes: ['asked', 'question'], input: 'The Hobbit was published what year?', checks: [['valid'], Q, ['link', 'publish', 'time', 'asked']]},
+  {id: 'c-ask-day-fronted', classes: ['asked'], input: 'What day does the shop open?', checks: [['valid'], Q, ['link', 'open', 'time', 'asked']]},
+  {id: 'c-ask-control-which-book', classes: ['asked', 'control'], input: 'Which book did she read?', checks: [['valid'], Q, ['root', 'book'], ['noLink', '*', 'time', 'asked']]},
+  {id: 'c-ask-control-color', classes: ['asked', 'control'], input: 'What color is the car?', checks: [['valid'], Q, ['word', 'color', 'colour'], ['noLink', '*', 'time', 'asked']]},
+  {id: 'c-ask-control-how-many-hours', classes: ['asked', 'control'], input: 'How many hours does the drive to Boston take?', checks: [['valid'], Q, ['noLink', '*', 'time', 'asked']]},
+  {id: 'c-ask-control-that-year', classes: ['asked', 'control'], input: 'It was published in that year.', checks: [['valid'], ['type', 'info'], ['noLink', '*', '*', 'asked']]},
+  {id: 'c-ask-control-year-kept', classes: ['asked', 'control'], input: 'What did Tolkien publish in 1937?', checks: [['valid'], Q, ['link', 'publish', 'theme', 'asked'], ['link', 'publish', 'time', '1937']]},
+  // 2026-12-11 temporal edge: a follow-up question about order keeps the earlier statement with its before/after edge
+  {id: 'c-order-which-first', classes: ['temporal'], context: ['The storm ended before the train left.'], input: 'Which happened first?', checks: [['valid'], Q, ['link', '*', 'given', 'end'], ['link', 'leave', 'relation', 'before']]},
+  {id: 'c-order-who-first', classes: ['temporal'], context: ['Anna arrived after Ben left.'], input: 'Who arrived first?', checks: [['valid'], Q, ['link', '*', 'given', 'arrive'], ['link', '*', 'relation', 'after']]},
+  {id: 'c-order-did-last', classes: ['temporal'], context: ['The lights went out after the music stopped.'], input: 'Did the music stop last?', checks: [['valid'], Q, ['link', 'stop', 'relation', 'after']]},
+  {id: 'c-order-control-step', classes: ['temporal', 'control'], context: ['The bell rang before the gate opened.'], input: 'What is the first step to learn chess?', checks: [['valid'], Q, ['noLink', '*', 'given', 'ring']]},
+  {id: 'c-order-control-no-edge', classes: ['temporal', 'control'], context: ['The bell rang.'], input: 'Which event happened first?', checks: [['valid'], Q, ['noLink', '*', 'given', 'ring']]},
   // syntax only: attachment and quantification
   {id: 'c-syn-attach-of', classes: ['syntax'], input: 'What is the capital of Australia?', checks: [['valid'], Q, ['word', 'capital']], syntax: [['attach', 'of', 'capital', 'Australia']]},
   {id: 'c-syn-quant-every', classes: ['syntax'], input: 'Every student passed the exam.', checks: [['valid'], ['word', 'student']], syntax: [['quant', 'Every', 'student']]},
