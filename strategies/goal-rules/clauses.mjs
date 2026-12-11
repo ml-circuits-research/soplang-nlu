@@ -768,6 +768,13 @@ function event(info) {
     // "How much will he spend?": what is measured is open; its head word is the amount asked (form.md, "Unresolved things").
     put(n, 'theme', {node: node('thing', {sign: 'new', concept: info.facts.amount_asked ? AMOUNT : null, slots: [['quantity', {atom: 'asked'}]], part: ctx.part.index, position: n.position})})
   }
+  // relgap, a gap with no pronoun word in the clause (the syntax made the "that" a marker): no subject of its own = the subject is
+  // the gap; a subject but no theme = the object is the gap ("the book that Tolkien wrote": theme=$q1).
+  if (stackOn('relgap') && info.nested?.relative && !info.nested.gapFilled && verb.lemma !== 'be' && n.kind === 'event') {
+    if (!info.subjectId && !has(n, 'agent') && !has(n, 'theme')) put(n, passive ? 'theme' : 'agent', {node: info.nested.relative})
+    else if (!info.subjectId && !has(n, 'agent')) put(n, 'agent', {node: info.nested.relative})
+    else if (info.subjectId && !has(n, 'theme')) put(n, 'theme', {node: info.nested.relative})
+  }
   // "Which books did Tolkien write?": the thing asked is the goal, the action its property (settled case 2).
   const askedThing = n.slots.find(([k, v]) => (k === 'theme' || k === 'agent') && v.node?.kind === 'thing' && v.node.asked)
   if (askedThing && verb.lemma !== 'be') {
@@ -775,6 +782,7 @@ function event(info) {
     thing.asked = null
     n.slots = n.slots.filter(s => s !== askedThing)
     put(thing, 'property', {node: n})
+    if (stackOn('relgap')) put(n, askedThing[0], {node: thing})   // the asked thing keeps its role in the clause (a cycle)
     thing.position = n.position
     count(ctx.memory, 'askedThingsAsGoal')
     return {node: thing, mood, form: formOf(clause), flags: info.facts, subjectValues}
@@ -1743,7 +1751,12 @@ function nominal(ctx, wire, role, owner, info) {
   if (info?.nested?.relative && isClass(h, 'relative') && !deps.length) {
     // "the builder who …": the thing that holds a clause opened by "who" is a person (a hint of the entity registry).
     if (['who', 'whom', 'whose'].includes(h)) info.nested.relative.personEvidence ??= 'who'
-    count(memory, 'relativeGaps'); return []
+    count(memory, 'relativeGaps')
+    // relgap (owner rule 2026-12-07 on complete wires, 2026-12-11): the gap role points back to the thing that holds the clause
+    // ("a consultancy that has supported X": agent=$q1), a cycle thing -> clause -> thing; the role comes from the position of
+    // the pronoun (subject, object, a linking word). "whose" is a possessor, not the thing itself.
+    if (stackOn('relgap') && h !== 'whose') { info.nested.gapFilled = true; return [{node: info.nested.relative}] }
+    return []
   }
   // "a lot of X": X with the amount.
   const amount = !multiName && quantityRun([...deps.map(d => lower(d.text)), h], ctx.relsFrom.get(wire.id) ?? [])

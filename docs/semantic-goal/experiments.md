@@ -407,3 +407,28 @@ Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) an
   changed (readings look right), particular 1 and 4 rows (all read "especially" right).
 - **Decision:** particular on; indefhead off (flexible drops). "within an hour" is not changed: a rule with no noun
   list cannot tell "an hour" from "a mile"; the time class threshold decides.
+
+## 2026-12-11 Relative-clause gap role (switch relgap)
+
+- **Why:** the judge rejects "doer left out" for the clause of "a consultancy that has supported X" (149 missing wires
+  in the paired 2026-12-08 draw, 78 in goals the defaults left unchanged). Settled case 2 left the gap role out, which
+  conflicts with the owner rule of 2026-12-07 (every wire has its verb, doer and required roles).
+- **What:** the gap role points back to the thing that holds the clause: subject gap `agent` (`theme` in a passive),
+  object gap `theme`, "Which books did Tolkien write?" gives `theme=$g1` in the clause. Not marked `inferred`: the
+  relative word is said and stands for the thing, so the pointer is read from the text. "whose" is unchanged.
+  Form.md case 2 updated. **Schema change consumers must know:** with `relgap` a wire under `property` can point back
+  to the wire that holds it, so the circuit has a cycle (thing, clause, thing); the checker accepts a link back to the
+  goal only from the clause under its `property`. Code that walks wires must keep a visited set.
+- **Cycle safety:** goalCore, ownCore, checkForm, checkComplete, linkedGoals, reachable, the writer, the judge request
+  builder and gold-metrics ran on cyclic circuits without looping; test added (tests/goal-cycles.test.mjs).
+- **Result:** suite 67 of 99, controls 14 of 14, same as off. Gold (off to on): frame roles F1 59 to 58 (P 57.7 to
+  55.7: the gold labels still use the old form with no gap role), references 53.7 to 54.2, inferred precision 48.7 to
+  55.9; segmentation identical. Dev: 59 of 810 (dev-a) and 54 of 818 (dev-b) rows change; of 10 read, most are right
+  (agent of "that wrote"), a few give the gap to a wrong wire when the syntax reads a clause wrongly. Paired draw, 91
+  rows, 434 differing goals judged (job relgap-paired-judge, judge-devin, rules ce7ef15a1c83): accepted among the
+  differing goals, flexible 180 to 187 of 220 (rows 14 better / 6 worse, p 0.12), normal 74 to 101 (rows 26 / 7,
+  p 0.001).
+- **Decision:** default stays OFF for now, because the gold frame-roles F1 drops by 1 point (an old-label effect). The
+  judged levels and the controls would allow it: turn on with `STACK_DEFAULTS.relgap = true` once the gold labels
+  follow case 2. Suite note: the nlu-demo proposal semantic-goal-contract-version.md (toolkit pinned to a schema
+  without `identity`) is recorded as not ours (consumer adaptation).

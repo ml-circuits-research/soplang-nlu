@@ -35,3 +35,39 @@ test("reaches: a thing that holds the pronoun, directly or through a binding", (
   const alias = node("ref", {word: "it"}); alias.target = {node: law}
   assert.equal(reaches(alias, ref), true)
 })
+
+// 2026-12-11 (switch relgap, settled case 2): the gap of a relative clause points back to the thing that holds the clause.
+import {checkForm, checkComplete, ownCore, linkedGoals, parseGoalCircuit, reachable} from "../lib/semantic-goal.mjs"
+const RELGAP = `@q1 semantic-goal.query concept="consultancy" property=$q2
+@q2 semantic-goal.info concept="support" tense=present aspect=perfect agent=$q1 theme="X"`
+const RELGAP_GOAL = `@g1 semantic-goal.query concept="book" property=$i1
+@i1 semantic-goal.info concept="write" tense=past agent="Tolkien" theme=$g1`
+
+test("a relative clause whose gap points back to its thing: the checkers and the core do not loop", () => {
+  for (const sop of [`@g1 semantic-goal.info concept="ask" agent=user theme=$q1\n${RELGAP}`, RELGAP_GOAL]) {
+    assert.deepEqual(checkForm(sop).filter(f => f.code === "goal-referred"), [])
+    assert.equal(typeof goalCore(sop), "string")
+    assert.equal(typeof ownCore(sop), "string")
+    assert.ok(Array.isArray(checkComplete(sop)))
+    assert.ok(Array.isArray(linkedGoals(sop)))
+    const wires = parseGoalCircuit(sop)
+    assert.equal(reachable(wires, wires[0].id).size, wires.length)
+  }
+})
+
+test("a back link to the goal outside a property clause is still goal-referred", () => {
+  assert.ok(checkForm(`@g1 semantic-goal.query concept="book" topic=$i1\n@i1 semantic-goal.info concept="write" theme=$g1`).some(f => f.code === "goal-referred"))
+})
+
+test("relgap: the gap of a relative clause is the role of the thing (reader on a stored case)", async () => {
+  const {loadCases, readCase} = await import("./benchmark/semantic-goal/external-fails/read-case.mjs")
+  const c = loadCases().find(x => x.id === "mintaka-c34aac93"), old = process.env.SOP_GOAL_RELGAP
+  try {
+    process.env.SOP_GOAL_RELGAP = "on"
+    const on = (await readCase(c)).goals.join("\n")
+    assert.match(on, /concept="write" tense=past agent=\$q1/)
+    assert.deepEqual((await readCase(c)).goals.flatMap(g => checkForm(g)), [])
+    process.env.SOP_GOAL_RELGAP = "off"
+    assert.doesNotMatch((await readCase(c)).goals.join("\n"), /concept="write" tense=past agent=/)
+  } finally { if (old === undefined) delete process.env.SOP_GOAL_RELGAP; else process.env.SOP_GOAL_RELGAP = old }
+})

@@ -150,8 +150,16 @@ function repairWires(memory, lines, ownIds, goalId) {
       own.add(m[2]); queue.push(m[2])
     }
   }
+  // relgap (2026-12-11): the clause under the goal's property keeps its gap role pointing back to the goal (a cycle by design)
+  const clause = new Set()
+  if (stackOn('relgap')) for (const queue = [...(lines.get(goalId) ?? '').matchAll(/ property=\$(\w+)/gu)].map(m => m[1]); queue.length;) {
+    const id = queue.pop()
+    if (clause.has(id) || id === goalId || !ownIds.has(id)) continue
+    clause.add(id)
+    for (const m of (lines.get(id) ?? '').matchAll(/ (\w+)=\$(\w+)/gu)) if (!['given', 'depends'].includes(m[1])) queue.push(m[2])
+  }
   for (const [id, line] of lines) {
-    if (id === goalId || !own.has(id) || !line) continue
+    if (id === goalId || !own.has(id) || !line || clause.has(id)) continue
     const back = new RegExp(String.raw` (\w+)=\$${goalId}(?=\s|$)`, 'gu'), keys = [...line.matchAll(back)].map(m => m[1])
     if (!keys.length) continue
     let out = line.replace(back, '')
