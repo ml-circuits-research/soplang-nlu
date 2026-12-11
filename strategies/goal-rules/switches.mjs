@@ -184,6 +184,28 @@ Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL.map(b => [b, true])))
 // also took "how many hours" as a time: 8 dev goals worse, now excluded).
 export const EXTFAIL2 = ['askedtime', 'ordergiven']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL2.map(b => [b, true])))
+// 2026-12-11 external fails, third batch (docs/results/2026-12-10-external-fails, section "third batch"): group switch
+// extfail3 (SOP_GOAL_EXTFAIL3=on/off); a single switch overrides it.
+//   phrasaltime a linking word of time right after a phrasal verb's particle ("went out after the music stopped",
+//               "stayed up until midnight") is not joined to the verb (headphrasal) when it opens a clause or its only
+//               role is time: it keeps its time role and its before/after relation (before: concept="go-out-after")
+//   sofar      the row "so far" of sequences.sop (switch=sofar): the time up to now, time=$t with concept="now"
+//              relation=until, as an adverb of a clause that is no copula and not before a linking word or a particle
+//              ("summarize the discussion so far"; before: manner="far"); "so far from", "so far away", "is so far" stay
+//   fragsearch a search-style fragment that holds no thing as its theme ("how much for a passport in the philippines",
+//              "when boy meets girl waiting for a star to fall"), opens its turn and has no earlier goal to continue gives
+//              a goal of what it holds: a clause held by a linking word (not "if"), the amount asked ("how much"), or,
+//              when the piece asks, the first thing; not with "what if" or discourse words (before: no goal). A
+//              narrower segfragment (that one also made one-word reactions expressive and applied in any turn).
+//   titleowner "How many People's Choice Awards did …": a name of several capitalised words owned by one capitalised
+//              word right before "'s" is one name; the owner's articles or question run ("how many") go to it (before:
+//              possessor=$q concept="person" quantity=asked); not in a text in title case or capitals
+// On by default after the measurement (2026-12-11, results page): suite reported 56 -> 63 of 99 (no goal 7 -> 3),
+// contrasts 58 -> 66 of 71, the older cases and all controls unchanged; gold identical; dev-a 3 rows and dev-b 2 rows
+// change, all read as better; the paired 2026-12-08 draw changes 1 row (phrasaltime), judged (judge-devin) 3 -> 4 goals
+// accepted of 5, the changed goal itself rejected both ways.
+export const EXTFAIL3 = ['phrasaltime', 'sofar', 'fragsearch', 'titleowner']
+Object.assign(STACK_DEFAULTS, Object.fromEntries(EXTFAIL3.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -212,6 +234,9 @@ export function stackOn(name) {
   if (EXTFAIL2.includes(name) && process.env.SOP_GOAL_EXTFAIL2 === 'on') return true
   if (EXTFAIL2.includes(name) && process.env.SOP_GOAL_EXTFAIL2 === 'off') return false
   if (EXTFAIL2.includes(name)) return STACK_DEFAULTS[name]
+  if (EXTFAIL3.includes(name) && process.env.SOP_GOAL_EXTFAIL3 === 'on') return true
+  if (EXTFAIL3.includes(name) && process.env.SOP_GOAL_EXTFAIL3 === 'off') return false
+  if (EXTFAIL3.includes(name)) return STACK_DEFAULTS[name]
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'on') return true
   if (!BUGS.includes(name) && process.env.SOP_GOAL_STACK === 'off') return false
   return STACK_DEFAULTS[name] ?? false

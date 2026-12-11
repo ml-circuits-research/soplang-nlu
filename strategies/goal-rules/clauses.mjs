@@ -164,7 +164,8 @@ function repairs(ctx) {
   // "the Butcher's Daughter": a capitalised name owned by a capitalised name with no other word is one name.
   for (const r of wires.filter(w => w.type === 'syntax.relation' && ["'s", '’s'].includes(val(w, 'marker')))) {
     const X = ctx.byId.get(refs(r, 'from')[0]), Y = ctx.byId.get(refs(r, 'to')[0])
-    if (X?.type !== 'syntax.nominal' || Y?.type !== 'syntax.nominal' || X.slots.length !== 1) continue
+    if (X?.type !== 'syntax.nominal' || Y?.type !== 'syntax.nominal') continue
+    if (X.slots.length !== 1) { if (stackOn('titleowner')) titleOwner(ctx, wires, r, X, Y, drop); continue }
     const [xh, yh] = [val(X, 'head') ?? '', val(Y, 'head') ?? '']
     if (!capitalised(xh) || !capitalised(yh) || /\s/u.test(xh + yh) || vals(Y, 'dependent').some(d => !rowOf(lower(d), 'article'))) continue
     if (wires.some(w => w !== r && w.type === 'syntax.relation' && refs(w, 'from')[0] === Y.id)) continue
@@ -509,7 +510,16 @@ function convertClauseOnce(ctx, clause, {inheritedSubject = null, extraRelations
   // Head words (switch headphrasal, 2026-12-09): a linking word right after the particle belongs to the phrasal verb
   // ("come up with a title": concept="come-up-with" theme=title; settled case 3); what it links is the theme.
   if (particle && stackOn('headphrasal')) {
-    const next = relations.find(r => !r.repaired && ctx.first.get(r.id) === particle.first + 1 && splitWords(vals(r, 'marker').join(' ')).length === 1)
+    let next = relations.find(r => !r.repaired && ctx.first.get(r.id) === particle.first + 1 && splitWords(vals(r, 'marker').join(' ')).length === 1)
+    // phrasaltime (2026-12-11): a linking word of time (linking.sop gives it the time role) that opens a clause of its
+    // own ("went out after the music stopped"), or one whose only role is time ("stayed up until midnight"), keeps its
+    // time role and its before/after relation; it is not part of the phrasal verb (before: "go-out-after").
+    if (next && stackOn('phrasaltime')) {
+      const rows = (tables.linking.get(lower(vals(next, 'marker').join(' '))) ?? []).filter(row => !one(row, 'switch') || stackOn(one(row, 'switch')))
+      const timeRow = row => ['sure', 'role', 'may'].some(k => row.attrs[k]?.includes('time'))
+      const opensClause = ctx.byId.get(refs(next, 'to')[0])?.type === 'syntax.clause'
+      if (rows.length && (opensClause && rows.some(timeRow) || rows.every(row => row.attrs.sure?.includes('time')))) { next = null; count(memory, 'phrasalTimeKept') }
+    }
     if (next) { verb = {...verb, lemma: verb.lemma + '-' + lower(vals(next, 'marker').join(' '))}; (ctx.absorbed ??= new Set()).add(next.id); count(memory, 'phrasalPrepositionsJoined') }
   }
   const info = {ctx, clause, mood, facts, tense, aspect, modality, polarity, passive, relations, repaired, modifiers, complements, subjectId,
@@ -821,14 +831,30 @@ function putNuance(n, row) {
   for (const k of NUANCE) if (one(row, k) && !has(n, k)) put(n, k, {atom: one(row, k)})
 }
 
+/** sofar (2026-12-11): "so far" is the time up to now only as an adverb of a clause that is no copula ("the discussion
+ * so far", "So far, it works", "what have we decided so far"); not before a linking word or a particle ("so far from
+ * the beach", "so far away", "so far as I know") and not as what "be" says ("the station is so far": a distance). */
+function soFarIsTime(info, last) {
+  if (info.verb?.lemma === 'be') return false
+  const words = info.ctx.partWords ?? [], at = last?.first
+  const next = at === undefined ? null : words[at + 1]?.replace(/[^\p{L}']/gu, '')
+  return !next || !(tables.linking.has(next) || isClass(next, 'particle'))
+}
+
 function modifiersOf(info, n) {
   const {ctx, mood} = info
   const mods = info.modifiers
   for (let i = 0; i < mods.length; i++) {
     const m = mods[i], w = lower(m.text)
     if (m.used) continue
-    const run = tables.sequences.find(r => (one(r, 'role') || silentMark(r) || NUANCE.some(k => one(r, k))) && r.words.every((x, k) => lower(mods[i + k]?.text) === x))
-    if (run) { if (one(run, 'role')) put(n, one(run, 'role'), {word: one(run, 'value')}); putNuance(n, run); i += run.words.length - 1; continue }
+    const run = tables.sequences.find(r => (one(r, 'role') || silentMark(r) || NUANCE.some(k => one(r, k))) && (!one(r, 'switch') || stackOn(one(r, 'switch'))) &&
+      r.words.every((x, k) => lower(mods[i + k]?.text) === x) && !(one(r, 'switch') === 'sofar' && !soFarIsTime(info, mods[i + r.words.length - 1])))
+    if (run) {
+      // relation=L (sofar, 2026-12-11): the value is a wire of its own with that relation ("so far": time=$t, concept="now"
+      // relation=until, like "until now")
+      if (one(run, 'role')) for (const v of decorate([{word: one(run, 'value')}], {relation: one(run, 'relation')})) put(n, one(run, 'role'), v)
+      putNuance(n, run); i += run.words.length - 1; continue
+    }
     if (ctx.scope.has(m.first) && mood === 'request') continue   // "from now on", "always" in a request: a standing rule
     if (ctx.scope.has(m.first) && !tables.linking.has(w) && !isClass(w, 'adverb') && !isClass(w, 'negation')) { put(n, 'frequency', {word: w}); continue }
     const question = rowOf(w, 'question')
@@ -1364,7 +1390,72 @@ function fragment(ctx, clause, {relations, modifiers, complements, subjectId, fa
   modifiersOf(info, host)
   for (const r of relations) relation(info, host, r)
   for (const id of [subjectId, ...complements].filter(Boolean)) for (const v of convertArg(ctx, id, 'complement', host, info)) put(host, 'theme', v)
+  // not a fragment with discourse words ("Thanks for the answer": an expression, its own goal)
+  if (stackOn('fragsearch') && !vals(clause, 'discourse').length && wholePiece(ctx, clause)) { const found = searchFragment(ctx, host, modifiers, facts); if (found) return found }
   return {node: host, mood: 'fragment', form: 'fragment', flags: facts, question: asksPiece(ctx.part.text)}
+}
+
+/** Whether every clause of the piece's syntax hangs, through its slots and its relations, under this clause, and the
+ * clause itself hangs on nothing (not a conjunct, not the rest of an earlier clause: "… and on policy in RL"). */
+function wholePiece(ctx, clause) {
+  if (refs(clause, 'ellipsis').length || ctx.wires.some(w => w !== clause && w.slots.some(([k, raw]) => raw === '$' + clause.id && !(w.type === 'syntax.relation' && k === 'from')))) return false
+  const seen = new Set([clause.id])
+  for (let grew = true; grew;) {
+    grew = false
+    for (const w of ctx.wires) {
+      const from = w.type === 'syntax.relation' ? refs(w, 'from')[0] : null
+      if (!seen.has(w.id) && from && seen.has(from)) { seen.add(w.id); grew = true }
+      if (!seen.has(w.id)) continue
+      for (const id of refs(w)) if (!seen.has(id)) { seen.add(id); grew = true }
+    }
+  }
+  return ctx.wires.every(w => w.type !== 'syntax.clause' || seen.has(w.id))
+}
+
+/**
+ * fragsearch (2026-12-11): a search-style fragment ("how much for a passport in the philippines", "when boy meets girl
+ * waiting for a star to fall") that holds no thing as its theme or topic, is the whole piece (every clause of the piece
+ * hangs under it), opens its turn, and has no earlier goal it could continue (the session would drop it:
+ * continueFragment) gives a goal of what it holds:
+ *   - a clause held by a linking word (time, concession; not a condition): that clause, asked when the piece asks;
+ *   - a fragment held inside it ("how many episodes in game if …"), in a piece that asks: the thing it asks for, or
+ *     its first thing, as a query;
+ *   - "how much"/"how many" with no noun: the amount asked (concept="amount" quantity=asked, form.md) with the roles;
+ *   - things held by linking words only, in a piece that asks: the first of them, as a query (like a thing said
+ *     alone, "And the museum?").
+ * Not in a piece with "what if" (a supposition, written otherwise) and not with discourse words ("Thanks for the
+ * answer"). Returns the unit, or null.
+ */
+function searchFragment(ctx, host, modifiers, facts) {
+  if (host.slots.some(([k, v]) => (k === 'theme' || k === 'topic') && v.node) || !host.slots.length) return null
+  const {part, memory} = ctx
+  if (part.indexInTurn || /\bwhat\s+if\b/iu.test(part.text)) return null
+  const asks = asksPiece(part.text)
+  const earlier = (memory.goals ?? []).filter(g => g.node.kind !== 'attachment' && g.kind !== 'expressive' && g.kind !== 'attachment' && (g.node.concept || g.node.names?.length) &&
+    (g.turn === part.turn || asks))
+  if (earlier.length) return null
+  // the goal keeps no relation to the fragment it came from ("While on vacation …": not relation=during)
+  const done = (node, mood, what) => { count(memory, what); delete node.nestedRole; drop(node, 'relation'); return {node, mood, form: 'fragment', flags: facts, collapsed: true} }
+  const held = host.slots.map(([, v]) => v.node).filter(Boolean)
+  // a clause held as a condition ("If I had two disks …") is a supposition (mood=hypothetical in the gold): not taken
+  const clause = host.slots.find(([k, v]) => k !== 'condition' && v.node?.kind === 'event' && v.node.concept)?.[1].node
+  if (clause) return done(clause, asks ? 'question' : 'statement', 'searchFragmentClauses')
+  // the things of a fragment held inside: the one whose amount is asked ("how many episodes"), else the first said
+  const innerThings = held.filter(n => n.kind === 'event' && !n.concept).flatMap(n => n.slots.filter(([, v]) => v.node?.kind === 'thing' && (v.node.concept || v.node.names?.length)).map(([, v]) => v.node))
+  const innerThing = innerThings.find(n => get(n, 'quantity')?.atom === 'asked') ?? innerThings.sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0]
+  if (innerThing && asks) return done(innerThing, 'question', 'searchFragmentInnerThings')
+  const mods = modifiers.map(m => lower(m.text))
+  if (mods.includes('how') && (mods.includes('much') || mods.includes('many'))) {
+    const amount = node('thing', {sign: 'new', concept: AMOUNT, part: part.index, position: host.position})
+    put(amount, 'quantity', {atom: 'asked'})
+    for (const [k, v] of host.slots) put(amount, k, v)
+    return done(amount, 'question', 'searchFragmentAmounts')
+  }
+  // things only: when the piece asks (a question word or "?"); a piece that only sets a scene or a role ("While in
+  // Pokémon Company, …", "as a fellow data scientist") gives no goal, as before
+  const thing = asks && held.find(n => n.kind === 'thing' && (n.concept || n.names?.length))
+  if (thing) return done(thing, 'question', 'searchFragmentThings')
+  return null
 }
 
 // ---- arguments: nominals, coordinations, clauses
@@ -1526,6 +1617,38 @@ function coordinationRelations(ctx, wire, parts, info, either) {
       count(ctx.memory, 'coordinationEitherRelations')
     }
   }
+}
+
+/**
+ * titleowner (2026-12-11): "How many People's Choice Awards did …": a name of several capitalised words owned by one
+ * capitalised word said right before "'s" is one name ("People's Choice Awards"), when every word of both is
+ * capitalised, the owner is a common word (known to the lemma list) and has nothing but articles or a question run
+ * ("how many", "which") before it; those move to the name. Not in a text written in title case or in capitals
+ * (capitals say nothing of names there).
+ */
+function titleOwner(ctx, wires, r, X, Y, drop) {
+  if (ctx.part.shoutedText) return
+  if (X.slots.some(([k]) => k !== 'dependent' && k !== 'head') || Y.slots.some(([k]) => k !== 'dependent' && k !== 'head')) return
+  // the words before the owner that ask or count ("how many", "which", "the"), wherever the reader put them
+  const lead = d => rowOf(lower(d), 'article') || isClass(lower(d), 'question') || ['many', 'much'].includes(lower(d))
+  const xDeps = positioned(ctx, X, 'dependent')
+  const xLead = xDeps.filter(d => lead(d.text)), xRest = xDeps.filter(d => !lead(d.text))
+  const yh = val(Y, 'head') ?? '', yd = vals(Y, 'dependent')
+  const xWords = [...xRest.map(d => d.text), val(X, 'head') ?? ''].flatMap(splitWords)
+  // the owner is a common word written with a capital ("People's", "Academy's"): a name of a person or a firm owning
+  // a capitalised thing ("Tolkien's New Book") stays a possessor
+  if (xWords.length < 2 || !xWords.every(w => capitalised(w) && !wordRows(lower(w)).length) || !capitalised(yh) || /\s/u.test(yh) || wordRows(lower(yh)).length ||
+    !nounBase(lower(yh)).verified || !yd.every(lead)) return
+  // said next to each other: the owner's head, "'s", then the owned words; the leading words before the owner
+  const yHead = (ctx.pos.get(Y.id) ?? []).find(p => p.key === 'head')?.first
+  const xFirst = Math.min(...[...xRest.map(d => d.first), ...(ctx.pos.get(X.id) ?? []).filter(p => p.key === 'head').map(p => p.first)])
+  if (yHead === undefined || !Number.isFinite(xFirst) || xFirst - yHead > 2 || xFirst <= yHead || xLead.some(d => d.first > yHead)) return
+  if (wires.some(w => w !== r && w.type === 'syntax.relation' && refs(w, 'from')[0] === Y.id)) return
+  X.slots = [...Y.slots.filter(([k]) => k === 'dependent'), ...xLead.map(d => ['dependent', JSON.stringify(d.text)]), ['head', JSON.stringify(`${yh}${val(r, 'marker')} ${xWords.join(' ')}`)]]
+  ctx.pos.set(X.id, [...(ctx.pos.get(Y.id) ?? []).filter(p => p.key === 'dependent'), ...xLead.map(d => ({key: 'dependent', first: d.first})), {key: 'head', first: yHead}])
+  for (const w of wires) w.slots = w.slots.map(([k, raw]) => raw === '$' + Y.id && w !== r ? [k, '$' + X.id] : [k, raw])
+  drop(new Set([r.id, Y.id]))
+  count(ctx.memory, 'titleOwnersJoined')
 }
 
 /** Whether a relation joins two nominals whose words are all capitalised (function words aside) and stand next to

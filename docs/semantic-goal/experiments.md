@@ -34,6 +34,34 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 
 ## Entries
 
+### 2026-12-11 — External failure cases, third batch (switch group `extfail3`)
+
+- **Question:** can general rules fix the open failure classes of the external-fails suite that are not reference
+  decisions: a phrasal verb that swallows a linking word of time, "so far" read as a manner, search-style fragments
+  with no goal, and titles cut at "'s"?
+- **How:** four switches, each measured alone and together. `phrasaltime`: a linking word of time after a phrasal
+  verb's particle stays a time when it opens a clause or its only role is time. `sofar`: a new row of `sequences.sop`
+  (webmeet-dataset 7a5abb4ef3): "so far" = `time=$t`, `concept="now" relation=until`, only as an adverb of a clause
+  that is not "be", and not before a linking word or a particle. `fragsearch`: a narrower `segfragment` (whole-piece
+  root fragment that opens its turn, no earlier goal, no discourse words, not "what if"). `titleowner`: a capitalised
+  common word + "'s" + capitalised words is one name. 13 contrasts added (6 controls) and one syntax case ("Anna
+  arrived after Ben left.": brainVSS misreads it; recorded, not retrained). Measures: the suite, the gold set,
+  dev-a/dev-b (every changed goal read), the paired 2026-12-08 draw (`run-official.mjs read` only), a judged comparison
+  of its differing goals (pworker job `extfail3-paired-judge`, judge-devin), the goal tests.
+- **Result:** reported cases 56 → 63 of 99 (no goal 7 → 3), contrasts 58 → 66 of 71, all controls and older cases
+  unchanged. Gold identical in every number. dev-a 3 rows, dev-b 2 rows change, all read as better (one partly: a
+  stated fact restored with its doer missing). Paired draw: 1 row (`phrasaltime`), judged 3 → 4 of 5 differing goals
+  accepted at the flexible level, but the goal whose own wires changed is rejected both ways (`--links ignore`): no
+  real judged evidence either way. Goal tests 159/159.
+- **Decision:** all four on by default.
+- **Review points:** why `segfragment` was off (2026-12-09: gold −0.1, judge accepted 4 of 15 new goals, wires not
+  good enough). Its narrower form was cut back four times after reading its changes: pieces with other clauses,
+  "if" conditions, scene-setting fragments and conjuncts no longer give goals. `sofar`, `fragsearch` and
+  `titleowner` are rare on normal text, so their evidence is the suite and the gold. nq-424, nq-936 and nq-2839 stay
+  without a right goal. The Mintaka "when he …" cases are reference decisions; two other Mintaka cases and the "and"
+  titles are syntax cases.
+- **Page:** [results](../results/2026-12-10-external-fails/README.md#2026-12-11-third-batch-four-switches-group-extfail3).
+
 ### 2026-12-11 — External failure cases, second batch (switch group `extfail2`)
 
 - **Question:** nlu-demo reported new failures: literal values in a role the user asks for ("Published in what

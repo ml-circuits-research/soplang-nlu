@@ -35,6 +35,11 @@ export const CONTRASTS = [
   {id: 'c-scope-tomorrow', classes: ['scope', 'context'], context: ['Show the tasks for today.'], input: 'Show the tasks for tomorrow instead.', checks: [['valid'], Q, ['word', 'tomorrow'], ['noWord', 'today']]},
   {id: 'c-scope-folder', classes: ['scope', 'context'], context: ['Search the docs folder.'], input: 'Search the notes folder instead.', checks: [['valid'], Q, ['word', 'note', 'notes'], ['noWord', 'docs', 'doc']]},
   {id: 'c-scope-so-far', classes: ['scope'], input: 'Summarize the discussion so far.', checks: [['valid'], Q, ['noLink', '*', 'manner', 'far']]},
+  // 2026-12-11 (third batch): "so far" as the time up to now; controls: "so far" as a distance stays
+  {id: 'c-scope-so-far-fronted', classes: ['scope'], input: 'So far, the results look good.', checks: [['valid'], ['noLink', '*', 'manner', 'far'], ['link', 'look', 'time', 'now']]},
+  {id: 'c-scope-so-far-asked', classes: ['scope', 'question'], input: 'What have we decided so far?', checks: [['valid'], Q, ['noLink', '*', 'manner', 'far'], ['link', 'decide', 'time', 'now']]},
+  {id: 'c-scope-control-so-far-from', classes: ['scope', 'control'], input: 'The hotel is so far from the beach.', checks: [['valid'], ['word', 'far'], ['noLink', '*', 'time', 'now']]},
+  {id: 'c-scope-control-so-far-away', classes: ['scope', 'control'], input: 'It is so far away.', checks: [['valid'], ['word', 'far'], ['noLink', '*', 'time', 'now']]},
   // questions without a question mark, in-situ question words, gaps to fill
   {id: 'c-q-who-directed', classes: ['question'], input: 'who directed the godfather', checks: [['valid'], Q, ['link', 'direct', 'agent', 'asked']], syntax: [['wh', 'who', 'directed']]},
   {id: 'c-q-in-which-year', classes: ['question'], input: 'in which year did the first world war end', checks: [['valid'], Q, ['asked']]},
@@ -73,7 +78,20 @@ export const CONTRASTS = [
   {id: 'c-order-did-last', classes: ['temporal'], context: ['The lights went out after the music stopped.'], input: 'Did the music stop last?', checks: [['valid'], Q, ['link', 'stop', 'relation', 'after']]},
   {id: 'c-order-control-step', classes: ['temporal', 'control'], context: ['The bell rang before the gate opened.'], input: 'What is the first step to learn chess?', checks: [['valid'], Q, ['noLink', '*', 'given', 'ring']]},
   {id: 'c-order-control-no-edge', classes: ['temporal', 'control'], context: ['The bell rang.'], input: 'Which event happened first?', checks: [['valid'], Q, ['noLink', '*', 'given', 'ring']]},
+  // 2026-12-11 (third batch): a phrasal verb's particle followed by a linking word of time keeps the time edge
+  // (headphrasal joined "after" to "go out"); controls: a phrasal verb with its own linking word stays joined
+  {id: 'c-phrasal-time-clause', classes: ['temporal'], input: 'The lights went out after the music stopped.', checks: [['valid'], ['type', 'info'], ['noWord', 'go-out-after'], ['link', 'stop', 'relation', 'after']]},
+  {id: 'c-phrasal-time-until', classes: ['temporal'], input: 'We stayed up until midnight.', checks: [['valid'], ['noWord', 'stay-up-until'], ['link', '*', 'time', 'midnight']]},
+  {id: 'c-phrasal-control-come-up-with', classes: ['temporal', 'control'], input: 'We came up with a new plan.', checks: [['valid'], ['word', 'come-up-with'], ['link', 'come-up-with', 'theme', 'plan']]},
+  {id: 'c-phrasal-control-run-out-of', classes: ['temporal', 'control'], input: 'We ran out of milk after the party.', checks: [['valid'], ['word', 'milk'], ['link', 'party', 'relation', 'after']]},
+  // 2026-12-11 (third batch): a name of several capitalised words after a capitalised owner and "'s" is one name;
+  // controls: an ordinary owner ("my sister's", "John's car") stays a possessor
+  {id: 'c-title-owner-children', classes: ['title', 'asked'], input: "how many Children's Choice Awards did the book from our library win?", checks: [['valid'], Q, ['link', 'choice', 'quantity', 'asked'], ['noLink', '*', 'possessor', 'children']]},
+  {id: 'c-title-owner-teacher', classes: ['title'], input: "did the young teacher at our school ever receive the Teacher's Excellence Award last year?", checks: [['valid'], Q, ['noLink', '*', 'possessor', 'teacher']]},
+  {id: 'c-title-control-owner-name', classes: ['title', 'control'], input: "How many cars does John's brother own?", checks: [['valid'], Q, ['link', 'brother', 'possessor', 'john']]},
+  {id: 'c-title-control-owner-capital', classes: ['title', 'control'], input: "Did you read Tolkien's New Book?", checks: [['valid'], Q, ['word', 'tolkien']]},
   // syntax only: attachment and quantification
+  {id: 'c-syn-clause-after', classes: ['syntax', 'temporal'], input: 'Anna arrived after Ben left.', checks: [['valid'], ['type', 'info'], ['link', 'leave', 'relation', 'after']], syntax: [['clauseLink', 'after', 'arrived', 'left']]},
   {id: 'c-syn-attach-of', classes: ['syntax'], input: 'What is the capital of Australia?', checks: [['valid'], Q, ['word', 'capital']], syntax: [['attach', 'of', 'capital', 'Australia']]},
   {id: 'c-syn-quant-every', classes: ['syntax'], input: 'Every student passed the exam.', checks: [['valid'], ['word', 'student']], syntax: [['quant', 'Every', 'student']]},
   {id: 'c-syn-quant-some', classes: ['syntax'], input: 'Some apples are rotten.', checks: [['valid'], ['word', 'apple']], syntax: [['quant', 'Some', 'apples']]},

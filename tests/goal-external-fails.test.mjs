@@ -30,6 +30,11 @@ const PAIRS = {
   // 2026-12-11 (group extfail2)
   askedtime: ['c-ask-year-insitu', 'c-ask-day-fronted'],
   ordergiven: ['discourse-before-brainvss', 'discourse-after-rvss', 'c-order-which-first'],
+  // 2026-12-11, third batch (group extfail3)
+  phrasaltime: ['c-phrasal-time-clause', 'c-phrasal-time-until', 'c-order-did-last'],
+  sofar: ['c-scope-so-far', 'c-scope-so-far-fronted', 'c-scope-so-far-asked', 'dialogue-workspace-inspection-3-brainvss'],
+  fragsearch: ['nq-358', 'nq-3188', 'nq-3489', 'nq-3490'],
+  titleowner: ['mintaka-005ecb8d', 'c-title-owner-children', 'c-title-owner-teacher'],
 }
 for (const [name, ids] of Object.entries(PAIRS)) for (const id of ids) {
   test(`${name}: ${id} fails off, passes on`, async () => {
@@ -48,6 +53,12 @@ test('askedtime and ordergiven: the controls stay right with the switches on', a
   process.env.SOP_GOAL_EXTFAIL2 = 'on'; process.env.SOP_GOAL_NOUNKIND = 'on'
   try { for (const id of ['c-ask-control-which-book', 'c-ask-control-color', 'c-ask-control-how-many-hours', 'c-ask-control-that-year', 'c-ask-control-year-kept', 'c-order-control-step', 'c-order-control-no-edge']) assert.equal(await passes(id, 'askedtime', true), true, id) }
   finally { delete process.env.SOP_GOAL_EXTFAIL2; process.env.SOP_GOAL_NOUNKIND = 'off' }
+})
+
+test('phrasaltime, sofar, titleowner: the controls stay right with the switches on', async () => {
+  process.env.SOP_GOAL_EXTFAIL3 = 'on'
+  try { for (const id of ['c-phrasal-control-come-up-with', 'c-phrasal-control-run-out-of', 'c-scope-control-so-far-from', 'c-scope-control-so-far-away', 'c-title-control-owner-name', 'c-title-control-owner-capital']) assert.equal(await passes(id, 'sofar', true), true, id) }
+  finally { delete process.env.SOP_GOAL_EXTFAIL3 }
 })
 
 test('arithop: ordinary uses of operator words stay what they are', async () => {

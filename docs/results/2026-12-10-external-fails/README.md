@@ -21,6 +21,13 @@ question words without a linking word; they are on by default. The reported lite
 year?") were already fixed by `insitu`. 16 reported cases are reference decisions, left for the reference-scorer work.
 See [the 2026-12-11 section](#2026-12-11-new-nlu-demo-reports-and-two-more-switches-group-extfail2).
 
+**2026-12-11, third batch.** Four more switches (group `extfail3`, on by default) fix open failure classes that are not
+reference decisions: a phrasal verb no longer swallows a linking word of time ("went out after the music stopped"),
+"so far" is the time up to now (a new lexicon row), search-style fragments with no goal get one, and a title owned by a
+capitalised common word stays one name ("People's Choice Awards"). Reported cases that pass: 56 → 63 of 99 (no goal
+7 → 3); contrasts 58 → 66 of 71 (13 new). Gold identical; dev-a/dev-b 5 rows change, all read as better. See
+[the third batch](#2026-12-11-third-batch-four-switches-group-extfail3).
+
 ## The suite
 
 `tests/benchmark/semantic-goal/external-fails/` holds the suite. All of it is evaluation data: never train on it.
@@ -138,13 +145,13 @@ job, no quota spent).
 
 | Cases | Why not fixed here |
 | --- | --- |
-| 7 NQ fragments with no goal | Search-style fragments ("how many episodes in game if thrones season 7"). `segfragment` gives goals to 3489 and 3490 but is off by an earlier measurement. These are open: a limit with no proposed goal. |
+| 7 NQ fragments with no goal | Search-style fragments ("how many episodes in game if thrones season 7"). Since the third batch (`fragsearch`), 4 of 7 get a goal; nq-424, nq-936 and nq-2839 stay open (see the third batch). |
 | nq-850 | "more than half": `minimum=0.5` is a number where the schema wants a word. This is the stated limit (no fraction value kind). |
 | nq-2729 | "in us" is read as the user: a reference decision, left for the reference-scorer work (`references.mjs` is not mine to edit). |
 | nq-2866, Zen school, chat scope, garden carry-over (context, scope) | Reference binding across turns: the reference-scorer work. The other session's `strandedask` and `pronounword` fix two of them. |
 | passage-0, -1, -3, encyclopedia-1 (split) | Coordination splits and root choice; "Pride and Prejudice" is cut by the syntax. |
 | acceptance stale antecedent (operands) | Which earlier number a correction replaces: a reference decision. |
-| "so far" → `manner="far"` | Needs a lexicon row in `sequences.sop` (webmeet-dataset). |
+| "so far" → `manner="far"` | Fixed in the third batch (`sofar`, a row in `sequences.sop`). |
 | "Average 6, 17 and 28." | The syntax reads the capitalised verb as a name. |
 
 ## Syntax findings (program checks, 27)
@@ -311,6 +318,101 @@ These cases are about which antecedent a pronoun or "that" binds to. They are in
 
 convq-7930-t3 ("Where is he from?" after the reply "Justin Timberlake") already passes with the current rules.
 
+## 2026-12-11, third batch: four switches (group `extfail3`)
+
+Open failure classes of the suite that are not reference decisions, each fixed by a general rule behind its own switch
+(`SOP_GOAL_EXTFAIL3=on/off` for the group, `SOP_GOAL_<NAME>` for one). The rules name function words only.
+
+| Switch | Rule | Example (before → after) |
+| --- | --- | --- |
+| `phrasaltime` | `headphrasal` joins a linking word right after a phrasal verb's particle to the verb ("come up with"). It no longer does so when the linking word can have the time role (linking.sop) and opens a clause of its own, or when its only role is time. The word keeps its time role and its before/after relation. Code: `clauses.mjs`. | "The lights went out after the music stopped.": `concept="go-out-after"` → `concept="go-out" time=$i1`, `@i1 concept="stop" relation=after` |
+| `sofar` | A new row of `sequences.sop` (webmeet-dataset): "so far" is the time up to now, written like "until now" (`time=$t`, `concept="now" relation=until`). It applies only as an adverb of a clause that is not "be", and not before a linking word or a particle, so "so far from the beach", "so far away" and "the station is so far" (a distance) stay as they were. A sequence row may now carry `relation=` and `switch=`. The goal checker accounts such a run by its role. Code: `clauses.mjs`, `lib/semantic-goal.mjs`. | "Summarize the discussion so far.": `manner="far"` → `time=$i1`, `@i1 concept="now" relation=until` |
+| `fragsearch` | A narrower `segfragment`. A fragment with no thing as its theme gets a goal only when all of these hold: it is the root of its piece and every clause of the piece hangs under it; it opens its turn; there is no earlier goal it could continue; it has no discourse words ("Thanks for the answer"); and it is not "what if". The goal is a clause held by a linking word (not an "if" condition: the gold writes that as a supposition); or, with "how much"/"how many" and no noun, the amount asked (`concept="amount" quantity=asked`, form.md); or, when the piece asks, the thing a fragment inside it asks for, or its first thing. Code: `clauses.mjs` (`segfragment` itself is in `references.mjs`, which is not mine to edit). | "how much for a passport in the philippines": no goal → `query concept="amount" quantity=asked purpose=$q1` (passport, location philippines) |
+| `titleowner` | A name of several capitalised words, owned by one capitalised word right before "'s", is one name, when the owner is a common word (its base form is in the lemma list) and has only articles or a question run ("how many", "which") before it. Those words move to the name. A person's name as the owner ("Tolkien's New Book") stays a possessor. Not in a text written in title case or in capitals. Code: `clauses.mjs` (beside the "Butcher's Daughter" rule). | "How many People's Choice Awards did the movie Rain Man win?": `possessor=$q3` (`concept="person" quantity=asked`) → `name="People's" name="Choice" name="Awards" quantity=asked` |
+
+Why `segfragment` was off: on 2026-12-09 it lowered gold segmentation F1 by 0.1 (5 new goals, none in the gold: the
+gold writes "What if …" with `mood=hypothetical`), and the judge accepted only 4 of its 15 new goals on fresh draws.
+The split was right (13 rows better, 1 worse by the judge's goal verdict), but the new goals' wires were not.
+`fragsearch` keeps only the cases where the fragment is the whole piece. The first versions of `fragsearch` were
+narrowed four times after reading their changes:
+
+- A fragment inside a longer piece became a goal ("then into a 5 sexond clip …").
+- An "if" clause became a statement ("If I had two disks …, which will roll …").
+- A scene-setting fragment became a query ("While in Pokémon Company, …"; "as a fellow data scientist …").
+- A conjunct that continues the clause before it became a query ("What is off policy and on policy in RL").
+
+All these goals are gone in the final version.
+
+### Suite (captured syntax)
+
+| | Off | `phrasaltime` | `sofar` | `fragsearch` | `titleowner` | All four |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reported (99), pass | 56 | 56 | 58 | 60 | 57 | **63** |
+| Reported, no goal | 7 | 7 | 7 | 3 | 7 | **3** |
+| Contrasts (71), pass | 58 | 61 | 61 | 58 | 60 | **66** |
+| Controls (14 reported, 19 contrast) | all pass | all pass | all pass | all pass | all pass | all pass |
+
+The older 157 cases are unchanged with the switches off. Cases that change with all four on: c-order-did-last,
+c-phrasal-time-clause, c-phrasal-time-until (`phrasaltime`); dialogue-workspace-inspection-3 (both readers),
+c-scope-so-far, -fronted, -asked (`sofar`); nq-358, nq-3188, nq-3489, nq-3490 (`fragsearch`); mintaka-005ecb8d,
+c-title-owner-children, -teacher (`titleowner`).
+
+13 contrasts were added: 4 phrasal verbs with a linking word (2 controls: "came up with a new plan", "ran out of milk
+after the party"), 4 "so far" (2 controls: "so far from the beach", "so far away"), 4 titles owned with "'s" (2
+controls: "John's brother", "Tolkien's New Book") and one syntax case. The rebuild of `cases.jsonl` read only the new
+texts with brainVSS. It records nlu-demo 985da89, where only two files that are not ours changed
+(`check-sources.mjs`).
+
+**Syntax case "Anna arrived after Ben left."** (c-syn-clause-after, new syntax check `clauseLink`). brainVSS ties "after"
+to "Ben" and reads "left" as a modifier of "arrived", so "after" does not open the clause of "left". The goal is
+`arrive … time=$q1` with `@q1 name="Ben" relation=after` and `manner="left"`. This is a syntax-reader case and stays in
+the suite, failing; the reader was not retrained. The order question after it (c-order-who-first) still passes, on the
+wrong wire. The syntax checks: 23 of 28 pass (this one is the new failure).
+
+### Measures
+
+| Measure | Off | All four on |
+| --- | --- | --- |
+| Gold set (`gold-metrics.mjs`, 300 turns) | seg F1 49.3, act type 96.8%, frame F1 58.9, linking roles 51.9%, references 53.3%, exact 6.8% | identical in every row |
+| dev-a (810 rows) | — | 3 rows change (`phrasaltime`): "pop-out-after" → "pop-out" + time after the timeout; "throw-away-after" → "throw-away" + time after the expiration date; "sit-out-after" → "sit-out" + time after eating. All better. |
+| dev-b (818 rows) | — | 2 rows change. `phrasaltime`: "leave-over-when" → "leave-over" + time (the "when" clause). `fragsearch`: "While on vacation in Hawaii, Steve and Georgia decided to ship pineapples to their home." was lost and is now a stated fact (`decide`, theme ship pineapples, time vacation). It is better, but not right: the syntax gives Steve and Georgia as places of the vacation, so the doer is missing. |
+| Paired 2026-12-08 draw (seed 126595970, 300 rows, `run-official.mjs read` only) | — | 1 row changes (`phrasaltime`): "work-up-by" → "work-up" with the earning as instrument; 5 goals differ because 4 hold it by `given`. |
+| Judged (`judge-differing.mjs`, pworker job `extfail3-paired-judge`, judge-devin = Devin SWE-2, 2 requests) | 3 of 5 differing goals accepted (flexible), 1 (normal) | 4 of 5 (flexible), 2 (normal); with `--links ignore` the one goal whose own wires changed is rejected both ways |
+| Goal tests (`node --test tests/goal-*.test.mjs`, 3 new pair tests and one control test) | 159 / 159 | 159 / 159 |
+
+The judged gain on the paired row comes from goals whose own wires did not change: it is judge variance, not
+evidence. The paired draw holds no "so far", no search fragment and no title owned with "'s". So the evidence for
+`sofar`, `fragsearch` and `titleowner` is the suite, the gold (identical) and the dev rows that were read.
+`titleowner` and `sofar` change no dev row.
+
+### Decision
+
+All four on by default (`switches.mjs`, `EXTFAIL3`). The suite improves, the controls hold, the gold is identical, and
+every dev change read is better or a partial gain. The paired draw changes one goal, and the judge rejects it both
+ways.
+
+### Still open after the third batch
+
+| Cases | Why |
+| --- | --- |
+| nq-424, nq-2839 (no goal / wrong) | The question word is inside the fragment ("during the first world war against which country germany did not fight", "in the honour of which god is …"). The piece does not open with it, so `fragsearch` gives no thing goal, and the syntax hangs the clause on a thing. |
+| nq-936 | "in another world with my smartphone japanese title": a title search with no question word. No goal (a thing goal for scene-setting pieces was wrong on normal text). |
+| mintaka-113d3038, mintaka-61bfab8c | "How old was the last king of France when he was executed": which thing "he" is, a reference decision. |
+| mintaka-c34aac93 | "When was the author that wrote Harry Potter born?": the syntax reads "Potter born" as one nominal. |
+| mintaka-0501b70a, mintaka-d653484b (open) | Song titles cut by the syntax ("I Don't Want to Miss a Thing"); a broken relative clause ("that founded was in 1947"). |
+| c-title-war-peace, c-title-read | Titles joined by "and" ("War and Peace", "Romeo and Juliet"): the syntax splits them; capitals alone cannot tell a title from two names. |
+| c-ask-year-fronted, c-scope-tomorrow | Unchanged (see above: the time head reads a fronted "year" low; scope correction across turns). |
+| c-syn-clause-after | Syntax reader (above). |
+
+### Data
+
+| Data | Where |
+| --- | --- |
+| Paired readings (off, on) | `$SOP_NLU_RUNS/2026-12-11-extfail3-{off,on}-semantic-goal-official-fresh-s126595970` |
+| Judge requests, answers, verdict store | `local-data/soplang-nlu/semantic-goal/extfail3/{paired,store}` (pworker job `job-3eaaf8b2fdeb`) |
+| dev readings | `local-data/soplang-nlu/semantic-goal/goal-seg/lw-{a,b}/baseline.ef3-{off,all}.jsonl` |
+| Lexicon row | webmeet-dataset `lexicon/en.goal/sequences.sop` (`@en.goal.seq.so_far`), installed with `node tools/lexicon-sync.mjs` |
+
 ## Reproduce
 
 ```sh
@@ -320,6 +422,12 @@ SOP_GOAL_EXTFAIL=on node tests/benchmark/semantic-goal/external-fails/run.mjs  #
 SOP_NLU_DEMO=<nlu-demo checkout> node tests/benchmark/semantic-goal/external-fails/check-sources.mjs
 node --test tests/goal-external-fails.test.mjs
 SOP_GOAL_EXTFAIL2=off node tests/benchmark/semantic-goal/external-fails/run.mjs  # 2026-12-11 switches off (on by default)
+SOP_GOAL_EXTFAIL3=off node tests/benchmark/semantic-goal/external-fails/run.mjs  # third batch off (on by default)
+J=$SOP_NLU_LOCAL_DATA/semantic-goal/extfail3; A=$SOP_NLU_RUNS/2026-12-11-extfail3-off-semantic-goal-official-fresh-s126595970/baseline.jsonl; B=${A/-off-/-on-}
+SEMANTIC_GOAL_JUDGED=$J/store node tests/benchmark/semantic-goal/judge-differing.mjs prepare $A $B $J/paired
+pworker job batch --model judge-devin --kind goal-judge --in $J/paired/requests.jsonl --out $J/paired/answers.jsonl --purpose semantic-goal-judge --name extfail3-paired-judge
+SEMANTIC_GOAL_JUDGED=$J/store node tests/benchmark/semantic-goal/judge-differing.mjs store $J/paired 2026-12-11-extfail3-paired
+SEMANTIC_GOAL_JUDGED=$J/store node tests/benchmark/semantic-goal/judge-differing.mjs compare $A $B --level normal
 SOP_GOAL_EXTFAIL=on node tests/benchmark/semantic-goal/gold-metrics.mjs
 G=$SOP_NLU_LOCAL_DATA/semantic-goal/goal-seg
 SOP_GOAL_EXTFAIL=on node tests/benchmark/semantic-goal/run-baseline.mjs goals $G/dev-b.rows.jsonl $G/lw-b --reader brainvss --tag ef-on

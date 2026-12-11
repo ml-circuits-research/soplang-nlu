@@ -39,6 +39,13 @@ const KINDS = {
   },
   // a relation with this marker from the nominal of `from` to the nominal of `to`
   attach: (g, marker, from, to) => { const ok = g.wires.some(w => w.type === 'syntax.relation' && vals(w, 'marker').some(m => lc(m) === lc(marker)) && headIs(g.byId.get(refs(w, 'from')[0]), from) && headIs(g.byId.get(refs(w, 'to')[0]), to)); return [ok, ok ? 'attached' : 'not attached so'] },
+  // a relation with this marker from the clause of one verb to the clause of the other (a subordinate clause, not a
+  // linking word before a nominal)
+  clauseLink: (g, marker, fromVerb, toVerb) => {
+    const verbIs = (w, v) => w?.type === 'syntax.clause' && vals(w, 'verb').some(x => lc(x) === lc(v))
+    const ok = g.wires.some(w => w.type === 'syntax.relation' && vals(w, 'marker').some(m => lc(m) === lc(marker)) && verbIs(g.byId.get(refs(w, 'from')[0]), fromVerb) && verbIs(g.byId.get(refs(w, 'to')[0]), toVerb))
+    return [ok, ok ? 'clause linked' : `"${marker}" does not open the clause of "${toVerb}"`]
+  },
   // the quantifier is a dependent of the nominal with this head
   quant: (g, q, head) => { const ok = g.wires.some(w => headIs(w, head) && vals(w, 'dependent').some(d => lc(d) === lc(q))); return [ok, ok ? 'quantified' : 'quantifier lost'] },
 }

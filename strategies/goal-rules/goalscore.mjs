@@ -37,7 +37,8 @@ import {stackOn} from './switches.mjs'
 const lower = t => (t ?? '').toLowerCase()
 const ACT_WORDS = (() => {
   const s = new Set()
-  for (const r of tables.sequences) for (const w of r.words) s.add(w)
+  // a row read only behind a switch (switch=S, 2026-12-11) adds its words only when that switch is on
+  for (const r of tables.sequences) if (!one(r, 'switch') || stackOn(one(r, 'switch'))) for (const w of r.words) s.add(w)
   return s
 })()
 /** A function word (or a common verb of the tables) as itself; any other word as its part of speech. */
