@@ -3,7 +3,8 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {existsSync, readdirSync, readFileSync} from "node:fs"
 import {join} from "node:path"
-import {levelCounts, levelOf, wordsInCircuit} from "./benchmark/semantic-goal/levels.mjs"
+import {executableOf, levelCounts, levelOf, turnMeasures, wordsInCircuit} from "./benchmark/semantic-goal/levels.mjs"
+import {clauseCoverage, validateGoals} from "../lib/semantic-goal.mjs"
 import {WORKSPACE} from "../lib/local-paths.mjs"
 
 const wire = (id, cause = null, words = null) => ({id, ok: !cause, cause, words, why: null})
@@ -51,4 +52,36 @@ test("the 2026-12-08 baseline at three levels", {skip: !existsSync(STORE) && "ba
   assert.ok(Math.abs(c.normalPct - 53.0) <= 0.2, `normal ${c.normalPct}`)
   assert.equal(c.flexiblePct, 86.9)
   assert.equal(c.unknown, 1)
+})
+
+// Evaluation audit M2/M3 (2026-12-11)
+test("leaving a rejected goal out raises the levels but not the whole-turn measures", () => {
+  const input = "Send the report to Alice and call the doctor."
+  const a = '@g1 semantic-goal.task concept="send" agent=assistant theme=$q1 destination="Alice"\n@q1 semantic-goal.query concept="report"'
+  const b = '@g1 semantic-goal.task concept="call" agent=assistant theme=$q1\n@q1 semantic-goal.query concept="doctor"'
+  const accepted = {verdict: "accepted", sop: a, wires: []}, rejected = {verdict: "rejected", sop: b, wires: [wire("q1", "reference")]}
+  assert.equal(levelCounts([accepted, rejected]).normalPct, 50)
+  assert.equal(levelCounts([accepted]).normalPct, 100)
+  const both = validateGoals({input, goals: [a, b]}).coverage, omitted = validateGoals({input, goals: [a]}).coverage
+  assert.equal(both.missing, 0)
+  assert.ok(omitted.missing >= 2, JSON.stringify(omitted))
+  const T = (levels, coverage) => turnMeasures([{levels, coverage}])
+  assert.equal(T(["perfect", "flexible"], both).completeTurns.normal, 0)
+  assert.equal(T(["perfect"], omitted).completeTurns.normal, 0, "omission is no complete turn")
+  assert.equal(T(["perfect"], omitted).allGoalsAt.normal, 1, "what the levels alone say")
+  assert.ok(T(["perfect"], omitted).wholeMessage.recallPct < 100)
+  assert.equal(T(["perfect", "perfect"], both).completeTurns.perfect, 1)
+  const syntax = ['@x0 syntax.clause form=imperative verb="Send" complement=$x1\n@x1 syntax.nominal dependent="the" head="report"\n@x2 syntax.clause form=imperative verb="call" complement=$x3\n@x3 syntax.nominal dependent="the" head="doctor"']
+  assert.deepEqual(clauseCoverage({goals: [a], syntax}), {clauses: 2, covered: 1, uncovered: ["call"]})
+})
+test("executable: accepted, or wrong only in grammar words; a role swap is normal but not executable", () => {
+  const sop = '@g1 semantic-goal.task concept="send" agent=assistant theme="report" recipient="Alice"'
+  assert.equal(executableOf({verdict: "accepted", sop, wires: []}).executable, true)
+  assert.equal(executableOf({verdict: "rejected", sop, wires: [wire("g1", "grammar")]}).executable, true)
+  const swapped = {verdict: "rejected", sop, wires: [wire("g1", "role")]}
+  assert.equal(levelOf(swapped).level, "normal")
+  assert.equal(executableOf(swapped).executable, false)
+  assert.equal(executableOf({verdict: "rejected", sop, wires: [wire("g1", "link")]}).executable, false)
+  assert.equal(executableOf({verdict: "incomplete", sop, wires: []}).executable, false)
+  assert.equal(levelCounts([swapped]).executable, 0)
 })

@@ -65,14 +65,35 @@ export function levelOf(record) {
   return {level: 'normal'}
 }
 export const ORDER = {perfect: 3, normal: 2, flexible: 1, below: 0, unknown: -1}
+
+// Executable semantics (evaluation audit M3, 2026-12-11; docs/semantic-goal/measures.md, "Executable semantics"): what an
+// agent acting on the goal needs exact: the actor, the object, the recipient, the polarity, the conditions, the
+// alternatives and the order. From the judge's per-wire causes: the goal is accepted, or the only wrong wires are of
+// cause `grammar` (a grammar word kept as a value: nothing an agent reads differently). Every other cause breaks it:
+// type, role (actor and recipient swapped, a wrong role), reference (the wrong thing), missing (even words the circuit
+// holds: they may sit on the wrong wire, the scope of a "not"), invented, form (a linking word as a key: the role is not
+// decided), link (a wrong given/depends: conditions and order); and every fault of the goal as a whole. An incomplete
+// judgment is not executable. Not one of the three levels: a measure beside them.
+const EXECUTABLE_CAUSES = new Set(['grammar'])
+export function executableOf(record) {
+  if (record.verdict === 'accepted') return {executable: true}
+  if (record.verdict !== 'rejected') return {executable: false, reason: 'not judged completely'}
+  if (record.goal_cause) return {executable: false, reason: `goal: ${record.goal_cause}`}
+  const bad = (record.wires ?? []).find(w => w.ok === false && !EXECUTABLE_CAUSES.has(w.cause))
+  if (bad) return {executable: false, reason: `wire: ${bad.cause ?? 'other'}`}
+  if ((record.wires ?? []).some(w => w.ok === null || w.ok === undefined)) return {executable: false, reason: 'not judged completely'}
+  return {executable: true}
+}
 /** Counts of the goals at or above each level, with percentages and the reasons that keep goals below. An unknown goal
  * (incomplete judgment) counts in `goals` and in `unknown`, at no level. */
 export function levelCounts(records) {
   const n = records.length, at = {perfect: 0, normal: 0, flexible: 0}, belowNormal = {}, belowFlexible = {}
-  let unknown = 0
+  let unknown = 0, executable = 0
+  const notExecutable = {}
   for (const r of records) {
-    const {level, reason} = levelOf(r), k = ORDER[level]
+    const {level, reason} = levelOf(r), k = ORDER[level], x = executableOf(r)
     if (level === 'unknown') unknown++
+    if (x.executable) executable++; else notExecutable[x.reason] = (notExecutable[x.reason] ?? 0) + 1
     if (k >= 3) at.perfect++
     if (k >= 2) at.normal++
     if (k >= 1) at.flexible++
@@ -82,5 +103,43 @@ export function levelCounts(records) {
   const pct = x => n ? +(100 * x / n).toFixed(1) : null
   const sort = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
   return {goals: n, perfect: at.perfect, normal: at.normal, flexible: at.flexible, unknown, perfectPct: pct(at.perfect), normalPct: pct(at.normal),
-    flexiblePct: pct(at.flexible), belowNormal: sort(belowNormal), belowFlexible: sort(belowFlexible)}
+    flexiblePct: pct(at.flexible), belowNormal: sort(belowNormal), belowFlexible: sort(belowFlexible),
+    executable, executablePct: pct(executable), notExecutable: sort(notExecutable)}
+}
+
+/**
+ * Measures of whole turns beside the three levels (evaluation audit M2, 2026-12-11), which do not reward leaving a goal
+ * out: the levels count the goals that were emitted, so a reading that drops a rejected goal scores higher at every
+ * level. turns: [{levels: [level of each distinct goal], executable?: [executableOf(...).executable of each goal],
+ * coverage: {contentWords, missing} (validateGoals), clauses?: {clauses, covered} (clauseCoverage)}].
+ *   wholeMessage   content words of the inputs held by some goal (recall over the whole message), and clauses whose
+ *                  content word some goal holds
+ *   completeTurns  per level: turns with at least one goal, every goal at that level or above (an unknown goal fails)
+ *                  and no content word left out
+ *   allGoalsAt     per level: the same without the coverage condition (what the levels alone say of a turn)
+ */
+export function turnMeasures(turns) {
+  const n = turns.length, pct = (a, b) => b ? +(100 * a / b).toFixed(1) : null
+  let words = 0, covered = 0, clauses = 0, clausesCovered = 0, fullRecall = 0
+  const complete = {executable: 0, perfect: 0, normal: 0, flexible: 0}, all = {executable: 0, perfect: 0, normal: 0, flexible: 0}
+  for (const t of turns) {
+    const c = t.coverage ?? {contentWords: 0, missing: 0}
+    words += c.contentWords; covered += c.contentWords - c.missing
+    if (t.clauses) { clauses += t.clauses.clauses; clausesCovered += t.clauses.covered }
+    const whole = c.missing === 0
+    if (whole) fullRecall++
+    for (const L of ['perfect', 'normal', 'flexible']) {
+      const at = t.levels.length > 0 && t.levels.every(l => ORDER[l] >= ORDER[L])
+      if (at) all[L]++
+      if (at && whole) complete[L]++
+    }
+    if (t.executable) {
+      const at = t.executable.length > 0 && t.executable.every(Boolean)
+      if (at) all.executable++
+      if (at && whole) complete.executable++
+    }
+  }
+  const withPct = o => ({...o, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k + 'Pct', pct(v, n)]))})
+  return {turns: n, wholeMessage: {contentWords: words, covered, recallPct: pct(covered, words), turnsFullRecall: fullRecall, turnsFullRecallPct: pct(fullRecall, n),
+    clauses, clausesCovered, clauseRecallPct: pct(clausesCovered, clauses)}, completeTurns: withPct(complete), allGoalsAt: withPct(all)}
 }

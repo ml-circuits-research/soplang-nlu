@@ -29,11 +29,20 @@
 //   links            given/depends: the sets of head words of the linked goals equal (matched goals)
 //   exact            a matched goal whose goalCore equals the gold or a variant (any request type); share of gold
 //                    goals, and turns whose every gold goal is matched exactly with nothing spurious
+// Added 2026-12-11 (evaluation audit M2/M4), because the measures on matched pairs do not see what was left out:
+//   act type, frame roles, references "of all gold": the unmatched gold goals counted (as wrong, with their triples
+//                    and references in the denominators); spurious predicted goals count in frame precision
+//   references identity  the filler must also be the same entity: the same head AND the same name words (a gold author
+//                    named Alice and a predicted author named Bob share the head "author" but are not the same)
+//   whole message    content words of the input that some predicted goal holds (validateGoals), beside the same share
+//                    for the gold goals (the ceiling the labels reach)
+//   complete turns   turns whose every gold goal is matched with nothing spurious (segmentation), and also with the
+//                    right types; turnsAllExact above is the strict form
 import {spawnSync} from 'node:child_process'
 import {existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {basename, dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {goalCore, isLinkingWord, parseGoalCircuit, ROLE_KEYS} from '../../../lib/semantic-goal.mjs'
+import {goalCore, isLinkingWord, parseGoalCircuit, ROLE_KEYS, validateGoals} from '../../../lib/semantic-goal.mjs'
 import {overlap} from './overlap.mjs'
 import {goldRows, GOLD_ROWS} from './gold-set.mjs'
 import {rulesOnGold} from './gold-rules-read.mjs'
@@ -70,6 +79,11 @@ function headOf(w, byId, seen = new Set()) {
   const crit = ['animacy', 'gender', 'quantity'].map(k => vals(w, k)[0]).filter(Boolean)
   return crit.length ? 'unresolved:' + crit.join(':') : ''
 }
+/** The identity of a thing for references: its head and its name words (a name says which one), else its criteria. */
+function identityOf(w, byId) {
+  const names = vals(w, 'name').map(r => low(unq(r))).join(' ')
+  return headOf(w, byId) + (names ? '\u0001' + names : '')
+}
 const valueHead = (raw, byId) => raw.startsWith('$') ? headOf(byId.get(raw.slice(1)), byId) : raw.startsWith('"') ? low(unq(raw)) : raw
 /** The wires of the goal itself (links and the linked goals left out). */
 function ownWires(p) {
@@ -91,7 +105,7 @@ export function describe(sop) {
       if (FRAME_KEYS.has(k)) {
         triples.push(t)
         const target = r.startsWith('$') ? p.byId.get(r.slice(1)) : null
-        if (target && kindOf(target.type) === 'query') refs.push({slot: `${h}\u0001${k}`, value: v, triple: t})
+        if (target && kindOf(target.type) === 'query') refs.push({slot: `${h}\u0001${k}`, value: v, triple: t, identity: identityOf(target, p.byId)})
       }
       if (NUANCES.includes(k)) nuances.push(`${h}\u0001${k}\u0001${r}`)
       if (inf.has(k)) inferred.push(t); else said.add(t)
@@ -175,7 +189,8 @@ export function match(gold, pred) {
 const tally = () => ({turns: 0, gold: 0, pred: 0, matched: 0, missing: 0, spurious: 0, merged: 0, split: 0, invalidPred: 0, typeOk: 0, typeFlex: 0,
   frameTp: 0, framePred: 0, frameGold: 0, linkTotal: 0, linkOk: 0, nuance: Object.fromEntries(NUANCES.map(k => [k, {tp: 0, pred: 0, gold: 0}])),
   refTotal: 0, refOk: 0, refAcrossTotal: 0, refAcrossOk: 0, infPred: 0, infOk: 0, infOnSaid: 0, infGold: 0, infFound: 0, linksTotal: 0, linksOk: 0,
-  exact: 0, rowsExact: 0, overlapMatched: 0, overlapTest: 0, overlapGold: 0})
+  exact: 0, rowsExact: 0, overlapMatched: 0, overlapTest: 0, overlapGold: 0,
+  refIdOk: 0, refAllTotal: 0, frameGoldAll: 0, framePredAll: 0, words: 0, wordsHeld: 0, goldWordsHeld: 0, rowsMatched: 0, rowsMatchedTyped: 0})
 
 /** Words of the input after a linking word (up to two words between): Set of lower-case words. */
 function afterLinking(input) {
@@ -198,15 +213,25 @@ function scoreTurn(row, predSops, t) {
   t.merged += missingG.filter(i => pred.some(p => p && gold[i].alts.some(a => a.head && p.concepts.has(a.head)))).length
   t.split += spuriousP.filter(i => pred[i] && gold.some(g => g.alts.some(a => a.concepts.has(pred[i].head)))).length
   const linking = afterLinking(row.input), inputWords = new Set((row.input.match(/[\p{L}\p{N}'-]+/gu) ?? []).map(low))
-  let exactAll = pairs.length === gold.length && !spuriousP.length
+  let exactAll = pairs.length === gold.length && !spuriousP.length, typedAll = exactAll
+  if (exactAll && gold.length) t.rowsMatched++
+  // unmatched goals in the denominators (audit M4): the gold's main circuit of a missing goal, every spurious goal
+  for (const gi of missingG) { t.frameGoldAll += gold[gi].alts[0].triples.length; t.refAllTotal += gold[gi].alts[0].refs.length }
+  for (const pi of spuriousP) if (pred[pi]) t.framePredAll += pred[pi].triples.length
+  // whole message (audit M2): content words of the input held by the prediction, and by the gold
+  const cover = sops => { try { return validateGoals({context: row.context ?? '', input: row.input, goals: sops}).coverage } catch { return {contentWords: 0, missing: 0} } }
+  const cp = cover(predSops), cg = cover(row.goals.map(g => g.main))
+  t.words += cp.contentWords; t.wordsHeld += cp.contentWords - cp.missing; t.goldWordsHeld += cg.contentWords - cg.missing
   for (const [gi, pi] of pairs) {
     const g = gold[gi], p = pred[pi]
     const ts = types(g)
     if (ts.has(p.type)) t.typeOk++
     else if ([...ts].some(x => flexSame(x, p.type))) { t.typeOk++; t.typeFlex++ }
+    else typedAll = false
     // the variant that fits the prediction best (most frame triples in common)
     const best = g.alts.map(a => ({a, n: inter(p.triples, a.triples)})).sort((x, y) => y.n - x.n)[0].a
     t.frameTp += inter(p.triples, best.triples); t.framePred += p.triples.length; t.frameGold += best.triples.length
+    t.framePredAll += p.triples.length; t.frameGoldAll += best.triples.length
     const predSlots = new Map(); for (const tr of p.triples) { const [h, k, v] = tr.split('\u0001'); if (!predSlots.has(h + '\u0001' + v)) predSlots.set(h + '\u0001' + v, new Set()); predSlots.get(h + '\u0001' + v).add(k) }
     for (const tr of best.triples) {
       const [h, k, v] = tr.split('\u0001')
@@ -218,9 +243,11 @@ function scoreTurn(row, predSops, t) {
       t.nuance[k].tp += inter(pn, gn); t.nuance[k].pred += pn.length; t.nuance[k].gold += gn.length
     }
     const predBySlot = new Map(); for (const tr of p.triples) { const [h, k, v] = tr.split('\u0001'); const s = h + '\u0001' + k; if (!predBySlot.has(s)) predBySlot.set(s, []); predBySlot.get(s).push(v) }
+    const predIds = new Map(); for (const r of p.refs) { if (!predIds.has(r.slot)) predIds.set(r.slot, []); predIds.get(r.slot).push(r.identity) }
     for (const r of best.refs) {
       const fill = predBySlot.get(r.slot) ?? [], ok = fill.includes(r.value), across = r.value.startsWith('unresolved') || !inputWords.has(r.value.split(/[_:]/u).pop())
-      t.refTotal++; if (ok) t.refOk++
+      t.refTotal++; t.refAllTotal++; if (ok) t.refOk++
+      if ((predIds.get(r.slot) ?? []).includes(r.identity)) t.refIdOk++
       if (across) { t.refAcrossTotal++; if (ok) t.refAcrossOk++ }
     }
     t.infPred += p.inferred.length
@@ -230,6 +257,7 @@ function scoreTurn(row, predSops, t) {
     if (p.core && g.alts.some(a => [...a.cores].some(c => p.cores.has(c)))) t.exact++; else exactAll = false
   }
   if (exactAll && gold.length) t.rowsExact++
+  if (typedAll && gold.length) t.rowsMatchedTyped++
   // Smatch-style overlap (overlap.mjs) per matched goal against the gold's main circuit; unmatched goals count in the
   // denominators only (a whole long turn as one graph took minutes)
   const byPred = overlapCache.get(row) ?? overlapCache.set(row, new Map()).get(row), predKey = JSON.stringify(predSops)
@@ -260,7 +288,14 @@ function summary(t) {
     references: {accuracy: pc(t.refOk, t.refTotal), of: t.refTotal, across: pc(t.refAcrossOk, t.refAcrossTotal), acrossOf: t.refAcrossTotal},
     inferred: {precision: pc(t.infOk, t.infPred), predicted: t.infPred, onSaidValues: t.infOnSaid, recall: pc(t.infFound, t.infGold), gold: t.infGold},
     links: {accuracy: pc(t.linksOk, t.linksTotal), of: t.linksTotal},
-    exact: {goals: pc(t.exact, t.gold), goalsOfMatched: pc(t.exact, t.matched), turnsAllExact: pc(t.rowsExact, t.turns)}}
+    exact: {goals: pc(t.exact, t.gold), goalsOfMatched: pc(t.exact, t.matched), turnsAllExact: pc(t.rowsExact, t.turns)},
+    // 2026-12-11 (audit M2/M4): measures that count what was left out
+    ofAllGold: {actType: pc(t.typeOk, t.gold), frameRoles: {precision: pc(t.frameTp, t.framePredAll), recall: pc(t.frameTp, t.frameGoldAll),
+      f1: f1(pc(t.frameTp, t.framePredAll), pc(t.frameTp, t.frameGoldAll))}, references: pc(t.refOk, t.refAllTotal), referencesOf: t.refAllTotal,
+      referenceIdentity: pc(t.refIdOk, t.refAllTotal)},
+    referenceIdentity: {accuracy: pc(t.refIdOk, t.refTotal), of: t.refTotal},
+    wholeMessage: {contentWords: t.words, held: t.wordsHeld, recall: pc(t.wordsHeld, t.words), goldRecall: pc(t.goldWordsHeld, t.words)},
+    completeTurns: {allMatched: pc(t.rowsMatched, t.turns), allMatchedTyped: pc(t.rowsMatchedTyped, t.turns), allExact: pc(t.rowsExact, t.turns)}}
 }
 
 /** The gold of rows.csv: [{id, kind, context, input, goals: [{main, variants}]}]. */
@@ -309,5 +344,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   line('inferred', `precision ${a.inferred.precision}% of ${a.inferred.predicted} (on said values ${a.inferred.onSaidValues}), recall ${a.inferred.recall}% of ${a.inferred.gold}`)
   line('given/depends', `${a.links.accuracy}% of ${a.links.of}`)
   line('exact goals', `${a.exact.goals}% of gold goals; turns all exact ${a.exact.turnsAllExact}%`)
+  line('of all gold goals', `act type ${a.ofAllGold.actType}%, frame roles P ${a.ofAllGold.frameRoles.precision} R ${a.ofAllGold.frameRoles.recall} F1 ${a.ofAllGold.frameRoles.f1}, references ${a.ofAllGold.references}% (same entity ${a.ofAllGold.referenceIdentity}%) of ${a.ofAllGold.referencesOf}`)
+  line('reference identity', `${a.referenceIdentity.accuracy}% of ${a.referenceIdentity.of} on matched goals (same head and name)`)
+  line('whole message', `content words held ${a.wholeMessage.recall}% of ${a.wholeMessage.contentWords} (gold goals: ${a.wholeMessage.goldRecall}%)`)
+  line('complete turns', `all gold goals matched ${a.completeTurns.allMatched}%, with right types ${a.completeTurns.allMatchedTyped}%, all exact ${a.completeTurns.allExact}%`)
   for (const [k, v] of Object.entries(res.byKind)) line('  ' + k, `seg F1 ${v.segmentation.f1}, type ${v.actType.accuracy}, frame F1 ${v.frameRoles.f1}, refs ${v.references.accuracy}, exact ${v.exact.goals}`)
 }

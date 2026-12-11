@@ -34,3 +34,22 @@ test("the overlap of a turn depends on the prediction too", () => {
   assert.equal(perfect, 100)
   assert.notEqual(empty, 100)
 })
+
+// M4 (2026-12-11): the audit's two probes
+test("roles and types count the unmatched gold goals; a reference must be the same entity", () => {
+  const a = '@g1 semantic-goal.task concept="send" agent=assistant theme=$q1\n@q1 semantic-goal.query concept="report"'
+  const b = '@g1 semantic-goal.task concept="call" agent=assistant recipient=$q1\n@q1 semantic-goal.query concept="doctor"'
+  const one = score([{id: "t", kind: "short", context: "", input: "Send the report and call the doctor.", goals: [{main: a, variants: []}, {main: b, variants: []}]}], () => [a]).all
+  assert.equal(one.segmentation.recall, 50)
+  assert.equal(one.frameRoles.f1, 100, "on matched pairs only, as before")
+  assert.equal(one.actType.accuracy, 100)
+  assert.equal(one.ofAllGold.actType, 50)
+  assert.ok(one.ofAllGold.frameRoles.recall < 100)
+  assert.ok(one.wholeMessage.recall < one.wholeMessage.goldRecall, `${one.wholeMessage.recall} vs ${one.wholeMessage.goldRecall}`)
+  assert.equal(one.completeTurns.allMatched, 0)
+  const book = who => `@g1 semantic-goal.query concept="book" possessor=$q1\n@q1 semantic-goal.query concept="author" name="${who}"`
+  const ab = score([{id: "t", kind: "short", context: "", input: "Find the book of the author Alice.", goals: [{main: book("Alice"), variants: []}]}], () => [book("Bob")]).all
+  assert.equal(ab.references.accuracy, 100, "the head-only measure, kept")
+  assert.equal(ab.referenceIdentity.accuracy, 0)
+  assert.equal(ab.exact.goals, 0)
+})

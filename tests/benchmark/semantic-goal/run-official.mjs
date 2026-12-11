@@ -63,7 +63,7 @@
 // Left out of every part: a text with a credential or contact details (sample.mjs `unsafe`), and an input that is also an
 // input of the training side (semantic-goal/train/), compared by text.
 // Kinds of row: context (a non-empty context), long (no context, input of 100 words or more), short (the rest).
-import {levelCounts} from './levels.mjs'
+import {executableOf, levelCounts, levelOf, turnMeasures} from './levels.mjs'
 import {spawn, spawnSync} from 'node:child_process'
 import {createHash, randomInt} from 'node:crypto'
 import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
@@ -71,7 +71,7 @@ import {basename, dirname, join, relative, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readCsv, writeCsv} from '../syntax/lib.mjs'
 import {drawShare} from '../syntax/official/official-lib.mjs'
-import {checkComplete, goalCore, parseGoalCircuit} from '../../../lib/semantic-goal.mjs'
+import {checkComplete, clauseCoverage, goalCore, parseGoalCircuit, validateGoals} from '../../../lib/semantic-goal.mjs'
 import {unsafe, wordCount, rowKey} from './sample.mjs'
 import {goldKeys} from './gold-set.mjs'
 import {finalGoals, readJudged, refKey} from './judged-store.mjs'
@@ -369,6 +369,33 @@ async function judge() {
 }
 
 // ---- score
+/** The syntax readings of the run's pieces, by text (the cache read.json names), or an empty map. */
+function syntaxReadings() {
+  const dir = readJson(join(runDir, 'read.json'))?.cache, m = new Map()
+  const at = dir ? [resolve(packageRoot, dir), resolve(dir)].find(d => existsSync(d)) : null
+  if (!at) return m
+  for (const f of readdirSync(at).filter(f => /^syntax\..*\.jsonl$/u.test(f))) for (const r of jsonl(join(at, f))) if (r.sop) m.set(r.text, r.sop)
+  return m
+}
+/** turnMeasures (levels.mjs) of the rows of the run, all and by kind: each row's distinct judged goals at their level
+ * (a goal with no verdict is unknown), the content words its goals leave out (validateGoals) and its clauses
+ * (clauseCoverage, from the syntax readings when the cache is there). */
+function wholeTurns(goals) {
+  const byRow = new Map(), draw = drawRows(), syntax = syntaxReadings()
+  for (const g of goals) {
+    const k = textKey(g.context, g.input), r = byRow.get(k) ?? byRow.set(k, {levels: [], executable: []}).get(k)
+    const rec = g.record ?? {verdict: g.verdict, sop: g.sop, wires: g.wires, goal_cause: g.route === 'form' ? 'form' : null}
+    r.levels.push(levelOf(rec).level); r.executable.push(executableOf(rec).executable)
+  }
+  const turns = baselineRows().map(b => {
+    const r = byRow.get(textKey(b.context, b.input)) ?? {levels: [], executable: []}
+    let coverage
+    try { coverage = validateGoals({context: b.context ?? '', input: b.input, goals: b.goals}).coverage } catch { coverage = {contentWords: 0, missing: 0} }
+    const pieces = (b.pieces ?? []).map(p => syntax.get(p)).filter(Boolean)
+    return {kind: draw.get(textKey(b.context, b.input))?.kind ?? '?', ...r, coverage, ...(syntax.size ? {clauses: clauseCoverage({goals: b.goals, syntax: pieces})} : {})}
+  })
+  return {all: turnMeasures(turns), byKind: Object.fromEntries(['short', 'long', 'context'].map(k => [k, turnMeasures(turns.filter(t => t.kind === k))]))}
+}
 const REF_KINDS = new Set(['reference', 'definite', 'one-anaphora', 'fragment'])
 function score() {
   const goals = goalsNow(), draw = drawRows(), kinds = ['short', 'long', 'context']
@@ -406,6 +433,9 @@ function score() {
   // verdicts; a goal accepted with no record (a label) is perfect, an invalid circuit (route form) is below every level
   const judgedRecords = gs => gs.filter(g => g.verdict).map(g => g.record ?? {verdict: g.verdict, sop: g.sop, wires: g.wires, goal_cause: g.route === 'form' ? 'form' : null})
   t.levels = {all: levelCounts(judgedRecords(goals)), byKind: Object.fromEntries(kinds.map(k => [k, levelCounts(judgedRecords(goals.filter(g => g.kind === k)))]))}
+  // Whole turns (evaluation audit M2, 2026-12-11): content words and clauses of the input held by some goal, and turns
+  // complete at each level (every goal at the level, nothing left out); the levels alone reward leaving a goal out
+  t.turns = wholeTurns(goals)
   const finish = o => ({...o, acceptedPct: pct(o.accepted, o.judgedGoals), wiresOkPct: pct(o.wiresOk, o.wires)})
   t.all = finish(t.all); for (const k of kinds) t.byKind[k] = finish(t.byKind[k]); for (const k in t.byPronoun) t.byPronoun[k] = finish(t.byPronoun[k]); for (const k in t.byGoalType) t.byGoalType[k] = finish(t.byGoalType[k])
   const sortObj = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
@@ -448,7 +478,9 @@ function score() {
   const res = {run: runName, rules: RULES, completeness, referenceRules: REF_RULES, rows: rows.length, rowsWithGoals: rows.filter(b => b.goals.length).length,
     strategyFailures: rows.filter(b => b.error?.startsWith('strategy failed')).length, ...t, references: r, typeAccuracy: types, read: readJson(join(runDir, 'read.json'))}
   writeJson(join(runDir, 'results.json'), res)
-  log(`score: levels perfect ${t.levels.all.perfectPct}%, normal ${t.levels.all.normalPct}%, flexible ${t.levels.all.flexiblePct}% of ${t.levels.all.goals} judged goals`)
+  log(`score: levels perfect ${t.levels.all.perfectPct}%, normal ${t.levels.all.normalPct}%, flexible ${t.levels.all.flexiblePct}% of ${t.levels.all.goals} judged goals (unknown ${t.levels.all.unknown}); executable ${t.levels.all.executablePct}%`)
+  const W = t.turns.all
+  log(`score: whole message: content words held ${W.wholeMessage.recallPct}% (${W.wholeMessage.covered}/${W.wholeMessage.contentWords}), clauses ${W.wholeMessage.clauseRecallPct}%; complete turns perfect ${W.completeTurns.perfectPct}%, normal ${W.completeTurns.normalPct}%, flexible ${W.completeTurns.flexiblePct}%, executable ${W.completeTurns.executablePct}% of ${W.turns}`)
   log(`score: wires plausible ${t.all.wiresOkPct}% (${t.all.wiresOk}/${t.all.wires}), goals accepted ${t.all.acceptedPct}% (${t.all.accepted}/${t.all.judgedGoals}), routes ${JSON.stringify(t.routes)}, references right ${r.rightPct}%, pronouns ${r.pronounsRightPct}%, types ${types?.agreePct}%`)
 }
 
@@ -521,6 +553,14 @@ function report() {
     L.push(`| **Goals perfect** (accepted by the judge) | ${lv('perfect')} |`)
     L.push(`| **Goals normal** (one goal of the text; no wrong type, reference or invented word; nothing left out that the circuit lacks) | ${lv('normal')} |`)
     L.push(`| **Goals flexible** (a goal of the text with the right types; the inside may be imperfect) | ${lv('flexible')} |`)
+    if (res.levels.all.executable !== undefined) L.push(`| Goals executable (actor, object, recipient, polarity, conditions, alternatives, order exact: accepted, or wrong only in grammar words) | ${lv('executable')} |`)
+  }
+  if (res.turns) {
+    const TT = [res.turns.all, res.turns.byKind.short, res.turns.byKind.long, res.turns.byKind.context]
+    L.push('| **Content words held** (recall over the whole input: content words some goal holds) | ' + TT.map(o => `${f(o.wholeMessage.recallPct)} (${n(o.wholeMessage.covered)} of ${n(o.wholeMessage.contentWords)})`).join(' | ') + ' |')
+    L.push('| Clauses held (the content word of each syntax clause in some goal) | ' + TT.map(o => `${f(o.wholeMessage.clauseRecallPct)} (${n(o.wholeMessage.clausesCovered)} of ${n(o.wholeMessage.clauses)})`).join(' | ') + ' |')
+    for (const [L2, what] of [['normal', 'every goal normal'], ['perfect', 'every goal perfect'], ['executable', 'every goal executable']])
+      L.push(`| **Complete turns, ${L2}** (${what} and no content word left out) | ` + TT.map(o => `${f(o.completeTurns[L2 + 'Pct'])} (${n(o.completeTurns[L2])} of ${n(o.turns)})`).join(' | ') + ' |')
   }
   const R = res.references, rk = k => R.byKind[k] ? `${f(R.byKind[k].rightPct)} (${R.byKind[k].right} of ${R.byKind[k].n})` : '-'
   L.push(`| References right | ${f(R.rightPct)} (${R.right} of ${R.judged}) | ${rk('short')} | ${rk('long')} | ${rk('context')} |`)
@@ -536,7 +576,8 @@ function report() {
   if (res.levels) {
     const A = res.levels.all, line = o => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'
     L.push('## Three levels', '', 'Computed from the judge\'s stored per-wire verdicts, no LLM (tests/benchmark/semantic-goal/levels.mjs; owner direction 2026-12-09). **Perfect**: the judge accepted the goal. **Normal**: the goal is one goal of the text (not "no goal", not merged or split, right type), no wire has a wrong type, a wrong reference or an invented word, and no wire leaves out words that are absent from the circuit (a `missing` whose words are in the circuit is a matter of form); wrong roles, grammar, form and links are forgiven. **Flexible**: a goal of the text with no wrong type; anything inside may be imperfect.', '',
-      `What keeps goals from normal (they are flexible): ${line(A.belowNormal)}. What keeps goals below flexible: ${line(A.belowFlexible)}.`, '')
+      `What keeps goals from normal (they are flexible): ${line(A.belowNormal)}. What keeps goals below flexible: ${line(A.belowFlexible)}.`, '',
+      'Beside the levels (evaluation audit, 2026-12-11): the levels count the goals that were emitted, so leaving a goal out raises them. **Content words held** is the recall over the whole input (validateGoals: the content words no goal holds); **complete turns** count a turn only when every goal is at the level and no content word is left out. **Executable**: accepted, or wrong only in grammar words (docs/semantic-goal/measures.md, "Executable semantics"). A goal whose judgment is incomplete is unknown: counted, at no level' + (A.unknown ? ` (${A.unknown} here)` : '') + '.', '')
   }
   L.push('## Route of each goal', '', 'Each distinct goal circuit of a row, by how its verdict was reached (owner\'s judging scheme):', '', ...head(['Route', 'All', 'Short', 'Long', 'With context']))
   const RK = res.routesByKind
