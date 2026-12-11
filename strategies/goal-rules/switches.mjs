@@ -244,6 +244,20 @@ STACK_DEFAULTS.timespan = true
 // 2026-12-11 relative gap (docs/semantic-goal/experiments.md): the role of a relative clause's gap ("a consultancy that has
 // supported X") points back to the thing that holds the clause, as agent, theme or the linking word's role (settled case 2).
 STACK_DEFAULTS.relgap = true
+// 2026-12-11 wrong references of the paired total (docs/semantic-goal/experiments.md): single switches in references.mjs
+//   namevalues  a name said with describing words binds an earlier same name only when they agree ("Windows 3.1" after
+//               "Windows 95" is another thing; namesubset had bound every name with slots)
+//   pairdoers   "they" as the two persons said last takes only doers (a subject, an agent, a thing a clause describes),
+//               not names said as a place or a companion ("selling in the US", "compete with Tesla")
+STACK_DEFAULTS.namevalues = false
+STACK_DEFAULTS.pairdoers = false
+// 2026-12-11 meaning conservation (independent audit; docs/results/2026-12-11-meaning-conservation): fixes of meaning the
+// conversion lost with a correct syntax reading. Group switch meaning (SOP_GOAL_MEANING=on/off); a single switch overrides
+// it. All on by default: they keep what the text says, and stay on unless a judged dip shows a real new error.
+//   identity   B2: a thing referred to more than once in a circuit keeps one wire (agent=$i1 theme=$i1 for "A dog bit
+//              itself"), never two copies of its word; a thing referred to once may still be written as its word
+export const MEANING = ['identity']
+Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]
   if (v === 'on') return true
@@ -275,6 +289,9 @@ export function stackOn(name) {
   if (EXTFAIL3.includes(name) && process.env.SOP_GOAL_EXTFAIL3 === 'on') return true
   if (EXTFAIL3.includes(name) && process.env.SOP_GOAL_EXTFAIL3 === 'off') return false
   if (EXTFAIL3.includes(name)) return STACK_DEFAULTS[name]
+  if (MEANING.includes(name) && process.env.SOP_GOAL_MEANING === 'on') return true
+  if (MEANING.includes(name) && process.env.SOP_GOAL_MEANING === 'off') return false
+  if (MEANING.includes(name)) return STACK_DEFAULTS[name]
   if (ROLES_SW.includes(name) && process.env.SOP_GOAL_ROLES === 'on') return true
   if (ROLES_SW.includes(name) && process.env.SOP_GOAL_ROLES === 'off') return false
   if (ROLES_SW.includes(name)) return STACK_DEFAULTS[name] ?? false

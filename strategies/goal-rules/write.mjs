@@ -53,6 +53,22 @@ export function writeGoal(memory, goal) {
     ids.set(n, id); order.push(n)
     return id
   }
+  // identity (meaning conservation B2, 2026-12-11): how many slots of this circuit point at each node. A thing pointed at
+  // more than once is one referent said several times ("A dog bit itself": agent and theme are the same dog) and keeps
+  // its wire, so that agent=$i1 theme=$i1 differs from "A dog bit a dog" (two mentions, two words). Before, oneWord()
+  // wrote both as the word "dog" and the identity the references had found was lost.
+  const uses = new Map()
+  if (stackOn('identity')) {
+    const seen = new Set()
+    const walk = n => {
+      if (!n || seen.has(n)) return
+      seen.add(n)
+      const targets = [...n.slots.flatMap(([, value]) => expand(value)), ...(n.speakerValue?.node ? [n.speakerValue] : [])]
+      for (const v of targets) if (v.node && !(v.node.kind === 'ref' && v.node.none) && v.node !== n) { uses.set(v.node, (uses.get(v.node) ?? 0) + 1); walk(v.node) }
+    }
+    walk(goal.node)
+    for (const g of [...goal.given, ...goal.depends, ...(goal.alternatives ?? [])]) walk(g.node)
+  }
   const render = (n, withLinks) => {
     const slots = []
     // A reference nothing in the text fits: an unresolved thing, written as the criteria the pronoun gives, never the
@@ -92,7 +108,7 @@ export function writeGoal(memory, goal) {
         if (v.node.kind === 'ref' && v.node.none) continue      // "it" with no referent (the segmenter's hint): no value
         // A thing bound to the wire that holds it ("UK to UK"): written by its own word, or left out.
         const self = v.node === n
-        const word = oneWord(v.node) ?? (self ? value.node && oneWord({...value.node, target: undefined, slots: []}) : null)
+        const word = !self && (uses.get(v.node) ?? 0) > 1 ? null : oneWord(v.node) ?? (self ? value.node && oneWord({...value.node, target: undefined, slots: []}) : null)
         if (self && !word) { count(memory, 'selfReferencesDropped'); continue }
         slots.push([key, word ? JSON.stringify(word) : '$' + name(v.node)])
       }
