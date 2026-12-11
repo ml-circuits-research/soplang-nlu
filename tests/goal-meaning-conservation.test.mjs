@@ -100,6 +100,54 @@ const CASES = {
   'A dog bit a dog.': `@x0 syntax.nominal dependent="A" head="dog"
 @x1 syntax.nominal dependent="a" head="dog"
 @x2 syntax.clause form=declarative verb="bit" subject=$x0 complement=$x1`,
+  // B12, calendar dates (syntax as brainVSS v24 reads it, 2026-12-11)
+  "Which is the earliest report that Linden Research published since 2020-01-01?": `@x0 syntax.nominal head="Which"
+@x1 syntax.clause form=interrogative verb="is" subject=$x0 complement=$x2
+@x2 syntax.nominal dependent="the" dependent="earliest" head="report"
+@x3 syntax.relation marker="that" from=$x2 to=$x5
+@x4 syntax.nominal dependent="Linden" head="Research"
+@x5 syntax.clause form=nonfinite verb="published" subject=$x4
+@x6 syntax.relation marker="since" from=$x5 to=$x7
+@x7 syntax.nominal head="2020-01-01"`,
+  "List the reports published before 2024-02-29.": `@x0 syntax.clause form=imperative verb="List" complement=$x1
+@x1 syntax.nominal dependent="the" head="reports"
+@x3 syntax.clause form=nonfinite verb="published"
+@x4 syntax.relation marker="before" from=$x3 to=$x5
+@x5 syntax.nominal head="2024-02-29"
+@x2 syntax.relation from=$x1 to=$x3`,
+  "Show the orders placed until 2023-02-30.": `@x0 syntax.clause form=imperative verb="Show" complement=$x1
+@x1 syntax.nominal dependent="the" head="orders"
+@x3 syntax.clause form=nonfinite verb="placed"
+@x4 syntax.relation marker="until" from=$x3 to=$x5
+@x5 syntax.nominal head="2023-02-30"
+@x2 syntax.relation from=$x1 to=$x3`,
+  "Which reports were published since January 2020?": `@x0 syntax.nominal dependent="Which" head="reports"
+@x1 syntax.clause form=interrogative auxiliary="were" verb="published" subject=$x0
+@x2 syntax.relation marker="since" from=$x1 to=$x3
+@x3 syntax.nominal head="January"
+@x5 syntax.nominal head="2020"
+@x4 syntax.relation from=$x3 to=$x5`,
+  "Which reports were published since 1 Jan 2020?": `@x0 syntax.nominal dependent="Which" head="reports"
+@x1 syntax.clause form=interrogative auxiliary="were" verb="published" subject=$x0
+@x2 syntax.relation marker="since" from=$x1 to=$x3
+@x3 syntax.nominal dependent="1" head="Jan"
+@x5 syntax.nominal head="2020"
+@x4 syntax.relation from=$x3 to=$x5`,
+  "Which reports were published since 2020?": `@x0 syntax.nominal dependent="Which" head="reports"
+@x1 syntax.clause form=interrogative auxiliary="were" verb="published" subject=$x0
+@x2 syntax.relation marker="since" from=$x1 to=$x3
+@x3 syntax.nominal head="2020"`,
+  "What is 2020 - 1?": `@x0 syntax.nominal head="What"
+@x1 syntax.clause form=interrogative verb="is" complement=$x0 subject=$x2
+@x2 syntax.nominal head="2020 - 1"`,
+  "Show the reports published between 2021-03-15 and 2021-04-01.": `@x0 syntax.clause form=imperative verb="Show" complement=$x1
+@x1 syntax.nominal dependent="the" head="reports"
+@x3 syntax.clause form=nonfinite verb="published"
+@x4 syntax.relation marker="between" from=$x3 to=$x6
+@x5 syntax.nominal head="2021-03-15"
+@x6 syntax.coordination conjunction="and" conjunct=$x5 conjunct=$x7
+@x7 syntax.nominal head="2021-04-01"
+@x2 syntax.relation from=$x1 to=$x3`,
   // B1, the three guard cases: a nominal shared by two clauses (a shared subgraph, no cycle).
   'Buy and sell stocks.': `@x0 syntax.coordination conjunction="and" conjunct=$x1 conjunct=$x2
 @x1 syntax.clause form=imperative verb="Buy" complement=$x3
@@ -270,4 +318,33 @@ check('B7: an object predicative is the result, not a recipient', async () => {
   assert.match(r, /result="president"/u)
   assert.match(r, /theme=("John"|\$\w+)/u)
   formOk((await read('They elected John president.')).goals)
+})
+
+check('B12: an ISO 8601 date is one date wire with its parts and its relation, never a subtraction', async () => {
+  const r = (await read('Which is the earliest report that Linden Research published since 2020-01-01?')).text
+  assert.doesNotMatch(r, /subtract/u)
+  assert.match(r, /concept="date" year=2020 month=1 day=1 relation=since/u)
+  // the ordering word stays on the thing it orders (the report), not on the publishing
+  assert.match(line(r, 'g1'), /concept="report"[^\n]* most="early"/u)
+  const between = (await read('Show the reports published between 2021-03-15 and 2021-04-01.')).text
+  assert.match(between, /concept="date" year=2021 month=3 day=15/u)
+  assert.match(between, /concept="date" year=2021 month=4 day=1(?=\s|$)/mu)
+  for (const t of ['Which is the earliest report that Linden Research published since 2020-01-01?', 'Show the reports published between 2021-03-15 and 2021-04-01.']) formOk((await read(t)).goals)
+})
+
+check('B12: a leap day is a day; an impossible date is kept as written and unresolved', async () => {
+  assert.match((await read('List the reports published before 2024-02-29.')).text, /concept="date" year=2024 month=2 day=29 relation=before/u)
+  const bad = (await read('Show the orders placed until 2023-02-30.')).text
+  assert.match(bad, /semantic-goal\.query concept="date" name="2023-02-30" relation=until/u)
+  assert.doesNotMatch(bad, /day=|month=3|subtract/u)
+})
+
+check('B12: precision stays: a year alone is a year, a month with its year a month', async () => {
+  assert.match((await read('Which reports were published since 2020?')).text, /concept="date" year=2020 relation=since/u)
+  assert.match((await read('Which reports were published since January 2020?')).text, /concept="date" year=2020 month=1 relation=since/u)
+  assert.match((await read('Which reports were published since 1 Jan 2020?')).text, /concept="date" year=2020 month=1 day=1 relation=since/u)
+})
+
+check('B12: a real subtraction stays a subtraction (negative control)', async () => {
+  assert.match((await read('What is 2020 - 1?')).text, /concept="subtract" theme=2020 theme=1/u)
 })

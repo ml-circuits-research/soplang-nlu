@@ -273,7 +273,10 @@ STACK_DEFAULTS.pairdoers = true
 //   frames     B7: verb frames of lexicon/en.goal/verbs.sop: control=object ("told Mary to leave": Mary leaves; Mary is the
 //              recipient, the infinitive the theme), control=subject ("promised"), predicative=object ("elected John
 //              president": theme John, result president); a name or a living noun counts as a person for the recipient
-export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure', 'frames']
+//   dates      B12: a calendar date is one wire concept="date" with the said parts year, month, day (ISO 8601; settled case
+//              38), with its relation kept; a date that does not exist is kept as written (a query wire with its name);
+//              arithop never reads a date token as a subtraction
+export const MEANING = ['identity', 'goalor', 'linkneg', 'quantneg', 'aspects', 'measure', 'frames', 'dates']
 Object.assign(STACK_DEFAULTS, Object.fromEntries(MEANING.map(b => [b, true])))
 export function stackOn(name) {
   const v = process.env['SOP_GOAL_' + name.toUpperCase()]

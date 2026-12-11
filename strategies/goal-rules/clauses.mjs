@@ -16,6 +16,7 @@ import {unitGroups} from '../../lib/reader-units.mjs'
 import {hintedLinkRole, hintedTime} from './rolehint.mjs'
 import {chooseRole, logLinkDecision} from './linkscore.mjs'
 import {inlineExpression, isOperand, operationOf} from './arith.mjs'
+import {dateNode, isoDate, monthOf, yearLike} from './dates.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
 const vals = (wire, key) => wire.slots.filter(([k]) => k === key).map(([, raw]) => JSON.parse(raw))
@@ -1202,7 +1203,7 @@ function relation(info, n, r) {
     if (clauseTargets.length > 1) count(ctx.memory, 'coordinatedClausesInOneRole')
     return
   }
-  const values = convertArg(ctx, targetId, 'relation', n, info)
+  let values = convertArg(ctx, targetId, 'relation', n, info)
   if (!marker) { for (const v of values) put(n, 'theme', v); return }
   const facts = {event: n.kind === 'event' && !!n.concept, passive: info.passive, person: values.length > 0 && values.every(isPerson), name: values.length > 0 && values.every(isName), time_word: values.some(v => v.word && isClass(v.word, 'time_adverb')),
     plain: !values.some(v => v.node && has(v.node, 'quantity')), quantity: values.some(v => v.node && has(v.node, 'quantity')),
@@ -1231,6 +1232,11 @@ function relation(info, n, r) {
   if (!role) return
   if (timeForced) { const relation = relationOf(linkWordOf(marker), 'time'); if (relation) out.relation = relation }
   negatedLink(ctx, r, out)
+  // dates (B12): a year said alone with an order word ("since 2020", "before 1990") is a date of year precision
+  if (stackOn('dates') && role === 'time' && out.relation && values.length === 1 && yearLike(values[0].num)) {
+    values = [{node: dateNode({year: values[0].num}, String(values[0].num), {part: ctx.part.index, position: ctx.first.get(targetId) ?? 0})}]
+    count(ctx.memory, 'datesRead')
+  }
   for (const v of decorate(insituValues(ctx, values), out)) put(n, role, v)
 }
 
@@ -1282,6 +1288,34 @@ const looksOperand = (ctx, id, depth = 0) => {
 }
 /** An operation said in one nominal: "1 + 1" written as one head; a number with an operator relation to another
  * ("92" minus "13"); an operator word read as the head with its first operand before it ("22 times" … "7"). */
+/**
+ * dates (meaning conservation B12, 2026-12-11; dates.mjs, settled case 38): a nominal that is a calendar date: an ISO
+ * 8601 token ("2020-01-01"), or a month name with a day number before it and/or a year joined to it with no linking word
+ * ("January 2020", "1 Jan 2020"). The year joined so is taken in (its relation becomes nothing). A month name alone
+ * ("in January") is left as it was. -> the date wire or null.
+ */
+function nominalDate(ctx, wire, headWords, deps, position) {
+  const part = {part: ctx.part.index, position}
+  if (headWords.length === 1 && !deps.length) {
+    const iso = isoDate(headWords[0])
+    if (iso) { count(ctx.memory, 'datesRead'); return dateNode(iso, headWords[0], part) }
+  }
+  const month = headWords.length === 1 && monthOf(headWords[0])
+  if (!month) return null
+  const dayDep = deps.length === 1 && /^\d{1,2}(?:st|nd|rd|th)?$/u.test(deps[0].text) ? Number(deps[0].text.replace(/\D/gu, '')) : null
+  if (deps.length && dayDep === null) return null
+  const rels = ctx.relsFrom.get(wire.id) ?? []
+  const yearRel = rels.length === 1 && !vals(rels[0], 'marker').length ? rels[0] : null
+  const yearWire = yearRel && ctx.byId.get(refs(yearRel, 'to')[0])
+  const year = yearWire?.type === 'syntax.nominal' && !vals(yearWire, 'dependent').length && /^\d{4}$/u.test(val(yearWire, 'head') ?? '') ? Number(val(yearWire, 'head')) : null
+  if (rels.length && year === null) return null
+  if (dayDep === null && year === null) return null
+  if (yearRel) (ctx.absorbed ??= new Set()).add(yearRel.id)
+  const parts = {...(year !== null ? {year} : {}), month, ...(dayDep !== null ? {day: dayDep} : {})}
+  count(ctx.memory, 'datesRead')
+  return dateNode(parts, [dayDep, headWords[0], year].filter(x => x !== null).join(' '), part)
+}
+
 function nominalOperation(ctx, wire, headWords, deps, role, owner, info) {
   const head = val(wire, 'head') ?? '', rels = ctx.relsFrom.get(wire.id) ?? []
   const inline = !vals(wire, 'dependent').length && inlineExpression(head)
@@ -1829,6 +1863,8 @@ function nominal(ctx, wire, role, owner, info) {
   // blank (2026-12-10): a gap to fill ("the first line of an http request is called ____") is the answer slot; the
   // statement around it asks
   if (stackOn('blank') && /^_{2,}$/u.test(val(wire, 'head') ?? '') && !deps.length) { ctx.insitu = true; count(memory, 'blankAsked'); return [{atom: 'asked'}] }
+  // dates (B12): a calendar date is one wire with its said parts, before arithop could read "2020-01-01" as a subtraction
+  if (stackOn('dates')) { const d = nominalDate(ctx, wire, headWords, deps, position); if (d) return [{node: d}] }
   if (stackOn('arithop')) { const op = nominalOperation(ctx, wire, headWords, deps, role, owner, info); if (op) return [{node: op}] }
   // The relative pronoun of a relative clause is its gap: the thing that holds the clause (settled case 2).
   if (info?.nested?.relative && isClass(h, 'relative') && !deps.length) {

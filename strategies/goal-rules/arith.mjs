@@ -19,6 +19,8 @@ const NUM = String.raw`\d+(?:\.\d+)?`
  * One operator kind only (no precedence is guessed). */
 export function inlineExpression(text) {
   const t = (text ?? '').trim()
+  // an ISO 8601 calendar date ("2020-01-01", "2020-01") is no subtraction (meaning conservation B12, dates.mjs)
+  if (/^\d{4}-\d{2}(?:-\d{2})?$/u.test(t)) return null
   const m = new RegExp(String.raw`^(${NUM})\s*([+\-−*×x/÷])\s*(${NUM})((?:\s*[+\-−*×x/÷]\s*${NUM})*)$`, 'u').exec(t)
   if (!m) return null
   const signs = t.match(/[+\-−*×x/÷]/gu)
