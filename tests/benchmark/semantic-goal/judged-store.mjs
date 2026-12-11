@@ -10,7 +10,7 @@
 // piece, chosen, rules) are. A judgment already in the cache is never written again (appendJudged skips it).
 // Appeal (owner's judging scheme): a goal the local judge did not accept goes once to a second judge (DeepSeek); its
 // judgment has `appeal: true`, comes after the first one, and counts: for a goal the newest judgment counts.
-import {goalCore} from '../../../lib/semantic-goal.mjs'
+import {CORE_VERSION, goalCore} from '../../../lib/semantic-goal.mjs'
 import {SG_VERDICTS} from '../../../lib/dataset-paths.mjs'
 import {SHARDS, appendJudgments, readCache, judgeId, judgeName, splitRun, fullRun, newestIndex} from '../../../lib/verdict-cache.mjs'
 
@@ -24,7 +24,8 @@ const keyOf = r => r.kind === 'reference' ? refKey(r) : goalKey(r)
 /** A judgment of the cache as a record (the shape the tools read). */
 const recordOf = (line, j) => {
   const {kind, sop, judge, run, ...rest} = j
-  return {kind, context: line.context ?? '', input: line.input, ...(kind === 'goal' ? {sop, core: safeCore(sop)} : {}), ...rest, judge: judgeName(judge), run: fullRun(j)}
+  const {core: _stale, core_version: _v, ...own} = rest   // a core is never trusted from the file: computed again
+  return {kind, context: line.context ?? '', input: line.input, ...own, ...(kind === 'goal' ? {sop, core: safeCore(sop), core_version: CORE_VERSION} : {}), judge: judgeName(judge), run: fullRun(j)}
 }
 /** Every judgment of the cache as a record: [record], file by file, each line's judgments in their order. */
 export function readJudged({kind, inputs = null} = {}) {
@@ -43,7 +44,7 @@ export function appendJudged(run, records, known = null) {
     const k = keyOf(r)
     if (seen.has(k)) continue
     seen.add(k)
-    const {context, input, core, judge, run: _r, date, ...rest} = r
+    const {context, input, core, core_version, judge, run: _r, date, ...rest} = r
     const {date: d, run: short} = splitRun(r.run ?? run, date)
     entries.push([{input, context: context ?? ''}, {...rest, judge: judgeId(judge), run: short, date: date ?? d}])
   }
@@ -51,6 +52,10 @@ export function appendJudged(run, records, known = null) {
 }
 
 const safeCore = sop => { try { return goalCore(sop) } catch { return null } }
+/** The core of a record under the current canonicalizer: its `core` only when it was computed by this CORE_VERSION,
+ * else computed again from its circuit (M1, 2026-12-11: a core of version 1 sorted the operands of subtract and divide,
+ * so it must not match a core of version 2). */
+export const coreOfRecord = r => r.core && r.core_version === CORE_VERSION ? r.core : r.sop ? safeCore(r.sop) : null
 
 /** A goal verdict of the wire judge (local-wire-judge.mjs) as a store record. */
 export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, appeal = false}) {
@@ -62,7 +67,7 @@ export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, ap
   const grade = accepted ? 'L8' : wrong ? wrong.cause ?? 'other' : v.goalOk === false ? 'goal-' + (v.goalCause ?? 'other') : null
   const note = accepted ? null : wrong ? `${wrong.id}: ${wrong.cause ?? 'other'}${wrong.words ? ` «${wrong.words}»` : ''}${wrong.why ? ' ' + wrong.why : ''}`
     : v.goalOk === false ? `goal ${v.goalCause ?? 'wrong'}` : 'the judge did not answer for every wire'
-  return {kind: 'goal', context: v.context ?? '', input: v.input, sop: v.goal, core: safeCore(v.goal), verdict, grade, note,
+  return {kind: 'goal', context: v.context ?? '', input: v.input, sop: v.goal, core: safeCore(v.goal), core_version: CORE_VERSION, verdict, grade, note,
     wires: v.wires ?? [], goal_ok: v.goalOk ?? null, goal_cause: v.goalCause ?? null, judge, rules, date, run, source, ...(appeal ? {appeal: true} : {})}
 }
 
@@ -72,8 +77,9 @@ export function goalRecord(v, {rules, date, run, source, judge = LOCAL_JUDGE, ap
 export function finalGoals(rules, records = readJudged({kind: 'goal'})) {
   const m = new Map()
   for (const r of records) {
-    if (r.rules !== rules || !r.core) continue
-    const k = JSON.stringify([r.context ?? '', r.input, r.core])
+    const core = r.rules === rules ? coreOfRecord(r) : null
+    if (!core) continue
+    const k = JSON.stringify([r.context ?? '', r.input, core])
     const e = m.get(k) ?? {first: null, appeal: null, all: []}
     if (r.appeal) e.appeal ??= r; else e.first ??= r
     e.all.push(r)
@@ -100,7 +106,7 @@ export const asRefVerdict = r => ({context: r.context, input: r.input, kind: r.d
  * OLD rejects it (the label keeps its type), UNSURE leaves it undecided. `conversion` says what was proposed. */
 export const CONVERT_RULES = 'convert-types prompt v1'
 export function conversionRecord(v, {date, run, judge = LOCAL_JUDGE}) {
-  return {kind: 'goal', context: v.context ?? '', input: v.input, sop: v.sop, core: safeCore(v.sop),
+  return {kind: 'goal', context: v.context ?? '', input: v.input, sop: v.sop, core: safeCore(v.sop), core_version: CORE_VERSION,
     verdict: v.verdict === 'new' ? 'accepted' : v.verdict === 'old' ? 'rejected' : 'incomplete',
     grade: v.verdict === 'new' ? 'L8' : v.verdict === 'old' ? 'type' : null, note: v.why ?? null, wires: null, goal_ok: null, goal_cause: null,
     judge, rules: CONVERT_RULES, date, run, source: `convert-types (rule: ${v.rule})`,
