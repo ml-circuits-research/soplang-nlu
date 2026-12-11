@@ -16,7 +16,7 @@
 //        calls: WHERE (blind: what the word points to: the same sentence, another sentence of the input, an earlier
 //        message, outside the shown text, or no reference) and RIGHT (the rules' choice shown: is it the thing meant?).
 //        Record: kind "reference", `rules` = "reference-probe v1".
-// Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the judge's identity and the prompt in
+// Calls: thinking off, temperature 0; raw answers cached by the SHA-256 of the judge's identity, the rules name and the prompt in
 // $SOP_NLU_LOCAL_DATA/semantic-goal/local-judge (a cache only: a question asked before of the same judge is never asked
 // again; key v2 since 2026-12-11, evaluation audit M5: before, the key was the prompt alone, so another model or endpoint
 // got the first one's answer). The server URL: SOP_LLM_URL, else LOCAL_LLM_URL (default 127.0.0.1:8090).
@@ -62,7 +62,7 @@ const maxUsd = Number(named['max-usd'] ?? 5), spent = {calls: 0, input: 0, cache
 
 /** One DeepSeek call through Vibe, asynchronous; the answer is cached like the local ones (key prefix "deepseek"). */
 async function askDeepSeek(prompt) {
-  const file = join(cacheDir, createHash('sha256').update(`deepseek v2 ${DEEPSEEK_MODEL}\n` + prompt).digest('hex').slice(0, 24) + '.json')
+  const file = join(cacheDir, createHash('sha256').update(`deepseek v2 ${DEEPSEEK_MODEL}\n${RULES_NAME}\n` + prompt).digest('hex').slice(0, 24) + '.json')
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).content
   if (spent.usd >= maxUsd) { spent.stoppedByCap++; return null }
   const dir = join(cacheDir, '.vibe-' + process.pid + '-' + createHash('sha256').update(prompt).digest('hex').slice(0, 12))
@@ -105,7 +105,9 @@ const JUDGE_POOL = DEEPSEEK ? DEEPSEEK_JUDGE : `${endpointOf(url)} model=${model
 // kind: the x-pworker-task-kind (goal-judge, ref-judge); the model asked is the judge's virtual model (llm-engine.mjs
 // modelFor('judge'): SOP_LLM_MODEL_JUDGE, default judge; qwen4-35b-a3b restores the old behaviour).
 async function ask(prompt, maxTokens = 1200, kind = 'goal-judge') {
-  const file = join(cacheDir, createHash('sha256').update(`v2\n${JUDGE_POOL}\n` + prompt).digest('hex').slice(0, 24) + '.json')
+  // the key: the judge asked, the rules (judge-rules <hash>, or the reference probe's), the prompt (2026-12-11)
+  const rules = kind === 'ref-judge' ? REF_RULES : RULES_NAME
+  const file = join(cacheDir, createHash('sha256').update(`v2\n${JUDGE_POOL}\n${rules}\n` + prompt).digest('hex').slice(0, 24) + '.json')
   if (existsSync(file)) { const c = JSON.parse(readFileSync(file, 'utf8')); return {content: c.content, engine: mergeEngines(c.engine ?? QWEN), split: c.split ?? []} }
   for (let attempt = 1; attempt <= 3; attempt++) {
     const body = {model: modelFor('judge'), messages: [{role: 'user', content: prompt}], temperature: attempt === 1 ? 0 : 0.3, reasoning_effort: EFFORT, max_tokens: maxTokens + TOKENS_EXTRA}
