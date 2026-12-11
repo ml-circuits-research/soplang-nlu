@@ -186,6 +186,22 @@ export function match(gold, pred) {
   return maxWeightPairs(weight).sort((x, y) => x[0] - y[0])
 }
 
+/** The score of a reading against the accepted goals of a training row, for labels by decision flips
+ * (strategies/goal-rules/goalscore-data.mjs): -(spurious predicted goals) - (accepted goals left unmatched), so
+ * 2 x matched - predicted - accepted on a fully adjudicated row (row.annotation === 'full'). On a partial row (evaluation
+ * audit D1, 2026-12-11) a spurious goal counts only when it touches what the accepted goals hold (a head or value word
+ * in common); one over words no accepted goal holds lies on an unannotated span and is masked.
+ * -> {score, matched, spurious, masked, missing} */
+export function labelScore(row, predSops) {
+  const g = row.goals.map(x => ({alts: [x.main, ...x.variants].map(describe).filter(Boolean)})).filter(x => x.alts.length)
+  const p = predSops.map(describe), pairs = match(g, p), used = new Set(pairs.map(x => x[1]))
+  const labelled = new Set(row.goals.flatMap(x => [...x.main.matchAll(/="([^"]*)"/gu)].map(m => m[1].toLowerCase())))
+  const onAnnotated = d => !d || [...d.concepts].some(c => labelled.has(c)) || d.triples.some(t => { const [h, , v] = t.split('\u0001'); return labelled.has(h) || labelled.has(v) })
+  const spurious = p.filter((d, i) => !used.has(i)), counted = row.annotation === 'full' ? spurious : spurious.filter(onAnnotated)
+  const missing = g.length - pairs.length
+  return {score: -(counted.length + missing) || 0, matched: pairs.length, spurious: spurious.length, masked: spurious.length - counted.length, missing}
+}
+
 const tally = () => ({turns: 0, gold: 0, pred: 0, matched: 0, missing: 0, spurious: 0, merged: 0, split: 0, invalidPred: 0, typeOk: 0, typeFlex: 0,
   frameTp: 0, framePred: 0, frameGold: 0, linkTotal: 0, linkOk: 0, nuance: Object.fromEntries(NUANCES.map(k => [k, {tp: 0, pred: 0, gold: 0}])),
   refTotal: 0, refOk: 0, refAcrossTotal: 0, refAcrossOk: 0, infPred: 0, infOk: 0, infOnSaid: 0, infGold: 0, infFound: 0, linksTotal: 0, linksOk: 0,
@@ -304,7 +320,8 @@ export function loadGold(file = GOLD_ROWS) {
     const variants = r.variants ? JSON.parse(r.variants) : {}
     const goals = Object.keys(r).filter(k => /^goal\d+$/u.test(k) && r[k].trim()).sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)))
       .map(k => ({main: r[k], variants: variants[k] ?? []}))
-    return {id: r.id, kind: r.kind, context: r.context, input: r.input, goals}
+    // annotation (training exports, goalscore-rows.mjs): full | partial; the gold has none (adjudicated as a whole)
+    return {id: r.id, kind: r.kind, context: r.context, input: r.input, goals, ...(r.annotation ? {annotation: r.annotation} : {})}
   }).filter(r => r.goals.length)
 }
 

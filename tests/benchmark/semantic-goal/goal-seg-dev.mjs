@@ -4,6 +4,9 @@
 //        judged training rows whose goals were written by another writer than the rules (Codex, the local Qwen with
 //        complete=1), from webmeet-dataset/semantic-goal/train/{oasst2,wildchat,gsm8k}; split by hash into two halves:
 //        <out>/dev-a.csv (analysis, rule development) and <out>/dev-b.csv (check); columns as the gold (gold-metrics.mjs)
+//        and `annotation` (full | partial, as goalscore-rows.mjs). Since 2026-12-11 (evaluation audit D2) a goal is
+//        taken only when lib/train-filter.mjs usableGoals allows it (before: every goal column of a row with
+//        accepted_by); the counts of goals left out are printed
 //   node tests/benchmark/semantic-goal/goal-seg-dev.mjs score <dev.csv> <baseline.jsonl> [--json out]
 //        the gold metrics (segmentation, act type, ...) of a rules reading against the accepted goals of the dev rows
 //   node tests/benchmark/semantic-goal/goal-seg-dev.mjs classify <dev.csv> <baseline.jsonl> [--show 3] [--out errors.jsonl]
@@ -17,7 +20,8 @@ import {SG_ROOT} from '../../../lib/dataset-paths.mjs'
 import {describe, flexSame, loadGold, score} from './gold-metrics.mjs'
 import {goldKeys, kindOf} from './gold-set.mjs'
 import {rowKey} from './sample.mjs'
-import {parseGoalCircuit, valuesOf} from '../../../lib/semantic-goal.mjs'
+import {parseGoalCircuit, validateGoals, valuesOf} from '../../../lib/semantic-goal.mjs'
+import {dsVerdicts, filtered, goalColumns, sopHash, usableGoals} from '../../../lib/train-filter.mjs'
 
 const args = process.argv.slice(2), named = {}, files = []
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) named[args[i].slice(2)] = args[++i]; else files.push(args[i]) }
@@ -26,7 +30,7 @@ const jsonl = f => readFileSync(resolve(f), 'utf8').split('\n').filter(Boolean).
 const csvFiles = dir => readdirSync(dir).sort().flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? csvFiles(p) : f.endsWith('.csv') ? [p] : [] })
 
 function select(out) {
-  const skip = goldKeys(), rows = [], seen = new Set()
+  const skip = goldKeys(), rows = [], seen = new Set(), dropped = {rows: 0, goals: 0, blocked: 0, rejected: 0}
   for (const source of ['oasst2', 'wildchat', 'gsm8k']) for (const file of csvFiles(join(SG_ROOT, 'train', source))) {
     const [header, ...body] = readCsv(readFileSync(file, 'utf8'))
     for (const cells of body) {
@@ -37,21 +41,32 @@ function select(out) {
       const key = rowKey(r.context, r.input)
       if (skip.has(key) || seen.has(key)) continue
       seen.add(key)
-      let typed = {}; try { typed = r.typed ? JSON.parse(r.typed) : {} } catch {}
-      const goals = Object.keys(r).filter(k => /^goal\d+$/u.test(k) && r[k].trim()).sort((a, b) => Number(a.slice(4)) - Number(b.slice(4))).map(k => typed[k] ?? r[k])
-      if (!goals.length) continue
+      const use = usableGoals(r), all = goalColumns(r), v = dsVerdicts(r)
+      const goals = all.filter(g => use.cols.has(g.col)).map(g => g.sop)
+      const blocked = all.filter(g => !use.cols.has(g.col))
+      const rejected = blocked.filter(g => v[g.col]?.verdict === 'rejected' && v[g.col]?.sop === sopHash(g.sop)).length
+      if (!goals.length) { dropped.rows++; dropped.goals += all.length; dropped.blocked += blocked.length; dropped.rejected += rejected; continue }
+      let missing = 1
+      try { missing = validateGoals({context: r.context ?? '', input: r.input, goals}).coverage.missing } catch {}
+      const annotation = use.judged && use.all && filtered(r) && missing === 0 ? 'full' : 'partial'
       const id = createHash('sha256').update(key).digest('hex').slice(0, 12)
-      rows.push({id, kind: kindOf(r.context, r.input), source, source_id: r.source_id, origin: writer, context: r.context, input: r.input, goals})
+      rows.push({id, kind: kindOf(r.context, r.input), source, source_id: r.source_id, origin: writer, context: r.context, input: r.input, goals, annotation, all: all.length, blocked: blocked.length, rejected})
     }
   }
   mkdirSync(out, {recursive: true})
   const width = Math.max(...rows.map(r => r.goals.length))
-  const header = ['id', 'kind', 'source', 'source_id', 'origin', 'context', 'input', ...Array.from({length: width}, (_, i) => `goal${i + 1}`), 'variants']
+  const header = ['id', 'kind', 'source', 'source_id', 'origin', 'context', 'input', ...Array.from({length: width}, (_, i) => `goal${i + 1}`), 'variants', 'annotation']
+  const counts = {}
   for (const [name, part] of [['dev-a', rows.filter(r => parseInt(r.id[0], 16) < 8)], ['dev-b', rows.filter(r => parseInt(r.id[0], 16) >= 8)]]) {
-    writeFileSync(join(out, name + '.csv'), writeCsv(header, part.map(r => [r.id, r.kind, r.source, r.source_id, r.origin, r.context, r.input, ...Array.from({length: width}, (_, i) => r.goals[i] ?? ''), ''])))
+    writeFileSync(join(out, name + '.csv'), writeCsv(header, part.map(r => [r.id, r.kind, r.source, r.source_id, r.origin, r.context, r.input, ...Array.from({length: width}, (_, i) => r.goals[i] ?? ''), '', r.annotation])))
+    counts[name] = {rows: part.length, goalsInRows: part.reduce((n, r) => n + r.all, 0), goalsKept: part.reduce((n, r) => n + r.goals.length, 0),
+      blocked: part.reduce((n, r) => n + r.blocked, 0), rejected: part.reduce((n, r) => n + r.rejected, 0),
+      full: part.filter(r => r.annotation === 'full').length, partial: part.filter(r => r.annotation === 'partial').length}
     writeFileSync(join(out, name + '.rows.jsonl'), part.map(r => JSON.stringify({context: r.context, input: r.input})).join('\n') + '\n')
     console.log(`${name}: ${part.length} rows, ${part.reduce((n, r) => n + r.goals.length, 0)} goals; ` + Object.entries(Object.groupBy(part, r => r.kind)).map(([k, v]) => `${k} ${v.length}`).join(', '))
   }
+  writeFileSync(join(out, 'select.stats.json'), JSON.stringify({...counts, rowsWithNoUsableGoal: dropped}, null, 1) + '\n')
+  console.log('usableGoals: ' + JSON.stringify({...counts, rowsWithNoUsableGoal: dropped}))
 }
 
 const predsOf = file => { const m = new Map(); for (const r of jsonl(file)) m.set(rowKey(r.context ?? '', r.input), r.goals ?? []); return m }

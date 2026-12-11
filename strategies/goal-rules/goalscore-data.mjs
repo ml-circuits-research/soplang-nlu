@@ -4,6 +4,12 @@
 //   then, for each segmentation decision of the input, once more with only that decision flipped. The row's score is
 //   2 x (goals matched to the accepted goals by head word and act family, as gold-metrics.mjs) - predicted - accepted.
 //   The label is the choice with the higher score; a flip that changes nothing is no label.
+//   Partial labels (2026-12-11, evaluation audit D1): a row's goals are the complete list only when the row is marked
+//   annotation=full (goalscore-rows.mjs: every goal judged and usable, and they hold every content word of the input).
+//   On a partial row (and a row with no mark) a predicted goal that matches no accepted goal counts against the reading
+//   only when it touches what the accepted goals hold (a value word in common: a wrong split or an extra piece of a
+//   labelled goal); a predicted goal over words no accepted goal holds lies on an unannotated span, and its absence from
+//   the labels is no evidence (masked: neither a negative nor a positive). Missing accepted goals count as before.
 //   Type: each type decision of the input whose head word is the head word of an accepted goal; the label is that
 //   goal's type when it is among the allowed types (query and task, and the flexible pairs of gold-metrics.mjs, count as
 //   the rules' own type: no change is learned between two right readings).
@@ -12,7 +18,7 @@
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {createGoalSession, readerMessagesOf} from '../../lib/goal-session.mjs'
-import {describe, flexSame, loadGold, match} from '../../tests/benchmark/semantic-goal/gold-metrics.mjs'
+import {describe, flexSame, labelScore, loadGold} from '../../tests/benchmark/semantic-goal/gold-metrics.mjs'
 import {parseGoalCircuit} from '../../lib/semantic-goal.mjs'
 import {stackOn} from './switches.mjs'
 import {goalRules} from './index.mjs'
@@ -49,13 +55,15 @@ async function readRow(row) {
 }
 const sameType = (a, b) => a === b || ['query', 'task'].includes(a) && ['query', 'task'].includes(b) || flexSame(a, b)
 
-const gold = loadGold(resolve(rowsFile)), lines = [], stats = {rows: 0, read: 0, errors: 0, seg: 0, segLabelled: 0, segFlipBetter: 0, type: 0, typeLabelled: 0, typeChange: 0}
+const gold = loadGold(resolve(rowsFile)), lines = [], stats = {rows: 0, read: 0, errors: 0, seg: 0, segLabelled: 0, segFlipBetter: 0, type: 0, typeLabelled: 0, typeChange: 0, fullRows: 0, partialRows: 0, maskedSpurious: 0}
 const t0 = Date.now()
 for (const [k, row] of gold.entries()) {
   if (k % parts !== part) continue
   stats.rows++
   const g = row.goals.map(x => ({alts: [x.main, ...x.variants].map(describe).filter(Boolean)})).filter(x => x.alts.length)
-  const scoreOf = sops => { const p = sops.map(describe); return 2 * match(g, p).length - p.length - g.length }
+  const full = row.annotation === 'full'
+  if (full) stats.fullRows++; else stats.partialRows++
+  const scoreOf = sops => { const x = labelScore(row, sops); stats.maskedSpurious += x.masked; return x.score }
   let base
   setFlip(null)
   try { base = await readRow(row) } catch { stats.errors++; continue }
