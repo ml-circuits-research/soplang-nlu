@@ -29,3 +29,14 @@ test("bindPronoun: a candidate with no reasons excluded as a cycle does not cras
   assert.ok(goals.length > 0)
   assert.ok(goals.some(g => /concept="general"/u.test(g.sop)))
 })
+
+test("bindPronoun: 'he' with only a thing before it (the person filter writes its reasons)", async () => {
+  const syn = new Map([["The box fell.", `@x0 syntax.nominal dependent="The" head="box"\n@x1 syntax.clause form=declarative verb="fell" subject=$x0`],
+    ["Then he left.", `@x0 syntax.nominal head="he"\n@x1 syntax.clause form=declarative modifier="Then" verb="left" subject=$x0`]])
+  const reader = {async propose(t) { return {candidates: [{sop: syn.get(t)}], error: null} }, async close() {}}
+  const session = await createGoalSession({strategy: goalRules, reader})
+  await session.send({role: "request", text: "The box fell."})
+  const {goals, error} = await session.send({role: "request", text: "Then he left."})
+  assert.equal(error ?? null, null)
+  assert.ok(goals.some(g => /concept="leave"/u.test(g.sop)))
+})

@@ -334,7 +334,7 @@ function bindPronoun(memory, ref) {
     for (const c of candidates) {
       if (c.level === EXCLUDED || c.person) continue
       const isDoer = doer(c.value)
-      (c.reasons ??= []).push(isDoer ? 'no sign of a person (a doer)' : 'no sign of a person, not a doer')
+      ;(c.reasons ??= []).push(isDoer ? 'no sign of a person (a doer)' : 'no sign of a person, not a doer')
       if (isDoer && persons && !(c.sign === 'thing' && nounPart('thingdemote'))) c.weight -= NO_PERSON
       else c.level = Math.max(c.level ?? 0, isDoer ? DEMOTED : WEAK)
     }

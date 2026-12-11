@@ -140,6 +140,14 @@ if (mode === 'corpus') {
       const earlier = pm.chain === null ? [] : g.mentions.filter(m => m.chain === pm.chain && m.s < pm.s && m.e <= pm.s)
       if (!earlier.length) { emit(g.src, g.doc, ex, [outIndex]); continue }
       const gold = ex.options.map((o, i) => {
+        // a group ("Mira and Theo"): right when the smallest mention holding all its members is of the chain
+        if (o.group && o.groupAt?.length) {
+          const cs = o.groupAt.map(([p, q]) => charAt(memory, offs, p, q))
+          if (cs.some(c => c === null)) return -1
+          const lo = Math.min(...cs), hi = Math.max(...cs)
+          const m = g.mentions.filter(m => m.s <= lo && hi < m.e).sort((a, b) => (a.e - a.s) - (b.e - b.s))[0]
+          return m && m.chain === pm.chain && m.s < pm.s ? i : -1
+        }
         const c = optAt(o)
         if (c === null) return -1
         const m = smallest(g.mentions, c)
