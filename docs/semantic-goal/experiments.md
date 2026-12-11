@@ -119,19 +119,22 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
   Measures in order: held-out accuracy by text; `gold-metrics.mjs` references; paired 2026-12-08 draw (seed 126595970,
   `judge-devin`, judge rules ce7ef15a1c83, copy of store-v1, only changed goals judged); one fresh draw; then `lost`
   switches on top.
-- **Done so far:** code (switch off by default), corpus windows built (GUM 807, LitBank 2,440, GAP 2,453 texts),
-  brainVSS syntax read of the windows and the semantic-goal decisions started 2026-12-10 20:04.
-  Data: `local-data/soplang-nlu/goal-rules/refscore/` (`corpus/`, `read.sh`, `collect-sg.sh`).
-- **External failure cases** (nlu-demo, read only; regression suite `tests/benchmark/semantic-goal/external-fails/`,
-  evaluation only): two general rule fixes behind their own switches, off until measured: `strandedask` ("What is it a
-  school of?": the question word a stranded linking word points back to is asked there; the Zen case now gives
-  `query concept="school" theme="Zen" possessor=asked`, "it" bound to Zen across turns) and `pronounword` (a pronoun
-  with no possessive form before a head, "what us state", or joined with no linking word, "mercy mercy me", is a word,
-  not the user). Suite 0 → 5 of 48 cases pass with both (captured syntax).
-- **Checks so far:** gold with every new switch off unchanged (references 53.3%). sg decisions: 983 rows with refs,
-  791 labelled (`sg.jsonl`); a first model on them alone: held-out 45.3 → 57.3% of 75 decisions (too few to trust).
-- **Remains:** corpus syntax read (about 2.5 h from 20:04), corpus decisions (`refscore-data.mjs corpus`), training,
-  gold, paired judged run, fresh draw, `lost` switches on top.
+- **Done so far (2026-12-11):** code (switch off by default); corpus windows (GUM 807, LitBank 2,440, GAP 2,453
+  texts) read with brainVSS; decisions collected (corpus about 11.6k labelled, semantic-goal train 1,626 lines with
+  weak rows). Data: `local-data/soplang-nlu/goal-rules/refscore/`. Labelling fixes on the way: head-word matching (not
+  phrase start), an earlier bound pronoun counts as its antecedent, a group is right when the smallest mention holding
+  all its members is of the chain, and (m4) no "outside the text" label when the chain was said before the window.
+- **Held-out (buckets 7-9, m3):** all 56.9 → 59.9% (margin 0.1: 60.2); GUM 40.7 → 47.8; LitBank 66.5 → 68.8; GAP
+  43.1 → 46.1; semantic-goal 48.6 → 49.8 (margin 0.2: 51.4). About 16% of decisions have no right option at all.
+- **Gold (m2):** references 53.3 → 53.7%, frame F1 58.9 → 59.4.
+- **External failure cases** (nlu-demo, read only; suite `tests/benchmark/semantic-goal/external-fails/`, evaluation
+  only). Rule fixes behind their own switches, off until measured: `strandedask` ("What is it a school of?" → Zen),
+  `pronounword` (object-case pronoun before a head, "what us state", is a word, not the user), `rootgap`,
+  `afterstatement` (a reply-less "what about it?" after a stated turn points to that statement). Suite: off 56/99
+  (controls 14/14), the four switches 60/99. Crash fix (mintaka-7ffb3a16, candidates without reasons) with a test.
+  The scorer m3 broke 5 cases (controls "they" → outside): the "outside" label was learned from windows cutting off
+  the antecedent; fixed in the labels for m4.
+- **Remains:** m4 check on the suite, gold, paired judged run, fresh draw, `lost` switches on top.
 
 ### 2026-12-09 — Lost words (switch group `lost`)
 

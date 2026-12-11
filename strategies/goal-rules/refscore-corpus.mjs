@@ -2,7 +2,8 @@
 // TRAINING folders only: webmeet-dataset/corpus-annotations/train/{gum,litbank,gap}; never corpus-annotations/eval.
 //   GUM (CC BY 4.0 annotations, CC BY / CC BY 2.5 texts) and LitBank (CC BY 4.0): documents cut into windows of up to
 //     4 consecutive sentences (at most 700 characters); each window is one text read by the rules. Mentions keep their
-//     chain; a chain's earlier mention inside the window is an antecedent, none inside the window means "outside the text".
+//     chain; a chain's earlier mention inside the window is an antecedent; a mention whose chain was said in an earlier
+//     window is marked `before` (its antecedent was cut off: no "outside the text" label is made from it).
 //   GAP (Apache-2.0): each snippet is one text, with its one pronoun and the two names (A, B) the source labels.
 //   WinoGrande is not used: its "_" is a blank, not a pronoun the reader meets, and the choice between its two
 //   candidates rests on knowledge of the nouns and verbs, which the scorer's features leave out by design.
@@ -34,6 +35,7 @@ for (const src of ['gum', 'litbank']) {
   for (const [doc, sents] of docs) {
     sents.sort((a, b) => a.sentence - b.sentence)
     let win = []
+    const seenChains = new Set()   // chains said in an earlier window of the document
     const flush = () => {
       if (!win.length) return
       let text = '', mentions = []
@@ -43,6 +45,8 @@ for (const src of ['gum', 'litbank']) {
         for (const m of s.mentions) if (m.chain !== undefined && m.chain !== null) mentions.push({s: m.start + off, e: m.end + off, chain: String(m.chain), text: m.text})
           else mentions.push({s: m.start + off, e: m.end + off, chain: null, text: m.text})
       }
+      for (const m of mentions) if (m.chain !== null && seenChains.has(m.chain)) m.before = true
+      for (const m of mentions) if (m.chain !== null) seenChains.add(m.chain)
       const id = src + ':' + doc + ':' + win[0].sentence
       rows.push({context: '', input: text}); gold.push({id, src, doc, text, mentions})
       bump(src + ' windows'); win = []

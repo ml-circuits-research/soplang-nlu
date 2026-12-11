@@ -95,6 +95,8 @@ export function refOptions(memory, ref, candidates) {
     if (c.sign) add('sign', c.sign)
     add('chain', !!c.chain)
     add('kind', n?.kind ?? (m.group ? 'group' : '?'))
+    // a group: whether every member is a name or a person ("Mira and Theo"), or a mix of things
+    if (m.group) add('gmembers', m.group.every(v => v.node?.names?.length || v.atom === 'user' || v.atom === 'assistant') ? 'names' : m.group.every(v => v.node?.personEvidence || v.node?.personLike) ? 'persons' : 'mixed')
     if (n?.kind === 'ref') add('cword', (n.word ?? '?').toLowerCase())
     if (n?.kind === 'thing') {
       add('name', n.names.length > 0)

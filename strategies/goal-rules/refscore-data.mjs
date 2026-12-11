@@ -138,6 +138,9 @@ if (mode === 'corpus') {
       const outIndex = ex.options.length - 1
       if (!pm) { if (g.src === 'gum') emit(g.src, g.doc, ex, [outIndex]); else bump('litbank pronoun not a mention'); continue }
       const earlier = pm.chain === null ? [] : g.mentions.filter(m => m.chain === pm.chain && m.s < pm.s && m.e <= pm.s)
+      // no earlier mention in the window: "outside the text", unless the chain was said before the window (cut off by
+      // the window, not outside a real conversation's text: no row)
+      if (!earlier.length && pm.before) { bump('antecedent before the window'); continue }
       if (!earlier.length) { emit(g.src, g.doc, ex, [outIndex]); continue }
       const gold = ex.options.map((o, i) => {
         // a group ("Mira and Theo"): right when the smallest mention holding all its members is of the chain
