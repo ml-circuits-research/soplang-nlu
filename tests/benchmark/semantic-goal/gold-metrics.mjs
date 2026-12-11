@@ -95,7 +95,7 @@ function ownWires(p) {
 export function describe(sop) {
   const p = parse(sop)
   if (!p) return null
-  const g = p.wires[0], own = ownWires(p), triples = [], nuances = [], refs = [], inferred = [], said = new Set(), concepts = new Set()
+  const g = p.wires[0], own = ownWires(p), triples = [], nuances = [], refs = [], fillers = [], inferred = [], said = new Set(), concepts = new Set()
   for (const w of own) {
     const h = headOf(w, p.byId), inf = new Set(vals(w, 'inferred'))
     for (const c of vals(w, 'concept')) concepts.add(low(unq(c)))
@@ -105,6 +105,7 @@ export function describe(sop) {
       if (FRAME_KEYS.has(k)) {
         triples.push(t)
         const target = r.startsWith('$') ? p.byId.get(r.slice(1)) : null
+        fillers.push({slot: `${h}\u0001${k}`, identity: target ? identityOf(target, p.byId) : v})
         if (target && kindOf(target.type) === 'query') refs.push({slot: `${h}\u0001${k}`, value: v, triple: t, identity: identityOf(target, p.byId)})
       }
       if (NUANCES.includes(k)) nuances.push(`${h}\u0001${k}\u0001${r}`)
@@ -114,7 +115,7 @@ export function describe(sop) {
   const links = [...g.slots].filter(([k, r]) => LINKS.has(k) && r.startsWith('$')).map(([k, r]) => k + ':' + headOf(p.byId.get(r.slice(1)), p.byId)).sort()
   let core = null; try { core = goalCore(sop) } catch {}
   const type = kindOf(g.type)
-  return {sop, type, family: FAMILY[type] ?? type, head: headOf(g, p.byId), triples, nuances, refs, inferred, said, concepts, links, core,
+  return {sop, type, family: FAMILY[type] ?? type, head: headOf(g, p.byId), triples, nuances, refs, fillers, inferred, said, concepts, links, core,
     cores: core ? new Set([core, ...(FAMILY[type] === 'request' && ['query', 'task'].includes(type) ? [core.replace(/^(@w1 )semantic-goal\.(query|task)/u, (a, b, t) => b + 'semantic-goal.' + (t === 'query' ? 'task' : 'query'))] : [])]) : new Set()}
 }
 const types = g => new Set(g.alts.flatMap(a => ['query', 'task'].includes(a.type) ? ['query', 'task'] : [a.type]))
@@ -259,7 +260,7 @@ function scoreTurn(row, predSops, t) {
       t.nuance[k].tp += inter(pn, gn); t.nuance[k].pred += pn.length; t.nuance[k].gold += gn.length
     }
     const predBySlot = new Map(); for (const tr of p.triples) { const [h, k, v] = tr.split('\u0001'); const s = h + '\u0001' + k; if (!predBySlot.has(s)) predBySlot.set(s, []); predBySlot.get(s).push(v) }
-    const predIds = new Map(); for (const r of p.refs) { if (!predIds.has(r.slot)) predIds.set(r.slot, []); predIds.get(r.slot).push(r.identity) }
+    const predIds = new Map(); for (const r of p.fillers) { if (!predIds.has(r.slot)) predIds.set(r.slot, []); predIds.get(r.slot).push(r.identity) }
     for (const r of best.refs) {
       const fill = predBySlot.get(r.slot) ?? [], ok = fill.includes(r.value), across = r.value.startsWith('unresolved') || !inputWords.has(r.value.split(/[_:]/u).pop())
       t.refTotal++; t.refAllTotal++; if (ok) t.refOk++
