@@ -26,6 +26,8 @@
     "./schema": "./lib/schema.mjs"
   },
   "scripts": {
+    "models:freeze": "python3 tools/release-readers.py",
+    "models:check": "node tools/check-readers.mjs",
     "test": "node --test tests/*.test.mjs",
     "lexicon:sync": "node tools/lexicon-sync.mjs",
     "lexicon:check": "node tools/lexicon-sync.mjs --check",

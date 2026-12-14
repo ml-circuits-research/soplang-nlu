@@ -73,16 +73,14 @@ Details: [Run a formalizer](docs/guides/run-a-formalizer.md) and [Library API](d
 
 ### Trained models (where a reader finds them)
 
-The trained readers load their model, and the semantic-goal rules their lexicon, from the local data folder outside
-git: `SOP_NLU_LOCAL_DATA`, by default `../local-data/soplang-nlu` beside this checkout (`lib/local-paths.mjs`). Run
-outputs go to `SOP_NLU_RUNS` (default `../runs/soplang-nlu/eval-results`); their light record (README, reports,
-results) is in [docs/results/](docs/results/README.md). How to install the models and the lexicon on another machine:
-[Installed models and lexicon](docs/models/README.md).
+A fresh checkout includes versioned native ZIPs in `models/release/`, outside the Pages tree. Run
+`npm run models:check` with Python 3, NumPy and PyTorch to verify the hashes and both syntax readers.
+Only the selected inference files are included. [Packaging and overrides](docs/models/README.md).
 
 | Reader | Default model folder | Environment variable | What it is |
 | --- | --- | --- | --- |
-| brainVSS | `$SOP_NLU_LOCAL_DATA/brainvss/model/current` (link to `v24-ka-c24-slim`, 49 MB, with `first-reading.json` and `first-reading-ens.json`) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | c24: c23's recipe plus 28,627 targeted real-text rows; the syntacticSegmenter as word-role channel; selector fitted on dev texts |
-| rVSS | `$SOP_NLU_LOCAL_DATA/rvss/model/current` (link to `vsa2k2hmm-d22seg-e1`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` (`~/nlp-venv/bin/python`) | d22seg: reads with the syntacticSegmenter's per-word hints |
+| brainVSS | `models/release/brainvss.zip` (`v24-ka-c24-slim`, 49 MB, with `first-reading.json` and `first-reading-ens.json`) | `SOP_NLU_BRAINVSS_MODEL`; Python with PyTorch: `SOP_NLU_BRAINVSS_PYTHON` (on this machine `~/nlp-venv/bin/python`, found by default) | c24: c23's recipe plus 28,627 targeted real-text rows; the syntacticSegmenter as word-role channel; selector fitted on dev texts |
+| rVSS | `models/release/rvss.zip` (`vsa2k2hmm-d22seg-e1`) | `SOP_NLU_RVSS_MODEL`, `SOP_NLU_RVSS_PYTHON` (`~/nlp-venv/bin/python`) | d22seg: reads with the syntacticSegmenter's per-word hints |
 | combVSS | `$SOP_NLU_LOCAL_DATA/brainvss/model/combvss-current` (link to `v20-ka-c23-slim`, 48 MB, with its chooser `first-reading-ens.json`) and the rVSS folder | `SOP_NLU_COMBVSS_MODEL`, else the variables of both | c23 inside combVSS: c24 there tied on normal text and lost NLU |
 | spaCy | `~/models/sop-nlu-trf` (the transformer parser) | `SOP_NLU_SYNTAX_PYTHON`, `SOP_NLU_SYNTAX_MODEL` | `en_core_web_trf` 3.8 |
 

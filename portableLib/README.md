@@ -4,7 +4,7 @@ The portable ES module runs the installed brainVSS c24 reader, rVSS VSA reader a
 
 ## Build
 
-Use Node.js 22.15 or later. The build reads the installed English lexicon and checkpoints from `SOP_NLU_LOCAL_DATA` or the workspace's `local-data/soplang-nlu`. Checkpoint conversion uses a local Python environment with PyTorch and NumPy. Set `SOP_PORTABLE_PYTHON` to select it.
+Use Node.js 22.15 or later. The build uses the Git release archives. Installed lexicon and goal data take precedence when present. Checkpoint conversion uses a local Python environment with PyTorch and NumPy. Set `SOP_PORTABLE_PYTHON` to select it.
 
 ```sh
 npm ci --prefix portableLib

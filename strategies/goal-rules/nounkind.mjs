@@ -18,7 +18,7 @@ import {homedir} from 'node:os'
 import {dirname, join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
-import {LOCAL_DATA} from '../../lib/local-paths.mjs'
+import {sharedPath, releasePath} from '../../lib/release.mjs'
 import {readerInput} from '../../lib/syntax.mjs'
 import {stackOn} from './switches.mjs'
 
@@ -38,12 +38,12 @@ export const nounKindOn = () => process.env.SOP_GOAL_NOUNKIND !== 'off'
 export const DEFAULT_PARTS = 'add,drop,it'
 export const nounPart = part => (process.env.SOP_GOAL_NOUNKIND_PARTS ?? DEFAULT_PARTS).split(',').includes(part)
 const HERE = dirname(fileURLToPath(import.meta.url))
-const HEAD = () => process.env.SOP_GOAL_NOUNKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/nounkind/n1/nounkind.pt')
+const HEAD = () => process.env.SOP_GOAL_NOUNKIND_HEAD ?? sharedPath('syntactic-segmenter/nounkind/n1/nounkind.pt')
 // The time and physical classes (2026-12-08, rules stack switch `timekind`): a second small output of the same process
 // (nounkind.py --time), p(time) and p(physical) per word. Fixed thresholds, not fitted on the benchmark.
-const TIME_HEAD = () => process.env.SOP_GOAL_TIMEKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/timekind/t1/timekind.pt')
+const TIME_HEAD = () => process.env.SOP_GOAL_TIMEKIND_HEAD ?? sharedPath('syntactic-segmenter/timekind/t1/timekind.pt')
 export const TIME_MIN = 0.8, PHYSICAL_MIN = 0.7
-const TRUNK = () => process.env.SOP_GOAL_NOUNKIND_TRUNK ?? join(LOCAL_DATA, 'brainvss/model/combvss-current')
+const TRUNK = () => process.env.SOP_GOAL_NOUNKIND_TRUNK ?? releasePath('brainvss')
 const python = () => process.env.SOP_NLU_BRAINVSS_PYTHON ?? (existsSync(join(homedir(), 'nlp-venv/bin/python')) ? join(homedir(), 'nlp-venv/bin/python') : 'python3')
 
 let worker = null

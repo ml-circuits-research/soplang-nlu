@@ -30,7 +30,7 @@
 //                             margins.seg, else 0.5); SOP_GOAL_TYPEMARGIN, SOP_GOAL_INNERMARGIN: see typeDecide
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {LOCAL_DATA} from '../../lib/local-paths.mjs'
+import {sharedPath} from '../../lib/release.mjs'
 import {one, tables, usageOf, wordRows} from '../../lib/goal-words.mjs'
 import {stackOn} from './switches.mjs'
 
@@ -95,7 +95,7 @@ export function nodeFeatures(n) {
 let model
 function loadModel() {
   if (model !== undefined) return model
-  const file = process.env.SOP_GOAL_GOALSCORE_MODEL ?? join(LOCAL_DATA, 'goal-rules/goalscore/model.json')
+  const file = process.env.SOP_GOAL_GOALSCORE_MODEL ?? sharedPath('goal-rules/goalscore/model.json')
   model = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
   if (!model && (stackOn('goalsplit') || stackOn('goaltype'))) console.error('goalscore: no model at ' + file + '; the rules choose')
   return model

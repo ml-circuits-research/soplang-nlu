@@ -19,7 +19,7 @@
 //   SOP_GOAL_LINKSCORE_LOG=on  keep each decision's features in memory.linkExamples (for linkscore-data.mjs)
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {LOCAL_DATA} from '../../lib/local-paths.mjs'
+import {sharedPath} from '../../lib/release.mjs'
 import {stackOn} from './switches.mjs'
 
 const lower = text => (text ?? '').toLowerCase()
@@ -74,7 +74,7 @@ export function linkFeatures(ctx, w, site = {}, facts = {}) {
 let model
 function loadModel() {
   if (model !== undefined) return model
-  const file = process.env.SOP_GOAL_LINKSCORE_MODEL ?? join(LOCAL_DATA, 'goal-rules/linkscore/model.json')
+  const file = process.env.SOP_GOAL_LINKSCORE_MODEL ?? sharedPath('goal-rules/linkscore/model.json')
   model = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
   if (!model) console.error('linkscore: no model at ' + file + '; the first candidate is kept')
   return model

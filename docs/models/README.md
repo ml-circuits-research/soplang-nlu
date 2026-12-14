@@ -4,58 +4,35 @@
 
 This page: which trained models and which lexicon the readers use, where they are installed, and how to install them on another machine. Kind: How-to guide.
 
-Nothing on this page is in git. The readers find their resources in the local data folder,
-`SOP_NLU_LOCAL_DATA` (default `../local-data/soplang-nlu` beside the checkout; `lib/local-paths.mjs`).
+## Reproduce the selected readers
 
-## What is installed
+Run `npm run models:check` with Node 22, Python 3, NumPy and PyTorch. The command verifies SHA-256 digests,
+uses an empty local data folder and reads through the public API. The archives in `models/release` are native
+Python checkpoints for trusted use. The browser build converts them into its separate typed-array ZIPs
+(`npm ci --prefix portableLib && npm run build --prefix portableLib`). Only the browser files belong on Pages.
 
-| Resource | Where (in `SOP_NLU_LOCAL_DATA`) |
+| Archive | Inference assets |
 | --- | --- |
-| brainVSS model | `brainvss/model/current`, a link to the model folder (`v24-ka-c24-slim` since 2026-12-07: `model.pt`, `manifest.json`, `result.json`, the first-reading selector `first-reading.json`, the chooser `first-reading-ens.json`; 49 MB) |
-| combVSS model | `brainvss/model/combvss-current`, a link (`v20-ka-c23-slim`, 48 MB) and the rVSS model below |
-| rVSS model | `rvss/model/current`, a link (`vsa2k2hmm-d22seg-e1`: `model.pt`, `reading.json`, `log.json`; 28 MB) |
-| lexicon | `lexicon/`: the English word tables (`en.goal/`, `en.valency/`, `en.forms/`), a generated copy of `webmeet-dataset/lexicon/` |
+| rvss.zip | vsa2k2hmm-d22seg-e1 and beam settings |
+| brainvss.zip | v24-ka-c24-slim and the two selectors |
+| shared.zip | Synced lexicon with provenance, three goal scorers and noun/time heads. The heads share c24's segmenter. |
 
-An environment variable overrides each model folder: `SOP_NLU_BRAINVSS_MODEL`, `SOP_NLU_COMBVSS_MODEL`,
-`SOP_NLU_RVSS_MODEL` ([the main README](../../README.md#trained-models-where-a-reader-finds-them)). The station
-models that brainVSS and rVSS read are in git (`models/stations/`). spaCy's parser is installed apart
-(`~/models/sop-nlu-trf`).
+The station model remains in `models/stations`. At first use the loader verifies each archive and extracts it
+into a directory named by its digest under `$XDG_CACHE_HOME/soplang-nlu` (default `~/.cache/soplang-nlu`).
+Removing the cache permits a clean reinstall. `SOP_NLU_PYTHON` selects the Python used for extraction.
+Reader-specific Python and model directory overrides remain available in [the README](../../README.md#trained-models-where-a-reader-finds-them).
+Local lexicon and goal files still override shared defaults. Optional research heads and combVSS's preferred
+c23 checkpoint remain separate. Without c23, combVSS uses the installed brainVSS as before.
 
-## The lexicon
+## Freeze a milestone
 
-The word tables are curated in the dataset, `webmeet-dataset/lexicon/` (the source of truth). The library never reads
-the dataset for them: `npm run lexicon:sync` copies the `.sop` files and the licence into `SOP_NLU_LOCAL_DATA/lexicon/`
-and writes `GENERATED.md` (do not edit) and `manifest.json` (the dataset commit and a checksum per file).
-`lib/lexicon.mjs` reads only that copy; when it is missing, the library stops with a message that names the command.
-
-- After a change of the tables in the dataset, run `npm run lexicon:sync` again.
-- `tests/lexicon.test.mjs` fails when the installed copy differs from the dataset (and is skipped, with the reason,
-  when either is missing). It also reports the frequent words of the dataset's texts that no table knows; that list
-  is information, not a failure.
-- The model export step (`workflows/jobs/brainvss-export-slim.md`) runs the sync too, so a newly installed model
-  always comes with the current lexicon.
-
-## Install on another machine
-
-1. Clone soplang-nlu and webmeet-dataset side by side.
-2. Copy the model folders the links point to, then make the links again:
-
-```bash
-SRC=user@host:work/sopworlds/local-data/soplang-nlu
-DST=../local-data/soplang-nlu   # or $SOP_NLU_LOCAL_DATA
-mkdir -p $DST/brainvss/model $DST/rvss/model
-rsync -a $SRC/brainvss/model/v24-ka-c24-slim \
-  $SRC/brainvss/model/v20-ka-c23-slim $DST/brainvss/model/
-rsync -a $SRC/rvss/model/vsa2k2hmm-d22seg-e1 $DST/rvss/model/
-ln -sfn v24-ka-c24-slim $DST/brainvss/model/current
-ln -sfn v20-ka-c23-slim $DST/brainvss/model/combvss-current
-ln -sfn vsa2k2hmm-d22seg-e1 $DST/rvss/model/current
-```
-
-3. Install the lexicon from the dataset: `npm run lexicon:sync`. Without the dataset, copy the folder
-   `lexicon/` of an installed machine instead (it carries its `manifest.json`).
-4. Python with PyTorch for brainVSS and rVSS (`SOP_NLU_BRAINVSS_PYTHON`, `SOP_NLU_RVSS_PYTHON`).
-5. Check: `npm test` (the lexicon test compares the copy with the dataset).
+1. Select trained folders through `SOP_NLU_RVSS_MODEL` and `SOP_NLU_BRAINVSS_MODEL` or the training workspace's
+   `rvss/model/current` and `brainvss/model/current` under `SOP_NLU_LOCAL_DATA`. Sync the lexicon with
+   `npm run lexicon:sync`. The selected goal scorers and noun/time heads must also be installed there.
+2. Run `npm run models:freeze`. Review `versions.json` and `SHA256SUMS`. Test with `npm run models:check`
+   and the portable build and parity suite with an empty `SOP_NLU_LOCAL_DATA`.
+3. Commit only the current snapshot. Git history keeps earlier versions. Keep training runs and intermediate
+   checkpoints outside Git. Publish the browser build separately at a demo release.
 
 ## Records of the models
 

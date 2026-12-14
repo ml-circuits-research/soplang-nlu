@@ -24,7 +24,7 @@
 //   SOP_GOAL_REFSCORE_LOG=on  keep each decision's options and features in memory.refExamples (for refscore-data.mjs)
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {LOCAL_DATA} from '../../lib/local-paths.mjs'
+import {sharedPath} from '../../lib/release.mjs'
 import {isLinkingWord} from '../../lib/semantic-goal.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
 import {resolved} from './decisions.mjs'
@@ -129,7 +129,7 @@ export function refOptions(memory, ref, candidates) {
 let model
 function loadModel() {
   if (model !== undefined) return model
-  const file = process.env.SOP_GOAL_REFSCORE_MODEL ?? join(LOCAL_DATA, 'goal-rules/refscore/model.json')
+  const file = process.env.SOP_GOAL_REFSCORE_MODEL ?? sharedPath('goal-rules/refscore/model.json')
   model = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
   if (!model) console.error('refscore: no model at ' + file + '; the rules decide')
   return model

@@ -6,6 +6,7 @@ import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises'
 import {dirname, join, relative, resolve} from 'node:path'
 import {build} from 'esbuild'
 import {zipEntry} from '../tools/portable-build/zip.mjs'
+import {releasePath, sharedPath} from '../lib/release.mjs'
 import {LOCAL_DATA, PACKAGE_ROOT} from '../lib/local-paths.mjs'
 
 const run = promisify(execFile)
@@ -25,7 +26,7 @@ for (const schema of ['core', 'syntax', 'semantic-goal']) {
   await addAsset(join(PACKAGE_ROOT, 'schemas', schema, 'schema.sop'), 'schema/' + schema)
 }
 for (const language of ['en.goal', 'en.forms', 'en.valency']) {
-  const folder = join(LOCAL_DATA, 'lexicon', language)
+  const folder = sharedPath('lexicon', language)
   const names = await readdir(folder)
   for (const name of names.filter(name => name.endsWith('.sop')).sort()) {
     await addAsset(join(folder, name), 'lexicon/' + language + '/' + name)
@@ -33,7 +34,7 @@ for (const language of ['en.goal', 'en.forms', 'en.valency']) {
 }
 for (const model of ['goalscore', 'linkscore', 'refscore']) {
   const env = process.env['SOP_GOAL_' + model.toUpperCase() + '_MODEL']
-  const bundled = join(LOCAL_DATA, 'goal-rules', model, 'model.json')
+  const bundled = sharedPath('goal-rules', model, 'model.json')
   await addAsset(env ?? bundled, 'model/' + model, !env)
 }
 
@@ -41,7 +42,7 @@ const stations = process.env.SOP_STATIONS || 'webmeet-2026-11-27'
 if (!/^[\w.-]+$/u.test(stations)) throw Error('SOP_STATIONS must name a bundled station model')
 await addAsset(join(PACKAGE_ROOT, 'models', 'stations', stations, 'model.json'), 'stations/' + stations)
 await addAsset(join(PACKAGE_ROOT, 'tools/portable-build/selector-permutation.json'), 'brainvss/selector-permutation')
-const brainPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? join(LOCAL_DATA, 'brainvss/model/current')
+const brainPath = process.env.SOP_NLU_BRAINVSS_MODEL ?? releasePath('brainvss')
 for (const filename of ['first-reading.json', 'first-reading-ens.json']) {
   await addAsset(join(brainPath, filename), 'brainvss/' + filename, true)
 }
@@ -88,7 +89,7 @@ export function resolveStationModel(name = DEFAULT_STATION_MODEL) {
   if (file === 'strategies/brainvss/index.mjs') {
     replace(/^import \{spawn, spawnSync\}[^\n]+\n(?:import [^\n]+\n){5}/mu,
       "import {asset} from 'portable:assets'\nimport {openWorker} from '../../portableLib/brainvss/worker.mjs'\n")
-    replace(/^import \{LOCAL_DATA\}[^\n]+$/mu, 'export {openWorker}')
+    replace(/^import \{releasePath\}[^\n]+$/mu, 'export {openWorker}')
     replace(/^const workerPath = [\s\S]*?(?=^export const SELECTOR_FEATURES)/mu, 'export const inputOf = readerInput\n\n')
     replace(/  const file = join\(modelPath, 'first-reading.json'\)\n  if \(!existsSync\(file\)\) return null\n  const json = JSON.parse\(readFileSync\(file, 'utf8'\)\)/u, `  const file = 'brainvss/first-reading.json'
   const source = asset(file)
@@ -126,7 +127,7 @@ export function readLexicon(...parts) {
     replace(/readFileSync\(new URL\('\.\.\/schemas\/([^/]+)\/schema\.sop', import\.meta\.url\), 'utf8'\)/u, "asset('schema/$1')")
   }
   if (/^strategies\/goal-rules\/(goalscore|linkscore|refscore)\.mjs$/u.test(file)) {
-    replace(/^import \{existsSync, readFileSync\} from 'node:fs'\nimport \{join\} from 'node:path'\nimport \{LOCAL_DATA\} from '[^']+'$/mu,
+    replace(/^import \{existsSync, readFileSync\} from 'node:fs'\nimport \{join\} from 'node:path'\nimport \{sharedPath\} from '[^']+'$/mu,
       "import {asset} from 'portable:assets'")
     const name = file.split('/').at(-1).slice(0, -4)
     replace(/  const file = process\.env\.SOP_GOAL_[A-Z]+_MODEL[^\n]*\n  model = existsSync\(file\) \? JSON\.parse\(readFileSync\(file, 'utf8'\)\) : null/u,
@@ -200,11 +201,11 @@ await writeFile(join(dist, 'soplang-nlu-assets.zip'), zipEntry('assets.json', JS
 if (!process.argv.includes('--bundle-only')) {
   const venv = join(homedir(), 'nlp-venv/bin/python')
   const python = process.env.SOP_PORTABLE_PYTHON ?? process.env.SOP_NLU_BRAINVSS_PYTHON ?? (existsSync(venv) ? venv : 'python3')
-  const env = {...process.env, SOP_NLU_BRAINVSS_PYTHON: python}
-  const rvssPath = process.env.SOP_NLU_RVSS_MODEL ?? join(LOCAL_DATA, 'rvss/model/current')
-  const goalTrunk = process.env.SOP_GOAL_NOUNKIND_TRUNK ?? join(LOCAL_DATA, 'brainvss/model/combvss-current')
-  const nounHead = process.env.SOP_GOAL_NOUNKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/nounkind/n1/nounkind.pt')
-  const timeHead = process.env.SOP_GOAL_TIMEKIND_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/timekind/t1/timekind.pt')
+  const env = {...process.env, SOP_NLU_BRAINVSS_PYTHON: python, SOP_NLU_BRAINVSS_MODEL: brainPath}
+  const rvssPath = process.env.SOP_NLU_RVSS_MODEL ?? releasePath('rvss')
+  const goalTrunk = process.env.SOP_GOAL_NOUNKIND_TRUNK ?? releasePath('brainvss')
+  const nounHead = process.env.SOP_GOAL_NOUNKIND_HEAD ?? sharedPath('syntactic-segmenter/nounkind/n1/nounkind.pt')
+  const timeHead = process.env.SOP_GOAL_TIMEKIND_HEAD ?? sharedPath('syntactic-segmenter/timekind/t1/timekind.pt')
   const goalArgs = ['noun=' + nounHead, 'time=' + timeHead]
   if (process.env.SOP_GOAL_ROLEHINT === 'on') {
     goalArgs.push('role=' + (process.env.SOP_GOAL_ROLEHINT_HEAD ?? join(LOCAL_DATA, 'syntactic-segmenter/rolehint/r1/rolehint.pt')))

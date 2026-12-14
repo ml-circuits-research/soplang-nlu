@@ -5,7 +5,7 @@
 // segmenter checkpoint folder relative to the model folder (docs/results/2026-12-06-reranker); "." when model.pt carries it. The remaining slots keep the historical greedy/one-nat beam order.
 // Without fitted weights, greedy is preferred and a valid beam circuit can recover a failure.
 //   options / environment:
-//     modelPath  SOP_NLU_BRAINVSS_MODEL   default $SOP_NLU_LOCAL_DATA/brainvss/model/current (a folder with model.pt)
+//     modelPath  SOP_NLU_BRAINVSS_MODEL   default models/release/brainvss.zip (a folder with model.pt)
 //     python     SOP_NLU_BRAINVSS_PYTHON  default python3 when it has torch, else ~/nlp-venv/bin/python
 //     device     SOP_NLU_BRAINVSS_DEVICE  cpu (the only one supported; the GPU is never used)
 //     readings   SOP_NLU_BRAINVSS_READINGS  1 to 3, best first; default 1
@@ -33,11 +33,11 @@ import {wordLabels} from '../syntactic-segmenter/labels.mjs'
 import {readerUnitKinds, unitGroups, unitWorker} from '../../lib/reader-units.mjs'
 import {ENSEMBLE_FEATURES, rvssCandidates, ensembleCandidates, chooseIndex} from './ensemble.mjs'
 import {derive} from '../rvss/hierarchy-checks/v2/oracle2.mjs'
-import {LOCAL_DATA} from '../../lib/local-paths.mjs'
+import {releasePath} from '../../lib/release.mjs'
 export {circuitOf, chooseReadings} from './readings.mjs'
 
 const workerPath = fileURLToPath(new URL('./worker.py', import.meta.url))
-export const installedModel = join(LOCAL_DATA, 'brainvss/model/current')
+export const installedModel = releasePath('brainvss')
 
 // the reader's words and gaps: lib/syntax.mjs readerInput (the same as the training records, rvss model/export.mjs)
 export const inputOf = readerInput
