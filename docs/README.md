@@ -129,6 +129,7 @@ The target of the official benchmark is GOAL 98% on the NLU part
 | [Syntax schema](schema/README.md) | The four syntax wire types, the five rules, the design decisions. |
 | [Semantic-goal layer](semantic-goal/README.md) | The draft layer above syntax: kinds, roles, grammar table, session, checks, research. |
 | [Formalizers](formalizers/README.md) | The readers: what each is, which are active, on hold or retired; speed and cost. |
+| [WireVM feedback](handoffs/wirevm-readers.md) | Dialogue examples, clock markers, rejected questions and the boundary between syntax and tool arguments. |
 | [brainVSS](brainvss/README.md) | The default reader: design, what works, what failed, the plan; [status and open ideas](brainvss/status-and-ideas.md). |
 | [rVSS](rvss/README.md) | The recursive vector-symbolic reader: the story, the formulas, the model. |
 | [Validating circuits](validation/README.md) | How a circuit and a reader are checked: judges, verifiers, calibration, the official benchmark. |
