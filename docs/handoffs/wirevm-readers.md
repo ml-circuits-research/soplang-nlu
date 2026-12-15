@@ -42,6 +42,22 @@ Use “I am leaving at 6:05 am.” as a contrast. The three readers currently ke
 Vary positions, hours, punctuation and verbs on fresh data. Count wrong predicates, rejected circuits and regressions on real auxiliaries separately.
 Keep the [alignment and ellipsis checks](../schema/rules.md) and enforce the [syntax boundary](../schema/correctness.md).
 
+## Clock correction, 15 December 2026
+
+The built-in spaCy-direct and spaCy beam readers now reparse a verbal clock suffix
+with the time as one token. Source characters and offsets are preserved. The rule
+excludes “am I” and does not reinterpret “I am”. It requires a valid 12-hour numeral.
+The [before and after audit](wirevm-clocks.json) on the same full spaCy-direct population
+found **0 of 2,625** flagged predicates after the change, down from 337.
+All 567 changed messages contained a numeric “am” expression. No accepted reading became empty.
+Other attachments can still be wrong, including “arrives” read as a noun in the first example.
+No trained chat result is attributed to this correction.
+
+With the English large pipeline configured, run
+`node --test tests/spacy-clock.test.mjs` for both readers.
+For the aggregate check, read the same sorted test texts in an empty cache and
+run the audit script’s `literal_audit` on that mapping with the 2019 simulation year.
+
 ## What belongs in WireVM
 
 * rVSS retained the words in 6,787 of 6,795 date mentions and 6,603 of 6,609 time mentions

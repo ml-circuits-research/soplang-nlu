@@ -50,7 +50,7 @@ export function beamCircuit(text, tokens, alternatives = [], {disagreement = DIS
 }
 
 async function open({python, model, syntaxModel} = {}) {
-  const parser = await openDependencies({python, model, syntaxModel})
+  const parser = await openDependencies({python, model, syntaxModel, repairClocks: true})
   if (!parser.parseBeam) {
     await parser.close()
     throw Error('spacy-beam requires a dependency backend with parseBeam')

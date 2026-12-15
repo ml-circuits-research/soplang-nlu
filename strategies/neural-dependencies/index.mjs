@@ -8,9 +8,10 @@ const worker = fileURLToPath(new URL('./worker.py',import.meta.url))
 /** Transport for optional dependency evidence. Producing an SOP graph is the strategy's job. */
 async function openSpacy({
   python = process.env.SOP_NLU_SYNTAX_PYTHON || 'python3',
-  model = process.env.SOP_NLU_SYNTAX_MODEL || 'en_core_web_sm'
+  model = process.env.SOP_NLU_SYNTAX_MODEL || 'en_core_web_sm',
+  repairClocks = false
 } = {}) {
-  const child = spawn(python, ['-u',worker,model], {stdio:['pipe','pipe','pipe']})
+  const child = spawn(python, ['-u',worker,model, ...(repairClocks ? ['--clock-am'] : [])], {stdio:['pipe','pipe','pipe']})
   let diagnostic = ''
   child.stderr.setEncoding('utf8').on('data', data => { diagnostic = (diagnostic + data).slice(-2000) })
   child.stdin.on('error', () => {})

@@ -1,5 +1,6 @@
 """Persistent, source-only dependency parser. stdout is a JSON Lines stream."""
 import json
+import re
 import sys
 
 
@@ -20,10 +21,40 @@ def tokenize(document, source):
     ]
 
 
-def parse_beam(pipeline, source, document, greedy):
+# A separate "am" can be tagged as the predicate of the whole sentence.
+# Preserve inversions ("at 7 am I late?"), separators, and non-clock numbers.
+CLOCK_AM = re.compile(
+    r"(?<![\w:./])(?:0?[1-9]|1[0-2])(?::[0-5][0-9])?[ \t]+(?P<suffix>am)\b(?![ \t]+i\b)",
+    re.IGNORECASE,
+)
+
+
+def clock_spans(document):
+    """Protect a clock only when the first parse mistook its suffix for a verb."""
+    spans = []
+    for match in CLOCK_AM.finditer(document.text):
+        span = document.char_span(*match.span())
+        if span is None or len(span) < 2 or span[-1].idx != match.start("suffix"):
+            continue
+        suffix = span[-1]
+        if suffix.pos_ in ("VERB", "AUX") or suffix.dep_ in ("aux", "auxpass"):
+            spans.append(match.span())
+    return spans
+
+
+def input_doc(pipeline, source, spans):
+    doc = pipeline.make_doc(source)
+    if spans:
+        with doc.retokenize() as edit:
+            for start, end in spans:
+                edit.merge(doc.char_span(start, end))
+    return doc
+
+
+def parse_beam(pipeline, source, document, greedy, spans=()):
     # Use the same lexical evidence and encoded features as the greedy pass.
     # A new document avoids inheriting greedy sentence boundaries.
-    before = pipeline.make_doc(source)
+    before = input_doc(pipeline, source, spans)
     before.tensor = document.tensor
     if document.has_extension("trf_data"):
         before._.trf_data = document._.trf_data
@@ -50,6 +81,7 @@ def parse_beam(pipeline, source, document, greedy):
 
 def main():
     import spacy
+    repair_clocks = "--clock-am" in sys.argv[2:]
     parser = spacy.load(sys.argv[1], exclude=["ner", "textcat"])
     if "parser" not in parser.pipe_names or parser.lang != "en":
         raise ValueError("The selected pipeline must provide an English dependency parser")
@@ -64,9 +96,14 @@ def main():
             if not isinstance(source, str):
                 raise ValueError("Expected a source string")
             document = parser(source)
+            spans = clock_spans(document) if repair_clocks else ()
+            if spans:
+                # Re-parse the exact source to rebuild arcs around the former
+                # predicate. The beam must receive the same token boundaries.
+                document = parser(input_doc(parser, source, spans))
             tokens = tokenize(document, source)
             if beam:
-                write(dict(tokens=tokens, alternatives=parse_beam(parser, source, document, tokens)))
+                write(dict(tokens=tokens, alternatives=parse_beam(parser, source, document, tokens, spans)))
             else:
                 write(dict(tokens=tokens))
         except Exception as error:

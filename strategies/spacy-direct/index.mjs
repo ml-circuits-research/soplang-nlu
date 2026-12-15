@@ -17,7 +17,7 @@ export function directCircuit(text, tokens) {
 }
 
 async function open({python, model, syntaxModel} = {}) {
-  const parser = await openDependencies({python, model, syntaxModel})
+  const parser = await openDependencies({python, model, syntaxModel, repairClocks: true})
   async function analyse(text) {
     if (typeof text !== 'string' || !text.trim()) return {analyses: [], error: 'Expected a nonempty text string.'}
     try {
