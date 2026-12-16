@@ -26,3 +26,10 @@ export const lengthProbes = {
     'When the guests arrive on Thursday, check whether the volunteers have already put the folded signs and spare boxes inside the north entrance.',
   ],
 }
+
+export const signedInputs = [
+  'Move API to x 334 and y -20.',
+  'Move Client to x -13 and y 17.',
+  'Set x to -15 and y to +20.',
+  'Move A to x -7 and y -9.',
+]

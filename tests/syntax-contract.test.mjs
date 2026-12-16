@@ -139,3 +139,18 @@ test('readerInput puts enumeration boundaries before the line labels', async () 
   for (const text of ['Route A. Continue.', 'Choose\nA. Blue', 'A. Blue\nC. Grey',
     'A. Blue\nsome prose\nB. Grey']) assert.deepEqual(readerInput(text), readerInput(text.replaceAll('\n', ' ')), text)
 })
+
+test('a sign belongs to a standalone integer and cannot be lost during replay', async () => {
+  const {readerInput, wordsOf} = await import('../lib/syntax.mjs')
+  const {tokenize} = await import('../lib/station-model/tokens.mjs')
+  const text = 'Set x to -20 and y to +13.'
+  assert.deepEqual(readerInput(text).words, ['Set', 'x', 'to', '-20', 'and', 'y', 'to', '+13'])
+  assert.deepEqual(wordsOf(text), tokenize(text).slice(0, -1))
+  for (const w of wordsOf(text)) assert.equal(text.slice(w.start, w.end), w.text)
+  assert.deepEqual(readerInput('(-2, +3) -0.25 +.5 1-4 AB-6 2026-12-16 10:15 3+5 - 9').words,
+    ['-2', '+3', '-0.25', '+.5', '1', '4', 'AB', '6', '2026-12-16', '10:15', '3', '+', '5', '9'])
+  const message = 'Report -30.'
+  const sop = '@c syntax.clause form=imperative verb="Report" complement=$v\n@v syntax.nominal head="-30"'
+  assert.deepEqual(codes(message, sop), [])
+  assert.ok(codes(message, sop.replace('-30', '30')).includes('uncovered-words'))
+})

@@ -4,6 +4,12 @@
 
 WireVM feedback for reader maintainers · Updated 16 December 2026
 
+## Signed integer arguments · 16 December
+
+Previously the coverage tokenizer discarded a standalone minus sign as punctuation. “Move API to x 320 and y -30.” could expose only `30`, and “y -20” could become one span. The syntax checker and station tokenizer now keep a leading sign attached to an integer at a token boundary. Dates, decimal values, ranges like `10-20` and identifiers like `AB-6` retain their previous token boundaries. This change uses the existing weights.
+
+Run `node --test tests/syntax-contract.test.mjs` and `npm test --prefix portableLib` with the native and portable readers installed. The four signed inputs in [the portable test](../../portableLib/rvss/fixtures.mjs) all expose their signed arguments as separate, citable values. Downstream models can still choose the wrong reference. A request to move by a distance also requires the editor to support relative distances.
+
 ## Drawing commands · rVSS · 16 December
 
 The reader at ef6683f2, cache key `rvss-1494a483bc701735`, read 13,880 distinct generated English user messages. In the [WireVM drawing experiment](https://github.com/ml-circuits-research/sop-wireVM/tree/main/experiments/diagram_dialogue), 72 of 5,802 added **training** dialogues had no verified complete path. These messages contain repeated wording with different names. The counts describe this generator, not the overall reader error rate.
