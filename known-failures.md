@@ -16,6 +16,8 @@ Keep the exact input, expected distinction, actual reading, reader version and a
 
 ## Mixed dialogue and drawing
 
+The [reference test archive](https://github.com/ml-circuits-research/sop-llm-dataset/tree/main/dataset/assistant/editor-reference-v1/reader-errors) records one additional failure among 13,169 distinct generated inputs on 16 December 2026. **My boss's name is Bill.** produced no usable reading with `rvss-1494a483bc701735-78e55c8bf3a1f84b`. The alternate reading with `brainvss-1494a483bc701735-885d4e8d00489af7` supplied the role and name. Check preservation of the speaker as owner, the boss as the person named and Bill as the name. A valid circuit alone does not establish those roles.
+
 On 16 December 2026 at revision `237bdd5`, these three exact messages produced no usable rVSS circuit in WireVM. The simulator supplied them in the context of longer sessions. The same messages had valid brainVSS readings and the original plans then executed successfully. This measures the absence of a reading. A nonempty result alone does not validate the other analyses.
 
 | Input | What to preserve |
