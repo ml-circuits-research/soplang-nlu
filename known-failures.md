@@ -14,6 +14,20 @@ Keep the exact input, expected distinction, actual reading, reader version and a
 | Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
 
+## Mixed dialogue and drawing
+
+On 16 December 2026 at revision `237bdd5`, these three exact messages produced no usable rVSS circuit in WireVM. The simulator supplied them in the context of longer sessions. The same messages had valid brainVSS readings and the original plans then executed successfully. This measures the absence of a reading. A nonempty result alone does not validate the other analyses.
+
+| Input | What to preserve |
+| --- | --- |
+| Connect Poduva to Pakoma. | Imperative, source Poduva and destination Pakoma. |
+| Correction, my wife's name happens to be James. | A correction about the speaker's wife and the name James. |
+| Correction, my son's name happens to be Linda. | A correction about the speaker's son and the name Linda. |
+
+The [diagnostics](https://github.com/ml-circuits-research/sop-llm-dataset/tree/main/dataset/assistant/editor-dialogue-v1/reader-errors) preserve both reader identifiers and the second reading. Reproduce with [the dialogue input builder and compiler](https://github.com/ml-circuits-research/sop-wireVM/tree/main/experiments/editor/dialogue) and a fresh reading cache. The first request is from training. The two corrections are from the test split and must stay out of training.
+
+A second check of 211,373 new turns with usable rVSS readings found 171,941 turns containing at least one explicit argument checked against a raw syntax value. In [87 occurrences](https://github.com/ml-circuits-research/sop-llm-dataset/tree/main/dataset/assistant/editor-dialogue-v1/reader-observations), a required role appeared only inside a longer value. “Who is my wedding with?” occurred 75 times, “Who is your wedding with?” four times and “Who is my training with?” eight times. The nominal heads were `wedding with` and `training with`. Preserve the event or activity independently of the final preposition. The editor exposed the individual words, so all 87 requests remained executable. This test detects boundaries only, across repeated synthetic forms. [Audit and counts](https://github.com/ml-circuits-research/sop-wireVM/blob/main/experiments/editor/dialogue/reader-audit.json).
+
 ## Editor regression cases
 
 The first investigation used revision `2632f3f` on 16 December 2026. The set contains 411 failed attempts on 375 distinct English requests from the training partition. It was selected for rVSS failures. It cannot estimate the error rate of any reader on general traffic or rank them overall.
