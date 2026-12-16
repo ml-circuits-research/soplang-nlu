@@ -22,6 +22,16 @@ For “Create the group Flint; move Pearl and Atlas into that group.” rVSS emi
 
 [The validator](lib/syntax.mjs) allows a quoted span of adjacent words. [The rVSS writer](strategies/rvss/writer.mjs) merges neighboring words when the pilot assigns them to the same node and slot, with explicit exceptions. Splitting every multiword head would also change legitimate multiword names. The downstream editor can preserve the whole span and expose its individual words with the same source. This makes a name addressable without fixing incorrect grammatical roles. A regression test for the reader must inspect the original slots before this extra access is enabled.
 
+[The frozen cases](https://github.com/ml-circuits-research/sop-llm-dataset/tree/432b6f8e/dataset/assistant/editor-wording-v1/reader-cases) retain the requests, calls, accepted or rejected syntax and failures, including cases subsequently recovered. [Reproduction instructions](https://github.com/ml-circuits-research/sop-wireVM/tree/6bd297e0/experiments/editor/paraphrases#replaying-the-initial-reader-failures) use `panel_replay.py`. The capture recorded revision `a65dc70` at export. Its changes since `2632f3f` are documentation only. Reader weights were unchanged. We used the first result from each reader and en_core_web_lg 3.8.0 for spaCy-direct.
+
+| Reader | Reference calls with original inputs and with access to individual words |
+| --- | --- |
+| rVSS | 0 to 392 out of 411. Seven invalid circuits and twelve unresolved compound labels remain. |
+| brainVSS | 383 to 407 out of 411. Four unresolved labels remain. |
+| spaCy-direct | 399 to 399 out of 411. All twelve remaining cases require a multiword label. Some also lack an isolated shape name. |
+
+For “Create a green star-labelled Core switch”, spaCy-direct placed `star-labelled` together and the words of the label among several other nominal properties. BrainVSS emitted the label as its own nominal. For “Make a orange star and label it Account locked.” all three initially failed to provide the requested label. Test adjacent name words, separate properties, hyphenated modifiers, repeated names and signed numbers together. A correction must preserve both the whole label and the ability to address the parts. The extra word access is a WireVM option for new models. The reader itself still needs work.
+
 ## Rejected readings
 
 The first pass had seven distinct rVSS messages without a valid circuit. Reproduce with the same installed release and unmodified English input.
