@@ -2,7 +2,28 @@
 
 # Where does a dialogue lose information?
 
-This page: WireVM feedback for reader maintainers · 15 December 2026 · Kind: Reference
+WireVM feedback for reader maintainers · Updated 16 December 2026
+
+## Drawing commands · rVSS · 16 December
+
+The reader at ef6683f2, cache key `rvss-1494a483bc701735`, read 13,880 distinct generated English user messages. In the [WireVM drawing experiment](https://github.com/ml-circuits-research/sop-wireVM/tree/main/experiments/diagram_dialogue), 72 of 5,802 added **training** dialogues had no verified complete path. These messages contain repeated wording with different names. The counts describe this generator, not the overall reader error rate.
+
+- **31 messages returned no valid circuit.** Thirty use the relative clause in “Hi there, I need to create a group Atlas that contains both Gate and Beam.” The other is “I think I need to draw an arrow from North to the teal node — can you help?” Please check relative-clause attachment, coordination and splitting at the dash. The failed return does not establish which one caused it.
+- **41 more dialogues returned a circuit but lacked at least one required standalone literal.** All 41 were checked for exact case-insensitive literal availability. Words survive inside a larger span. The editor cannot cite them separately as an object, an old name, a new name or a colour. This is an interface limitation even where the larger span is allowed by the syntax schema.
+
+| Editing operation | Dialogues | Input sample | Literal seen by WireVM | Useful distinction |
+|---|---:|---|---|---|
+| Add | 16 | Place a diagram node named Beam here. This project is coming together. | Beam here | Name versus location adverb |
+| Rename | 10 | Swap the name Panel for West on the diagram | Panel for West | Old and new names related by a preposition |
+| Group | 9 | Under new group Panel, place Peak and Leaf. | group Panel | Category and identifying name |
+| Colour | 4 | Give Peak the red fill on the current canvas. | Peak the red fill | Object and requested attribute |
+| Label | 2 | Arrow — apply label Ridge to it. | label Ridge | Category and label value |
+
+An independent control on 1,124 archived WebMeet requests found all required values present. In all 423 requests ending with “Thanks!”, the reader emitted a separate discourse fragment. The earlier erroneous selection of that word as a name was downstream in WireVM. Keep this distinction when changing the reader.
+
+Reproduce with the [data archive](https://github.com/ml-circuits-research/sop-llm-dataset/tree/main/dataset/toolVSS/diagram-wording-v1) and `python "$DD/wording_audit.py"` from sop-wireVM after loading the data. The drawing policy never tokenizes fused spans or repairs the parse itself.
+
+## Previous service audit · 15 December
 
 **Priority.** Check the grammatical role of clock markers, then incomplete readings of questions.
 Keep relative calendar arithmetic and assignments to service fields in WireVM.
