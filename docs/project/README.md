@@ -12,7 +12,7 @@ The other sections explain how the system works now. This section explains why i
 
 The owner of the project takes the decisions of direction: the goal, the schema, which [formalizers](../formalizers/README.md) are worked on, how labels are made. Each decision is recorded with its reason, its consequence and the commits where it landed, in the manner of an [architectural decision record](https://en.wikipedia.org/wiki/Architectural_decision). Choices that are written only in the code are recorded apart, with a note where no reason is known.
 
-The living plan is the journal, [improvements-ideas.md](../../improvements-ideas.md) at the root of the repository. It is updated and committed with every step, so the history of the plan stays in git. It has wide tables; a copy with the tables written as lists, for a phone, is [The journal, as lists](../status/journal.md). The current numbers are only on the status page, [STATUS.md](../STATUS.md).
+[Known failures](../../known-failures.md) tracks reader issues. The [archived journal](../history/improvements-ideas.md) preserves the earlier research record.
 
 ## Goal and decisions
 
@@ -49,7 +49,7 @@ The history pages hold dated numbers. They do not describe the current state; fo
 | Word | Meaning here |
 | --- | --- |
 | Owner | The person who leads the project and takes the decisions of direction. |
-| Journal | [improvements-ideas.md](../../improvements-ideas.md): the plan, updated with every step. |
+| Journal | [improvements-ideas.md](../history/improvements-ideas.md): earlier research decisions. |
 | syntax schema | The current target of every formalizer: four wire types and 18 keys that state only grammar ([Overview](../schema/overview.md)). |
 | nlu schema | The detailed schema used until the morning of 2026-11-27, with more than 50 keys and knowledge worlds ([The nlu-schema period](nlu-period.md)). |
 | hmm-rules | hmm-rules retired 2026-12-03 (official GOAL 56.3%); see git history. |

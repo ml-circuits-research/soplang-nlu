@@ -1,4 +1,8 @@
+[Home](../README.md) › History › Archived reader notes
+
 # Fixed reader failures reported by sop-to-action
+
+Historical record. See [known failures](../../known-failures.md) for current issues and regression cases.
 
 This file is written only by the soplang-nlu session. It answers
 `sop-to-action/reports-erros-formaliser.md`, which is written only by the sop-to-action session.
@@ -16,12 +20,12 @@ three readings (greedy-first order as before). A replay pinned to an older revis
 
 ## Cases taken from the report
 
-| Group | Cases | Where they go |
-| --- | ---: | --- |
-| Prompts with no native reading, original 480 turns | 22 | `docs/results/2026-12-03-public-prompts/` |
-| Prompts with no native reading, IFEval holdout of 321 | 14 | same |
-| Wrong-structure cases (kinetic energy, three qualified objects, ARC "A student rapidly rubs...") | 5 | same, with the expected attachment as a note |
-| Private case O3 | 1 | not used, it is private |
+| Group | Details |
+| --- | --- |
+| Prompts with no native reading, original 480 turns | **Cases** 22<br>**Where they go** `docs/results/2026-12-03-public-prompts/` |
+| Prompts with no native reading, IFEval holdout of 321 | **Cases** 14<br>**Where they go** same |
+| Wrong-structure cases (kinetic energy, three qualified objects, ARC "A student rapidly rubs...") | **Cases** 5<br>**Where they go** same, with the expected attachment as a note |
+| Private case O3 | **Cases** 1<br>**Where they go** not used, it is private |
 
 The new evaluation part holds all 801 public turns plus the structure panel (807 distinct cases), read by
 brainVSS, spaCy and rVSS and judged blind. The texts are used for evaluation only, never for training.
@@ -38,18 +42,18 @@ error digests as the archive.
 
 ## Fixes so far
 
-| Date (CET) | Commit | Fix | Effect |
-| --- | --- | --- | --- |
-| 2026-12-03 15:31 | `004b83a` | Reader input keeps the boundary before each labelled list item ("A. ... B. ...") | 7 of the 36 greedy misses get a reading |
-| 2026-12-03 15:43 | `3cc54f4` | brainVSS retries a list with its original punctuation when the normalised list gives no candidate | keeps every earlier valid greedy reading (one ARC turn had regressed); greedy misses among the 112 turns with list punctuation fall from 10 to 3 |
+| Date (CET) | Details |
+| --- | --- |
+| 2026-12-03 15:31 | **Commit** `004b83a`<br>**Fix** Reader input keeps the boundary before each labelled list item ("A. ... B. ...")<br>**Effect** 7 of the 36 greedy misses get a reading |
+| 2026-12-03 15:43 | **Commit** `3cc54f4`<br>**Fix** brainVSS retries a list with its original punctuation when the normalised list gives no candidate<br>**Effect** keeps every earlier valid greedy reading (one ARC turn had regressed); greedy misses among the 112 turns with list punctuation fall from 10 to 3 |
 
 ## Result of round 1
 
-| Measure on the 36 reported turns | Before | After |
-| --- | ---: | ---: |
-| No greedy reading (one reading) | 36 | 29 |
-| No reading with 1-3 readings (greedy, then beam-8) | 9 | 8 |
-| A reading accepted by the blind judge (1-3 readings) | | 4 |
+| Measure on the 36 reported turns | Details |
+| --- | --- |
+| No greedy reading (one reading) | **Before** 36<br>**After** 29 |
+| No reading with 1-3 readings (greedy, then beam-8) | **Before** 9<br>**After** 8 |
+| A reading accepted by the blind judge (1-3 readings) | **Before** <br>**After** 4 |
 
 What to expect from a replay: 7 turns that had no reading now get one, but the judge graded all 7 of those
 circuits L1 (wrong). The input fixes remove crashes; they do not make these readings right. With one reading,
@@ -61,12 +65,12 @@ timeout, transport or length-limit error.
 All 801 public turns plus the structure panel (807 cases), each turn read whole and judged blind
 (`docs/results/2026-12-03-public-prompts/README.md`):
 
-| Reader | Public prompts GOAL | First reading accepted | WebMeet official GOAL |
-| --- | ---: | ---: | ---: |
-| brainVSS c7 | 33.7% | 27.9% | 93.7% |
-| spaCy (rule 101) | 44.7% | 44.7% | 90.2% |
-| rVSS d20 | 27.0% | 27.0% | 88.7% |
-| spaCy + rVSS + brainVSS | 54.2% | 44.7% | 97.9% |
+| Reader | Details |
+| --- | --- |
+| brainVSS c7 | **Public prompts GOAL** 33.7%<br>**First reading accepted** 27.9%<br>**WebMeet official GOAL** 93.7% |
+| spaCy (rule 101) | **Public prompts GOAL** 44.7%<br>**First reading accepted** 44.7%<br>**WebMeet official GOAL** 90.2% |
+| rVSS d20 | **Public prompts GOAL** 27.0%<br>**First reading accepted** 27.0%<br>**WebMeet official GOAL** 88.7% |
+| spaCy + rVSS + brainVSS | **Public prompts GOAL** 54.2%<br>**First reading accepted** 44.7%<br>**WebMeet official GOAL** 97.9% |
 
 Long multi-sentence prompts with answer options, quotations, newlines and Markdown are outside what the readers
 were trained on (short WebMeet-style messages). A whole turn counts only when its whole circuit is acceptable.
@@ -84,11 +88,11 @@ The installed brainVSS model is now `v11-ka-c9-slim`.
 Effect on the 807 public cases, same models, same judge and rubric
 (`docs/results/2026-12-03-public-prompts/README.md`, "Replay results"):
 
-| Reader | GOAL, turn read whole | GOAL, read part by part | No reading, before and after |
-| --- | ---: | ---: | ---: |
-| brainVSS | 33.7% | 39.3% | 8, then 0 |
-| spaCy | 44.7% | 51.8% | 0, then 0 |
-| rVSS | 27.0% | 33.3% | 17, then 4 |
+| Reader | Details |
+| --- | --- |
+| brainVSS | **GOAL, turn read whole** 33.7%<br>**GOAL, read part by part** 39.3%<br>**No reading, before and after** 8, then 0 |
+| spaCy | **GOAL, turn read whole** 44.7%<br>**GOAL, read part by part** 51.8%<br>**No reading, before and after** 0, then 0 |
+| rVSS | **GOAL, turn read whole** 27.0%<br>**GOAL, read part by part** 33.3%<br>**No reading, before and after** 17, then 4 |
 
 ARC-Challenge gains most (brainVSS 4.0% to 23.0%, spaCy 19.0% to 59.0%), because answer options are now separate
 parts. Most turns still fail on ordinary grammar inside one sentence. That needs training on real text, which is in
@@ -257,12 +261,14 @@ Owner decision 2026-12-07, after official v4 seed 53835861 (`docs/results/2026-1
 1,600 NLU messages and 488 normal-text pieces, all four on the same draw): **`brainvss` is the default, recommended
 syntax strategy**; `combvss` stays supported and measured. The API is unchanged.
 
-| Strategy | NLU / normal text / 41+ word pieces | Median ms per text |
-| --- | --- | ---: |
-| `brainvss` (model c24, `v24-ka-c24-slim`) | 97.4% / 87.9% / 63.6% | 654 |
-| `combvss` (brainVSS c23 + rVSS d22seg) | 97.9% / 87.1% / 36.4% | 614 |
-| `rvss` | 96.9% / 80.3% / 27.3% | 107 |
-| `spacy` | 90.9% / 85.9% / 54.5% | 147 |
+| Strategy | Details |
+| --- | --- |
+| `brainvss` (model c24, `v24-ka-c24-slim`) | **NLU / normal text / 41+ word pieces** 97.4% / 87.9% / 63.6%<br>**Median ms per text** 654 |
+| `combvss` (brainVSS c23 + rVSS d22seg) | **NLU / normal text / 41+ word pieces** 97.9% / 87.1% / 36.4%<br>**Median ms per text** 614 |
+| `rvss` | **NLU / normal text / 41+ word pieces** 96.9% / 80.3% / 27.3%<br>**Median ms per text** 107 |
+| `spacy` | **NLU / normal text / 41+ word pieces** 90.9% / 85.9% / 54.5%<br>**Median ms per text** 147 |
 
 A replay pinned to an older model (for example `v10-ka-c7-slim`) is not affected. Syntax work is parked for now (focus on
 semantic-goal); status and open ideas: `docs/brainvss/status-and-ideas.md`.
+
+Up: [Documentation](../README.md) · Next: [Known failures](../../known-failures.md)

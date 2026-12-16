@@ -1,5 +1,7 @@
 # soplang-nlu
 
+[Known reader failures and reproductions](known-failures.md) · [Research history](docs/history/improvements-ideas.md)
+
 soplang-nlu reads one English message typed to an application and writes how the sentence is built, as a
 **circuit** in the SOP Lang notation, in the `syntax` schema (`schemas/syntax/schema.sop`). It uses only the
 words of the message. Several formalizers (the code says *strategies*, one folder each under `strategies/`) do
@@ -43,7 +45,7 @@ neural-dependencies, neuro-selector, selector-distilbert, neuro-prolog, neuro-z3
 ([docs/formalizers/retired.md](docs/formalizers/retired.md)). hmm-rules retired 2026-12-03; see git history. Their tests are in `tests/archived/` and do not run with `npm test`.
 
 The numbers in [docs/STATUS.md](docs/STATUS.md) were built on 2026-11-27 on the old benchmark; the current work is
-recorded in `improvements-ideas.md` and `docs/results/2026-11-30-official-1/`.
+recorded in `docs/history/improvements-ideas.md` and `docs/results/2026-11-30-official-1/`.
 
 **Documentation: [docs/README.md](docs/README.md)**: what the project is, reading paths, and sections from the
 concepts to the reference.

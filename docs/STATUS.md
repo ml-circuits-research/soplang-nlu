@@ -178,7 +178,7 @@ Counted now from `webmeet-dataset/syntax/train/` (commit c6b11f6): 89,863 of 183
 
 The working journal, `improvements-ideas.md`, written by hand at each stage (last committed 2026-11-27 22:54): where things stand, what is in progress, the next steps, ideas not yet tried and open points for the owner.
 
-The file has wide tables, so it is best read on a computer: [improvements-ideas.md](../improvements-ideas.md). The page linked below is a copy made at every build, with those tables written as lists.
+The file has wide tables, so it is best read on a computer: [improvements-ideas.md](history/improvements-ideas.md). The page linked below is a copy made at every build, with those tables written as lists.
 
 **More:** [The journal, as lists](status/journal.md): a copy of the working journal improvements-ideas.md, made at every build, with its wide tables written as lists so that it reads on a phone.
 

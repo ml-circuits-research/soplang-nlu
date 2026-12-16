@@ -129,7 +129,7 @@ The target of the official benchmark is GOAL 98% on the NLU part
 | [Syntax schema](schema/README.md) | The four syntax wire types, the five rules, the design decisions. |
 | [Semantic-goal layer](semantic-goal/README.md) | The draft layer above syntax: kinds, roles, grammar table, session, checks, research. |
 | [Formalizers](formalizers/README.md) | The readers: what each is, which are active, on hold or retired; speed and cost. |
-| [WireVM feedback](handoffs/wirevm-readers.md) | Dialogue examples, clock markers, rejected questions and the boundary between syntax and tool arguments. |
+| [Known reader failures](../known-failures.md) | Dialogue examples, clock markers, rejected questions and the boundary between syntax and tool arguments. |
 | [brainVSS](brainvss/README.md) | The default reader: design, what works, what failed, the plan; [status and open ideas](brainvss/status-and-ideas.md). |
 | [rVSS](rvss/README.md) | The recursive vector-symbolic reader: the story, the formulas, the model. |
 | [Validating circuits](validation/README.md) | How a circuit and a reader are checked: judges, verifiers, calibration, the official benchmark. |
@@ -157,8 +157,8 @@ project say what is **Standard** (used as the field knows it), **New here** (des
 **Particular** (holds only for this project's data or setting).
 
 Numbers appear only with their source and date. The status page [STATUS.md](STATUS.md) was generated on
-2026-11-27 for the old 1,831-message WebMeet benchmark and is kept as history. The plan and journal of the
-current work: [improvements-ideas.md](../improvements-ideas.md). Check these pages with
+2026-11-27 for the old 1,831-message WebMeet benchmark and is kept as history. See [known failures](../known-failures.md) and the
+[archived research journal](history/improvements-ideas.md) and [previous fixes](history/fixed_failures.md). Check these pages with
 `node docs/tools/check-docs.mjs` ([how](guides/refresh-status.md#step-3-check-the-documentation)).
 
 Outside this repository: `soplang-words-lib/docs/language.md` (the definition of SOP Lang),

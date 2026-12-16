@@ -210,5 +210,5 @@ without `to`, a nominal without head, a clause form against its verb, and a few 
 
 - Code: `strategies/brainvss/` (e1/, e7/, e7b/, b1/, b2/, b3*/, r0b/), and `strategies/rvss/model/`.
 - Records and runs: `$SOP_NLU_LOCAL_DATA/brainvss/` (git-ignored, on the owner's machine).
-- Plan and journal: `PLAN.md`, `../../improvements-ideas.md`.
+- Plan and journal: `PLAN.md`, `../../docs/history/improvements-ideas.md`.
 - Docs: `../../docs/brainvss/`.

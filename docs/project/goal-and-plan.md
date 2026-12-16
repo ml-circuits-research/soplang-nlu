@@ -28,14 +28,14 @@ The dataset itself is corrected through a judged loop until the comparison with 
 Three working rules of the owner ([D14](decisions.md#d14)):
 
 1. **Commit each step.** Each piece that lands is committed, so nothing stays only in a working tree.
-2. **Keep the plan in the journal.** [improvements-ideas.md](../../improvements-ideas.md) is updated and committed with every stage, so the history of the plan stays in git.
+2. **Record failures.** Keep reader examples, reproduction steps and current status in [known failures](../../known-failures.md).
 3. **Run independent work in parallel.** On 2026-11-27 the rewriting of each strategy (the code calls a formalizer a strategy) for the syntax schema, the three analyses of the faults of [hmm-rules](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/README.md) (the reader built in this project) by area, the [DistilBERT](../formalizers/distilbert.md) retraining and the [spaCy](../formalizers/spacy.md) repairs ran as parallel agents.
 
 Other decisions shape the daily work: at most four strategies, chosen for different sources of analysis ([D10](decisions.md#d10)); testing the strategies and converting the dataset in the same rounds ([D8](decisions.md#d8)); one judge, and one fixer who writes the circuit when the judge rejects it, per open message ([D9](decisions.md#d9)).
 
 ## Where the plan lives
 
-The plan lives in one file, the journal [improvements-ideas.md](../../improvements-ideas.md). Its tables are wide, so it is best read on a computer. This page copies nothing from it; it only says where to look. A copy made for a phone, with the wide tables written as lists, is generated at every build: [The journal, as lists](../status/journal.md).
+The [historical journal](../history/improvements-ideas.md) documents the original plan.
 
 | Section | What it holds |
 | --- | --- |
@@ -54,7 +54,7 @@ The plan lives in one file, the journal [improvements-ideas.md](../../improvemen
 
 ## Open points for the owner
 
-Questions that only the owner can settle, such as whether conversion rounds should replace labels as a benchmark publication does, are listed in the journal's last section, [Open points for the owner](../../improvements-ideas.md#open-points-for-the-owner).
+Questions that only the owner can settle, such as whether conversion rounds should replace labels as a benchmark publication does, are listed in the journal's last section, [Open points for the owner](../history/improvements-ideas.md#open-points-for-the-owner).
 
 ## The decisions behind this
 

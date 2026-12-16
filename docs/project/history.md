@@ -29,7 +29,7 @@ What was dropped (in the earlier reader's own terms, which its repository's `STA
 
 **Standard**: the hidden Markov model and the vector operations. **New here**: the reader built from them, with its rules. **Particular**: what it learns comes from the WebMeet messages. Detail: [Learned and declared](https://github.com/ml-circuits-research/soplang-nlu/blob/961b4fa/docs/hmm-rules/learned-and-declared.md).
 
-Source: the owner's account, recorded in the journal ([improvements-ideas.md](../../improvements-ideas.md), "Done since…", the entry on the origin of VSS, commit `9b4fc26`) and in `strategies/rvss/DESIGN.md` (then `strategies/strict-vss/DESIGN.md`). The journal entry lists the dropped parts more briefly; the longer list above (with learned displacements and supervision by frames) is the owner's account, given for this documentation. The README of `vsa-semantic-space` says only that it is an experiment.
+Source: the owner's account, recorded in the journal ([improvements-ideas.md](../history/improvements-ideas.md), "Done since…", the entry on the origin of VSS, commit `9b4fc26`) and in `strategies/rvss/DESIGN.md` (then `strategies/strict-vss/DESIGN.md`). The journal entry lists the dropped parts more briefly; the longer list above (with learned displacements and supervision by frames) is the owner's account, given for this documentation. The README of `vsa-semantic-space` says only that it is an experiment.
 
 ## rvss
 

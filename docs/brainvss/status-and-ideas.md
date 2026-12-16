@@ -145,7 +145,7 @@ the pretrained syntacticSegmenter as word-role channel (c22); targeted rows (c24
 | [The plan](plan.md) | the steps toward 95% since 2026-12-05 and the failure causes of the short pieces |
 | [The models](models.md) | every brainVSS model and its numbers |
 | [Long texts](long-texts.md) | cut-then-read and the long-piece cuts |
-| `improvements-ideas.md` (repository root) | the living plan journal |
+| [research history](../history/improvements-ideas.md) | archived journal |
 
 ---
 

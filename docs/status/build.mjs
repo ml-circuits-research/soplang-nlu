@@ -470,7 +470,7 @@ const LINKS = [
   ['schema/README.md', 'The syntax schema and its rules'],
   ['evaluation/README.md', 'How circuits are judged and become labels'],
   ['project/reports.md', 'The three full reports (HTML)'],
-  ['../improvements-ideas.md', 'The working journal (also below)'],
+  ['history/improvements-ideas.md', 'The working journal (also below)'],
   [`../results/${runName}/table.md`, 'The benchmark table as table.mjs writes it']
 ]
 const EXAMPLE = 'make a bar chart of the projects by name please'
@@ -967,14 +967,14 @@ section('agreement', 'Agreement between hmm-rules and spaCy', () => {
 }, {page: {file: 'agreement.md', title: 'Agreement and audit in detail', purpose: 'how often hmm-rules and spaCy write the same circuit on the benchmark, by area and over time, what the judges said where they differ, the audit of the batch conversion, and where the agreed circuits stand in the dataset.'}})
 
 section('journal', 'Journal', () => {
-  const file = join(root, 'improvements-ideas.md')
+  const file = join(root, 'docs/history/improvements-ideas.md')
   const source = readFileSync(file, 'utf8')
   const written = lastWritten(file)
   return {
     blocks: [
       `The working journal, \`improvements-ideas.md\`, written by hand at each stage (last ${written.how} ${localTime(written.date)}): where things stand, what is in progress, ` +
       'the next steps, ideas not yet tried and open points for the owner.',
-      mdOnly('The file has wide tables, so it is best read on a computer: [improvements-ideas.md](../improvements-ideas.md). ' +
+      mdOnly('The file has wide tables, so it is best read on a computer: [improvements-ideas.md](history/improvements-ideas.md). ' +
         'The page linked below is a copy made at every build, with those tables written as lists.')
     ],
     more: [

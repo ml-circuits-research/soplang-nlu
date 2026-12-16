@@ -58,7 +58,7 @@ They write `describing-words.mjs` and `command-openers.mjs` beside them; both fi
 ## Step 5: record
 
 - One commit per round of repairs ([decision D14](../project/decisions.md#d14)), with the checks and the rules dropped in the message.
-- A line in the journal, [improvements-ideas.md](../../improvements-ideas.md) (to read it on a phone: [The journal, as lists](../status/journal.md)).
+- A regression case and the fix status in [known failures](../../known-failures.md).
 
 ## What is standard here
 

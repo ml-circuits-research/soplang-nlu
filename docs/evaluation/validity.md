@@ -43,7 +43,7 @@ The benchmark was drawn as an unseen sample. Since then:
   different rules.
 
 A rejudged score on this sample therefore overstates a formalizer. A fresh sample is planned
-([the journal](../../improvements-ideas.md), section "Ideas not yet tried"; wide tables, best read on
+([the journal](../history/improvements-ideas.md), section "Ideas not yet tried"; wide tables, best read on
 a computer).
 
 ## Labels that count without a judge

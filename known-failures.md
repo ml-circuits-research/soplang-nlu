@@ -1,14 +1,48 @@
-[Home](../README.md) › [Formalizers](../formalizers/README.md) › WireVM feedback
+[Home](docs/README.md) › [Formalizers](docs/formalizers/README.md) › WireVM feedback
 
-# Where does a dialogue lose information?
+# Known reader failures
 
-WireVM feedback for reader maintainers · Updated 16 December 2026
+Start here for open issues, reproductions and fixed cases. A valid circuit can still hide an argument that an application must identify.<br>
+Keep the exact input, expected distinction, actual reading, reader version and a regression test when a defect is fixed.<br>
+[Prior fixes](docs/history/fixed_failures.md) and [research notes](docs/history/improvements-ideas.md) are historical records.
+
+## Open issues
+
+| Issue | Evidence and next check |
+| --- | --- |
+| Separate names and numbers inside one quoted value | [Editor regression cases](#editor-regression-cases). Distinguish bad attachment from missing access to part of an otherwise valid name. |
+| Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
+| Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
+
+## Editor regression cases
+
+The first investigation used revision `2632f3f` on 16 December 2026. The set contains 411 failed attempts on 375 distinct English requests from the training partition. It was selected for rVSS failures. It cannot estimate the error rate of any reader on general traffic or rank them overall.
+
+For “Create the group Flint; move Pearl and Atlas into that group.” rVSS emitted `head="group Flint"`. Both brainVSS and spaCy-direct emitted one nominal with `head="group"` and another with `head="Flint"`. Another rVSS example, “Make the link from Manager to Bean read Room.”, combined the target name, the verb and the new label in `head="Bean read Room"`.
+
+[The validator](lib/syntax.mjs) allows a quoted span of adjacent words. [The rVSS writer](strategies/rvss/writer.mjs) merges neighboring words when the pilot assigns them to the same node and slot, with explicit exceptions. Splitting every multiword head would also change legitimate multiword names. The downstream editor can preserve the whole span and expose its individual words with the same source. This makes a name addressable without fixing incorrect grammatical roles. A regression test for the reader must inspect the original slots before this extra access is enabled.
+
+## Rejected readings
+
+The first pass had seven distinct rVSS messages without a valid circuit. Reproduce with the same installed release and unmodified English input.
+
+| Input | First validator finding |
+| --- | --- |
+| Arrange Core, Exit and Client in a top-down tree. | `unknown-key` for `to` on x0 |
+| Create a group Atlas containing both North and Gate | `mixed-conjuncts` on x6 |
+| Can this arrow be aimed at Ridge rather than where it is? | `coordination-needs-two-conjuncts` on x4 |
+| Could you move Open up 11 pixels and across 31 pixels to the right? | `coordination-needs-two-conjuncts` on x4 |
+| Change the link from Bean to Sale so it goes to Inbox. | `expected-quoted-words` for a modifier pointing to x10 |
+| Set Record to x 521 and y -576. | `expected-quoted-words` for a modifier pointing to x8 |
+| Add a node labeled Atlas to the canvas, and by the way the colors so far are nice | `ellipsis-outside-fragment` on x11 |
+
+## Fixes and previous investigations
 
 ## Signed integer arguments · 16 December
 
 Previously the coverage tokenizer discarded a standalone minus sign as punctuation. “Move API to x 320 and y -30.” could expose only `30`, and “y -20” could become one span. The syntax checker and station tokenizer now keep a leading sign attached to an integer at a token boundary. Dates, decimal values, ranges like `10-20` and identifiers like `AB-6` retain their previous token boundaries. This change uses the existing weights.
 
-Run `node --test tests/syntax-contract.test.mjs` and `npm test --prefix portableLib` with the native and portable readers installed. The four signed inputs in [the portable test](../../portableLib/rvss/fixtures.mjs) all expose their signed arguments as separate, citable values. Downstream models can still choose the wrong reference. A request to move by a distance also requires the editor to support relative distances.
+Run `node --test tests/syntax-contract.test.mjs` and `npm test --prefix portableLib` with the native and portable readers installed. The four signed inputs in [the portable test](portableLib/rvss/fixtures.mjs) all expose their signed arguments as separate, citable values. Downstream models can still choose the wrong reference. A request to move by a distance also requires the editor to support relative distances.
 
 ## Drawing commands · rVSS · 16 December
 
@@ -67,14 +101,14 @@ On the smaller shared panel of 99 such messages, brainVSS flagged none and faile
 
 Use “I am leaving at 6:05 am.” as a contrast. The three readers currently keep the auxiliary and time distinct here.
 Vary positions, hours, punctuation and verbs on fresh data. Count wrong predicates, rejected circuits and regressions on real auxiliaries separately.
-Keep the [alignment and ellipsis checks](../schema/rules.md) and enforce the [syntax boundary](../schema/correctness.md).
+Keep the [alignment and ellipsis checks](docs/schema/rules.md) and enforce the [syntax boundary](docs/schema/correctness.md).
 
 ## Clock correction, 15 December 2026
 
 The built-in spaCy-direct and spaCy beam readers now reparse a verbal clock suffix
 with the time as one token. Source characters and offsets are preserved. The rule
 excludes “am I” and does not reinterpret “I am”. It requires a valid 12-hour numeral.
-The [before and after audit](wirevm-clocks.json) on the same full spaCy-direct population
+The [before and after audit](docs/handoffs/wirevm-clocks.json) on the same full spaCy-direct population
 found **0 of 2,625** flagged predicates after the change, down from 337.
 All 567 changed messages contained a numeric “am” expression. No accepted reading became empty.
 Other attachments can still be wrong, including “arrives” read as a noun in the first example.
@@ -99,7 +133,7 @@ run the audit script’s `literal_audit` on that mapping with the 2019 simulatio
 ## Reproduce
 
 Use this checkout at `162d1cf`, rVSS `vsa2k2hmm-d22seg-e1`, brainVSS `v24-ka-c24-slim`
-and spaCy-direct with `en_core_web_lg` 3.8.0. Run each sentence through [createReader](../guides/run-a-formalizer.md#read-one-message-from-code).
+and spaCy-direct with `en_core_web_lg` 3.8.0. Run each sentence through [createReader](docs/guides/run-a-formalizer.md#read-one-message-from-code).
 Inspect the first candidate, `error` and `rejected[].check.findings`.
 
 After [preparing both caches and the sample](https://github.com/ml-circuits-research/sop-wireVM/blob/7623ff9f/experiments/trajectory/replay-readers.md)
@@ -117,4 +151,4 @@ Keep inspected test messages out of training.
 
 ---
 
-Up: [Formalizers](../formalizers/README.md) · Next: [Run a formalizer](../guides/run-a-formalizer.md)
+Up: [Formalizers](docs/formalizers/README.md) · Next: [Run a formalizer](docs/guides/run-a-formalizer.md)

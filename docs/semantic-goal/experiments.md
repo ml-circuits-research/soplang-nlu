@@ -506,7 +506,7 @@ reviewed. Kind: Reference. Newest first. Add an entry for every experiment, incl
 | Rules stack (linking-word roles, "and", grammar words) | 35 → 41, rows 17/8 (p 0.11) | on |
 | Judged baseline with the cloud judge | 33.6% goals accepted (Qwen judge had said 45%) | new baseline |
 
-Older experiments are in [improvements-ideas.md](../../improvements-ideas.md) and the
+Older experiments are in [improvements-ideas.md](../history/improvements-ideas.md) and the
 [results index](../results/README.md).
 
 ## 2026-12-11 Role errors: hearer, timespan, fillerwords
