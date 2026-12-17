@@ -4,10 +4,12 @@ Select 64 exact sources by sorting the sealed 500 rank-train identifiers by SHA-
 
 Run from the repository root using the pinned knowledge installation and the proposal pool archive.
 
+Prepare the optional catalog once by running `node tools/knowledge-edition.mjs` from the WireVM checkout. Set the path below to its assembled output.
+
 ```sh
 archive="$SOP_NLU_RUNS/2026-11-26-neuro-selector-proposal-pools/train"
 work=/absolute/path/to/new-output-directory
-knowledge=/absolute/path/to/sop-knowledge-worlds
+knowledge=/absolute/path/to/sop-wireVM/runs/knowledge-properties
 node experiments/native-teacher/teach.mjs "$archive" "$work" "$knowledge"
 bash experiments/native-teacher/review.sh "$work" "$archive/review"
 node experiments/native-teacher/compare.mjs "$work" "$archive" "$knowledge"
@@ -24,7 +26,7 @@ Supply UTF-8 JSONL or gzip JSONL with records shaped as `{id, text, candidates:[
 ```sh
 input=/absolute/path/to/batch.jsonl.gz
 work=/absolute/path/to/batch-output
-knowledge=/absolute/path/to/sop-knowledge-worlds
+knowledge=/absolute/path/to/sop-wireVM/runs/knowledge-properties
 mkdir -p "$work"
 flock -n "$work/run.lock" node experiments/native-teacher/curate.mjs "$input" "$work" "$knowledge"
 ```

@@ -1,5 +1,6 @@
 // Compare public graph structure with available accepted alternatives on the
 // study texts. Whole-reading acceptance is measured separately by blind review.
+import {experimentKnowledge} from '../knowledge.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -17,7 +18,7 @@ const readRows=p=>gunzipSync(readFileSync(p)).toString().trim().split('\n').filt
 const known=readRows(join(dir,'baseline-pool.jsonl.gz'))
 const accepted=new Set(readRows(join(dir,'votes.jsonl.gz')).filter(v=>v.accepted).map(v=>JSON.stringify([v.id,v.sop])))
 const study=Object.fromEntries(known.map(r=>[r.id,r]))
-const knowledgeDir=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
+const knowledgeDir=experimentKnowledge()
 const {parse}=await import(pathToFileURL(join(knowledgeDir,'tools/sopworld/sopworld.mjs')))
 const validate=await createAnalysisValidator({knowledgeDir})
 const labels=['clauseAnchors','typedWireAnchors','roleSpans','directedEdges','atomValues']

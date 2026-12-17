@@ -1,3 +1,4 @@
+import {experimentKnowledge} from '../../knowledge.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join,resolve} from 'node:path'
@@ -10,7 +11,7 @@ const [base,extra,out]=process.argv.slice(2)
 if(!out)throw Error('Expected BASE_LABEL_DIR EXPANSION_DIR NEW_OUTPUT')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
 const archive=join(RUNS)
-const kd=resolve(process.env.SOP_KNOWLEDGE_DIR??join(root,'../sop-knowledge-worlds'))
+const kd=experimentKnowledge()
 const validate=await createAnalysisValidator({knowledgeDir:kd})
 const {parse}=await import(pathToFileURL(join(kd,'tools/sopworld/sopworld.mjs')))
 const sha=s=>createHash('sha256').update(s).digest('hex')

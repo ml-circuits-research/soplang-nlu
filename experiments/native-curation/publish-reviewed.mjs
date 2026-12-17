@@ -1,5 +1,6 @@
 // Publish a new independently reviewed shard. Preserve pre-existing references
 // and report any rows needing a separate, evidence-backed reconciliation.
+import {experimentKnowledge} from '../knowledge.mjs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -28,7 +29,7 @@ const original=new Map()
 for await(const row of readCommittedRows(dataset,revision))if(texts.has(row.text))original.set(row.id,row.text)
 const previous=new Set(readNativeReferences(dataset,current,[...texts]).map(r=>r.text))
 const reserved=new Set(JSON.parse(gunzipSync(readFileSync(join(root,'tests/benchmark/next-evaluation/reserved-exact-texts.json.gz')))))
-const validate=await createAnalysisValidator({knowledgeDir:resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))})
+const validate=await createAnalysisValidator({knowledgeDir:experimentKnowledge()})
 const grouped=new Map()
 for(const {id,text,sop} of entries){
   if(typeof sop!=='string'||original.get(id)!==text||reserved.has(sha(text)))throw Error('Unverified or reserved source at '+id)

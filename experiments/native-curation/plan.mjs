@@ -1,4 +1,5 @@
 // Pin the source corpus once. Legacy application circuits never appear in a teacher packet.
+import {experimentKnowledge} from '../knowledge.mjs'
 import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
@@ -22,7 +23,7 @@ const lines=path=>unzip(path).trim().split('\n').filter(Boolean).map(JSON.parse)
 const prefix=JSON.parse(unzip(join(tranche,'sample.json.gz')))
 const priority=new Map(prefix.map((row,i)=>[row.text,i]))
 const support=new Map()
-const {parse}=await import(pathToFileURL(resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'),'tools/sopworld/sopworld.mjs')))
+const {parse}=await import(pathToFileURL(resolve(experimentKnowledge(),'tools/sopworld/sopworld.mjs')))
 const model=JSON.parse(readFileSync(join(root,'strategies/neuro-selector/model.json')))
 for(let shard=0;shard<6;shard++){
   const path=join(tranche,'part-'+shard,'pool.jsonl.gz')

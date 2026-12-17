@@ -1,5 +1,6 @@
 // Convert one already-reviewed pool into features for one named split.
 // The diagnostic pool is prepared only after the selected ranker is sealed.
+import {experimentKnowledge} from '../knowledge.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -9,7 +10,7 @@ import {selectorChoices} from '../../strategies/neuro-selector/features.mjs'
 const [directory,split,out,names]=process.argv.slice(2)
 if(!['train','validation','diagnostic'].includes(split)||!out||!names)throw Error('Expected DIRECTORY SPLIT OUTPUT FEATURE_NAMES')
 const rows=name=>gunzipSync(readFileSync(join(directory,name))).toString().trim().split('\n').filter(Boolean).map(JSON.parse)
-const {parse}=await import(pathToFileURL(join(resolve(process.env.SOP_KNOWLEDGE_DIR ?? '../sop-knowledge-worlds'),'tools/sopworld/sopworld.mjs')))
+const {parse}=await import(pathToFileURL(join(experimentKnowledge(),'tools/sopworld/sopworld.mjs')))
 const subset=split==='diagnostic'?undefined:new Set(JSON.parse(readFileSync(join(directory,'split.json')))[split==='train'?'trainIds':'validationIds'])
 const votes=new Map()
 for(const v of rows('votes.jsonl.gz')) {

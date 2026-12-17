@@ -8,12 +8,14 @@ The model embeds draft node anchors, typed literal roles with their relative own
 
 The experiment requires the same Python environment and local official DistilBERT files as the source-only fit. Set `BASE` to the cached official snapshot at revision `12040accade4e8a0f71eabdb258fecc2e7e948be` and `PYTHON` to the Python executable. Run from the repository root:
 
+Prepare the optional catalog once by running `node tools/knowledge-edition.mjs` from the WireVM checkout. Set the path below to its assembled output.
+
 ```sh
 data=/tmp/sop-native-repair-data
 run=/tmp/sop-native-repair-runs/residual-v1
 "$PYTHON" experiments/distilbert/repair/fit.py \
   "$data/train.jsonl.gz" "$data/dev.jsonl.gz" "$run" --base "$BASE"
-SOP_NLU_DISTILBERT_PYTHON="$PYTHON" SOP_KNOWLEDGE_DIR=../sop-knowledge-worlds \
+SOP_NLU_DISTILBERT_PYTHON="$PYTHON" SOP_KNOWLEDGE_DIR=../sop-wireVM/runs/knowledge-properties \
   node experiments/distilbert/repair/probe-dev.mjs \
   "$data/dev.jsonl.gz" "$run/checkpoint" "$run/dev-cpu-probe.json"
 "$PYTHON" experiments/distilbert/repair/test_repair.py

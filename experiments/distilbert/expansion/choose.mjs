@@ -1,4 +1,5 @@
 // Select a candidate for verification; a rank score never becomes a label.
+import {experimentKnowledge} from '../../knowledge.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -10,7 +11,7 @@ import {createAnalysisValidator,hasCompleteSource} from '../../../lib/check-anal
 const [dir,partsArgument='6']=process.argv.slice(2)
 if(!dir)throw Error('Expected tranche directory')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
-const knowledgeDir=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
+const knowledgeDir=experimentKnowledge()
 const {parse}=await import(pathToFileURL(join(knowledgeDir,'tools/sopworld/sopworld.mjs')))
 const check=await createAnalysisValidator({knowledgeDir})
 const model=JSON.parse(readFileSync(join(root,'strategies/neuro-selector/model.json')))

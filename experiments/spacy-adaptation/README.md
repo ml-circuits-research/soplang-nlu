@@ -4,6 +4,8 @@ This experiment fine-tunes the shared English spaCy compact parser. It leaves th
 
 Use Node 22, Python 3.12, spaCy 3.8.16 and compatible English compact and transformer models at version 3.8.0. Preserve single-thread execution when reproducing timings and training. The artifact directory must be empty when initializing selection. Only allowed source records are written or sent to the teacher. The fresh exclusion cohort is computed in memory from the pinned benchmark revision and seed with the same hash rank and rounding as the benchmark runner. No fresh cohort inputs are emitted.
 
+Prepare the optional catalog once by running `node tools/knowledge-edition.mjs` from the WireVM checkout. Set the path below to its assembled output.
+
 ```sh
 nlu=/path/to/soplang-nlu
 workspace=/path/to/sopworlds
@@ -34,7 +36,7 @@ historical_run="$SOP_NLU_RUNS/2026-11-26-spacy-direct-historical-refresh-one-per
 node "$exp/diagnostic-sample.mjs" "$archive/diagnostic-selection.json" "$historical_run/inference" "$artifacts/diagnostic"
 mkdir -p "$artifacts/baseline" "$artifacts/adapted"
 export SOP_NLU_SYNTAX_PYTHON="$compact_python"
-export SOP_KNOWLEDGE_DIR="$workspace/sop-knowledge-worlds"
+export SOP_KNOWLEDGE_DIR="$workspace/sop-wireVM/runs/knowledge-properties"
 node "$projector/tests/benchmark/model-matrix.mjs" "$artifacts/diagnostic" "$artifacts/baseline/inference" "$compact" spacy-direct
 node "$projector/tests/benchmark/model-matrix.mjs" "$artifacts/diagnostic" "$artifacts/adapted/inference" "$artifacts/adapted-model" spacy-direct
 "$compact_python" "$exp/verify-baseline.py" "$artifacts" "$historical_run"

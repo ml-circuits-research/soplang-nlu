@@ -1,5 +1,6 @@
 // Keep the entire first development and study splits unchanged. Add verified
 // training rows once per exact source, with their source and decision digests.
+import {experimentKnowledge} from '../../knowledge.mjs'
 import {createHash} from 'node:crypto'
 import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
@@ -11,7 +12,7 @@ import {RUNS} from '../../../lib/local-paths.mjs'
 const [baseline,extra,out,hard]=process.argv.slice(2)
 if(!out)throw Error('Expected BASELINE EXPANSION OUTPUT [HARD_TEACHER_DIR]')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
-const knowledgeDir=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
+const knowledgeDir=experimentKnowledge()
 const validate=await createAnalysisValidator({knowledgeDir})
 const {parse}=await import(pathToFileURL(join(knowledgeDir,'tools/sopworld/sopworld.mjs')))
 const sha=v=>createHash('sha256').update(v).digest('hex')

@@ -1,5 +1,6 @@
 // Build native structured labels only from source-grounded, independently
 // accepted readings. Keep all study/test texts out before selecting a graph.
+import {experimentKnowledge} from '../knowledge.mjs'
 import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -13,7 +14,7 @@ const [out] = process.argv.slice(2)
 if(!out)throw Error('Expected new output directory')
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const archives=join(RUNS)
-const knowledge=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
+const knowledge=experimentKnowledge()
 const {parse}=await import(pathToFileURL(join(knowledge,'tools/sopworld/sopworld.mjs')))
 const validate=await createAnalysisValidator({knowledgeDir:knowledge})
 const hash=s=>createHash('sha256').update(s).digest('hex')

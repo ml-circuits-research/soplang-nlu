@@ -1,6 +1,7 @@
 // Precompute the same first public draft that a live editor will receive.
 // The cache supplies only previous engine outputs for the exact input; no
 // judgment, reference, train/dev flag or dataset ID reaches a strategy.
+import {experimentKnowledge} from '../../knowledge.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -18,7 +19,7 @@ const rank=Number(rankArg),total=Number(totalArg)
 if(!out||!Number.isInteger(total)||!Number.isInteger(rank)||rank<0||rank>=total)throw Error('Expected BASELINE TRANCHE OUTPUT RANK WORKERS')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
 const archives=join(RUNS)
-const knowledgeDir=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
+const knowledgeDir=experimentKnowledge()
 const {parse}=await import(pathToFileURL(join(knowledgeDir,'tools/sopworld/sopworld.mjs')))
 const validate=await createAnalysisValidator({knowledgeDir})
 const unpack=p=>gunzipSync(readFileSync(p)).toString()

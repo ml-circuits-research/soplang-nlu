@@ -1,4 +1,5 @@
 // Build a reproducible training snapshot from published, independently reviewed native shards.
+import {experimentKnowledge} from '../../knowledge.mjs'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -12,7 +13,7 @@ import {RUNS} from '../../../lib/local-paths.mjs'
 const [base,dataset,revision,out]=process.argv.slice(2)
 if(!out)throw Error('Expected BASELINE DATASET COMMIT NEW_OUTPUT')
 const root=fileURLToPath(new URL('../../../',import.meta.url))
-const knowledgeDir=resolve(process.env.SOP_KNOWLEDGE_DIR ?? join(root,'../sop-knowledge-worlds'))
+const knowledgeDir=experimentKnowledge()
 const validate=await createAnalysisValidator({knowledgeDir})
 const {parse}=await import(pathToFileURL(join(knowledgeDir,'tools/sopworld/sopworld.mjs')))
 const git=(dir,...args)=>execFileSync('git',['-C',dir,...args],{maxBuffer:64*1024*1024})
