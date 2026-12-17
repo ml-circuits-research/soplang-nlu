@@ -159,7 +159,7 @@ const add = c => cases.push({classes: [], context: [], syntax: null, observed: n
 }
 
 // ---- syntax for texts without a capture: read once with brainVSS (CPU), as build-cases.mjs does; kept across runs
-const old = new Map(readFileSync(join(here, 'cases.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(c => c.source?.repo === 'goal-to-tool').map(c => [c.id, c]))
+const old = new Map(readFileSync(join(here, 'cases.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(c => c.source?.repo === 'goal-to-tool' && !c.source.branch).map(c => [c.id, c]))
 const missing = []
 for (const c of cases) for (const m of [...c.context, c]) {
   const text = m === c ? c.input : m.text
@@ -191,7 +191,7 @@ if (missing.length) {
 }
 for (const c of cases) c.open = !c.control && !c.proposed.length   // as build-cases.mjs: no proposed circuit was written
 
-const all = readFileSync(join(here, 'cases.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(c => c.source?.repo !== 'goal-to-tool')
+const all = readFileSync(join(here, 'cases.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(c => c.source?.repo !== 'goal-to-tool' || c.source.branch)   // branch panels: add-ellipsis-panel-cases.mjs
 const ids = new Set(all.map(c => c.id))
 for (const c of cases) if (ids.has(c.id)) throw Error('duplicate id ' + c.id)
 writeFileSync(join(here, 'cases.jsonl'), [...all, ...cases].map(c => JSON.stringify(c)).join('\n') + '\n')
@@ -218,7 +218,7 @@ const files = {
   'skills/polar-entailment-v2/COQA-SHADOW.md': [NOT + ': downstream polar-answer model (NLI) on CoQA'],
 }
 const src = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8'))
-src.files = src.files.filter(f => f.repo !== 'goal-to-tool')
+src.files = src.files.filter(f => f.repo !== 'goal-to-tool' || f.branch)
 const deleted = `goal-to-tool deleted after ${GTT_COMMIT.slice(0, 7)} (experiment closed by the owner, 2026-12-11): kept with its recorded sha`
 for (const [rel, [status, note]] of Object.entries(files))
   src.files.push({file: 'goal-to-tool/' + rel, repo: 'goal-to-tool', commit: GTT_COMMIT, sha256: sha(rel), status, ...(note ? {note} : {}),

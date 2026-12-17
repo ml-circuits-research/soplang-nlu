@@ -1,0 +1,27 @@
+// Original everyday passages. Scores are evaluator-only.
+export const stories = [
+  {id:'parcel', story:'Mara sent the parcel from the back room on Tuesday. Drew sent the letters on Saturday.',
+    turns:['Where did Mara send the parcel?', 'When?'], expected:['the back room','Tuesday']},
+  {id:'stools', story:'Gus assembled the stools in the garage on Friday. Rani assembled the table on Monday.',
+    turns:['Did Gus assemble the stools?', 'Where?'], expected:['yes','the garage']},
+  {id:'gate', story:'Imani oiled the gate beside the porch on Tuesday. Raul painted the gate on Thursday.',
+    turns:['Who oiled the gate?', 'When?'], expected:['Imani','Tuesday']},
+  {id:'lamp', story:'Pavel installed a lamp in the hall yesterday. Gail fixed a radio in the study.',
+    turns:['What did Pavel install?', 'Where?'], expected:['a lamp','the hall']},
+  {id:'drain', story:'Mina cleared the drain in the courtyard. She worked there to prevent flooding.',
+    turns:['Where did Mina clear the drain?', 'Why?'], expected:['the courtyard','to prevent flooding']},
+  {id:'tails', story:'Noor calls her dad on Friday from the train station. Sam writes him on Tuesdays.',
+    turns:['When does Noor call her dad?', 'Where?'], expected:['Friday','the train station']},
+  {id:'museum', story:'Ari opened the exhibit at the museum on the morning of 4 May. Aaron opened the shop on 12 May.',
+    turns:['Where did Ari open the exhibit on 4 May?', 'When?'], expected:['the museum',null]},
+  {id:'no-fact', story:'Edda slept on Monday. No one reported a repair to the chair.',
+    turns:['Who repaired the chair?', 'Where?'], expected:[null,null]},
+  {id:'negative', story:'Kira delivered the bread in the morning. Kira did not deliver the eggs.',
+    turns:['Did Kira not deliver the eggs?', 'When?'], expected:[null,null]},
+  {id:'compound', story:'Yasmin painted the benches on Tuesday. Lou cleaned the floor on Friday.',
+    turns:['Who painted the benches and who cleaned the floor?', 'When?'], expected:[null,null]},
+  {id:'changed', story:'Ron fixed the radio on Tuesday. Claire paid for the lamp on Friday.',
+    turns:['When did Ron fix the radio?', 'What about Claire?', 'Where?'], expected:['Tuesday',null,null]},
+  {id:'duplicate', story:'Faye planted the bulbs in the main bed on Friday. Noel planted the bulbs on Sunday.',
+    turns:['Where did Faye plant the bulbs?', 'Where?'], expected:['the main bed',null]}
+];

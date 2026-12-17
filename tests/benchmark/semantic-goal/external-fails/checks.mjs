@@ -26,6 +26,9 @@ function operands(g, w) {
   return w.slots.filter(([k]) => k === 'theme').map(([, raw]) => { const v = value(raw); if (v.number !== undefined) return v.number; if (v.word !== undefined && /^-?\d+(\.\d+)?$/u.test(v.word)) return Number(v.word); if (v.ref) { const t = g.byId.get(v.ref); const n = t && wordsOf(t).find(x => /^-?\d+(\.\d+)?$/u.test(x)); return n !== undefined ? Number(n) : null } return null }).filter(x => x !== null)
 }
 
+const askedIn = (goals, from, keys) => (from === '*' ? allWires(goals) : wiresWith(goals, from)).some(({w, g}) => w.slots.some(([k, raw]) =>
+  keys.split('|').includes(k) && (raw === 'asked' || raw.startsWith('$') && !!g.byId.get(raw.slice(1))?.slots.some(([a, r]) => a === 'identity' && r === 'asked'))))
+
 const KINDS = {
   // every goal is a well-formed circuit: no wrong value kind, dangling or back reference, empty wire, ...
   valid: goals => { const bad = goals.flatMap(g => g.bad ? [{code: 'not-a-circuit'}] : checkForm(g.sop)); return [goals.length > 0 && !bad.length, bad.map(f => f.code + (f.wire ? '@' + f.wire : '') + (f.key ? '.' + f.key : '')).join(' ') || (goals.length ? '' : 'no goal')] },
@@ -52,6 +55,11 @@ const KINDS = {
   hasKey: (goals, from, key) => [wiresWith(goals, from).some(({w}) => w.slots.some(([k]) => k === key)), `${from} has ${key}`],
   // the atom `asked` stands somewhere (the question keeps its answer slot)
   asked: goals => [allWires(goals).some(({w}) => w.slots.some(([, raw]) => raw === 'asked')), 'asked'],
+  // the role is asked on a wire with word `from` ('*' any wire): the atom `asked`, or a wire with identity=asked; keys
+  // may be alternatives 'cause|purpose' (goal-to-tool ellipsis panel: a bare "When?" asks the new role only)
+  askedKey: (goals, from, keys) => [askedIn(goals, from, keys), `${from} ${keys} asked`],
+  // no wire with word `from` ('*' any wire) keeps this role asked (the role asked by the earlier question is not carried)
+  notAskedKey: (goals, from, keys) => [!askedIn(goals, from, keys), `${from} ${keys} not asked`],
   // the goal's head word (the first wire's concept) is one of these
   root: (goals, ...words) => { const r = goals.map(g => wordsOf(g.wires[0] ?? {slots: []})[0]); return [r.some(x => words.includes(x)), r.join(',')] },
 }
