@@ -6,7 +6,7 @@ This page: which trained models and which lexicon the readers use, where they ar
 
 ## Reader release of 17 December 2026
 
-The Git tag `readers-2026-12-17` pins both readers, their native ZIPs and SHA-256 checksums, the shared lexicon, the station model, the portable build scripts and the browser dependency lockfile. Check out the tag on a new machine. Use Node 22, Python with NumPy and PyTorch, and run these commands from that checkout.
+The Git tag `readers-2026-12-17.1` pins both readers, their native ZIPs and SHA-256 checksums, the shared lexicon, the station model, the portable build scripts and the browser dependency lockfile. Check out the tag on a new machine. Use Node 22, Python with NumPy and PyTorch, and run these commands from that checkout.
 
 ```sh
 npm run models:check

@@ -192,7 +192,7 @@ export const asset = key => assets.get(key)`,
 }
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
-  /^(SOP_GOAL_|SOP_NLU_)/u.test(name) && !/(_MODEL|_HEAD|_TRUNK|_DATA|_PYTHON|_HINTS)$/u.test(name)))
+  /^(SOP_GOAL_|SOP_NLU_)/u.test(name) && !/(_MODEL|_HEAD|_TRUNK|_DATA|_RUNS|_PYTHON|_HINTS)$/u.test(name)))
 for (const name of ['SOP_NLU_SEGMENTER_HINTS', 'SOP_GOAL_NOUNKIND_HINTS']) {
   if (process.env[name]) env[name] = 'bundled'
 }

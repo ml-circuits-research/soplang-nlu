@@ -85,3 +85,8 @@ test('a terminal greedy brainVSS dead end preserves the native diagnostic and re
   assert.match(expectedGoals.error, /RuntimeError: no finished reading$/u)
   assert.deepEqual(actualGoals, expectedGoals)
 })
+
+test('the browser module omits machine-specific evaluation directories', async () => {
+  const source = (await binary('soplang-nlu.mjs')).toString()
+  assert.doesNotMatch(source, /SOP_NLU_RUNS\s*["']?\s*:/u)
+})
