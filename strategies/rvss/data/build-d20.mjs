@@ -8,7 +8,7 @@
 //        [--pick-share 0.25] [--parts 3]
 //
 // Left out, by text up to case and spaces (squash of eval/common.mjs):
-//   - the fresh-f texts ($SOP_NLU_RUNS/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz, 2,592), the held-out rVSS's
+//   - the fresh-f texts (models/exclusions, 2,592), the held-out rVSS's
 //     dev split: written instead to part `f` with split `fresh-f` (as d19nf held them), never to a training part;
 //   - the dev split of brainVSS E1 ($SOP_NLU_LOCAL_DATA/brainvss/e1/dev.jsonl, 2,443 texts), left out entirely;
 //   - the texts E1's prep.py would take as its dev split if it were built from this set (sha1(text), first 8 hex
@@ -25,12 +25,13 @@
 // accepted_by), an empty <out>/<part>/mixed.jsonl.gz (moves.mjs reads both), <out>/excluded.jsonl.gz and
 // <out>/build-d20.json (counts).
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, statSync} from 'node:fs'
-import {gzipSync, gunzipSync} from 'node:zlib'
+import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
+import {exclusionSet} from '../../../lib/reader-exclusions.mjs'
+import {LOCAL_DATA} from '../../../lib/local-paths.mjs'
 
 const repo = resolve(fileURLToPath(import.meta.url), '../../../..')
 const args = process.argv.slice(2)
@@ -47,7 +48,7 @@ const e1DevOf = text => parseInt(createHash('sha1').update(text).digest('hex').s
 const unit = text => parseInt(createHash('sha1').update('d20\0' + text).digest('hex').slice(0, 8), 16) / 2 ** 32
 
 // the texts left out
-const freshF = new Set(JSON.parse(gunzipSync(readFileSync(join(RUNS, '2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')))).map(o => squash(o.text)))
+const freshF = exclusionSet('normalized')
 const e1dev = new Set(readFileSync(join(LOCAL_DATA, 'brainvss/e1/dev.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => squash(JSON.parse(l).text)))
 const nluRows = new Set(messagesOf(join(dataset, 'syntax/eval/nlu')).map(m => squash(m.text)))
 const nluLong = new Set()

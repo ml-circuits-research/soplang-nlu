@@ -9,9 +9,10 @@
 import {createHash} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
 import {dirname, join} from 'node:path'
-import {LOCAL_DATA, RUNS} from '../../../lib/local-paths.mjs'
-const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {readRegistry, readSample, writeJsonl, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
+import {LOCAL_DATA, PACKAGE_ROOT} from '../../../lib/local-paths.mjs'
+import {exclusionSet} from '../../../lib/reader-exclusions.mjs'
+const root = PACKAGE_ROOT + '/'
+const {readRegistry, writeJsonl, normalForm} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {parseCircuit, validateSyntax} = await import(root + 'lib/syntax.mjs')
 const {modelInput} = await import(root + 'tests/benchmark/syntax/verifier/represent.mjs')
 const args = process.argv.slice(2)
@@ -21,7 +22,7 @@ const syntheticShare = Number(option('synthetic', '0.25'))
 let seed = Number(option('seed', '7'))
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
 const pick = list => list[Math.floor(random() * list.length)]
-const held = new Set(readSample(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz').map(r => r.text))
+const held = exclusionSet('exact')
 const registry = readRegistry()
 const setOf = text => { const h = createHash('sha1').update(text).digest(); return h[0] % 2 === 0 ? (h[1] % 10 === 0 ? 'A-dev' : 'A') : 'B' }
 

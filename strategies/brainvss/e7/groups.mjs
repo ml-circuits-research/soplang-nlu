@@ -15,9 +15,11 @@
 // line: {text, set, words, acc: [{core, sop, tree}], neg: [{core, sop, tree, kind: rejected|variant, grade, edit}]}
 import {createHash} from 'node:crypto'
 import {openSync, writeSync, closeSync} from 'node:fs'
-import {RUNS} from '../../../lib/local-paths.mjs'
-const root = '/home/salboaie/work/sopworlds/soplang-nlu/'
-const {readRegistry, readSample, readLabels, normalForm, readArguments} = await import(root + 'tests/benchmark/syntax/lib.mjs')
+import {PACKAGE_ROOT} from '../../../lib/local-paths.mjs'
+import {NLU_EVAL} from '../../../lib/dataset-paths.mjs'
+import {exclusionSet} from '../../../lib/reader-exclusions.mjs'
+const root = PACKAGE_ROOT + '/'
+const {readRegistry, readLabels, normalForm, readArguments} = await import(root + 'tests/benchmark/syntax/lib.mjs')
 const {variantsOf} = await import(root + 'strategies/brainvss/b3r/variants.mjs')
 const {treeOf} = await import(root + 'strategies/brainvss/e7/tree.mjs')
 const {wordsOf} = await import(root + 'lib/syntax.mjs')
@@ -28,8 +30,8 @@ let seed = Number(named.seed ?? 7)
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
 const squash = t => t.toLowerCase().replace(/\s+/gu, ' ').trim()
 const held = new Set()
-for (const r of readSample(RUNS + '/2026-11-28-syntax-benchmark-fresh-f/sample.json.gz')) held.add(squash(r.text))
-const nlu = readLabels(root + '../webmeet-dataset/syntax/eval/nlu')
+const fresh = exclusionSet('normalized')
+const nlu = readLabels(NLU_EVAL)
 for (const t of nlu.keys()) held.add(squash(t))
 for (const t of nlu.files.keys()) held.add(squash(t))
 const sha = text => createHash('sha1').update(text).digest()
@@ -43,7 +45,7 @@ for (const text of texts) {
   const h = sha(text)
   if (((h[2] << 8) | h[3]) % sk !== si) continue
   if (stats.groups >= limit) break
-  if (held.has(squash(text))) { stats.held++; continue }
+  if (held.has(squash(text)) || fresh.has(text)) { stats.held++; continue }
   const judgedReject = [...(registry.byText.get(text)?.values() ?? [])].some(line => line.verdict === 'rejected')
   if (!judgedReject && setOf(text) !== 'dev' && h[4] / 256 >= otherRate) { stats.skippedOther = (stats.skippedOther ?? 0) + 1; continue }
   const acc = new Map(), rej = new Map()
