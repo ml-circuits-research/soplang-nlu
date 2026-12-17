@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {createAnalysisValidator, hasCompleteSource} from '../../../lib/check-analysis.mjs'
+import {knowledgeRoot} from '../../../lib/knowledge-dir.mjs'
 
 const knowledgeDir = process.env.SOP_KNOWLEDGE_DIR ?? fileURLToPath(new URL('../../../../sop-knowledge-worlds', import.meta.url))
 const validate = await createAnalysisValidator({knowledgeDir})
@@ -96,7 +97,7 @@ test('rejects absent or wrongly typed references, duplicates and legacy wire typ
 })
 
 test('the native SOP runtime loads the schema and accepts typed reference unions', async () => {
-  const {World} = await import(pathToFileURL(join(knowledgeDir, 'tools/sopworld/sopworld.mjs')))
+  const {World} = await import(pathToFileURL(join(knowledgeRoot(knowledgeDir), 'tools/sopworld/sopworld.mjs')))
   const schema = await readFile(new URL('../../../schemas/nlu/schema.sop', import.meta.url), 'utf8')
   const world = new World({library: {nlu: schema}})
   assert.equal(world.use('nlu').ok, true)

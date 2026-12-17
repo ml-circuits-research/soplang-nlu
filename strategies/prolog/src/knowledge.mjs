@@ -1,12 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { knowledgeRoot } from '../../../lib/knowledge-dir.mjs';
 
 const scope = new AsyncLocalStorage();
 const installations = new Map();
 
 export async function openKnowledge(directory) {
-  const root = resolve(directory);
+  const root = resolve(knowledgeRoot(directory)); // a sop-wireVM checkout gives its tools/knowledge-worlds view
   let installation = installations.get(root);
   if (!installation) {
     const entry = pathToFileURL(join(root, 'tools/sopworld/sopworld.mjs'));

@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { knowledgeRoot } from '../../../../lib/knowledge-dir.mjs';
 import { acceptsPropertyFamily } from '../contracts.mjs';
 import { indexRequestKeyDeclarations, readRequestKeyWires } from '../kb/request-keys.mjs';
 
@@ -57,9 +58,9 @@ export function properNames(text) {
 }
 
 export async function createVerifier({ knowledgeDir, requestKeys } = {}) {
-  const KNOWLEDGE = resolve(knowledgeDir);
+  const KNOWLEDGE = resolve(knowledgeRoot(knowledgeDir)); // a sop-wireVM checkout gives its tools/knowledge-worlds view
   if (!existsSync(join(KNOWLEDGE, 'tools', 'sopworld', 'sopworld.mjs'))) {
-    throw new Error(`sop-knowledge-worlds not found at ${KNOWLEDGE}`);
+    throw new Error(`Knowledge library not found at ${KNOWLEDGE}`);
   }
 
   const { World, parse } = await import(pathToFileURL(join(KNOWLEDGE, 'tools', 'sopworld', 'sopworld.mjs')).href);

@@ -13,6 +13,7 @@ import { defaultOnFor, unquoteSop } from '../contracts.mjs';
 import { indexRequestKeyDeclarations, readRequestKeyWires } from './request-keys.mjs';
 
 import { overlayWires, readOverlayWires } from './overlays.mjs';
+import { knowledgeRoot } from '../../../../lib/knowledge-dir.mjs';
 
 const SPELLING_PAIRS = [
   ['colour', 'color'],
@@ -1694,9 +1695,9 @@ function loadDomain(parse, worldsDir, vocabKinds, grammar, catalog) {
 export async function loadKnowledge({ knowledgeDir, worldPaths = [], includeLegacy = true } = {}) {
   const t0 = performance.now();
   if (typeof knowledgeDir !== 'string' || !knowledgeDir.trim()) {
-    throw new TypeError('Z3 requires knowledgeDir to point to a sop-knowledge-worlds checkout.');
+    throw new TypeError('Z3 requires knowledgeDir to point to a sop-knowledge-worlds or sop-wireVM checkout.');
   }
-  const kDir = resolve(knowledgeDir);
+  const kDir = resolve(knowledgeRoot(knowledgeDir)); // a sop-wireVM checkout gives its tools/knowledge-worlds view
   const sopworldPath = join(kDir, 'tools', 'sopworld', 'sopworld.mjs');
   if (!existsSync(sopworldPath)) throw new Error(`sop-knowledge-worlds not found at ${kDir}`);
   const { parse } = await import(pathToFileURL(sopworldPath).href);
