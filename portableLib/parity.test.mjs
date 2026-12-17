@@ -20,7 +20,7 @@ try {
 test('bundled semantic-goal rules and default neural annotations match Node on the seed circuits', async () => {
   const goalModelURL = await binary('goal-heads.zip')
   try {
-    for (const {context, input, goals} of seedRows()) {
+    for (const {context, input, goals} of seedRows(new URL('../tests/fixtures/semantic-goal/portable-parity.csv', import.meta.url))) {
       const reference = await node.goalsOf({context, input, strategy: node.goalRules, reader: stubReader()})
       const portable = await browser.goalsOf({context, input, strategy: browser.goalRules, reader: stubReader(), goalModelURL})
       assert.deepEqual(portable, reference, input)

@@ -9,8 +9,8 @@ export const seedFile = new URL('../../../../webmeet-dataset/semantic-goal/examp
 
 /** [{row, context, input, goals: [sop]}], row counted from 1. A goal converted to the 20 wire types and accepted by
  * the judge (column `typed`, tests/benchmark/semantic-goal/convert-types.mjs) is read in its converted form. */
-export function seedRows() {
-  const [header, ...records] = readCsv(readFileSync(seedFile, 'utf8'))
+export function seedRows(file = seedFile) {
+  const [header, ...records] = readCsv(readFileSync(file, 'utf8'))
   const at = name => header.indexOf(name)
   return records.map((cells, i) => {
     const typed = at('typed') >= 0 && cells[at('typed')] ? JSON.parse(cells[at('typed')]) : {}

@@ -1,0 +1,101 @@
+context,input,goal1,goal2,goal3,converted,typed,typed_note,unresolved
+,My sister Anna lives in Rome.,"@g1 semantic-goal.info concept=""live"" tense=present agent=$q1 location=""Rome""
+@q1 semantic-goal.query concept=""sister"" name=""Anna"" possessor=user",,,,"{""goal1"":""@g1 semantic-goal.profile concept=\""live\"" tense=present agent=$q1 location=\""Rome\""\n@q1 semantic-goal.query concept=\""sister\"" name=\""Anna\"" possessor=user""}",,
+My sister Anna lives in Rome.,Where does she live?,"@g1 semantic-goal.query concept=""live"" tense=present agent=$q1 location=asked given=$g2
+@q1 semantic-goal.query concept=""sister"" name=""Anna"" possessor=user
+@g2 semantic-goal.info concept=""live"" tense=present agent=$q1 location=""Rome""",,,,,,
+My sister Anna lives in Rome.,How many days are there in February?,"@g1 semantic-goal.query concept=""day"" quantity=asked time=""February""",,,deepseek-role,,,
+,Mara earns 12 euros an hour for babysitting. Yesterday she worked for 3 hours. How much did she earn?,"@g1 semantic-goal.info concept=""earn"" tense=present agent=""Mara"" theme=$i1 cause=""babysit""
+@i1 semantic-goal.info concept=""euro"" quantity=12 rate=""hour""","@g1 semantic-goal.info concept=""work"" tense=past agent=""Mara"" time=""yesterday"" duration=$i1
+@i1 semantic-goal.info concept=""hour"" quantity=3","@g1 semantic-goal.task concept=""earn"" tense=past agent=""Mara"" theme=$t1 given=$g2 given=$g3
+@t1 semantic-goal.task concept=""amount"" quantity=asked
+@g2 semantic-goal.info concept=""earn"" tense=present agent=""Mara"" theme=$i1 cause=""babysit""
+@i1 semantic-goal.info concept=""euro"" quantity=12 rate=""hour""
+@g3 semantic-goal.info concept=""work"" tense=past agent=""Mara"" time=""yesterday"" duration=$i2
+@i2 semantic-goal.info concept=""hour"" quantity=3",deepseek-role|rule-role,,,"{""goal3"":{""rules"":[""amount""],""old"":""@g1 semantic-goal.task concept=\""earn\"" tense=past agent=\""Mara\"" theme=$t1 given=$g2 given=$g3\n@t1 semantic-goal.task quantity=asked\n@g2 semantic-goal.info concept=\""earn\"" tense=present agent=\""Mara\"" theme=$i1 cause=\""babysit\""\n@i1 semantic-goal.info concept=\""euro\"" quantity=12 rate=\""hour\""\n@g3 semantic-goal.info concept=\""work\"" tense=past agent=\""Mara\"" time=\""yesterday\"" duration=$i2\n@i2 semantic-goal.info concept=\""hour\"" quantity=3"",""by"":""certain""}}"
+,Write a short poem about autumn. Use at most eight lines. Do not mention leaves.,"@g1 semantic-goal.task concept=""write"" agent=assistant theme=$t1 given=$g2 given=$g3
+@t1 semantic-goal.task concept=""poem"" property=""short"" topic=""autumn""
+@g2 semantic-goal.constraint concept=""use"" agent=assistant theme=$c1
+@c1 semantic-goal.constraint concept=""line"" maximum=8
+@g3 semantic-goal.constraint concept=""mention"" polarity=negative agent=assistant theme=$c2
+@c2 semantic-goal.constraint concept=""leaf"" quantity=several","@g1 semantic-goal.constraint concept=""use"" agent=assistant theme=$c1
+@c1 semantic-goal.constraint concept=""line"" maximum=8","@g1 semantic-goal.constraint concept=""mention"" polarity=negative agent=assistant theme=$c1
+@c1 semantic-goal.constraint concept=""leaf"" quantity=several",,,,
+Write a short poem about autumn. Use at most eight lines. Do not mention leaves.,Now translate it into French.,"@g1 semantic-goal.task concept=""translate"" agent=assistant theme=$t1 destination=""French"" given=$g3 given=$g4 depends=$g2
+@t1 semantic-goal.task concept=""poem"" property=""short"" topic=""autumn""
+@g2 semantic-goal.task concept=""write"" agent=assistant theme=$t1
+@g3 semantic-goal.constraint concept=""use"" agent=assistant theme=$c1
+@c1 semantic-goal.constraint concept=""line"" maximum=8
+@g4 semantic-goal.constraint concept=""mention"" polarity=negative agent=assistant theme=$c2
+@c2 semantic-goal.constraint concept=""leaf"" quantity=several",,,,,,
+,"From now on, answer in Romanian.","@g1 semantic-goal.constraint concept=""answer"" agent=assistant manner=""Romanian""",,,deepseek-role,,,
+"From now on, answer in Romanian.",What is the capital of Australia?,"@g1 semantic-goal.query concept=""capital"" possessor=""Australia"" given=$g2
+@g2 semantic-goal.constraint concept=""answer"" agent=assistant manner=""Romanian""",,,deepseek-role,,,
+,Summarize the following text in two sentences: The city council met on Monday. It approved the new budget.,"@g1 semantic-goal.task concept=""summarize"" agent=assistant theme=$a1 manner=$t1
+@a1 semantic-goal.attachment concept=""text"" text=""The city council met on Monday. It approved the new budget.""
+@t1 semantic-goal.task concept=""sentence"" quantity=2","@g1 semantic-goal.attachment concept=""text"" text=""The city council met on Monday. It approved the new budget.""",,deepseek-role,,,
+,Can you fix it?,"@g1 semantic-goal.task concept=""fix"" agent=assistant theme=$q1
+@q1 semantic-goal.query quantity=1 animacy=nonhuman",,,,,,"{""goal1"":{""rules"":[""pronoun""],""old"":""@g1 semantic-goal.task concept=\""fix\"" agent=assistant theme=$q1\n@q1 semantic-goal.query concept=\""it\"""",""by"":""certain""}}"
+,Thanks! Remind me to call the dentist tomorrow and tell me what time my first meeting is.,"@g1 semantic-goal.expressive concept=""thanks""","@g1 semantic-goal.task concept=""remind"" agent=assistant theme=$t1 recipient=user
+@t1 semantic-goal.task concept=""call"" agent=user theme=$q1 time=""tomorrow""
+@q1 semantic-goal.query concept=""dentist""","@g1 semantic-goal.query concept=""tell"" agent=assistant theme=$q1 recipient=user
+@q1 semantic-goal.query concept=""meeting"" property=""first"" possessor=user time=asked",,,,
+What is the weather in Rome tomorrow?,And in Paris?,"@g1 semantic-goal.query concept=""weather"" location=""Paris"" time=""tomorrow""",,,,,,
+,I am planning a birthday party for my daughter. She is turning seven and loves dinosaurs.,"@g1 semantic-goal.info concept=""plan"" tense=present aspect=progressive agent=user theme=$i1
+@i1 semantic-goal.info concept=""party"" property=""birthday"" beneficiary=$q1
+@q1 semantic-goal.query concept=""daughter"" possessor=user","@g1 semantic-goal.info concept=""turn"" tense=present aspect=progressive agent=$q1 theme=7
+@q1 semantic-goal.query concept=""daughter"" possessor=user","@g1 semantic-goal.info concept=""love"" tense=present agent=$q1 theme=$i1
+@q1 semantic-goal.query concept=""daughter"" possessor=user
+@i1 semantic-goal.info concept=""dinosaur"" quantity=several",deepseek-role,"{""goal1"":""@g1 semantic-goal.intention concept=\""plan\"" tense=present aspect=progressive agent=user theme=$i1\n@i1 semantic-goal.info concept=\""party\"" property=\""birthday\"" beneficiary=$q1\n@q1 semantic-goal.query concept=\""daughter\"" possessor=user"",""goal3"":""@g1 semantic-goal.profile concept=\""love\"" tense=present agent=$q1 theme=$i1\n@q1 semantic-goal.query concept=\""daughter\"" possessor=user\n@i1 semantic-goal.info concept=\""dinosaur\"" quantity=several""}",,
+I am planning a birthday party for my daughter. She is turning seven and loves dinosaurs.,Suggest three games for the party.,"@g1 semantic-goal.task concept=""suggest"" agent=assistant theme=$t1 given=$g2 given=$g3 given=$g4
+@t1 semantic-goal.task concept=""game"" quantity=3 purpose=$i1
+@i1 semantic-goal.info concept=""party"" property=""birthday"" beneficiary=$q1
+@q1 semantic-goal.query concept=""daughter"" possessor=user
+@g2 semantic-goal.info concept=""plan"" tense=present aspect=progressive agent=user theme=$i1
+@g3 semantic-goal.info concept=""turn"" tense=present aspect=progressive agent=$q1 theme=7
+@g4 semantic-goal.info concept=""love"" tense=present agent=$q1 theme=$i2
+@i2 semantic-goal.info concept=""dinosaur"" quantity=several",,,deepseek-role,,,
+,Find the cheapest flight to Rome and book it.,"@g1 semantic-goal.query concept=""find"" agent=assistant theme=$q1
+@q1 semantic-goal.query concept=""flight"" most=""cheap"" destination=""Rome""","@g1 semantic-goal.task concept=""book"" agent=assistant theme=$q1 depends=$g2
+@q1 semantic-goal.query concept=""flight"" most=""cheap"" destination=""Rome""
+@g2 semantic-goal.query concept=""find"" agent=assistant theme=$q1",,,,,
+,The budget was not approved by the council.,"@g1 semantic-goal.info concept=""approve"" tense=past polarity=negative agent=$q1 theme=$q2
+@q1 semantic-goal.query concept=""council""
+@q2 semantic-goal.query concept=""budget""",,,,,,
+,Kendall is counting her change.,"@g1 semantic-goal.info concept=""count"" tense=present aspect=progressive agent=""Kendall"" theme=$q1
+@q1 semantic-goal.query concept=""change"" possessor=""Kendall""",,,,,,
+"system: Answer in at most two sentences.
+
+Who wrote Hamlet?
+
+response: William Shakespeare wrote Hamlet around 1600.",When was he born?,"@g1 semantic-goal.query concept=""bear"" tense=past theme=$q1 time=asked given=$g2
+@q1 semantic-goal.query name=""William"" name=""Shakespeare""
+@g2 semantic-goal.constraint concept=""answer"" speaker=system agent=assistant manner=$c1
+@c1 semantic-goal.constraint concept=""sentence"" maximum=2",,,deepseek-role,,,
+,"If it rains tomorrow, cancel the picnic.","@g1 semantic-goal.task concept=""cancel"" agent=assistant theme=$q2 condition=$q1
+@q1 semantic-goal.query concept=""rain"" time=""tomorrow""
+@q2 semantic-goal.query concept=""picnic""",,,,,,
+Write a short poem about autumn.,"Great, thank you!","@g1 semantic-goal.expressive concept=""great"" topic=$g2
+@g2 semantic-goal.task concept=""write"" agent=assistant theme=$t1
+@t1 semantic-goal.task concept=""poem"" property=""short"" topic=""autumn""","@g1 semantic-goal.expressive concept=""thank"" agent=user recipient=assistant topic=$g2
+@g2 semantic-goal.task concept=""write"" agent=assistant theme=$t1
+@t1 semantic-goal.task concept=""poem"" property=""short"" topic=""autumn""",,,,,
+,"def add(a, b):
+    return a - b
+
+This code has a bug. Can you fix it?","@g1 semantic-goal.attachment concept=""code"" text=""def add(a, b):\n    return a - b""","@g1 semantic-goal.info concept=""have"" tense=present agent=$a1 theme=""bug""
+@a1 semantic-goal.attachment concept=""code"" text=""def add(a, b):\n    return a - b""","@g1 semantic-goal.task concept=""fix"" agent=assistant theme=$a1 given=$g2
+@a1 semantic-goal.attachment concept=""code"" text=""def add(a, b):\n    return a - b""
+@g2 semantic-goal.info concept=""have"" tense=present agent=$a1 theme=""bug""",,,,
+,Tom and Maria moved to Lisbon. They opened a bakery.,"@g1 semantic-goal.info concept=""move"" tense=past agent=""Tom"" agent=""Maria"" destination=""Lisbon""","@g1 semantic-goal.info concept=""open"" tense=past agent=""Tom"" agent=""Maria"" theme=""bakery""",,,,,
+My laptop is slow. I have 8 GB of memory.,Why is it slow?,"@g1 semantic-goal.query concept=""slow"" tense=present theme=$q1 cause=asked given=$g2
+@q1 semantic-goal.query concept=""laptop"" possessor=user
+@g2 semantic-goal.info concept=""slow"" tense=present theme=$q1",,,,,,
+,List my meetings for tomorrow. Then cancel the last one.,"@g1 semantic-goal.query concept=""list"" agent=assistant theme=$q1
+@q1 semantic-goal.query concept=""meeting"" quantity=several possessor=user time=""tomorrow""","@g1 semantic-goal.task concept=""cancel"" agent=assistant theme=$q2 depends=$g2
+@q2 semantic-goal.query concept=""meeting"" property=""last"" possessor=user time=""tomorrow""
+@g2 semantic-goal.query concept=""list"" agent=assistant theme=$q1
+@q1 semantic-goal.query concept=""meeting"" quantity=several possessor=user time=""tomorrow""",,,,,
+,Did Anna call yesterday?,"@g1 semantic-goal.query concept=""call"" tense=past polarity=asked agent=""Anna"" time=""yesterday""",,,,,,
+,You must not use tables.,"@g1 semantic-goal.constraint concept=""use"" modality=necessity polarity=negative agent=assistant theme=$c1
+@c1 semantic-goal.constraint concept=""table"" quantity=several",,,,,,

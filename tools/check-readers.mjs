@@ -14,7 +14,11 @@ try {
   for (const key of Object.keys(process.env)) {
     if (/^SOP_NLU_.*_MODEL$/.test(key) || key === 'SOP_STATIONS') delete process.env[key]
   }
-  process.env.SOP_NLU_LOCAL_DATA = empty
+  process.env.SOP_NLU_LOCAL_DATA = join(empty, 'data')
+  process.env.SOP_NLU_RUNS = join(empty, 'runs')
+  process.env.XDG_CACHE_HOME = join(empty, 'cache')
+  const {exclusionSet} = await import('../lib/reader-exclusions.mjs')
+  for (const rule of ['exact','normalized']) assert.ok(exclusionSet(rule).size>0)
   const {createReader} = await import('soplang-nlu')
   for (const name of ['rvss', 'brainvss']) {
     const strategy = (await import('soplang-nlu/strategies/' + name))[name]

@@ -4,6 +4,24 @@
 
 This page: which trained models and which lexicon the readers use, where they are installed, and how to install them on another machine. Kind: How-to guide.
 
+## Reader release of 17 December 2026
+
+The Git tag `readers-2026-12-17` pins both readers, their native ZIPs and SHA-256 checksums, the shared lexicon, the station model, the portable build scripts and the browser dependency lockfile. Check out the tag on a new machine. Use Node 22, Python with NumPy and PyTorch, and run these commands from that checkout.
+
+```sh
+npm run models:check
+node --test tests/reader-exclusions.test.mjs
+npm ci --prefix portableLib
+npm run build --prefix portableLib
+npm test --prefix portableLib
+```
+
+The release reproduces inference and the browser build. `models/exclusions/` also pins the 2,592 exact and 2,591 case and whitespace normalized SHA-256 keys of the fresh-f split. The training filters for rVSS d20 and brainVSS b2, b3r and e7 use these keys without consulting a historical run. To verify against the original sample, set `FRESH_F_SAMPLE` to its gzip path when running the test. Regenerate only for a new split using `node tools/freeze-exclusions.mjs <sample.json.gz>`.
+
+The portable parity fixture is a fixed test copy of `semantic-goal/examples/0001.csv` from webmeet-dataset at `aa5035690b`, SHA-256 `55cec1f9e3d34d32761a24829485801e6d48360bc499b0097890020db8bc7a1a`. The full benchmarks still read the dataset repository.
+
+Historical training still needs the corresponding data, earlier checkpoints, and training records such as brainVSS v24. They are outside this inference release. Scripts that evaluate original prompts or replay earlier judgments still need the retained records.
+
 ## Reproduce the selected readers
 
 Run `npm run models:check` with Node 22, Python 3, NumPy and PyTorch. The command verifies SHA-256 digests,
