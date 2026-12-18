@@ -42,11 +42,24 @@ LLM data processes run as pworker workflow jobs with batched model phases, never
 
 The engines behind each model are in the home's `config.json`; `pworker status` shows them.
 
+## Training
+
+Use the scheduler for all training. Use a dedicated kind from [the training jobs](../../workflows/jobs/) and the [Ploinky Workers runbook](https://github.com/AssistOS-AI/Ploinky-Worker/blob/main/docs/training.md). The following example is a dry run from the soplang-nlu root, using a real training script, run name and snapshot supplied by the operator.
+
+```sh
+export PWORKER_HOME="$(realpath ../.pworker-home)"
+cli=../external/Ploinky-Worker/bin/pworker.mjs
+node "$cli" gpu-job plan --kinds workflows/jobs --kind brainvss-train \
+    --param "script=$script" --param "run=$run" --param "snapshot=$snapshot"
+```
+
+Inspect the paths and check for missing inputs. The brainVSS example uses a script that already takes the GPU lock, so the kind sets `launcher: false`. For a command with no internal launcher, let pworker use the configured launcher. For an approved run replace `plan` with `submit`. Retain its ID with the results. Use `node "$cli" gpu-job show "$id"`, `node "$cli" gpu-job decisions` and `node "$cli" wait "$id"`. An observation timeout leaves the job running. On restart inspect the same home and job before submitting anything else. Reconstruct temporary inputs from the exact source revisions. Only the trainer can restore saved weights and the optimizer.
+
 ## Safety rules of this machine
 
 - **pworker never starts Qwen** (`neverStartModels: true`). Only `tools/local-llm.sh` starts or stops it, holding the
   GPU lock through `tools/gpu-run.sh`, inside a GPU window or by a safety rule. No signals to llama-server.
-- **GPU jobs** only through pworker (or `tools/gpu-run.sh`), one at a time; nothing durable in `/tmp`.
+- **GPU training** through pworker with one `tools/gpu-run.sh` per exclusive job; nothing durable in `/tmp`.
 - **Devin** runs in permission mode `normal` (warm ACP processes: every permission request refused), with no tools
   asked for. **Copilot** runs with every tool off and never with `--allow-all*`; Copilot chat is a late fallback
   capped at 100 calls a day (premium requests); Copilot completion is free.
