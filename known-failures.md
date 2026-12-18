@@ -14,6 +14,14 @@ Keep the exact input, expected distinction, actual reading, reader version and a
 | Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
 
+## Open simulations · 18 December 2026
+
+The rVSS model with SHA-256 starting `71d2eb8b` at `3ff239f1` read two continuations. Each numbered turn is zero-based. Keep the original archived readings intact.
+
+- **Fixed in the shared writer.** In [810be855, turns 17 and 19](https://github.com/ml-circuits-research/sop-llm-dataset/tree/930b34d3/dataset/assistant/simulated-conversation-human-continue-2-8-v1), the source and target labels were identical on the wires. Minimal reproduction `Rename "Dina (manager" to "Dina (manager)".` Both nominal heads used to end in `manager`. The writer now preserves the matched bracket inside a quoted span. The two heads differ by the final parenthesis with both straight and curly quotation marks. Run `node --test tests/syntax-contract.test.mjs` and the CPU rVSS reader. The change preserves word indices. It does not combine separate syntax slots.
+- **Open.** In the same session at turn 25, the quoted label “review before Thursday” split across three wires. Another nominal swallowed multiple quoted phrases. WireVM had no exact value for the first label and wrote only “review”. Check quotation boundaries and expose the whole phrase with its source span even when the inside has useful syntax.
+- **Open.** [22244616, turns 9, 15 and 19](https://github.com/ml-circuits-research/sop-llm-dataset/tree/930b34d3/dataset/assistant/simulated-conversation-human-continue-2-9-v1) failed syntax validation. The originals are in the turns table. Each combines edits to several objects. Check clause and coordination coverage before mapping tool calls.
+
 ## Mixed dialogue and drawing
 
 The [reference test archive](https://github.com/ml-circuits-research/sop-llm-dataset/tree/main/dataset/assistant/editor-reference-v1/reader-errors) records one additional failure among 13,169 distinct generated inputs on 16 December 2026. **My boss's name is Bill.** produced no usable reading with `rvss-1494a483bc701735-78e55c8bf3a1f84b`. The alternate reading with `brainvss-1494a483bc701735-885d4e8d00489af7` supplied the role and name. Check preservation of the speaker as owner, the boss as the person named and Bill as the name. A valid circuit alone does not establish those roles.

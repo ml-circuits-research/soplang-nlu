@@ -87,6 +87,29 @@ test('the writer orders wires so that every value gets its own words back', () =
   assert.throws(() => writeCircuit(text, [wires[0], {...wires[1], slots: [...wires[1].slots, {key: 'dependent', span: [4, 4]}]}]), /claimed twice/)
 })
 
+test('quoted spans retain matching brackets without stealing punctuation or changing word offsets', () => {
+  for (const [text, expected] of [
+    ['"Dina (manager"', 'Dina (manager'],
+    ['"Dina (manager)".', 'Dina (manager)'],
+    ['“Dina (manager).”', 'Dina (manager)'],
+    ['«Dina [(manager)]»', 'Dina [(manager)]'],
+    ['"Dina (manager]",', 'Dina (manager'],
+    ['"Dina manager)"', 'Dina manager'],
+    ['(Dina manager).', 'Dina manager'],
+    ['“Dina (manager)', 'Dina (manager']
+  ]) {
+    const command = 'Select ' + text
+    const sop = writeCircuit(command, [
+      {id: 'c1', type: 'syntax.clause', slots: [{key: 'form', value: 'imperative'}, {key: 'verb', span: [0, 0]}, {key: 'complement', ref: 'n1'}]},
+      {id: 'n1', type: 'syntax.nominal', slots: [{key: 'head', span: [1, 2]}]}
+    ])
+    assert.equal(sop.split('\n')[1], '@n1 syntax.nominal head=' + JSON.stringify(expected))
+    const check = validateSyntax(command, sop)
+    assert.equal(check.valid, true)
+    assert.deepEqual(check.placements.at(-1), {wire: 'n1', key: 'head', first: 1, last: 2})
+  }
+})
+
 test('the common reader checks a syntax strategy with no knowledge repository', async () => {
   assert.equal(process.env.SOP_KNOWLEDGE_DIR, undefined, 'run this test with SOP_KNOWLEDGE_DIR unset')
   const good = '@c1 syntax.clause form=imperative verb="move" complement=$n1\n@n1 syntax.nominal head="it"'
