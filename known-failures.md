@@ -14,6 +14,14 @@ Keep the exact input, expected distinction, actual reading, reader version and a
 | Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
 
+## 22 December 2026 · Preserve hyphens and quoted nominal values
+
+In the portable readers rVSS vsa2k2hmm-d22seg-e1 and brainVSS v24-ka-c24-slim, `Make second-place blue.` used to split the name between a dependent and a head. Reassembling the two with a space produced a different name. rVSS alone retained the hyphen in `Add a node named second-place.`. Quoting the name changed both readings.
+
+The shared reader now tracks the original offsets of quoted and hyphenated spans. It preserves one exact value when the span covers complete slots in a single nominal. The head stays a head and a compound modifier stays a dependent. For `Make red-blue-green blue.`, reserve the compound if the first word allocation fails by taking its middle word for the modifier. Word indices and trained weights stay the same. [Contract tests](tests/literal-spans.test.mjs) cover straight and curly quotes, apostrophes, repeated words and hyphens.
+
+Passages crossing wires retain the original syntax. The reader also exposes the spelling and supporting wire IDs in `candidate.literals`. A consumer using only `candidate.sop` still cannot copy every such passage as a single argument. In `Can the "second place" node from the right be blue?`, rVSS preserves the quoted nominal but still reads “node” as a verb. This is a separate attachment error.
+
 ## Open simulations · 18 December 2026
 
 The rVSS model with SHA-256 starting `71d2eb8b` at `3ff239f1` read two continuations. Each numbered turn is zero-based. Keep the original archived readings intact.
