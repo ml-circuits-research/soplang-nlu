@@ -1,0 +1,162 @@
+{
+  "reader": "vsa2k2hmm-d22seg-e1",
+  "readerCode": "fc79a9eda629c34bbd497400a213bc8040f6e8be6b82ff4a6b9e87a91fe06399",
+  "hashes": {
+    "results/context/clutter/reader.jsonl": "c07ae536d564995e7ea2d3d155fa6f271d511e70a4fb9b71026d63ee25ef4bcf",
+    "cases/context/clutter/requests.jsonl": "9ca48d7ce1d48db94ae1842e7f5c8cf251303af142f4ee91dd75ec79e8b4be40",
+    "results/context/mass38/strict54/toolVSS-values.json": "fcbacd3ae7d031c80d5ca57d5a55cddd0f77f77b7d3150c2ab2bf486ec6266cf",
+    "results/context/stories35/controls/toolVSS-mass38-relabel54-731/diagram.jsonl": "ff54c4cfd8cf412c33230d96ae1097fe677efe7a07f66cd4d749337344b9beb4",
+    "results/context/mass38/strict54/wireVSS-values.json": "044b54c630d7b2042980b427a0563723fd6853f1d3e426638837c46e2f83f420",
+    "results/context/stories35/controls/wireVSS-mass38-relabel54-731/diagram.jsonl": "c935b8a5afb61fcee4864cb95aca739cdf6ed42c488c1f20215ce1358728cc48"
+  },
+  "summary": {
+    "toolVSS": {
+      "weights": "e7f5276f72c90e214d928f2a0cd4be11b30c7305075de61faf921d669916649f",
+      "total": 300,
+      "errors": 145,
+      "noValidCircuit": 0,
+      "missingTarget": 14,
+      "errorsWithMissingTarget": 9,
+      "errorsAllNamesAvailable": 136,
+      "errorsAllNamesQueried": 37
+    },
+    "wireVSS": {
+      "weights": "f74e8126ec9aa40914d212c234eed33c7b29cdf470b451b25c4d456e25db3190",
+      "total": 300,
+      "errors": 96,
+      "noValidCircuit": 0,
+      "missingTarget": 14,
+      "errorsWithMissingTarget": 10,
+      "errorsAllNamesAvailable": 86,
+      "errorsAllNamesQueried": 34
+    }
+  },
+  "issues": [
+    {
+      "id": "clutter-019",
+      "text": "Color Cold Press green to match the bottled batch.",
+      "syntax": "@x0 syntax.nominal dependent=\"Color\" dependent=\"Cold\" head=\"Press\"\n@x1 syntax.clause form=fragment modifier=\"green\" complement=$x0\n@x2 syntax.relation marker=\"to\" from=$x1 to=$x3\n@x3 syntax.clause form=nonfinite verb=\"match\" complement=$x4\n@x4 syntax.nominal dependent=\"the\" dependent=\"bottled\" head=\"batch\"",
+      "missing": [
+        "Cold Press"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-038",
+      "text": "Let's make Guest Book gold for the wedding version.",
+      "syntax": "@x0 syntax.clause form=imperative verb=\"Let\" complement=$x1\n@x1 syntax.nominal head=\"'s\"\n@x3 syntax.clause form=nonfinite verb=\"make\" complement=$x4\n@x4 syntax.nominal dependent=\"Guest\" dependent=\"Book\" head=\"gold\"\n@x5 syntax.relation marker=\"for\" from=$x3 to=$x6\n@x6 syntax.nominal dependent=\"the\" dependent=\"wedding\" head=\"version\"\n@x2 syntax.relation from=$x0 to=$x3",
+      "missing": [
+        "Guest Book"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-044",
+      "text": "For the school poster, colour Bottle Bank green.",
+      "syntax": "@x0 syntax.relation marker=\"For\" from=$x3 to=$x1\n@x1 syntax.nominal dependent=\"the\" dependent=\"school\" head=\"poster\"\n@x2 syntax.nominal dependent=\"colour\" dependent=\"Bottle\" head=\"Bank\"\n@x3 syntax.clause form=fragment modifier=\"green\" complement=$x2",
+      "missing": [
+        "Bottle Bank"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-061",
+      "text": "From now on, label East Harbour Anchorage.",
+      "syntax": "@x0 syntax.relation marker=\"From\" from=$x2 to=$x1\n@x1 syntax.nominal head=\"now\"\n@x2 syntax.clause form=imperative modifier=\"on\" verb=\"label\" complement=$x3\n@x3 syntax.nominal dependent=\"East\" dependent=\"Harbour\" head=\"Anchorage\"",
+      "missing": [
+        "East Harbour"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-069",
+      "text": "Replace the Horse Tracks label with Hoofprints, please.",
+      "syntax": "@x0 syntax.clause form=imperative verb=\"Replace\" discourse=\"please\" complement=$x1\n@x1 syntax.nominal dependent=\"the\" dependent=\"Horse\" dependent=\"Tracks\" head=\"label\"\n@x2 syntax.relation marker=\"with\" from=$x1 to=$x3\n@x3 syntax.nominal head=\"Hoofprints\"",
+      "missing": [
+        "Horse Tracks"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-078",
+      "text": "Please call Butter Cream Icing from now on.",
+      "syntax": "@x0 syntax.clause form=imperative discourse=\"Please\" verb=\"call\" modifier=\"on\" complement=$x1\n@x1 syntax.nominal dependent=\"Butter\" dependent=\"Cream\" head=\"Icing\"\n@x2 syntax.relation marker=\"from\" from=$x0 to=$x3\n@x3 syntax.nominal head=\"now\"",
+      "missing": [
+        "Butter Cream"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-080",
+      "text": "Update the North Camp label to Summit.",
+      "syntax": "@x0 syntax.clause form=imperative verb=\"Update\" complement=$x1\n@x1 syntax.nominal dependent=\"the\" dependent=\"North\" dependent=\"Camp\" head=\"label\"\n@x2 syntax.relation marker=\"to\" from=$x1 to=$x3\n@x3 syntax.nominal head=\"Summit\"",
+      "missing": [
+        "North Camp"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-091",
+      "text": "Can you put Returns where the Cans West name is?",
+      "syntax": "@x0 syntax.clause form=interrogative auxiliary=\"Can\" verb=\"put\" subject=$x1 complement=$x2\n@x1 syntax.nominal head=\"you\"\n@x2 syntax.nominal head=\"Returns\"\n@x4 syntax.clause form=declarative modifier=\"where\" verb=\"is\" subject=$x5\n@x5 syntax.nominal dependent=\"the\" dependent=\"Cans\" dependent=\"West\" head=\"name\"\n@x3 syntax.relation from=$x0 to=$x4",
+      "missing": [
+        "Cans West"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-092",
+      "text": "The Charge Port label is too long. Shorten it to Socket.",
+      "syntax": "@w1 syntax.nominal dependent=\"The\" dependent=\"Charge\" dependent=\"Port\" head=\"label\"\n@w2 syntax.clause form=declarative verb=\"is\" modifier=\"too\" modifier=\"long\" subject=$w1\n@w3 syntax.clause form=imperative verb=\"Shorten\" complement=$w4\n@w4 syntax.nominal head=\"it\"\n@w5 syntax.relation marker=\"to\" from=$w3 to=$w6\n@w6 syntax.nominal head=\"Socket\"",
+      "missing": [
+        "Charge Port"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-113",
+      "text": "Show Glass feeding Scan Bed with an arrow from Glass.",
+      "syntax": "@x0 syntax.clause form=imperative verb=\"Show\" complement=$x1\n@x1 syntax.nominal dependent=\"Glass\" dependent=\"feeding\" dependent=\"Scan\" head=\"Bed\"\n@x2 syntax.relation marker=\"with\" from=$x1 to=$x3\n@x3 syntax.nominal dependent=\"an\" head=\"arrow\"\n@x4 syntax.relation marker=\"from\" from=$x3 to=$x5\n@x5 syntax.nominal head=\"Glass\"",
+      "missing": [
+        "Scan Bed"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-225",
+      "text": "Can the Seed Bank node have a database shape?",
+      "syntax": "@x0 syntax.clause form=interrogative auxiliary=\"Can\" verb=\"have\" subject=$x1 complement=$x2\n@x1 syntax.nominal dependent=\"the\" dependent=\"Seed\" dependent=\"Bank\" head=\"node\"\n@x2 syntax.nominal dependent=\"a\" dependent=\"database\" head=\"shape\"",
+      "missing": [
+        "Seed Bank"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-232",
+      "text": "Make the Town Gate node a triangle please.",
+      "syntax": "@x0 syntax.clause form=imperative verb=\"Make\" discourse=\"please\" complement=$x1 complement=$x2\n@x1 syntax.nominal dependent=\"the\" dependent=\"Town\" dependent=\"Gate\" head=\"node\"\n@x2 syntax.nominal dependent=\"a\" head=\"triangle\"",
+      "missing": [
+        "Town Gate"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-250",
+      "text": "Round Nest Box into a circle, please.",
+      "syntax": "@x0 syntax.nominal dependent=\"Round\" dependent=\"Nest\" head=\"Box\"\n@x1 syntax.relation marker=\"into\" from=$x0 to=$x2\n@x2 syntax.nominal dependent=\"a\" head=\"circle\"\n@x3 syntax.clause form=fragment discourse=\"please\" complement=$x0",
+      "missing": [
+        "Nest Box"
+      ],
+      "presentWords": true
+    },
+    {
+      "id": "clutter-281",
+      "text": "Color Waste Oil brown. Shrink Waste by one step too.",
+      "syntax": "@w1 syntax.nominal dependent=\"Color\" dependent=\"Waste\" head=\"Oil\"\n@w2 syntax.clause form=fragment modifier=\"brown\" complement=$w1\n@w3 syntax.clause form=imperative verb=\"Shrink\" modifier=\"too\" complement=$w4\n@w4 syntax.nominal head=\"Waste\"\n@w5 syntax.relation marker=\"by\" from=$w3 to=$w6\n@w6 syntax.nominal dependent=\"one\" head=\"step\"",
+      "missing": [
+        "Waste Oil"
+      ],
+      "presentWords": true
+    }
+  ]
+}

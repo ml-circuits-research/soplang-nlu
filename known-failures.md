@@ -196,3 +196,14 @@ Keep inspected test messages out of training.
 ---
 
 Up: [Formalizers](docs/formalizers/README.md) · Next: [Run a formalizer](docs/guides/run-a-formalizer.md)
+
+## WebMeet rejected readings · 22 December 2026
+
+rVSS `vsa2k2hmm-d22seg-e1`, same weights in both runs. The [source inventory](tests/fixtures/webmeet/sources.json) identifies the simulation receipts. The [166 inputs](tests/fixtures/webmeet/failures.jsonl.gz) are visible training material. The [original circuits](tests/fixtures/webmeet/before.jsonl.gz) and [candidate circuits](tests/fixtures/webmeet/after.jsonl.gz) share the same order and IDs.
+
+- In `We had a long debate about where to put Mexico City`, clause x4 had no verb. A clause without a verb must be a fragment. A fragment can share an explicit verb through an existing ellipsis chain only.
+- In `answer48-neutral.risk-3`, the single word “more” was a dependent with no head. A lone nominal span must have a head. See the [structural regression tests](tests/rvss-structure.test.mjs). The validator still rejects competing subjects.
+- [Before](tests/fixtures/webmeet/before.json), the reader rejected 131 of 100,553 supplied drawing texts and 35 of 3,780 interview replies. Another 100 drawing assignments had no text. [After](tests/fixtures/webmeet/after.json), 100 of the 131 and 13 of the 35 yield valid syntax. **Open** issues remain on 31 drawing texts and 22 replies, including duplicate roles, missing keys, quotations and malformed conjunctions. Syntactic validity alone cannot establish correct attachment.
+- [Paired controls](tests/fixtures/webmeet/controls.json) show 300 identical accepted circuits on the short drawing panel. In a [separate audit](tests/fixtures/webmeet/targets.json) of the earlier relabel54 run, all 300 circuits were valid. Fourteen requests lacked a complete downstream value. The words were present in the reader output. This overlap with policy errors cannot assign a causal fraction to the reader.
+
+Reproduce from the workspace with [collection](experiments/webmeet/collect.py), [replay](experiments/webmeet/replay.mjs), [controls](experiments/webmeet/controls.mjs) and [target inventory](experiments/webmeet/boundary.mjs). Use a fresh output prefix for replay and a clean copy for controls. The original browser bundle is in nlu-demo at 83233b42. Build the candidate with `node portableLib/build.mjs --bundle-only`. [Run ledger](tests/fixtures/webmeet/jobs.json) includes the initial failed import and the full test run. The repository isolation test already failed on d04bb33f with the same 66 distinct findings.
