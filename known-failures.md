@@ -14,6 +14,21 @@ Keep the exact input, expected distinction, actual reading, reader version and a
 | Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
 
+## 22 December 2026 · Source order for copying values across syntax slots
+
+The portable rVSS reader with weights `23342f01014c` does not always place punctuation and names in
+separate syntax slots. In `North Pier=Check Tickets`, a consumer needs both names and the intervening
+symbol even when the learned slot includes the equals sign. In `New node please: Collect Gallery` the
+reader treats part of the intended name as a verb. These are still open attachment questions.
+
+Call `createReader` with `includeSourceOrder: true` to get `candidate.sourceOrder` on a valid reading.
+Each part retains its original spelling, inclusive zero-based word indices and supporting syntax wire IDs.
+Quotes and lexical hyphens protect literal values. Boundaries and symbols describe the source only.
+A consumer still has to choose which words to copy. There is no correction to the predicted circuit.
+For the 39 [development cases](tests/fixtures/webmeet/signs-before.json), the [portable replay](tests/fixtures/webmeet/source-order.json)
+kept all circuits and placements identical. See [the comparison](experiments/webmeet/order.mjs),
+[regression tests](tests/source-order.test.mjs) and [pworker jobs](tests/fixtures/webmeet/order-jobs.json).
+
 ## 22 December 2026 · Preserve hyphens and quoted nominal values
 
 In the portable readers rVSS vsa2k2hmm-d22seg-e1 and brainVSS v24-ka-c24-slim, `Make second-place blue.` used to split the name between a dependent and a head. Reassembling the two with a space produced a different name. rVSS alone retained the hyphen in `Add a node named second-place.`. Quoting the name changed both readings.
