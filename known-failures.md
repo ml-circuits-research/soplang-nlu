@@ -6,6 +6,20 @@ Start here for open issues, reproductions and fixed cases. A valid circuit can s
 Keep the exact input, expected distinction, actual reading, reader version and a regression test when a defect is fixed.<br>
 [Prior fixes](docs/history/fixed_failures.md) and [research notes](docs/history/improvements-ideas.md) are historical records.
 
+## Portable reader build location, fixed on 22 December
+
+At 587575ac, running `node portableLib/build.mjs --bundle-only` from the
+repository root produced the WebMeet bundle
+`0ebcc5f74057f06b59b13b179a419dd2e52aab478b070652a4f1ce0e428cd93e`.
+Running `npm run build --prefix portableLib -- --bundle-only` instead produced
+`47bcf4d376f9158892fc5453b7ec3ca0e0bee6dcbbafb0172abbc5e4b7496e5c`.
+The input files were identical. esbuild used different relative paths in
+module labels and initializers. This blocked the review before inference.
+The bundler now sets its working directory to the package root. Both commands
+reproduced the first file byte for byte on Node 22.23.2 and esbuild 0.25.12.
+[Regression check](portableLib/bundle-location.test.mjs) and
+[the pinned WebMeet hash](tests/fixtures/webmeet/source-order.json) are available.
+
 ## Open issues
 
 | Issue | Evidence and next check |

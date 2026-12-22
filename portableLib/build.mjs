@@ -226,6 +226,9 @@ if (!process.argv.includes('--bundle-only')) {
   }
 }
 await build({
+  // esbuild includes relative module paths in comments and initializers.
+  // Pin this base for both npm --prefix and direct calls from the root.
+  absWorkingDir: PACKAGE_ROOT,
   entryPoints: [resolve(here, 'index.mjs')],
   outfile: join(dist, 'soplang-nlu.mjs'),
   bundle: true,
