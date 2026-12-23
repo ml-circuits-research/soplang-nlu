@@ -6,6 +6,16 @@ Start here for open issues, reproductions and fixed cases. A valid circuit can s
 Keep the exact input, expected distinction, actual reading, reader version and a regression test when a defect is fixed.<br>
 [Prior fixes](docs/history/fixed_failures.md) and [research notes](docs/history/improvements-ideas.md) are historical records.
 
+## Left arrow in source order, fixed on 23 December
+
+At 308409ea the validated syntax could retain `Wind Farm <- Substation`
+while the ordered symbol was only `<`. The WebMeet rVSS development record
+`sketch127-00990` showed the same loss for `Monthly Sum <- Logbook`.
+The hyphen fell between two coverage units. The ordered coordinates and the
+partition validator now share the same operator interval. This leaves
+the circuit, signed numbers, quoted labels and token offsets intact.
+[Regression tests](tests/operator-spans.test.mjs) exercise both directions.
+
 ## Portable reader build location, fixed on 22 December
 
 At 587575ac, running `node portableLib/build.mjs --bundle-only` from the
