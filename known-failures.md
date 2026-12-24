@@ -79,6 +79,30 @@ Two requests rather than failures, for the direction above:
 | Draw a Staging box and a Production box. | `nominal dependent=Production head=box` | that `Production` is the name and `box` the word for the element; the same in "the Clinic box" and "a Report box" |
 | We make bread, please draw how. · Tickets come in at Help Desk. | `bread` and `Tickets` are nominals like a name | that they name no element; 39 of the 100 nodes nobody asked for are exactly one nominal of this kind |
 
+### What the misread names cost, counted by steps
+
+Same model and reader, the five sets of drawing cases of `benchmarks/webmeet/cases/context/starts162` in nlu-demo, 1,049 cases. A name is read well when its words are exactly one nominal, an article before it apart. Reproduce in wireVM-webmeet: `node --import ./tools/simulation/starts162/hooks.mjs tools/simulation/starts162/reading-share.mjs FOLDER`.
+
+| Cases | Count | Whole drawings | Asked nodes right | Nodes nobody asked for | Asked arrows right |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| every name written for the first time is read well | 619 | 62 of 100 | 95 of 100 | 53 | 76 of 100 |
+| one name or more is not | 160 | 30 of 100 | 80 of 100 | 73 | 54 of 100 |
+| no new name, only nodes already drawn | 270 | 53 of 100 | 98 of 100 | 14 | 89 of 100 |
+
+A misread name stands in 15 of 100 cases. Those cases hold half of the nodes nobody asked for and half of the missing nodes. Read well, about two fifths of the node mistakes and one sixth of the arrow mistakes would go.
+
+Of 2,113 names written for the first time, about one in ten is not one nominal. By how it is read:
+
+| How the name is read | Names | Inputs, the name in question between ‹ › |
+| --- | ---: | --- |
+| a word of the name is a verb | 63 | Lead Front Gate into a new box, Payroll, and lead Payroll into another new one, ‹search index›. · Add Furnace first, then ‹Loading Dock›. · Okay now ‹test bench›, and an arrow to it from Quarry · ‹Start› points to Check Stock and Check Credit · ‹Wake up›, shower, breakfast, bus. · The ash blocks ‹sunlight›... · from Mast Rack, ‹paint shed›, Sail Loft and keel blocks · sends the same thing to ‹transfer tunnel›, concourse and Escalators |
+| the nominal of the name holds the verb or the names after it | 71 | ‹Invoice queue› supplies Front Gate and backup server. · ‹Claims desk› reports to Greenhouse. · Greenhouse → Museum → Reservoir → ‹Studio› → Greenhouse, one nominal for the whole chain · Flow: claims desk => ‹Bakery›; claims desk => Clinic |
+| a word of the name is a marker | 10 | New boxes: ‹To Do›, ‹In Progress›, Done. · add customs, ‹View of Mars›, air taxis · Two more: Comic crab, ‹Queen of Tides›. · ‹Exit to Kent› sends the same thing to transfer tunnel |
+| a word of the name is a modifier or a discourse word | 10 | Now ‹Telescope›, pointing to Choir. · from the second to ‹Follow Up›. · Then ‹apron›, which gets pushed by Security |
+| the name holds "and" | 3 | Put down Belt Loader, hold, ‹Lost and Found› and Baggage Cart · Put brush jars, ‹Ink and Nibs› and Easels in the top row |
+
+What would help an application most, in this order: a word before a verb in the third person ("Start points", "Commit triggers", "Clover patch trains") is its subject, not an order; a sign such as → or => and a line break end a nominal; a run of capitalised words joined by "of", "to" or "and" is one name.
+
 ## 22 December 2026 · Source order for copying values across syntax slots
 
 The portable rVSS reader with weights `23342f01014c` does not always place punctuation and names in
