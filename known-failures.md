@@ -37,6 +37,47 @@ reproduced the first file byte for byte on Node 22.23.2 and esbuild 0.25.12.
 | Separate names and numbers inside one quoted value | [Editor regression cases](#editor-regression-cases). Distinguish bad attachment from missing access to part of an otherwise valid name. |
 | Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
+| Names of elements in drawing requests: a name read as a verb, a verb read into a nominal, list lines read across the line break | [Names of elements](#24-december-2026--names-of-elements-in-webmeet-drawing-requests). Reproduce the listed inputs on rVSS and brainVSS, then decide where a reading marks the name of an element. |
+
+## 24 December 2026 · Names of elements in WebMeet drawing requests
+
+The WebMeet policy copies the name of a node from the reading. Owner's direction of 24 December: the reading says which words name an element, the placeholders of the policy go exactly there, and neither a word list nor a rule in the tools works around a misreading. Reader: rVSS, model `23342f01014c631b…`, portable bundle `0ebcc5f74057f06b…`.
+
+Measured on 461 development requests of nlu-demo, `benchmarks/webmeet/cases/context/starts162` (261 written requests kept out of training and 200 new drawing requests): every node drawn by the model in the review slot of wireVM-webmeet, by what the reading says of the words of its name.
+
+| The words of the name in the reading | Nodes asked for | Nodes nobody asked for |
+| --- | ---: | ---: |
+| exactly one nominal, its article apart | 770 | 39 |
+| a part of one nominal | 45 | 18 |
+| hold a word of a clause: verb, modifier, discourse | 29 | 23 |
+| two nominals with a relation between | 8 | 8 |
+| several nominals | 0 | 10 |
+| not found in the text | 21 | 2 |
+
+Reproduce in wireVM-webmeet: `tools/simulation/starts162/sets.sh models/review/candidate.zip FOLDER`, then `node --import ./tools/simulation/starts162/hooks.mjs tools/simulation/starts162/names-in-reading.mjs FOLDER --list`.
+
+Failures, with the exact input, the reading and what an application needs:
+
+| Input | Reading | Needed |
+| --- | --- | --- |
+| Our store works like this: cart, then checkout, then payment, then confirmation. | `syntax.clause form=imperative verb=checkout`, `syntax.clause form=imperative verb=confirmation`, `payment` under a fragment | four nominals in one coordination |
+| seed, then plant, with an arrow between them | two clauses, `form=imperative verb=seed` and `verb=plant` | two nominals |
+| Rent, food and transport each point to monthly budget. | `clause form=imperative verb=Rent complement=food`, `clause form=imperative verb=transport complement="each point"` | three nominals as the subject of `verb=point` |
+| Commit triggers Unit Tests and Lint. | `clause form=imperative verb=Commit`, its complement a nominal `head=triggers` | `clause verb=triggers subject=Commit` |
+| I need two separate pairs: Cat points to Mouse, and Dog points to Bone. | `nominal dependent=Cat head=points`, `nominal dependent=Dog head=points` | `clause verb=points` with the subjects `Cat` and `Dog` |
+| Clover patch trains drought, drought trains Wax supply and honey jars. | `nominal dependent=Clover dependent=patch head=trains` | `clause verb=trains subject="Clover patch"` |
+| geocoder⏎Map Tiles⏎Browser⏎feedback form⏎The first one points to all the others. | one nominal of five words, `geocoder Map Tiles Browser feedback` | one nominal a line |
+| What we want:⏎* conductivity⏎* heater⏎Draw both lists as boxes, the wanted ones in pink. | `clause form=imperative discourse=heater verb=Draw` | `heater` a nominal of the list above |
+| a) coil yard⏎b) scale house⏎c) forklift | `clause verb=coil`, nominal `yard b`; `clause verb=scale`, nominal `house c` | the letter with its mark, one nominal a line |
+
+⏎ stands for a line break in the input. Names of two lower-case words whose first can be a verb are read as an order in 29 nodes that were asked for: release notes, finish photo, dye bath, color swatch.
+
+Two requests rather than failures, for the direction above:
+
+| Input | Reading | What an application cannot tell |
+| --- | --- | --- |
+| Draw a Staging box and a Production box. | `nominal dependent=Production head=box` | that `Production` is the name and `box` the word for the element; the same in "the Clinic box" and "a Report box" |
+| We make bread, please draw how. · Tickets come in at Help Desk. | `bread` and `Tickets` are nominals like a name | that they name no element; 39 of the 100 nodes nobody asked for are exactly one nominal of this kind |
 
 ## 22 December 2026 · Source order for copying values across syntax slots
 
