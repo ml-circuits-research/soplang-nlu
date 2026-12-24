@@ -79,6 +79,22 @@ Two requests rather than failures, for the direction above:
 | Draw a Staging box and a Production box. | `nominal dependent=Production head=box` | that `Production` is the name and `box` the word for the element; the same in "the Clinic box" and "a Report box" |
 | We make bread, please draw how. · Tickets come in at Help Desk. | `bread` and `Tickets` are nominals like a name | that they name no element; 39 of the 100 nodes nobody asked for are exactly one nominal of this kind |
 
+### Signs of a list and of a range are dropped, 24 December
+
+rVSS, read through the WebMeet page of 24 December. The owner asked that "create 5 nodes with labels A1.. A5" and lists in any form work. The reading keeps the words and loses the sign between them, so an application cannot tell a range from a list, or one item of a list from the next.
+
+| Input | What the reading gives | What the drawing tools need |
+| --- | --- | --- |
+| create 5 nodes with labels A1.. A5 | the words `A1` and `A5`, nothing between | the sign of range between the two names |
+| Add A1, A2, A3. | `A1` `A2` `A3`, nothing between | the comma: these are three items, not a range |
+| Add nodes A1-A5. | one literal word `A1-A5` | two names and the sign |
+| nodes N1 – N6 please | `N1` and `N6` | the dash |
+| 1) Parser 2) Cache 3) Queue | names "Parser 2" and "Cache 3" (review of 14:12) | "1)" opens an item; each item its own nominal |
+| a line that starts with an asterisk or a bullet, one name per line | names not separated (review of 14:12) | the mark opens an item |
+| Add Parser, then Cache, then Queue. | the middle name is lost on the page (review of 14:12) | three items |
+
+The node tool of wireVM-webmeet (`wireVMTools/diagram/parameters/series.mjs`) now reads a series from the words alone and has to guess where the sign is gone: two names with the same stem side by side count as a series only when written as one word each, with a gap in their numbers and the sentence speaking of nodes. With the sign in the reading the guess would not be needed.
+
 ### What the misread names cost, counted by steps
 
 Same model and reader, the five sets of drawing cases of `benchmarks/webmeet/cases/context/starts162` in nlu-demo, 1,049 cases. A name is read well when its words are exactly one nominal, an article before it apart. Reproduce in wireVM-webmeet: `node --import ./tools/simulation/starts162/hooks.mjs tools/simulation/starts162/reading-share.mjs FOLDER`.
