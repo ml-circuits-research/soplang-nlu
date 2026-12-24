@@ -107,6 +107,21 @@ rVSS, read through the drawing tools of wireVM-webmeet on 24 December. The owner
 
 A tool cannot tell "carried that evening" from "carried the box" without a list of nouns, which the owner's rule for tools forbids. A slot of its own for a nominal that says when, and the subject carried over a coordination, would be enough.
 
+### Negations and exceptions in drawing requests, 24 December
+
+rVSS, read through the drawing tools of wireVM-webmeet. The review of 24 December found that a change which a message rules out was made in 15 of 72 hidden messages. The tools now keep a node out of a call where the reading puts it under a negation, an exception or "instead of" (`wireVMTools/diagram/parameters/negation.mjs`). They read only clause, nominal, relation and coordination wires and lists of function words. These readings leave them nothing to go by:
+
+| Input | What the reading gives | What the tools need |
+| --- | --- | --- |
+| Colour neither Parser nor Cache red. | one nominal, dependent `neither`, head `Parser nor Cache` | a coordination with conjunction `neither … nor`, or a negation, over two nominals `Parser` and `Cache` |
+| No arrow from Parser to Cache. | nominal `No arrow` with relations `from` and `to`, under a fragment clause with no negation | a negation on the fragment or on the nominal: `No` is a dependent like any other word |
+| Only Parser turns blue. | nominal with dependent `Only`, head `Parser` | acceptable as it is if `only` stays a dependent in every position ("turn only Parser blue", "Parser only") |
+| Effective immediately, each node other than Buoy is to take the ellipse form. | a fragment clause with modifiers `Effective`, `immediately`, `other` and subject `each node`; a relation `than` from it to a clause `is` whose subject is `Buoy` | subject `each node` of `is to take`, with `other than Buoy` a relation from that nominal to `Buoy` |
+| Point an arrow from Trees at Features, rather than from Checkout. | rejected reading | relations `from Trees`, `at Features`, and `rather than` to `from Checkout` |
+| I put the older kids in charge of tuning, gave the pianist two extra solos and rearranged the seating. | the second clause, `gave`, has the form imperative and no subject; the third has no subject | three declarative clauses with the subject of the first |
+
+"Aside from A and B, …" and "… other than A" come as a modifier of the clause (`Aside`, `other`) and a relation with the marker `from` or `than`; the tools join the two words. One marker `aside from`, `other than`, as "instead of" and "rather than" already come, would let that rule go.
+
 ### What the misread names cost, counted by steps
 
 Same model and reader, the five sets of drawing cases of `benchmarks/webmeet/cases/context/starts162` in nlu-demo, 1,049 cases. A name is read well when its words are exactly one nominal, an article before it apart. Reproduce in wireVM-webmeet: `node --import ./tools/simulation/starts162/hooks.mjs tools/simulation/starts162/reading-share.mjs FOLDER`.
