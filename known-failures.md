@@ -95,6 +95,18 @@ rVSS, read through the WebMeet page of 24 December. The owner asked that "create
 
 The node tool of wireVM-webmeet (`wireVMTools/diagram/parameters/series.mjs`) now reads a series from the words alone and has to guess where the sign is gone: two names with the same stem side by side count as a series only when written as one word each, with a gap in their numbers and the sentence speaking of nodes. With the sign in the reading the guess would not be needed.
 
+### Sentences of a story: time phrases and a shared subject, 24 December
+
+rVSS, read through the drawing tools of wireVM-webmeet on 24 December. The owner asked that the page can draw what it understands of a story: who does what to whom, as nodes and labelled arrows. A prototype that reads only the clause, nominal and relation wires gives sensible relations for most clauses ("Ines held the lid" gives Ines, held, lid). Three readings put a wrong thing in the drawing.
+
+| Input | What the reading gives | What a drawing of the story needs |
+| --- | --- | --- |
+| One morning a boy of about six was watching me through the window. | subject of `watching` is the nominal `One morning`; `a boy` hangs from it by a relation with no marker | subject `a boy`; `One morning` a time phrase of the clause, not an argument |
+| That evening we carried the box to my allotment. | `That evening` is a complement of `carried`, beside `the box` | `That evening` a time phrase of the clause |
+| So I pick them up and put them somewhere safe. | the second clause, `put`, has the form imperative and no subject | declarative, with the subject of the first clause |
+
+A tool cannot tell "carried that evening" from "carried the box" without a list of nouns, which the owner's rule for tools forbids. A slot of its own for a nominal that says when, and the subject carried over a coordination, would be enough.
+
 ### What the misread names cost, counted by steps
 
 Same model and reader, the five sets of drawing cases of `benchmarks/webmeet/cases/context/starts162` in nlu-demo, 1,049 cases. A name is read well when its words are exactly one nominal, an article before it apart. Reproduce in wireVM-webmeet: `node --import ./tools/simulation/starts162/hooks.mjs tools/simulation/starts162/reading-share.mjs FOLDER`.
