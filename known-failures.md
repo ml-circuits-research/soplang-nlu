@@ -38,37 +38,22 @@ reproduced the first file byte for byte on Node 22.23.2 and esbuild 0.25.12.
 | Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
 | Names of elements in drawing requests: a name read as a verb, a verb read into a nominal, list lines read across the line break | [Names of elements](#24-december-2026--names-of-elements-in-webmeet-drawing-requests). Reproduce the listed inputs on rVSS and brainVSS, then decide where a reading marks the name of an element. |
-| Proposal, not a failure: the kind and the base form of each word, given beside the syntax by a module of its own | [Word detail beside the syntax](#25-december-2026--proposal-word-detail-beside-the-syntax). The readers and their output stay as they are. Added by the WebMeet session as one new file and its test, on the owner's word of 25 December, 13:10. Open: its use by the WebMeet tools, and which tables a page loads. |
+| Proposal, not a failure: the kind and the base form of each word, given beside the syntax by a module of its own | [Word detail beside the syntax](#25-december-2026--proposal-word-detail-beside-the-syntax). The readers and their output stay as they are. Done as the library `lib/words`, which stands alone, on the owner's word of 25 December. Open: its use by the WebMeet tools. |
 
 ## 25 December 2026 · Proposal: word detail beside the syntax
 
-This is a proposal from the WebMeet session, not a reader failure. State: the module is written, `lib/word-detail.mjs` with `tests/word-detail.test.mjs` and its entry in [the library reference](docs/reference/library.md#libword-detailmjs); no application uses it yet.
+This is a proposal from the WebMeet session, not a reader failure. State: done as a library of its own, `lib/words` ([library reference](docs/reference/library.md#libwords)), with `tests/words.test.mjs`; no application uses it yet.
 
 **What an application lacks.** A reading gives "every", "the", "three" and "red" alike as a `dependent` of their nominal, and a verb as it is written ("stays", "removed"). The WebMeet drawing tool therefore keeps its own lists of English grammar words to tell them apart: about 110 of its 664 list entries (determiners 24, "all/every" words 8, cardinals 22, pronouns standing as a head 33, other pronoun lists 23; counted by the review of 25 December, 12:55, in wireVM-webmeet `review.md`). On 25 December a shape said in the plural, "Turn all the nodes into circles.", was not understood because the tool compared the written word with the singular it knows.
 
-**What exists here already.** `lib/goal-words.mjs`, written for the semantic-goal layer, answers these questions from the installed lexicon, without a reader:
+**What was built** (owner, 25 December: a library only for what is needed, reusable, in this repository, and not mixed with the semantic-goal layer, which failed). `lib/words` holds its own tables and imports nothing else of the package: the function words by class, written by hand; irregular forms and number words, generated from the table `en.forms` of the lexicon. It gives the classes of a function word, the verb of an auxiliary, the value of a number word, and whether a written word is a form of a given word. A first version built on `lib/goal-words.mjs` was replaced the same day.
 
-| Asked | Answer today |
-| --- | --- |
-| `grammarWord('every')`, `'all'`, `'both'`, `'each'` | kind `quantity` |
-| `grammarWord('the')` · `'these'` · `'them'` · `'everything'` · `'no'` | `article` · `demonstrative` · `pronoun` · `indefinite` · `negation` |
-| `grammarWord('except')` | kind `linking`, outcome `key:exception` |
-| `numberOf('three')` | value 3, kind `cardinal` |
-| `verbBase('stays')` · `'removed'` · `'were'` | `stay`, third · `remove`, past or participle · `be`, past |
-| `nounBase('circles')` · `'boxes'` · `'children'` | `circle` · `box` · `child`, each plural |
+- The syntax circuit is not changed by one byte. Models trained on it (the WebMeet policies) are not affected; only tools read the detail.
+- No reader, strategy, schema or model of this repository is modified. One export line is added to `lib/index.mjs` and one to `portableLib/index.mjs`.
+- Only function words are classed. A content word has no class.
+- No dictionary of all English words is used: `baseForms` takes regular endings off in every way English allows and the caller compares the result with the words it knows. The two tables are about 27 KB.
 
-**The proposal.** One new module, with its test and its page in the documentation, that takes a syntax circuit and returns, beside it, for every word of every wire: the kind of a grammar word, a number where the word is one, the base form of a verb in a verb slot, the singular of a noun at the head of a nominal. Built only on the functions above.
-
-- The syntax circuit is not changed by one byte. Models trained on it (the WebMeet policies) are not affected and need no new fit; only tools read the detail.
-- No reader, strategy, schema or model of this repository is modified. One export line is added to `portableLib/index.mjs`.
-- The kind is sure only for grammar words. For a content word ("light") the lexicon lists what it may be and the module does not choose.
-- In a browser the tables `en.goal` and `en.forms` are about 220 KB. The lemma list `en.valency`, 2.4 MB, is what marks a base form as verified; a page may leave it out and take the regular ending, marked unverified as the functions already do.
-
-**Measured on the lists of the WebMeet drawing tool** (`sop-llm-dataset/worlds/diagram/editor/parameters.json`, 25 December): cardinals 22 of 22, forms of "be" 14 of 14, determiners 21 of 24, heads without content 28 of 33, "all/every" words 6 of 8. Not known as grammar words: "other", "others", "another", "such", "same", "whole", "entire", "neither". One wrong base form: `verbBase('are')` and `verbBase('am')` give the word itself, not `be`. These are gaps of the lexicon, to be filled in a table of their own when the module is put to use, so that what the semantic-goal layer reads does not change.
-
-**What is not used.** `lib/goal-words.mjs` belongs to the semantic-goal layer, which is unfinished. The module takes its dictionary part only and does not pass on what a word may become in a goal circuit.
-
-**Reproduce the table.** `node -e "import('./lib/goal-words.mjs').then(m=>console.log(m.grammarWord('every'),m.numberOf('three'),m.verbBase('stays'),m.nounBase('circles')))"`
+**Measured on the lists of the WebMeet drawing tool** (`sop-llm-dataset/worlds/diagram/editor/parameters.json`, 25 December; words of one piece that the library knows as a function word, an auxiliary or a number): determiners 24 of 24, "all/every" words 8 of 8, cardinals 22 of 22, forms of "be" 14 of 14, pronouns of negation 4 of 4, the words for the speaker 3 of 3, heads without content 31 of 33 ("there" and "here" are not classed), negations 4 of 6 ("don't" written as one word is not; a reading gives "n't" apart). The tool's lists of verb forms shrink to base forms: "stay, stays, remain, remains" is two verbs, the 17 forms of its verbs of wanting are 13.
 
 ## 24 December 2026 · Names of elements in WebMeet drawing requests
 
