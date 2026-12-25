@@ -64,6 +64,10 @@ This is a proposal from the WebMeet session, not a reader failure. State: the mo
 - The kind is sure only for grammar words. For a content word ("light") the lexicon lists what it may be and the module does not choose.
 - In a browser the tables `en.goal` and `en.forms` are about 220 KB. The lemma list `en.valency`, 2.4 MB, is what marks a base form as verified; a page may leave it out and take the regular ending, marked unverified as the functions already do.
 
+**Measured on the lists of the WebMeet drawing tool** (`sop-llm-dataset/worlds/diagram/editor/parameters.json`, 25 December): cardinals 22 of 22, forms of "be" 14 of 14, determiners 21 of 24, heads without content 28 of 33, "all/every" words 6 of 8. Not known as grammar words: "other", "others", "another", "such", "same", "whole", "entire", "neither". One wrong base form: `verbBase('are')` and `verbBase('am')` give the word itself, not `be`. These are gaps of the lexicon, to be filled in a table of their own when the module is put to use, so that what the semantic-goal layer reads does not change.
+
+**What is not used.** `lib/goal-words.mjs` belongs to the semantic-goal layer, which is unfinished. The module takes its dictionary part only and does not pass on what a word may become in a goal circuit.
+
 **Reproduce the table.** `node -e "import('./lib/goal-words.mjs').then(m=>console.log(m.grammarWord('every'),m.numberOf('three'),m.verbBase('stays'),m.nounBase('circles')))"`
 
 ## 24 December 2026 · Names of elements in WebMeet drawing requests
