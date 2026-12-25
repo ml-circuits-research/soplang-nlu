@@ -39,6 +39,19 @@ reproduced the first file byte for byte on Node 22.23.2 and esbuild 0.25.12.
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
 | Names of elements in drawing requests: a name read as a verb, a verb read into a nominal, list lines read across the line break | [Names of elements](#24-december-2026--names-of-elements-in-webmeet-drawing-requests). Reproduce the listed inputs on rVSS and brainVSS, then decide where a reading marks the name of an element. |
 | Proposal, not a failure: the kind and the base form of each word, given beside the syntax by a module of its own | [Word detail beside the syntax](#25-december-2026--proposal-word-detail-beside-the-syntax). The readers and their output stay as they are. Done as the library `lib/words`, which stands alone, on the owner's word of 25 December. Open: its use by the WebMeet tools. |
+| Speed of the portable rVSS reader in a browser: a third to a half of the wait for a reply in WebMeet | [Speed of the portable reader](#25-december-2026--speed-of-the-portable-rvss-reader). Measured, not changed: the loops of the vector operations run in JavaScript. |
+
+## 25 December 2026 · Speed of the portable rVSS reader
+
+Not a wrong reading: a measure, for whoever takes up the speed of the reader. Nothing in the reader was changed.
+
+In WebMeet a visitor waits for the reading of syntax and then for the policy that picks tools. On the staged page of 25 December (headless Chromium, bundle `0ebcc5f74057f06b…`, rVSS `23342f01014c631b…`) the reading takes a third of the wait on messages of three sentences and close to a half on a message of six: 0.2 to 0.3 s of 0.9 s, and 0.76 s of 1.75 s. With the processor slowed six times, as on a phone, the reading of three sentences takes 0.7 to 1.5 s. The owner measured 15 to 28 s for a whole reply of six sentences on an Android phone on 25 December, before the policy reused its earlier steps.
+
+A profile in Node 22 of ten readings of a message of six sentences (414 ms each): the WebAssembly kernel 11 in a hundred; `bundlePart` 9; the function at `soplang-nlu.mjs:995` 8; the one at `:2241` 7; `bind` 3; `:2256` 3; `readback`, `dot2`, `logSumExp`, `act`, `gelu` 1 to 2 each; the garbage collector 4; waiting 22. The binding, bundling and dot products of the vector operations are loops over typed arrays in JavaScript; only the linear layers are in the kernel.
+
+What would help, by this profile: the vector operations in the WebAssembly kernel beside the linear layers, with the same order of additions so that a reading stays the same bit for bit; fewer short-lived arrays in `bundlePart`.
+
+Reproduce in wireVM-webmeet: `node --cpu-prof --import ./tools/simulation/starts162/hooks.mjs SCRIPT`, where SCRIPT calls `aligned(text)` of `tools/simulation/contrasts74/reader.mjs` on ten variants of one long message.
 
 ## 25 December 2026 · Proposal: word detail beside the syntax
 
