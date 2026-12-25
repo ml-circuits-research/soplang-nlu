@@ -52,6 +52,7 @@ The error is the strategy's own error; else "The circuit failed the syntax check
 - `validateSyntax`, `writeCircuit`, `wordsOf`, `coreOf`: the syntax contract, below.
 - `parseCircuit`: not documented elsewhere; see `lib/syntax.mjs` and the table below.
 - `syntaxSchema`: an alias of `schema` in `lib/syntax.mjs`; not documented elsewhere.
+- `wordDetail`, `detailOf`: the kind and the base form of the words of a circuit, [below](#libword-detailmjs).
 - `compareAlternatives(references, proposals)`: from the nlu period ("exact serialisation coverage under WebMeet legend v1.2"). It counts the distinct reference circuits that the proposals hold exactly: `{references, proposals, matched, missing, unlisted}`.
 - `createAnalysisValidator({knowledgeDir, schemaPaths})`: the old checker of the nlu schema. It loads the SOP parser of the knowledge repository and `schemas/nlu/schema.sop`, and returns `checkAnalysis(text, sop)`. No live tool uses it: only the archived tools (`tests/archived/nlu-analysis/`, including `convert-nlu-run.mjs`), the archived strategies, experiments and the legacy path of the reader (when a caller passes `knowledgeDir`). soplang-nlu names no path to the knowledge repository; the caller gives it.
 
@@ -91,6 +92,22 @@ A circuit is valid when there is no finding. Each finding has a `code`:
 - `bad-quote`, `value-without-words`: a quoted value that is not valid JSON, or that holds no word.
 - `words-not-in-message`: a value whose words do not stand free in the message.
 - `uncovered-words`: words of the message that no value covers.
+
+## lib/word-detail.mjs
+
+A syntax circuit places every word and does not say what kind of word it is: "every", "the", "three" and "red" are each a `dependent` of their nominal, and a verb stands as it is written. This module answers that beside the circuit. It reads a circuit and never changes one, so a model trained on circuits is not affected. All it says comes from the installed lexicon through `lib/goal-words.mjs`; the proposal and its reason are in [known-failures.md](../../known-failures.md#25-december-2026--proposal-word-detail-beside-the-syntax).
+
+| Name | What it does |
+| --- | --- |
+| `wordDetail` | `wordDetail(word, slot)` gives `{word, kind, outcomes, number, base, form, plural, verified}`, each field only where it applies. `kind` is the class of a grammar word (`article`, `quantity`, `demonstrative`, `pronoun`, `indefinite`, `negation`, `auxiliary`, `linking`, …) and is absent for a content word. `number` is `{value, kind}` for a number word or numeral. With `slot` `verb` or `auxiliary`, `base` is the base form of the verb and `form` its form; with `slot` `head`, `base` is the singular of the noun and `plural` says whether the word is a plural. `verified` is false when only the regular ending was taken off. Without a slot no base form is given. |
+| `detailOf` | `detailOf(circuit)` gives `[{wire, key, slot, at, …}]`: the detail of every word of the circuit in its order, with the wire, the key, the place of the slot in the wire and the place of the word in a value of several words. The circuit is its text or the result of `parseCircuit`. |
+
+```js
+wordDetail('stays', 'verb')   // base stay, form third
+wordDetail('circles', 'head') // base circle, plural true
+wordDetail('every')           // kind quantity
+wordDetail('three')           // number {value: 3, kind: cardinal}
+```
 
 ### The semantic-goal checker
 

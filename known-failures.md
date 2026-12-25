@@ -38,11 +38,11 @@ reproduced the first file byte for byte on Node 22.23.2 and esbuild 0.25.12.
 | Invalid coordination and slot types | [Rejected readings](#rejected-readings). Inspect the pilot and writer before retraining. Preserve the rejected circuit. |
 | Distorted question structure and missing agreement | [Earlier service examples](#what-to-test-in-the-readers). Reproduce on current models before changing reader behavior. |
 | Names of elements in drawing requests: a name read as a verb, a verb read into a nominal, list lines read across the line break | [Names of elements](#24-december-2026--names-of-elements-in-webmeet-drawing-requests). Reproduce the listed inputs on rVSS and brainVSS, then decide where a reading marks the name of an element. |
-| Proposal, not a failure: the kind and the base form of each word, given beside the syntax by a module of its own | [Word detail beside the syntax](#25-december-2026--proposal-word-detail-beside-the-syntax). The readers and their output stay as they are. To be added by the WebMeet session as one new file and its test; the owner's word of 25 December, 13:10. |
+| Proposal, not a failure: the kind and the base form of each word, given beside the syntax by a module of its own | [Word detail beside the syntax](#25-december-2026--proposal-word-detail-beside-the-syntax). The readers and their output stay as they are. Added by the WebMeet session as one new file and its test, on the owner's word of 25 December, 13:10. Open: its use by the WebMeet tools, and which tables a page loads. |
 
 ## 25 December 2026 · Proposal: word detail beside the syntax
 
-This is a proposal from the WebMeet session, not a reader failure. State: proposed, nothing written yet.
+This is a proposal from the WebMeet session, not a reader failure. State: the module is written, `lib/word-detail.mjs` with `tests/word-detail.test.mjs` and its entry in [the library reference](docs/reference/library.md#libword-detailmjs); no application uses it yet.
 
 **What an application lacks.** A reading gives "every", "the", "three" and "red" alike as a `dependent` of their nominal, and a verb as it is written ("stays", "removed"). The WebMeet drawing tool therefore keeps its own lists of English grammar words to tell them apart: about 110 of its 664 list entries (determiners 24, "all/every" words 8, cardinals 22, pronouns standing as a head 33, other pronoun lists 23; counted by the review of 25 December, 12:55, in wireVM-webmeet `review.md`). On 25 December a shape said in the plural, "Turn all the nodes into circles.", was not understood because the tool compared the written word with the singular it knows.
 
