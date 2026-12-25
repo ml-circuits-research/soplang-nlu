@@ -19,6 +19,20 @@ export function dot(a,b) {
   for(let i=0;i<a.length;i++) sum += a[i]*b[i];
   return sum;
 }
+// The products of one vector with every row, four rows side by side. Each keeps the order of its own additions, so
+// every value is the one that dot gives.
+export function dots(a,rows) {
+  const out=new Array(rows.length);
+  let row=0;
+  for(;row+4<=rows.length;row+=4){
+    const r0=rows[row],r1=rows[row+1],r2=rows[row+2],r3=rows[row+3];
+    let s0=0,s1=0,s2=0,s3=0;
+    for(let i=0;i<a.length;i++){const v=a[i];s0+=v*r0[i];s1+=v*r1[i];s2+=v*r2[i];s3+=v*r3[i]}
+    out[row]=s0;out[row+1]=s1;out[row+2]=s2;out[row+3]=s3;
+  }
+  for(;row<rows.length;row++)out[row]=dot(a,rows[row]);
+  return out;
+}
 export function mix(weights, rows) {
   const frozen=frozenMatrices.get(rows);
   if(frozen){

@@ -1,11 +1,32 @@
 import {seeded, wordStar} from '../brainvss/model/stars.mjs'
 import {matrixKernel} from '../brainvss/model/matrix.mjs'
-import {bind, addScaled, dot, normalise} from './complex.mjs'
+import {bind, addScaled, addTo, dot, dots, normalise} from './complex.mjs'
 import {NOFF, OFFCLIP} from './state.mjs'
 
 const KINDS = ['claim', 'reopen', 'point', 'gather']
 const CANDIDATE = 7
 const CACHE_VECTOR_BYTES = 4 * 1024 * 1024
+// A bounded cache that drops what was used longest ago. The states of a search look at what they built last: a cache
+// that takes nothing more once it is full made 5,734 of 7,511 bundles of an 81-word message again, and with each the
+// prototype scores that hang on it. What a cache holds never changes a value, only how often it is computed.
+class Recent {
+  constructor(size) {
+    this.size = size
+    this.map = new Map()
+  }
+  get(key) {
+    const value = this.map.get(key)
+    if (value !== undefined) {
+      this.map.delete(key)
+      this.map.set(key, value)
+    }
+    return value
+  }
+  set(key, value) {
+    if (this.map.size >= this.size) this.map.delete(this.map.keys().next().value)
+    this.map.set(key, value)
+  }
+}
 const crcTable = Uint32Array.from({length: 256}, (_, i) => {
   for (let j = 0; j < 8; j++) i = (i >>> 1) ^ (i & 1 ? 0xedb88320 : 0)
   return i
@@ -84,10 +105,16 @@ export class Scorer {
     return this.words.get(word)
   }
 
+  // The vector of an atom: itself once it is made, a promise of it the first time.
   atom(atom) {
     if (!this.atomIds.has(atom)) this.atomIds.set(atom, atomId(atom))
     const id = this.atomIds.get(atom)
-    if (!this.atoms.has(id)) this.atoms.set(id, seeded('rvss-atom-id:' + id, this.D))
+    if (!this.atoms.has(id)) {
+      this.atoms.set(id, seeded('rvss-atom-id:' + id, this.D).then(vector => {
+        this.atoms.set(id, vector)
+        return vector
+      }))
+    }
     return this.atoms.get(id)
   }
 
@@ -106,17 +133,23 @@ export class Scorer {
         for (let j = 0; j < 7; j++) {
           const q = position + j - 3
           if (q < 0 || q >= rows.length) continue
-          const row = rows[q], station = extra ? stationVectors[q] : null
+          const row = rows[q], scale = lambda[j], order = j * D
           for (let i = 0; i < D; i++) {
-            const perm = 2 * w.rho[j * D + i]
-            for (let k = 0; k < 2; k++) {
-              window[2 * i + k] += lambda[j] * row[perm + k]
-              if (station) window[2 * i + k] += w.lamh[j] * station[perm + k]
-            }
+            const perm = 2 * w.rho[order + i]
+            window[2 * i] += scale * row[perm]
+            window[2 * i + 1] += scale * row[perm + 1]
+          }
+          if (!extra) continue
+          // Each component takes its word and then its station, window after window, as in one loop.
+          const station = stationVectors[q], stationScale = w.lamh[j]
+          for (let i = 0; i < D; i++) {
+            const perm = 2 * w.rho[order + i]
+            window[2 * i] += stationScale * station[perm]
+            window[2 * i + 1] += stationScale * station[perm + 1]
           }
         }
         normalise(window)
-        const logits = Array.from({length: size}, (_, r) => beta * dot(window, basis, r * width) / D)
+        const logits = dots(window, basis, size).map(value => beta * value / D)
         if (extra && config.seg) {
           const role = roles[position]
           for (let k = 0; k < role.length; k++) {
@@ -143,37 +176,44 @@ export class Scorer {
     // Nothing in this cache can escape the originating sequence of kind vectors.
     let cache = this.readCaches.get(kinds)
     if (!cache) {
-      cache = {bundles: new Map(), bound: new Map(), actions: new WeakMap(), contextual: new WeakMap(), contextualCount: 0}
+      cache = {bundles: new Recent(this.cacheVectors), bound: new Recent(this.cacheVectors), actions: new WeakMap(), contextual: new WeakMap()}
       this.readCaches.set(kinds, cache)
     }
     return cache
   }
 
-  async bundlePart(kinds, terms, {bundles, bound}) {
+  // The sum of the terms of one part: at once when every atom of it is made, else when they are.
+  bundlePart(kinds, terms, cache) {
     const key = JSON.stringify(terms)
-    const memo = bundles.get(key)
+    const memo = cache.bundles.get(key)
     if (memo) return memo
+    const waiting = terms.map(([atom]) => this.atom(atom)).filter(vector => vector instanceof Promise)
+    if (waiting.length) return Promise.all(waiting).then(() => cache.bundles.get(key) ?? this.sumTerms(key, kinds, terms, cache))
+    return this.sumTerms(key, kinds, terms, cache)
+  }
+
+  sumTerms(key, kinds, terms, {bundles, bound}) {
     const out = new Float32Array(this.width)
     for (const [atom, offset, token] of terms) {
       const needsBinding = offset !== NOFF || token >= 0
       const term = needsBinding && offset + ':' + token + ':' + atom
       let vector = needsBinding ? bound.get(term) : undefined
       if (!vector) {
-        vector = await this.atom(atom)
+        vector = this.atom(atom)
         if (offset !== NOFF) {
           const start = (offset + OFFCLIP) * this.width
           vector = bind(vector, this.w.Zs.subarray(start, start + this.width))
         }
         if (token >= 0) vector = bind(vector, kinds[token])
-        if (needsBinding && bound.size < this.cacheVectors) bound.set(term, vector)
+        if (needsBinding) bound.set(term, vector)
       }
-      addScaled(out, vector)
+      addTo(out, vector)
     }
     if (terms.length > 1) {
       const divisor = Math.sqrt(terms.length)
       for (let i = 0; i < this.width; i++) out[i] /= divisor
     }
-    if (bundles.size < this.cacheVectors) bundles.set(key, out)
+    bundles.set(key, out)
     return out
   }
 
@@ -181,7 +221,8 @@ export class Scorer {
     const cache = this.readCache(kinds)
     const features = Array.from({length: 10}, () => [])
     for (const [part, ...term] of terms) features[part].push(term)
-    const parts = await Promise.all(this.parts.map(part => this.bundlePart(kinds, features[part], cache)))
+    let parts = this.parts.map(part => this.bundlePart(kinds, features[part], cache))
+    if (parts.some(part => part instanceof Promise)) parts = await Promise.all(parts)
     for (const part of [1, 2, 3]) {
       const input = parts[part]
       let byWord = cache.contextual.get(input)
@@ -192,10 +233,8 @@ export class Scorer {
       let contextual = byWord.get(word)
       if (!contextual) {
         contextual = bind(input, kinds[word])
-        if (cache.contextualCount < this.cacheVectors) {
-          byWord.set(word, contextual)
-          cache.contextualCount++
-        }
+        // Held by its bundle: it goes when the bundle does.
+        byWord.set(word, contextual)
       }
       parts.push(contextual)
     }

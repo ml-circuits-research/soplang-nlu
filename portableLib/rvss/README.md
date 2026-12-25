@@ -50,7 +50,9 @@ The ZIP used here has SHA-256 `96372719faaa5947e0b7ceed1b586066ec0d742c577202f0f
 
 The portable pilot reuses ordered feature bundles, rounded bound vectors, and
 the per-part action scores that beam hypotheses share. Each cache belongs to a
-single input. The calculation keeps the original floating-point operation
+single input and keeps the vectors used last: a cache that took nothing more
+once its 512 places were full made 5,734 of the 7,511 bundles of an 81-word
+message again. The calculation keeps the original floating-point operation
 order. The rVSS segmenter computes the two heads consumed by its pilot. The
 dedicated brainVSS path still computes its full segment output.
 
@@ -80,3 +82,26 @@ git worktree add --detach /tmp/rvss-previous f4ce9c1
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 taskset -c 19 \
   node portableLib/rvss/benchmark.mjs /tmp/rvss-previous portableLib/dist/rvss.zip 6 --lengths
 ```
+
+## The recent-use cache and four rows at a time, 26 December 2026
+
+The caches of a reading drop what was used longest ago. The matrix kernel, the
+context windows and the attention of the segmenter do four rows side by side,
+each row in the order of its own additions. A vector that is already made is
+used at once, without a promise. No value changes:
+
+| Checked | Result |
+| --- | --- |
+| Readings of 16,553 messages, before and after | the same, byte for byte |
+| Built package against the one on the WebMeet page, with source order, 2,220 messages | the same, byte for byte |
+| Native reference (`parity.test.mjs`), brainVSS and goals (`../parity.test.mjs`) | pass |
+| Kernel against one row at a time (`same-values.test.mjs`) | bit for bit |
+
+Time on one Cortex-X925 core of a machine that was training at the same time,
+best of two runs, Node v22.23.2:
+
+| Message | Before and after |
+| --- | --- |
+| About 80 words | 1,575 ms, 917 ms |
+| Three sentences | 966 ms, 608 ms |
+| 8 to 20 words | 184 ms, 132 ms |

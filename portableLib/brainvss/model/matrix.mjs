@@ -9,18 +9,35 @@ const inc=(n,by)=>[...get(n),...num(by),0x6a,...set(n)];
 const simd=n=>[0xfd,...leb(n)];
 const vload=[...simd(0),2,0],vadd=simd(228),vmul=simd(230);
 const lane=i=>[...simd(31),i];
+const zero=[...simd(12),...Array(16).fill(0)];
+// The four lanes of an accumulator, added in their order, to a row of the output.
+const total=(acc,row)=>[...get(2),...get(5),...num(4),0x6c,0x6a,
+  ...get(acc),...lane(0),...get(acc),...lane(1),0x92,...get(acc),...lane(2),0x92,...get(acc),...lane(3),0x92,
+  0x38,2,...leb(4*row)];
+const term=(acc,address)=>[...get(acc),...get(address),...get(6),0x6a,...vload,...get(13),...vmul,...vadd,...set(acc)];
 function moduleBytes(){
   // (matrix pointer, input pointer, output pointer, rows, columns) -> void
-  const code=[2,3,i32,1,v128, // locals: row, byte offset, input row address, accumulator
-    0x02,0x40,0x03,0x40,...get(5),...get(3),0x4f,0x0d,1,
-    ...get(0),...get(5),...get(4),0x6c,...num(4),0x6c,0x6a,...set(7),
-    ...num(0),...set(6),...simd(12),...Array(16).fill(0),...set(8),
-    0x02,0x40,0x03,0x40,...get(6),...get(4),...num(4),0x6c,0x4f,0x0d,1,
-    ...get(8),...get(7),...get(6),0x6a,...vload,...get(1),...get(6),0x6a,...vload,...vmul,...vadd,...set(8),
+  // Four rows go side by side while four are left, then one at a time. A row has an accumulator of its own and adds
+  // its products in the same order either way, so its value does not depend on its neighbours.
+  const code=[4,3,i32,1,v128,4,i32,4,v128, // row, byte offset, row address, accumulator; three more addresses, bytes a row; input, three more accumulators
+    ...get(4),...num(4),0x6c,...set(12),
+    0x02,0x40,0x03,0x40,...get(5),...num(4),0x6a,...get(3),0x4b,0x0d,1,
+    ...get(0),...get(5),...get(12),0x6c,0x6a,...set(7),
+    ...get(7),...get(12),0x6a,...set(9),...get(9),...get(12),0x6a,...set(10),...get(10),...get(12),0x6a,...set(11),
+    ...num(0),...set(6),...[8,14,15,16].flatMap(acc=>[...zero,...set(acc)]),
+    0x02,0x40,0x03,0x40,...get(6),...get(12),0x4f,0x0d,1,
+    ...get(1),...get(6),0x6a,...vload,...set(13),
+    ...term(8,7),...term(14,9),...term(15,10),...term(16,11),
     ...inc(6,16),0x0c,0,0x0b,0x0b,
-    ...get(2),...get(5),...num(4),0x6c,0x6a,
-    ...get(8),...lane(0),...get(8),...lane(1),0x92,...get(8),...lane(2),0x92,...get(8),...lane(3),0x92,
-    0x38,2,0,...inc(5,1),0x0c,0,0x0b,0x0b,0x0b];
+    ...total(8,0),...total(14,1),...total(15,2),...total(16,3),
+    ...inc(5,4),0x0c,0,0x0b,0x0b,
+    0x02,0x40,0x03,0x40,...get(5),...get(3),0x4f,0x0d,1,
+    ...get(0),...get(5),...get(12),0x6c,0x6a,...set(7),
+    ...num(0),...set(6),...zero,...set(8),
+    0x02,0x40,0x03,0x40,...get(6),...get(12),0x4f,0x0d,1,
+    ...get(1),...get(6),0x6a,...vload,...set(13),...term(8,7),
+    ...inc(6,16),0x0c,0,0x0b,0x0b,
+    ...total(8,0),...inc(5,1),0x0c,0,0x0b,0x0b,0x0b];
   return Uint8Array.from([0,97,115,109,1,0,0,0,
     1,...block([1,0x60,5,i32,i32,i32,i32,i32,0]),
     3,...block([1,0]),5,...block([1,0,1]),

@@ -1,5 +1,5 @@
 // Inference counterpart of ctxrole/tagger.py and syntactic-segmenter/segmenter.py.
-import {add,concat,dot,halfRound,linear,mix,plusInto,softmax,vector,zeros} from './math.mjs';
+import {add,concat,dot,dots,halfRound,linear,mix,plusInto,softmax,vector,zeros} from './math.mjs';
 const crc = Uint32Array.from({length:256}, (_, value) => {
   for(let bit=0;bit<8;bit++) value=(value>>>1)^((value&1)?0xedb88320:0);
   return value>>>0;
@@ -41,14 +41,19 @@ export function transformer(hidden,t,prefix,{d,layers,heads:count}){
     const projections=hidden.map(x=>{
       const h=norm(x,key+'norm1');
       const matrix=t[key+'self_attn.in_proj_weight'],bias=t[key+'self_attn.in_proj_bias'];
-      return vector(matrix.length,i=>dot(h,matrix[i])+bias[i]);
+      const products=dots(h,matrix);
+      return vector(matrix.length,i=>products[i]+bias[i]);
     });
+    // The keys and values of every head, cut once for all the words that look at them.
+    const cut=(start,head)=>projections.map(r=>r.subarray(start+head*width,start+(head+1)*width));
+    const keys=Array.from({length:count},(_,head)=>cut(d,head)),values=Array.from({length:count},(_,head)=>cut(2*d,head));
     hidden=hidden.map((x,i)=>{
       const y=zeros(d);
       for(let head=0;head<count;head++){
         const offset=head*width,q=projections[i].subarray(offset,offset+width);
-        const weights=softmax(vector(hidden.length,j=>dot(q,projections[j].subarray(d+offset,d+offset+width))/Math.sqrt(width)));
-        y.set(mix(weights,projections.map(r=>r.subarray(2*d+offset,2*d+offset+width))),offset);
+        const products=dots(q,keys[head]);
+        const weights=softmax(vector(hidden.length,j=>products[j]/Math.sqrt(width)));
+        y.set(mix(weights,values[head]),offset);
       }
       const h=add(x,linear(y,t,key+'self_attn.out_proj'));
       return add(h,linear(linear(norm(h,key+'norm2'),t,key+'linear1').map(gelu),t,key+'linear2'));
