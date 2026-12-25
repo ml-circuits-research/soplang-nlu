@@ -97,8 +97,24 @@ used at once, without a promise. No value changes:
 | Native reference (`parity.test.mjs`), brainVSS and goals (`../parity.test.mjs`) | pass |
 | Kernel against one row at a time (`same-values.test.mjs`) | bit for bit |
 
-Time on one Cortex-X925 core of a machine that was training at the same time,
-best of two runs, Node v22.23.2:
+Time in headless Chromium, both packages in one page and turn about on every
+message, median of three readings each:
+
+| Messages | Before and after, each |
+| --- | --- |
+| 44 of the replay stories, about 12 words | 93 ms, 83 ms |
+| 30 short requests | 169 ms, 148 ms |
+| 8 of more than 45 words | 731 ms, 484 ms |
+| 3 of about 80 words | 736 ms, 609 ms |
+
+With the processor slowed six times, one reading each: 737 and 580 ms on 14
+story messages, 5,516 and 3,542 ms on three of more than 45 words. The whole
+wait on the page did not show the gain: two runs of the same page and model
+differ by more than it.
+
+Time in Node v22.23.2, best of two runs in turn, on one Cortex-X925 core of a
+machine that was training at the same time. This overstates the gain in the
+browser:
 
 | Message | Before and after |
 | --- | --- |
