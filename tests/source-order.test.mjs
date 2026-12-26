@@ -26,6 +26,12 @@ test('preserve quoted symbols, punctuation in numerals, apostrophes and lexical 
     assert.deepEqual(view(value).map(x=>x.value),[value])
   }
 })
+test('the end of a line divides a slot and marks a boundary, a space does not',()=>{
+  const parts=view('Kiln -> Glaze Room\nGlaze Room -> Oven',one('Kiln -> Glaze Room\nGlaze Room -> Oven'))
+  assert.deepEqual(parts.map(p=>p.value),['Kiln','->','Glaze Room','Glaze Room','->','Oven'])
+  assert.deepEqual(parts.map(p=>!!p.boundary),[false,true,true,true,true,true])
+  assert.deepEqual(view('Glaze Room',one('Glaze Room')).map(p=>p.value),['Glaze Room'])
+})
 test('the sequence is the placement order, including values on repeated wires',()=>{
   const sop='@c syntax.clause form=imperative verb="Make" modifier="blue" complement=$n\n@n syntax.nominal dependent="Old" head="Town"'
   const parts=view('Make Old Town blue.',sop)
