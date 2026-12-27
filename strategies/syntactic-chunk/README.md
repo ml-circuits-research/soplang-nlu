@@ -29,11 +29,11 @@ that writes them straight from the words is to follow.
 | [`../../lib/chunks.mjs`](../../lib/chunks.mjs) | `chunksOf`: the wires from a reading. `rowsOf`: back to the four wires of `syntax`, to measure what the chunks do not hold |
 | `read.mjs`, `read.sh` | One reader over a list of messages, in several lanes; can be stopped and begun again |
 | `marks.mjs` | What a reading says of each word, so that readers can be compared |
-| `vote.mjs` | A key of a word is settled when two readers agree on it; otherwise it stays open and carries no label |
+| `vote.mjs` | A key of a word is settled when all readers agree on it, or when two do and every language model that was asked confirms them; otherwise it stays open and carries no label |
 | `differ.mjs` | Where two readers differ, and the messages for the third |
-| `store.mjs` | Readings, votes and corrections as compressed CSV files, training and held-out messages apart |
+| `store.mjs` | Readings, votes and the models' answers as compressed CSV files, training and held-out messages apart |
 | `from-circuits.mjs` | The same wires from the circuits that `webmeet-dataset/syntax/train` already holds: counts by how each was accepted, and a random sample to judge |
-| `settle.mjs` | What the readers leave open, as packets for a language model (through pworker), and its answers as patches |
+| `settle.mjs` | The messages on which the readers differ, as packets for a language model (through pworker), and its answers |
 | `calibrate.mjs` | How well a model settles it, against labels that a judge has read and found right |
 
 Tests: `node --test tests/syntactic-chunk.test.mjs`.

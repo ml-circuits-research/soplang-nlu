@@ -16,7 +16,7 @@ const read=Object.fromEntries(['spacy','rvss','brainvss'].map(r=>[r,new Map(read
 const near={near:true},truth=text=>{const check=validateSyntax(text,sop[text]);return marksOf(text,{sop:sop[text],order:sourceOrder(text,{check}).map(p=>[p.first,p.last,p.wires,(p.boundary?1:0)+(p.symbol?2:0)+(p.literal?4:0)])},near)}
 const cases=new Map(packets.flatMap(p=>p.items).filter(x=>good.has(x.text)).map(x=>{
   const r=Object.fromEntries(Object.entries(read).map(([k,m])=>[k,m.get(at.get(x.text))]).filter(([,y])=>y?.sop).map(([k,y])=>[k,marksOf(x.text,y,near)]))
-  return [x.text,{truth:truth(x.text),r,open:vote(wordsOf(x.text).length,Object.values(r)).open}]
+  return [x.text,{truth:truth(x.text),r,open:vote(wordsOf(x.text).length,Object.values(r)).split}]
 }))
 const table=[],score=(name,get)=>{
   const c={name,messages:0,whole:0,keys:0,right:0,none:0}

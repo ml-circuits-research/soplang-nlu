@@ -1,7 +1,7 @@
 // settle.mjs ask MESSAGES.jsonl READ-FOLDER OUT.jsonl [PACKET] [LIMIT]   the packets for a language model
 // settle.mjs take PACKETS.jsonl ANSWERS.jsonl PATCHES.jsonl BY          its answers as patches (store.mjs)
 //
-// Only what the readers leave open goes to a language model: a message where every key is settled by the vote is never asked.
+// Only what the readers do not all say alike goes to a language model: a message on which they agree is never asked.
 // One request holds PACKET messages. Of each it shows the words and the different readings as wires, in an order that does not
 // say who wrote them; the answer is one line: the best reading, and what is still wrong in it.
 //   12 B
@@ -55,7 +55,7 @@ function ask([list,folder,out,packet='40',limit='1e9']){
     if(got.length<2)continue
     count.read++
     const said=got.map(x=>marksOf(m.text,x,{near:true})),v=vote(wordsOf(m.text).length,said)
-    if(!v.open.length){count.settled++;continue}
+    if(!v.split.length){count.settled++;continue}
     count.open++
     const hash=s=>createHash('sha256').update(m.text+'\n'+s).digest('hex')
     const options=[...new Set(said.map(x=>wiresOf(m.text,x)))].sort((a,b)=>hash(a)<hash(b)?-1:1)

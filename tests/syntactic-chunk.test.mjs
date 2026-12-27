@@ -32,12 +32,15 @@ test('a denied verb and a marker',()=>{
   assert.match(wires,/text="connect" kind=verb negated=true form=imperative/)
   assert.match(wires,/text="Mill" kind=nominal verb=\$k3 marker="to"/)
 })
-test('two readers settle a key, a disagreement leaves only that key open',()=>{
+test('a key is settled by all readers, or by two that every model confirms',()=>{
   const n=wordsOf(text).length,a=marks(text,sop),b=marks(text,sop.replace('subject=$x2','complement=$x2'))
   assert.deepEqual(vote(n,[a,a]).open,[])
   const two=vote(n,[a,b]);assert.deepEqual(two.open,['3:role'])
   assert.equal(two.marks[3].kind,'nominal')
-  const three=vote(n,[a,b,a]);assert.deepEqual(three.open,[]);assert.equal(three.marks[3].role,'subject')
+  assert.deepEqual(vote(n,[a,b,a]).open,['3:role'])
+  assert.deepEqual(vote(n,[a,b,a],[a]).open,['3:role'],'one model is not enough')
+  assert.deepEqual(vote(n,[a,b,a],[a,b]).open,['3:role'])
+  const sure=vote(n,[a,b,a],[a,a]);assert.deepEqual([sure.open,sure.split],[[],['3:role']]);assert.equal(sure.marks[3].role,'subject')
 })
 test('a question keeps its form, though its subject stands before the verb',()=>{
   const said='Who drew this arrow?'
