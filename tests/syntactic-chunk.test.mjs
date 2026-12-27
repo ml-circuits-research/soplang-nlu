@@ -99,7 +99,7 @@ test('a key that is open on a plain name is open on every word of the true one',
   const own=carried('Remove First Review',[[7,19]],wording,[[7,13]],plain)
   assert.deepEqual(own.map(m=>m.role),['',undefined,undefined])
 })
-test('the rows of the small model point at words: the verb above a group, the nearest group, the marker; an open key teaches nothing',()=>{
+test('the training rows of syntacticChunker point at words: the verb above a group, the nearest group, the marker; an open key teaches nothing',()=>{
   const text='Remove the arrow from Mill.',sop=`@x1 syntax.clause form=imperative verb="Remove" complement=$a
 @a syntax.nominal dependent="the" head="arrow"
 @r syntax.relation marker="from" from=$a to=$b

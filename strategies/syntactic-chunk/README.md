@@ -1,8 +1,8 @@
 # syntactic-chunk
 
 The words of a message in groups, as one flat kind of wire, for tools that need less than the full circuit of the `syntax`
-schema (owner, 27 December 2026). In the making: today the wires are made from the reading of a syntax reader; a small model
-that writes them straight from the words is to follow.
+schema (owner, 27 December 2026). In the making: today the wires are made from the reading of a syntax reader; syntacticChunker
+(`model.py`), not trained yet, is to write them straight from the words.
 
 | Key | What it says |
 | --- | --- |
