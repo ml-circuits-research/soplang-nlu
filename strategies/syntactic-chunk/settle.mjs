@@ -1,7 +1,9 @@
-// settle.mjs ask MESSAGES.jsonl READ-FOLDER OUT.jsonl [PACKET] [LIMIT]   the packets for a language model
+// settle.mjs ask MESSAGES.jsonl READ-FOLDER OUT.jsonl PACKET LIMIT [EARLIER-PACKETS.jsonl …]   the packets
+// settle.mjs repack PACKETS.jsonl OUT.jsonl PACKET                     the same messages in requests of another size
 // settle.mjs take PACKETS.jsonl ANSWERS.jsonl PATCHES.jsonl BY          its answers as patches (store.mjs)
 //
-// Only what the readers do not all say alike goes to a language model: a message on which they agree is never asked.
+// The messages that stand for most rows come first, and those that differ on more than what a group belongs to before the rest;
+// what earlier packets hold is not asked again. Only what the readers do not all say alike goes to a language model: a message on which they agree is never asked.
 // One request holds PACKET messages. Of each it shows the words and the different readings as wires, in an order that does not
 // say who wrote them; the answer is one line: the best reading, and what is still wrong in it.
 //   12 B
@@ -47,7 +49,17 @@ Example:
 2 A k5.of=k3 k5.role=complement
 3 ?`
 
-function ask([list,folder,out,packet='40',limit='1e9']){
+function requests(asked,packet){
+  const packets=[]
+  for(let n=0;n<asked.length;n+=packet){
+    const items=asked.slice(n,n+packet)
+    packets.push({id:'p'+(packets.length+1),items,messages:[{role:'user',content:TASK+'\n\n'+items.map((x,k)=>`### ${k+1}\n${x.text}\n`+x.options.map((o,j)=>`${'ABC'[j]}:\n${shown(o)}`).join('\n')).join('\n\n')+`\n\nNow the ${items.length} lines of the answer.`}]})
+  }
+  return packets
+}
+const repack=([packets,out,packet])=>writeFileSync(out,requests(lines(packets).flatMap(p=>p.items),+packet).map(p=>JSON.stringify(p)).join('\n')+'\n')
+function ask([list,folder,out,packet='250',limit='1e9',...earlier]){
+  const before=new Set(earlier.flatMap(lines).flatMap(p=>p.items.map(x=>x.text)))
   const messages=messagesOf(list,folder),read={}
   for(const r of READERS)read[r]=new Map(readdirSync(folder).filter(f=>f.startsWith(r+'-')&&f.endsWith('.jsonl')).flatMap(f=>lines(join(folder,f))).map(x=>[x.i,x]))
   const asked=[],count={read:0,settled:0,open:0}
@@ -61,13 +73,10 @@ function ask([list,folder,out,packet='40',limit='1e9']){
     count.open++
     const hash=s=>createHash('sha256').update(m.text+'\n'+s).digest('hex')
     const options=[...new Set(said.map(x=>wiresOf(m.text,x)))].sort((a,b)=>hash(a)<hash(b)?-1:1)
-    if(asked.length<+limit)asked.push({text:m.text,options})
+    if(!before.has(m.text))asked.push({text:m.text,options,copies:m.copies??1,more:v.split.some(o=>!o.endsWith(':verb'))})
   }
-  const packets=[]
-  for(let n=0;n<asked.length;n+=+packet){
-    const items=asked.slice(n,n+ +packet)
-    packets.push({id:'p'+(packets.length+1),items,messages:[{role:'user',content:TASK+'\n\n'+items.map((x,k)=>`### ${k+1}\n${x.text}\n`+x.options.map((o,j)=>`${'ABC'[j]}:\n${shown(o)}`).join('\n')).join('\n\n')+`\n\nNow the ${items.length} lines of the answer.`}]})
-  }
+  asked.sort((a,b)=>b.more-a.more||b.copies-a.copies);asked.length=Math.min(asked.length,+limit)
+  const packets=requests(asked,+packet)
   writeFileSync(out,packets.map(p=>JSON.stringify(p)).join('\n')+'\n')
   console.log(JSON.stringify({...count,asked:asked.length,packets:packets.length,characters:Math.round(packets.reduce((a,p)=>a+p.messages[0].content.length,0)/packets.length)}))
 }
@@ -134,5 +143,5 @@ function take([packets,answers,out,by]){
   }
   writeFileSync(out,rows.map(r=>JSON.stringify(r)).join('\n')+'\n');console.log(JSON.stringify(count))
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)({ask,take})[process.argv[2]](process.argv.slice(3))
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)({ask,repack,take})[process.argv[2]](process.argv.slice(3))
 export {KEYS}
