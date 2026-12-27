@@ -1,4 +1,4 @@
-// model-data.mjs: the rows that the small model of the wires (model.py) is trained and measured on, one JSON line a message. Never in
+// model-data.mjs: the rows that syntacticChunker (model.py) is trained and measured on, one JSON line a message. Never in
 // git: these commands make them from webmeet-dataset.
 //   node model-data.mjs circuits OUT.jsonl [--shards=4]          the circuits of webmeet-dataset/syntax/train, every key known but the request
 //   node model-data.mjs tables OUT.jsonl DATASET train|eval [--shards=4]      the messages of webmeet-dataset/syntactic-chunk, labels by the vote

@@ -38,8 +38,8 @@ that writes them straight from the words is to follow.
 | `night.sh` | The third reader over the wordings on which the first two differ, when they have ended |
 | `kinds.mjs` | How each kind of disagreement ends, from the answers of the language models |
 | `calibrate.mjs` | How well a model settles it, against labels that a judge has read and found right |
-| `model-data.mjs` | The training rows of the small model, a number for each word and key: from the circuits of `syntax/train` (all keys but the request) and from the dataset of the vote; an open key is -1 and teaches nothing |
-| `model.py` | The small model (9.5 million numbers, 19 MB): the encoder of [syntacticSegmenter](../syntactic-segmenter/README.md) with heads for each key of the wire; `pack`, `train`, `measure`, `write`. Trained through pworker, kind `workflows/jobs/syntactic-chunk-train.md` |
+| `model-data.mjs` | The training rows of **syntacticChunker**, a number for each word and key: from the circuits of `syntax/train` (all keys but the request) and from the dataset of the vote; an open key is -1 and teaches nothing |
+| `model.py` | **syntacticChunker**, the model that writes the `syntactic-chunk` wires of a message from its words (9.5 million numbers, 19 MB): the encoder of [syntacticSegmenter](../syntactic-segmenter/README.md) with heads for each key of the wire; `pack`, `train`, `measure`, `write`. Trained through pworker, kind `workflows/jobs/syntactic-chunk-train.md` |
 
 **Names.** Our written requests have holes for the names. The readers read each wording once, with plain names of one word
 (Boston, Vienna), and `labels` carries the result over to every message that says it with other names, "First Review", "Mill 7 b".

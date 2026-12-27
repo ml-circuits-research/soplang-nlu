@@ -1,6 +1,6 @@
 # syntactic-chunk-train
 
-Trains the small model that writes the `syntactic-chunk` wires of a message from its words (`strategies/syntactic-chunk/model.py`),
+Trains syntacticChunker, the small model that writes the `syntactic-chunk` wires of a message from its words (`strategies/syntactic-chunk/model.py`),
 from the encoder of a syntacticSegmenter checkpoint, on packs of rows made by `model-data.mjs` and `model.py pack`.
 Progress lines: `{'step': 500, 'of': 9000, ...}`.
 

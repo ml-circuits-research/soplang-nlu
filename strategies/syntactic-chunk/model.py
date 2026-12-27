@@ -1,4 +1,4 @@
-"""model.py: the small model that writes the syntactic-chunk wires of a message straight from its words, with no reading before it.
+"""model.py: syntacticChunker, the small model that writes the syntactic-chunk wires of a message straight from its words, with no reading before it.
 It is the encoder of syntacticSegmenter (strategies/syntactic-segmenter/segmenter.py, 9.5 million numbers), trained further, with other
 heads. For each word (rows of model-data.mjs):
   first, kind, negated, form, role, request     a class
@@ -135,7 +135,7 @@ def train(a):
             if step == total or step % 4000 == 0:
                 for s, h in zip(sets, held): print({'held': Path(s.file).stem, **count(model, s, h)[0]}, flush=True)
             if step == total: break
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True); torch.save(dict(arch='syntactic-chunk', cfg=base['cfg'], words=base['words'], gaps=base['gaps'], state={k: v.half().cpu() for k, v in model.state_dict().items()}, packs=a.packs, steps=total), out/'chunker.pt'); print(dict(written=str(out/'chunker.pt'), megabytes=round((out/'chunker.pt').stat().st_size/1e6, 1)))
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True); torch.save(dict(arch='syntactic-chunker', cfg=base['cfg'], words=base['words'], gaps=base['gaps'], state={k: v.half().cpu() for k, v in model.state_dict().items()}, packs=a.packs, steps=total), out/'chunker.pt'); print(dict(written=str(out/'chunker.pt'), megabytes=round((out/'chunker.pt').stat().st_size/1e6, 1)))
 
 def wires(text, words, marks):
     """The marks of a message as wires, one a line (the form of vote.mjs, wiresOf)."""
