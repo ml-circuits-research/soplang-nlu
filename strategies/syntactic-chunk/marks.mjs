@@ -3,10 +3,10 @@
 //   kind     of the group the word stands in; symbol for an operator such as "->"
 //   first    the word begins its group
 //   verb     the place of the word that the group belongs to, -1 for none
-//   role, marker, negated    as in the wire; marker in small letters
+//   role, marker, negated, form    as in the wire; marker in small letters; form empty for all but a verb
 import {parseCircuit,wordsOf} from '../../lib/syntax.mjs'
 import {chunksOf} from '../../lib/chunks.mjs'
-export const KEYS=['kind','first','verb','role','marker','negated']
+export const KEYS=['kind','first','verb','role','marker','negated','form']
 
 // The wires of a stored reading, with the place of its words, as the tools of the virtual machine hold them.
 export function rowsOfReading(text,{sop,order}){
@@ -20,6 +20,6 @@ export function marksOf(text,reading,options){
   const rows=rowsOfReading(text,reading),chunks=chunksOf(rows,undefined,options),order=rows.sourceOrder
   const place=new Map(chunks.map(c=>[c.id,order[c.parts[0]].first])),marks=[]
   for(const c of chunks)for(const [n,i] of c.parts.entries())for(let k=order[i].first;k<=order[i].last;k++)
-    marks[k]={kind:order[i].symbol?'symbol':c.kind,first:n===0&&k===order[i].first,verb:place.get(c.verb)??-1,role:c.role??'',marker:(c.marker??'').toLowerCase(),negated:!!c.negated}
+    marks[k]={kind:order[i].symbol?'symbol':c.kind,first:n===0&&k===order[i].first,verb:place.get(c.verb)??-1,role:c.role??'',marker:(c.marker??'').toLowerCase(),negated:!!c.negated,form:c.form??''}
   return marks
 }

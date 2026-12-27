@@ -18,10 +18,10 @@ const sop=`@x0 syntax.clause form=imperative verb="Remove" complement=$x1
 @x3 syntax.clause form=declarative verb="stays" subject=$x2`
 
 test('a reading as chunks: groups, the verb each belongs to, and its role',()=>{
-  assert.equal(wiresOf(text,marks(text,sop)),`@k1 syntactic-chunk text="Remove" kind=verb
+  assert.equal(wiresOf(text,marks(text,sop)),`@k1 syntactic-chunk text="Remove" kind=verb form=imperative
 @k2 syntactic-chunk text="First Review" kind=nominal verb=$k1 role=complement
 @k3 syntactic-chunk text="Elowen" kind=nominal verb=$k4 role=subject
-@k4 syntactic-chunk text="stays" kind=verb`)
+@k4 syntactic-chunk text="stays" kind=verb form=declarative`)
 })
 test('a denied verb and a marker',()=>{
   const said='Do not connect Kiln to Mill.'
@@ -29,7 +29,7 @@ test('a denied verb and a marker',()=>{
 @a syntax.nominal head="Kiln"
 @r syntax.relation marker="to" from=$c to=$b
 @b syntax.nominal head="Mill"`))
-  assert.match(wires,/text="connect" kind=verb negated=true/)
+  assert.match(wires,/text="connect" kind=verb negated=true form=imperative/)
   assert.match(wires,/text="Mill" kind=nominal verb=\$k3 marker="to"/)
 })
 test('two readers settle a key, a disagreement leaves only that key open',()=>{
@@ -38,4 +38,10 @@ test('two readers settle a key, a disagreement leaves only that key open',()=>{
   const two=vote(n,[a,b]);assert.deepEqual(two.open,['3:role'])
   assert.equal(two.marks[3].kind,'nominal')
   const three=vote(n,[a,b,a]);assert.deepEqual(three.open,[]);assert.equal(three.marks[3].role,'subject')
+})
+test('a question keeps its form, though its subject stands before the verb',()=>{
+  const said='Who drew this arrow?'
+  assert.match(wiresOf(said,marks(said,`@c syntax.clause form=interrogative verb="drew" subject=$a complement=$b
+@a syntax.nominal head="Who"
+@b syntax.nominal dependent="this" head="arrow"`)),/text="drew" kind=verb form=interrogative/)
 })

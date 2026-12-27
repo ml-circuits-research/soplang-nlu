@@ -13,14 +13,15 @@ that writes them straight from the words is to follow.
 | `role` | `subject` or `complement` of that verb |
 | `marker` | the word that ties the group to it: "from", "to", "except" |
 | `negated` | what the group says is denied |
+| `form` | of a verb: `imperative`, `declarative`, `interrogative`, `nonfinite` |
 
 "Remove First Review; Elowen stays."
 
 ```
-@k1 syntactic-chunk text="Remove" kind=verb
+@k1 syntactic-chunk text="Remove" kind=verb form=imperative
 @k2 syntactic-chunk text="First Review" kind=nominal verb=$k1 role=complement
 @k3 syntactic-chunk text="Elowen" kind=nominal verb=$k4 role=subject
-@k4 syntactic-chunk text="stays" kind=verb
+@k4 syntactic-chunk text="stays" kind=verb form=declarative
 ```
 
 | File | What it does |
