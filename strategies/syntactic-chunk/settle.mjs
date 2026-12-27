@@ -82,7 +82,8 @@ function ask([list,folder,out,packet='250',limit='1e9',...earlier]){
 }
 
 // The wires as marks (marks.mjs), to lay them beside a reading.
-export function marksOfWires(text,wires){
+// Without `near` a group that hangs from a nominal is given the verb above both, as chunksOf does.
+export function marksOfWires(text,wires,{near=true}={}){
   const words=wordsOf(text),groups=wires.split('\n').map(l=>{const [,id,said,rest]=l.match(/^@(k\d+) syntactic-chunk text=("(?:\\.|[^"\\])*")(.*)$/s),g={id,text:JSON.parse(said)}
     for(const [,k,v] of rest.matchAll(/ (\w+)=("(?:\\.|[^"\\])*"|\S+)/g))g[k]=v[0]==='"'?JSON.parse(v):v.replace('$','')
     return g})
@@ -90,6 +91,10 @@ export function marksOfWires(text,wires){
   for(const g of groups){const at=text.indexOf(g.text,from);g.at=at;from=at+g.text.length;place.set(g.id,words.findIndex(w=>w.start>=at))}
   for(const g of groups)for(let k=place.get(g.id);k<words.length&&words[k].end<=g.at+g.text.length;k++)
     marks[k]={kind:g.kind,first:k===place.get(g.id),verb:g.verb?place.get(g.verb):-1,role:g.role??'',marker:g.marker??'',negated:!!g.negated,form:g.form??''}
+  if(!near){
+    const up=marks.map(m=>{let v=m.verb;for(let n=marks.length;v>=0&&marks[v].kind!=='verb'&&n--;)v=marks[v].verb;return v})
+    for(const [k,m] of marks.entries())m.verb=up[k]
+  }
   return marks
 }
 // One line of an answer on one message: the corrected wires, or undefined when it cannot be followed.

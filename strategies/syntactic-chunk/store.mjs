@@ -78,7 +78,7 @@ async function round([out,name,list,folder,...answers]){
 }
 
 // The marks of a stored circuit; the place of its words is found again from its wires.
-const marksOfCircuit=(text,sop)=>marksOf(text,{sop,order:sourceOrder(text,{check:validateSyntax(text,sop)}).map(p=>[p.first,p.last,p.wires,(p.boundary?1:0)+(p.symbol?2:0)+(p.literal?4:0)])},near)
+export const marksOfCircuit=(text,sop,options=near)=>marksOf(text,{sop,order:sourceOrder(text,{check:validateSyntax(text,sop)}).map(p=>[p.first,p.last,p.wires,(p.boundary?1:0)+(p.symbol?2:0)+(p.literal?4:0)])},options)
 // The request that each word stands in. A group ends where a request ends: the writer of the message knew it.
 export function divided(text,marks,starts){
   if(!starts?.length)return marks
@@ -97,28 +97,33 @@ export function carried(text,names,wording,plain,marks){
   if(words.some((_,i)=>!out[i]))return
   return out.map(({from,...m})=>({...m,...m.verb>=0?{verb:place[m.verb]}:{}}))
 }
-async function labels([file,data,kind]){
+// The marks of every message of the dataset by the vote, each message with its own names: {text, marks, copies}. With `options` for
+// the verb a group belongs to (chunksOf, near). Of the files of readings one in `lanes` is taken, for work in parallel. `add` counts what is left out, `lost` gives some of it.
+export function* labelled(data,kind,{options=near,lane=0,lanes=1,add=()=>{},lost=()=>{}}={}){
   const folder=n=>{try{return readdirSync(join(data,kind,n)).filter(f=>f.endsWith('.csv.gz')).sort().map(f=>join(data,kind,n,f))}catch{return []}}
-  const out=createWriteStream(file),count={},add=k=>{count[k]=(count[k]??0)+1},settled=new Map(),wanted=new Map(),lost=[]
+  const settled=new Map(),wanted=new Map()
   for(const f of folder('settled'))for(const r of table(f)){const {text,brainvss,...models}=r;settled.set(text,{brainvss,models:Object.values(models).filter(Boolean)})}
   for(const f of folder('names'))for(const r of table(f)){if(!wanted.has(r.wording))wanted.set(r.wording,[]);wanted.get(r.wording).push(r)}
-  const put=(text,marks,copies)=>{
-    const words=wordsOf(text),open=[];for(const [k,m] of marks.entries())for(const key of ['kind','first','verb','role','marker','negated','form'])if(m[key]===undefined)open.push(k+':'+key)
-    add('messages');if(!open.length)add('settled whole');count.keys=(count.keys??0)+words.length*7;count['open keys']=(count['open keys']??0)+open.length
-    if(marks[0]?.request)add('with the request of each group')
-    out.write(JSON.stringify({text,chunks:wiresOf(text,marks),open,copies:+copies})+'\n')
-  }
-  for(const f of folder('readings'))for(const r of table(f)){
+  for(const f of folder('readings').filter((_,i)=>i%lanes===lane))for(const r of table(f)){
     const s=settled.get(r.text),got=[r.spacy,r.rvss,s?.brainvss].filter(Boolean);if(got.length<2){add('read by one reader only');continue}
-    let marks;try{marks=vote(wordsOf(r.text).length,got.map(c=>marksOfCircuit(r.text,c)),(s?.models??[]).map(w=>marksOfWires(r.text,w))).marks}catch(e){add('not readable');if(lost.length<3)lost.push(r.text+' | '+e.message);continue}
+    let marks;try{marks=vote(wordsOf(r.text).length,got.map(c=>marksOfCircuit(r.text,c,options)),(s?.models??[]).map(w=>marksOfWires(r.text,w,options))).marks}catch(e){add('not readable');lost(r.text+' | '+e.message);continue}
     const mine=wanted.get(r.text);marks=divided(r.text,marks,r.starts?JSON.parse(r.starts):undefined)
-    if(!mine){put(r.text,marks,r.copies);continue}
+    if(!mine){yield {text:r.text,marks,copies:+r.copies};continue}
     for(const m of mine){
       const names=JSON.parse(m.names);let shift=0
       const plain=names.map(([a,b])=>{const start=a+shift,end=start+r.text.slice(start).match(/^\w+/)?.[0].length;shift=end-b;return [start,end]})
       const c=carried(m.text,names,r.text,plain,marks)
-      if(c)put(m.text,c,m.copies);else{add('not carried over');if(lost.length<6)lost.push(m.text+' | '+r.text)}
+      if(c)yield {text:m.text,marks:c,copies:+m.copies};else{add('not carried over');lost(m.text+' | '+r.text)}
     }
+  }
+}
+async function labels([file,data,kind]){
+  const out=createWriteStream(file),count={},add=k=>{count[k]=(count[k]??0)+1},lost=[]
+  for(const {text,marks,copies} of labelled(data,kind,{add,lost:s=>lost.length<6&&lost.push(s)})){
+    const words=wordsOf(text),open=[];for(const [k,m] of marks.entries())for(const key of ['kind','first','verb','role','marker','negated','form'])if(m[key]===undefined)open.push(k+':'+key)
+    add('messages');if(!open.length)add('settled whole');count.keys=(count.keys??0)+words.length*7;count['open keys']=(count['open keys']??0)+open.length
+    if(marks[0]?.request)add('with the request of each group')
+    out.write(JSON.stringify({text,chunks:wiresOf(text,marks),open,copies})+'\n')
   }
   await new Promise(done=>out.end(done));console.log(JSON.stringify(count));if(lost.length)console.log(lost.join('\n'))
 }

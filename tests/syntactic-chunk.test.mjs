@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import {marksOf} from '../strategies/syntactic-chunk/marks.mjs'
 import {vote,wiresOf} from '../strategies/syntactic-chunk/vote.mjs'
 import {carried,divided} from '../strategies/syntactic-chunk/store.mjs'
+import {HEADS,row} from '../strategies/syntactic-chunk/model-data.mjs'
 import {validateSyntax,wordsOf} from '../lib/syntax.mjs'
 import {sourceOrder} from '../lib/source-order.mjs'
 
@@ -97,4 +98,15 @@ test('a key that is open on a plain name is open on every word of the true one',
   delete plain[1].role
   const own=carried('Remove First Review',[[7,19]],wording,[[7,13]],plain)
   assert.deepEqual(own.map(m=>m.role),['',undefined,undefined])
+})
+test('the rows of the small model point at words: the verb above a group, the nearest group, the marker; an open key teaches nothing',()=>{
+  const text='Remove the arrow from Mill.',sop=`@x1 syntax.clause form=imperative verb="Remove" complement=$a
+@a syntax.nominal dependent="the" head="arrow"
+@r syntax.relation marker="from" from=$a to=$b
+@b syntax.nominal head="Mill"`,near=marks(text,sop),plain=marksOf(text,reading(text,sop),{near:false})
+  const r=row(text,near,plain)
+  assert.deepEqual(r.words,['Remove','the','arrow','from','Mill'])
+  assert.deepEqual(r.near,[0,1,1,0,2]);assert.deepEqual(r.verb,[0,1,1,0,1]);assert.deepEqual(r.marker,[0,0,0,0,4]);assert.deepEqual(r.first,[1,1,0,1,1])
+  assert.deepEqual(r.kind.map(k=>HEADS.kind[k]),['verb','nominal','nominal','marker','nominal']);assert.deepEqual(r.request,[-1,-1,-1,-1,-1])
+  delete near[4].marker;delete near[4].verb;assert.deepEqual([row(text,near,plain).marker[4],row(text,near,plain).near[4],row(text,near,plain).verb[4]],[-1,-1,1])
 })
