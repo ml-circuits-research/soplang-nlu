@@ -33,6 +33,8 @@ that writes them straight from the words is to follow.
 | `differ.mjs` | Where two readers differ, and the messages for the third |
 | `store.mjs` | Readings, votes and corrections as compressed CSV files, training and held-out messages apart |
 | `from-circuits.mjs` | The same wires from the circuits that `webmeet-dataset/syntax/train` already holds: counts by how each was accepted, and a random sample to judge |
+| `settle.mjs` | What the readers leave open, as packets for a language model (through pworker), and its answers as patches |
+| `calibrate.mjs` | How well a model settles it, against labels that a judge has read and found right |
 
 Tests: `node --test tests/syntactic-chunk.test.mjs`.
 
