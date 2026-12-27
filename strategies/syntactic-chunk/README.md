@@ -35,6 +35,7 @@ that writes them straight from the words is to follow.
 | `from-circuits.mjs` | The same wires from the circuits that `webmeet-dataset/syntax/train` already holds: counts by how each was accepted, and a random sample to judge |
 | `settle.mjs` | The messages on which the readers differ, as packets for a language model (through pworker), and its answers |
 | `send.sh` | One round: the same messages to Codex and to agy through pworker, a few hundred a request |
+| `night.sh` | The third reader over the wordings on which the first two differ, when they have ended |
 | `kinds.mjs` | How each kind of disagreement ends, from the answers of the language models |
 | `calibrate.mjs` | How well a model settles it, against labels that a judge has read and found right |
 
