@@ -43,6 +43,8 @@ test('a written word is a form of its base, by a regular ending or by the table 
     ['children', 'child'], ['stays', 'stay'], ['removed', 'remove'], ['dropped', 'drop'], ['deleting', 'delete'], ['tying', 'tie'],
     ['went', 'go'], ['gone', 'go'], ['thrown', 'throw'], ['are', 'be'], ['am', 'be'], ['were', 'be'], ['Circle', 'circle']]) assert.ok(isFormOf(form, base), form + ' of ' + base)
   assert.ok(!isFormOf('glass', 'glas') && !isFormOf('circle', 'circles') && !isFormOf('stay', 'keep'))
+  for (const [word, other] of [['rides', 'rid'], ['riding', 'rid'], ['binding', 'bin'], ['notes', 'not'], ['used', 'us'], ['caning', 'can']]) assert.ok(!isFormOf(word, other), word + ' of ' + other)
+  for (const [form, base] of [['ridding', 'rid'], ['rids', 'rid'], ['goes', 'go'], ['fixing', 'fix'], ['opened', 'open'], ['drawing', 'draw'], ['moves', 'move'], ['washes', 'wash']]) assert.ok(isFormOf(form, base), form + ' of ' + base)
   assert.equal(baseForms('stays')[0], 'stays')
   assert.equal(formAmong('keeps', ['stay', 'keep']), 'keep')
   assert.equal(formAmong('sleeps', ['stay', 'keep']), undefined)
@@ -56,7 +58,7 @@ test('a plural is told by its form', () => {
 test('the detail of one word holds only what says something', () => {
   assert.deepEqual(wordDetail('lantern'), {word: 'lantern'})
   assert.deepEqual(wordDetail('every'), {word: 'every', classes: ['quantifier']})
-  assert.deepEqual(wordDetail('circles'), {word: 'circles', forms: ['circl', 'circle'], plural: true})
+  assert.deepEqual(wordDetail('circles'), {word: 'circles', forms: ['circle'], plural: true})
   assert.deepEqual(wordDetail('were'), {word: 'were', classes: ['auxiliary'], auxiliary: {verb: 'be', modal: false}, forms: ['be']})
 })
 
