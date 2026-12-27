@@ -29,7 +29,7 @@ def pack(out, ckpt, files):
         for l in open(f):
             r = json.loads(l); n = len(r['words']); lens.append(n); src.append(sources.setdefault(r['src'], len(sources))); copies.append(r.get('copies', 1)); texts.append(r['text'])
             word.extend(types.setdefault(w, len(types)) for w in r['words']); g = [fz.gi.get(x, 1) for x in r['gaps']]; gb.extend(g[:n]); ga.extend(g[1:n+1])
-            for k in KEYS: y[k].extend(r[k])
+            for k in KEYS: y[k].extend(r.get(k) or [-1]*n)   # rows without labels, for `write`
     said = list(types); grams = [CT.grams_of(w.lower()) for w in said]; size = np.array([len(g) for g in grams], np.int64)
     np.savez(out, word=np.frombuffer(word, np.int32), gb=np.frombuffer(gb, np.int16), ga=np.frombuffer(ga, np.int16), lens=np.array(lens, np.int64), src=np.array(src, np.int16), copies=np.array(copies, np.int32), wid=np.array([fz.wi.get(w.lower(), 1) for w in said], np.int64),
              shp=np.array([CT.shape_of(w) for w in said], np.int64), gram=np.array([x for g in grams for x in g], np.int64), grams=size, **{'y_'+k: np.frombuffer(v, np.int16) for k, v in y.items()})
