@@ -45,3 +45,19 @@ test('a question keeps its form, though its subject stands before the verb',()=>
 @a syntax.nominal head="Who"
 @b syntax.nominal dependent="this" head="arrow"`)),/text="drew" kind=verb form=interrogative/)
 })
+test('a hyphenated word stays inside its group',()=>{
+  const said='Draw a two-way arrow'
+  assert.match(wiresOf(said,marks(said,`@c syntax.clause form=imperative verb="Draw" complement=$a
+@a syntax.nominal dependent="a" dependent="two" dependent="way" head="arrow"`)),/text="a two-way arrow" kind=nominal/)
+})
+test('a group used twice keeps its place outside the clause that describes it',()=>{
+  const said='The box we start from is red'
+  const wires=wiresOf(said,marks(said,`@r2 syntax.relation from=$c2 to=$a marker="from"
+@a syntax.nominal dependent="The" head="box"
+@w syntax.nominal head="we"
+@c2 syntax.clause form=declarative subject=$w verb="start"
+@r1 syntax.relation from=$a to=$c2
+@c1 syntax.clause form=declarative subject=$a verb="is" modifier="red"`))
+  const verb=wires.match(/@(\w+) syntactic-chunk text="is"/)[1]
+  assert.match(wires,new RegExp('text="The box" kind=nominal verb=\\$'+verb+' role=subject'))
+})
