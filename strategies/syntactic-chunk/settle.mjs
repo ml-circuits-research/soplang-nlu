@@ -1,5 +1,5 @@
 // settle.mjs ask MESSAGES.jsonl READ-FOLDER OUT.jsonl PACKET LIMIT [EARLIER-PACKETS.jsonl …]   the packets
-// settle.mjs repack PACKETS.jsonl OUT.jsonl PACKET                     the same messages in requests of another size
+// settle.mjs repack PACKETS.jsonl[,…] OUT.jsonl PACKET [LIMIT [EARLIER,…]]   the same messages in requests of another size
 // settle.mjs take PACKETS.jsonl ANSWERS.jsonl PATCHES.jsonl BY          its answers as patches (store.mjs)
 //
 // The messages that stand for most rows come first, and those that differ on more than what a group belongs to before the rest;
@@ -25,24 +25,44 @@ const lines=f=>readFileSync(f,'utf8').split('\n').filter(Boolean).map(l=>JSON.pa
 export const VALUES={kind:['verb','nominal','auxiliary','modifier','negation','marker','conjunction','discourse'],role:['subject','complement','none'],
   negated:['yes','no'],form:['imperative','declarative','interrogative','nonfinite']}
 
-// The wires as a model reads them: one short line a group.
+const PARTS=/^@(k\d+) syntactic-chunk text=("(?:\\.|[^"\\])*")(.*)$/s
+// The wires with each group named after the place of its first word, so that a group has the same name in every reading that
+// begins it at the same word, and a difference in one place does not shift the names of all that follows.
+export function placed(text,wires){
+  const words=wordsOf(text),name=new Map();let from=0
+  for(const l of wires.split('\n')){const [,id,said]=l.match(PARTS),at=text.indexOf(JSON.parse(said),from);from=at+JSON.parse(said).length;name.set(id,'k'+(words.findIndex(w=>w.start>=at)+1))}
+  return wires.split('\n').map(l=>{const [,id,said,rest]=l.match(PARTS);return '@'+name.get(id)+' syntactic-chunk text='+said+rest.replace(/ verb=\$(k\d+)/,(_,v)=>' verb=$'+name.get(v))}).join('\n')
+}
+// The names counted again from k1, as the wires of the dataset have them.
+export function numbered(wires){
+  const name=new Map(wires.split('\n').map((l,i)=>[l.match(PARTS)[1],'k'+(i+1)]))
+  return wires.split('\n').map(l=>{const [,id,said,rest]=l.match(PARTS);return '@'+name.get(id)+' syntactic-chunk text='+said+rest.replace(/ verb=\$(k\d+)/,(_,v)=>' verb=$'+name.get(v))}).join('\n')
+}
+// The wires as a model reads them: one short line a group, the values without the keys that they already tell.
 export const shown=wires=>wires.split('\n').map(l=>{
-  const [,id,text,rest]=l.match(/^@(k\d+) syntactic-chunk text=("(?:\\.|[^"\\])*")(.*)$/s)
-  return id+' '+text+rest.replace(/ verb=\$/,' of=').replace(/ negated=true/,' negated=yes')
-}).join('\n')
+  const [,id,text,rest]=l.match(PARTS)
+  return id+' '+text+rest.replace(/ (kind|role|form)=/g,' ').replace(/ verb=\$/,' of=').replace(/ marker="(\S+)"/,' marker=$1').replace(/ negated=true/,' negated')
+})
+// The readings of one message: the first whole, of the others only the groups that differ from it. Two readings differ in two
+// or three places, and written whole they took twice the room and gave a request half the messages (27 December 2026).
+export function readingsOf(options){
+  const [first,...rest]=options.map(shown)
+  return ['A',...first,...rest.flatMap((o,j)=>['BC'[j]+' as A, but',...o.filter(l=>!first.includes(l))])].join('\n')
+}
 
 export const TASK=`You settle disagreements between programs that cut English messages into groups of words.
-Each group is one line: its id, its words, and
+Each group is one line: its id (k5 begins at the fifth word), its words, and
   kind     verb, nominal (a noun group with its articles, adjectives and numbers; a pronoun), auxiliary, modifier (adverb, loose adjective), negation (not, don't), marker (preposition or linking word: to, from, with, that, if), conjunction (and, or, but), discourse (please, thanks, hi, ok, um)
   of       the group it belongs to: subject, object, auxiliary, negation and adverb belong to their verb; "from A" in "the arrow from A" belongs to "the arrow"; a relative clause's verb belongs to the noun it describes
   role     subject or complement (object, or what follows "is") of that verb; none for all else
   marker   the preposition or linking word that ties the group to the other one
   negated  yes when the group is what is denied or left out
-  form     of a verb: imperative (an order, also a polite one without a question), declarative, interrogative (a question), nonfinite (to go, going, an infinitive that depends on another verb)
+  form     of a verb, after its kind: imperative (an order, also a polite one without a question), declarative, interrogative (a question), nonfinite (to go, going, an infinitive that depends on another verb)
 Conventions: "a scoop of butter" is three groups (a scoop | of | butter). Names keep all their words in one nominal, also when a name contains words like "and", "of" or a verb. Two readings that differ only in an attachment that a reasonable person could make either way are both right: choose either.
 
+Reading A is given whole. Of B and C you see only the groups that differ from A; the groups of A whose words they cover do not exist there, all the others are as in A.
 For each message below choose the reading with the fewest errors. Then, only if something in it is plainly wrong, add corrections, separated by spaces, using the ids of the chosen reading:
-  k5.of=k3   k5.of=none   k5.role=subject|complement|none   k5.kind=nominal   k5.marker=from   k5.marker=none   k5.negated=yes|no   k5.form=nonfinite   join(k9,k11) makes one group of k9 to k11
+  k5.of=k3   k5.of=none   k5.role=subject|complement|none   k5.kind=nominal|verb|…   k5.marker=from   k5.marker=none   k5.negated=yes|no   k5.form=nonfinite   join(k9,k11) makes one group of k9 to k11
 Answer with one line a message and nothing else: the number, the letter, the corrections. When the text makes no sense, or all readings are wrong beyond a few corrections, answer the number and ?.
 Example:
 1 B
@@ -52,19 +72,28 @@ Example:
 function requests(asked,packet){
   const packets=[]
   for(let n=0;n<asked.length;n+=packet){
-    const items=asked.slice(n,n+packet)
-    packets.push({id:'p'+(packets.length+1),items,messages:[{role:'user',content:TASK+'\n\n'+items.map((x,k)=>`### ${k+1}\n${x.text}\n`+x.options.map((o,j)=>`${'ABC'[j]}:\n${shown(o)}`).join('\n')).join('\n\n')+`\n\nNow the ${items.length} lines of the answer.`}]})
+    const items=asked.slice(n,n+packet).map(x=>({...x,options:x.options.map(o=>placed(x.text,o))}))
+    packets.push({id:'p'+(packets.length+1),items,messages:[{role:'user',content:TASK+'\n\n'+items.map((x,k)=>`### ${k+1}\n${x.text}\n`+readingsOf(x.options)).join('\n\n')+`\n\nNow the ${items.length} lines of the answer.`}]})
   }
   return packets
 }
-const repack=([packets,out,packet])=>writeFileSync(out,requests(lines(packets).flatMap(p=>p.items),+packet).map(p=>JSON.stringify(p)).join('\n')+'\n')
+// Several files of packets, separated by commas, become one list in the order of `ask`.
+const first=(a,b)=>b.more-a.more||b.copies-a.copies
+function repack([packets,out,packet,limit='1e9',earlier='']){
+  const before=new Set(earlier.split(',').filter(Boolean).flatMap(lines).flatMap(p=>p.items.map(x=>x.text)))
+  const items=packets.split(',').flatMap(lines).flatMap(p=>p.items).filter(x=>!before.has(x.text));if(packets.includes(','))items.sort(first)
+  const made=requests(items.slice(0,+limit),+packet);writeFileSync(out,made.map(p=>JSON.stringify(p)).join('\n')+'\n')
+  console.log(JSON.stringify({messages:Math.min(items.length,+limit),packets:made.length,characters:Math.round(made.reduce((a,p)=>a+p.messages[0].content.length,0)/made.length)}))
+}
+// ONLY=numbers.json: those messages of the list alone.
 function ask([list,folder,out,packet='250',limit='1e9',...earlier]){
+  const only=process.env.ONLY&&new Set(JSON.parse(readFileSync(process.env.ONLY)))
   const before=new Set(earlier.flatMap(lines).flatMap(p=>p.items.map(x=>x.text)))
   const messages=messagesOf(list,folder),read={}
   for(const r of READERS)read[r]=new Map(readdirSync(folder).filter(f=>f.startsWith(r+'-')&&f.endsWith('.jsonl')).flatMap(f=>lines(join(folder,f))).map(x=>[x.i,x]))
   const asked=[],count={read:0,settled:0,open:0}
   for(const [i,m] of messages.entries()){
-    if(m.held)continue   // an evaluation case, or a request the fits keep out, is never sent out nor corrected
+    if(m.held||only&&!only.has(i))continue   // an evaluation case, or a request the fits keep out, is never sent out nor corrected
     const got=READERS.map(r=>read[r].get(i)).filter(x=>x?.sop)
     if(got.length<2)continue
     count.read++
@@ -75,7 +104,7 @@ function ask([list,folder,out,packet='250',limit='1e9',...earlier]){
     const options=[...new Set(said.map(x=>wiresOf(m.text,x)))].sort((a,b)=>hash(a)<hash(b)?-1:1)
     if(!before.has(m.text))asked.push({text:m.text,options,copies:m.copies??1,more:v.split.some(o=>!o.endsWith(':verb'))})
   }
-  asked.sort((a,b)=>b.more-a.more||b.copies-a.copies);asked.length=Math.min(asked.length,+limit)
+  asked.sort(first);asked.length=Math.min(asked.length,+limit)
   const packets=requests(asked,+packet)
   writeFileSync(out,packets.map(p=>JSON.stringify(p)).join('\n')+'\n')
   console.log(JSON.stringify({...count,asked:asked.length,packets:packets.length,characters:Math.round(packets.reduce((a,p)=>a+p.messages[0].content.length,0)/packets.length)}))
@@ -144,7 +173,7 @@ function take([packets,answers,out,by]){
     if(!line)count.missing++
     else if(line[0]==='?')count.unsure++
     else if(!chunks)count.refused++
-    else{count.answered++;if(line.trim().length>1)count.corrected++;rows.push({text:item.text,chunks,by})}
+    else{count.answered++;if(line.trim().length>1)count.corrected++;rows.push({text:item.text,chunks:numbered(chunks),by})}
   }
   writeFileSync(out,rows.map(r=>JSON.stringify(r)).join('\n')+'\n');console.log(JSON.stringify(count))
 }
