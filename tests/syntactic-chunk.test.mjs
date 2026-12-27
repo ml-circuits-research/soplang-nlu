@@ -44,7 +44,7 @@ test('a key is settled by all readers, or by two that every model confirms',()=>
   const two=vote(n,[a,b]);assert.deepEqual(two.open,['3:role'])
   assert.equal(two.marks[3].kind,'nominal')
   assert.deepEqual(vote(n,[a,b,a]).open,['3:role'])
-  assert.deepEqual(vote(n,[a,b,a],[a]).open,['3:role'],'one model is not enough')
+  assert.deepEqual(vote(n,[a,b,a],[a]).open,[]);assert.deepEqual(vote(n,[a,b,a],[b]).open,['3:role'],'the model does not confirm the two readers')
   assert.deepEqual(vote(n,[a,b,a],[a,b]).open,['3:role'])
   const sure=vote(n,[a,b,a],[a,a]);assert.deepEqual([sure.open,sure.split],[[],['3:role']]);assert.equal(sure.marks[3].role,'subject')
 })

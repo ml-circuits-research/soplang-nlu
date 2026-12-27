@@ -1,6 +1,7 @@
 // The vote on each word (marks.mjs). A key is settled when all the readers give it the same value: on 196 messages with a label
 // found right, 99.6% of such keys are as the label. A split vote of the readers is right far less often (66 to 83%). It counts
-// only when the language models that were asked confirm it, all of them (84%; 41% where one does not). Everything else stays
+// only when a language model confirms it, and every one that was asked: 83% right with one (Carbon, Hydrogen or Codex terra;
+// Helium 78%), 86% with two, so each message goes to one of them and twice as many are covered. Everything else stays
 // open and carries no label: the other keys and the other words of the message keep theirs.
 import {KEYS} from './marks.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
@@ -15,7 +16,7 @@ export function vote(length,readings,models=[]){
       const said=readings.map(m=>m[k]?.[key]),won=said.find((v,i)=>v!==undefined&&said.indexOf(v)!==i&&said.indexOf(v)<i)
       if(said.length>1&&said[0]!==undefined&&said.every(v=>v===said[0])){mark[key]=said[0];continue}
       split.push(k+':'+key)
-      if(won!==undefined&&models.length>1&&models.every(m=>m[k]?.[key]===won))mark[key]=won;else open.push(k+':'+key)
+      if(won!==undefined&&models.length&&models.every(m=>m[k]?.[key]===won))mark[key]=won;else open.push(k+':'+key)
     }
     marks.push(mark)
   }
