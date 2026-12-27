@@ -1,0 +1,41 @@
+// The syntactic-chunk wires (lib/chunks.mjs) and the vote of the readers over them (strategies/syntactic-chunk).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {marksOf} from '../strategies/syntactic-chunk/marks.mjs'
+import {vote,wiresOf} from '../strategies/syntactic-chunk/vote.mjs'
+import {validateSyntax,wordsOf} from '../lib/syntax.mjs'
+import {sourceOrder} from '../lib/source-order.mjs'
+
+const reading=(text,sop)=>{
+  const check=validateSyntax(text,sop);assert(check.valid,JSON.stringify(check.findings))
+  return {sop,order:sourceOrder(text,{check}).map(p=>[p.first,p.last,p.wires,(p.boundary?1:0)+(p.symbol?2:0)+(p.literal?4:0)])}
+}
+const marks=(text,sop)=>marksOf(text,reading(text,sop),{near:true})
+const text='Remove First Review; Elowen stays.'
+const sop=`@x0 syntax.clause form=imperative verb="Remove" complement=$x1
+@x1 syntax.nominal dependent="First" head="Review"
+@x2 syntax.nominal head="Elowen"
+@x3 syntax.clause form=declarative verb="stays" subject=$x2`
+
+test('a reading as chunks: groups, the verb each belongs to, and its role',()=>{
+  assert.equal(wiresOf(text,marks(text,sop)),`@k1 syntactic-chunk text="Remove" kind=verb
+@k2 syntactic-chunk text="First Review" kind=nominal verb=$k1 role=complement
+@k3 syntactic-chunk text="Elowen" kind=nominal verb=$k4 role=subject
+@k4 syntactic-chunk text="stays" kind=verb`)
+})
+test('a denied verb and a marker',()=>{
+  const said='Do not connect Kiln to Mill.'
+  const wires=wiresOf(said,marks(said,`@c syntax.clause form=imperative auxiliary="Do" negation="not" verb="connect" complement=$a
+@a syntax.nominal head="Kiln"
+@r syntax.relation marker="to" from=$c to=$b
+@b syntax.nominal head="Mill"`))
+  assert.match(wires,/text="connect" kind=verb negated=true/)
+  assert.match(wires,/text="Mill" kind=nominal verb=\$k3 marker="to"/)
+})
+test('two readers settle a key, a disagreement leaves only that key open',()=>{
+  const n=wordsOf(text).length,a=marks(text,sop),b=marks(text,sop.replace('subject=$x2','complement=$x2'))
+  assert.deepEqual(vote(n,[a,a]).open,[])
+  const two=vote(n,[a,b]);assert.deepEqual(two.open,['3:role'])
+  assert.equal(two.marks[3].kind,'nominal')
+  const three=vote(n,[a,b,a]);assert.deepEqual(three.open,[]);assert.equal(three.marks[3].role,'subject')
+})
