@@ -31,6 +31,6 @@ export function wiresOf(text,marks){
     else groups.push({mark:m,from:k,to:k,id:'k'+(groups.length+1)})
     at[k]=groups.at(-1).id
   }
-  return groups.map(({mark:m,from,to,id})=>'@'+id+' syntactic-chunk text='+JSON.stringify(text.slice(words[from].start,words[to].end))+(m.kind?' kind='+m.kind:'')+
+  return groups.map(({mark:m,from,to,id})=>'@'+id+' syntactic-chunk text='+JSON.stringify(text.slice(words[from].start,words[to].end))+(m.kind?' kind='+m.kind:'')+(m.request?' request='+m.request:'')+
     (m.verb>=0&&at[m.verb]!==id?' verb=$'+at[m.verb]:'')+(m.role?' role='+m.role:'')+(m.marker?' marker='+JSON.stringify(m.marker):'')+(m.negated?' negated=true':'')+(m.form?' form='+m.form:'')).join('\n')
 }

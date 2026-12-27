@@ -7,6 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {marksOf} from '../strategies/syntactic-chunk/marks.mjs'
 import {vote,wiresOf} from '../strategies/syntactic-chunk/vote.mjs'
+import {carried,divided} from '../strategies/syntactic-chunk/store.mjs'
 import {validateSyntax,wordsOf} from '../lib/syntax.mjs'
 import {sourceOrder} from '../lib/source-order.mjs'
 
@@ -76,4 +77,24 @@ test('readings are not paired with a list that was sorted or filtered since',()=
   write([{text:'two'},{text:'one'}]);assert.throws(()=>messagesOf(list,folder),/not the list/)
   write([{text:'one'}]);assert.throws(()=>messagesOf(list,folder),/not the list/)
   rmSync(folder,{recursive:true})
+})
+
+test('the labels of a message with plain names go to the message with its own, a name of several words as one group',()=>{
+  const wording='Remove Boston; Vienna stays.',said='Remove First Review; Mill 7 b stays.'
+  const plain=marks(wording,`@x1 syntax.clause form=imperative verb="Remove" complement=$a
+@a syntax.nominal head="Boston"
+@x2 syntax.clause form=declarative verb="stays" subject=$b
+@b syntax.nominal head="Vienna"`)
+  const own=carried(said,[[7,19],[21,29]],wording,[[7,13],[15,21]],divided(wording,plain,[0,15]))
+  assert.equal(wiresOf(said,own),`@k1 syntactic-chunk text="Remove" kind=verb request=1 form=imperative
+@k2 syntactic-chunk text="First Review" kind=nominal request=1 verb=$k1 role=complement
+@k3 syntactic-chunk text="Mill 7 b" kind=nominal request=2 verb=$k4 role=subject
+@k4 syntactic-chunk text="stays" kind=verb request=2 form=declarative`)
+})
+test('a key that is open on a plain name is open on every word of the true one',()=>{
+  const wording='Remove Boston',plain=marks(wording,`@x1 syntax.clause form=imperative verb="Remove" complement=$a
+@a syntax.nominal head="Boston"`)
+  delete plain[1].role
+  const own=carried('Remove First Review',[[7,19]],wording,[[7,13]],plain)
+  assert.deepEqual(own.map(m=>m.role),['',undefined,undefined])
 })

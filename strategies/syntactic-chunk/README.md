@@ -31,10 +31,18 @@ that writes them straight from the words is to follow.
 | `marks.mjs` | What a reading says of each word, so that readers can be compared |
 | `vote.mjs` | A key of a word is settled when all readers agree on it, or when two do and every language model that was asked confirms them; otherwise it stays open and carries no label |
 | `differ.mjs` | Where two readers differ, and the messages for the third |
-| `store.mjs` | Readings, votes and the models' answers as compressed CSV files, training and held-out messages apart |
+| `store.mjs` | The tables of `webmeet-dataset/syntactic-chunk`: the readings, the names, the answers of the language models round by round; and `labels`, which makes from them the labels of every message, with its own names |
 | `from-circuits.mjs` | The same wires from the circuits that `webmeet-dataset/syntax/train` already holds: counts by how each was accepted, and a random sample to judge |
 | `settle.mjs` | The messages on which the readers differ, as packets for a language model (through pworker), and its answers |
+| `send.sh` | One round: the same messages to Codex and to agy through pworker, a few hundred a request |
+| `kinds.mjs` | How each kind of disagreement ends, from the answers of the language models |
 | `calibrate.mjs` | How well a model settles it, against labels that a judge has read and found right |
+
+**Names.** Our written requests have holes for the names. The readers read each wording once, with plain names of one word
+(Boston, Vienna), and `labels` carries the result over to every message that says it with other names, "First Review", "Mill 7 b".
+
+**Requests.** `request` is not read by anyone: the writer of a message wrote each of its requests apart, and the lists keep where
+each begins (`wireVM-webmeet/tools/simulation/starts162/chunk-names.py`).
 
 Tests: `node --test tests/syntactic-chunk.test.mjs`.
 
