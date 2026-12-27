@@ -32,6 +32,7 @@ that writes them straight from the words is to follow.
 | `vote.mjs` | A key of a word is settled when two readers agree on it; otherwise it stays open and carries no label |
 | `differ.mjs` | Where two readers differ, and the messages for the third |
 | `store.mjs` | Readings, votes and corrections as compressed CSV files, training and held-out messages apart |
+| `from-circuits.mjs` | The same wires from the circuits that `webmeet-dataset/syntax/train` already holds: counts by how each was accepted, and a random sample to judge |
 
 Tests: `node --test tests/syntactic-chunk.test.mjs`.
 
