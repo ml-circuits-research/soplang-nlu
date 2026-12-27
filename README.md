@@ -31,7 +31,7 @@ DeepSeek Flash for Qwen's rejections). Speed: median ms per text on one CPU thre
 | **brainVSS** (`strategies/brainvss`) | **Default, recommended** (owner decision 2026-12-07). The explainable reader of the owner's book made recursive (model `v24-ka-c24-slim`, 49 MB, with its first-reading selector and long-piece cuts). | 97.4% / **87.9%** | **78.6% / 63.6%** | 654 |
 | combVSS (`strategies/combvss`) | brainVSS + rVSS: one fitted chooser picks among both readers' candidates (brainVSS model `v20-ka-c23-slim`). Highest NLU. | **97.9%** / 87.1% | 77.1% / 36.4% | 614 |
 | rVSS (`strategies/rvss`) | **Fastest**. A trained vector-symbolic reader (model `vsa2k2hmm-d22seg-e1`, 28 MB). | 96.9% / 80.3% | 54.3% / 27.3% | 107 |
-| spaCy (`strategies/spacy`) | **Reference**. A pretrained transformer parser plus this project's circuit writer. | 90.9% / 85.9% | 64.3% / 54.5% | 147 |
+| spaCy (`strategies/spacy`) | **Reference**, and a reader to use wherever it makes sense on a server, also to label training data (owner, 2026-12-27). A pretrained transformer parser (478 MB, so not for the browser) plus this project's circuit writer. | 90.9% / 85.9% | 64.3% / 54.5% | 147 |
 <!-- /strategies-table -->
 
 Why brainVSS is the default: on the latest run it is first on normal text and on long pieces (41+ words: 7 of 11
