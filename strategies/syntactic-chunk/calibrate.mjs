@@ -34,4 +34,27 @@ for(const f of readdirSync(folder).filter(f=>/^answers-.*\.jsonl$/.test(f))){
   const got=new Map(lines(join(folder,f)).filter(a=>a.ok).flatMap(a=>answersOf(packets.find(p=>p.id===a.id),a.content)).map(a=>[a.item.text,a.chunks]))
   if(got.size)score(f.slice(8,-6),t=>got.get(t)&&marksOfWires(t,got.get(t)))
 }
+// What two sources say alike, on the open keys alone: how much of them it settles and how much of that is right. And the vote
+// itself: how much of what it settled is right.
+const answers=new Map(readdirSync(folder).filter(f=>/^answers-.*\.jsonl$/.test(f)).map(f=>[f.slice(8,-6),new Map(lines(join(folder,f)).filter(a=>a.ok).flatMap(a=>answersOf(packets.find(p=>p.id===a.id),a.content)).filter(a=>a.chunks).map(a=>[a.item.text,marksOfWires(a.item.text,a.chunks)]))]).filter(([,m])=>m.size))
+const same=[],names=[...answers.keys()]
+for(const [i,a] of names.entries())for(const b of names.slice(i+1)){
+  let all=0,alike=0,right=0;const by={}
+  for(const [text,x] of cases)for(const o of x.open){
+    const [k,key]=o.split(':'),p=answers.get(a).get(text)?.[k]?.[key],q=answers.get(b).get(text)?.[k]?.[key];all++
+    if(p===undefined||p!==q)continue
+    alike++;const ok=p===(x.truth[k]?.[key]??'');if(ok)right++
+    const c=by[key]??=[0,0];c[1]++;if(ok)c[0]++
+  }
+  same.push({both:a+' + '+b,'settled of the open %':+(100*alike/all).toFixed(1),'right of the settled %':+(100*right/alike).toFixed(1),...Object.fromEntries(KEYS.map(k=>[k,by[k]?by[k].join('/'):'']))})
+}
+let settled=0,fine=0
+for(const text of good){
+  if(!at.has(text))continue
+  const r=Object.values(read).map(m=>m.get(at.get(text))).filter(y=>y?.sop).map(y=>marksOf(text,y,near));if(r.length<2)continue
+  const v=vote(wordsOf(text).length,r),real=truth(text)
+  for(const [k,m] of v.marks.entries())for(const key of KEYS)if(key in m){settled++;if(m[key]===(real[k]?.[key]??''))fine++}
+}
+console.log('settled by the vote:',settled,'keys, as the label',(100*fine/settled).toFixed(1)+'%')
 console.log('messages with something open and a label found right:',cases.size);console.table(table)
+console.table(same)
