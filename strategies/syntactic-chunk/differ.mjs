@@ -3,11 +3,12 @@
 // reader (read.mjs ONLY).
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {basename,dirname} from 'node:path'
+import {messagesOf} from './list.mjs'
 import {KEYS,marksOf} from './marks.mjs'
 const [list,a,b,out]=process.argv.slice(2),near=process.env.NEAR==='1'
 export const readings=prefix=>new Map(readdirSync(dirname(prefix)).filter(f=>f.startsWith(basename(prefix)+'-')&&f.endsWith('.jsonl'))
   .flatMap(f=>readFileSync(dirname(prefix)+'/'+f,'utf8').split('\n').slice(0,-1).map(l=>JSON.parse(l)).map(r=>[r.i,r])))
-const texts=readFileSync(list,'utf8').trimEnd().split('\n').map(l=>JSON.parse(l).text),A=readings(a),B=readings(b)
+const texts=messagesOf(list,dirname(a)).map(m=>m.text),A=readings(a),B=readings(b)
 const messages={},words={};let both=0,total=0,failed=0;const differ=[]
 for(const [i,x] of A){
   const y=B.get(i);if(!y)continue

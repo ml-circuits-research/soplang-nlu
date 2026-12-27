@@ -1,4 +1,8 @@
 // The syntactic-chunk wires (lib/chunks.mjs) and the vote of the readers over them (strategies/syntactic-chunk).
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {messagesOf} from '../strategies/syntactic-chunk/list.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {marksOf} from '../strategies/syntactic-chunk/marks.mjs'
@@ -63,4 +67,13 @@ test('a group used twice keeps its place outside the clause that describes it',(
 @c1 syntax.clause form=declarative subject=$a verb="is" modifier="red"`))
   const verb=wires.match(/@(\w+) syntactic-chunk text="is"/)[1]
   assert.match(wires,new RegExp('text="The box" kind=nominal verb=\\$'+verb+' role=subject'))
+})
+test('readings are not paired with a list that was sorted or filtered since',()=>{
+  const folder=mkdtempSync(join(tmpdir(),'chunks-')),list=join(folder,'messages.jsonl')
+  const write=rows=>writeFileSync(list,rows.map(r=>JSON.stringify(r)).join('\n')+'\n')
+  write([{text:'one'},{text:'two'}]);messagesOf(list,folder)
+  write([{text:'one',held:true},{text:'two'}]);assert.equal(messagesOf(list,folder)[0].held,true)
+  write([{text:'two'},{text:'one'}]);assert.throws(()=>messagesOf(list,folder),/not the list/)
+  write([{text:'one'}]);assert.throws(()=>messagesOf(list,folder),/not the list/)
+  rmSync(folder,{recursive:true})
 })

@@ -13,6 +13,7 @@ import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {messagesOf} from './list.mjs'
 import {KEYS,marksOf} from './marks.mjs'
 import {vote,wiresOf} from './vote.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
@@ -47,10 +48,11 @@ Example:
 3 ?`
 
 function ask([list,folder,out,packet='40',limit='1e9']){
-  const messages=lines(list),read={}
+  const messages=messagesOf(list,folder),read={}
   for(const r of READERS)read[r]=new Map(readdirSync(folder).filter(f=>f.startsWith(r+'-')&&f.endsWith('.jsonl')).flatMap(f=>lines(join(folder,f))).map(x=>[x.i,x]))
   const asked=[],count={read:0,settled:0,open:0}
   for(const [i,m] of messages.entries()){
+    if(m.held)continue   // an evaluation case, or a request the fits keep out, is never sent out nor corrected
     const got=READERS.map(r=>read[r].get(i)).filter(x=>x?.sop)
     if(got.length<2)continue
     count.read++

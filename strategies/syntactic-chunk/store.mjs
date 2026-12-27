@@ -10,13 +10,14 @@
 import {mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {join} from 'node:path'
+import {messagesOf} from './list.mjs'
 import {marksOf} from './marks.mjs'
 import {vote,wiresOf} from './vote.mjs'
 import {marksOfWires} from './settle.mjs'
 import {wordsOf} from '../../lib/syntax.mjs'
 const [list,folder,out,...answers]=process.argv.slice(2),READERS=['spacy','rvss','brainvss'],PER=10000
 const lines=f=>readFileSync(f,'utf8').split('\n').slice(0,-1).map(l=>JSON.parse(l))
-const messages=lines(list),read={}
+const messages=messagesOf(list,folder),read={}
 for(const r of READERS)read[r]=new Map(readdirSync(folder).filter(f=>f.startsWith(r+'-')&&f.endsWith('.jsonl')).flatMap(f=>lines(join(folder,f))).map(x=>[x.i,x]))
 const asked=new Map();for(const a of answers.flatMap(lines)){if(!asked.has(a.text))asked.set(a.text,{});asked.get(a.text)[a.by]=a.chunks}
 const cell=v=>/[",\n\r]/.test(v)?'"'+v.replaceAll('"','""')+'"':v

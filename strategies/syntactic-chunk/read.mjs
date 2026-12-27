@@ -5,10 +5,11 @@
 import {appendFileSync,readFileSync,readdirSync,truncateSync} from 'node:fs'
 import {basename,dirname} from 'node:path'
 import {createReader} from '../../lib/index.mjs'
+import {messagesOf} from './list.mjs'
 const [name,list,prefix,lane,lanes,only]=process.argv.slice(2)
 const {[name]:strategy}=await import('../'+name+'/index.mjs')
 if(!strategy)throw Error('No reader called '+name)
-const texts=readFileSync(list,'utf8').trimEnd().split('\n').map(l=>JSON.parse(l).text)
+const texts=messagesOf(list,dirname(prefix)).map(m=>m.text)
 const out=prefix+'-'+lane+'.jsonl',done=new Set()
 // What any lane of an earlier run has written is skipped, so a run may go on with another number of lanes. A lane takes the
 // messages by their number in the list, never by their place among those left, which the lanes could count differently.
