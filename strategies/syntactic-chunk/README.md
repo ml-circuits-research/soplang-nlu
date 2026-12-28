@@ -2,7 +2,8 @@
 
 The words of a message in groups, as one flat kind of wire, for tools that need less than the full circuit of the `syntax`
 schema (owner, 27 December 2026). In the making: today the wires are made from the reading of a syntax reader; syntacticChunker
-(`model.py`), not trained yet, is to write them straight from the words.
+(`model.py`), syntacticChunker, writes them straight from the words. Its third fit, 9.1 MB in 8 bits, is in wireVM-webmeet at
+`models/textVSA/weights/chunker-i8.sc.gz` and on the WebMeet page since 6.3.181; its labels are in webmeet-dataset, `syntactic-chunk/`.
 
 | Key | What it says |
 | --- | --- |
