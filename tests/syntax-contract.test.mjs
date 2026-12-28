@@ -125,8 +125,8 @@ test('the common reader checks a syntax strategy with no knowledge repository', 
 })
 
 test('the contract reads nothing outside this package', () => {
-  // lib/syntax.mjs and the generic checker it is built on (lib/schema.mjs) read only node:fs and each other
-  for (const [file, imports] of [['syntax.mjs', ['node:fs', './schema.mjs']], ['schema.mjs', ['node:fs']]]) {
+  // lib/syntax.mjs, lib/reader-input.mjs and the generic checker (lib/schema.mjs) read only node:fs and each other
+  for (const [file, imports] of [['syntax.mjs', ['node:fs', './schema.mjs', './reader-input.mjs']], ['reader-input.mjs', []], ['schema.mjs', ['node:fs']]]) {
     const source = readFileSync(new URL('../lib/' + file, import.meta.url), 'utf8')
     assert.doesNotMatch(source, /knowledgeDir|sop-knowledge-worlds|sopworld|SOP_KNOWLEDGE_DIR/u)
     assert.deepEqual([...source.matchAll(/^import .* from '([^']+)'/gmu)].map(match => match[1]), imports)

@@ -338,7 +338,7 @@ export function formatChunks(text, words, marks) {
   return {chunks, spans, wires: lines.join('\n')}
 }
 
-export async function loadChunker(source) {
+export async function loadChunker(source, {wasm} = {}) {
   const bytes = await maybeGunzip(source)
   if (bytes.length < 8 || DEC.decode(bytes.subarray(0, 4)) !== 'SC01') throw Error('Invalid syntacticChunker weight file')
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -352,8 +352,73 @@ export async function loadChunker(source) {
   const {d: D, layers: NL, heads: NH, ff: FF} = header.cfg, dh = D / NH, scale = 1 / Math.sqrt(dh)
   const wordMap = new Map(header.words.map((w, i) => [w, i]))
   const gapMap = new Map(header.gaps.map((g, i) => [g, i]))
+
+  // Optional WASM linear kernel (wireVM-webmeet/models/common/assets/kernels.wasm): linear(out, w, x, b, n, d), d % 8 === 0.
+  let runLinear = linear
+  let wasmStore = null
+  if (wasm && D % 8 === 0 && FF % 8 === 0) {
+    const {memory, linear: wasmLinear, __heap_base: heap} = (await WebAssembly.instantiate(wasm)).instance.exports
+    const maxIn = Math.max(D, FF), maxOut = Math.max(3 * D, FF, 2 * WIDE * POINTERS.length, 23)
+    const matSpecs = []
+    const addSpec = (wKey, bKey, M, K) => {
+      const w = T[wKey].data, b = T[bKey].data
+      matSpecs.push({w, b, M, K})
+      return matSpecs.length - 1
+    }
+    const layerIdx = Array.from({length: NL}, (_, l) => {
+      const p = `body.enc.layers.${l}.`
+      return {
+        inM: addSpec(p + 'self_attn.in_proj_weight', p + 'self_attn.in_proj_bias', 3 * D, D),
+        outM: addSpec(p + 'self_attn.out_proj.weight', p + 'self_attn.out_proj.bias', D, D),
+        l1M: addSpec(p + 'linear1.weight', p + 'linear1.bias', FF, D),
+        l2M: addSpec(p + 'linear2.weight', p + 'linear2.bias', D, FF)
+      }
+    })
+    const sayM = addSpec('say.weight', 'say.bias', 23, D)
+    const ptM = addSpec('point.weight', 'point.bias', 2 * WIDE * POINTERS.length, D)
+    const heapBase = Number(heap)
+    const xPtr = heapBase
+    const yPtr = xPtr + maxIn * 4
+    let ptr = yPtr + maxOut * 4
+    let totalBytes = ptr
+    for (const s of matSpecs) totalBytes += (s.w.length + s.b.length) * 4
+    if (totalBytes > memory.buffer.byteLength) {
+      memory.grow(Math.ceil((totalBytes - memory.buffer.byteLength) / 65536))
+    }
+    const mats = matSpecs.map(s => {
+      const wPtr = ptr
+      new Float32Array(memory.buffer, wPtr, s.w.length).set(s.w)
+      ptr += s.w.length * 4
+      const bPtr = ptr
+      new Float32Array(memory.buffer, bPtr, s.b.length).set(s.b)
+      ptr += s.b.length * 4
+      return {wPtr, bPtr, M: s.M, K: s.K}
+    })
+    const xView = new Float32Array(memory.buffer, xPtr, maxIn)
+    const yView = new Float32Array(memory.buffer, yPtr, maxOut)
+    runLinear = (x, L, K, mat, _b, M, out) => {
+      const y = out ?? new Float32Array(L * M)
+      for (let i = 0; i < L; i++) {
+        xView.set(x.subarray(i * K, i * K + K))
+        wasmLinear(yPtr, mat.wPtr, xPtr, mat.bPtr, M, K)
+        y.set(yView.subarray(0, M), i * M)
+      }
+      return y
+    }
+    wasmStore = {mats, layerIdx, sayM, ptM}
+  }
+
   const layers = Array.from({length: NL}, (_, l) => {
     const p = `body.enc.layers.${l}.`
+    if (wasmStore) {
+      const li = wasmStore.layerIdx[l], m = wasmStore.mats
+      return {
+        n1w: T[p + 'norm1.weight'].data, n1b: T[p + 'norm1.bias'].data,
+        inW: m[li.inM], inB: null, outW: m[li.outM], outB: null,
+        n2w: T[p + 'norm2.weight'].data, n2b: T[p + 'norm2.bias'].data,
+        l1W: m[li.l1M], l1B: null, l2W: m[li.l2M], l2B: null
+      }
+    }
     return {
       n1w: T[p + 'norm1.weight'].data, n1b: T[p + 'norm1.bias'].data,
       inW: T[p + 'self_attn.in_proj_weight'].data, inB: T[p + 'self_attn.in_proj_bias'].data,
@@ -364,8 +429,10 @@ export async function loadChunker(source) {
     }
   })
   const normW = T['body.norm.weight'].data, normB = T['body.norm.bias'].data
-  const sayW = T['say.weight'].data, sayB = T['say.bias'].data
-  const ptW = T['point.weight'].data, ptB = T['point.bias'].data
+  const sayW = wasmStore ? wasmStore.mats[wasmStore.sayM] : T['say.weight'].data
+  const sayB = wasmStore ? null : T['say.bias'].data
+  const ptW = wasmStore ? wasmStore.mats[wasmStore.ptM] : T['point.weight'].data
+  const ptB = wasmStore ? null : T['point.bias'].data
   const noneW = T['none'].data
   const embW = T['body.word.weight'], embS = T['body.shape.weight'], embG = T['body.grams.weight']
   const embGB = T['body.gb.weight'], embGA = T['body.ga.weight'], embP = T['body.pos.weight']
@@ -389,7 +456,7 @@ export async function loadChunker(source) {
     for (let l = 0; l < NL; l++) {
       const ly = layers[l]
       layerNorm(x, L, D, ly.n1w, ly.n1b, u)
-      linear(u, L, D, ly.inW, ly.inB, 3 * D, qkv)
+      runLinear(u, L, D, ly.inW, ly.inB, 3 * D, qkv)
       ctx.fill(0)
       for (let h = 0; h < NH; h++) {
         const ho = h * dh
@@ -411,17 +478,17 @@ export async function loadChunker(source) {
           }
         }
       }
-      linear(ctx, L, D, ly.outW, ly.outB, D, proj)
+      runLinear(ctx, L, D, ly.outW, ly.outB, D, proj)
       for (let i = 0; i < x.length; i++) x[i] += proj[i]
       layerNorm(x, L, D, ly.n2w, ly.n2b, u)
-      linear(u, L, D, ly.l1W, ly.l1B, FF, ff)
+      runLinear(u, L, D, ly.l1W, ly.l1B, FF, ff)
       geluInPlace(ff)
-      linear(ff, L, FF, ly.l2W, ly.l2B, D, proj)
+      runLinear(ff, L, FF, ly.l2W, ly.l2B, D, proj)
       for (let i = 0; i < x.length; i++) x[i] += proj[i]
     }
     const h = layerNorm(x, L, D, normW, normB, u)
-    const sayLogits = linear(h, L, D, sayW, sayB, 23)
-    const pt = linear(h, L, D, ptW, ptB, 2 * WIDE * POINTERS.length)
+    const sayLogits = runLinear(h, L, D, sayW, sayB, 23)
+    const pt = runLinear(h, L, D, ptW, ptB, 2 * WIDE * POINTERS.length)
     const ptrLogits = [], invW = 1 / Math.sqrt(WIDE)
     for (let p = 0; p < POINTERS.length; p++) {
       const out = new Float32Array(L * (L + 1)), qBase = p * 2 * WIDE, kBase = qBase + WIDE, nBase = p * WIDE
