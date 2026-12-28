@@ -53,3 +53,26 @@ Tests: `node --test tests/syntactic-chunk.test.mjs`.
 **Labels.** spaCy and rVSS read every message, brainVSS those on which the two differ. rVSS and brainVSS learned partly from
 labels that spaCy had voted on, and read with the same segmenter, so all three can be wrong together: a sample of what they
 agree on is read by a judge too.
+
+## Current schema limits and extension principle
+
+**Owner principle (28 December 2026):** Whenever tools hit limits because of what the current flat `syntactic-chunk` schema
+can express, the schema itself should be extended so that, in principle, **all text and syntactic relations of a sentence**
+reach the `syntactic-chunk` wires as completely as possible and remain usable for both heuristics and neural models built on
+them. Tool-side projections (such as `anchorWires` in `wireVM-webmeet`) should not silently drop information that is already
+present in the chunk wires; and where the schema itself cannot represent a relation, fix the schema instead of piling on
+heuristics.
+
+Known limits of the current schema (one `verb` pointer and one `role`/`marker` per chunk):
+
+- **Shared nominals and relative clauses:** A single nominal acting in two clauses (e.g. "the number we focus on is ...") can
+  only carry one `verb` and one `role`, losing the inner attachment.
+- **Ellipsis and nested coordination:** Coordinated clauses or nested lists cannot represent full coordination trees or
+  shared elided verbs without loss (e.g. "A goes to B and C hands over to D").
+- **Internal nominal structure:** Multi-word nominals are flattened to `text`, without explicit head vs. modifier or nested
+  prepositional attachments inside the nominal.
+- **Simultaneous `near` and `verb` attachment:** A chunk can currently point either to its governing verb or to a nearby
+  nominal (`near`), not both at once.
+- **Unused / unnormalized reader signals:** `syntacticChunker` computes a `verb` pointer head (`POINTERS = ['verb', 'near',
+  'marker']`) where `marks.verb` is not consumed by `formatChunks`, and group confidence `sure[g]` uses the raw maximum
+  without length normalization.
