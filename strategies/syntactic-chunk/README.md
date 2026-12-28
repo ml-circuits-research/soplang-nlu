@@ -76,9 +76,9 @@ Known limits of the current schema (one `verb` pointer and one `role`/`marker` p
 - **Unused / unnormalized reader signals:** `syntacticChunker` computes a `verb` pointer head (`POINTERS = ['verb', 'near',
   'marker']`) where `marks.verb` is not consumed by `formatChunks`, and group confidence `sure[g]` uses the raw maximum
   without length normalization.
-- **Arbitrary 20-word request-splitting gate (`WHOLE = 20`):** `messageReading` in `wireVM-webmeet` currently suppresses
-  `syntacticChunker` `request` splits whenever a message has `<= 20` words and no `[.!?;\n]` sentence boundary. This is an
-  arbitrary heuristic (owner decision, 28 December 2026, 10:42): short messages can contain 2–3 independent statements or
-  requests, and longer messages without punctuation can coordinate independent requests. Segmentation should be driven by
-  semantic/syntactic independence of each statement or request, keeping parts joined only where real ellipsis or anaphora
-  links them.
+- **Arbitrary 20-word request-splitting gate (`WHOLE = 20`, replaced in `wireVM-webmeet`):** `messageReading` in
+  `wireVM-webmeet` previously suppressed `syntacticChunker` `request` splits whenever a message had `<= 20` words. That
+  arbitrary heuristic (owner decision, 28 December 2026, 10:42) has been replaced by semantic/syntactic independence
+  splitting across sentence boundaries and unpunctuated run-on finite clauses, keeping elliptical continuations and
+  conjunction-joined clauses whole. Future schema extensions should represent clause boundaries and shared ellipsis
+  explicitly on the `syntactic-chunk` wires themselves.
