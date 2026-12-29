@@ -7,3 +7,5 @@
 - LLM data processes (write, check, judge, repair, store) run as pworker workflow jobs with batched model phases.
   How to use pworker: [Ploinky-Worker docs/workflows.md](https://github.com/AssistOS-AI/Ploinky-Worker/blob/main/docs/workflows.md).
   This project's specifics (home, workflows, virtual models, safety rules): [docs/tools/pworker.md](docs/tools/pworker.md).
+
+- **Cognitive architecture & communication vocabulary (owner decision, 29 December 2026):** Discuss architecture and owner updates using `knowledgeBase`, `sessionState`, `history`, `workingMemory`, **Reading → Retrieval ↔ Deduction → Decision / Inference (`smallBrains`: `textVSA`, `reasoning`, `smallTalk`) → Execution → Update**, focusing on which component/`smallBrain` changes, how pieces connect, and what semantic capability improves rather than listing internal source file paths unless explicitly requested.
